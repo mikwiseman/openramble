@@ -52,6 +52,24 @@ The pilot's own report, with every number and every problem it met, is
 | Nothing gets worse | | FLEURS in all 25 languages, the clips with no speech, Mik's private English clips | No language more than 0.25 points worse, no invented words, no wrong alphabet |
 | Low resources | The shipped file is 486 MB. FluidVoice's Mini is 242 MB and scores 4.54% on eight English sets, by FluidVoice's own figure. | File size, peak memory, and speed on an Intel Mac, an 8 GB Mac and the iPhone, with the same test sets as above | A small file of about 250 MB that beats Ultra on every set above, and a full file that beats Fluid Speech Pro |
 
+## The order: the full model first
+
+The full model comes first, and the small file comes after it, because the small
+file is trained from the full model. The full model must beat Fluid Speech Pro
+in every language we ship. Where each language stands:
+
+- **English.** FluidVoice leads, mostly in noise. The noise training and the best
+  English teacher close it, and the leaderboard is the judge.
+- **Russian.** Fluid Speech Pro gains no more over v3 than Ultra does, and
+  GigaAM-v3 shows large room above both, so better Russian labels decide it.
+- **Hebrew.** Fluid Speech Pro has no Hebrew, so adding Hebrew wins it.
+- **The other 22 languages.** Fluid Speech Pro is close to Ultra, and worse than
+  Ultra in Danish. Replaying them with noise in every batch keeps us level or
+  ahead.
+
+Fluid Speech Pro is measured on every set of the scoreboard in our own
+training framework, because its weights are published under CC BY 4.0.
+
 ## The teachers
 
 The best teacher for each language is chosen by measurement on the sets above,
