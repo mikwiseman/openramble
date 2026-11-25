@@ -1,0 +1,14 @@
+{
+ "torch": "2.11.0",
+ "cuda": false,
+ "nemo_tdt": "ValueError: TDT is not yet implemented for non CUDA computation.",
+ "nemo_tdt_pytorch": "AssertionError: Torch not compiled with CUDA enabled",
+ "reference_max_abs_value_diff": 5.7220458984375e-06,
+ "reference_max_abs_gradient_diff": 4.708766937255859e-06,
+ "hand_written_backward_against_autograd_max_abs_diff": 1.1920928955078125e-07,
+ "gradcheck": true,
+ "seconds_loss_and_backward_cpu_lean": 0.1912099580076756,
+ "seconds_loss_and_backward_cpu_autograd": 1.2694185000000289,
+ "seconds_loss_and_backward_mps_lean": 0.2094134579965612,
+ "seconds_loss_and_backward_mps_autograd": 0.29447479199734516
+}

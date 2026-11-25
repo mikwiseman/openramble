@@ -33,13 +33,13 @@ because our engine already runs there.
 | How much better is it? | An independent run on the leaderboard gives 6.06% against 7.04% for Parakeet v3, with beam search. On the leaderboard's private sets the gain is 7.5%. Its gain in Russian equals Ultra's own, and on a Danish board it is worse than Ultra. | [notes/leaders.md](notes/leaders.md) |
 | Where is it ahead of us? | English speech in noise. Their smaller model, Mini, halves the errors when a second voice is in the background. | [notes/leaders.md](notes/leaders.md) |
 | How did they train? | They do not publish data or compute for Pro. For Mini they do: a teacher hears the clean clip, the student hears the same clip with noise, and the student must write the same text. The whole recipe ran on one RTX 5090 card. | [notes/leaders.md](notes/leaders.md) |
-| What does our model get wrong? | It picks one language for each piece of audio. It loses Russian accuracy in short pieces. It drops a clause that is cut off at the end. English commas are right about 71% of the time. | [notes/our-research.md](notes/our-research.md) |
+| What does our model get wrong? | When two languages share one piece of audio, it loses the quieter one. It loses Russian accuracy in short pieces. It drops a clause that is cut off at the end. English commas are right about 71% of the time. | [notes/our-research.md](notes/our-research.md), [train/STATUS.md](train/STATUS.md) |
 | Is there a better teacher for Russian? | Yes. On this Mac, on four public Russian test sets, the model we ship averages 9.28% word errors and GigaAM-v3 from Sber, under the MIT license, averages 5.32%. | [TRAINING.md](TRAINING.md) |
 | How does our model hold up in noise? | Its errors double to triple, and Russian loses more than English. With a second voice 5 dB under the speaker, errors reach about 20%. | [TRAINING.md](TRAINING.md) |
 | What data may we train on? | About 19,500 hours of English, 754 hours of Russian with human transcripts plus about 20,000 hours to be labelled, and about 15,600 hours of Hebrew. Golos, GigaSpeech and SPGISpeech are out. | [notes/data-licenses.md](notes/data-licenses.md) |
 | Can one model hold Hebrew? | Yes. The Hebrew model we ship is Parakeet v3 with 1,014 Hebrew pieces appended to the vocabulary, and both our engines already run it. | [notes/our-research.md](notes/our-research.md) |
 | What does training cost? | One pass over 10,000 hours of audio costs 11 to 72 US dollars. Published gains of this kind came from 14 to 50 hours of one graphics card. | [notes/compute.md](notes/compute.md) |
-| Can we turn a trained model into a file our engines run? | Yes. The pilot on this Mac loaded Ultra into a trainable model and wrote it back out, and all 703 parts of the file came out byte for byte the same as the file we ship. | [train/results/](train/results/) |
+| Can we turn a trained model into a file our engines run? | Yes. The pilot on this Mac loaded Ultra into a trainable model and wrote it back out, and all 703 parts of the file came out byte for byte the same as the file we ship. It then took real training steps and ran the trained weights in our engine. | [train/STATUS.md](train/STATUS.md) |
 
 My first plan had three mistakes, and this revision corrects them. The 39% word
 errors on mixed Russian and English was the figure before the app's new way of
@@ -80,10 +80,14 @@ because their earlier pieces were recognized while Mik was still speaking.
      check refused that. Their public leaderboard numbers stand in until Mik
      allows it.
 
-   - A free fix found on the way. A quiet English clip gets 13.5% word errors,
-     and the same clip with only its level raised gets 8.9%. Raising the level of
-     a quiet take before recognition is a small change in the app, and it comes
-     with a test first.
+   - Two fixes found on the way that need no training. Both are small changes in
+     the app, and each comes with a test first.
+     - **Raise the level of quiet speech.** A quiet English clip gets 13.5% word
+       errors, and the same clip with only its level raised gets 8.9%.
+     - **Level each piece between pauses, and recognize it in its own pass.** On
+       clips that join a Russian and an English utterance, the shipped model
+       keeps 61% of the English words. It keeps 84% when the pieces are brought
+       to one level, and 96% when each piece is recognized alone.
 
 2. **Make the wait after key-up the same for every take.**
    - What we do. We recognize the take while the person is still speaking, and
@@ -117,8 +121,9 @@ because their earlier pieces were recognized while Mik was still speaking.
      - **Hebrew in the same model.** The Hebrew pieces appended, trained
        together with the other languages so that English and Russian stay.
      - **Two languages in one take.** Training clips joined from utterances in
-       different languages. The pilot is testing whether a change in the
-       decoding loop fixes most of it with no training.
+       different languages, with different loudness. The pilot showed that most
+       of today's loss is a loudness gap between the languages, so the two app
+       fixes in step 1 come first, and training covers what they leave.
      - **Cut pieces.** Training clips that end in the middle of a sentence, so
        that step 2 loses nothing.
    - After the combined run we tune for the leaderboard, and then we train a
@@ -133,7 +138,7 @@ part has a rule that stops the spending.
 
 | Part | Up to | What it buys | Stop rule |
 |---|---:|---|---|
-| 0 | 0 USD | The pilot on this Mac: load, train a few steps, export, run in our engine. | If the round trip fails, nothing is rented. It has passed. |
+| 0 | 0 USD | The pilot on this Mac: load, train a few steps, export, run in our engine. Then the code that loads audio at scale and the scripts that label it, tested here at small scale. | If the round trip fails, nothing is rented. It has passed. |
 | 1 | 25 USD | One to two hours on the rented card: real training speed, and Ultra measured on every scoreboard set. | If the measured speed makes the plan cost more than the cap, we cut the data first. |
 | 2 | 150 USD | Five small trials, one for each thing in step 4. | Only the things that pass their rule go into the combined run. If none passes, we stop here. |
 | 3 | 500 USD | Labelling the audio and the one combined run. | We stop if the model is not better than Ultra on the scoreboard after the first pass. |

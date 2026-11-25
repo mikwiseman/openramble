@@ -1,0 +1,70 @@
+{
+ "load_report": {
+  "nemo_tensors": 725,
+  "ultra_tensors": 729,
+  "loaded": 723,
+  "missing": [
+   "preprocessor.featurizer.fb",
+   "preprocessor.featurizer.window"
+  ],
+  "unexpected": [
+   "vad_head.ctx.bias",
+   "vad_head.ctx.weight",
+   "vad_head.out.bias",
+   "vad_head.out.weight",
+   "vad_head.proj.bias",
+   "vad_head.proj.weight"
+  ],
+  "source_dtypes": {
+   "torch.float16": 356,
+   "torch.float32": 349,
+   "torch.int64": 24
+  },
+  "shape_mismatches": []
+ },
+ "source_precision_file_identical": true,
+ "float32_values_identical": true,
+ "paths": {
+  "hf": "/Users/mikwiseman/.openramble/voice/train/out/step4/roundtrip/hf",
+  "f32": "/Users/mikwiseman/.openramble/voice/train/out/step4/roundtrip/parakeet-ultra/parakeet-ultra-F32.gguf",
+  "q4km": "/Users/mikwiseman/.openramble/voice/train/out/step4/roundtrip/q4km/parakeet-ultra-Q4_K_M.gguf",
+  "seconds": 28.726783334001084
+ },
+ "export_seconds": 32.40461862500524,
+ "sizes": {
+  "f32": 2509290144,
+  "q4km": 486280032
+ },
+ "against_shipped": {
+  "a": "/Users/mikwiseman/.openramble/voice/train/out/step4/roundtrip/q4km/parakeet-ultra-Q4_K_M.gguf",
+  "b": "/Users/mikwiseman/Library/Application Support/OpenRamble/Models/parakeet-ultra-gguf/a1539be1b849ea7463b88343e5277b373d0c4ea9/parakeet-ultra-gguf/parakeet-ultra-Q4_K_M.gguf",
+  "file_bytes": [
+   486280032,
+   486280096
+  ],
+  "fields": {
+   "a": 72,
+   "b": 73,
+   "only_in_a": [],
+   "only_in_b": [
+    "general.repo_url"
+   ],
+   "different": {}
+  },
+  "tensors": {
+   "a": 703,
+   "b": 703,
+   "only_in_a": [],
+   "only_in_b": [],
+   "type_or_shape_differs": [],
+   "bytes_differ": [],
+   "identical": 703,
+   "types_a": {
+    "F16": 48,
+    "F32": 430,
+    "Q4_K": 194,
+    "Q8_0": 31
+   }
+  }
+ }
+}

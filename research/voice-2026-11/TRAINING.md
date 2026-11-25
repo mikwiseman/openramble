@@ -30,6 +30,14 @@ money is spent:
   parts are byte for byte the same as the file the app ships.
 - That file gives the same text as the shipped file on all 200 test clips in our
   engine.
+- The trainable model and our engine give the same words on 200 of 200 clips when
+  both use the full-precision weights. So word errors measured on a rented server
+  are our engine's word errors.
+- Real training steps ran on this Mac on the whole model, the loss fell, and the
+  weights after training were exported and ran in our engine.
+
+The pilot's own report, with every number and every problem it met, is
+[train/STATUS.md](train/STATUS.md).
 
 ## What the model must gain
 
@@ -164,15 +172,25 @@ languages worse.
   followed the switches, and its accuracy on single languages did not change.
   NVIDIA also wrote that models without such data stay with the language the
   utterance started in, which is what we measure.
-- **What the pilot found.** On 20 clips made of a Russian utterance, half a
-  second of silence and an English utterance, the model kept 94% of the Russian
-  words and 26% of the English words. Clearing the prediction network's memory at
-  the pause raised the English to 43%. Recognizing each utterance alone kept 95%.
-  So the encoder's view of the whole clip is the main cause, and the encoder has
-  to be trained on mixed clips. Clearing the memory at a pause is a partial fix
-  that costs nothing, and it can go into our decoding loop now. The pilot's
-  full table, with English first and other pause lengths, is in
-  `train/results/step9_mixed.json`.
+- **What the pilot found.** It joined 40 pairs of one Russian and one English
+  utterance with half a second of silence between them.
+  - Recognized as one clip, the English part had 59.2% word errors. Recognized
+    alone, each utterance had 4.0%.
+  - The encoder's view of the whole clip is the cause. Clearing the prediction
+    network's memory at the pause recovered only a quarter of the loss, and only
+    when English came second.
+  - Most of the loss is a gap in loudness together with the change of language.
+    In our test set the English recordings are 16 dB quieter than the Russian
+    ones. With every utterance brought to one level before joining, the English
+    errors fell from 59.2% to 18.4%. Two recordings in the same language lost
+    nothing, even with a gap of 20 to 39 dB.
+- **Two fixes that need no training.** The app can bring each piece between
+  pauses to one level, and it can give each such piece its own pass through the
+  encoder. In the pilot the shipped model kept 84% of the English words with
+  levelled pieces, against 61% without, and 96% with separate passes.
+- **What is left for training.** The 18.4% that remains after levelling, and
+  switches with no pause between them. The joined clips we train on must have
+  loudness gaps between the languages, because that is where the model fails.
 - **Pass rule.** At least 95% of the words of both languages kept on the joined
   clips, and single languages within 0.1 points.
 
@@ -238,9 +256,19 @@ A person has to settle these before the combined run:
   no `.nemo` file. We load it through the name mapping that the pilot checked.
 - NeMo's `change_vocabulary()` rebuilds the prediction and joint networks and
   switches to the wrong loss. We extend the rows ourselves.
-- NeMo's loss for this model needs an NVIDIA card. Validation must run with the
-  CUDA-graph decoder turned off, or it reports 100% errors while the model is
-  learning.
+- NeMo's loss for this model needs an NVIDIA card. The pilot wrote the same loss
+  in plain PyTorch, and it agrees with NeMo's reference to six decimal places.
+  Validation in NeMo must run with the CUDA-graph decoder turned off, or it
+  reports 100% errors while the model is learning.
+- NeMo masks the padded end of a clip in a different place than Ultra's own
+  runtime does, and two of 200 transcripts change. The pilot's `ultra.py` masks
+  as Ultra's runtime does.
+- Moondream kept the 48 running statistics of the normalization layers frozen
+  when it trained Ultra, and we do the same.
+- The voice-activity head reads the output of the first stage of the encoder.
+  That stage stays frozen, or the head is checked after training.
+- The joint network's output is the largest thing in memory, about 1 GB for four
+  12-second clips. Batches are bounded by frames times tokens.
 - New vocabulary rows barely move at a normal learning rate.
 - Batches are built by total audio length, about 600 seconds on an 80 GB card
   with 16-bit mixed precision. Fixed batch sizes waste half the compute and run
@@ -280,11 +308,14 @@ take days.
 |---|---|
 | Ultra loads as a trainable model | Done |
 | Weights go back to a file our engines run, byte for byte | Done |
-| The same accuracy in the training framework as in our engine | Pilot running |
-| Real training steps run and the loss falls | Pilot running |
-| A model exported after training runs in our engine | Pilot running |
-| The test of what drops the second language | Pilot running |
+| The same accuracy in the training framework as in our engine | Done, 200 of 200 clips |
+| Real training steps run and the loss falls | Done, on the processor and on the graphics chip of this Mac |
+| A model exported after training runs in our engine | Done |
+| The test of what drops the second language | Done |
+| The training code | NeMo's model classes with our own loop and loss, proven end to end on this Mac. Mixed precision is untested, because it needs an NVIDIA card. |
+| Loading audio at scale, mixing noise in, joining clips | Not written yet. It can be written and tested on this Mac at no cost. |
+| The scripts that label audio with the teachers | Not written yet. GigaAM already runs on this Mac in our fork. |
 | Data and license audit | Done, with four questions for a person |
 | Scoreboard sets on disk and Ultra measured on them | Done for the Russian public sets and for noise. The Hebrew and leaderboard sets need a Hugging Face token. |
-| The script that sets up the rented machine | Written after the pilot ends |
+| The script that sets up the rented machine | Not written yet. `train/STATUS.md` lists what must differ there. |
 | Account, token and permission rule | Mik |

@@ -1,0 +1,12 @@
+{
+ "suite": "fleurs",
+ "clips": 200,
+ "weights": {
+  "tensors": 240,
+  "relative_change_min": 0.007460087072104216,
+  "relative_change_median": 0.008681008592247963,
+  "relative_change_max": 0.026337139308452606
+ },
+ "values_in_8_bit_rows": 578813952,
+ "values_in_model": 627221511
+}
