@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Send the public test sets from this Mac to the rented server, with manifests that point at the server.
+
+    python3 server/send_sets.py ubuntu@HOST [--dry-run] [--remote-home /home/ubuntu]
+
+What goes, and nothing else:
+
+  FLEURS English and Russian       the scorecard's fleurs (200 clips) and fleurs_full (1,422) suites, in a
+                                   scorecard-inputs.json that holds no other suite
+  the Russian board's four sets    boards/ru/inputs.json and its 2,400 clips
+  the noise conditions             boards/noise/inputs.json and its 1,600 clips
+  Hebrew FLEURS                    hebrew/fleurs/refs.json and its 108 clips
+
+Every audio file must lie under one of ALLOWED, or the script stops before anything is sent.
+The scorecard's private English clips (its langbug suite), ~/Library/Application Support/OpenRamble
+and ~/.openramble/lang-bug never leave this Mac: our rule is that private recordings stay here.
+
+Each set keeps its place under the home folder, so env.sh, data.build and eval.sh find it on the
+server as they do here. The rewritten manifests are staged in ~/.openramble/voice/server-sets/;
+then rsync sends the audio files and the manifests. Sending again sends only what changed.
+--dry-run stages the manifests and prints what would go; it sends nothing.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+VOICE = HOME / ".openramble/voice"
+ALLOWED = (".openramble/voice/scorecard-root/corpus/en_us/", ".openramble/voice/scorecard-root/corpus/ru_ru/",
+           ".openramble/voice/boards/ru/", ".openramble/voice/boards/noise/", ".openramble/hebrew/fleurs/clips/")
+NEVER = ("Library/Application Support/OpenRamble", ".openramble/lang-bug")
+STAGE = VOICE / "server-sets"
+
+
+def under_home(path: str) -> str:
+    """The path relative to the home folder, if it may be sent; otherwise stop."""
+    relative = str(Path(path).resolve().relative_to(HOME.resolve()))
+    if not relative.startswith(ALLOWED) or any(part in relative for part in NEVER):
+        sys.exit(f"refusing to send {path}: not under an allowed folder")
+    return relative
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("host", help="the server, as ssh reaches it (user@address)")
+    parser.add_argument("--remote-home", default=None, help="the server's home folder (asked over ssh when not given)")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    remote_home = args.remote_home or subprocess.run(["ssh", args.host, 'printf %s "$HOME"'], capture_output=True,
+                                                     text=True, check=True).stdout.strip()
+    if not remote_home.startswith("/"):
+        sys.exit(f"the server's home folder came back as {remote_home!r}")
+
+    files: set[str] = set()
+    manifests: dict[str, object] = {}
+
+    def moved(clips: list[dict]) -> list[dict]:
+        out = []
+        for clip in clips:
+            relative = under_home(clip["path"])
+            files.add(relative)
+            out.append({**clip, "path": f"{remote_home}/{relative}"})
+        return out
+
+    scorecard = json.loads((VOICE / "scorecard-root/scorecard-inputs.json").read_text())
+    manifests[".openramble/voice/scorecard-root/scorecard-inputs.json"] = {
+        suite: moved(scorecard[suite]) for suite in ("fleurs", "fleurs_full")}
+    for folder in ("boards/ru", "boards/noise"):
+        sets = json.loads((VOICE / folder / "inputs.json").read_text())
+        manifests[f".openramble/voice/{folder}/inputs.json"] = {name: moved(clips) for name, clips in sets.items()}
+    hebrew = HOME / ".openramble/hebrew/fleurs"
+    references = json.loads((hebrew / "refs.json").read_text())
+    for name in references:
+        files.add(under_home(str(hebrew / "clips" / name)))
+    manifests[".openramble/hebrew/fleurs/refs.json"] = references
+
+    if STAGE.exists():
+        shutil.rmtree(STAGE)
+    for relative, content in manifests.items():
+        target = STAGE / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n")
+    listing = STAGE / "files.txt"
+    listing.write_text("".join(f"{relative}\n" for relative in sorted(files)))
+    size = sum((HOME / relative).stat().st_size for relative in files)
+    counts = {relative: {name: len(clips) for name, clips in content.items()} if relative.endswith("inputs.json")
+              else len(content) for relative, content in manifests.items()}
+    print(json.dumps({"audio_files": len(files), "gigabytes": round(size / 1e9, 2), "remote_home": remote_home,
+                      "manifests": counts}, indent=1))
+
+    commands = [["rsync", "-a", f"--files-from={listing}", f"{HOME}/", f"{args.host}:"],
+                ["rsync", "-a", "--exclude", "files.txt", f"{STAGE}/", f"{args.host}:"]]
+    for command in commands:
+        print("$ " + " ".join(command), flush=True)
+        if not args.dry_run:
+            subprocess.run(command, check=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

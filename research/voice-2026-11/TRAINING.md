@@ -43,7 +43,7 @@ The pilot's own report, with every number and every problem it met, is
 
 | Gain | Today | Measured on | Rule for the final model |
 |---|---|---|---|
-| English leaderboard | Fluid Speech Pro leads open models under 1B at 6.06%. Ultra is not listed. | The Open ASR Leaderboard's sets, run by its maintainers | Below 6.06% |
+| English leaderboard | On version 1.16.3 of 25 November, TheStageAI's thewhisper-large-v3-turbo leads open models under 1B at 5.65%, and Fluid Speech Pro scores 6.06%. Ultra is not listed. | The Open ASR Leaderboard's sets, run by its maintainers | Below 5.65% |
 | Russian | Ultra averages 9.28% on the Russian board's four public sets, and GigaAM-v3 averages 5.32%, both measured on this Mac. | The board's four public sets, and FLEURS Russian | At least 25% fewer errors than Ultra on the public sets |
 | Hebrew in the same model | Ultra cannot write Hebrew. The separate Hebrew model scores 6.1% and 8.8% on ivrit.ai's two test sets, by its author's figures. | ivrit.ai's test sets and FLEURS Hebrew | Within 10% of the separate Hebrew model's errors, with English words in Latin letters |
 | Two languages in one take | On alternating Russian and English the app keeps all the Russian and 67% of the English words. | Joined clips and the mixed files of the scorecard | At least 95% of the words of both languages kept |
@@ -69,6 +69,27 @@ in every language we ship. Where each language stands:
 
 Fluid Speech Pro is measured on every set of the scoreboard in our own
 training framework, because its weights are published under CC BY 4.0.
+
+## Better data, not more data
+
+Every controlled comparison found for [notes/data-and-teachers.md](notes/data-and-teachers.md)
+says the same thing. A cleaned or chosen 2% to 50% of the hours matched or beat
+the whole set. For example, 100 hours kept by three models agreeing matched
+7,500 hours, and NVIDIA trained a model of our size on 47% of Granary-v2's hours
+and got 4.67% against 4.91%. So we label about 15,000 hours and train on the
+half that the teachers agree on.
+
+| Language | Labels | Check | Hours trained |
+|---|---|---|---|
+| English, read speech | NVIDIA's Granary-v2 labels, `high_quality` part, which cost nothing | NVIDIA's own filter | the cleared sets |
+| English, conversations and noise | thewhisper-large-v3-turbo, the best English model under 1B that we may train on | Fluid Speech Pro, keeping clips within about 5% | People's Speech, YODAS, AMI, ICSI |
+| Russian | GigaAM-v3, numbers as digits | A model of another family, Ultra or Canary-1b-v2, because GigaAM's two variants share mistakes | the best 3,000 to 4,000 of about 8,000 labelled, plus the 754 human hours, weighted toward clips Ultra gets wrong |
+| Hebrew | ivrit.ai's Whisper | Our shipped Hebrew Parakeet | 3,000 to 5,000 plus 350 human hours |
+| The other 22 languages | Granary-v2 labels | | replay only, to keep them level |
+
+The check model only decides which clips to keep, and it never votes on the
+words. When one teacher is far better than the others, voting made labels
+worse in the published tests.
 
 ## The phone model
 
@@ -334,9 +355,14 @@ describes.
 ## After the combined run
 
 - **Leaderboard tuning.** We add the public training parts of the leaderboard's
-  sets whose licenses allow it, train for fewer word errors directly, and average
-  the weights of the last checkpoints. One published run of that kind lowered a
-  leaderboard score from 6.15 to 5.97 with 14 hours of one A100 card.
+  sets whose licenses allow it, average the weights of the last checkpoints, and
+  blend the result with Ultra at a share between 0.3 and 0.7 chosen on held-out
+  sets. One published blend gained 0.18 points. We do not train for fewer word
+  errors directly, because published tests made a model of our size worse with
+  it.
+- **Beam search.** The leaderboard allows it, and NVIDIA's beam of 4 took one
+  set from 6.37% to 5.87% on a model of our kind. Our engine decodes greedily, so
+  beam search is engine work, and the app uses it only if it costs little time.
 - **A smaller file.** FluidVoice trained its Mini at about 3 bits per weight and
   got a 253 MB file. Our file is 486 MB. A smaller file needs new kernels in our
   engine, so it follows step 3 of the plan.

@@ -1,0 +1,340 @@
+{
+ "note": "The kept labels write every number both teachers agree on in digits, as the variant with punctuation wrote it, and the references spell numbers out, so the scorecard counts each such number as errors: wer_kept_labels rises for that reason alone. wer_kept_labels_numbers_read scores the same pairs with every number on both sides first read into its digits by merge_ru's number reader; its word count is lower, because a run of number words counts as one word.",
+ "ruls": {
+  "clips": 600,
+  "kept": 332,
+  "kept_share": 0.5533,
+  "dropped": {
+   "words differ": 268
+  },
+  "kept_with_digits": 2,
+  "wer_kept_labels": {
+   "n": 332,
+   "reference_words": 4193,
+   "wer": 0.026234199856904363,
+   "substitutions": 94,
+   "deletions": 11,
+   "insertions": 5,
+   "deletion_rate": 0.0026234199856904365,
+   "insertion_rate": 0.0011924636298592892
+  },
+  "wer_kept_labels_numbers_read": {
+   "n": 332,
+   "reference_words": 4192,
+   "wer": 0.025524809160305344,
+   "substitutions": 91,
+   "deletions": 11,
+   "insertions": 5,
+   "deletion_rate": 0.0026240458015267176,
+   "insertion_rate": 0.0011927480916030535
+  },
+  "wer_dropped_plain": {
+   "n": 268,
+   "reference_words": 4074,
+   "wer": 0.06455571919489446,
+   "substitutions": 222,
+   "deletions": 25,
+   "insertions": 16,
+   "deletion_rate": 0.006136475208640157,
+   "insertion_rate": 0.0039273441335297005
+  },
+  "wer_all_plain": {
+   "n": 600,
+   "reference_words": 8267,
+   "wer": 0.04475625982823273,
+   "substitutions": 313,
+   "deletions": 36,
+   "insertions": 21,
+   "deletion_rate": 0.004354663118422644,
+   "insertion_rate": 0.002540220152413209
+  },
+  "wer_all_e2e": {
+   "n": 600,
+   "reference_words": 8267,
+   "wer": 0.06689246401354784,
+   "substitutions": 450,
+   "deletions": 56,
+   "insertions": 47,
+   "deletion_rate": 0.006773920406435224,
+   "insertion_rate": 0.005685254626829563
+  },
+  "references_with_punctuation": 0.913,
+  "punctuation_kept_labels": {
+   "punctuation": {
+    "comma": {
+     "tp": 385,
+     "fp": 166,
+     "fn": 108,
+     "precision": 0.6987295825771325,
+     "recall": 0.7809330628803245,
+     "f1": 0.7375478927203065
+    },
+    "period": {
+     "tp": 260,
+     "fp": 195,
+     "fn": 40,
+     "precision": 0.5714285714285714,
+     "recall": 0.8666666666666667,
+     "f1": 0.6887417218543047
+    },
+    "question": {
+     "tp": 24,
+     "fp": 13,
+     "fn": 9,
+     "precision": 0.6486486486486487,
+     "recall": 0.7272727272727273,
+     "f1": 0.6857142857142857
+    },
+    "micro_f1": 0.7158908507223115,
+    "macro_f1": 0.7040013000962989,
+    "skipped_pairs": 0
+   },
+   "capitalization": {
+    "aligned_words": 4088,
+    "accuracy": 0.886252446183953,
+    "precision": 0.90625,
+    "recall": 0.6274694261523989,
+    "f1": 0.7415230683713175,
+    "tp": 667,
+    "fp": 69,
+    "fn": 396
+   }
+  }
+ },
+ "golos_farfield": {
+  "clips": 600,
+  "kept": 519,
+  "kept_share": 0.865,
+  "dropped": {
+   "words differ": 81
+  },
+  "kept_with_digits": 10,
+  "wer_kept_labels": {
+   "n": 519,
+   "reference_words": 2276,
+   "wer": 0.0320738137082601,
+   "substitutions": 62,
+   "deletions": 9,
+   "insertions": 2,
+   "deletion_rate": 0.003954305799648506,
+   "insertion_rate": 0.0008787346221441124
+  },
+  "wer_kept_labels_numbers_read": {
+   "n": 519,
+   "reference_words": 2269,
+   "wer": 0.023358307624504186,
+   "substitutions": 47,
+   "deletions": 5,
+   "insertions": 1,
+   "deletion_rate": 0.0022036139268400176,
+   "insertion_rate": 0.00044072278536800354
+  },
+  "wer_dropped_plain": {
+   "n": 81,
+   "reference_words": 374,
+   "wer": 0.14171122994652408,
+   "substitutions": 43,
+   "deletions": 5,
+   "insertions": 5,
+   "deletion_rate": 0.013368983957219251,
+   "insertion_rate": 0.013368983957219251
+  },
+  "wer_all_plain": {
+   "n": 600,
+   "reference_words": 2650,
+   "wer": 0.04,
+   "substitutions": 90,
+   "deletions": 10,
+   "insertions": 6,
+   "deletion_rate": 0.0037735849056603774,
+   "insertion_rate": 0.0022641509433962265
+  },
+  "wer_all_e2e": {
+   "n": 600,
+   "reference_words": 2650,
+   "wer": 0.06452830188679246,
+   "substitutions": 143,
+   "deletions": 23,
+   "insertions": 5,
+   "deletion_rate": 0.008679245283018867,
+   "insertion_rate": 0.0018867924528301887
+  },
+  "references_with_punctuation": 0.0
+ },
+ "golos_crowd": {
+  "clips": 600,
+  "kept": 479,
+  "kept_share": 0.7983,
+  "dropped": {
+   "words differ": 121
+  },
+  "kept_with_digits": 41,
+  "wer_kept_labels": {
+   "n": 479,
+   "reference_words": 2430,
+   "wer": 0.06872427983539095,
+   "substitutions": 96,
+   "deletions": 69,
+   "insertions": 2,
+   "deletion_rate": 0.028395061728395062,
+   "insertion_rate": 0.0008230452674897119
+  },
+  "wer_kept_labels_numbers_read": {
+   "n": 479,
+   "reference_words": 2322,
+   "wer": 0.012489233419465978,
+   "substitutions": 25,
+   "deletions": 2,
+   "insertions": 2,
+   "deletion_rate": 0.0008613264427217916,
+   "insertion_rate": 0.0008613264427217916
+  },
+  "wer_dropped_plain": {
+   "n": 121,
+   "reference_words": 714,
+   "wer": 0.06162464985994398,
+   "substitutions": 35,
+   "deletions": 4,
+   "insertions": 5,
+   "deletion_rate": 0.0056022408963585435,
+   "insertion_rate": 0.0070028011204481795
+  },
+  "wer_all_plain": {
+   "n": 600,
+   "reference_words": 3144,
+   "wer": 0.023536895674300253,
+   "substitutions": 61,
+   "deletions": 6,
+   "insertions": 7,
+   "deletion_rate": 0.0019083969465648854,
+   "insertion_rate": 0.0022264631043256997
+  },
+  "wer_all_e2e": {
+   "n": 600,
+   "reference_words": 3144,
+   "wer": 0.14153944020356235,
+   "substitutions": 292,
+   "deletions": 146,
+   "insertions": 7,
+   "deletion_rate": 0.04643765903307888,
+   "insertion_rate": 0.0022264631043256997
+  },
+  "references_with_punctuation": 0.0
+ },
+ "sova_devices": {
+  "clips": 600,
+  "kept": 400,
+  "kept_share": 0.6667,
+  "dropped": {
+   "words differ": 200
+  },
+  "kept_with_digits": 14,
+  "wer_kept_labels": {
+   "n": 400,
+   "reference_words": 2762,
+   "wer": 0.07422157856625633,
+   "substitutions": 112,
+   "deletions": 59,
+   "insertions": 34,
+   "deletion_rate": 0.021361332367849383,
+   "insertion_rate": 0.012309920347574221
+  },
+  "wer_kept_labels_numbers_read": {
+   "n": 400,
+   "reference_words": 2745,
+   "wer": 0.06739526411657559,
+   "substitutions": 98,
+   "deletions": 53,
+   "insertions": 34,
+   "deletion_rate": 0.019307832422586522,
+   "insertion_rate": 0.01238615664845173
+  },
+  "wer_dropped_plain": {
+   "n": 200,
+   "reference_words": 2013,
+   "wer": 0.15548931942374566,
+   "substitutions": 179,
+   "deletions": 72,
+   "insertions": 62,
+   "deletion_rate": 0.03576751117734724,
+   "insertion_rate": 0.030799801291604572
+  },
+  "wer_all_plain": {
+   "n": 600,
+   "reference_words": 4775,
+   "wer": 0.10450261780104712,
+   "substitutions": 278,
+   "deletions": 124,
+   "insertions": 97,
+   "deletion_rate": 0.025968586387434555,
+   "insertion_rate": 0.02031413612565445
+  },
+  "wer_all_e2e": {
+   "n": 600,
+   "reference_words": 4775,
+   "wer": 0.13612565445026178,
+   "substitutions": 362,
+   "deletions": 111,
+   "insertions": 177,
+   "deletion_rate": 0.02324607329842932,
+   "insertion_rate": 0.03706806282722513
+  },
+  "references_with_punctuation": 0.0
+ },
+ "pooled": {
+  "clips": 2400,
+  "kept": 1730,
+  "kept_share": 0.7208,
+  "kept_with_digits": 67,
+  "wer_kept_labels": {
+   "n": 1730,
+   "reference_words": 11661,
+   "wer": 0.047594545922305116,
+   "substitutions": 364,
+   "deletions": 148,
+   "insertions": 43,
+   "deletion_rate": 0.0126918789126147,
+   "insertion_rate": 0.0036875053597461623
+  },
+  "wer_kept_labels_numbers_read": {
+   "n": 1730,
+   "reference_words": 11528,
+   "wer": 0.03244274809160305,
+   "substitutions": 261,
+   "deletions": 71,
+   "insertions": 42,
+   "deletion_rate": 0.006158917418459403,
+   "insertion_rate": 0.0036433032616238724
+  },
+  "wer_dropped_plain": {
+   "n": 670,
+   "reference_words": 7175,
+   "wer": 0.09379790940766551,
+   "substitutions": 479,
+   "deletions": 106,
+   "insertions": 88,
+   "deletion_rate": 0.014773519163763066,
+   "insertion_rate": 0.012264808362369338
+  },
+  "wer_all_plain": {
+   "n": 2400,
+   "reference_words": 18836,
+   "wer": 0.05569122956041622,
+   "substitutions": 742,
+   "deletions": 176,
+   "insertions": 131,
+   "deletion_rate": 0.009343809726056487,
+   "insertion_rate": 0.0069547674665534085
+  },
+  "wer_all_e2e": {
+   "n": 2400,
+   "reference_words": 18836,
+   "wer": 0.09657039711191336,
+   "substitutions": 1247,
+   "deletions": 336,
+   "insertions": 236,
+   "deletion_rate": 0.01783818220428966,
+   "insertion_rate": 0.012529199405393926
+  }
+ }
+}

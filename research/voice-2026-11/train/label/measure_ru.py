@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""How clean the Russian labels are: the label rule measured on test sets with human references.
+
+    uv run --quiet --with jiwer==4.0.0 python label/measure_ru.py --labels-root DIR --inputs inputs.json \
+        [--out label/results/rule-ru.json] [--suites ruls golos_farfield golos_crowd sova_devices]
+
+DIR/<suite>/labels.jsonl are label_ru.py's outputs for each set and inputs.json holds the
+references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the share of
+clips the rule keeps, the word errors of the kept labels against the references, and the word
+errors of the plain variant on the dropped clips, with the scorecard's own normalization and
+WER (score.py's, hence jiwer 4.0.0). Where most references carry punctuation, it also scores
+the kept labels' punctuation and capitals with the scorecard's measure.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+
+from merge_ru import keys, merge
+
+HERE = Path(__file__).resolve().parent
+SUITES = ["ruls", "golos_farfield", "golos_crowd", "sova_devices"]
+
+
+def scorecard():
+    spec = importlib.util.spec_from_file_location("pilot_score", HERE.parent / "score.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.scorecard()
+
+
+NOTE = ("The kept labels write every number both teachers agree on in digits, as the variant with punctuation "
+        "wrote it, and the references spell numbers out, so the scorecard counts each such number as errors: "
+        "wer_kept_labels rises for that reason alone. wer_kept_labels_numbers_read scores the same pairs with every "
+        "number on both sides first read into its digits by merge_ru's number reader; its word count is lower, because "
+        "a run of number words counts as one word.")
+
+
+def numbers_read(text: str) -> str:
+    """The text with every number read into its digits, one word per number."""
+    return " ".join(key.lstrip("#") for key in keys(text))
+
+
+def rate(entry) -> float | None:
+    return None if entry is None else round(entry["wer"] * 100, 2)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--labels-root", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--suites", nargs="+", default=SUITES)
+    parser.add_argument("--out", type=Path, default=HERE / "results" / "rule-ru.json")
+    args = parser.parse_args()
+    card = scorecard()
+    inputs = json.loads(args.inputs.read_text())
+    result, pooled = {}, {"kept": [], "dropped": [], "all_plain": [], "all_e2e": []}
+    for suite in args.suites:
+        reference = {clip["id"]: clip["reference"] for clip in inputs[suite]}
+        rows = [json.loads(line) for line in (args.labels_root / suite / "labels.jsonl").read_text().splitlines() if line.strip()]
+        kept, dropped, reasons = [], [], {}
+        for row in rows:
+            label, reason = merge(row["plain"], row["e2e"]) if not (row.get("plain_error") or row.get("e2e_error")) else (None, "error")
+            if label is None:
+                reasons[reason] = reasons.get(reason, 0) + 1
+                dropped.append((reference[row["id"]], row["plain"]))
+            else:
+                kept.append((reference[row["id"]], label))
+        all_plain = [(reference[row["id"]], row["plain"]) for row in rows]
+        all_e2e = [(reference[row["id"]], row["e2e"]) for row in rows]
+        punctuated = sum(any(mark in ref for mark in ".,?") for ref in reference.values()) / len(reference)
+        entry = {"clips": len(rows), "kept": len(kept), "kept_share": round(len(kept) / len(rows), 4), "dropped": reasons,
+                 "kept_with_digits": sum(any(c.isdigit() for c in label) for _, label in kept),
+                 "wer_kept_labels": card.wer_counts(kept),
+                 "wer_kept_labels_numbers_read": card.wer_counts([(numbers_read(r), numbers_read(h)) for r, h in kept]),
+                 "wer_dropped_plain": card.wer_counts(dropped),
+                 "wer_all_plain": card.wer_counts(all_plain), "wer_all_e2e": card.wer_counts(all_e2e),
+                 "references_with_punctuation": round(punctuated, 3)}
+        if punctuated >= 0.5:
+            entry["punctuation_kept_labels"] = card.punctuation_and_case(kept)
+        result[suite] = entry
+        pooled["kept"] += kept
+        pooled["dropped"] += dropped
+        pooled["all_plain"] += all_plain
+        pooled["all_e2e"] += all_e2e
+        print(f"{suite:15s} kept {len(kept):3d}/{len(rows)} ({len(kept) / len(rows):.1%})  WER kept labels "
+              f"{rate(entry['wer_kept_labels'])}% as scored, {rate(entry['wer_kept_labels_numbers_read'])}% numbers read  "
+              f"dropped (plain) {rate(entry['wer_dropped_plain'])}%  all plain {rate(entry['wer_all_plain'])}%")
+    clips = len(pooled["all_plain"])
+    result["pooled"] = {"clips": clips, "kept": len(pooled["kept"]), "kept_share": round(len(pooled["kept"]) / clips, 4),
+                        "kept_with_digits": sum(any(c.isdigit() for c in label) for _, label in pooled["kept"]),
+                        "wer_kept_labels": card.wer_counts(pooled["kept"]),
+                        "wer_kept_labels_numbers_read": card.wer_counts([(numbers_read(r), numbers_read(h))
+                                                                         for r, h in pooled["kept"]]),
+                        "wer_dropped_plain": card.wer_counts(pooled["dropped"]),
+                        "wer_all_plain": card.wer_counts(pooled["all_plain"]),
+                        "wer_all_e2e": card.wer_counts(pooled["all_e2e"])}
+    entry = result["pooled"]
+    print(f"{'pooled':15s} kept {entry['kept']}/{clips} ({entry['kept_share']:.1%})  WER kept labels "
+          f"{rate(entry['wer_kept_labels'])}% as scored, {rate(entry['wer_kept_labels_numbers_read'])}% numbers read  "
+          f"dropped (plain) {rate(entry['wer_dropped_plain'])}%  all plain {rate(entry['wer_all_plain'])}%")
+    result = {"note": NOTE, **result}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
+    print(f"wrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

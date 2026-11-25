@@ -1,0 +1,37 @@
+{
+ "what": "label_he.py on the 108 Hebrew FLEURS clips, this Mac, 25 Nov 2026. The FLEURS references stand in for Whisper (the teacher half is untested until the server); Parakeet is the shipped Hebrew model through transcribe-cli.",
+ "agree": {
+  "clips": 108,
+  "compared": 108,
+  "kept": 94,
+  "kept_share_of_compared": 0.8703703703703703,
+  "max_cer": 0.2,
+  "kept_hours": 0.25129999999999997,
+  "dropped": {
+   "differ": 14
+  },
+  "cer_median": 0.03076923076923077,
+  "cer_p90": 0.2608695652173913,
+  "teacher": "FLEURS references"
+ },
+ "parakeet_speed_audio_hours_per_hour": 0.0,
+ "parakeet_wer_against_references": {
+  "all": {
+   "wer": 0.2104,
+   "reference_words": 1873,
+   "clips": 108
+  },
+  "kept": {
+   "wer": 0.1461,
+   "reference_words": 1602,
+   "clips": 94
+  },
+  "dropped": {
+   "wer": 0.5904,
+   "reference_words": 271,
+   "clips": 14
+  }
+ },
+ "transcribe_cli_equals_the_app": "108 of 108 identical after normalization against the app asr-bench run of 11 Nov (hebrew/fleurs/he-model.txt)",
+ "wer_normalization": "label_he.normalize, words; not the scorecard (score.py reports English and Russian only)"
+}
