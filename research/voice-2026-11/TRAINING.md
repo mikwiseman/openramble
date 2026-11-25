@@ -50,6 +50,16 @@ The pilot's own report, with every number and every problem it met, is
 | Noise | Ultra's errors double to triple in noise, and Russian loses more than English. FluidVoice leads here in English. | The leaderboard's noisy set, and FLEURS with noise added at fixed levels | At least 15% fewer errors than Ultra in noise, in English and in Russian |
 | Cut pieces | Russian is 1.7 to 2.5 points worse in 20-second pieces, and a clause cut at the end is dropped. | Clips cut in the middle of a sentence | Half as many lost clauses, and a Russian penalty of at most 0.5 points |
 | Nothing gets worse | | FLEURS in all 25 languages, the clips with no speech, Mik's private English clips | No language more than 0.25 points worse, no invented words, no wrong alphabet |
+| Low resources | The shipped file is 486 MB. FluidVoice's Mini is 242 MB and scores 4.54% on eight English sets, by FluidVoice's own figure. | File size, peak memory, and speed on an Intel Mac, an 8 GB Mac and the iPhone, with the same test sets as above | A small file of about 250 MB that beats Ultra on every set above, and a full file that beats Fluid Speech Pro |
+
+## The teachers
+
+The best teacher for each language is chosen by measurement on the sets above,
+not by reputation. A bake-off is running on this Mac with every open model our
+runtime can run, and its results go to [teachers/README.md](teachers/README.md).
+A teacher must allow training on its output. The student stays small, so the
+teacher's size only changes what labelling costs. The two best teachers per
+language label every clip, and a clip is kept only when they agree.
 
 The private clips are tested on this Mac only. They are never uploaded, because
 our rule is that private recordings do not leave the Mac that holds them.
