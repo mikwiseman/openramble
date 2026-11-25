@@ -112,10 +112,10 @@ public actor LocalTranscriber {
         return try await transcribe(batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield)
     }
 
-    /// What the engine hears of a piece: quiet speech raised. Ordinary
-    /// speech passes through untouched.
+    /// What the engine hears of a piece: its stretches brought to one level,
+    /// then quiet speech raised. Ordinary speech passes through untouched.
     static func levelled(_ samples: [Float]) -> [Float] {
-        QuietSpeech.raised(samples)
+        QuietSpeech.raised(StretchLevels.levelled(samples))
     }
 
     public func transcribe(

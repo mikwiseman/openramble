@@ -3,8 +3,9 @@ import Foundation
 import XCTest
 @testable import LocalASR
 
-/// The level rule the engine's input passes through, on synthetic audio whose
-/// level is known: `QuietSpeech` raises a quiet piece.
+/// The two level rules the engine's input passes through, on synthetic audio
+/// whose level is known: `QuietSpeech` raises a quiet piece, `StretchLevels`
+/// brings the stretches between pauses inside a piece to one level.
 final class SpeechLevelTests: XCTestCase {
     // MARK: - Audio of a known level
 
@@ -83,11 +84,75 @@ final class SpeechLevelTests: XCTestCase {
         }
     }
 
-    /// The desktop's port (`core/ramble-audio/src/level.rs`) pins this same
-    /// number for the same audio, so the two cannot drift apart unnoticed.
+    // MARK: - StretchLevels
+
+    func testOneVoiceAtOneLevelIsLeftAlone() {
+        let piece = silence(2) + speech(6, at: -40, seed: 1) + silence(0.5) + speech(6, at: -46, seed: 2) + silence(1)
+        XCTAssertEqual(StretchLevels.levelled(piece), piece)
+    }
+
+    /// The case that drops English: a quieter recording after a pause. It is
+    /// raised to the louder one, and the louder one is not touched.
+    func testAQuieterStretchAfterAPauseIsBroughtToTheLouderOnesLevel() {
+        let loud = speech(6, at: -37, seed: 1)
+        let quiet = speech(6, at: -53, seed: 2)
+        for (first, second, name) in [(loud, quiet, "quiet second"), (quiet, loud, "quiet first")] {
+            let piece = silence(2) + first + silence(0.5) + second + silence(1)
+            let levelled = StretchLevels.levelled(piece)
+            XCTAssertEqual(levelled.count, piece.count, name)
+            XCTAssertEqual(rms(levelled[seconds(2, 8)]), -37, accuracy: 0.5, name)
+            XCTAssertEqual(rms(levelled[seconds(8.5, 14.5)]), -37, accuracy: 0.5, name)
+            let louder = first == loud ? seconds(2, 8) : seconds(8.5, 14.5)
+            XCTAssertEqual(Array(levelled[louder]), Array(piece[louder]), "the louder stretch is untouched: \(name)")
+        }
+    }
+
+    /// A breath or a cough after the speech is not a stretch to bring up.
+    func testAShortQuietSoundIsNotAStretch() {
+        let piece = silence(2) + speech(6, at: -37) + silence(0.5) + speech(0.6, at: -60, seed: 2) + silence(2)
+        XCTAssertEqual(StretchLevels.levelled(piece), piece)
+    }
+
+    /// Speech that only dips for a moment is one stretch, whatever its levels.
+    func testAPauseShorterThanAThirdOfASecondDoesNotSeparate() {
+        let piece = silence(2) + speech(6, at: -37) + silence(0.2) + speech(6, at: -53, seed: 2) + silence(1)
+        XCTAssertEqual(StretchLevels.levelled(piece), piece)
+    }
+
+    func testAStretchIsRaisedByAtMostFortyDecibels() {
+        let piece = silence(2) + speech(6, at: -20) + silence(0.5) + speech(6, at: -75, seed: 2) + silence(1)
+        let levelled = StretchLevels.levelled(piece)
+        XCTAssertEqual(rms(levelled[seconds(8.5, 14.5)]) - rms(piece[seconds(8.5, 14.5)]), 40, accuracy: 0.01)
+    }
+
+    /// The gain holds over each stretch and slides across the pause between
+    /// them, so the engine hears no step.
+    func testTheGainSlidesAcrossThePause() {
+        let hum = speech(14.5, at: -90, seed: 9, swing: 0.02) // a quiet room under everything
+        var piece = silence(2) + speech(6, at: -37) + silence(0.5) + speech(6, at: -53, seed: 2)
+        piece = zip(piece, hum).map(+)
+        let levelled = StretchLevels.levelled(piece)
+        let gains = zip(levelled, piece).map { $1 == 0 ? 1 : $0 / $1 }
+        let pause = seconds(8, 8.5)
+        XCTAssertEqual(gains[pause.lowerBound - 1], 1, accuracy: 0.01)
+        XCTAssertEqual(Self.dbfs(gains[pause.upperBound + 16_000]), 16, accuracy: 0.6)
+        let steps = zip(gains[pause], gains[pause].dropFirst()).map { abs($1 - $0) }
+        XCTAssertLessThan(steps.max() ?? 0, 0.01, "no step inside the pause")
+        XCTAssertTrue(zip(gains[pause], gains[pause].dropFirst()).allSatisfy { $1 >= $0 - 1e-4 }, "the gain only climbs")
+    }
+
+    /// The desktop's port (`core/ramble-audio/src/level.rs`) pins these same
+    /// numbers for the same audio, so the two cannot drift apart unnoticed.
     func testTheNumbersTheDesktopPinsToo() {
         let quiet = silence(1) + speech(8, at: -80) + silence(1)
         XCTAssertEqual(QuietSpeech.gain(quiet), 31.126_837, accuracy: 31.126_837 * 1e-3)
+        let piece = silence(2) + speech(6, at: -37, seed: 1) + silence(0.5) + speech(6, at: -53, seed: 2) + silence(1)
+        let found = StretchLevels.stretches(Voicing(piece))
+        XCTAssertEqual(found.map(\.frames), [100..<401, 425..<726])
+        let gains = StretchLevels.gains(found)
+        XCTAssertEqual(gains.count, 2)
+        XCTAssertEqual(gains.first, 1)
+        XCTAssertEqual(gains.last ?? 0, 6.348_821_6, accuracy: 6.348_821_6 * 1e-3)
     }
 
     // MARK: - The engine hears the levelled piece
