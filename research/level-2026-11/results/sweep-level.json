@@ -1,0 +1,194 @@
+{
+ "as-recorded": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.04817586529466791,
+   "substitutions": 77,
+   "deletions": 20,
+   "insertions": 6,
+   "deletion_rate": 0.009354536950420954,
+   "insertion_rate": 0.002806361085126286
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.053134962805526036,
+   "substitutions": 80,
+   "deletions": 15,
+   "insertions": 5,
+   "deletion_rate": 0.007970244420828906,
+   "insertion_rate": 0.002656748140276302
+  },
+  "pooled_wer": 0.05049751243781095
+ },
+ "l-20": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.052385406922357346,
+   "substitutions": 83,
+   "deletions": 23,
+   "insertions": 6,
+   "deletion_rate": 0.010757717492984098,
+   "insertion_rate": 0.002806361085126286
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.052072263549415514,
+   "substitutions": 77,
+   "deletions": 16,
+   "insertions": 5,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.002656748140276302
+  },
+  "pooled_wer": 0.05223880597014925
+ },
+ "l-30": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.05332086061739944,
+   "substitutions": 84,
+   "deletions": 24,
+   "insertions": 6,
+   "deletion_rate": 0.011225444340505144,
+   "insertion_rate": 0.002806361085126286
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.052072263549415514,
+   "substitutions": 77,
+   "deletions": 16,
+   "insertions": 5,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.002656748140276302
+  },
+  "pooled_wer": 0.0527363184079602
+ },
+ "l-40": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.052853133769878394,
+   "substitutions": 84,
+   "deletions": 23,
+   "insertions": 6,
+   "deletion_rate": 0.010757717492984098,
+   "insertion_rate": 0.002806361085126286
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.052603613177470775,
+   "substitutions": 77,
+   "deletions": 16,
+   "insertions": 6,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.003188097768331562
+  },
+  "pooled_wer": 0.0527363184079602
+ },
+ "l-50": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.0519176800748363,
+   "substitutions": 81,
+   "deletions": 22,
+   "insertions": 8,
+   "deletion_rate": 0.01028999064546305,
+   "insertion_rate": 0.0037418147801683817
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.04994686503719448,
+   "substitutions": 74,
+   "deletions": 16,
+   "insertions": 4,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.05099502487562189
+ },
+ "l-60": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.050514499532273154,
+   "substitutions": 80,
+   "deletions": 20,
+   "insertions": 8,
+   "deletion_rate": 0.009354536950420954,
+   "insertion_rate": 0.0037418147801683817
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05472901168969182,
+   "substitutions": 81,
+   "deletions": 15,
+   "insertions": 7,
+   "deletion_rate": 0.007970244420828906,
+   "insertion_rate": 0.0037194473963868225
+  },
+  "pooled_wer": 0.052487562189054725
+ },
+ "l-70": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.055659494855004675,
+   "substitutions": 88,
+   "deletions": 20,
+   "insertions": 11,
+   "deletion_rate": 0.009354536950420954,
+   "insertion_rate": 0.005144995322731525
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.06535600425079703,
+   "substitutions": 99,
+   "deletions": 18,
+   "insertions": 6,
+   "deletion_rate": 0.009564293304994687,
+   "insertion_rate": 0.003188097768331562
+  },
+  "pooled_wer": 0.06019900497512438
+ },
+ "l-80": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.05986903648269411,
+   "substitutions": 96,
+   "deletions": 20,
+   "insertions": 12,
+   "deletion_rate": 0.009354536950420954,
+   "insertion_rate": 0.005612722170252572
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.08235919234856535,
+   "substitutions": 120,
+   "deletions": 26,
+   "insertions": 9,
+   "deletion_rate": 0.01381509032943677,
+   "insertion_rate": 0.004782146652497344
+  },
+  "pooled_wer": 0.07039800995024875
+ }
+}

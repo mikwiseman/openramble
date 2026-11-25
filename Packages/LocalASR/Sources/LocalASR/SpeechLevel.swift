@@ -40,7 +40,8 @@ struct Voicing {
 /// 6.54%, at −80 to 5.99% and 8.24% (research/level-2026-11). No clean clip of
 /// the 1,422 is quieter than −68.5 dBFS, so the rule starts under −70 and none
 /// of them changes. On the clips made 30 dB quieter, raising to −60, −50 or
-/// −40 dBFS gave the fewest errors, and −50 the fewest in both languages.
+/// −40 dBFS gave the fewest errors, and −50 the fewest of the two languages
+/// together: English 13.47% to 9.03%, Russian 6.22% to 5.95%.
 ///
 /// A piece with under 0.1 s of voiced frames holds no speech — silence, a
 /// steady hum, a click — and is never raised: louder noise is only more for

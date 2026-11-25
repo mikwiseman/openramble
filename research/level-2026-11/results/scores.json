@@ -1,0 +1,2292 @@
+{
+ "base": {
+  "noise-quiet30": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.13470533208606175,
+    "substitutions": 231,
+    "deletions": 33,
+    "insertions": 24,
+    "deletion_rate": 0.015434985968194575,
+    "insertion_rate": 0.011225444340505144
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.062167906482465465,
+    "substitutions": 95,
+    "deletions": 18,
+    "insertions": 4,
+    "deletion_rate": 0.009564293304994687,
+    "insertion_rate": 0.0021253985122210413
+   },
+   "pooled": 0.10074626865671642
+  },
+  "noise-quiet30up": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.08933582787652011,
+    "substitutions": 154,
+    "deletions": 26,
+    "insertions": 11,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.005144995322731525
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06004250797024442,
+    "substitutions": 92,
+    "deletions": 15,
+    "insertions": 6,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07562189054726368
+  },
+  "noise-pink10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06314312441534144,
+    "substitutions": 103,
+    "deletions": 26,
+    "insertions": 6,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 122,
+    "deletions": 25,
+    "insertions": 6,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07164179104477612
+  },
+  "noise-pink5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.07623947614593078,
+    "substitutions": 129,
+    "deletions": 22,
+    "insertions": 12,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.005612722170252572
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.12167906482465463,
+    "substitutions": 181,
+    "deletions": 33,
+    "insertions": 15,
+    "deletion_rate": 0.01753453772582359,
+    "insertion_rate": 0.007970244420828906
+   },
+   "pooled": 0.09751243781094528
+  },
+  "noise-pink0": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.13985032740879327,
+    "substitutions": 231,
+    "deletions": 52,
+    "insertions": 16,
+    "deletion_rate": 0.02432179607109448,
+    "insertion_rate": 0.007483629560336763
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.230605738575983,
+    "substitutions": 343,
+    "deletions": 52,
+    "insertions": 39,
+    "deletion_rate": 0.02763018065887354,
+    "insertion_rate": 0.020722635494155154
+   },
+   "pooled": 0.18233830845771146
+  },
+  "noise-voice10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.05706267539756782,
+    "substitutions": 93,
+    "deletions": 23,
+    "insertions": 6,
+    "deletion_rate": 0.010757717492984098,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.0765143464399575,
+    "substitutions": 104,
+    "deletions": 15,
+    "insertions": 25,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.013283740701381509
+   },
+   "pooled": 0.06616915422885572
+  },
+  "noise-voice5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.19971936389148737,
+    "substitutions": 260,
+    "deletions": 28,
+    "insertions": 139,
+    "deletion_rate": 0.013096351730589336,
+    "insertion_rate": 0.06501403180542563
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.191817215727949,
+    "substitutions": 247,
+    "deletions": 25,
+    "insertions": 89,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.04729011689691817
+   },
+   "pooled": 0.19601990049751244
+  },
+  "noise-echo": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06361085126286249,
+    "substitutions": 107,
+    "deletions": 22,
+    "insertions": 7,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 124,
+    "deletions": 20,
+    "insertions": 9,
+    "deletion_rate": 0.010626992561105207,
+    "insertion_rate": 0.004782146652497344
+   },
+   "pooled": 0.07189054726368159
+  },
+  "fleurs": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled": 0.05049751243781095,
+   "differ_from_shipped": 0,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "fleurs_full": {
+   "en": {
+    "n": 647,
+    "reference_words": 14573,
+    "wer": 0.048582995951417005,
+    "substitutions": 519,
+    "deletions": 126,
+    "insertions": 63,
+    "deletion_rate": 0.008646126398133535,
+    "insertion_rate": 0.004323063199066768
+   },
+   "ru": {
+    "n": 775,
+    "reference_words": 15098,
+    "wer": 0.04835077493707776,
+    "substitutions": 590,
+    "deletions": 81,
+    "insertions": 59,
+    "deletion_rate": 0.005364948999867532,
+    "insertion_rate": 0.003907802357928202
+   },
+   "pooled": 0.04846483097974453,
+   "differ_from_shipped": 1,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.04621072088724584,
+    "substitutions": 18,
+    "deletions": 3,
+    "insertions": 4,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.0073937153419593345
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.07323943661971831,
+    "substitutions": 20,
+    "deletions": 5,
+    "insertions": 1,
+    "deletion_rate": 0.014084507042253521,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.056919642857142856,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.04938271604938271,
+    "take-en-120s": 0.039603960396039604,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.09322033898305085,
+    "take-ru-120s": 0.08287292817679558
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.8040665434380776,
+    "substitutions": 7,
+    "deletions": 428,
+    "insertions": 0,
+    "deletion_rate": 0.7911275415896488,
+    "insertion_rate": 0.0
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.2535211267605634,
+    "substitutions": 8,
+    "deletions": 81,
+    "insertions": 1,
+    "deletion_rate": 0.22816901408450704,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.5859375,
+   "per_take": {
+    "take-en-30s": 0.7631578947368421,
+    "take-en-60s": 0.7839506172839507,
+    "take-en-120s": 0.8250825082508251,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.059322033898305086,
+    "take-ru-120s": 0.4530386740331492
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.13970588235294118,
+   "deletion_rate": 0.11764705882352941,
+   "english_kept": 0.6896551724137931,
+   "russian_kept": 1.0
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.17590987868284227,
+   "deletion_rate": 0.13344887348353554,
+   "english_kept": 0.7235099337748344,
+   "russian_kept": 0.9605263157894737
+  },
+  "step9": {
+   "0.5": {
+    "en_kept": 0.6059880239520958,
+    "ru_kept": 0.9267605633802817,
+    "clips_losing_half_en": 14
+   },
+   "1.0": {
+    "en_kept": 0.592814371257485,
+    "ru_kept": 0.9267605633802817,
+    "clips_losing_half_en": 15
+   },
+   "0.25": {
+    "en_kept": 0.6131736526946108,
+    "ru_kept": 0.9309859154929577,
+    "clips_losing_half_en": 14
+   }
+  },
+  "step9-levels": {
+   "0.5": {
+    "en_kept": 0.844311377245509,
+    "ru_kept": 0.9295774647887324,
+    "clips_losing_half_en": 4
+   }
+  }
+ },
+ "quiet": {
+  "noise-quiet30": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.09027128157156221,
+    "substitutions": 153,
+    "deletions": 25,
+    "insertions": 15,
+    "deletion_rate": 0.011693171188026192,
+    "insertion_rate": 0.007015902712815715
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.05951115834218916,
+    "substitutions": 91,
+    "deletions": 17,
+    "insertions": 4,
+    "deletion_rate": 0.009032943676939426,
+    "insertion_rate": 0.0021253985122210413
+   },
+   "pooled": 0.07587064676616916
+  },
+  "noise-quiet30up": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.08933582787652011,
+    "substitutions": 154,
+    "deletions": 26,
+    "insertions": 11,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.005144995322731525
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06004250797024442,
+    "substitutions": 92,
+    "deletions": 15,
+    "insertions": 6,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07562189054726368
+  },
+  "noise-pink10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06314312441534144,
+    "substitutions": 103,
+    "deletions": 26,
+    "insertions": 6,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 122,
+    "deletions": 25,
+    "insertions": 6,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07164179104477612
+  },
+  "noise-pink5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.07623947614593078,
+    "substitutions": 129,
+    "deletions": 22,
+    "insertions": 12,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.005612722170252572
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.12167906482465463,
+    "substitutions": 181,
+    "deletions": 33,
+    "insertions": 15,
+    "deletion_rate": 0.01753453772582359,
+    "insertion_rate": 0.007970244420828906
+   },
+   "pooled": 0.09751243781094528
+  },
+  "noise-pink0": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.13985032740879327,
+    "substitutions": 231,
+    "deletions": 52,
+    "insertions": 16,
+    "deletion_rate": 0.02432179607109448,
+    "insertion_rate": 0.007483629560336763
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.230605738575983,
+    "substitutions": 343,
+    "deletions": 52,
+    "insertions": 39,
+    "deletion_rate": 0.02763018065887354,
+    "insertion_rate": 0.020722635494155154
+   },
+   "pooled": 0.18233830845771146
+  },
+  "noise-voice10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.05706267539756782,
+    "substitutions": 93,
+    "deletions": 23,
+    "insertions": 6,
+    "deletion_rate": 0.010757717492984098,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.0765143464399575,
+    "substitutions": 104,
+    "deletions": 15,
+    "insertions": 25,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.013283740701381509
+   },
+   "pooled": 0.06616915422885572
+  },
+  "noise-voice5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.19971936389148737,
+    "substitutions": 260,
+    "deletions": 28,
+    "insertions": 139,
+    "deletion_rate": 0.013096351730589336,
+    "insertion_rate": 0.06501403180542563
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.191817215727949,
+    "substitutions": 247,
+    "deletions": 25,
+    "insertions": 89,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.04729011689691817
+   },
+   "pooled": 0.19601990049751244
+  },
+  "noise-echo": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06361085126286249,
+    "substitutions": 107,
+    "deletions": 22,
+    "insertions": 7,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 124,
+    "deletions": 20,
+    "insertions": 9,
+    "deletion_rate": 0.010626992561105207,
+    "insertion_rate": 0.004782146652497344
+   },
+   "pooled": 0.07189054726368159
+  },
+  "fleurs": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled": 0.05049751243781095,
+   "differ_from_shipped": 0,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "fleurs_full": {
+   "en": {
+    "n": 647,
+    "reference_words": 14573,
+    "wer": 0.048582995951417005,
+    "substitutions": 519,
+    "deletions": 126,
+    "insertions": 63,
+    "deletion_rate": 0.008646126398133535,
+    "insertion_rate": 0.004323063199066768
+   },
+   "ru": {
+    "n": 775,
+    "reference_words": 15098,
+    "wer": 0.04835077493707776,
+    "substitutions": 590,
+    "deletions": 81,
+    "insertions": 59,
+    "deletion_rate": 0.005364948999867532,
+    "insertion_rate": 0.003907802357928202
+   },
+   "pooled": 0.04846483097974453,
+   "differ_from_shipped": 1,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.04621072088724584,
+    "substitutions": 18,
+    "deletions": 3,
+    "insertions": 4,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.0073937153419593345
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.07323943661971831,
+    "substitutions": 20,
+    "deletions": 5,
+    "insertions": 1,
+    "deletion_rate": 0.014084507042253521,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.056919642857142856,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.04938271604938271,
+    "take-en-120s": 0.039603960396039604,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.09322033898305085,
+    "take-ru-120s": 0.08287292817679558
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.8040665434380776,
+    "substitutions": 7,
+    "deletions": 428,
+    "insertions": 0,
+    "deletion_rate": 0.7911275415896488,
+    "insertion_rate": 0.0
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.2535211267605634,
+    "substitutions": 8,
+    "deletions": 81,
+    "insertions": 1,
+    "deletion_rate": 0.22816901408450704,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.5859375,
+   "per_take": {
+    "take-en-30s": 0.7631578947368421,
+    "take-en-60s": 0.7839506172839507,
+    "take-en-120s": 0.8250825082508251,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.059322033898305086,
+    "take-ru-120s": 0.4530386740331492
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.13970588235294118,
+   "deletion_rate": 0.11764705882352941,
+   "english_kept": 0.6896551724137931,
+   "russian_kept": 1.0
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.17590987868284227,
+   "deletion_rate": 0.13344887348353554,
+   "english_kept": 0.7235099337748344,
+   "russian_kept": 0.9605263157894737
+  },
+  "step9": {
+   "0.5": {
+    "en_kept": 0.6059880239520958,
+    "ru_kept": 0.9267605633802817,
+    "clips_losing_half_en": 14
+   },
+   "1.0": {
+    "en_kept": 0.592814371257485,
+    "ru_kept": 0.9267605633802817,
+    "clips_losing_half_en": 15
+   },
+   "0.25": {
+    "en_kept": 0.6131736526946108,
+    "ru_kept": 0.9309859154929577,
+    "clips_losing_half_en": 14
+   }
+  },
+  "step9-levels": {
+   "0.5": {
+    "en_kept": 0.844311377245509,
+    "ru_kept": 0.9295774647887324,
+    "clips_losing_half_en": 4
+   }
+  }
+ },
+ "both": {
+  "noise-quiet30": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.09027128157156221,
+    "substitutions": 153,
+    "deletions": 25,
+    "insertions": 15,
+    "deletion_rate": 0.011693171188026192,
+    "insertion_rate": 0.007015902712815715
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.05951115834218916,
+    "substitutions": 91,
+    "deletions": 17,
+    "insertions": 4,
+    "deletion_rate": 0.009032943676939426,
+    "insertion_rate": 0.0021253985122210413
+   },
+   "pooled": 0.07587064676616916
+  },
+  "noise-quiet30up": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.08933582787652011,
+    "substitutions": 154,
+    "deletions": 26,
+    "insertions": 11,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.005144995322731525
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06004250797024442,
+    "substitutions": 92,
+    "deletions": 15,
+    "insertions": 6,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07562189054726368
+  },
+  "noise-pink10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06314312441534144,
+    "substitutions": 103,
+    "deletions": 26,
+    "insertions": 6,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 122,
+    "deletions": 25,
+    "insertions": 6,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07164179104477612
+  },
+  "noise-pink5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.07623947614593078,
+    "substitutions": 129,
+    "deletions": 22,
+    "insertions": 12,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.005612722170252572
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.12167906482465463,
+    "substitutions": 181,
+    "deletions": 33,
+    "insertions": 15,
+    "deletion_rate": 0.01753453772582359,
+    "insertion_rate": 0.007970244420828906
+   },
+   "pooled": 0.09751243781094528
+  },
+  "noise-pink0": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.13985032740879327,
+    "substitutions": 231,
+    "deletions": 52,
+    "insertions": 16,
+    "deletion_rate": 0.02432179607109448,
+    "insertion_rate": 0.007483629560336763
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.230605738575983,
+    "substitutions": 343,
+    "deletions": 52,
+    "insertions": 39,
+    "deletion_rate": 0.02763018065887354,
+    "insertion_rate": 0.020722635494155154
+   },
+   "pooled": 0.18233830845771146
+  },
+  "noise-voice10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.05706267539756782,
+    "substitutions": 93,
+    "deletions": 23,
+    "insertions": 6,
+    "deletion_rate": 0.010757717492984098,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.0765143464399575,
+    "substitutions": 104,
+    "deletions": 15,
+    "insertions": 25,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.013283740701381509
+   },
+   "pooled": 0.06616915422885572
+  },
+  "noise-voice5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.19971936389148737,
+    "substitutions": 260,
+    "deletions": 28,
+    "insertions": 139,
+    "deletion_rate": 0.013096351730589336,
+    "insertion_rate": 0.06501403180542563
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.191817215727949,
+    "substitutions": 247,
+    "deletions": 25,
+    "insertions": 89,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.04729011689691817
+   },
+   "pooled": 0.19601990049751244
+  },
+  "noise-echo": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06361085126286249,
+    "substitutions": 107,
+    "deletions": 22,
+    "insertions": 7,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 124,
+    "deletions": 20,
+    "insertions": 9,
+    "deletion_rate": 0.010626992561105207,
+    "insertion_rate": 0.004782146652497344
+   },
+   "pooled": 0.07189054726368159
+  },
+  "fleurs": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled": 0.05049751243781095,
+   "differ_from_shipped": 0,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "fleurs_full": {
+   "en": {
+    "n": 647,
+    "reference_words": 14573,
+    "wer": 0.048582995951417005,
+    "substitutions": 519,
+    "deletions": 126,
+    "insertions": 63,
+    "deletion_rate": 0.008646126398133535,
+    "insertion_rate": 0.004323063199066768
+   },
+   "ru": {
+    "n": 775,
+    "reference_words": 15098,
+    "wer": 0.04835077493707776,
+    "substitutions": 590,
+    "deletions": 81,
+    "insertions": 59,
+    "deletion_rate": 0.005364948999867532,
+    "insertion_rate": 0.003907802357928202
+   },
+   "pooled": 0.04846483097974453,
+   "differ_from_shipped": 1,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.04805914972273567,
+    "substitutions": 19,
+    "deletions": 3,
+    "insertions": 4,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.0073937153419593345
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.0676056338028169,
+    "substitutions": 20,
+    "deletions": 3,
+    "insertions": 1,
+    "deletion_rate": 0.008450704225352112,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.05580357142857143,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.05555555555555555,
+    "take-en-120s": 0.039603960396039604,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.06779661016949153,
+    "take-ru-120s": 0.08839779005524862
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.8040665434380776,
+    "substitutions": 7,
+    "deletions": 428,
+    "insertions": 0,
+    "deletion_rate": 0.7911275415896488,
+    "insertion_rate": 0.0
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.2535211267605634,
+    "substitutions": 8,
+    "deletions": 81,
+    "insertions": 1,
+    "deletion_rate": 0.22816901408450704,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.5859375,
+   "per_take": {
+    "take-en-30s": 0.7631578947368421,
+    "take-en-60s": 0.7839506172839507,
+    "take-en-120s": 0.8250825082508251,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.059322033898305086,
+    "take-ru-120s": 0.4530386740331492
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.04411764705882353,
+   "deletion_rate": 0.022058823529411766,
+   "english_kept": 0.9137931034482759,
+   "russian_kept": 1.0
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.07538994800693241,
+   "deletion_rate": 0.029462738301559793,
+   "english_kept": 0.9139072847682119,
+   "russian_kept": 0.9624060150375939
+  },
+  "step9": {
+   "0.5": {
+    "en_kept": 0.8407185628742515,
+    "ru_kept": 0.928169014084507,
+    "clips_losing_half_en": 4
+   },
+   "1.0": {
+    "en_kept": 0.8550898203592814,
+    "ru_kept": 0.9309859154929577,
+    "clips_losing_half_en": 4
+   },
+   "0.25": {
+    "en_kept": 0.8359281437125748,
+    "ru_kept": 0.9352112676056338,
+    "clips_losing_half_en": 4
+   }
+  },
+  "step9-levels": {
+   "0.5": {
+    "en_kept": 0.844311377245509,
+    "ru_kept": 0.9295774647887324,
+    "clips_losing_half_en": 4
+   }
+  }
+ },
+ "split-all": {
+  "noise-quiet30": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.10664172123479888,
+    "substitutions": 177,
+    "deletions": 27,
+    "insertions": 24,
+    "deletion_rate": 0.012628624883068288,
+    "insertion_rate": 0.011225444340505144
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06854410201912858,
+    "substitutions": 96,
+    "deletions": 20,
+    "insertions": 13,
+    "deletion_rate": 0.010626992561105207,
+    "insertion_rate": 0.006907545164718385
+   },
+   "pooled": 0.08880597014925373
+  },
+  "noise-quiet30up": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.10991580916744621,
+    "substitutions": 174,
+    "deletions": 29,
+    "insertions": 32,
+    "deletion_rate": 0.013564078578110383,
+    "insertion_rate": 0.014967259120673527
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06482465462274177,
+    "substitutions": 95,
+    "deletions": 18,
+    "insertions": 9,
+    "deletion_rate": 0.009564293304994687,
+    "insertion_rate": 0.004782146652497344
+   },
+   "pooled": 0.08880597014925373
+  },
+  "noise-pink10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.08746492048643592,
+    "substitutions": 134,
+    "deletions": 21,
+    "insertions": 32,
+    "deletion_rate": 0.009822263797942002,
+    "insertion_rate": 0.014967259120673527
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.11317747077577045,
+    "substitutions": 152,
+    "deletions": 32,
+    "insertions": 29,
+    "deletion_rate": 0.01700318809776833,
+    "insertion_rate": 0.015409139213602551
+   },
+   "pooled": 0.09950248756218906
+  },
+  "noise-pink5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.09588400374181479,
+    "substitutions": 160,
+    "deletions": 18,
+    "insertions": 27,
+    "deletion_rate": 0.00841908325537886,
+    "insertion_rate": 0.012628624883068288
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.14930924548352817,
+    "substitutions": 221,
+    "deletions": 37,
+    "insertions": 23,
+    "deletion_rate": 0.019659936238044632,
+    "insertion_rate": 0.012221041445270989
+   },
+   "pooled": 0.1208955223880597
+  },
+  "noise-pink0": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.14359214218896166,
+    "substitutions": 241,
+    "deletions": 46,
+    "insertions": 20,
+    "deletion_rate": 0.021515434985968196,
+    "insertion_rate": 0.009354536950420954
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.2438894792773645,
+    "substitutions": 360,
+    "deletions": 59,
+    "insertions": 40,
+    "deletion_rate": 0.03134962805526036,
+    "insertion_rate": 0.021253985122210415
+   },
+   "pooled": 0.19054726368159203
+  },
+  "noise-voice10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06361085126286249,
+    "substitutions": 92,
+    "deletions": 26,
+    "insertions": 18,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.00841908325537886
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08767268862911796,
+    "substitutions": 107,
+    "deletions": 19,
+    "insertions": 39,
+    "deletion_rate": 0.010095642933049946,
+    "insertion_rate": 0.020722635494155154
+   },
+   "pooled": 0.07487562189054726
+  },
+  "noise-voice5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.20907390084190833,
+    "substitutions": 283,
+    "deletions": 26,
+    "insertions": 138,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.06454630495790459
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.2077577045696068,
+    "substitutions": 253,
+    "deletions": 30,
+    "insertions": 108,
+    "deletion_rate": 0.015940488841657812,
+    "insertion_rate": 0.057385759829968117
+   },
+   "pooled": 0.20845771144278608
+  },
+  "noise-echo": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.07296538821328344,
+    "substitutions": 119,
+    "deletions": 21,
+    "insertions": 16,
+    "deletion_rate": 0.009822263797942002,
+    "insertion_rate": 0.007483629560336763
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08820403825717323,
+    "substitutions": 130,
+    "deletions": 23,
+    "insertions": 13,
+    "deletion_rate": 0.012221041445270989,
+    "insertion_rate": 0.006907545164718385
+   },
+   "pooled": 0.08009950248756219
+  },
+  "fleurs": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.05940130963517306,
+    "substitutions": 88,
+    "deletions": 21,
+    "insertions": 18,
+    "deletion_rate": 0.009822263797942002,
+    "insertion_rate": 0.00841908325537886
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06110520722635494,
+    "substitutions": 90,
+    "deletions": 15,
+    "insertions": 10,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.005313496280552604
+   },
+   "pooled": 0.06019900497512438,
+   "differ_from_shipped": 44,
+   "differ_from_shipped_normalized": 32,
+   "differ_from_baseline": [
+    "en_us-11559094331412401332",
+    "en_us-12725120105000747485",
+    "en_us-1277588711703410007",
+    "en_us-14212778709566873555",
+    "en_us-14944400645209157789",
+    "en_us-15228527404193944906",
+    "en_us-16482413846901462656",
+    "en_us-17629209318705923135",
+    "en_us-17901982257181767377",
+    "en_us-2508559905589212221",
+    "en_us-3160468870562283269",
+    "en_us-4446007980468141561",
+    "en_us-4638707534646618403",
+    "en_us-5106380017322065030",
+    "en_us-5381693779708341332",
+    "en_us-5408022991504111502",
+    "en_us-6057938296244834632",
+    "en_us-6263891810431071444",
+    "en_us-6959849979442158896",
+    "en_us-7490665909832439995",
+    "en_us-7783164194712761839",
+    "en_us-8158297484454595266",
+    "en_us-837008417921522673",
+    "en_us-911543279759253336",
+    "en_us-9431561488681290113",
+    "ru_ru-1031274584441245050",
+    "ru_ru-10686921193911051678",
+    "ru_ru-11672443779778469180",
+    "ru_ru-14292181950589556379",
+    "ru_ru-14653713353433040596",
+    "ru_ru-17217365587764906751",
+    "ru_ru-2005742764595256883",
+    "ru_ru-2203515489150865469",
+    "ru_ru-2317848900994801252",
+    "ru_ru-3251148393715961239",
+    "ru_ru-3333288572612453637",
+    "ru_ru-5812961093372884470",
+    "ru_ru-728239380900580834",
+    "ru_ru-7911126538049258283",
+    "ru_ru-809012245271118418",
+    "ru_ru-8628366913948651170",
+    "ru_ru-8715634098033389550",
+    "ru_ru-9438983099483324827",
+    "ru_ru-9458476084801823623"
+   ]
+  },
+  "fleurs_full": {
+   "en": {
+    "n": 647,
+    "reference_words": 14573,
+    "wer": 0.05969944417758869,
+    "substitutions": 599,
+    "deletions": 121,
+    "insertions": 150,
+    "deletion_rate": 0.008303026144239346,
+    "insertion_rate": 0.010293007616825637
+   },
+   "ru": {
+    "n": 775,
+    "reference_words": 15098,
+    "wer": 0.05351702212213538,
+    "substitutions": 646,
+    "deletions": 91,
+    "insertions": 71,
+    "deletion_rate": 0.0060272883825672275,
+    "insertion_rate": 0.004702609617167837
+   },
+   "pooled": 0.05655353712379091,
+   "differ_from_shipped": 380,
+   "differ_from_shipped_normalized": 226,
+   "differ_from_baseline": [
+    "full-en_us-1660-9327483361259434782",
+    "full-en_us-1665-6057938296244834632",
+    "full-en_us-1667-156130586016414879",
+    "full-en_us-1670-2508559905589212221",
+    "full-en_us-1670-6263891810431071444",
+    "full-en_us-1671-5904418145588789259",
+    "full-en_us-1673-2939761992885557861",
+    "full-en_us-1675-10052240106321793346",
+    "full-en_us-1675-6817878979697223927",
+    "full-en_us-1676-3236057319333367673",
+    "full-en_us-1678-5143306658627135996",
+    "full-en_us-1680-1277588711703410007",
+    "full-en_us-1681-4822858934027125258",
+    "full-en_us-1681-9951576861356531238",
+    "full-en_us-1682-9924305423057523453",
+    "full-en_us-1684-4496786334735634498",
+    "full-en_us-1684-9431561488681290113",
+    "full-en_us-1685-1045619486290403122",
+    "full-en_us-1685-18249328980235371168",
+    "full-en_us-1687-13888599635337906526",
+    "full-en_us-1687-221216034074176262",
+    "full-en_us-1689-14328568808003469713",
+    "full-en_us-1690-13542330409815692480",
+    "full-en_us-1693-15739600005438498912",
+    "full-en_us-1694-14160468372285024125",
+    "full-en_us-1695-15842229443202938478",
+    "full-en_us-1700-15228527404193944906",
+    "full-en_us-1701-11147918080606585533",
+    "full-en_us-1703-6284223441572848962",
+    "full-en_us-1703-7705168054572226609",
+    "full-en_us-1706-17858903836434412568",
+    "full-en_us-1707-7632932253248030737",
+    "full-en_us-1707-8613346643514615014",
+    "full-en_us-1710-3160468870562283269",
+    "full-en_us-1712-11766033532714442721",
+    "full-en_us-1713-12921155570472263117",
+    "full-en_us-1714-3005219570158977238",
+    "full-en_us-1715-6845248534284654",
+    "full-en_us-1715-9052682159806783261",
+    "full-en_us-1716-17637008742317695762",
+    "full-en_us-1716-18401388433019060091",
+    "full-en_us-1718-4507570726474155114",
+    "full-en_us-1719-14291047344508554279",
+    "full-en_us-1719-2462607144574975891",
+    "full-en_us-1720-1800879378797955911",
+    "full-en_us-1721-1633905380187706594",
+    "full-en_us-1723-11426556553252626005",
+    "full-en_us-1724-1774013444539766052",
+    "full-en_us-1724-7213249863906599090",
+    "full-en_us-1730-15820671163473629623",
+    "full-en_us-1732-12462354014280856258",
+    "full-en_us-1732-8476150411360889825",
+    "full-en_us-1733-899317378039624755",
+    "full-en_us-1733-9485750708964169814",
+    "full-en_us-1734-18359063029191000694",
+    "full-en_us-1735-3927163358777802368",
+    "full-en_us-1739-15935462347202880059",
+    "full-en_us-1742-5907599423488165658",
+    "full-en_us-1743-17837018222808398366",
+    "full-en_us-1746-16482413846901462656",
+    "full-en_us-1749-1372746700546513130",
+    "full-en_us-1751-18348048016606756393",
+    "full-en_us-1752-10536763405165824117",
+    "full-en_us-1753-2347162438493420663",
+    "full-en_us-1753-4446007980468141561",
+    "full-en_us-1755-13345242347208844836",
+    "full-en_us-1758-15945599843667387523",
+    "full-en_us-1758-18050107333341461921",
+    "full-en_us-1759-8398257681626621326",
+    "full-en_us-1760-17931113498862338153",
+    "full-en_us-1766-6620866315580544260",
+    "full-en_us-1767-3296442401947230785",
+    "full-en_us-1768-985789144848890340",
+    "full-en_us-1769-14944400645209157789",
+    "full-en_us-1771-17824557748066874904",
+    "full-en_us-1773-13896470903695476292",
+    "full-en_us-1773-1729210846741769405",
+    "full-en_us-1774-3793212987221322581",
+    "full-en_us-1775-17477520783262554049",
+    "full-en_us-1779-12725120105000747485",
+    "full-en_us-1779-4638707534646618403",
+    "full-en_us-1782-7963255664903240942",
+    "full-en_us-1784-3100569628927735189",
+    "full-en_us-1785-9833173223298420094",
+    "full-en_us-1786-13070914954918539330",
+    "full-en_us-1786-1770419804458122000",
+    "full-en_us-1788-6269047638238623389",
+    "full-en_us-1789-10768814098664478369",
+    "full-en_us-1790-10731896540541531669",
+    "full-en_us-1790-8158297484454595266",
+    "full-en_us-1794-7783164194712761839",
+    "full-en_us-1795-5152804099019194563",
+    "full-en_us-1796-16528325964292062857",
+    "full-en_us-1798-1218355507714944126",
+    "full-en_us-1799-12618421744672029626",
+    "full-en_us-1799-7490665909832439995",
+    "full-en_us-1800-6614658234069371088",
+    "full-en_us-1801-1497068838470674354",
+    "full-en_us-1803-11987168412167267165",
+    "full-en_us-1803-13130060533227294993",
+    "full-en_us-1804-17901982257181767377",
+    "full-en_us-1804-2107835372204888631",
+    "full-en_us-1807-1273817225649957097",
+    "full-en_us-1807-4940213511640275250",
+    "full-en_us-1809-15738179776336088720",
+    "full-en_us-1811-1970151869993494628",
+    "full-en_us-1812-2437577605225034571",
+    "full-en_us-1814-11559094331412401332",
+    "full-en_us-1816-17737260257548671107",
+    "full-en_us-1816-8268356342449509719",
+    "full-en_us-1822-14212778709566873555",
+    "full-en_us-1822-911543279759253336",
+    "full-en_us-1823-8310039609116176436",
+    "full-en_us-1824-12190760535244332971",
+    "full-en_us-1831-11781376959217630586",
+    "full-en_us-1832-18066939864018796519",
+    "full-en_us-1833-727761988624859269",
+    "full-en_us-1834-18284781272143232129",
+    "full-en_us-1835-1727490782035998315",
+    "full-en_us-1836-16010170383637871536",
+    "full-en_us-1836-9817077029864554533",
+    "full-en_us-1842-15966297335082605286",
+    "full-en_us-1846-10344335557154974057",
+    "full-en_us-1850-15199695878621076767",
+    "full-en_us-1852-17991438134494400884",
+    "full-en_us-1852-517532078886085321",
+    "full-en_us-1857-14805661830607478688",
+    "full-en_us-1858-13447718337043682273",
+    "full-en_us-1859-3795099655869307739",
+    "full-en_us-1859-978391636333640472",
+    "full-en_us-1862-4562231445388891346",
+    "full-en_us-1863-3195362600486929544",
+    "full-en_us-1863-6933250279887426793",
+    "full-en_us-1864-11318597463051480163",
+    "full-en_us-1865-16200495359369533302",
+    "full-en_us-1865-3111983050474671345",
+    "full-en_us-1869-3585583328394597156",
+    "full-en_us-1869-6852813781354643345",
+    "full-en_us-1872-2642023010607031328",
+    "full-en_us-1872-7489324500816890474",
+    "full-en_us-1873-3926276660303924456",
+    "full-en_us-1874-837008417921522673",
+    "full-en_us-1877-1722118868151836971",
+    "full-en_us-1877-18080893208509673354",
+    "full-en_us-1881-972042798956052862",
+    "full-en_us-1882-2919974750836990238",
+    "full-en_us-1885-14693330690944350091",
+    "full-en_us-1885-5164710956485163027",
+    "full-en_us-1888-9099003922402856523",
+    "full-en_us-1891-4439398069046383836",
+    "full-en_us-1892-7266355212113564962",
+    "full-en_us-1892-8260950316138046112",
+    "full-en_us-1894-2024594662850694945",
+    "full-en_us-1896-12230326991067783666",
+    "full-en_us-1896-16437430878550556483",
+    "full-en_us-1898-1891517816131569989",
+    "full-en_us-1899-1876924768395363851",
+    "full-en_us-1900-6441357835378888974",
+    "full-en_us-1901-6354316372780583820",
+    "full-en_us-1901-7053482366261158",
+    "full-en_us-1902-5482406888941085018",
+    "full-en_us-1904-16685618834972658685",
+    "full-en_us-1905-4186976662250569146",
+    "full-en_us-1905-5381693779708341332",
+    "full-en_us-1910-16890607023935231060",
+    "full-en_us-1915-16847628585853049714",
+    "full-en_us-1915-8756381645087147947",
+    "full-en_us-1916-1803816418609037922",
+    "full-en_us-1922-17629209318705923135",
+    "full-en_us-1923-14139585382582687665",
+    "full-en_us-1928-13732033283623109766",
+    "full-en_us-1931-8856417737463972790",
+    "full-en_us-1932-15167791612734877902",
+    "full-en_us-1932-246428728867349252",
+    "full-en_us-1933-17202654907652316758",
+    "full-en_us-1935-1618638950277648344",
+    "full-en_us-1935-5106380017322065030",
+    "full-en_us-1936-2467414061703477879",
+    "full-en_us-1936-5505398583576174352",
+    "full-en_us-1937-17498257810809617374",
+    "full-en_us-1938-10235738076911595987",
+    "full-en_us-1939-13362021168025680919",
+    "full-en_us-1940-13388880723958450388",
+    "full-en_us-1940-5910253289107526048",
+    "full-en_us-1946-17535235071289984666",
+    "full-en_us-1948-17656538893065595043",
+    "full-en_us-1951-6909856093066898902",
+    "full-en_us-1955-12239464249642485259",
+    "full-en_us-1959-2424735714200189273",
+    "full-en_us-1960-6959849979442158896",
+    "full-en_us-1961-13809395828339499811",
+    "full-en_us-1965-2512265253579641885",
+    "full-en_us-1965-4130846879604713113",
+    "full-en_us-1970-1394697283561012104",
+    "full-en_us-1970-3491234462595391279",
+    "full-en_us-1971-5408022991504111502",
+    "full-en_us-1979-2497077037159179595",
+    "full-en_us-1979-8281638920677065102",
+    "full-en_us-1981-3986128848664857815",
+    "full-en_us-1982-10481451226514948764",
+    "full-en_us-1983-2749300928979585932",
+    "full-en_us-1983-6923678949967639873",
+    "full-en_us-1984-12970636128542220038",
+    "full-en_us-1986-2512373209802184926",
+    "full-en_us-1986-3664511950771966320",
+    "full-en_us-1989-17555259562398245870",
+    "full-en_us-1989-7199696972196091849",
+    "full-en_us-1991-1116401173651214130",
+    "full-en_us-1991-15667010054869079797",
+    "full-en_us-1994-9559175292465220167",
+    "full-en_us-1995-18045112717362407063",
+    "full-en_us-1996-14993919225529607964",
+    "full-en_us-2001-1116140877447157610",
+    "full-en_us-2009-17120997777600226051",
+    "full-ru_ru-1661-6101634200286525339",
+    "full-ru_ru-1663-9318975106874155284",
+    "full-ru_ru-1665-14653713353433040596",
+    "full-ru_ru-1666-12181582080968963187",
+    "full-ru_ru-1667-4247546939711970491",
+    "full-ru_ru-1668-10128565049419377161",
+    "full-ru_ru-1670-4459062795577591098",
+    "full-ru_ru-1670-612954240222298019",
+    "full-ru_ru-1672-11819089452160819792",
+    "full-ru_ru-1673-5824439252760863264",
+    "full-ru_ru-1680-14349537274527559375",
+    "full-ru_ru-1680-1590028741182701121",
+    "full-ru_ru-1681-8501087691661022439",
+    "full-ru_ru-1681-8734863754983296347",
+    "full-ru_ru-1682-18168744583661340541",
+    "full-ru_ru-1682-5180978310776149118",
+    "full-ru_ru-1689-1784070041613537314",
+    "full-ru_ru-1689-4293873698682801263",
+    "full-ru_ru-1693-1465434251837536297",
+    "full-ru_ru-1695-809012245271118418",
+    "full-ru_ru-1696-17890295407287151733",
+    "full-ru_ru-1700-15496908574838705108",
+    "full-ru_ru-1701-4033294954571550112",
+    "full-ru_ru-1703-16004562618608193556",
+    "full-ru_ru-1706-4378665820291641112",
+    "full-ru_ru-1708-12499357732488895878",
+    "full-ru_ru-1708-9438983099483324827",
+    "full-ru_ru-1710-334603731114585250",
+    "full-ru_ru-1713-18366339843357952932",
+    "full-ru_ru-1714-9187482218587468018",
+    "full-ru_ru-1715-10287982794225042645",
+    "full-ru_ru-1716-15723153687264756772",
+    "full-ru_ru-1722-10235885686555015984",
+    "full-ru_ru-1726-8493465642331680763",
+    "full-ru_ru-1727-6551088573330661212",
+    "full-ru_ru-1729-1031274584441245050",
+    "full-ru_ru-1729-17690982042770243983",
+    "full-ru_ru-1732-2252393981652254978",
+    "full-ru_ru-1733-9414209807402215299",
+    "full-ru_ru-1736-869811187869392758",
+    "full-ru_ru-1737-9254320567944142607",
+    "full-ru_ru-1738-18275278966688835818",
+    "full-ru_ru-1743-11793099588819963918",
+    "full-ru_ru-1752-2118225243067684962",
+    "full-ru_ru-1752-6899369957581148435",
+    "full-ru_ru-1753-9213762614627262654",
+    "full-ru_ru-1754-15006673202996633511",
+    "full-ru_ru-1755-18180886022646565192",
+    "full-ru_ru-1756-6080669178604795102",
+    "full-ru_ru-1757-10132536326476504073",
+    "full-ru_ru-1759-1952637449068485960",
+    "full-ru_ru-1761-2361680141958915941",
+    "full-ru_ru-1762-10098401296465388159",
+    "full-ru_ru-1763-3043542502065340787",
+    "full-ru_ru-1767-7730326836457144937",
+    "full-ru_ru-1773-17229944071021971646",
+    "full-ru_ru-1778-14757855835653374546",
+    "full-ru_ru-1780-10171517466248249697",
+    "full-ru_ru-1781-11980727414566966201",
+    "full-ru_ru-1783-13551361006884342562",
+    "full-ru_ru-1783-5507763734023517124",
+    "full-ru_ru-1784-14973914077317373840",
+    "full-ru_ru-1784-2317848900994801252",
+    "full-ru_ru-1784-3738682388041709021",
+    "full-ru_ru-1786-5243557065248725743",
+    "full-ru_ru-1788-12115058551822366303",
+    "full-ru_ru-1789-17429063325230784858",
+    "full-ru_ru-1789-3539544245062576788",
+    "full-ru_ru-1793-17100432178325832883",
+    "full-ru_ru-1794-10971366577492186272",
+    "full-ru_ru-1795-10388523902227354213",
+    "full-ru_ru-1798-2203515489150865469",
+    "full-ru_ru-1798-8628366913948651170",
+    "full-ru_ru-1800-10879804899862244734",
+    "full-ru_ru-1802-15984565722237603448",
+    "full-ru_ru-1807-11298287228433949100",
+    "full-ru_ru-1808-3703065705072357621",
+    "full-ru_ru-1809-14683943316916260440",
+    "full-ru_ru-1810-3251148393715961239",
+    "full-ru_ru-1811-7911126538049258283",
+    "full-ru_ru-1814-1223304978326896974",
+    "full-ru_ru-1814-3117666454804048560",
+    "full-ru_ru-1815-13217813551145098853",
+    "full-ru_ru-1816-1331264762181165419",
+    "full-ru_ru-1818-14173686852528478918",
+    "full-ru_ru-1820-18215473527222718603",
+    "full-ru_ru-1820-3333288572612453637",
+    "full-ru_ru-1820-4114220381674020972",
+    "full-ru_ru-1822-2565689010640068339",
+    "full-ru_ru-1824-1228407703983109388",
+    "full-ru_ru-1825-13650376875165555340",
+    "full-ru_ru-1827-7011457988802588676",
+    "full-ru_ru-1830-15947097853526457552",
+    "full-ru_ru-1830-2701705847091543091",
+    "full-ru_ru-1831-15072626212983044333",
+    "full-ru_ru-1831-8057583425754572138",
+    "full-ru_ru-1834-11678397027871769630",
+    "full-ru_ru-1835-5812961093372884470",
+    "full-ru_ru-1836-1081243321468213573",
+    "full-ru_ru-1837-13321682282439256065",
+    "full-ru_ru-1839-13881264493319302920",
+    "full-ru_ru-1842-12784200054841610765",
+    "full-ru_ru-1843-15453076092037508888",
+    "full-ru_ru-1851-1652833009059988438",
+    "full-ru_ru-1852-7410522089028782813",
+    "full-ru_ru-1853-13259157996389501507",
+    "full-ru_ru-1855-1246421325120824418",
+    "full-ru_ru-1855-13899045665489617651",
+    "full-ru_ru-1857-8715634098033389550",
+    "full-ru_ru-1859-9458476084801823623",
+    "full-ru_ru-1863-12668421414024232238",
+    "full-ru_ru-1864-2392567580417618424",
+    "full-ru_ru-1865-10777939693079926668",
+    "full-ru_ru-1867-2979298620188030087",
+    "full-ru_ru-1868-7102753319248136307",
+    "full-ru_ru-1869-2177343402251661651",
+    "full-ru_ru-1872-12763646417200298634",
+    "full-ru_ru-1877-1733173454538381316",
+    "full-ru_ru-1882-17716742215781432494",
+    "full-ru_ru-1884-728239380900580834",
+    "full-ru_ru-1891-10270509144878549012",
+    "full-ru_ru-1891-2005742764595256883",
+    "full-ru_ru-1897-8488797986333955891",
+    "full-ru_ru-1897-9659387837950348815",
+    "full-ru_ru-1898-14207763537116591582",
+    "full-ru_ru-1898-4270151332928408597",
+    "full-ru_ru-1899-12528783284571272855",
+    "full-ru_ru-1900-17918893372710100428",
+    "full-ru_ru-1901-8528085635791247834",
+    "full-ru_ru-1905-2372441898802096446",
+    "full-ru_ru-1906-17470378300644042595",
+    "full-ru_ru-1913-2268409828530462916",
+    "full-ru_ru-1915-13965123696937300119",
+    "full-ru_ru-1919-1669362719203233034",
+    "full-ru_ru-1925-5793650730599358492",
+    "full-ru_ru-1929-7786498908599064918",
+    "full-ru_ru-1933-13387436060039443470",
+    "full-ru_ru-1936-17217365587764906751",
+    "full-ru_ru-1937-9131659074294316738",
+    "full-ru_ru-1943-6689679506804923896",
+    "full-ru_ru-1944-2480058390134247185",
+    "full-ru_ru-1946-5200198953043581097",
+    "full-ru_ru-1949-12726640944874773003",
+    "full-ru_ru-1950-11672443779778469180",
+    "full-ru_ru-1952-1431500214137058232",
+    "full-ru_ru-1958-5796911926267321218",
+    "full-ru_ru-1959-8747173315833088035",
+    "full-ru_ru-1961-7537964997966728076",
+    "full-ru_ru-1962-14984289819244796218",
+    "full-ru_ru-1964-10686921193911051678",
+    "full-ru_ru-1965-6437781662926092516",
+    "full-ru_ru-1968-17047589149416395439",
+    "full-ru_ru-1970-14292181950589556379",
+    "full-ru_ru-1974-7609311488684021172",
+    "full-ru_ru-1976-14284624543123915284",
+    "full-ru_ru-1977-8959276571207778388",
+    "full-ru_ru-1983-18044096353716070778",
+    "full-ru_ru-1984-12921833334292923787",
+    "full-ru_ru-1986-5692868207318326407",
+    "full-ru_ru-1989-3561014443673812330",
+    "full-ru_ru-1990-3086656494966601844",
+    "full-ru_ru-1995-15754855067536200790",
+    "full-ru_ru-1999-4685688165914865449",
+    "full-ru_ru-2000-17193988765438031849",
+    "full-ru_ru-2001-5376423324495819912",
+    "full-ru_ru-2007-7804683265151493522"
+   ]
+  },
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.06099815157116451,
+    "substitutions": 23,
+    "deletions": 3,
+    "insertions": 7,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.012939001848428836
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.07042253521126761,
+    "substitutions": 19,
+    "deletions": 5,
+    "insertions": 1,
+    "deletion_rate": 0.014084507042253521,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.06473214285714286,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.07407407407407407,
+    "take-en-120s": 0.052805280528052806,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.0847457627118644,
+    "take-ru-120s": 0.08287292817679558
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.8040665434380776,
+    "substitutions": 7,
+    "deletions": 428,
+    "insertions": 0,
+    "deletion_rate": 0.7911275415896488,
+    "insertion_rate": 0.0
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.2676056338028169,
+    "substitutions": 12,
+    "deletions": 81,
+    "insertions": 2,
+    "deletion_rate": 0.22816901408450704,
+    "insertion_rate": 0.005633802816901409
+   },
+   "pooled": 0.5915178571428571,
+   "per_take": {
+    "take-en-30s": 0.7631578947368421,
+    "take-en-60s": 0.7839506172839507,
+    "take-en-120s": 0.8250825082508251,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.07627118644067797,
+    "take-ru-120s": 0.4696132596685083
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.029411764705882353,
+   "deletion_rate": 0.0,
+   "english_kept": 0.9655172413793104,
+   "russian_kept": 0.9871794871794872
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.05719237435008666,
+   "deletion_rate": 0.010398613518197574,
+   "english_kept": 0.9503311258278145,
+   "russian_kept": 0.9605263157894737
+  },
+  "step9": {
+   "0.5": {
+    "en_kept": 0.9568862275449102,
+    "ru_kept": 0.9492957746478873,
+    "clips_losing_half_en": 0
+   },
+   "1.0": {
+    "en_kept": 0.9580838323353293,
+    "ru_kept": 0.9464788732394366,
+    "clips_losing_half_en": 0
+   },
+   "0.25": {
+    "en_kept": 0.9568862275449102,
+    "ru_kept": 0.9464788732394366,
+    "clips_losing_half_en": 0
+   }
+  },
+  "step9-levels": {
+   "0.5": {
+    "en_kept": 0.962874251497006,
+    "ru_kept": 0.9380281690140845,
+    "clips_losing_half_en": 0
+   }
+  }
+ },
+ "split-level": {
+  "noise-quiet30": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.09027128157156221,
+    "substitutions": 153,
+    "deletions": 25,
+    "insertions": 15,
+    "deletion_rate": 0.011693171188026192,
+    "insertion_rate": 0.007015902712815715
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.05951115834218916,
+    "substitutions": 91,
+    "deletions": 17,
+    "insertions": 4,
+    "deletion_rate": 0.009032943676939426,
+    "insertion_rate": 0.0021253985122210413
+   },
+   "pooled": 0.07587064676616916
+  },
+  "noise-quiet30up": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.08933582787652011,
+    "substitutions": 154,
+    "deletions": 26,
+    "insertions": 11,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.005144995322731525
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.06004250797024442,
+    "substitutions": 92,
+    "deletions": 15,
+    "insertions": 6,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07562189054726368
+  },
+  "noise-pink10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06314312441534144,
+    "substitutions": 103,
+    "deletions": 26,
+    "insertions": 6,
+    "deletion_rate": 0.01216089803554724,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 122,
+    "deletions": 25,
+    "insertions": 6,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.003188097768331562
+   },
+   "pooled": 0.07164179104477612
+  },
+  "noise-pink5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.07623947614593078,
+    "substitutions": 129,
+    "deletions": 22,
+    "insertions": 12,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.005612722170252572
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.12167906482465463,
+    "substitutions": 181,
+    "deletions": 33,
+    "insertions": 15,
+    "deletion_rate": 0.01753453772582359,
+    "insertion_rate": 0.007970244420828906
+   },
+   "pooled": 0.09751243781094528
+  },
+  "noise-pink0": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.13985032740879327,
+    "substitutions": 231,
+    "deletions": 52,
+    "insertions": 16,
+    "deletion_rate": 0.02432179607109448,
+    "insertion_rate": 0.007483629560336763
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.230605738575983,
+    "substitutions": 343,
+    "deletions": 52,
+    "insertions": 39,
+    "deletion_rate": 0.02763018065887354,
+    "insertion_rate": 0.020722635494155154
+   },
+   "pooled": 0.18233830845771146
+  },
+  "noise-voice10": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.05706267539756782,
+    "substitutions": 93,
+    "deletions": 23,
+    "insertions": 6,
+    "deletion_rate": 0.010757717492984098,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.0765143464399575,
+    "substitutions": 104,
+    "deletions": 15,
+    "insertions": 25,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.013283740701381509
+   },
+   "pooled": 0.06616915422885572
+  },
+  "noise-voice5": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.19971936389148737,
+    "substitutions": 260,
+    "deletions": 28,
+    "insertions": 139,
+    "deletion_rate": 0.013096351730589336,
+    "insertion_rate": 0.06501403180542563
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.191817215727949,
+    "substitutions": 247,
+    "deletions": 25,
+    "insertions": 89,
+    "deletion_rate": 0.013283740701381509,
+    "insertion_rate": 0.04729011689691817
+   },
+   "pooled": 0.19601990049751244
+  },
+  "noise-echo": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.06361085126286249,
+    "substitutions": 107,
+    "deletions": 22,
+    "insertions": 7,
+    "deletion_rate": 0.01028999064546305,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.08129649309245483,
+    "substitutions": 124,
+    "deletions": 20,
+    "insertions": 9,
+    "deletion_rate": 0.010626992561105207,
+    "insertion_rate": 0.004782146652497344
+   },
+   "pooled": 0.07189054726368159
+  },
+  "fleurs": {
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled": 0.05049751243781095,
+   "differ_from_shipped": 0,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "fleurs_full": {
+   "en": {
+    "n": 647,
+    "reference_words": 14573,
+    "wer": 0.048582995951417005,
+    "substitutions": 519,
+    "deletions": 126,
+    "insertions": 63,
+    "deletion_rate": 0.008646126398133535,
+    "insertion_rate": 0.004323063199066768
+   },
+   "ru": {
+    "n": 775,
+    "reference_words": 15098,
+    "wer": 0.04835077493707776,
+    "substitutions": 590,
+    "deletions": 81,
+    "insertions": 59,
+    "deletion_rate": 0.005364948999867532,
+    "insertion_rate": 0.003907802357928202
+   },
+   "pooled": 0.04846483097974453,
+   "differ_from_shipped": 1,
+   "differ_from_shipped_normalized": 0,
+   "differ_from_baseline": []
+  },
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.051756007393715345,
+    "substitutions": 21,
+    "deletions": 3,
+    "insertions": 4,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.0073937153419593345
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.07323943661971831,
+    "substitutions": 20,
+    "deletions": 5,
+    "insertions": 1,
+    "deletion_rate": 0.014084507042253521,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.060267857142857144,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.05555555555555555,
+    "take-en-120s": 0.0462046204620462,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.09322033898305085,
+    "take-ru-120s": 0.08287292817679558
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.8040665434380776,
+    "substitutions": 7,
+    "deletions": 428,
+    "insertions": 0,
+    "deletion_rate": 0.7911275415896488,
+    "insertion_rate": 0.0
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.2535211267605634,
+    "substitutions": 8,
+    "deletions": 81,
+    "insertions": 1,
+    "deletion_rate": 0.22816901408450704,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.5859375,
+   "per_take": {
+    "take-en-30s": 0.7631578947368421,
+    "take-en-60s": 0.7839506172839507,
+    "take-en-120s": 0.8250825082508251,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.059322033898305086,
+    "take-ru-120s": 0.4530386740331492
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.029411764705882353,
+   "deletion_rate": 0.0,
+   "english_kept": 0.9655172413793104,
+   "russian_kept": 0.9871794871794872
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.05545927209705372,
+   "deletion_rate": 0.009532062391681109,
+   "english_kept": 0.9552980132450332,
+   "russian_kept": 0.9605263157894737
+  },
+  "step9": {
+   "0.5": {
+    "en_kept": 0.9413173652694611,
+    "ru_kept": 0.9267605633802817,
+    "clips_losing_half_en": 1
+   },
+   "1.0": {
+    "en_kept": 0.9461077844311377,
+    "ru_kept": 0.923943661971831,
+    "clips_losing_half_en": 1
+   },
+   "0.25": {
+    "en_kept": 0.9425149700598803,
+    "ru_kept": 0.9295774647887324,
+    "clips_losing_half_en": 1
+   }
+  },
+  "step9-levels": {
+   "0.5": {
+    "en_kept": 0.844311377245509,
+    "ru_kept": 0.9295774647887324,
+    "clips_losing_half_en": 4
+   }
+  }
+ },
+ "floor": {
+  "nospeech": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-30": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "nospeech-50": {
+   "clips": 11,
+   "clips_with_words": 0,
+   "words": 0,
+   "per_clip": {}
+  },
+  "takes": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.04621072088724584,
+    "substitutions": 18,
+    "deletions": 4,
+    "insertions": 3,
+    "deletion_rate": 0.0073937153419593345,
+    "insertion_rate": 0.005545286506469501
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.0676056338028169,
+    "substitutions": 20,
+    "deletions": 3,
+    "insertions": 1,
+    "deletion_rate": 0.008450704225352112,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.0546875,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.05555555555555555,
+    "take-en-120s": 0.036303630363036306,
+    "take-ru-30s": 0.0,
+    "take-ru-60s": 0.06779661016949153,
+    "take-ru-120s": 0.08839779005524862
+   }
+  },
+  "takes-quiet30": {
+   "en": {
+    "n": 3,
+    "reference_words": 541,
+    "wer": 0.04621072088724584,
+    "substitutions": 19,
+    "deletions": 3,
+    "insertions": 3,
+    "deletion_rate": 0.005545286506469501,
+    "insertion_rate": 0.005545286506469501
+   },
+   "ru": {
+    "n": 3,
+    "reference_words": 355,
+    "wer": 0.061971830985915494,
+    "substitutions": 16,
+    "deletions": 5,
+    "insertions": 1,
+    "deletion_rate": 0.014084507042253521,
+    "insertion_rate": 0.0028169014084507044
+   },
+   "pooled": 0.052455357142857144,
+   "per_take": {
+    "take-en-30s": 0.06578947368421052,
+    "take-en-60s": 0.05555555555555555,
+    "take-en-120s": 0.036303630363036306,
+    "take-ru-30s": 0.017857142857142856,
+    "take-ru-60s": 0.0847457627118644,
+    "take-ru-120s": 0.06077348066298342
+   }
+  },
+  "mixed/mixed-60s": {
+   "wer": 0.0661764705882353,
+   "deletion_rate": 0.03676470588235294,
+   "english_kept": 0.896551724137931,
+   "russian_kept": 0.9871794871794872
+  },
+  "mixed/mixed-600s": {
+   "wer": 0.06932409012131716,
+   "deletion_rate": 0.026863084922010397,
+   "english_kept": 0.9271523178807947,
+   "russian_kept": 0.9586466165413534
+  }
+ }
+}

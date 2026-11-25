@@ -1,0 +1,290 @@
+{
+ "unraised": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.13470533208606175,
+   "substitutions": 231,
+   "deletions": 33,
+   "insertions": 24,
+   "deletion_rate": 0.015434985968194575,
+   "insertion_rate": 0.011225444340505144
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.062167906482465465,
+   "substitutions": 95,
+   "deletions": 18,
+   "insertions": 4,
+   "deletion_rate": 0.009564293304994687,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.10074626865671642
+ },
+ "raise-to-70": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.0930776426566885,
+   "substitutions": 152,
+   "deletions": 33,
+   "insertions": 14,
+   "deletion_rate": 0.015434985968194575,
+   "insertion_rate": 0.006548175865294668
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.06535600425079703,
+   "substitutions": 101,
+   "deletions": 18,
+   "insertions": 4,
+   "deletion_rate": 0.009564293304994687,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.08009950248756219
+ },
+ "raise-to-60": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.08933582787652011,
+   "substitutions": 151,
+   "deletions": 26,
+   "insertions": 14,
+   "deletion_rate": 0.01216089803554724,
+   "insertion_rate": 0.006548175865294668
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.061636556854410204,
+   "substitutions": 95,
+   "deletions": 16,
+   "insertions": 5,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.002656748140276302
+  },
+  "pooled_wer": 0.0763681592039801
+ },
+ "raise-to-50": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.08980355472404115,
+   "substitutions": 151,
+   "deletions": 25,
+   "insertions": 16,
+   "deletion_rate": 0.011693171188026192,
+   "insertion_rate": 0.007483629560336763
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05844845908607864,
+   "substitutions": 89,
+   "deletions": 15,
+   "insertions": 6,
+   "deletion_rate": 0.007970244420828906,
+   "insertion_rate": 0.003188097768331562
+  },
+  "pooled_wer": 0.07512437810945273
+ },
+ "raise-to-40": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.0940130963517306,
+   "substitutions": 159,
+   "deletions": 28,
+   "insertions": 14,
+   "deletion_rate": 0.013096351730589336,
+   "insertion_rate": 0.006548175865294668
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05791710945802338,
+   "substitutions": 88,
+   "deletions": 15,
+   "insertions": 6,
+   "deletion_rate": 0.007970244420828906,
+   "insertion_rate": 0.003188097768331562
+  },
+  "pooled_wer": 0.07711442786069651
+ },
+ "raise-to-30": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.1028999064546305,
+   "substitutions": 171,
+   "deletions": 32,
+   "insertions": 17,
+   "deletion_rate": 0.014967259120673527,
+   "insertion_rate": 0.007951356407857811
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.062167906482465465,
+   "substitutions": 95,
+   "deletions": 16,
+   "insertions": 6,
+   "deletion_rate": 0.008501594048884165,
+   "insertion_rate": 0.003188097768331562
+  },
+  "pooled_wer": 0.08383084577114427
+ },
+ "under70-to60": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.08980355472404115,
+   "substitutions": 152,
+   "deletions": 26,
+   "insertions": 14,
+   "deletion_rate": 0.01216089803554724,
+   "insertion_rate": 0.006548175865294668
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.06323060573857599,
+   "substitutions": 98,
+   "deletions": 17,
+   "insertions": 4,
+   "deletion_rate": 0.009032943676939426,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.077363184079602
+ },
+ "under70-to55": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.09027128157156221,
+   "substitutions": 152,
+   "deletions": 26,
+   "insertions": 15,
+   "deletion_rate": 0.01216089803554724,
+   "insertion_rate": 0.007015902712815715
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.062167906482465465,
+   "substitutions": 96,
+   "deletions": 17,
+   "insertions": 4,
+   "deletion_rate": 0.009032943676939426,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.07711442786069651
+ },
+ "under70-to50": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.09027128157156221,
+   "substitutions": 152,
+   "deletions": 25,
+   "insertions": 16,
+   "deletion_rate": 0.011693171188026192,
+   "insertion_rate": 0.007483629560336763
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05951115834218916,
+   "substitutions": 91,
+   "deletions": 17,
+   "insertions": 4,
+   "deletion_rate": 0.009032943676939426,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.07587064676616916
+ },
+ "under70-to50-cap40": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.09027128157156221,
+   "substitutions": 153,
+   "deletions": 25,
+   "insertions": 15,
+   "deletion_rate": 0.011693171188026192,
+   "insertion_rate": 0.007015902712815715
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05951115834218916,
+   "substitutions": 91,
+   "deletions": 17,
+   "insertions": 4,
+   "deletion_rate": 0.009032943676939426,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.07587064676616916
+ },
+ "under70-to50-cap30": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.09073900841908325,
+   "substitutions": 155,
+   "deletions": 26,
+   "insertions": 13,
+   "deletion_rate": 0.01216089803554724,
+   "insertion_rate": 0.00608044901777362
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.06057385759829968,
+   "substitutions": 93,
+   "deletions": 17,
+   "insertions": 4,
+   "deletion_rate": 0.009032943676939426,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.07661691542288557
+ },
+ "under65-to50": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.09027128157156221,
+   "substitutions": 152,
+   "deletions": 25,
+   "insertions": 16,
+   "deletion_rate": 0.011693171188026192,
+   "insertion_rate": 0.007483629560336763
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.05791710945802338,
+   "substitutions": 90,
+   "deletions": 15,
+   "insertions": 4,
+   "deletion_rate": 0.007970244420828906,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.07512437810945273
+ }
+}
