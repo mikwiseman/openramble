@@ -13,16 +13,18 @@ pub const ENGINE_SAMPLE_RATE: u32 = 16_000;
 /// The padding is silence at the end, so nothing that was said is displaced.
 pub const MINIMUM_ENGINE_SAMPLES: usize = (ENGINE_SAMPLE_RATE as usize) * 5 / 4;
 
-/// Pad a clip up to the engine's floor, if it falls short.
+/// Bring a clip to a level the engine reads well ([`crate::level::levelled`]),
+/// then pad it up to the engine's floor, if it falls short.
 ///
-/// Returns the input untouched when it is already long enough, so the common
-/// case allocates nothing.
+/// Returns the input untouched when its level is ordinary and it is already
+/// long enough, so the common case allocates nothing.
 pub fn prepare_for_engine(samples: &[f32]) -> std::borrow::Cow<'_, [f32]> {
-    if samples.len() >= MINIMUM_ENGINE_SAMPLES {
-        return std::borrow::Cow::Borrowed(samples);
+    let levelled = crate::level::levelled(samples);
+    if levelled.len() >= MINIMUM_ENGINE_SAMPLES {
+        return levelled;
     }
     let mut padded = Vec::with_capacity(MINIMUM_ENGINE_SAMPLES);
-    padded.extend_from_slice(samples);
+    padded.extend_from_slice(&levelled);
     padded.resize(MINIMUM_ENGINE_SAMPLES, 0.0);
     std::borrow::Cow::Owned(padded)
 }
