@@ -34,7 +34,9 @@ because our engine already runs there.
 | Where is it ahead of us? | English speech in noise. Their smaller model, Mini, halves the errors when a second voice is in the background. | [notes/leaders.md](notes/leaders.md) |
 | How did they train? | They do not publish data or compute for Pro. For Mini they do: a teacher hears the clean clip, the student hears the same clip with noise, and the student must write the same text. The whole recipe ran on one RTX 5090 card. | [notes/leaders.md](notes/leaders.md) |
 | What does our model get wrong? | It picks one language for each piece of audio. It loses Russian accuracy in short pieces. It drops a clause that is cut off at the end. English commas are right about 71% of the time. | [notes/our-research.md](notes/our-research.md) |
-| Is there a better teacher for Russian? | Yes. GigaAM-v3 from Sber, under the MIT license, makes half the errors of Parakeet v3 on the Russian board. | [notes/leaders.md](notes/leaders.md) |
+| Is there a better teacher for Russian? | Yes. On this Mac, on four public Russian test sets, the model we ship averages 9.28% word errors and GigaAM-v3 from Sber, under the MIT license, averages 5.32%. | [TRAINING.md](TRAINING.md) |
+| How does our model hold up in noise? | Its errors double to triple, and Russian loses more than English. With a second voice 5 dB under the speaker, errors reach about 20%. | [TRAINING.md](TRAINING.md) |
+| What data may we train on? | About 19,500 hours of English, 754 hours of Russian with human transcripts plus about 20,000 hours to be labelled, and about 15,600 hours of Hebrew. Golos, GigaSpeech and SPGISpeech are out. | [notes/data-licenses.md](notes/data-licenses.md) |
 | Can one model hold Hebrew? | Yes. The Hebrew model we ship is Parakeet v3 with 1,014 Hebrew pieces appended to the vocabulary, and both our engines already run it. | [notes/our-research.md](notes/our-research.md) |
 | What does training cost? | One pass over 10,000 hours of audio costs 11 to 72 US dollars. Published gains of this kind came from 14 to 50 hours of one graphics card. | [notes/compute.md](notes/compute.md) |
 | Can we turn a trained model into a file our engines run? | Yes. The pilot on this Mac loaded Ultra into a trainable model and wrote it back out, and all 703 parts of the file came out byte for byte the same as the file we ship. | [train/results/](train/results/) |
@@ -77,6 +79,11 @@ because their earlier pieces were recognized while Mik was still speaking.
      dictation sets needs their library built on this Mac, and the permission
      check refused that. Their public leaderboard numbers stand in until Mik
      allows it.
+
+   - A free fix found on the way. A quiet English clip gets 13.5% word errors,
+     and the same clip with only its level raised gets 8.9%. Raising the level of
+     a quiet take before recognition is a small change in the app, and it comes
+     with a test first.
 
 2. **Make the wait after key-up the same for every take.**
    - What we do. We recognize the take while the person is still speaking, and
@@ -146,6 +153,14 @@ runs of this kind used far less than our estimate allows.
   them, which are the ivrit.ai Hebrew sets and the leaderboard's sets.
 - **A yes or no** on building FluidVoice's library on this Mac for the
   head-to-head measurement.
+- **A lawyer's word on GigaAM.** Sber publishes it under the MIT license, and
+  Sber is under sanctions in the European Union, the United Kingdom and the
+  United States. The license allows the use. Whether using Sber's free software
+  is a problem for the company is not mine to judge. Without GigaAM the Russian
+  gain is smaller, and the plan still holds.
+- **Two short reads.** The ivrit.ai license for the Hebrew data, and one sentence
+  in the Mozilla Data Collective terms for Common Voice. Both allow our use as I
+  read them, and [TRAINING.md](TRAINING.md) says what to look at.
 - **Later, a name** for the model and the account that publishes it.
 
 ## What the scoreboard decides
