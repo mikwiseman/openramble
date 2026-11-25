@@ -238,6 +238,47 @@ A person has to settle these before the combined run:
 - **Golos.** If Sber says in writing that a trained model is not bound by its
   share-alike term, 1,240 more hours of Russian with human transcripts open up.
 
+## Synthetic speech and real noisy speech
+
+**Synthetic speech.** ElevenLabs cannot be the source. Its Prohibited Use
+Policy of 9 October 2026, section 12, forbids "Using our Services or Output to
+develop, train, fine-tune, or improve any AI model or service", and it names
+putting Output in a training dataset as well. Only a written permission from
+ElevenLabs would change that. So we use an open speech synthesis model with a
+permissive license, on the rented server. Chatterbox Multilingual (MIT) covers
+Russian and Hebrew by my memory of its model card, and its license and languages
+are checked again before use.
+
+We use synthetic speech only where no real speech with a usable license exists:
+
+- Sentences that mix languages inside one sentence, which are Russian or Hebrew
+  with English terms, and switches with no pause.
+- Developer terms and product names, several thousand of them, so that the
+  model also learns terms it never heard.
+- Written forms, which are numbers, dates, money, e-mail addresses and file
+  paths.
+- The app's voice commands.
+
+The rules for synthetic speech come from the published attempts in
+[notes/leaders.md](notes/leaders.md):
+
+- It is at most a tenth of each batch, and real speech in the same language is
+  always in the same batch. A Russian and English model trained on 2,160
+  synthetic sentences cut its errors on mixed sentences from 24.6% to 9.1%, and
+  plain Russian got 2.3 points worse because no plain Russian was mixed back in.
+- Many voices, speeds and accents, and the same noise and room mixing as real
+  speech.
+- One written rule for the labels. English terms are written in Latin letters.
+- We never test on synthetic speech. The test for mixed sentences is real
+  recordings.
+
+**Real noisy speech.** The cleared sets already hold real rooms and real
+microphones: Common Voice (home microphones), SOVA RuDevices (Russian at a
+distance), the distant microphones of AMI, and YODAS (video sound). On top of
+them we mix noise from MUSAN and the free clips of FSD50K and room echo from the
+OpenSLR and BUT sets, at random levels, as the first of the five things above
+describes.
+
 ## After the combined run
 
 - **Leaderboard tuning.** We add the public training parts of the leaderboard's
