@@ -70,6 +70,30 @@ in every language we ship. Where each language stands:
 Fluid Speech Pro is measured on every set of the scoreboard in our own
 training framework, because its weights are published under CC BY 4.0.
 
+## The phone model
+
+A third model is made for the iPhone, and it must beat every model in its class:
+models that run locally on a phone, in about 250 MB or less of memory, on the
+processor, because iOS does not let an app use the graphics chip in the
+background.
+
+- **The class it must beat.** Apple's own on-device recognition
+  (SpeechAnalyzer), FluidVoice's Mini (242 MB) and Pico (154 MB), Moonshine,
+  Whisper base and small, NVIDIA's Parakeet of 110 million parameters, and
+  Canary 180M Flash.
+- **Two ways to make it, chosen by measurement.**
+  - The full model at 2 to 4 bits per weight, as FluidVoice made Mini. The
+    file is small, but the phone still computes 600 million parameters per
+    second of speech.
+  - A smaller model of about 100 to 150 million parameters, taught by the full
+    model. It is faster and uses less battery, and it is harder to make as
+    accurate.
+- **How it is judged.** Word errors in English, Russian and Hebrew, peak memory,
+  seconds of waiting per minute of speech, and battery, measured on a real
+  iPhone with our engine.
+- **When.** After the full model, which is its teacher. The class is measured
+  now, so the target is known before training starts.
+
 ## The teachers
 
 The best teacher for each language is chosen by measurement on the sets above,
@@ -366,8 +390,9 @@ describes.
 | 2 | 150 USD | The five trials. | Only what passes goes on. If nothing passes, we stop. |
 | 3 | 500 USD | Label about 15,000 hours and train the combined run for two passes. | We stop if the first pass is not better than Ultra. |
 | 4 | 300 USD | Leaderboard tuning and the smaller file. | We stop when a round gains less than 1%. |
+| 5 | 250 USD | The phone model: both ways, trained from the full model. | We stop if neither beats the best phone model in its class on accuracy at equal or smaller size. |
 
-The cap is 975 USD and the likely total is 400 to 700 USD. The work takes about
+The cap is 1,225 USD and the likely total is 500 to 900 USD. The work takes about
 three weeks from the first paid hour, because downloading and labelling the audio
 take days.
 
