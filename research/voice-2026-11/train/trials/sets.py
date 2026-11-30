@@ -2,7 +2,7 @@
 """The test sets the trials add, built once on this Mac from public FLEURS audio and sent to the
 server with server/send_sets.py, so both machines measure the same clips.
 
-    $TRAIN_PY trials/sets.py [step9] [cut] [pieces]        (all three when none is named)
+    $TRAIN_PY trials/sets.py [step9] [cut] [pieces] [crowd]   (all four when none is named)
 
 Everything lands in $TRAIN_ROOT/trials/sets/: one JSON list per set, in the form recognize.py
 reads (id, path, reference, language), plus what measure.py needs, and the audio of each clip.
@@ -23,6 +23,13 @@ reads (id, path, reference, language), plus what measure.py needs, and the audio
                         recognized one by one and joined in order; the first piece of each file
                         carries the file's reference. These are the inputs of the "20 s pieces"
                         measure in notes/our-research.md (HYPOTHESES.md H16f), all public composites.
+
+  crowd                 T1. The crowd test: the scorecard's 200 frozen FLEURS clips with other people
+                        talking, eleven conditions of 200 clips. boards/crowd_conditions.py builds it
+                        into ~/.openramble/voice/boards/crowd, in the form recognize.py reads, with each
+                        clip's background texts and length, which boards/crowd_score.py's measures need.
+                        Here it is built when a condition is missing, and every clip is checked to be
+                        on disk. The background talkers are FLEURS clips outside the frozen 200.
 
 Nothing private is read: the scorecard's langbug suite and ~/Library/Application Support/OpenRamble
 are never opened.
@@ -261,15 +268,40 @@ def pieces_of_manifest(name: str, manifest: Path, cap: float = 20.0) -> Path:
     return write_set(name, out)
 
 
+# ----- crowd -----
+
+CROWD = Path.home() / ".openramble/voice/boards/crowd"
+CROWD_CONDITIONS = ("far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4",
+                    "after15", "after10", "before15")
+
+
+def build_crowd() -> dict:
+    import subprocess
+
+    inputs = CROWD / "inputs.json"
+    have = json.loads(inputs.read_text()) if inputs.exists() else {}
+    if any(name not in have for name in CROWD_CONDITIONS):
+        boards = HERE.parent.parent / "boards"
+        subprocess.run([sys.executable, str(boards / "crowd_conditions.py")], cwd=boards, check=True)
+        have = json.loads(inputs.read_text())
+    missing = [clip["path"] for name in CROWD_CONDITIONS for clip in have[name] if not Path(clip["path"]).exists()]
+    if missing:
+        raise SystemExit(f"the crowd test lists {len(missing)} clips that are not on disk, the first {missing[0]}: "
+                         "run boards/crowd_conditions.py again")
+    return {"inputs": str(inputs), "conditions": {name: len(have[name]) for name in CROWD_CONDITIONS},
+            "hours": round(sum(clip["seconds"] for name in CROWD_CONDITIONS for clip in have[name]) / 3600, 2)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("which", nargs="*", choices=["step9", "cut", "pieces"])
+    parser.add_argument("which", nargs="*", choices=["step9", "cut", "pieces", "crowd"])
     args = parser.parse_args()
-    which = args.which or ["step9", "cut", "pieces"]
+    which = args.which or ["step9", "cut", "pieces", "crowd"]
     record = OUT / "sets-summary.json"
     summary = json.loads(record.read_text()) if record.exists() else {}
     for name in which:
-        summary[name] = {"step9": build_step9, "cut": build_cut, "pieces": build_pieces}[name]()
+        summary[name] = {"step9": build_step9, "cut": build_cut, "pieces": build_pieces, "crowd": build_crowd}[name]()
+    record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
     return 0

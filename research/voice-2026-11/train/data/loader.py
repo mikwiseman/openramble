@@ -14,8 +14,10 @@ How a batch is made, all in the main process and all from one seed:
   2. The sources are interleaved by fixed shares (loader.json "shares", equal by default),
      exactly: after n rows each source has had its share of n, give or take one.
   3. Each row becomes a plain item, a joined item (rows in other languages taken from a
-     short look-ahead) or a cut item (compose.py); its label is turned into token ids, and
-     its corruptions are planned (corrupt.py).
+     short look-ahead), a cut item or an empty item, whose speaker is left out and whose
+     label is empty (compose.py); its label is turned into token ids, and its corruptions
+     are planned (corrupt.py). The crowd may add a stretch before and after the speaker,
+     within the length limit and the joint bound.
   4. Lhotse's DynamicBucketingSampler groups items of similar length, with a constraint that
      bounds both the padded audio (items x longest) and the joint network's output (items x
      frames x (tokens + 1) of the longest). Lhotse closes a batch after the item that makes it
@@ -25,7 +27,7 @@ workers, and resuming is replaying the plans of the first k batches without read
 
 The settings live in the manifest folder's loader.json (all optional):
 
-    {"shares": {"fleurs-en": 1, "fleurs-ru": 1}, "joined": 0.1, "cut": 0.1, "max_seconds": 30,
+    {"shares": {"fleurs-en": 1, "fleurs-ru": 1}, "joined": 0.1, "cut": 0.1, "empty": 0, "max_seconds": 30,
      "joint_gb": null, "workers": 2, "num_buckets": 10, "buffer_size": 2000, "bins_estimate": 2000,
      "tokenizer": null,
      "corrupt": {"noise": 0.5, "noise_snr": [0, 30], "noise_dir": "/data/musan/noise", "rir_dir": null}}
@@ -65,6 +67,7 @@ class Config:
     shares: dict | None = None
     joined: float = 0.1
     cut: float = 0.1
+    empty: float = 0.0                 # share of items without a speaker: far talkers, place noise or both, an empty label
     max_seconds: float = 30.0
     joint_gb: float | None = None      # None: 1 GB per 40 s of padded audio (the pilot measured 1.0 GB for 4 x 12 s)
     workers: int = 2
@@ -157,9 +160,10 @@ class Stream:
     which is what Lhotse's bucket estimate and a resumed run rely on."""
 
     def __init__(self, files_by_source, shares, config: Config, labels: Labels, settings, noise_files,
-                 rir_files, seed: int, limit_seconds: float, max_cells: int):
+                 rir_files, seed: int, limit_seconds: float, max_cells: int, voice_pool: list | None = None):
         self.files_by_source, self.shares, self.config, self.labels = files_by_source, shares, config, labels
         self.settings, self.noise_files, self.rir_files = settings, noise_files, rir_files
+        self.voice_pool = voice_pool or []
         self.seed, self.limit, self.max_cells = seed, limit_seconds, max_cells
         self.stats = Counter()
 
@@ -194,7 +198,9 @@ class Stream:
             stats[f"rows: {row['source']}"] += 1
             draw = rng.random()
             item = None
-            if draw < config.joined:
+            if draw >= 1.0 - config.empty:                        # the top of the draw, so the other kinds keep theirs
+                item = compose.empty(row)
+            elif draw < config.joined:
                 item = self._join(row, rng, reserve, fresh)
             elif draw < config.joined + config.cut and row.get("word_times"):
                 item = compose.cut(row, rng)
@@ -207,8 +213,22 @@ class Stream:
                 stats[f"dropped over the joint bound: {item.kind}"] += 1
                 continue
             other = recent[int(rng.integers(len(recent)))]       # a second voice: a recent clip not in this item
-            voice = None if other["id"] in {p["id"] for p in item.parts} else other
-            item.recipe = corrupt.plan(rng, self.settings, self.noise_files, self.rir_files, voice)
+            inside = {p["id"] for p in item.parts}
+            voice = None if other["id"] in inside else other
+            scene = None
+            if self.settings.crowd > 0 or item.kind == "empty":
+                # The crowd may make the item longer, as far as the length limit and the joint bound allow.
+                spare = min(int(self.limit * compose.RATE),
+                            compose.samples_for_frames(self.max_cells // (len(item.tokens) + 1))) - item.samples
+                scene = corrupt.Scene(samples=item.samples, spare=max(0, spare),
+                                      languages=frozenset(p["language"] for p in item.parts),
+                                      near=[r for r in recent if r["id"] not in inside], pool=self.voice_pool)
+            item.recipe = corrupt.plan(rng, self.settings, self.noise_files, self.rir_files, voice, scene,
+                                       empty=item.kind == "empty")
+            if "crowd" in item.recipe:
+                item.samples += item.recipe["crowd"]["lead"] + item.recipe["crowd"]["trail"]
+                stats["items with a crowd"] += 1
+                stats["items made longer by the crowd"] += item.samples > item.speech_samples
             stats[f"items: {item.kind}"] += 1
             yield item
 
@@ -321,7 +341,8 @@ class Build(torch.utils.data.Dataset):
                  "parts": [len(i.parts) for i in items], "recipes": [i.recipe for i in items],
                  "reports": [report for _, report in done]}
         if self.pairs:
-            batch["clean"] = pad(clean)[0]
+            # What a clean teacher hears: silence where the crowd adds time, and for an item without a speaker.
+            batch["clean"] = pad([corrupt.teacher(wave, item.recipe) for wave, item in zip(clean, items)])[0]
         return batch
 
 
@@ -340,6 +361,8 @@ class Loader:
             if self.config.tokenizer and Path(self.config.tokenizer).resolve() != Path(tokenizer).resolve():
                 raise ValueError(f"loader.json names the tokenizer {self.config.tokenizer}, the model uses {tokenizer}")
             self.config.tokenizer = str(tokenizer)
+        if self.config.joined + self.config.cut + self.config.empty > 1.0 + 1e-9:
+            raise ValueError("joined, cut and empty are shares of the items: together they are over 1")
         self.seed, self.pairs, self.batch_seconds = seed, pairs, batch_seconds
         files_by_source: dict[str, list[Path]] = {}
         for path in manifest_files(self.manifest):
@@ -355,14 +378,16 @@ class Loader:
         self.max_cells = int(joint_gb * 1e9 / (4 * (self.labels.size + 1 + N_DURATIONS)))
         self.limit = min(self.config.max_seconds, batch_seconds)
         self.settings = corrupt.Settings.from_dict(self.config.corrupt)
+        self.voice_pool = corrupt.voice_pool(self.settings)
         self.stream = Stream(files_by_source, self.shares, self.config, self.labels, self.settings,
                              corrupt.audio_files(self.settings.noise_dir), corrupt.audio_files(self.settings.rir_dir),
-                             seed, self.limit, self.max_cells)
+                             seed, self.limit, self.max_cells, self.voice_pool)
 
     def describe(self) -> dict:
         return {"manifest": str(self.manifest), "shares": self.shares, "seed": self.seed, "pairs": self.pairs,
                 "batch_seconds": self.batch_seconds, "item_seconds_limit": self.limit, "max_cells": self.max_cells,
-                "tokenizer": self.labels.path, "config": asdict(self.config), "corrupt": asdict(self.settings)}
+                "tokenizer": self.labels.path, "config": asdict(self.config), "corrupt": asdict(self.settings),
+                "far_pool_clips": len(self.voice_pool)}
 
     def jobs(self):
         """(batch index, items) forever, in the main process, without audio."""

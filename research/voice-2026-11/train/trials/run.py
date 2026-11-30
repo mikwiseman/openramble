@@ -4,7 +4,8 @@ pass or fail against the plan's own rule.
 
     $TRAIN_PY trials/run.py T1|T2|T3|T4|T5|all [--dry-run] [--hours-scale X]
 
-The trials are data, in trials.json. For each, in order:
+The trials are data, in trials.json. T1 is the crowd trial and has three versions, T1a, T1b and
+T1c: `T1` runs the three, `all` runs them first, and each can be named alone. For each, in order:
 
   1. The mix: $M/trials/<name>/, links to the manifests of every source it names (found by the
      `source` of their rows anywhere under $M) and a loader.json whose shares are rows, worked
@@ -57,9 +58,10 @@ TRAIN_PY = os.environ.get("TRAIN_PY") or sys.executable
 WHISPER_PY = TRAIN_ROOT / "whisper-env" / "bin" / "python"   # setup.sh --labels: faster-whisper for label_he.py
 VARS = {"TRAIN_ROOT": TRAIN_ROOT, "M": M, "DATA_ROOT": Path(os.environ.get("DATA_ROOT", TRAIN_ROOT / "data")),
         "SCORECARD_INPUTS": Path(os.environ.get("SCORECARD_INPUTS", Path.home() / ".openramble/voice/scorecard-root/scorecard-inputs.json")),
-        "HOME": Path.home()}
-SPECIAL = ("hebrew", "kept", "edges", "pieces")
+        "HOME": Path.home(), "BOARDS": CODE.parent / "boards"}
+SPECIAL = ("hebrew", "kept", "edges", "pieces", "crowd")
 CHECKPOINT_GB = 2.6        # one checkpoint's weights.pt: the trainable values in float32 (encoder, prediction network, joint)
+RELEASE_WINDOW = Path.home() / ".openramble" / "release-window"   # only on the Mac: boards/run_crowd.sh waits for it too
 
 
 def expand(value):
@@ -186,16 +188,49 @@ def judge(rule: dict, ultra: dict, trained: dict, checkpoints: list | None = Non
     kind = rule["check"]
     out = {"check": kind, "what": rule["what"], "pass": None}
     if kind == "delta":
-        u, t = rate(ultra.get(rule["set"]), rule["language"]), rate(trained.get(rule["set"]), rule["language"])
+        languages = rule.get("languages") or [rule["language"]]       # several languages are pooled
+        u, t = pooled(ultra, [rule["set"]], languages), pooled(trained, [rule["set"]], languages)
         out["limit"] = f"trained <= Ultra + {rule['max_points']} points"
-        if u and t:
-            u, t = u[0] / u[1], t[0] / t[1]
+        if u is not None and t is not None:
             out.update(ultra=u, trained=t, difference_points=(t - u) * 100, **{"pass": (t - u) * 100 <= rule["max_points"] + 1e-9})
     elif kind == "pooled_ratio":
         u, t = pooled(ultra, rule["sets"], rule["languages"]), pooled(trained, rule["sets"], rule["languages"])
+        strict = rule.get("strict") and rule["max_ratio"] == 1.0
+        out["limit"] = "trained < Ultra" if strict else f"trained <= {rule['max_ratio']} x Ultra"
+        if u is not None and t is not None:
+            out.update(ultra=u, trained=t, ratio=t / u if u else None,
+                       **{"pass": t < u if strict else t <= rule["max_ratio"] * u + 1e-12})
+    elif kind == "bad_takes":
+        # the crowd test: the share of takes with over a quarter of the words wrong, both languages pooled
+        def share(scores):
+            rows = ((scores.get(rule["set"]) or {}).get("crowd") or {}).values()
+            clips = sum(row["clips"] for row in rows)
+            return sum(row["bad"] for row in rows) / clips if clips else None
+        u, t = share(ultra), share(trained)
         out["limit"] = f"trained <= {rule['max_ratio']} x Ultra"
         if u is not None and t is not None:
             out.update(ultra=u, trained=t, ratio=t / u if u else None, **{"pass": t <= rule["max_ratio"] * u + 1e-12})
+    elif kind == "words_per_minute":
+        # the crowd test: words written while only other people talk, in every language
+        def rates(scores):
+            rows = (scores.get(rule["set"]) or {}).get("crowd") or {}
+            return {language: row["words_per_minute"] for language, row in sorted(rows.items())} or None
+        u, t = rates(ultra), rates(trained)
+        out["limit"] = f"every language under {rule['below']:g} words a minute"
+        out["ultra"] = u
+        if t:
+            out.update(trained=t, **{"pass": all(value < rule["below"] for value in t.values())})
+    elif kind == "below_reference":
+        # word errors under fixed numbers measured for other models: reference is ({language: number}, where from)
+        numbers, source = reference or ({}, None)
+        mine = {language: rate(trained.get(rule["set"]), language) for language in numbers}
+        ours = {language: rate(ultra.get(rule["set"]), language) for language in numbers}
+        out["limit"] = "every language below " + ", ".join(f"{language} {number * 100:.2f}%" for language, number in numbers.items()) + f" ({source})"
+        out["ultra"] = {language: found[0] / found[1] for language, found in ours.items() if found} or None
+        out["reference"] = numbers
+        if numbers and all(mine.values()):
+            mine = {language: found[0] / found[1] for language, found in mine.items()}
+            out.update(trained=mine, **{"pass": all(mine[language] < numbers[language] for language in numbers)})
     elif kind == "kept":
         def shares(scores):
             kept = (scores.get(rule["set"]) or {}).get("kept")
@@ -271,6 +306,43 @@ def verdict(checks: list[dict]) -> str:
     if any(c["pass"] is False for c in checks):
         return "fail"
     return "incomplete" if any(c["pass"] is None for c in checks) else "pass"
+
+
+def reference_numbers(rule: dict) -> tuple[dict, str]:
+    """The fixed numbers a below_reference check compares with: for each language the lowest word error
+    rate of the rule's models on the rule's set in its file (boards/results/crowd.json), or, while that
+    file is not written, the rule's own constants, whose source it names."""
+    path = Path(expand(rule["file"]))
+    if not path.exists():
+        return dict(rule["otherwise"]), f"{rule['otherwise_from']}; {path.name} is not written yet"
+    board = json.loads(path.read_text())
+    numbers = {}
+    for language in rule["languages"]:
+        found = [((board.get(model) or {}).get(rule["set"]) or {}).get(language, {}).get("wer") for model in rule["models"]]
+        found = [value for value in found if value is not None]
+        if found:
+            numbers[language] = min(found)
+    return numbers, f"the lower of {' and '.join(rule['models'])} in {path.name}"
+
+
+# ----- versions of a trial -----
+
+def versions_of(config: dict, key: str) -> list[str]:
+    """The runs a trial stands for: its versions, or itself."""
+    return list(config["trials"].get(key, {}).get("versions", {})) or [key]
+
+
+def trial_of(config: dict, key: str) -> dict:
+    """A trial's definition. A version (T1b) is its trial with the version's own keys laid over it,
+    or over the version it names as `base`."""
+    if key in config["trials"]:
+        return config["trials"][key]
+    for name, trial in config["trials"].items():
+        version = trial.get("versions", {}).get(key)
+        if version is not None:
+            start = trial_of(config, version["base"]) if "base" in version else {k: v for k, v in trial.items() if k != "versions"}
+            return {**deep_update(start, {k: v for k, v in version.items() if k != "base"}), "version_of": name}
+    raise KeyError(key)
 
 
 # ----- manifests -----
@@ -410,7 +482,7 @@ class Plan:
     def __init__(self, config: dict, key: str, scale: float, dry: bool, help_flags: set[str], nvidia: bool,
                  trial: dict | None = None):
         self.config, self.key, self.scale, self.dry = config, key, scale, dry
-        self.trial = trial or config["trials"][key]
+        self.trial = trial or trial_of(config, key)
         self.scaled = scale < 1
         self.device = "cuda" if nvidia else "cpu"
         self.name = self.trial["name"] + ("" if scale == 1 else f"-x{scale:g}")
@@ -438,14 +510,24 @@ class Plan:
         if self.cpu:
             loader = deep_update(loader, config["scaled"]["loader"])
         loader = expand(loader)
-        for key_ in ("noise_dir", "rir_dir"):
+        for key_ in ("noise_dir", "rir_dir", "voice_dir"):
             folder = loader.get("corrupt", {}).get(key_)
             if folder and not (Path(folder).is_dir() and any(Path(folder).rglob("*.wav"))):
                 if self.scaled:
-                    self.notes.append(f"{key_} {folder} is not here: synthetic noise and rooms stand in")
+                    self.notes.append(f"{key_} {folder} is not here: " + ("the mix's own clips are the talkers" if key_ == "voice_dir"
+                                                                      else "synthetic noise and rooms stand in"))
                     loader["corrupt"][key_] = None
                 else:
                     self.problems.append(f"loader {key_}: no audio in {folder} (fetch/fetch.py get musan rirs-noises)")
+        far = loader.get("corrupt", {}).get("voice_manifest")
+        if far and not glob.glob(far):      # one file, or a folder of parts: data.build ami writes either as ami-sdm*
+            standin = Path(expand(config["scaled"]["far_pool"]))
+            if self.scaled:
+                loader["corrupt"]["voice_manifest"] = str(standin) if standin.exists() else None
+                self.notes.append(f"voice_manifest {far} is not here: " + (f"{standin.name} stands in as the far pool" if standin.exists()
+                                                                          else "the mix's own clips are the talkers"))
+            else:
+                self.problems.append(f"loader voice_manifest: {far} is missing (run.py prepare T1 fetches and builds the AMI far microphone)")
         self.loader = loader
         self.max_seconds = max_seconds = min(loader["max_seconds"], self.batch_seconds)
 
@@ -614,6 +696,9 @@ def eval_help() -> str:
 def run_logged(command: list[str], log: Path, cwd: Path = CODE, env: dict | None = None, stop_when=None) -> int:
     """Run a command, its output to the screen and to `log`. stop_when(), checked every 2 s, ends it early."""
     log.parent.mkdir(parents=True, exist_ok=True)
+    while RELEASE_WINDOW.exists():      # a release is being built on this Mac, and its timing gate needs a quiet machine
+        print(f"{time.strftime('%H:%M:%S')} {RELEASE_WINDOW} exists: waiting before the next command", flush=True)
+        time.sleep(60)
     print("$ " + " ".join(str(c) for c in command), flush=True)
     with open(log, "a", encoding="utf-8") as sink:
         sink.write(f"\n$ {' '.join(str(c) for c in command)}\n")
@@ -904,7 +989,7 @@ def run_trial(config: dict, key: str, scale: float, dry: bool, help_flags: set[s
     RESULTS.mkdir(parents=True, exist_ok=True)
     log = RESULTS / f"{plan.name}.log"
     seconds: dict[str, float] = {}
-    record = {"trial": key, "name": plan.name, "what": plan.trial["what"], "mechanics_only": plan.scaled,
+    record = {"trial": key, "version_of": plan.trial.get("version_of"), "name": plan.name, "what": plan.trial["what"], "mechanics_only": plan.scaled,
               "hours_scale": scale, "device": plan.device, "standins": plan.standins, "notes": plan.notes, "log": str(log)}
     if trial is not None:
         record["definition"] = trial
@@ -962,7 +1047,8 @@ def finish(config: dict, plan, record: dict, seconds: dict, started: float) -> s
     hebrew = config["hebrew_parakeet"]
     reference = hebrew.get("fleurs_he_wer_label_he") or hebrew["fleurs_he_wer_scorecard"]
     at_gate = dict(checkpoints).get(plan.gate_step) if getattr(plan, "gate_step", None) else None
-    checks = [judge(rule, ultra, at_gate if rule["check"] == "gate" and at_gate is not None else trained, checkpoints, reference)
+    checks = [judge(rule, ultra, at_gate if rule["check"] == "gate" and at_gate is not None else trained, checkpoints,
+                    reference_numbers(rule) if rule["check"] == "below_reference" else reference)
               for rule in plan.trial["rule"]]
     if "gate" in record and record["gate"].get("stopped"):
         record["verdict"] = "stopped by the part 3 rule"
@@ -1042,13 +1128,15 @@ def train_with_checkpoints(plan: Plan, command: list, log: Path, stop_when=None)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["T1", "T2", "T3", "T4", "T5", "all", "prepare", "combined", "final"])
+    parser.add_argument("command", choices=["T1", "T1a", "T1b", "T1c", "T2", "T3", "T4", "T5", "all", "prepare", "combined", "final"],
+                        help="T1 runs its three versions, T1a, T1b and T1c")
     parser.add_argument("target", nargs="?", choices=["T1", "T2", "T3", "T4", "T5", "part2", "combined"],
                         help="prepare: the trial, part2 (all five) or combined")
     parser.add_argument("--dry-run", action="store_true", help="check and print the plan and its commands; write nothing")
     parser.add_argument("--hours-scale", type=float, default=1.0, help="train this share of the plan's hours (0.0005 on this Mac)")
     parser.add_argument("--max-gb", type=float, default=None, help="prepare: skip downloads that would pass this many new GB")
-    parser.add_argument("--passed", default=None, help="combined: the trials to count as passed, such as T1,T3 (default: their results)")
+    parser.add_argument("--passed", default=None, help="combined: the trials to count as passed, such as T1b,T3; T1 alone takes "
+                                                       "its best version that passed (default: their results)")
     args = parser.parse_args()
     if not 0 < args.hours_scale <= 1:
         parser.error("--hours-scale is above 0 and at most 1")
@@ -1068,7 +1156,8 @@ def main() -> int:
         outcome = (combined.run_combined(config, args.hours_scale, args.dry_run, help_flags, nvidia, args.passed)
                    if args.command == "combined" else combined.run_final(config, args.hours_scale, args.dry_run, nvidia))
         return 0 if outcome in ("pass", "fail", "dry run", "stopped by the part 3 rule") else 2
-    keys = ["T1", "T2", "T3", "T4", "T5"] if args.command == "all" else [args.command]
+    keys = [version for key in (["T1", "T2", "T3", "T4", "T5"] if args.command == "all" else [args.command])
+            for version in versions_of(config, key)]
     outcomes = {key: run_trial(config, key, args.hours_scale, args.dry_run, help_flags, nvidia) for key in keys}
     if len(keys) > 1:
         print("\n" + "\n".join(f"{k}: {v}" for k, v in outcomes.items()))

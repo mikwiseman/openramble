@@ -9,6 +9,8 @@ What goes, and nothing else:
                                    scorecard-inputs.json that holds no other suite
   the Russian board's four sets    boards/ru/inputs.json and its 2,400 clips
   the noise conditions             boards/noise/inputs.json and its 1,600 clips
+  the crowd test                   boards/crowd/inputs.json and its 2,200 clips: the 200 frozen FLEURS clips with other
+                                   FLEURS clips as far talkers, eleven conditions (boards/crowd_conditions.py)
   Hebrew FLEURS                    hebrew/fleurs/refs.json and its 108 clips
   the trials' sets                 train/trials/sets/ (trials/sets.py): the step-9 joined clips (step9, step9_levels,
                                    the pilot's own clips in train/out/step9), the cut FLEURS clips (cut) and the
@@ -36,6 +38,7 @@ HOME = Path.home()
 VOICE = HOME / ".openramble/voice"
 ALLOWED = (".openramble/voice/scorecard-root/corpus/en_us/", ".openramble/voice/scorecard-root/corpus/ru_ru/",
            ".openramble/voice/boards/ru/", ".openramble/voice/boards/noise/", ".openramble/hebrew/fleurs/clips/")
+ALLOWED += (".openramble/voice/boards/crowd/",)           # the crowd test, all public FLEURS (boards/crowd_conditions.py)
 ALLOWED += (".openramble/voice/train/out/step9/clips/", ".openramble/voice/train/out/step9/clips-levels/",
             ".openramble/voice/train/trials/sets/")      # the trials' sets, all public FLEURS (trials/sets.py)
 TRIAL_SETS = ("step9", "step9_levels", "cut", "pieces20", "pieces130")
@@ -76,7 +79,10 @@ def main() -> int:
     scorecard = json.loads((VOICE / "scorecard-root/scorecard-inputs.json").read_text())
     manifests[".openramble/voice/scorecard-root/scorecard-inputs.json"] = {
         suite: moved(scorecard[suite]) for suite in ("fleurs", "fleurs_full")}
-    for folder in ("boards/ru", "boards/noise"):
+    for folder in ("boards/ru", "boards/noise", "boards/crowd"):
+        if not (VOICE / folder / "inputs.json").exists():
+            print(f"not sent: {VOICE / folder / 'inputs.json'} is missing (trials/sets.py crowd builds it; T1 measures it)", file=sys.stderr)
+            continue
         sets = json.loads((VOICE / folder / "inputs.json").read_text())
         manifests[f".openramble/voice/{folder}/inputs.json"] = {name: moved(clips) for name, clips in sets.items()}
     hebrew = HOME / ".openramble/hebrew/fleurs"

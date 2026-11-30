@@ -42,6 +42,77 @@ def test_replay_is_thirty_percent_except_hebrew_which_is_half():
         assert math.isclose(replay, expected, abs_tol=1e-4), (key, replay)
 
 
+# ----- T1, the crowd trial, in three versions -----
+
+OLD_T1 = {"hours": 300, "train": ["--mode", "distill", "--teacher", "live"],
+          "loader": {"corrupt": {"room": 0.5, "voice": 0.3, "voice_snr": [0, 15], "noise": 0.8, "noise_snr": [-5, 20],
+                                 "band": 0.15, "clip": 0.05, "level": 0.8, "noise_dir": "$DATA_ROOT/musan",
+                                 "rir_dir": "$DATA_ROOT/rirs-noises/RIRS_NOISES/simulated_rirs"}}}
+
+
+def test_t1_runs_as_three_versions_and_the_others_as_themselves():
+    assert run.versions_of(TRIALS, "T1") == ["T1a", "T1b", "T1c"]
+    assert [run.versions_of(TRIALS, key) for key in ("T2", "T3", "T4", "T5")] == [["T2"], ["T3"], ["T4"], ["T5"]]
+    versions = {key: run.trial_of(TRIALS, key) for key in ("T1a", "T1b", "T1c")}
+    assert len({v["name"] for v in versions.values()}) == 3
+    for version in versions.values():
+        assert version["version_of"] == "T1" and version["hours"] == 300 and "versions" not in version and "base" not in version
+        assert version["mix"] == TRIALS["trials"]["T1"]["mix"] and version["rule"] == TRIALS["trials"]["T1"]["rule"]
+        assert version["measure"] == TRIALS["trials"]["T1"]["measure"] and version["train"] == OLD_T1["train"]
+    assert run.trial_of(TRIALS, "T2") is TRIALS["trials"]["T2"]
+
+
+def test_t1a_is_the_mix_t1_had():
+    old = run.trial_of(TRIALS, "T1a")
+    assert {key: old[key] for key in OLD_T1} == OLD_T1                 # as trials.json had T1 on 26 November 2026
+
+
+def test_t1b_adds_the_crowd_and_t1c_adds_items_without_a_speaker():
+    crowd, empty = run.trial_of(TRIALS, "T1b")["loader"], run.trial_of(TRIALS, "T1c")["loader"]
+    assert crowd["corrupt"]["crowd"] > 0 and "empty" not in crowd
+    assert crowd["corrupt"]["voice_dir"].endswith("musan/speech") and "ami-sdm" in crowd["corrupt"]["voice_manifest"]
+    assert empty == {**crowd, "empty": 0.015}
+    # the rest of the old mix stays, so T1a against T1b shows the crowd alone
+    same = ("room", "noise", "noise_snr", "band", "clip", "level", "noise_dir", "rir_dir")
+    assert {k: crowd["corrupt"][k] for k in same} == {k: OLD_T1["loader"]["corrupt"][k] for k in same}
+
+
+def test_every_loader_setting_of_a_trial_is_one_the_loader_knows():
+    from dataclasses import fields
+
+    sys.path.insert(0, str(HERE.parent.parent))
+    from data.corrupt import Settings
+    from data.loader import Config
+
+    known, corruptions = {f.name for f in fields(Config)}, {f.name for f in fields(Settings)}
+    for key in [version for trial in TRIALS["trials"] for version in run.versions_of(TRIALS, trial)]:
+        loader = run.deep_update(TRIALS["common"]["loader"], run.trial_of(TRIALS, key).get("loader", {}))
+        assert set(loader) <= known and set(loader["corrupt"]) <= corruptions, key
+
+
+def test_the_crowd_rule_is_the_one_crowd_md_gives():
+    rule = TRIALS["trials"]["T1"]["rule"]
+    by_set = {}
+    for check in rule:
+        by_set.setdefault(check.get("set") or check["sets"][0], []).append(check)
+    for name in ("after15", "after10", "before15"):
+        assert [(c["check"], c["max_ratio"]) for c in by_set[name]] == [("bad_takes", 0.5)]
+    assert [(c["check"], c["below"]) for c in by_set["only_babble4"]] == [("words_per_minute", 5.0)]
+    assert by_set["far1_5"][0]["otherwise"] == {"en": 0.069} and by_set["cross5"][0]["otherwise"] == {"en": 0.103}
+    for name in ("far1_5", "cross5"):
+        assert by_set[name][0]["check"] == "below_reference" and by_set[name][0]["otherwise_from"]
+    for name in ("babble4_5", "babble4_0", "babble8_5"):
+        assert [(c["check"], c["max_ratio"], c["strict"], c["languages"]) for c in by_set[name]] == [("pooled_ratio", 1.0, True, ["en", "ru"])]
+    assert [(c["check"], c["language"], c["max_points"]) for c in by_set["fleurs_full"]] == [("delta", "en", 0.1), ("delta", "ru", 0.1)]
+    assert [(c["check"], c["languages"], c["max_points"]) for c in by_set["quiet30"]] == [("delta", ["en", "ru"], 0.25)]
+    crowd = [name for name, entry in TRIALS["sets"].items() if entry.get("measure") == "crowd"]
+    assert len(crowd) == 11 and set(crowd) <= set(TRIALS["trials"]["T1"]["measure"])
+    assert set(OLD_SETS) | {"quiet30"} <= set(TRIALS["trials"]["T1"]["measure"])
+
+
+OLD_SETS = ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo"]      # what T1 measured before
+
+
 # ----- the mix -----
 
 def test_hour_shares_split_by_hours_or_equally_and_add_up_across_groups():
@@ -102,6 +173,69 @@ def test_pooled_ratio_pools_errors_over_sets_and_languages():
     assert result["pass"] is True
     trained["b"]["ru"] = wer(1, 1000)
     assert run.judge(rule, ultra, trained)["pass"] is False
+
+
+def test_a_delta_over_two_languages_pools_them():
+    rule = {"check": "delta", "what": "x", "set": "q", "languages": ["en", "ru"], "max_points": 0.25}
+    ultra = {"q": {"en": wer(100, 2000), "ru": wer(100, 2000)}}
+    assert run.judge(rule, ultra, {"q": {"en": wer(120, 2000), "ru": wer(90, 2000)}})["pass"] is True      # 10 of 4,000: 0.25 points
+    assert run.judge(rule, ultra, {"q": {"en": wer(121, 2000), "ru": wer(90, 2000)}})["pass"] is False
+    assert run.judge(rule, ultra, {"q": {"en": wer(100, 2000)}})["pass"] is None
+
+
+def test_below_ultra_means_fewer_errors_not_as_many():
+    rule = {"check": "pooled_ratio", "what": "x", "sets": ["b"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": True}
+    ultra = {"b": {"en": wer(200, 2000), "ru": wer(300, 2000)}}
+    assert run.judge(rule, ultra, {"b": {"en": wer(210, 2000), "ru": wer(289, 2000)}})["pass"] is True
+    assert run.judge(rule, ultra, {"b": {"en": wer(210, 2000), "ru": wer(290, 2000)}})["pass"] is False
+
+
+def crowd(bad_en, bad_ru, clips=100):
+    return {"crowd": {"en": {"clips": clips, "bad": bad_en}, "ru": {"clips": clips, "bad": bad_ru}}}
+
+
+def test_bad_takes_must_fall_by_half_with_both_languages_pooled():
+    rule = {"check": "bad_takes", "what": "x", "set": "after15", "max_ratio": 0.5}
+    ultra = {"after15": crowd(66, 91)}
+    result = run.judge(rule, ultra, {"after15": crowd(40, 38)})
+    assert result["ultra"] == pytest.approx(0.785) and result["trained"] == pytest.approx(0.39) and result["pass"] is True
+    assert run.judge(rule, ultra, {"after15": crowd(40, 39)})["pass"] is False
+    assert run.judge(rule, ultra, {})["pass"] is None
+    assert run.judge(rule, {"after15": crowd(0, 0)}, {"after15": crowd(0, 0)})["pass"] is True
+
+
+def test_words_a_minute_must_be_under_the_limit_in_every_language():
+    rule = {"check": "words_per_minute", "what": "x", "set": "only_babble4", "below": 5.0}
+    def said(en, ru):
+        return {"only_babble4": {"crowd": {"en": {"words_per_minute": en}, "ru": {"words_per_minute": ru}}}}
+    result = run.judge(rule, said(52.8, 67.8), said(4.9, 0.0))
+    assert result["pass"] is True and result["ultra"] == {"en": 52.8, "ru": 67.8}
+    assert run.judge(rule, said(52.8, 67.8), said(4.9, 5.0))["pass"] is False
+    assert run.judge(rule, said(52.8, 67.8), {})["pass"] is None
+
+
+def test_below_reference_compares_each_language_with_its_fixed_number():
+    rule = {"check": "below_reference", "what": "x", "set": "far1_5"}
+    reference = ({"en": 0.069, "ru": 0.083}, "somewhere")
+    ultra = {"far1_5": {"en": wer(104, 1000), "ru": wer(121, 1000)}}
+    result = run.judge(rule, ultra, {"far1_5": {"en": wer(68, 1000), "ru": wer(82, 1000)}}, reference=reference)
+    assert result["pass"] is True and result["ultra"] == {"en": 0.104, "ru": 0.121} and "somewhere" in result["limit"]
+    assert run.judge(rule, ultra, {"far1_5": {"en": wer(69, 1000), "ru": wer(82, 1000)}}, reference=reference)["pass"] is False
+    assert run.judge(rule, ultra, {"far1_5": {"en": wer(68, 1000)}}, reference=reference)["pass"] is None
+    assert run.judge(rule, ultra, {"far1_5": {"en": wer(68, 1000)}}, reference=({"en": 0.069}, "x"))["pass"] is True
+
+
+def test_the_fixed_numbers_come_from_the_board_or_from_the_rule_until_it_is_written(tmp_path):
+    rule = {"check": "below_reference", "what": "x", "set": "far1_5", "languages": ["en", "ru"],
+            "file": str(tmp_path / "crowd.json"), "models": ["fluid-speech-pro", "fluid-speech-mini"],
+            "otherwise": {"en": 0.069}, "otherwise_from": "CROWD.md"}
+    numbers, source = run.reference_numbers(rule)
+    assert numbers == {"en": 0.069} and "CROWD.md" in source and "not written yet" in source
+    (tmp_path / "crowd.json").write_text(json.dumps({
+        "fluid-speech-pro": {"far1_5": {"en": {"wer": 0.0691}, "ru": {"wer": 0.0912}}},
+        "fluid-speech-mini": {"far1_5": {"en": {"wer": 0.0784}}}, "ultra": {"far1_5": {"en": {"wer": 0.01}}}}))
+    numbers, source = run.reference_numbers(rule)
+    assert numbers == {"en": 0.0691, "ru": 0.0912} and "crowd.json" in source     # the lower of the two, never Ultra's
 
 
 def test_kept_needs_every_language():

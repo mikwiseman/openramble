@@ -5,7 +5,8 @@ For the trials named (part2 is all five), prepare works out the hours each sourc
 trials.json's margin; a source the trial labels first draws the hours its labelling needs), and
 runs `fetch/fetch.py get <source> --hours H` for exactly those sources, or the whole source
 where the lock gives no hours per file or trials.json says `whole`. It always adds the test sets,
-the models, MUSAN and RIRS_NOISES. Then it runs `data.build` for every source into $M/<source>
+the models, MUSAN and RIRS_NOISES, and a trial's `also` sources whole (for T1 the AMI meetings,
+whose far microphone gives the crowd mix its far talkers). Then it runs `data.build` for every source into $M/<source>
 (the sources still to be labelled into $TRAIN_ROOT/unlabelled/<source>), with the paths
 fetch/README.md gives under $DATA_ROOT.
 
@@ -145,6 +146,8 @@ def needs(config: dict, keys: list[str], scale: float, lock: dict) -> dict[str, 
             if name in out and out[name] is None:
                 continue
             out[name] = max(out.get(name) or 0.0, want)
+        for name in trial.get("also", []):       # whole sources beside the mix: T1's far talkers
+            out[name] = None
     return out
 
 

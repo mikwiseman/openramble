@@ -52,3 +52,90 @@ def test_head_groups_train_at_a_multiple_and_keep_it_through_a_resume():
     again.load_state_dict(optimizer.state_dict())
     assert [g["peak_lr"] for g in again.param_groups] == pytest.approx([1e-5, 1e-4])
     assert math.isclose(again.param_groups[0]["lr"], optimizer.param_groups[0]["lr"])
+
+
+# ----- an empty label: an item without a speaker -----
+
+import tdt_loss  # noqa: E402
+
+DURATIONS = [0, 1, 2, 3, 4]
+
+
+def written_nothing(logits, frames: int, blank: int, sigma: float) -> float:
+    """The loss of an empty label written out: only blank arcs, one sum over the frames."""
+    tokens = torch.log_softmax(logits[:, 0, : -len(DURATIONS)].double(), dim=-1)[:, blank] - sigma
+    spans = torch.log_softmax(logits[:, 0, -len(DURATIONS) :].double(), dim=-1)
+    alpha = [torch.tensor(0.0, dtype=torch.float64)]
+    for t in range(1, frames + 1):
+        alpha.append(torch.logsumexp(torch.stack([alpha[t - d] + tokens[t - d] + spans[t - d, i]
+                                                  for i, d in enumerate(DURATIONS) if 1 <= d <= t]), dim=0))
+    return float(-alpha[frames])
+
+
+@pytest.mark.parametrize("columns", [0, 1, 3])
+def test_an_empty_label_costs_what_writing_nothing_costs(columns):
+    torch.manual_seed(columns)
+    vocabulary, frames = 12, 9
+    logits = torch.randn(3, frames, columns + 1, vocabulary + 1 + len(DURATIONS), requires_grad=True)
+    targets = torch.randint(0, vocabulary, (3, columns))
+    lengths, empty = torch.tensor([9, 6, 1]), torch.zeros(3, dtype=torch.long)
+    loss = tdt_loss.tdt_loss(logits, targets, lengths, empty, blank=vocabulary, durations=DURATIONS, sigma=0.02)
+    assert torch.isfinite(loss).all()
+    for row in range(3):
+        assert float(loss[row].detach()) == pytest.approx(written_nothing(logits[row].detach(), int(lengths[row]), vocabulary, 0.02), rel=1e-5)
+    (gradient,) = torch.autograd.grad(loss.sum(), logits)
+    assert torch.isfinite(gradient).all() and float(gradient.abs().sum()) > 0
+    assert float(gradient[1, 6:].abs().sum()) == 0 and float(gradient[:, :, 1:].abs().sum()) == 0   # only the frames heard, only the first row
+    plain = tdt_loss.tdt_loss(logits, targets, lengths, empty, blank=vocabulary, durations=DURATIONS, sigma=0.02, lean=False)
+    (reference,) = torch.autograd.grad(plain.sum(), logits)
+    assert torch.allclose(gradient, reference, atol=1e-6)
+
+
+def test_an_empty_label_beside_a_spoken_one_changes_neither():
+    torch.manual_seed(7)
+    vocabulary, frames = 12, 8
+    logits = torch.randn(3, frames, 4, vocabulary + 1 + len(DURATIONS))
+    targets = torch.tensor([[0, 0, 0], [3, 5, 7], [0, 0, 0]])
+    lengths, labels = torch.tensor([8, 8, 5]), torch.tensor([0, 3, 0])
+    together = tdt_loss.tdt_loss(logits, targets, lengths, labels, blank=vocabulary, durations=DURATIONS)
+    alone = tdt_loss.tdt_loss(logits[1:2], targets[1:2], lengths[1:2], labels[1:2], blank=vocabulary, durations=DURATIONS)
+    assert float(together[1]) == pytest.approx(float(alone[0]), rel=1e-6)
+    for row in (0, 2):
+        assert float(together[row]) == pytest.approx(written_nothing(logits[row], int(lengths[row]), vocabulary, 0.0), rel=1e-5)
+
+
+class TinyTransducer(torch.nn.Module):
+    """The parts train.transducer_loss touches, with twelve pieces."""
+
+    class Prediction(torch.nn.Module):
+        blank_idx = 12
+
+        def __init__(self):
+            super().__init__()
+            self.embed = torch.nn.Embedding(13, 6)
+
+        def forward(self, targets, target_length):
+            start = torch.full((targets.shape[0], 1), self.blank_idx, dtype=torch.long)
+            return self.embed(torch.cat([start, targets], dim=1)).transpose(1, 2), target_length, None
+
+    def __init__(self):
+        super().__init__()
+        self.decoder = self.Prediction()
+        self.joint = torch.nn.Module()
+        self.joint.enc, self.joint.pred = torch.nn.Linear(5, 8), torch.nn.Linear(6, 8)
+        self.joint.joint_net = torch.nn.Sequential(torch.nn.ReLU(), torch.nn.Linear(8, 12 + 1 + 5))
+
+
+@pytest.mark.parametrize("labels", [[0, 0], [0, 3]])
+def test_a_batch_with_empty_labels_has_a_finite_loss_and_a_gradient(labels):
+    torch.manual_seed(1)
+    model = TinyTransducer()
+    encoded = torch.randn(2, 7, 5, requires_grad=True)
+    targets = torch.tensor([[0, 0, 0], [4, 2, 9]])                      # the loader pads an empty label with zeros
+    loss, each = train.transducer_loss(model, encoded, torch.tensor([7, 5]), targets, torch.tensor(labels))
+    assert torch.isfinite(loss) and torch.isfinite(each).all()
+    assert float(loss) == pytest.approx(float(each.sum()) / max(1, sum(labels)))   # by the label tokens, or by 1 without any
+    loss.backward()
+    for values in (encoded.grad, model.joint.enc.weight.grad, model.joint.joint_net[1].weight.grad, model.decoder.embed.weight.grad):
+        assert torch.isfinite(values).all() and float(values.abs().sum()) > 0
+    assert float(encoded.grad[0].abs().sum()) > 0                       # the item without a speaker teaches the encoder too

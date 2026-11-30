@@ -7,10 +7,13 @@
             the model drops a language exactly where it is quieter). The label is the texts in order.
     cut     one row cut at a random word boundary at the start, the end or both; the label is
             the words inside the cut. Needs the row's word_times (word_times.py).
+    empty   one row whose speaker is left out: corrupt.py puts the talkers and the noise that
+            would be behind the speaker at their levels, and the label is empty.
 
 `join()` and `cut()` decide everything from a seeded generator in the loader's main process;
-`render()` reads the audio in a worker. Lengths are planned in samples, so the rendered clip
-has exactly `item.samples` samples.
+`render()` reads the audio in a worker. Lengths are planned in samples: the rendered speech has
+exactly `item.speech_samples` samples, and the item `item.samples`, which is longer when the
+crowd adds a stretch before or after the speaker (corrupt.py).
 """
 from __future__ import annotations
 
@@ -30,9 +33,9 @@ MIN_CUT_SECONDS = 1.0
 @dataclass
 class Item:
     id: str
-    kind: str                    # plain, joined or cut
+    kind: str                    # plain, joined, cut or empty
     parts: list                  # [{"id", "audio", "offset", "samples", "at", "level_db" or None, "language", "source", "text"}]
-    samples: int                 # length at 16 kHz
+    samples: int                 # length at 16 kHz, with what the crowd adds before and after the speech
     text: str                    # the label
     tokens: list = field(default_factory=list)
     recipe: dict = field(default_factory=dict)
@@ -49,6 +52,10 @@ class Item:
     def frames(self) -> int:
         return encoder_frames(self.samples)
 
+    @property
+    def speech_samples(self) -> int:
+        return max(part["at"] + part["samples"] for part in self.parts)
+
 
 def encoder_frames(samples: int) -> int:
     """Encoder output frames for a clip, as the encoder reports them: NeMo's valid mel length
@@ -61,6 +68,11 @@ def encoder_frames(samples: int) -> int:
     return frames
 
 
+def samples_for_frames(frames: int) -> int:
+    """The longest clip, in samples, that the encoder turns into `frames` frames or fewer."""
+    return frames * 1280 + 159
+
+
 def part_of(row: dict, samples: int | None = None, offset: float = 0.0, text: str | None = None) -> dict:
     return {"id": row["id"], "audio": row["audio"], "offset": row["offset"] + offset,
             "samples": samples if samples is not None else int(round(row["duration"] * RATE)),
@@ -71,6 +83,13 @@ def part_of(row: dict, samples: int | None = None, offset: float = 0.0, text: st
 def plain(row: dict) -> Item:
     part = part_of(row)
     return Item(id=row["id"], kind="plain", parts=[part], samples=part["samples"], text=row["text"])
+
+
+def empty(row: dict) -> Item:
+    """The row with its speaker left out. The row's audio is still read, because the talkers and the
+    noise are set at the levels they would have behind it."""
+    part = part_of(row, text="")
+    return Item(id=f"empty:{row['id']}", kind="empty", parts=[part], samples=part["samples"], text="")
 
 
 def join(rows: list[dict], rng: np.random.Generator) -> Item:
@@ -125,11 +144,11 @@ def cut(row: dict, rng: np.random.Generator) -> Item | None:
 
 
 def render(item: Item) -> np.ndarray:
-    """The item's clean audio, exactly item.samples long."""
+    """The item's clean speech, exactly item.speech_samples long."""
     if len(item.parts) == 1 and item.parts[0]["level_db"] is None:
         part = item.parts[0]
         return read_clip(part["audio"], part["offset"], part["samples"])
-    wave = np.zeros(item.samples, dtype=np.float32)
+    wave = np.zeros(item.speech_samples, dtype=np.float32)
     for part in item.parts:
         piece = read_clip(part["audio"], part["offset"], part["samples"])
         if part["level_db"] is not None:

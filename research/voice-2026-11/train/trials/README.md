@@ -1,8 +1,9 @@
 # The trials, the combined run and the final stage
 
 Money parts 2 to 4 of [TRAINING.md](../../TRAINING.md) run on the rented server as one command each.
-Part 2 is five small trials, each proven alone. Part 3 combines the trials that passed. Part 4
-starts by averaging the combined run's last checkpoints. Every command builds its own data mix,
+Part 2 is five small trials, each proven alone. The first one is the crowd trial of
+[CROWD.md](../../CROWD.md), and it runs in three versions. Part 3 combines the trials that passed.
+Part 4 starts by averaging the combined run's last checkpoints. Every command builds its own data mix,
 trains, measures, and writes its result against the plan's own rule.
 
 ```
@@ -10,8 +11,10 @@ cd ~/Documents/Code/openramble/research/voice-2026-11/train && source env.sh
 $TRAIN_PY trials/run.py prepare part2 --dry-run   # every download and build the five trials need, and the GB
 $TRAIN_PY trials/run.py prepare part2             # fetch and build them; safe to run again
 $TRAIN_PY trials/run.py T1 --dry-run              # the mix, the steps and every command; writes nothing
-$TRAIN_PY trials/run.py T1                        # one trial; `all` runs the five in order
-python3 trials/report.py                          # every result against Ultra, in one table
+$TRAIN_PY trials/run.py T1                        # the crowd trial: its versions T1a, T1b and T1c, in order
+$TRAIN_PY trials/run.py T1b                       # one version alone; T2 to T5 are one run each
+$TRAIN_PY trials/run.py all                       # T1a, T1b, T1c, then T2 to T5
+python3 trials/report.py                          # every result against Ultra, and the three versions side by side
 $TRAIN_PY trials/run.py prepare combined          # the sources part 3 trains as they are, and the replay
 $TRAIN_PY trials/run.py combined                  # part 3, from the trials that passed
 $TRAIN_PY trials/run.py final                     # average, blend, measure
@@ -20,7 +23,7 @@ $TRAIN_PY trials/run.py final                     # average, blend, measure
 Before the first trial, two things happen once on this Mac:
 
 ```
-$TRAIN_PY trials/sets.py                          # the step-9, cut and pieces test sets, from public FLEURS
+$TRAIN_PY trials/sets.py                          # the step-9, cut and pieces test sets and the crowd test, from public FLEURS
 python3 server/send_sets.py HOST                  # now also sends those sets
 ```
 
@@ -31,7 +34,8 @@ source's mix draws, with the lock's hours standing in for what is not downloaded
 margin of a quarter. A source that a trial labels first draws the hours its labelling needs. Then
 prepare runs `fetch/fetch.py get <source> --hours H` for exactly those sources, or gets the whole
 source when the lock gives no hours per file. It always adds the test sets, the models, MUSAN and
-RIRS_NOISES. After that it runs `data.build` for every source into `$M/<source>`, with the paths
+RIRS_NOISES. For T1 it also gets the AMI meetings whole, because their far microphone gives the
+crowd mix its far talkers. After that it runs `data.build` for every source into `$M/<source>`, with the paths
 fetch/README.md gives under `$DATA_ROOT`. Sources that the teachers label first go to
 `$TRAIN_ROOT/unlabelled/<source>` instead, so no trial trains on their untrusted text.
 
@@ -45,7 +49,9 @@ that T2 labels.
 
 ## What run.py does for a trial
 
-The trials are data, in `trials.json`. For each trial, run.py works through these steps in order:
+The trials are data, in `trials.json`. A trial with `versions` runs once for each version. A
+version is the trial with the version's own keys laid over it, or over the version it names as
+`base`. For each trial or version, run.py works through these steps in order:
 
 1. It makes `$M/trials/<name>/`, with links to every manifest the mix names and a `loader.json`. A
    source is found by the `source` of its rows anywhere under `$M`. The plan gives shares of
@@ -54,8 +60,8 @@ The trials are data, in `trials.json`. For each trial, run.py works through thes
    brings none, because the loader drops it after drawing it.
 2. It checks everything before anything is spent. Every source must exist, hold no test row, and
    hold the hours the mix draws from it. Every flag must be in train.py, every measured set must
-   exist or be buildable, the noise folders must hold audio, and the disk must hold T3's
-   checkpoints. run.py lists every problem at once and runs nothing while one remains.
+   exist or be buildable, the noise folders and the far pool must hold audio, and the disk must
+   hold T3's checkpoints. run.py lists every problem at once and runs nothing while one remains.
 3. It runs train.py. The steps are the trained hours times 3600, divided by the batch seconds.
    The batch seconds come from the verdict in part 1's `probe.json`, or are 300 without one. A
    run folder that holds checkpoints is resumed, and a finished run is measured again without
@@ -81,6 +87,11 @@ times these steps and prices them in the result.
 with `label/label_he.py`'s normalize and jiwer, and the words kept per language on the joined
 clips, with `step9_score.py`'s `kept`. They also include the words lost at the cut ends, the
 pieces of a file joined and scored, and the punctuation and capitals scores of the scorecard.
+For each condition of the crowd test, measure.py gives the measures of `boards/crowd_score.py`,
+whose functions it imports. They are the word errors, the bad takes, the background words per
+100 of the speaker's words, and the share of clips in the wrong alphabet. Where the speaker says
+nothing they are the words written a minute. A test scores the shipped model's transcripts both
+ways and gets the board's own numbers.
 `recognize_ext.py` is `server/recognize.py` on Ultra with the Hebrew rows added first, and
 `eval.sh --extend-vocab` uses it for T3 and for a combined run that includes T3.
 
@@ -96,13 +107,46 @@ off in trials 2 to 5, and joined and cut items are off unless the trial is about
 below is the trained hours divided by a speed of 188 or 624 hours of audio per GPU-hour, the range
 of the community runs in TRAINING.md, at 2.50 USD an hour on an H100.
 
-**T1, noise.** A fixed copy of Ultra hears the clean clip, and the model hears the same clip with
-strong real noise and rooms, from MUSAN and the simulated rooms of RIRS_NOISES, and must match
-Ultra's encoder. It trains 300 hours, which are English 105 hours from LibriSpeech and
-YODAS-Granary, Russian 105 hours from YODAS-Granary and the human Russian sets, and 90 hours of
-replay. It takes 1.60 GPU-hours at 188 and 0.48 at 624, which is 3.99 or 1.20 USD, if distillation
-trains as fast as the probe's full training. The trial passes with at least 10% fewer errors pooled
-over the six noise sets, and with English and Russian FLEURS each within 0.1 points of Ultra.
+**T1, the crowd trial, in three versions.** A fixed copy of Ultra hears the clean clip, and the
+model hears the same clip with other people talking and with noise, and must match Ultra's
+encoder. Each version trains 300 hours of the same sources, which are English 105 hours from
+LibriSpeech and YODAS-Granary, Russian 105 hours from YODAS-Granary and the human Russian sets,
+and 90 hours of replay. The versions differ only in the mix that the model hears.
+
+- **T1a, the old mix.** It is exactly the mix T1 had, with strong real noise and rooms from MUSAN
+  and the simulated rooms of RIRS_NOISES, and one near voice in 30% of clips. A test compares the
+  definition with the one of 26 November.
+- **T1b, the crowd mix.** One to eight far talkers stand behind 60% of clips, as
+  [train/README.md](../README.md) describes under "The crowd mix". Half of those clips grow by
+  background before and after the speaker. The far pool is MUSAN speech and the AMI far
+  microphone. The noise, the rooms, the band, the clipping and the levels stay as in T1a, so T1a
+  against T1b shows what the crowd adds. The near voice stays in 15% of clips, because one
+  condition of the crowd test has a near voice in the other language.
+- **T1c, the crowd mix with empty labels.** It is T1b with 1.5% of items without a speaker. Such
+  an item holds far talkers, place noise or both, and its label is empty. T1b against T1c shows
+  what the empty labels add.
+
+Each version takes 1.60 GPU-hours at 188 and 0.48 at 624, which is 3.99 or 1.20 USD, if
+distillation trains as fast as the probe's full training. The three take 4.79 or 1.44 GPU-hours,
+which is 11.97 or 3.61 USD. Each version is measured on the 11 conditions of the crowd test, on
+the seven sets T1 measured before, and on quiet30. A version passes when all of the following
+hold, which is the pass rule of CROWD.md written as data in `trials.json`.
+
+- The bad takes on after15, after10 and before15 each fall to half of Ultra's or less, with
+  English and Russian pooled. A bad take is a clip with over a quarter of its words wrong.
+- On only_babble4 the model writes under 5 words a minute in English and in Russian.
+- The word errors on far1_5 and on cross5 are below fixed numbers, which are the lower of
+  FluidVoice Pro's and Mini's measured errors in `boards/results/crowd.json`, for each language
+  the file has. While that file is not written, the numbers are the two that CROWD.md gives for
+  English, 6.9% for Pro on far1_5 and 10.3% for Mini on cross5, and the result says so.
+- The word errors on babble4_5, babble4_0 and babble8_5 are each below Ultra's, with English and
+  Russian pooled.
+- English and Russian FLEURS are each within 0.1 points of Ultra, and quiet30 is within 0.25
+  points with the two languages pooled.
+
+`report.py` prints the three versions side by side. It shows every check of the rule, then
+every condition of the crowd test, then the six noise sets pooled, which are no longer in the
+rule.
 
 **T2, Russian.** It first labels enough YODAS-Granary Russian to keep 400 hours. On YouTube audio
 the default rule kept 35.7% of the hours (`label/results/yield-ru.json`), so it labels about 1,120
@@ -139,9 +183,9 @@ GPU-hours (5 to 28 USD). The runner records the real figure. The trial passes wi
 words lost at the cut ends as Ultra on the 200 cut FLEURS clips, a Russian penalty of at most 0.5
 points in 20-second pieces, and English and Russian FLEURS each within 0.1 points.
 
-All five trials train 2,300 hours, which take 12.2 GPU-hours at 188 and 3.7 at 624, or 31 or 9 USD.
-With the labelling, the word times, the measuring and setup, the five trials should cost 25 to 85
-USD, which is under part 2's cap of 150 USD.
+The five trials train 2,900 hours with T1's three versions, which take 15.4 GPU-hours at 188 and
+4.6 at 624, or 39 or 12 USD. With the labelling, the word times, the measuring and setup, the five
+trials should cost 28 to 95 USD, which is under part 2's cap of 150 USD.
 
 ## Part 3, the combined run
 
@@ -149,7 +193,12 @@ USD, which is under part 2's cap of 150 USD.
 from `--passed T1,T3`. Each trial that passed adds its own thing, and a trial that failed leaves
 it out:
 
-- T1 turns its corruptions on, as T1 had them.
+- T1 adds the mix of its best version that passed, which is that version's corruptions and, for
+  T1c, its share of items without a speaker. The best version is the one with the fewest bad
+  takes over the nine conditions of the crowd test where the speaker talks. A tie goes to the
+  version that writes fewer words on the two conditions where the speaker says nothing. With
+  `--passed`, a version is named, as in `--passed T1b,T3`, and `--passed T1` takes the best
+  version that passed.
 - T2 adds the GigaAM-labelled Russian and the human Russian sets.
 - T3 adds `--extend-vocab` and `--head-lr-mult 10`, with the Hebrew sources.
 - T4 adds joined items at a share of 0.1.
@@ -168,7 +217,8 @@ drawn in proportion to its hours, for 1.5 passes. Before training, 50 clips of e
 held out of the mix, and `final` tunes on them.
 
 Checkpoints fall at tenths of a pass, and each one is measured on the union of the five trials'
-sets, the Hebrew ones only with T3. At the checkpoint closest to one pass, the run stops and judges
+sets, the Hebrew ones only with T3. The union now holds the crowd test, as CROWD.md asks of every
+model we train. At the checkpoint closest to one pass, the run stops and judges
 TRAINING.md's rule, "We stop if the first pass is not better than Ultra". It compares three
 pooled numbers with Ultra's, which are FLEURS English and Russian, the Russian board, and the
 noise sets. The run goes on only if it is better on average, meaning a mean relative change below
@@ -184,8 +234,9 @@ Russian and Hebrew sets and the replay add about 3,040, so the run holds about 1
 trains about 16,650. That takes 88.5 GPU-hours at 188 and 26.7 at 624, which is 221 or 67 USD.
 The labelling itself is about 48 GPU-hours, or 121 USD (151 with a quarter for idle time). The
 word times on 12% of the rows take 13 to 69 GPU-hours (32 to 173 USD) at T5's rate. Measuring 15
-checkpoints on about 17 hours of test audio each takes about 3.4 GPU-hours, or 9 USD. Part 3
-therefore costs 229 to 554 USD against its cap of 500 USD, and the word times decide which end.
+checkpoints on about 25 hours of test audio each, with the crowd test, takes about 5 GPU-hours,
+or 12 USD. Part 3 therefore costs 233 to 558 USD against its cap of 500 USD, and the word times
+decide which end.
 If part 1's probe measures the slow end, its stop rule cuts the data first.
 
 ## Part 4's start, the final stage
@@ -216,6 +267,14 @@ measuring, the stage takes about 1 to 1.5 GPU-hours, or 3 to 4 USD.
   app's 20-second cap and at a 130-second cap that keeps every take whole. The Russian penalty is
   the word error rate in 20-second pieces minus the rate in 130-second pieces. The copy gives the
   cuts that plan.rs's own tests pin.
+- **The crowd test** is the scorecard's 200 frozen FLEURS clips with other people talking, in 11
+  conditions of 200 clips, 7.2 hours in all. `boards/crowd_conditions.py` builds it into
+  `~/.openramble/voice/boards/crowd`, and the background talkers are FLEURS clips outside the
+  frozen 200. `sets.py crowd` builds it when a condition is missing and checks that every clip is
+  on disk, and `send_sets.py` sends it with the other boards. The two conditions where the
+  speaker says nothing have no words to count errors against, so `eval.sh` writes a note in place
+  of their word errors and `measure.py` counts the words written. `eval.sh --crowd` measures any
+  weights on the 11 conditions with one command.
 - **ivrit-eval-d1 and ivrit-eval-whatsapp** are ivrit.ai's two test sets. run.py builds them on the
   server from the downloaded parquet files with `data.build ivrit`, and then cuts them with the
   same planner into 20-second pieces, because eval-d1 holds recordings of about 5 minutes and the
@@ -240,6 +299,22 @@ measuring, the stage takes about 1 to 1.5 GPU-hours, or 3 to 4 USD.
 - The Hebrew Parakeet's 20.88% on Hebrew FLEURS uses the scorecard's norm. The Hebrew scorer the
   brief asks for gives 20.64% on the same transcripts, and T3 uses that figure.
 
+## Choices the crowd brief left open
+
+- T1b puts the crowd behind 60% of clips and makes half of those clips longer. CROWD.md gives
+  the ranges and not the shares. The published recipe with one second voice used 50% of clips.
+- T1b keeps the old near voice in 15% of clips, half of T1a's share. The crowd is all far
+  talkers, and the cross5 condition has a near one.
+- Bad takes are pooled over English and Russian before they are compared with half of Ultra's.
+  Words a minute must be under 5 in each language.
+- quiet30 is compared with the two languages pooled, and FLEURS per language.
+- The far pool is MUSAN speech and the AMI far microphone. The ICSI far microphones are not in
+  `fetch/` yet, which fetches only the headset mix of ICSI.
+- Every talker passes through a room, the pool's too, so an AMI talker gets a second room on top
+  of the one it was recorded in.
+- The rule no longer holds the six noise sets. They are still measured and reported, and the
+  combined run's rule still pools them.
+
 ## Choices the brief left open
 
 - Within a group of sources, each source gets a share in proportion to the hours it holds, so
@@ -262,10 +337,71 @@ NVIDIA card, it runs on the processor with six threads and under 8 GB. It trains
 encoder blocks with the prediction network and joint (the top block in T1), in 12-second batches,
 with three checkpoints and six clips per language of each measured set. Sources that are not on
 this Mac are replaced by FLEURS or the YODAS-Granary sample, and the Hebrew sources by Hebrew
-FLEURS, which is also the set T3 measures. A label step whose source is replaced is skipped. Its
+FLEURS, which is also the set T3 measures. MUSAN and the recorded rooms are replaced by synthetic
+noise and simulated rooms, and the far pool of the crowd mix by the English FLEURS manifest. A label step whose source is replaced is skipped. Its
 numbers test the mechanics and say nothing about accuracy, and its result and `report.py --all`
 say so.
 
 ## Tested on this Mac, and not
 
-RESULTS_PLACEHOLDER
+The crowd trial was rehearsed on 30 November 2026 with `run.py T1 --hours-scale 0.0005`, on the
+processor. Each version trained 45 steps of 12-second batches on the top encoder block. Every
+source was a stand-in, the noise was synthetic, the rooms were simulated, and the English FLEURS
+manifest stood in for the far pool. The numbers test the mechanics and say nothing about accuracy.
+
+| | T1a, the old mix | T1b, the crowd mix | T1c, with empty labels |
+|---|---|---|---|
+| Steps, and items trained | 45, and 108 | 45, and 80 | 45, and 77 |
+| Items planned, the sampler's buffer included | 514 | 485, of which 314 with a crowd and 152 made longer | 481, of which 300 with a crowd, 148 made longer and 9 without a speaker |
+| Loss over the 45 steps | 0.00008 to 0.00083 | 0.00013 to 0.00119 | 0.00009 to 0.00097 |
+| Training, and measuring | 1,293 s, and 287 s | 268 s, and 120 s | 305 s, and 127 s |
+| Peak memory | 6.47 GB | 6.53 GB | 6.56 GB |
+| Verdict | fail, with 3 of 12 checks passed | fail, with 3 of 12 | fail, with 3 of 12 |
+
+- Every version was measured on its 19 sets with six clips per language, and all 12 checks of the
+  rule got numbers. After 45 steps a version writes Ultra's text except for a few words, so the
+  three checks on clean and quiet speech pass and the nine checks on the crowd fail. On these 12
+  clips per condition Ultra has 67%, 75% and 83% bad takes on after15, after10 and before15, and
+  writes 71 and 86 words a minute on only_babble4 in English and Russian.
+- T1a trained while other jobs loaded the Mac, and one of its steps took 55 s. Its measuring
+  includes Ultra on the 12 sets that had no result yet.
+- T1a's batches are the batches the committed loader makes. The committed loader and the new
+  loader planned the same first 60 batches on T1a's rehearsal mix, 129 items with one digest. The
+  losses differ from the rehearsal of 26 November because the stand-in manifests on disk have
+  changed since then.
+- None of the 9 items without a speaker that T1c planned fell in its 45 trained batches. The path
+  was checked apart on such items alone, with 4 steps of distillation and 4 steps of the
+  transducer loss, and [train/README.md](../README.md) has the numbers.
+- `boards/results/crowd.json` was written during the rehearsal, so the fixed numbers came from
+  it. They were 6.88% in English and 8.77% in Russian on far1_5, and 10.34% and 9.35% on cross5.
+- `report.py --all` printed the three versions side by side, with the rule, the 11 conditions and
+  the noise sets.
+- `run.py combined --hours-scale 0.0005 --passed T1c,T4 --dry-run` planned the combined run with
+  T1c's mix, without a problem and with the crowd test among its measured sets. The combined run
+  itself was not rehearsed again.
+- `sets.py crowd` found the 11 conditions with 200 clips each, 7.15 hours. `send_sets.py
+  --dry-run` listed 8,566 files and 2.7 GB with the crowd test, and sent nothing.
+- `eval.sh --crowd --device cpu --limit 4` ran Ultra on four clips of each condition, scored nine
+  conditions for word errors, wrote the note for the two where the speaker says nothing, and wrote
+  the 11 crowd measures.
+- The unit tests pass, 60 in `trials/tests` and 105 in `data/tests`. They are run with
+  `uv run --project $TRAIN_ROOT/env --no-sync --with pytest --with jiwer==4.0.0 python -m pytest trials/tests data/tests -q -p no:cacheprovider`.
+- `run.py` waits before every command while `~/.openramble/release-window` exists, because a
+  release is then being built on this Mac.
+
+The rehearsals of T2 to T5, of the combined run and of the final stage are from 26 and 30
+November. Their results are in `$TRAIN_ROOT/server/trials/`, `report.py --all` prints them, and
+they were not repeated for this change.
+
+The following stay untested until the card.
+
+- MUSAN as noise and as far speech, the recorded rooms of RIRS_NOISES with their direct sound
+  turned down, and the AMI far microphone as the far pool. `data.build ami` has never read real
+  files.
+- The loader's speed with the crowd mix against the card. On this Mac the crowd mix cost two to
+  two and a half times the work of the old mix per item, and one worker loaded 406 hours of audio
+  an hour.
+- The speed of distillation in bfloat16. The costs above assume the probe's speed of full
+  training.
+- Every accuracy number, and so whether any version passes.
+- `send_sets.py` with a server on the other end, and `eval.sh --crowd` on the card.

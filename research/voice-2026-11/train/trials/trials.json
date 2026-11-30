@@ -1,5 +1,5 @@
 {
- "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS and $HOME are expanded.",
+ "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS, $BOARDS (research/voice-2026-11/boards) and $HOME are expanded. A trial with `versions` runs once for each: a version is the trial with the version's own keys laid over it, or over the version it names as `base`.",
 
  "common": {
   "train": ["--optimizer", "adamw", "--freeze-subsampler", "--lr", "2e-5", "--warmup-steps", "300",
@@ -37,6 +37,18 @@
   "voice10":       {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice10", "part1": true},
   "voice5":        {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice5", "part1": true},
   "echo":          {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:echo", "part1": true},
+  "quiet30":       {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:quiet30", "part1": true},
+  "far1_5":        {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:far1_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "cross5":        {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:cross5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_10":    {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_5":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_0":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_0", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble8_5":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble8_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "only_far1":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_far1", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "only_babble4":  {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_babble4", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "after15":       {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "after10":       {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "before15":      {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:before15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
   "ruls":          {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:ruls", "part1": true},
   "golos_farfield": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_farfield", "part1": true},
   "golos_crowd":   {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_crowd", "part1": true},
@@ -65,8 +77,8 @@
 
  "trials": {
   "T1": {
-   "name": "T1-noise",
-   "what": "Noise in every language: a fixed copy of Ultra hears the clean clip, the model hears it corrupted, and its encoder must match.",
+   "name": "T1-crowd",
+   "what": "Dictation in a crowd: a fixed copy of Ultra hears the clean clip, the model hears it with other people talking and with noise, and its encoder must match. Three versions of the mix, 300 hours each.",
    "hours": 300,
    "train": ["--mode", "distill", "--teacher", "live"],
    "mix": [
@@ -79,11 +91,38 @@
    "loader": {"corrupt": {"room": 0.5, "voice": 0.3, "voice_snr": [0, 15], "noise": 0.8, "noise_snr": [-5, 20],
                           "band": 0.15, "clip": 0.05, "level": 0.8,
                           "noise_dir": "$DATA_ROOT/musan", "rir_dir": "$DATA_ROOT/rirs-noises/RIRS_NOISES/simulated_rirs"}},
-   "measure": ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo"],
+   "versions": {
+    "T1a": {"name": "T1a-noise",
+            "what": "The old mix, exactly as T1 was: noise, rooms, and one near voice in 30% of clips."},
+    "T1b": {"name": "T1b-crowd",
+            "what": "The crowd mix: one to eight far talkers behind 60% of clips, half of those clips longer by background before and after the speaker, and the near voice in 15%.",
+            "loader": {"corrupt": {"voice": 0.15, "crowd": 0.6, "crowd_extend": 0.5,
+                                   "voice_dir": "$DATA_ROOT/musan/speech", "voice_manifest": "$TRAIN_ROOT/unlabelled/ami/ami-sdm*"}}},
+    "T1c": {"name": "T1c-crowd-empty", "base": "T1b",
+            "what": "The crowd mix, and 1.5% of items without a speaker, with an empty label.",
+            "loader": {"empty": 0.015}}
+   },
+   "also": ["ami"],
+   "measure": ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo", "quiet30",
+               "far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4",
+               "after15", "after10", "before15"],
    "rule": [
-    {"check": "pooled_ratio", "what": "noise sets, English and Russian pooled", "sets": ["pink10", "pink5", "pink0", "voice10", "voice5", "echo"], "languages": ["en", "ru"], "max_ratio": 0.90},
+    {"check": "bad_takes", "what": "bad takes, a far voice 15 dB under goes on after you", "set": "after15", "max_ratio": 0.5},
+    {"check": "bad_takes", "what": "bad takes, a far voice 10 dB under goes on after you", "set": "after10", "max_ratio": 0.5},
+    {"check": "bad_takes", "what": "bad takes, a far voice 15 dB under talks before you", "set": "before15", "max_ratio": 0.5},
+    {"check": "words_per_minute", "what": "words a minute, you say nothing and four people talk", "set": "only_babble4", "below": 5.0},
+    {"check": "below_reference", "what": "one far voice 5 dB under, against FluidVoice", "set": "far1_5", "languages": ["en", "ru"],
+     "file": "$BOARDS/results/crowd.json", "models": ["fluid-speech-pro", "fluid-speech-mini"],
+     "otherwise": {"en": 0.069}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Pro, one far voice 5 dB under, English"},
+    {"check": "below_reference", "what": "one near voice in another language, against FluidVoice", "set": "cross5", "languages": ["en", "ru"],
+     "file": "$BOARDS/results/crowd.json", "models": ["fluid-speech-pro", "fluid-speech-mini"],
+     "otherwise": {"en": 0.103}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Mini, one near voice in another language, English"},
+    {"check": "pooled_ratio", "what": "four far voices 5 dB under", "sets": ["babble4_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
+    {"check": "pooled_ratio", "what": "four far voices as loud as you", "sets": ["babble4_0"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
+    {"check": "pooled_ratio", "what": "eight far voices 5 dB under", "sets": ["babble8_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
     {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
-    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1},
+    {"check": "delta", "what": "quiet speech, English and Russian pooled", "set": "quiet30", "languages": ["en", "ru"], "max_points": 0.25}
    ]
   },
 
@@ -223,7 +262,7 @@
  },
 
  "combined": {
-  "about": "Money part 3: the trials that passed, combined. T1 adds its corruptions, T2 the GigaAM-labelled Russian and the human Russian sets, T3 the extended vocabulary with the Hebrew sources and the head at 10 times, T4 joined items, T5 cut items. Every source is drawn in proportion to its hours for `passes` passes.",
+  "about": "Money part 3: the trials that passed, combined. T1 adds the mix of its best version that passed (its corruptions, and its items without a speaker), T2 the GigaAM-labelled Russian and the human Russian sets, T3 the extended vocabulary with the Hebrew sources and the head at 10 times, T4 joined items, T5 cut items. Every source is drawn in proportion to its hours for `passes` passes.",
   "name": "combined",
   "passes": 1.5,
   "checkpoints_per_pass": 10,
@@ -259,6 +298,7 @@
   "eval_clips_per_language": 6,
   "combined": {"checkpoints_per_pass": 2, "heldout_per_language": 6},
   "final": {"last": 3, "limit": 6},
+  "far_pool": "$M/fleurs/fleurs-en.jsonl",
   "standins": {"en": ["$M/fleurs/fleurs-en.jsonl"],
                "ru": ["$M/yodas-granary-sample/yodas-granary-ru000.jsonl", "$M/fleurs/fleurs-ru.jsonl"],
                "he": ["$M/test/fleurs-he.jsonl"],

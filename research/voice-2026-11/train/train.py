@@ -198,7 +198,9 @@ def transducer_loss(model, encoded, encoded_len, targets, target_len):
     # Under autocast the joint writes bfloat16; the loss reads float32 (a no-op otherwise).
     each = tdt_loss(logits.float(), targets, encoded_len, target_len, blank=model.decoder.blank_idx,
                     durations=ultra.DURATIONS, sigma=SIGMA)
-    return each.sum() / target_len.sum(), each
+    # mean_volume, as in NVIDIA's config: the sum over the batch divided by its label tokens. A batch whose
+    # labels are all empty (items without a speaker) has none, and is divided by 1.
+    return each.sum() / target_len.sum().clamp(min=1), each
 
 
 def add_noise(wave: np.ndarray, generator: np.random.Generator) -> np.ndarray:

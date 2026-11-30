@@ -132,9 +132,10 @@ Hebrew FLEURS, Golos and the leaderboard's test splits never train.
 pass. Sources are interleaved by fixed shares (exact after every row, give or take one). Each row
 becomes a plain item, a joined item (two or three utterances in different languages, 0.1 to
 0.5 s apart, parts 0 to 25 dB apart in level, at most `max_seconds`, the label the texts in
-order) or a cut item (cut at random word boundaries at the start, the end or both, the label the
-words inside). Its corruptions are planned: room echo, a second voice 5 to 20 dB under, noise 0
-to 30 dB under, a narrow band, clipping, a level from -50 to -15 dBFS. Lhotse's
+order), a cut item (cut at random word boundaries at the start, the end or both, the label the
+words inside) or an item without a speaker (below). Its corruptions are planned: room echo, a
+second voice 5 to 20 dB under, a crowd of far talkers (below, off by default), noise 0 to 30 dB
+under, a narrow band, clipping, a level from -50 to -15 dBFS. Lhotse's
 `DynamicBucketingSampler` groups items of similar length under two bounds: padded audio
 (`--batch-seconds`) and the joint's float32 output (`joint_gb`, items x frames x (tokens + 1) of
 the longest). Lhotse closes a batch one item late, so 10 to 15% of its batches overshoot; those are
@@ -146,19 +147,106 @@ workers, and `--resume` replays the plans of the batches already trained without
 
 ```
 {"shares": {"fleurs-en": 1, "fleurs-ru": 1},   # by the `source` of the rows; every source named
- "joined": 0.1, "cut": 0.1,                     # shares of items; cut needs word_times
+ "joined": 0.1, "cut": 0.1, "empty": 0,         # shares of items; cut needs word_times; empty: no speaker
  "max_seconds": 30, "joint_gb": null,           # longest item; the joint's float32 output per batch in GB,
                                                 # null: 1 GB per 40 s of --batch-seconds
  "workers": 2, "num_buckets": 10, "buffer_size": 2000, "bins_estimate": 2000,
  "tokenizer": null,                             # SentencePiece model; null: $TRAIN_ROOT/v3-skeleton
  "corrupt": {"room": 0.3, "voice": 0.15, "noise": 0.5, "band": 0.15, "clip": 0.05, "level": 0.8,
              "noise_snr": [0, 30], "level_db": [-50, -15],   # see data/corrupt.py Settings for all
-             "noise_dir": null, "rir_dir": null}}            # real noise and rooms (MUSAN, OpenSLR 26/28)
+             "noise_dir": null, "rir_dir": null,             # real noise and rooms (MUSAN, OpenSLR 26/28)
+             "crowd": 0, "crowd_talkers": [1, 8], "crowd_snr": [0, 20], "crowd_extend": 0.3,   # the crowd mix
+             "voice_dir": null, "voice_manifest": null}}     # the far pool (MUSAN speech, the AMI far microphone)
 ```
 
 Labels: `ё` is written `е`, which is what the v3 vocabulary has. Punctuation the vocabulary lacks
 (quotes, long dashes) stays the unknown token, as in the pilot. A label with a letter the
 vocabulary cannot write (Hebrew before the vocabulary is extended) is dropped and counted.
+
+### The crowd mix
+
+`corrupt` has two ways to put other people behind the speaker. `voice` is the old way, one near
+voice. `crowd` is the mix that the crowd test in [CROWD.md](../CROWD.md) asks for, and it stays off
+until loader.json turns it on. A clip that draws the crowd gets the following.
+
+- **One to eight talkers.** Every count is as likely as another. Each talker is another clip. It
+  comes from the far pool in 30% of cases when a pool is given, and otherwise from the clips of the
+  mix, in the speaker's language or in another language with even odds. One item does not get the
+  same clip twice while other clips are left.
+- **A room for each talker.** Each talker passes through its own room response, in which the
+  direct sound is 5 to 30 dB weaker than the echo. With `rir_dir` the response is a recorded one,
+  and its direct sound is turned down to that ratio. Without `rir_dir` the room is simulated.
+- **A level for each talker and a level for the sum.** Each talker sits within 6 dB of the
+  others. The sum sits 0 to 20 dB under the speaker. The loader takes the lower of two draws from
+  that range, so three quarters of the clips fall between 0 and 10 dB. The level of the sum is
+  measured over the samples where a talker is on, so a talker who speaks for one second is not
+  louder than a talker who speaks for ten.
+- **Random starts and stops.** Each talker starts at the start of the item or at a random time,
+  with even odds, and stops at the end of the item or at a random time, with even odds. A talker
+  speaks for at least half a second and fades in and out over 10 ms.
+- **Background before and after the speaker.** With probability `crowd_extend`, the item grows
+  by 0 to 5 s before the speaker and by 0 to 5 s after. One talker then runs through the whole
+  item, so both added stretches hold a voice. The label stays the speaker's words. The item
+  never grows past `max_seconds` or past the joint bound.
+- **Place noise on top.** Noise from `noise_dir` is added as before, over the whole item.
+
+The far pool is `voice_dir`, which is a folder of audio files, or `voice_manifest`, which is a
+manifest file, a folder of manifests, a pattern, or a list of them. Both can be given. A manifest
+row marked `use: test` stops the loader, as it does for a training row. A pool clip that is longer
+than its talker's stretch gives a window of the clip, so a long file is not read whole.
+
+The old mix keeps its batches. The loader spends no random draw on the crowd while `crowd` is 0,
+and `data/tests/test_crowd.py` pins sixty batches of plans to the digest they had on 30 November
+2026, before the crowd was added.
+
+### Items without a speaker
+
+`empty` in loader.json is the share of items that have no speaker, and it is 0 by default. Such
+an item is a row with its speaker left out. It holds far talkers, place noise or both, each a
+third of the time, at the levels they would have behind the speaker. The loader still reads the
+row's audio, because those levels are set against it. The label is empty. The whole path
+handles an empty label as follows.
+
+- The loader gives the item no label tokens.
+- `tdt_loss.py` gives an empty label the cost of writing nothing, which is the sum over the paths
+  of blank arcs from the first frame to the last. `data/tests/test_training.py` compares the loss
+  with that sum written out, and compares its gradient with plain autograd.
+- `train.py` divides a batch's loss by the number of its label tokens, as NVIDIA's config does. A
+  batch whose labels are all empty has no tokens, and its loss is divided by 1.
+
+**What the teacher hears.** In `--mode distill --teacher live` the teacher hears the clean clip.
+For an item without a speaker the teacher hears silence of the same length. For the stretches
+that the crowd adds before and after the speaker, the teacher hears silence too. The front end
+normalizes every clip, so silence reaches the encoder in one of two forms. In evaluation a clip
+of zeros becomes features of zeros. In a training step the front end first adds its dither, so
+a clip of zeros becomes white noise at the usual scale. `data/teacher_silence.py` checks what
+Ultra writes in both forms. On this Mac Ultra wrote no word for 2 to 30 s of silence in either form.
+With 5 s of silence before and after a clip, it wrote the same words on 10 of 10 frozen clips,
+and on 3 of the 10 a comma or a capital letter changed (`results/data_teacher_silence.json`).
+
+**What the decoder learns.** Distillation trains only the encoder. The prediction network and
+the joint stay Ultra's, so in T1c the decoder learns nothing from an item without a speaker. The
+model can only become silent through the encoder. The encoder is trained to give, for
+background alone, the frames that Ultra's encoder gives for silence, and Ultra's own decoder
+writes nothing on those frames. The match is never exact, and the crowd test measures whether it
+is close enough, as words a minute on the two conditions where the speaker says nothing. The
+combined run trains the whole model with the transducer loss, and there an item without a
+speaker trains the prediction network and the joint directly. If T1c does not bring the words a
+minute down, the smallest addition is the transducer loss on the empty items of each
+distillation batch, added to the distance, with the gradient reaching the encoder through the
+fixed joint. An empty label needs one column of the joint's output, so the addition costs
+little. It is not built.
+
+### The crowd mix and the empty label, checked on this Mac on 30 November
+
+| What | Result |
+|---|---|
+| Unit tests | The crowd's level is within 0.5 dB of the plan with 1, 4 and 8 talkers at 0, 5, 10 and 20 dB, measured on the audio. Two talkers planned 9 dB apart are 9 dB apart. Every count from 1 to 8 comes up in 9% to 16% of plans. 70% to 80% of the planned levels are under 10 dB. The added stretches are 0 to 5 s each, and the speaker's samples between them are unchanged. The empty share is kept within 2 points over 3,000 items. Batches are identical with 0, 1 and 3 workers and after a resume |
+| The old mix | Sixty batches of plans have the digests they had before the change, for T1's mix, for the mix with joined and cut items, and for the defaults. Twelve batches of audio were also bit-identical before and after |
+| The teacher on silence | Ultra wrote no word for 2, 5, 10, 20 and 30 s of silence, as zeros and with the front end's dither. With 5 s of silence around a clip the words were the same on 10 of 10 clips |
+| Distillation on items without a speaker only | 4 steps ran with the teacher hearing silence. The loss was 0.0004 to 0.0006, and the gradient reached all 26 trainable encoder tensors with a norm of 0.005. The prediction network and the joint received none, because distillation does not train them. The peak was 6.3 GB (`results/train_empty-check-distill.json`) |
+| The transducer loss on items without a speaker only | 4 steps of `--mode full` ran. The loss was 0.65 to 8.1, and the gradient reached the encoder (norm 123), the prediction network (1.8) and the joint (23). A 12-second batch with speech had losses of 0.24 to 4.2 and gradient norms of 6 to 45 in the pilot, so a batch of empty items alone pulls harder than a batch with speech. A 300-second batch on the card holds dozens of items, and one empty item among them adds a small share. The peak was 5.5 GB (`results/train_empty-check-full.json`) |
+| Loading speed, 300 s batches with clean pairs, no model | The crowd mix of T1b loaded 406 hours of audio an hour with 1 worker, 589 with 2 and 1,076 with 4. The old mix loaded 890, 1,853 and 2,054 a few minutes earlier. The Mac was busy, with a load average over 50, so the ratio is firmer than the figures. The crowd mix costs two to two and a half times the work per item, and the trials run 8 workers (`results/data_loader_speed_crowd-mix.json`) |
 
 ```
 M=$TRAIN_ROOT/manifests
@@ -182,6 +270,9 @@ $TRAIN_PY -m data.cut_offsets $M/mechanics --clips 100
 
 # Unit tests (pytest layered over the pilot environment by uv; the environment itself is unchanged)
 uv run --project $TRAIN_ROOT/env --no-sync --with pytest python -m pytest data/tests -q -p no:cacheprovider
+
+# What Ultra writes for silence, which the teacher hears where the student hears only other people
+$TRAIN_PY -m data.teacher_silence
 
 # Loading speed alone, without the model: the same FLEURS rows with server-like settings
 mkdir -p $M/speed && ln -sf $M/mechanics/fleurs-{en,ru}.jsonl $M/speed/
@@ -239,7 +330,7 @@ its extension; for YODAS-Granary its `utt_id`) and `text`; only labelled clips a
 
 | What | Result |
 |---|---|
-| Unit tests, `data/tests` | 71 of 71 pass on 26 November, synthetic audio plus the data on disk |
+| Unit tests, `data/tests` | 105 of 105 pass on 30 November, synthetic audio plus the data on disk. The 34 new ones cover the crowd mix, items without a speaker, the empty label in the loss, and the old mix's batches |
 | Manifests | FLEURS en and ru: 1,029 clips, 3.15 h, without every recording of the 200 scoreboard sentences. Test only: Hebrew FLEURS 108, the Russian board 4 x 600. YODAS-Granary: 393 clips of one real file, every duration equal to its WAV header within 0.063 ms |
 | Word times | `greedy_timed` gives Ultra's own tokens and frames on 1,029 of 1,029 clips; 94.7% of reference words timed |
 | Cut labels on audio, 100 cuts | Word errors against the cut labels 15.6% after snapping (19.0% before), last label word decoded last 71% (60%); the same clips whole: 6.4% (`results/data_cut_offsets.json`) |
@@ -255,7 +346,8 @@ its extension; for YODAS-Granary its `utt_id`) and `text`; only labelled clips a
   `source`, `license` and `use` are refused with a message saying so.
 - `loader.json` per mix: `shares` by source, `joint_gb` for the card (null scales with
   `--batch-seconds`), `workers` (2 covered the GPU's speed with room here), `buffer_size` 20000 for
-  big sets, `noise_dir` and `rir_dir` for MUSAN and the OpenSLR rooms. YODAS-Granary has clips up
+  big sets, `noise_dir` and `rir_dir` for MUSAN and the OpenSLR rooms, `voice_dir` and
+  `voice_manifest` for the far pool of the crowd mix. YODAS-Granary has clips up
   to 39 s, and those over 30 s hold 23% of its audio in the sample file: raise `max_seconds` to 40
   if they should train.
 - `--resume` replays the plans of the batches already trained without reading audio: about
@@ -355,7 +447,8 @@ Still untested until the card: bfloat16 on CUDA, and any Hebrew learned beyond t
 | `extend_vocab.py` | Ultra's vocabulary extended with the Hebrew Parakeet's 1,014 pieces: the pinned parts fetched and checked, the rows copied, the export |
 | `average.py` | The last K checkpoints averaged, blended with the starting model, swept over alpha, written as GGUF |
 | `data/manifest.py`, `data/build.py` | The manifest row and the refusal of test rows; one builder per set |
-| `data/audio.py`, `data/corrupt.py`, `data/compose.py` | Reading clips; corruptions planned from the seed and carried out in workers; plain, joined and cut items |
+| `data/audio.py`, `data/corrupt.py`, `data/compose.py` | Reading clips; corruptions planned from the seed and carried out in workers, the crowd mix among them; plain, joined and cut items, and items without a speaker |
+| `data/teacher_silence.py` | What Ultra writes for silence, and whether silence around a clip changes its text |
 | `data/loader.py` | Sources, fixed shares, Lhotse bucketing under the padded-audio and joint bounds, workers; the speed test |
 | `data/word_times.py`, `data/cut_offsets.py` | Word times from Ultra's greedy decoding, snapped to quiet points; where to cut, measured on audio |
 | `data/tests/` | pytest, synthetic audio plus the data on this Mac |

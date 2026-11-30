@@ -13,6 +13,10 @@ logits is the joint network's raw output [B, T, U+1, V+1+D]: V+1 token scores wi
 blank last, then D duration scores. check_tdt_loss.py compares the values and the
 gradients with NeMo's reference.
 
+An empty label (target length 0, with or without padded columns) is the loss of writing
+nothing: only blank arcs, from the first frame to the last. data/tests/test_training.py
+compares it with that sum written out.
+
 How it is computed. Write alpha(t, u) for the log probability of having emitted the
 first u labels and standing on frame t. Arcs leaving (t, u): blank with a duration
 d >= 1 goes to (t+d, u); label u+1 with a duration d >= 0 goes to (t+d, u+1). The
@@ -138,7 +142,8 @@ def tdt_forward(blank_lp, label_lp, duration_lp, logit_lengths, target_lengths, 
             alphas.append(arriving)
             continue
         stay = label_lp[:, t, :-1] + duration_lp[:, t, :-1, zero]            # duration-0 label arcs, [B, U]
-        offset = torch.cat([torch.zeros_like(stay[:, :1]), torch.cumsum(stay, dim=1)], dim=1)
+        # new_zeros, not a slice of `stay`: with no label at all `stay` has no column to copy the shape from
+        offset = torch.cat([stay.new_zeros(batch, 1), torch.cumsum(stay, dim=1)], dim=1)
         alphas.append(offset + torch.logcumsumexp(arriving - offset, dim=1))
     arrivals = torch.stack(arrivals)  # [T+1, B, U+1]
     rows_index = torch.arange(batch, device=arrivals.device)

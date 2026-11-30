@@ -19,6 +19,12 @@ EVAL_DIR/SET.KIND.measure.json, which run.py reads.
                with the scorecard's norm and wer_counts per language, or as `hebrew` for Hebrew files
   punctuation  the scorecard's punctuation_and_case per language: punctuation micro F1 and
                capitals F1
+  crowd        one condition of the crowd test (boards/crowd_conditions.py), with the measures of
+               boards/crowd_score.py, whose functions are imported: per language the word errors,
+               the bad takes (clips with over a quarter of the words wrong), the background words
+               per 100 of the speaker's, and the share of clips in the wrong alphabet. For a
+               condition where the speaker says nothing (only_*): words a minute and the share of
+               clips with any word. The counts behind each share are kept, so the rule pools them.
 
 hebrew-pairs scores another model's Hebrew transcripts against a manifest by the same rule; ids
 match after the part before the last "-" is dropped from both (fleurs-he-1665 and he-1665).
@@ -33,6 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parent / "label"))
+sys.path.insert(0, str(HERE.parent.parent / "boards"))
 
 from score import scorecard  # noqa: E402
 
@@ -143,7 +150,33 @@ def punctuation(clips, texts) -> dict:
     return {"punctuation": out}
 
 
-KINDS = {"hebrew": hebrew, "kept": kept, "edges": edges, "pieces": pieces, "punctuation": punctuation}
+def crowd(clips, texts, name: str) -> dict:
+    import crowd_score as board
+    import jiwer
+
+    out = {}
+    for language in ("en", "ru"):
+        rows = [c for c in clips if c["language"] == language and c["id"] in texts]
+        if not rows:
+            continue
+        if name.startswith("only_"):
+            counts = [len(board.words(CARD, texts[c["id"]])) for c in rows]
+            minutes = sum(c["seconds"] for c in rows) / 60.0
+            out[language] = {"clips": len(rows), "words": sum(counts), "minutes": minutes, "words_per_minute": sum(counts) / minutes,
+                             "clips_with_words": sum(count > 0 for count in counts) / len(rows)}
+            continue
+        pairs = [(c["reference"], texts[c["id"]]) for c in rows]
+        each = [jiwer.wer(CARD.norm(reference) or "-", CARD.norm(output) or "-") for reference, output in pairs]
+        words = sum(len(board.words(CARD, c["reference"])) for c in rows)
+        bad = sum(rate > board.BAD_TAKE for rate in each)
+        behind = sum(board.intruded(CARD, texts[c["id"]], c["reference"], c["background"]) for c in rows)
+        out[language] = {"clips": len(rows), "wer": CARD.wer_counts(pairs)["wer"], "bad": bad, "bad_takes": bad / len(rows),
+                         "background_words": behind, "reference_words": words, "intruded": 100.0 * behind / words,
+                         "wrong_script": sum(board.wrong_script(texts[c["id"]], language) for c in rows) / len(rows)}
+    return {"crowd": out}
+
+
+KINDS = {"hebrew": hebrew, "kept": kept, "edges": edges, "pieces": pieces, "punctuation": punctuation, "crowd": crowd}
 
 
 def main(argv: list[str]) -> int:
@@ -161,7 +194,7 @@ def main(argv: list[str]) -> int:
     for item in argv[1:]:
         kind, _, name = item.partition(":")
         clips, texts = load(folder, name)
-        result = KINDS[kind](clips, texts)
+        result = crowd(clips, texts, name) if kind == "crowd" else KINDS[kind](clips, texts)
         (folder / f"{name}.{kind}.measure.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
         print(f"{folder.name} {name} {kind}: " + json.dumps({k: v for k, v in result.items() if k not in ("files", "detail")},
                                                              ensure_ascii=False, default=str)[:300], flush=True)

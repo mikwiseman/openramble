@@ -3,7 +3,9 @@
 combined: the trials that passed, read from $TRAIN_ROOT/server/trials/<trial>.json (or named with
 --passed), each adding its own thing:
 
-    T1  corruptions on, as T1 had them
+    T1  the mix of its best version that passed: its corruptions, and its items without a speaker.
+        The best is the one with the fewest bad takes on the crowd test's nine conditions where
+        the speaker talks; a tie goes to fewer words written on the two where the speaker says nothing
     T2  the GigaAM-labelled Russian and the human Russian sets
     T3  --extend-vocab, --head-lr-mult 10 and 500 warm-up steps, with the Hebrew sources
     T4  joined items, share 0.1
@@ -51,15 +53,49 @@ def suffix(scale: float) -> str:
     return "" if scale == 1 else f"-x{scale:g}"
 
 
+def crowd_standing(result: dict) -> tuple[float, float]:
+    """How a version did on the crowd test, lower is better: (the share of bad takes over the conditions
+    where the speaker talks, the words written a minute over those where the speaker says nothing)."""
+    bad = clips = words = minutes = 0.0
+    for entry in result.get("scores", {}).get("trained", {}).values():
+        for row in (entry.get("crowd") or {}).values():
+            if "bad" in row:
+                bad, clips = bad + row["bad"], clips + row["clips"]
+            else:
+                words, minutes = words + row["words"], minutes + row["minutes"]
+    return (bad / clips if clips else float("inf"), words / minutes if minutes else float("inf"))
+
+
 def passed_trials(config: dict, scale: float, override: str | None) -> tuple[list[str], dict]:
-    """The trials that passed, from their results; --passed T1,T3 names them instead."""
-    verdicts = {}
+    """The trials that passed, from their results; --passed T1b,T3 names them instead. A trial with
+    versions passes when one of them does, and is listed as its best version that passed (T1b, not T1);
+    --passed T1 takes that version too."""
+    verdicts, best = {}, {}
     for key in TRIALS:
-        path = run.RESULTS / f"{config['trials'][key]['name']}{suffix(scale)}.json"
-        verdicts[key] = json.loads(path.read_text())["verdict"] if path.exists() else "not run"
-    if override is not None:
-        return [k for k in TRIALS if k in override.split(",")], verdicts
-    return [k for k in TRIALS if verdicts[k] == "pass"], verdicts
+        standing = {}
+        for version in run.versions_of(config, key):
+            path = run.RESULTS / f"{run.trial_of(config, version)['name']}{suffix(scale)}.json"
+            result = json.loads(path.read_text()) if path.exists() else {}
+            verdicts[version] = result.get("verdict", "not run")
+            if verdicts[version] == "pass":
+                standing[version] = crowd_standing(result)
+        if standing:
+            best[key] = min(standing, key=standing.get)        # the first of equals
+    if override is None:
+        return [best[key] for key in TRIALS if key in best], verdicts
+    named = override.split(",")
+    passed = []
+    for key in TRIALS:
+        versions = run.versions_of(config, key)
+        chosen = [version for version in versions if version in named]
+        if len(chosen) > 1:
+            raise SystemExit(f"--passed names {' and '.join(chosen)}: the combined run takes one version's mix")
+        if not chosen and key in named and versions != [key]:
+            if key not in best:
+                raise SystemExit(f"--passed {key}: no version of it has passed, so name one of {', '.join(versions)}")
+            chosen = [best[key]]
+        passed += chosen
+    return passed, verdicts
 
 
 def label_outputs(scale: float) -> tuple[dict[str, list[Path]], dict[str, str], list[str]]:
@@ -116,8 +152,10 @@ def assemble(config: dict, passed: list[str], labelled: dict[str, list[Path]], l
     names = list(dict.fromkeys(names))
     train = ["--mode", "full", "--keep-checkpoints", str(c["keep_checkpoints"])]
     loader: dict = {}
-    if "T1" in passed:
-        loader["corrupt"] = config["trials"]["T1"]["loader"]["corrupt"]
+    crowd = next((key for key in passed if key in run.versions_of(config, "T1")), None)
+    if crowd:
+        # the version's mix: its corruptions and, for T1c, its share of items without a speaker
+        loader.update({k: v for k, v in run.trial_of(config, crowd)["loader"].items() if k in ("corrupt", "empty")})
     if "T3" in passed:
         train += ["--extend-vocab", "--head-lr-mult", "10", "--warmup-steps", "500"]
     if "T4" in passed:
@@ -224,7 +262,7 @@ def run_final(config: dict, scale: float, dry: bool, nvidia: bool) -> str:
         record["average"] = json.loads((out / "average.json").read_text())
         definition = record_combined["definition"]
         passed = record_combined.get("passed_trials") or []
-        rules = [r for key in passed for r in config["trials"][key]["rule"] if r["check"] != "falling"] + definition["rule"]
+        rules = [r for key in passed for r in run.trial_of(config, key)["rule"] if r["check"] != "falling"] + definition["rule"]
         sets = {}
         for set_name in definition["measure"]:
             spec = run.expand(config["sets"][set_name]["spec"])

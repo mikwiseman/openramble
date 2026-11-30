@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import combined  # noqa: E402
 import prepare  # noqa: E402
+import run  # noqa: E402
 
 CONFIG = json.loads((HERE.parent / "trials.json").read_text())
 LABELLED = {"yodas-granary-ru": [Path("/l/ru/train.flac.jsonl")], "yodas-granary-en": [Path("/l/en/train.jsonl")],
@@ -38,11 +39,11 @@ def test_nothing_passed_keeps_english_labels_and_replays_russian_with_granary():
 
 
 def test_each_passed_trial_adds_its_own_thing():
-    trial = combined.assemble(CONFIG, ["T1", "T2", "T3", "T4", "T5"], LABELLED, LANGUAGE, scaled=False)
+    trial = combined.assemble(CONFIG, ["T1c", "T2", "T3", "T4", "T5"], LABELLED, LANGUAGE, scaled=False)
     names = sources(trial)
     assert trial["files"]["yodas-granary-ru"] and "sova-rudevices" in names and "ruls" in names
     assert "ivrit-knesset-plenums" in names and "ivrit-crowd-recital" in names
-    assert trial["loader"]["corrupt"] == CONFIG["trials"]["T1"]["loader"]["corrupt"]
+    assert trial["loader"]["corrupt"] == run.trial_of(CONFIG, "T1c")["loader"]["corrupt"] and trial["loader"]["empty"] == 0.015
     assert trial["loader"]["joined"] == 0.1
     # a tenth of the items cut, though only 12% of the rows carry word times
     assert trial["word_times"] == pytest.approx(0.12) and trial["loader"]["cut"] * 0.12 == pytest.approx(0.1)
@@ -52,8 +53,59 @@ def test_each_passed_trial_adds_its_own_thing():
 
 
 def test_a_failed_trial_leaves_its_thing_out():
-    trial = combined.assemble(CONFIG, ["T1", "T3", "T4", "T5"], LABELLED, LANGUAGE, scaled=False)
+    trial = combined.assemble(CONFIG, ["T1b", "T3", "T4", "T5"], LABELLED, LANGUAGE, scaled=False)
     assert "yodas-granary-ru" not in trial["files"] and "sova-rudevices" not in sources(trial)
+    assert trial["loader"]["corrupt"]["crowd"] > 0 and "empty" not in trial["loader"]       # T1b's mix, without T1c's share
+
+
+def test_the_old_mix_carries_over_when_only_t1a_passed():
+    trial = combined.assemble(CONFIG, ["T1a"], LABELLED, LANGUAGE, scaled=False)
+    assert trial["loader"] == {"corrupt": CONFIG["trials"]["T1"]["loader"]["corrupt"]}
+
+
+def result(verdict, bad, words):
+    """A version's result with one condition where the speaker talks and one where the speaker says nothing."""
+    crowd = {"after15": {"crowd": {"en": {"clips": 100, "bad": bad}, "ru": {"clips": 100, "bad": bad}}},
+             "only_babble4": {"crowd": {"en": {"words": words, "minutes": 10.0}, "ru": {"words": 0, "minutes": 10.0}}}}
+    return {"verdict": verdict, "scores": {"trained": crowd}}
+
+
+def write_results(folder, **results):
+    for key, record in results.items():
+        (folder / f"{run.trial_of(CONFIG, key)['name']}.json").write_text(json.dumps(record))
+
+
+def test_the_combined_run_takes_the_best_version_that_passed(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    write_results(tmp_path, T1a=result("pass", 5, 0), T1b=result("pass", 20, 40), T1c=result("fail", 1, 0), T3={"verdict": "pass"})
+    passed, verdicts = combined.passed_trials(CONFIG, 1.0, None)
+    assert passed == ["T1a", "T3"]                                  # fewest bad takes of those that passed: T1c failed
+    assert verdicts["T1c"] == "fail" and verdicts["T2"] == "not run"
+    write_results(tmp_path, T1a=result("fail", 5, 0), T1c=result("pass", 20, 39))
+    assert combined.passed_trials(CONFIG, 1.0, None)[0] == ["T1c", "T3"]       # as many bad takes, fewer words in silence
+    write_results(tmp_path, T1c=result("pass", 20, 40))
+    assert combined.passed_trials(CONFIG, 1.0, None)[0] == ["T1b", "T3"]       # equal: the first
+
+
+def test_passed_names_a_version_or_lets_the_results_choose(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    assert combined.passed_trials(CONFIG, 1.0, "T1a,T4")[0] == ["T1a", "T4"]
+    with pytest.raises(SystemExit, match="name one of T1a, T1b, T1c"):
+        combined.passed_trials(CONFIG, 1.0, "T1,T4")
+    with pytest.raises(SystemExit, match="one version"):
+        combined.passed_trials(CONFIG, 1.0, "T1a,T1b")
+    write_results(tmp_path, T1b=result("pass", 9, 3), T1c=result("pass", 8, 3))
+    assert combined.passed_trials(CONFIG, 1.0, "T1,T4")[0] == ["T1c", "T4"]
+    assert combined.passed_trials(CONFIG, 1.0, None)[0] == ["T1c"]
+
+
+def test_prepare_fetches_the_far_talkers_for_the_crowd_trial():
+    lock = prepare.lock_sources()
+    wanted = prepare.needs(CONFIG, ["T1"], 1.0, lock)
+    assert wanted["ami"] is None                                    # whole: its far microphone is the far pool
+    assert "ami" in {step["fetch"] for step in prepare.fetch_plan(CONFIG, wanted, lock)}
+    built = {step["source"]: step for step in prepare.build_steps(CONFIG, list(wanted))}
+    assert str(built["ami"]["out"]).endswith("unlabelled/ami")       # where T1b's voice_manifest looks for ami-sdm*
 
 
 def test_prepare_fetches_the_hours_a_trial_draws_and_always_the_tests_models_and_noise():

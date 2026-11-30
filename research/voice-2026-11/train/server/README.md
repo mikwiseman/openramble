@@ -126,8 +126,9 @@ and `source env.sh`:
 # English: Qwen3-ASR writes the label, TheStage's Whisper checks it (within 5% WER); train.jsonl, summary.json
 $TRAIN_PY $L/label_en.py --manifest clips.jsonl --out $TRAIN_ROOT/labels/en --backend cuda --batch-size 16
 
-# Russian: both GigaAM-v3 variants, then the label rule: e2e within 5% of RNNT's units
-# (label/merge_ru.py says how it compares numbers; --max-diff 0 is the exact rule)
+# Russian: both GigaAM-v3 variants (and Ultra on the few clips whose e2e text has no punctuation),
+# then the label rule: e2e within 5% of RNNT's units, every label in e2e's written form
+# (label/merge_ru.py says how it compares numbers and carries the form; --max-diff 0 is the exact rule)
 $TRAIN_PY $L/label_ru.py --manifest clips.jsonl --out $TRAIN_ROOT/labels/ru --backend cuda --batch-size 16
 $TRAIN_PY $L/merge_ru.py --dir $TRAIN_ROOT/labels/ru     # train.jsonl, dropped.jsonl, merge-summary.json
 
