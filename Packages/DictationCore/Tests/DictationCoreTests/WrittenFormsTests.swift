@@ -1,0 +1,51 @@
+import XCTest
+@testable import DictationCore
+
+/// The same cases as `written.rs`. The conformance fixtures check the two
+/// against each other through the whole pipeline.
+final class WrittenFormsTests: XCTestCase {
+    /// What the recognizer writes for a spoken address or link, as a Mac voice
+    /// read it, and the written form.
+    func testWritesASpokenAddressAndLink() {
+        for (input, expected) in [
+            ("Send the contract to john.smith at example.com by Friday.", "Send the contract to john.smith@example.com by Friday."),
+            ("My email is anna at gmail.com", "My email is anna@gmail.com"),
+            ("My email is anna underscore lee at gmail dot com.", "My email is anna_lee@gmail.com."),
+            ("Email maria at outlook.com and ask about the venue.", "Email maria@outlook.com and ask about the venue."),
+            ("Go to github.com slash openramble slash releases.", "Go to github.com/openramble/releases."),
+            ("Open localhost colon 8080 slash admin.", "Open localhost:8080/admin."),
+            ("The link is https colon slash slash openramble.app slash download.", "The link is https://openramble.app/download."),
+            ("Our blog moved to medium.com slash at waiwai.", "Our blog moved to medium.com/@waiwai."),
+        ] {
+            XCTAssertEqual(WrittenForms.write(input), expected, input)
+            XCTAssertEqual(WrittenForms.write(expected), expected, "idempotent: \(input)")
+        }
+    }
+
+    /// "at" that means where, a dot that is a dot, a file name the recognizer
+    /// already wrote, and text in backticks stay as they are.
+    func testKeepsWhatIsNotAnAddressOrLink() {
+        for text in [
+            "I bought it at amazon.com last week.",
+            "Sign up at example.com and send me the link.",
+            "Send it to me at example.com.",
+            "Meet me at the station at five.",
+            "There is a red dot on the map.",
+            "Open billing.ts and fix the rounding bug.",
+            "We slashed the budget by half.",
+            "Look at `user at example.com` and src/app at github.com.",
+            "Email the team at noon.",
+            "The docs are at docs.python.org.",
+        ] {
+            XCTAssertEqual(WrittenForms.write(text), text)
+        }
+    }
+
+    /// The whole pipeline: the address survives the polisher as written.
+    func testThePipelineWritesTheAddress() {
+        XCTAssertEqual(
+            TextPipeline().process("Um, send it to anna at gmail.com, please.").text,
+            "Send it to anna@gmail.com, please."
+        )
+    }
+}

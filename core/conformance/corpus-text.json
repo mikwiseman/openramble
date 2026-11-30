@@ -4617,6 +4617,104 @@
     "input": "Мы решили мы решили переехать на Postgres."
   },
   {
+    "name": "written: Send the contract to john.smith at example.com by Friday.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Send the contract to john.smith at example.com by Friday."
+  },
+  {
+    "name": "written: My email is anna at gmail.com",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My email is anna at gmail.com"
+  },
+  {
+    "name": "written: My email is anna underscore lee at gmail dot com.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "My email is anna underscore lee at gmail dot com."
+  },
+  {
+    "name": "written: Email maria at outlook.com and ask about the venue.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Email maria at outlook.com and ask about the venue."
+  },
+  {
+    "name": "written: Um, cc tom123 at hotmail.com and maria at outlook.com, please.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Um, cc tom123 at hotmail.com and maria at outlook.com, please."
+  },
+  {
+    "name": "written: Go to github.com slash openramble slash releases.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Go to github.com slash openramble slash releases."
+  },
+  {
+    "name": "written: Open localhost colon 8080 slash admin.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open localhost colon 8080 slash admin."
+  },
+  {
+    "name": "written: The link is https colon slash slash openramble.app slash download.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The link is https colon slash slash openramble.app slash download."
+  },
+  {
+    "name": "written: Our blog moved to medium.com slash at waiwai.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Our blog moved to medium.com slash at waiwai."
+  },
+  {
+    "name": "written: I bought it at amazon.com and the docs are at docs.python.org.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I bought it at amazon.com and the docs are at docs.python.org."
+  },
+  {
+    "name": "written: Sign up at example.com, then send it to me at example.com.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Sign up at example.com, then send it to me at example.com."
+  },
+  {
+    "name": "written: There is a red dot on the map and we slashed the budget.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "There is a red dot on the map and we slashed the budget."
+  },
+  {
+    "name": "written: Look at `user at example.com` and open billing.ts.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Look at `user at example.com` and open billing.ts."
+  },
+  {
+    "name": "written: Напиши на иван точка петров собака яндекс точка ру.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Напиши на иван точка петров собака яндекс точка ру."
+  },
+  {
     "name": "prose new paragraph as its own sentence",
     "dictionary": [],
     "allowPressReturnCommand": false,

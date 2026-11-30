@@ -103,15 +103,14 @@ public protocol TextProcessing: Sendable {
 /// | 2 | dictionary: exact pass | literal dictionary entries, with cases |
 /// | 3 | span detection | first calculation of protected pieces |
 /// | 4 | dictionary: phonetic selection | guesses - only outside of spans |
-/// | 5 | Clean Verbatim | deletes hesitations, stutters, spoken corrections - never rewords; spans are atomic |
-/// | 6 | *(snippets)* | **reserved**, no stage in this wave |
+/// | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections - never rewords; spans are atomic |
+/// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
 /// | 9 | materialize `.newLine` | strictly last: polisher trims `\n` |
 ///
-/// Stage 6 is reserved as a **comment, not code**: a stub that does nothing -
-/// a ceremony, not a contract. When it appears it stands between 5 and 7, and
-/// the span gate will pick it up itself.
+/// Snippets, when they come, stand at stage 6 too, after cleanup and before
+/// typography, and the span gate will pick them up itself.
 ///
 /// The key to the entire protection model: **exact replacement comes before spans at all
 /// exist**. This is the rule “the clear will of a person is higher than the protection of span” -
@@ -200,10 +199,14 @@ public struct TextPipeline: Sendable, TextProcessing {
             mode: mode
         )
 
+        // Stage 6: a spoken e-mail address or link in its written form. It
+        // rewrites only the words of the form it matches.
+        let written = WrittenForms.write(cleaned)
+
         // Stage 7: collapsing typography outside of spans.
         let folded = TypographyFold.fold(
-            cleaned,
-            protecting: ProtectedSpanDetector.detect(in: cleaned)
+            written,
+            protecting: ProtectedSpanDetector.detect(in: written)
         )
         // Stage 8: polisher (recalculates spans itself).
         return (afterDictionary, TranscriptPolisher.polish(folded))
