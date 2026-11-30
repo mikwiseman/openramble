@@ -1644,23 +1644,23 @@ final class RecordingEngineShutdownContainment: @unchecked Sendable {
 }
 
 /// The start has one strict owner: the detached start operation. It opens the
-/// microphone too, because opening is a Core Audio call that can wedge just
-/// like starting: run on the capture actor, one wedged open held the
-/// containment of its own take and the next key-down behind it.
+/// microphone too, and asks which one, because both are Core Audio calls that
+/// can wedge just like starting: run on the capture actor, one wedged open held
+/// the containment of its own take and the next key-down behind it.
 /// No stop is permitted until `run()` returns and the exact shutdown lease is
 /// claimed.
 private final class RecordingEngineStartJob: @unchecked Sendable {
     typealias Prepare = @Sendable (any CaptureInput) throws -> Void
 
     private let reservation: RecordingEngineStartReservation
-    private let device: AudioDeviceID?
+    private let device: @Sendable () -> AudioDeviceID?
     private let open: CaptureInputOpener
     private let lease: RecordingEngineShutdownLease
     private let prepare: Prepare
 
     init(
         reservation: RecordingEngineStartReservation,
-        device: AudioDeviceID?,
+        device: @escaping @Sendable () -> AudioDeviceID?,
         open: @escaping CaptureInputOpener,
         lease: RecordingEngineShutdownLease,
         prepare: @escaping Prepare
@@ -1674,7 +1674,7 @@ private final class RecordingEngineStartJob: @unchecked Sendable {
 
     func run() -> Result<Void, AudioCaptureError> {
         do {
-            let microphone = try open(device)
+            let microphone = try open(device())
             // From here on, whatever happens, this microphone is closed by
             // the lease and by nobody else.
             lease.adopt(microphone)
@@ -2695,8 +2695,10 @@ public actor MicrophoneCapture: AudioCapturing {
     private let converterFactory: ConverterFactory
 
     /// Which microphone to record through, or `nil` for whatever the system
-    /// calls default.
-    private let preferredInputDeviceID: AudioDeviceID?
+    /// calls default. Asked at every take, on the start lane, just before the
+    /// microphone opens: one chosen, plugged in or pulled out since the last
+    /// take is the one this take hears through.
+    private let preferredInputDevice: @Sendable () -> AudioDeviceID?
     /// Opens the microphone for one take, at the key-down and never earlier.
     private let openInput: CaptureInputOpener
 
@@ -2706,7 +2708,7 @@ public actor MicrophoneCapture: AudioCapturing {
         onSamples: @escaping @Sendable ([Float]) -> Void = { _ in },
         onMemoryLimitReached: @escaping @Sendable (DictationSessionID) -> Void = { _ in },
         converterFactory: @escaping ConverterFactory = { AVAudioConverter(from: $0, to: $1) },
-        preferredInputDeviceID: AudioDeviceID? = nil
+        preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil }
     ) {
         self.init(
             directory: directory,
@@ -2714,7 +2716,7 @@ public actor MicrophoneCapture: AudioCapturing {
             onSamples: onSamples,
             onMemoryLimitReached: onMemoryLimitReached,
             converterFactory: converterFactory,
-            preferredInputDeviceID: preferredInputDeviceID,
+            preferredInputDevice: preferredInputDevice,
             openInput: CaptureInputs.open
         )
     }
@@ -2725,11 +2727,11 @@ public actor MicrophoneCapture: AudioCapturing {
         onSamples: @escaping @Sendable ([Float]) -> Void = { _ in },
         onMemoryLimitReached: @escaping @Sendable (DictationSessionID) -> Void = { _ in },
         converterFactory: @escaping ConverterFactory = { AVAudioConverter(from: $0, to: $1) },
-        preferredInputDeviceID: AudioDeviceID? = nil,
+        preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil },
         openInput: @escaping CaptureInputOpener
     ) {
         self.openInput = openInput
-        self.preferredInputDeviceID = preferredInputDeviceID
+        self.preferredInputDevice = preferredInputDevice
         self.directory = directory
         failureObserver = CoalescingCaptureFailureObserver(consume: onFailure)
         memoryLimitObserver = CoalescingCaptureLimitObserver(consume: onMemoryLimitReached)
@@ -3049,7 +3051,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let converterFactory = converterFactory
         let startJob = RecordingEngineStartJob(
             reservation: startReservation,
-            device: preferredInputDeviceID,
+            device: preferredInputDevice,
             open: openInput,
             lease: shutdownLease,
             prepare: { microphone in

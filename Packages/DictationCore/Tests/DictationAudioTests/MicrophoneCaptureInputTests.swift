@@ -78,6 +78,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         var kind: MicrophoneKind = .builtIn
         private let lock = NSLock()
         private var inputs: [Int: FakeInput] = [:]
+        private var devices: [AudioDeviceID?] = []
         private var calls = 0
         private var wedgedCall: Int?
         private var wedge: DispatchSemaphore?
@@ -93,6 +94,8 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             lock.withLock { inputs.keys.sorted().compactMap { inputs[$0] } }
         }
         func input(call: Int) -> FakeInput? { lock.withLock { inputs[call] } }
+        /// The device each open asked for, in order.
+        var requested: [AudioDeviceID?] { lock.withLock { devices } }
 
         func wedgeNextOpen(on semaphore: DispatchSemaphore) {
             lock.withLock {
@@ -108,6 +111,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         func open(_ device: AudioDeviceID?) throws -> any CaptureInput {
             let (call, wedge, fails): (Int, DispatchSemaphore?, Bool) = lock.withLock {
                 calls += 1
+                devices.append(device)
                 let fails = failuresLeft > 0
                 if fails { failuresLeft -= 1 }
                 return (calls, calls == wedgedCall ? self.wedge : nil, fails)
@@ -117,6 +121,17 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             let input = FakeInput(format: format, handlerMayFollowStart: handlerMayFollowStart, kind: kind)
             lock.withLock { inputs[call] = input }
             return input
+        }
+    }
+
+    /// The microphone setting, changed between takes.
+    private final class Choice: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: AudioDeviceID?
+        init(_ value: AudioDeviceID?) { self.value = value }
+        var device: AudioDeviceID? {
+            get { lock.withLock { value } }
+            set { lock.withLock { value = newValue } }
         }
     }
 
@@ -242,6 +257,31 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         ] {
             XCTAssertEqual(MicrophoneKind(transport: transport), .other)
         }
+    }
+
+    /// The microphone is asked for at every key-down, not once when the
+    /// capture is built: one chosen, plugged in or pulled out since the last
+    /// take is the one the next take opens.
+    func testEachTakeOpensTheMicrophoneChosenAtItsOwnKeyDown() async throws {
+        let opener = Opener(format: interleavedStereo)
+        let choice = Choice(41)
+        let capture = MicrophoneCapture(
+            directory: directory,
+            preferredInputDevice: { choice.device },
+            openInput: opener.open
+        )
+
+        for device: AudioDeviceID? in [41, nil, 42] {
+            choice.device = device
+            let session = DictationSessionID()
+            let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+            let input = try XCTUnwrap(opener.opened.last)
+            input.deliver(cycle(from: 0, frames: 512, format: interleavedStereo), sampleTime: 0)
+            let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+            _ = try? await recording.durableURL()
+        }
+
+        XCTAssertEqual(opener.requested, [41, nil, 42])
     }
 
     func testInterleavedStereoAtFortyEightKilohertzBecomesSixteenKilohertzMono() async throws {

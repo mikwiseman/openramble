@@ -145,7 +145,7 @@ final class Lab {
                 onFailure: failure,
                 onSamples: samples,
                 onMemoryLimitReached: memoryLimit,
-                preferredInputDeviceID: device,
+                preferredInputDevice: device,
                 openInput: { device in
                     let began = mach_absolute_time()
                     let microphone = try CaptureInputs.open(device)
