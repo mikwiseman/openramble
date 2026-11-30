@@ -10,17 +10,48 @@ OpenRamble is the best dictation that runs on the device, on the one public
 board that scores dictation apps. The board is Voice Arena's Dictation Bench. It
 counts the share of drafts that a person can send without a single edit.
 
+The numbers below are for the board's 151 public clips, which we can run
+ourselves.
+
 | Tool | Drafts that need no edit | How it works |
 |---|---:|---|
-| The leaders: Function Voice, Aqua Voice, Wispr Flow | 79% to 83% | Cloud recognition and a cloud model that rewrites |
-| Spokenly | 74% | Cloud recognition, and rules that only remove fillers and write numbers |
-| ChatGPT and Claude | 64% | Cloud, nearly word for word |
-| Superwhisper | 60% | Cloud at its default settings |
+| The leaders: Function Voice, Aqua Voice, Wispr Flow | 81% to 83% | Cloud recognition and a cloud model that rewrites |
+| Spokenly | 76% | Cloud recognition, and rules that only remove fillers and write numbers |
+| ChatGPT and Claude | 65% to 66% | Cloud, nearly word for word |
+| Superwhisper | 62% | Cloud at its default settings |
+| **OpenRamble 0.44.0** | **50%** | On the device |
 | Apple Dictation | 35% | On the device. It is the only such tool on the board, and it is last. |
-| OpenRamble | being measured | On the device |
 
-Spokenly matters most to us. It reaches 74% without a model that rewords, so the
+Our 50% comes from audio files and one judge, Claude Opus 5.5 with the board's
+own rules and counting. It guides the work, and it is not an official score.
+
+Spokenly matters most to us. It reaches 76% without a model that rewords, so the
 upper part of the board is open to an app that keeps our promise never to reword.
+
+## What our 75 failed drafts needed
+
+| Kind of edit | Drafts that needed it | Score if it were fixed, at most |
+|---|---:|---:|
+| Hedges and repeated starts. "like" alone is 16 cases. | 33 | 61% |
+| The same, plus exact text such as e-mail addresses, links and code names | 50 | 69% |
+| Wrong words and names | 40 | 70% if only these were fixed |
+| A better model with the same rules | | 83% |
+
+- **Rules alone can reach about 69%.** That is above ChatGPT, Claude and
+  Superwhisper, with no cloud and no rewording.
+- **A better model adds 12 points by itself.** We put the best open English model,
+  Qwen3-ASR 1.7B, through the same clips and the same text pipeline. It scored 62%,
+  and its drafts with wrong words fell from 40 to 21. It is the teacher our own
+  model learns English from in [PLAN.md](PLAN.md).
+- **Together they reach the top of the board.** With the rules on top of that
+  model's drafts the score would be up to 83%, which is where the cloud leaders
+  are.
+- **Long takes fail for every model.** Only 1 of 10 long drafts needed no edit,
+  with our model and with the better one.
+
+The sizes are upper limits, because a rule never removes every case. The files
+are `boards/results/dictation-bench-0.44.0.json` and
+`boards/results/dictation-bench-qwen3-asr.json`.
 
 The judges do not count punctuation, capital letters, or whether a number is
 written in words or digits. They count wrong words, leftover hedges, wrong names,
@@ -42,8 +73,10 @@ Ranked by how strongly the evidence says people feel it.
 
 Left for the build after this one:
 
-- **Our own model.** Crowds, Russian and Hebrew come from the training in
-  [PLAN.md](PLAN.md), which waits for the server account.
+- **Our own model.** It is worth 12 points on this board, and it brings crowds,
+  Russian and Hebrew. It comes from the training in [PLAN.md](PLAN.md), which
+  waits for the server account. Its English target gains one measure from this
+  page: drafts with a wrong word on dictation speech.
 - **An iPhone keyboard.** The three leading apps began dictating inside their
   keyboards a week ago. It is a project of its own, after the App Store listing.
 - **Corrections in ordinary words,** such as "Tuesday, no wait, Wednesday". The
