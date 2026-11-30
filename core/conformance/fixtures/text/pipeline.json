@@ -2819,7 +2819,7 @@
     "spans" : [
 
     ],
-    "text" : "Ну, Sentry упал"
+    "text" : "Sentry упал"
   },
   {
     "afterDictionary" : "Uh, first point",
@@ -4276,7 +4276,7 @@
     "spans" : [
 
     ],
-    "text" : "Well, the build failed."
+    "text" : "The build failed."
   },
   {
     "afterDictionary" : "We should, um, ship and celebrate.",
@@ -4819,7 +4819,7 @@
     "spans" : [
 
     ],
-    "text" : "Ну, Sentry упал."
+    "text" : "Sentry упал."
   },
   {
     "afterDictionary" : "We'll ship it on Friday, uh scratch that, on Monday.",
@@ -4903,7 +4903,7 @@
     "spans" : [
 
     ],
-    "text" : "So I'm not sure about that."
+    "text" : "I'm not sure about that."
   },
   {
     "afterDictionary" : "I think I'll um, call you tomorrow.",
@@ -5001,7 +5001,7 @@
     "spans" : [
 
     ],
-    "text" : "Well, actually, I think so."
+    "text" : "Actually, I think so."
   },
   {
     "afterDictionary" : "Да, конечно, э, сделаю.",
@@ -5029,7 +5029,7 @@
     "spans" : [
 
     ],
-    "text" : "Okay, this looks good."
+    "text" : "This looks good."
   },
   {
     "afterDictionary" : "Yes, it, um, works now.",
@@ -5057,7 +5057,7 @@
     "spans" : [
 
     ],
-    "text" : "Ну, это работает."
+    "text" : "Это работает."
   },
   {
     "afterDictionary" : "Yes, rename, um, it to FooBar.",
@@ -5613,7 +5613,7 @@
     "spans" : [
 
     ],
-    "text" : "Well, basically, we ship it on Friday."
+    "text" : "Basically, we ship it on Friday."
   },
   {
     "afterDictionary" : "Ну, короче, э, давай завтра.",
@@ -5627,7 +5627,7 @@
     "spans" : [
 
     ],
-    "text" : "Ну, короче, давай завтра."
+    "text" : "Давай завтра."
   },
   {
     "afterDictionary" : "Hi everyone, um, thanks for joining.",
@@ -6467,7 +6467,7 @@
     "spans" : [
 
     ],
-    "text" : "So I think it's fine."
+    "text" : "I think it's fine."
   },
   {
     "afterDictionary" : "It's a, um, an issue.",
@@ -6887,7 +6887,7 @@
     "spans" : [
 
     ],
-    "text" : "Okay, if it fails, we roll back."
+    "text" : "If it fails, we roll back."
   },
   {
     "afterDictionary" : "Okay, this, uh, looks good.",
@@ -6901,7 +6901,7 @@
     "spans" : [
 
     ],
-    "text" : "Okay, this looks good."
+    "text" : "This looks good."
   },
   {
     "afterDictionary" : "I need, um, a new laptop, and a mouse.",
@@ -6943,7 +6943,7 @@
     "spans" : [
 
     ],
-    "text" : "В общем, всё готово."
+    "text" : "Всё готово."
   },
   {
     "afterDictionary" : "Of course, um, we can do that.",
@@ -7293,7 +7293,7 @@
     "spans" : [
 
     ],
-    "text" : "So we shipped it and it works."
+    "text" : "We shipped it and it works."
   },
   {
     "afterDictionary" : "We shipped it but, uh, it crashed on launch.",
@@ -7405,7 +7405,7 @@
     "spans" : [
 
     ],
-    "text" : "Okay, I think we should wait."
+    "text" : "I think we should wait."
   },
   {
     "afterDictionary" : "Let's meet at, uh, let's meet on Monday.",
@@ -7420,6 +7420,496 @@
 
     ],
     "text" : "Let's meet on Monday."
+  },
+  {
+    "afterDictionary" : "It was, like, really slow when I opened the dashboard.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It was, like, really slow when I opened the dashboard.",
+    "name" : "hedge: It was, like, really slow when I opened the dashboard.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It was really slow when I opened the dashboard."
+  },
+  {
+    "afterDictionary" : "It was like really slow when I opened the dashboard.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It was like really slow when I opened the dashboard.",
+    "name" : "hedge: It was like really slow when I opened the dashboard.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It was really slow when I opened the dashboard."
+  },
+  {
+    "afterDictionary" : "Like, I don't even know where to start with this bug.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Like, I don't even know where to start with this bug.",
+    "name" : "hedge: Like, I don't even know where to start with this bug.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I don't even know where to start with this bug."
+  },
+  {
+    "afterDictionary" : "The build takes like 10 minutes and it took, like, 10 minutes today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The build takes like 10 minutes and it took, like, 10 minutes today.",
+    "name" : "hedge: The build takes like 10 minutes and it took, like, 10 minutes today.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The build takes like 10 minutes and it took, like, 10 minutes today."
+  },
+  {
+    "afterDictionary" : "I like the new design. It looks like rain. He was like, no way.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I like the new design. It looks like rain. He was like, no way.",
+    "name" : "hedge: I like the new design. It looks like rain. He was like, no way.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I like the new design. It looks like rain. He was like, no way."
+  },
+  {
+    "afterDictionary" : "You know, we should ship this on Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "You know, we should ship this on Friday.",
+    "name" : "hedge: You know, we should ship this on Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should ship this on Friday."
+  },
+  {
+    "afterDictionary" : "We should, you know, ship this on Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We should, you know, ship this on Friday.",
+    "name" : "hedge: We should, you know, ship this on Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We should ship this on Friday."
+  },
+  {
+    "afterDictionary" : "If you know the answer, send it to me.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If you know the answer, send it to me.",
+    "name" : "hedge: If you know the answer, send it to me.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If you know the answer, send it to me."
+  },
+  {
+    "afterDictionary" : "I mean, the API works, but the docs are wrong.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I mean, the API works, but the docs are wrong.",
+    "name" : "hedge: I mean, the API works, but the docs are wrong.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The API works, but the docs are wrong."
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, I mean Wednesday, at three.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, I mean Wednesday, at three.",
+    "name" : "hedge: Let's meet on Tuesday, I mean Wednesday, at three.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet on Tuesday, I mean Wednesday, at three."
+  },
+  {
+    "afterDictionary" : "I like the idea, I mean, we'd just need to check it with legal first.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I like the idea, I mean, we'd just need to check it with legal first.",
+    "name" : "hedge: I like the idea, I mean, we'd just need to check it with legal first.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I like the idea, we'd just need to check it with legal first."
+  },
+  {
+    "afterDictionary" : "The migration is kind of broken and I sort of fixed it.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The migration is kind of broken and I sort of fixed it.",
+    "name" : "hedge: The migration is kind of broken and I sort of fixed it.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The migration is broken and I fixed it."
+  },
+  {
+    "afterDictionary" : "It's a kind of bird. That kind of thing. It's kind of you to help.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It's a kind of bird. That kind of thing. It's kind of you to help.",
+    "name" : "hedge: It's a kind of bird. That kind of thing. It's kind of you to help.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It's a kind of bird. That kind of thing. It's kind of you to help."
+  },
+  {
+    "afterDictionary" : "So, I need you to rename the billing module.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So, I need you to rename the billing module.",
+    "name" : "hedge: So, I need you to rename the billing module.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I need you to rename the billing module."
+  },
+  {
+    "afterDictionary" : "So I need you to rename the billing module.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So I need you to rename the billing module.",
+    "name" : "hedge: So I need you to rename the billing module.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I need you to rename the billing module."
+  },
+  {
+    "afterDictionary" : "So it is likely that the notation was added as a label.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So it is likely that the notation was added as a label.",
+    "name" : "hedge: So it is likely that the notation was added as a label.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So it is likely that the notation was added as a label."
+  },
+  {
+    "afterDictionary" : "So far the results look good. Well done on the launch.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "So far the results look good. Well done on the launch.",
+    "name" : "hedge: So far the results look good. Well done on the launch.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "So far the results look good. Well done on the launch."
+  },
+  {
+    "afterDictionary" : "Okay, so the problem is in the auth middleware.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Okay, so the problem is in the auth middleware.",
+    "name" : "hedge: Okay, so the problem is in the auth middleware.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The problem is in the auth middleware."
+  },
+  {
+    "afterDictionary" : "Okay, thanks, I'll merge it once the checks go green.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Okay, thanks, I'll merge it once the checks go green.",
+    "name" : "hedge: Okay, thanks, I'll merge it once the checks go green.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Okay, thanks, I'll merge it once the checks go green."
+  },
+  {
+    "afterDictionary" : "Okay, the migration ran but the old column is still there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Okay, the migration ran but the old column is still there.",
+    "name" : "hedge: Okay, the migration ran but the old column is still there.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The migration ran but the old column is still there."
+  },
+  {
+    "afterDictionary" : "Oh, and also update the changelog. Oh, no, the build broke.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Oh, and also update the changelog. Oh, no, the build broke.",
+    "name" : "hedge: Oh, and also update the changelog. Oh, no, the build broke.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "And also update the changelog. Oh, no, the build broke."
+  },
+  {
+    "afterDictionary" : "Well, I think we should wait for the review.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Well, I think we should wait for the review.",
+    "name" : "hedge: Well, I think we should wait for the review.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think we should wait for the review."
+  },
+  {
+    "afterDictionary" : "I think we, we should roll back the release.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think we, we should roll back the release.",
+    "name" : "hedge: I think we, we should roll back the release.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think we should roll back the release."
+  },
+  {
+    "afterDictionary" : "We need to, we need to finish the report today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We need to, we need to finish the report today.",
+    "name" : "hedge: We need to, we need to finish the report today.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We need to finish the report today."
+  },
+  {
+    "afterDictionary" : "We need to we need to finish the report today.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We need to we need to finish the report today.",
+    "name" : "hedge: We need to we need to finish the report today.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We need to finish the report today."
+  },
+  {
+    "afterDictionary" : "I think the cache key is, the cache key is missing the locale.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I think the cache key is, the cache key is missing the locale.",
+    "name" : "hedge: I think the cache key is, the cache key is missing the locale.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I think the cache key is missing the locale."
+  },
+  {
+    "afterDictionary" : "We tried it again and again and it still crashes. Back to back to back meetings.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We tried it again and again and it still crashes. Back to back to back meetings.",
+    "name" : "hedge: We tried it again and again and it still crashes. Back to back to back meetings.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We tried it again and again and it still crashes. Back to back to back meetings."
+  },
+  {
+    "afterDictionary" : "Between you and I, and I mean this, it's fine.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Between you and I, and I mean this, it's fine.",
+    "name" : "hedge: Between you and I, and I mean this, it's fine.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Between you and I, and I mean this, it's fine."
+  },
+  {
+    "afterDictionary" : "Ну, я думаю, что надо подождать до пятницы.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ну, я думаю, что надо подождать до пятницы.",
+    "name" : "hedge: Ну, я думаю, что надо подождать до пятницы.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я думаю, что надо подождать до пятницы."
+  },
+  {
+    "afterDictionary" : "Ну, конечно, сервер упал именно в пятницу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Ну, конечно, сервер упал именно в пятницу.",
+    "name" : "hedge: Ну, конечно, сервер упал именно в пятницу.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ну, конечно, сервер упал именно в пятницу."
+  },
+  {
+    "afterDictionary" : "Это, типа, очень медленно работает. Есть два типа ошибок.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это, типа, очень медленно работает. Есть два типа ошибок.",
+    "name" : "hedge: Это, типа, очень медленно работает. Есть два типа ошибок.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это очень медленно работает. Есть два типа ошибок."
+  },
+  {
+    "afterDictionary" : "Короче, сервер упал ночью. Сделай текст короче, пожалуйста.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Короче, сервер упал ночью. Сделай текст короче, пожалуйста.",
+    "name" : "hedge: Короче, сервер упал ночью. Сделай текст короче, пожалуйста.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сервер упал ночью. Сделай текст короче, пожалуйста."
+  },
+  {
+    "afterDictionary" : "Я, как бы, не против. Как бы нам не опоздать на встречу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Я, как бы, не против. Как бы нам не опоздать на встречу.",
+    "name" : "hedge: Я, как бы, не против. Как бы нам не опоздать на встречу.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я не против. Как бы нам не опоздать на встречу."
+  },
+  {
+    "afterDictionary" : "В общем, давайте перенесём релиз. Это в общем и целом готово.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "В общем, давайте перенесём релиз. Это в общем и целом готово.",
+    "name" : "hedge: В общем, давайте перенесём релиз. Это в общем и целом готово.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Давайте перенесём релиз. Это в общем и целом готово."
+  },
+  {
+    "afterDictionary" : "Мы решили мы решили переехать на Postgres.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы решили мы решили переехать на Postgres.",
+    "name" : "hedge: Мы решили мы решили переехать на Postgres.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы решили переехать на Postgres."
   },
   {
     "afterDictionary" : "First point. New paragraph. Second point.",

@@ -42,25 +42,29 @@ OpenRamble's voice typing works in any app that accepts text, from Mail, Slack a
 
 ### Clean Verbatim removes filler words without rewording you
 
-Clean Verbatim removes filler words such as "uh" and "um", short stutters such as "the the", restarts such as "a, uh, a", and anything you take back with "scratch that". It only deletes words, and it never rewords, reorders or adds one, so OpenRamble never paraphrases you unless you ask. Clean Verbatim is a set of written rules, not an AI model.
+Clean Verbatim removes filler words such as "uh" and "um", hedges such as "like", "you know" and "I mean", short stutters such as "the the", restarts such as "a, uh, a" and "we need to, we need to", and anything you take back with "scratch that". It only deletes words, and it never rewords, reorders or adds one, so OpenRamble never paraphrases you unless you ask. Clean Verbatim is a set of written rules, not an AI model.
 
 | You say | OpenRamble types |
 |---|---|
 | Um, so the deploy failed, uh, scratch that, the deploy passed. | The deploy passed. |
 | Uh, I need you to um, fix the login bug, um, and then update the readme. | I need you to fix the login bug and then update the readme. |
 | It's a, uh, a leak. | It's a leak. |
+| So, I think we, we should, like, roll back the release. | I think we should roll back the release. |
+| I like the new design, and it took like 10 minutes. | I like the new design, and it took like 10 minutes. |
 | Мы, э, думаем, что, ээ, надо подождать. | Мы думаем, что надо подождать. |
 | Um 5 Uhr treffen wir uns im Büro. | Um 5 Uhr treffen wir uns im Büro. |
 
 The second row is what Parakeet wrote when a Mac voice read the sentence aloud.
 
-- If a word might be one you meant, it stays. In the last row, the German "um" means "at", so OpenRamble keeps it.
+- If a word might be one you meant, it stays. In the last row, the German "um" means "at", so OpenRamble keeps it. "Like" stays when it is a verb or a comparison, or when it means "about" before a number. "I mean" stays before a correction, as in "Tuesday, I mean Wednesday". "Kind of" stays in "a kind of bird", and "So" stays in "so far" and when it draws a conclusion, as in "So it is likely that".
 - If a take was only a correction, OpenRamble pastes nothing and tells you so. The take stays in History.
 - Meeting transcripts drop filler words but keep "scratch that" and one-word replies, because in a meeting those are things a person said.
 
 Clean Verbatim was scored blind on 160 examples that were set aside while it was built. AI models wrote the examples and, for each one, the version a careful editor would produce by deleting words only. Two AI judges checked each example, and only the examples they both agreed on were kept. Clean Verbatim's output matched the editor's version exactly for 86.9% of the examples, and 0 of the 160 examples lost a real word. [PR #73](https://github.com/mikwiseman/openramble/pull/73) describes the method.
 
-Clean Verbatim removes filler words in English, Russian, German and French, and stutters in English and Russian. "Scratch that" works in English.
+The rules for hedges and restarts were scored the same way on 160 new examples in English and Russian, set aside before the rules were written. The output matched the editor's version exactly for 89.4% of them, and 0 lost a real word. On the speech model's text for 1,422 sentences read aloud from Wikipedia, where every word is meant, these rules change nothing.
+
+Clean Verbatim removes filler words in English, Russian, German and French, hedges in English and Russian, and stutters and restarts in English and Russian. "Scratch that" works in English.
 
 ### Dictation for Claude Code and the terminal
 
@@ -252,7 +256,7 @@ OpenRamble needs macOS 14 or later and runs on every Apple Silicon Mac, M1 inclu
 
 ### Does OpenRamble remove filler words like "um" and "uh"? Will it rewrite what I said?
 
-Yes. OpenRamble's Clean Verbatim removes filler words such as "uh" and "um", short stutters such as "the the", and whatever you take back with "scratch that". It only deletes words and never rewords, reorders or adds one, so OpenRamble never paraphrases you unless you ask. If a word might be one you meant, such as "um" in German, it stays.
+Yes. OpenRamble's Clean Verbatim removes filler words such as "uh" and "um", hedges such as "like" and "you know", short stutters such as "the the", and whatever you take back with "scratch that". It only deletes words and never rewords, reorders or adds one, so OpenRamble never paraphrases you unless you ask. If a word might be one you meant, such as "um" in German, it stays.
 
 ### Can I dictate into Claude Code, Cursor or the terminal? Can OpenRamble press Enter?
 
