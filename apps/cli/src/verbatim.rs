@@ -106,7 +106,8 @@ mod tests {
         let raw = heard("So we, uh, shipped the build. Um, it works.");
         let cleaned = clean(&raw);
         assert_eq!(cleaned.text, clean_text(&raw.text));
-        assert_eq!(cleaned.text, "So we shipped the build. It works.");
+        // "So" only opens the sentence: a hedge, as the Mac removes it.
+        assert_eq!(cleaned.text, "We shipped the build. It works.");
         assert_eq!(joined(&cleaned), cleaned.text);
         let times: Vec<(String, u32)> = cleaned
             .words
@@ -116,8 +117,7 @@ mod tests {
         assert_eq!(
             times,
             [
-                ("So", 0),
-                ("we", 400),
+                ("We", 400),
                 ("shipped", 1_200),
                 ("the", 1_600),
                 ("build.", 2_000),

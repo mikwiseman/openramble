@@ -36,8 +36,23 @@
 //!    ("It's a, uh, a leak"), but a word said again after a conjunction or
 //!    preposition is two words ("shipped it and, um, it works"). Repeated until
 //!    nothing changes.
+//!
+//!    **Hedges** go the same way, each only where it cannot be the word:
+//!    "like", "you know" and "I mean" set apart by commas or opening a
+//!    sentence with a comma; "like" between a form of "to be" and an
+//!    intensifier, never before a number; "I mean" never before a correction;
+//!    "kind of" and "sort of" only set apart by commas, since bare they soften
+//!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
+//!    before the speaker or the listener (bare only opening the take), and
+//!    "Okay," before a clause (not "Okay, thanks"); and "ну", "типа", "как
+//!    бы", "в общем", "короче" only where commas set them apart.
 //! 3. **Stutters.** A short function word said twice in a row, from a list of
-//!    words whose doubles are never grammatical ("the the", "я я", "I, I").
+//!    words whose doubles are never grammatical ("the the", "я я", "I, I"),
+//!    and a restart of up to four words, with a comma between the copies or
+//!    none ("we need to we need to finish"). Without a comma the first copy
+//!    stops where a phrase cannot end, is three words long, or opens the
+//!    sentence with a subject or a question; "again and again and again" and
+//!    "you and I, and I mean this" stay.
 //! 4. **"New paragraph"** ("Новый абзац"), set apart by punctuation, becomes a
 //!    paragraph break — in prose apps only. In a terminal a newline can run a
 //!    command, so verbatim apps keep the words. Last, so a hesitation after the
@@ -229,6 +244,13 @@ const PAUSE_COMMA_WORDS: &[&str] = &[
     "let's",
     "please",
     "just",
+    "it's",
+    "that's",
+    "there's",
+    "here's",
+    "he's",
+    "she's",
+    "what's",
     "я",
     "мы",
     "ты",
@@ -518,6 +540,12 @@ const CLAUSE_WORDS: &[&str] = &[
     "they're",
     "he's",
     "she's",
+    "we'd",
+    "you'd",
+    "they'd",
+    "we've",
+    "you've",
+    "they've",
 ];
 
 /// "and"/"и" followed by a new subject opens a clause: "email, um, and I".
@@ -608,6 +636,248 @@ const COMMA_STUTTER_WORDS: &[&str] = &[
 /// Pronouns that stutter with a comma when they open a sentence: "I, I think".
 const OPENING_COMMA_STUTTER_WORDS: &[&str] = &["i", "we", "я", "мы"];
 
+/// Hedges: words said while the next thought loads, as consecutive words,
+/// longest first. Each is also a word someone means ("I like it", "a kind of
+/// bird", "so far"), so each goes only where the module doc says it cannot be
+/// meant.
+const HEDGES: &[&[&str]] = &[
+    &["you", "know"],
+    &["i", "mean"],
+    &["kind", "of"],
+    &["sort", "of"],
+    &["okay", "so"],
+    &["ok", "so"],
+    &["как", "бы"],
+    &["в", "общем"],
+    &["like"],
+    &["kinda"],
+    &["sorta"],
+    &["so"],
+    &["okay"],
+    &["ok"],
+    &["well"],
+    &["oh"],
+    &["ну"],
+    &["типа"],
+    &["короче"],
+];
+
+/// Hedges that go when they open a sentence and a comma closes them: "So, I
+/// need you to", "Короче, сервер упал".
+const OPENING_HEDGES: &[&str] = &[
+    "like",
+    "you know",
+    "i mean",
+    "so",
+    "well",
+    "oh",
+    "okay so",
+    "ok so",
+    "ну",
+    "типа",
+    "короче",
+    "как бы",
+    "в общем",
+];
+
+/// Hedges that go when commas set them apart inside a sentence: "it was, like,
+/// slow", "Это, типа, медленно". "kind of" goes only so: bare, as in "I'm kind
+/// of nervous", it softens what is said and is meant.
+const COMMA_HEDGES: &[&str] = &[
+    "like",
+    "you know",
+    "i mean",
+    "kind of",
+    "sort of",
+    "kinda",
+    "sorta",
+    "ну",
+    "типа",
+    "короче",
+    "как бы",
+    "в общем",
+];
+
+/// Forms of "to be": a bare "like" between one and an intensifier is a hedge
+/// ("it was like really slow"); after anything else, or before anything else,
+/// "like" can be the word.
+const BE_VERBS: &[&str] = &[
+    "is", "was", "are", "were", "am", "be", "been", "it's", "that's", "he's", "she's", "they're",
+    "we're", "i'm", "you're", "there's",
+];
+const INTENSIFIERS: &[&str] = &[
+    "really",
+    "super",
+    "totally",
+    "literally",
+    "very",
+    "so",
+    "actually",
+    "basically",
+    "completely",
+    "extremely",
+    "pretty",
+    "just",
+    "kinda",
+];
+
+/// Numbers: "like" before one is "about" ("like, 10 minutes"), so it stays.
+const NUMBER_WORDS: &[&str] = &[
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+    "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million",
+    "dozen", "couple", "few", "half",
+];
+
+/// A subject or a determiner that opens a clause: what a hedge before it only
+/// leads into ("Okay, the migration ran", "I mean we could").
+const CLAUSE_OPENERS: &[&str] = &[
+    "i",
+    "we",
+    "you",
+    "they",
+    "he",
+    "she",
+    "it",
+    "the",
+    "this",
+    "there",
+    "my",
+    "our",
+    "your",
+    "their",
+    "let's",
+    "i'm",
+    "we're",
+    "you're",
+    "they're",
+    "it's",
+    "there's",
+    "i'll",
+    "we'll",
+    "i've",
+    "we've",
+    "i'd",
+    "we'd",
+    "basically",
+    "if",
+    "when",
+];
+
+/// What "So" runs into when it only opens the sentence: the speaker or the
+/// listener, or a question to them ("So I need you to", "So, can you"). "So
+/// it is likely that" draws a conclusion, and "So far", "So that", "So do I"
+/// are words.
+const SO_FOLLOWERS: &[&str] = &[
+    "i",
+    "we",
+    "you",
+    "i'm",
+    "we're",
+    "you're",
+    "i'll",
+    "we'll",
+    "you'll",
+    "i've",
+    "we've",
+    "you've",
+    "i'd",
+    "we'd",
+    "you'd",
+    "let's",
+    "basically",
+    "what",
+    "how",
+    "can",
+    "could",
+    "would",
+];
+
+/// What "Okay," runs into when it only opens the sentence: a clause opener or
+/// a question ("Okay, the migration ran", "Okay, can you"). Before anything
+/// else it can be the answer: "Okay, thanks", "Okay, sounds good".
+const OKAY_QUESTIONS: &[&str] = &[
+    "what", "how", "why", "can", "could", "would", "now", "do", "does", "did", "is", "are",
+];
+
+fn okay_follows(word: &str) -> bool {
+    CLAUSE_OPENERS.contains(&word) || OKAY_QUESTIONS.contains(&word)
+}
+
+/// Words after "Oh," or "Ну," that make it part of what is said: "Oh, no",
+/// "Ну, конечно".
+const INTERJECTION_PHRASES: &[&str] = &[
+    "no",
+    "my",
+    "dear",
+    "well",
+    "man",
+    "boy",
+    "god",
+    "gosh",
+    "конечно",
+    "да",
+    "нет",
+    "ладно",
+    "вот",
+    "что",
+    "и",
+    "хорошо",
+    "давай",
+    "естественно",
+    "разумеется",
+    "ничего",
+];
+
+/// A subject that opens a clause after "I mean,": "I like it, I mean, we'd need
+/// legal". A correction names a thing instead: "the red one, I mean, the blue
+/// one".
+const CLAUSE_SUBJECTS: &[&str] = &[
+    "i", "we", "you", "they", "he", "she", "it", "i'm", "we're", "you're", "they're", "he's",
+    "she's", "it's", "that's", "there's", "i'll", "we'll", "i'd", "we'd", "i've", "we've",
+];
+
+/// Words a sentence-opening restart without a pause starts with: "Can you can
+/// you", "Мы решили мы решили".
+const RESTART_OPENERS: &[&str] = &[
+    "i",
+    "we",
+    "you",
+    "they",
+    "he",
+    "she",
+    "it",
+    "can",
+    "could",
+    "would",
+    "will",
+    "is",
+    "are",
+    "do",
+    "does",
+    "did",
+    "should",
+    "what",
+    "where",
+    "how",
+    "why",
+    "when",
+    "who",
+    "я",
+    "мы",
+    "ты",
+    "вы",
+    "он",
+    "она",
+    "они",
+    "надо",
+    "нужно",
+    "можно",
+];
+
+/// Subject pronouns said twice across a comma mid-sentence: "I think we, we
+/// should". Not after "and" ("you and I, I think" is two words).
+const RESTART_PRONOUNS: &[&str] = &["i", "we", "they", "he", "she"];
+
 /// Spoken corrections, as consecutive words.
 const CORRECTIONS: &[&[&str]] = &[&["scratch", "that"]];
 
@@ -687,7 +957,7 @@ pub fn clean(
     // other ("The The um,"). Each pass removes at least one token, so the token
     // count bounds it.
     for _ in 0..=tokens.items.len() {
-        let filled = tokens.remove_fillers();
+        let filled = tokens.remove_fillers() | tokens.remove_hedges();
         let stuttered = tokens.collapse_comma_restarts() | tokens.collapse_stutters();
         unfilled |= filled;
         unstuttered |= stuttered;
@@ -1494,8 +1764,12 @@ impl<'a> Tokens<'a> {
                 && first.chars().count() >= 4
                 && first.chars().all(|c| ('а'..='я').contains(&c) || c == 'ё')
                 && !THINKING_VERBS.contains(&first.as_str());
+            // A subject is no vocative either: "Это, типа, медленно".
             return GREETINGS.contains(&first.as_str())
-                || !is_russian_infinitive(&first) && !acts && !self.verb_follows(index + 1);
+                || !is_russian_infinitive(&first)
+                    && !acts
+                    && !self.verb_follows(index + 1)
+                    && !SUBJECT_WORDS.contains(&first.as_str());
         }
         (GREETINGS.contains(&first.as_str()) && end - start < 4)
             || LEADING_PHRASE_WORDS.contains(&first.as_str())
@@ -1557,7 +1831,7 @@ impl<'a> Tokens<'a> {
         after_start: usize,
         across_hesitation: bool,
     ) -> Option<usize> {
-        (1..=3).rev().find(|&length| {
+        (1..=4).rev().find(|&length| {
             if before_end + 1 < length || after_start + length > self.items.len() {
                 return false;
             }
@@ -1782,79 +2056,230 @@ impl<'a> Tokens<'a> {
                 index += 1;
                 continue;
             }
-            if let Some(length) = self.restart_length(index) {
-                // Keep the second copy; it opens the sentence if the first did.
-                let opener = self.opens_sentence(index - length)
-                    && !self.items[index - length].starts_lowercase();
-                self.remove(index - length, index);
-                changed = true;
-                index -= length;
-                if opener && index < self.items.len() && !self.items[index].protected {
-                    self.capitalize_first_letter(index);
-                }
-                continue;
-            }
-            let filler = self.items[index].clone();
-            let terminal: String = filler
-                .punctuation()
-                .chars()
-                .filter(|c| SENTENCE_ENDING.contains(c))
-                .collect();
-            let opens = self.opens_sentence(index);
-            let starts_sentence = opens && !filler.starts_lowercase();
-            let is_last = index == self.items.len() - 1;
-
-            let mut removal = (index, index);
-            if index > 0 && !self.items[index - 1].protected {
-                let previous = index - 1;
-                if !terminal.is_empty() {
-                    self.strip_closing_pauses(previous);
-                    // "9 a.m., um?" keeps its question mark.
-                    let asks = terminal.contains(['?', '!']);
-                    if !self.items[previous].ends_with_sentence_punctuation()
-                        || (asks && !opens && !self.items[previous].ends_asking())
-                    {
-                        self.items[previous].text.push_str(&terminal);
-                    }
-                } else if self.items[previous].ends_with_comma()
-                    && (is_last
-                        || (filler.ends_with_comma() && !self.comma_before_is_grammar(index)))
-                {
-                    // The commas around a hesitation are its pause.
-                    self.items[previous].text.pop();
-                    if self.items[previous].text.is_empty() {
-                        removal = (previous, index);
-                    }
-                } else if self.items[previous].punctuation().is_empty()
-                    && filler.ends_with_comma()
-                    && !is_last
-                    && self.opens_a_clause(index)
-                    && self.comma_before_is_grammar(index)
-                {
-                    // "Thank you um, I'll": the comma belongs to the clause.
-                    self.items[previous].text.push(',');
-                }
-            } else if index > 0 && !terminal.is_empty() && !self.ends_sentence(index - 1) {
-                self.items.insert(
-                    index,
-                    Token {
-                        separator: String::new(),
-                        text: terminal,
-                        protected: false,
-                    },
-                );
-                removal = (index + 1, index + 1);
-            }
-
-            self.remove(removal.0, removal.1);
+            let starts_sentence =
+                self.opens_sentence(index) && !self.items[index].starts_lowercase();
+            index = self.remove_hesitation(index, starts_sentence);
             changed = true;
-            index = removal.0;
-
-            if starts_sentence && index < self.items.len() && !self.items[index].protected {
-                self.capitalize_first_letter(index);
-            }
         }
         changed
+    }
+
+    /// Remove the hesitation at `index` and the pause it leaves: a restart
+    /// around it keeps one copy, the commas that were its pause go with it,
+    /// and a sentence end it carried moves to the word before. What follows
+    /// opens the sentence when `starts_sentence`. Returns where to look next.
+    fn remove_hesitation(&mut self, index: usize, starts_sentence: bool) -> usize {
+        if let Some(length) = self.restart_length(index) {
+            // Keep the second copy; it opens the sentence if the first did.
+            let opener = self.opens_sentence(index - length)
+                && !self.items[index - length].starts_lowercase();
+            self.remove(index - length, index);
+            let next = index - length;
+            if opener && next < self.items.len() && !self.items[next].protected {
+                self.capitalize_first_letter(next);
+            }
+            return next;
+        }
+        let filler = self.items[index].clone();
+        let terminal: String = filler
+            .punctuation()
+            .chars()
+            .filter(|c| SENTENCE_ENDING.contains(c))
+            .collect();
+        let opens = self.opens_sentence(index);
+        let is_last = index == self.items.len() - 1;
+
+        let mut removal = (index, index);
+        if index > 0 && !self.items[index - 1].protected {
+            let previous = index - 1;
+            if !terminal.is_empty() {
+                self.strip_closing_pauses(previous);
+                // "9 a.m., um?" keeps its question mark.
+                let asks = terminal.contains(['?', '!']);
+                if !self.items[previous].ends_with_sentence_punctuation()
+                    || (asks && !opens && !self.items[previous].ends_asking())
+                {
+                    self.items[previous].text.push_str(&terminal);
+                }
+            } else if self.items[previous].ends_with_comma()
+                && (is_last || (filler.ends_with_comma() && !self.comma_before_is_grammar(index)))
+            {
+                // The commas around a hesitation are its pause.
+                self.items[previous].text.pop();
+                if self.items[previous].text.is_empty() {
+                    removal = (previous, index);
+                }
+            } else if self.items[previous].punctuation().is_empty()
+                && filler.ends_with_comma()
+                && !is_last
+                && self.opens_a_clause(index)
+                && self.comma_before_is_grammar(index)
+            {
+                // "Thank you um, I'll": the comma belongs to the clause.
+                self.items[previous].text.push(',');
+            }
+        } else if index > 0 && !terminal.is_empty() && !self.ends_sentence(index - 1) {
+            self.items.insert(
+                index,
+                Token {
+                    separator: String::new(),
+                    text: terminal,
+                    protected: false,
+                },
+            );
+            removal = (index + 1, index + 1);
+        }
+
+        self.remove(removal.0, removal.1);
+        let next = removal.0;
+        if starts_sentence && next < self.items.len() && !self.items[next].protected {
+            self.capitalize_first_letter(next);
+        }
+        next
+    }
+
+    // Pass 2b: hedges
+
+    /// Remove every hedge the speaker did not mean. A hedge of two words goes
+    /// as one hesitation: its first word first, then the last with the pause
+    /// around it.
+    fn remove_hedges(&mut self) -> bool {
+        let mut changed = false;
+        let mut index = 0;
+        while index < self.items.len() {
+            let Some(length) = self.hedge_length(index) else {
+                index += 1;
+                continue;
+            };
+            let starts_sentence =
+                self.opens_sentence(index) && !self.items[index].starts_lowercase();
+            if length > 1 {
+                self.remove(index, index + length - 2);
+            }
+            index = self.remove_hesitation(index, starts_sentence);
+            changed = true;
+        }
+        changed
+    }
+
+    /// How many tokens the hedge starting at `index` spans, when it is one
+    /// here. "OK" is no acronym in "OK, so".
+    fn hedge_length(&self, index: usize) -> Option<usize> {
+        let free = |token: &Token| {
+            !token.protected
+                && !self.protected_words.contains(&token.word())
+                && (!token.is_shouting() || token.word() == "ok")
+        };
+        HEDGES.iter().find_map(|hedge| {
+            let last = index + hedge.len() - 1;
+            if last >= self.items.len() {
+                return None;
+            }
+            let tokens = &self.items[index..=last];
+            // A comma may close "Okay," inside "Okay, so"; nothing else inside a hedge.
+            let matches = tokens.iter().all(free)
+                && tokens
+                    .iter()
+                    .zip(hedge.iter())
+                    .all(|(token, word)| token.word() == *word)
+                && tokens[..tokens.len() - 1].iter().all(|token| {
+                    token.punctuation().is_empty()
+                        || (hedge[0].starts_with("ok") && token.punctuation() == ",")
+                });
+            (matches && self.is_hedge(&hedge.join(" "), index, last)).then_some(hedge.len())
+        })
+    }
+
+    /// Whether the words from `start` to `end` are said as a hedge here.
+    fn is_hedge(&self, hedge: &str, start: usize, end: usize) -> bool {
+        let closing = self.items[end].punctuation();
+        let has_after = end + 1 < self.items.len();
+        let after = self.word_at(Some(end + 1)).unwrap_or_default();
+        let after = after.as_str();
+        let runs_on = has_after && closing.is_empty();
+        let comma_after = closing == "," && has_after;
+        let opens = self.opens_sentence(start);
+        let after_comma = start > 0
+            && self.items[start - 1].ends_with_comma()
+            && !self.items[start - 1].protected;
+        let previous = if start > 0 {
+            self.items[start - 1].word()
+        } else {
+            String::new()
+        };
+        let previous = previous.as_str();
+        let bare_previous = start > 0 && self.items[start - 1].punctuation().is_empty();
+        // Words left in the sentence after the hedge.
+        let mut rest = 0;
+        if has_after && !self.ends_sentence(end) {
+            let mut at = end + 1;
+            while at < self.items.len() {
+                rest += 1;
+                if self.ends_sentence(at) {
+                    break;
+                }
+                at += 1;
+            }
+        }
+        match hedge {
+            // "So, I need you to"; bare only opening the take: "So I need you to".
+            "so" => {
+                opens
+                    && SO_FOLLOWERS.contains(&after)
+                    && rest >= 3
+                    && (comma_after || (start == 0 && runs_on))
+            }
+            "okay so" | "ok so" => {
+                opens && okay_follows(after) && rest >= 3 && (comma_after || runs_on)
+            }
+            // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
+            "oh" | "ну" => {
+                if !comma_after || INTERJECTION_PHRASES.contains(&after) {
+                    return false;
+                }
+                (opens && rest >= 1) || (hedge == "ну" && after_comma)
+            }
+            "okay" | "ok" => opens && comma_after && rest >= 3 && okay_follows(after),
+            // Before a correction it is meant: "Tuesday, I mean Wednesday",
+            // "…on Tuesday. I mean, Wednesday." Before a clause it is not: "I
+            // like it, I mean, we'd need legal", "I mean we could".
+            "i mean" => {
+                if !comma_after {
+                    return start == 0 && runs_on && rest >= 4 && CLAUSE_OPENERS.contains(&after);
+                }
+                (opens && rest >= 4)
+                    || (after_comma
+                        && (CLAUSE_SUBJECTS.contains(&after)
+                            || PAUSE_COMMA_WORDS.contains(&previous)
+                            || INTRO_WORDS.contains(&previous)))
+            }
+            "like" => {
+                // "about" before a number: "like, 10 minutes".
+                let next = self.items.get(end + 1);
+                let number = next.is_some_and(|token| {
+                    token.text.chars().any(|c| c.is_ascii_digit())
+                        || NUMBER_WORDS.contains(&token.word().as_str())
+                }) || (["a", "an"].contains(&after)
+                    && self
+                        .word_at(Some(end + 2))
+                        .is_some_and(|word| NUMBER_WORDS.contains(&word.as_str())));
+                if comma_after && ((opens && rest >= 1) || after_comma) {
+                    return !number;
+                }
+                // Between a verb "to be" and an intensifier: "was like really slow".
+                bare_previous
+                    && runs_on
+                    && BE_VERBS.contains(&previous)
+                    && INTENSIFIERS.contains(&after)
+                    && next.is_some_and(|token| token.punctuation().is_empty())
+                    && end + 2 < self.items.len()
+            }
+            _ => {
+                comma_after
+                    && ((OPENING_HEDGES.contains(&hedge) && opens && rest >= 1)
+                        || (COMMA_HEDGES.contains(&hedge) && after_comma))
+            }
+        }
     }
 
     fn strip_closing_pauses(&mut self, index: usize) {
@@ -1940,37 +2365,19 @@ impl<'a> Tokens<'a> {
     // Pass 3: stutters
 
     /// A repeat across a comma with no hesitation between: "It, it crashes",
-    /// "Can we, can we move", "I don't, I don't know". The second copy must
-    /// run on into the sentence ("No, no, no." stays).
+    /// "Can we, can we move", "I don't, I don't know", or with no pause at all:
+    /// "we need to we need to finish". The second copy runs on into the
+    /// sentence ("No, no, no." stays).
     fn collapse_comma_restarts(&mut self) -> bool {
         let mut changed = false;
         let mut index = 0;
         while index + 1 < self.items.len() {
-            let starts_restart =
-                self.items[index].ends_with_comma() && !self.is_kept(&self.items[index]);
-            let restart = if !starts_restart {
+            let restart = if self.is_kept(&self.items[index]) {
                 None
+            } else if self.items[index].punctuation().is_empty() {
+                self.bare_restart_length(index)
             } else {
-                self.repeated_length(index, index + 1, false)
-                    .filter(|&length| {
-                        let tail = &self.items[index + length];
-                        let start = index + 1 - length;
-                        // "It, it crashes", "Honestly, we, we", "for the, for the
-                        // one" — not "you and I, I think", nor the "no" of
-                        // "Не, не надо".
-                        let clause_start = self.opens_sentence(start)
-                            || self.items[start - 1].ends_with_comma()
-                            || (length >= 2
-                                && COMMA_STUTTER_WORDS
-                                    .contains(&self.items[index].word().as_str()));
-                        let answers_no = length == 1 && self.items[index].word() == "не";
-                        clause_start
-                            && !answers_no
-                            && tail.punctuation().is_empty()
-                            && !self.items[index + 1..=index + length]
-                                .iter()
-                                .any(|token| self.is_kept(token))
-                    })
+                self.comma_restart_length(index)
             };
             let Some(length) = restart else {
                 index += 1;
@@ -1986,6 +2393,92 @@ impl<'a> Tokens<'a> {
             index = start;
         }
         changed
+    }
+
+    /// How many words ending at `index`, a comma after them, are said again
+    /// right after: "It, it crashes", "Honestly, we, we", "for the, for the
+    /// one", "we need to, we need to", "I think we, we should" — not "you and
+    /// I, I think", "you and I, and I mean this", nor the "no" of "Не, не
+    /// надо".
+    fn comma_restart_length(&self, index: usize) -> Option<usize> {
+        if !self.items[index].ends_with_comma() {
+            return None;
+        }
+        self.repeated_length(index, index + 1, false)
+            .filter(|&length| {
+                let tail = &self.items[index + length];
+                let start = index + 1 - length;
+                let last = self.items[index].word();
+                let last = last.as_str();
+                let clause_start = self.opens_sentence(start)
+                    || self.items[start - 1].ends_with_comma()
+                    || (length >= 2 && COMMA_STUTTER_WORDS.contains(&last))
+                    || (length >= 2
+                        && PAUSE_COMMA_WORDS.contains(&last)
+                        && !AND_WORDS.contains(&self.items[start].word().as_str()))
+                    || (length == 1
+                        && RESTART_PRONOUNS.contains(&last)
+                        && !JOINING_WORDS.contains(&self.items[index - 1].word().as_str()));
+                let answers_no = length == 1 && last == "не";
+                clause_start
+                    && !answers_no
+                    && tail.punctuation().is_empty()
+                    && !self.items[index + 1..=index + length]
+                        .iter()
+                        .any(|token| self.is_kept(token))
+            })
+    }
+
+    /// How many words ending at `end` are said again right after with no
+    /// pause: "we need to we need to finish", "the main thing the main thing
+    /// is". Two words or more, no number and no name, the second copy running
+    /// on into something new ("again and again and again", "back to back to
+    /// back" stay), not opening with "and" ("you and I and I mean"), and the
+    /// first copy stopping where a phrase cannot end, three words long, or
+    /// opening the sentence with a subject or a question: "Can you can you",
+    /// "Мы решили мы решили".
+    fn bare_restart_length(&self, end: usize) -> Option<usize> {
+        (2..=4).rev().find(|&length| {
+            if end + 1 < length || end + length + 1 >= self.items.len() {
+                return false;
+            }
+            let start = end + 1 - length;
+            let opens = self.opens_sentence(start);
+            let first = &self.items[start..=end];
+            let second = &self.items[end + 1..=end + length];
+            let named = |offset: usize, token: &Token| {
+                token.starts_uppercase() && !token.is_first_person() && !(offset == 0 && opens)
+            };
+            let matches = first
+                .iter()
+                .zip(second.iter())
+                .all(|(a, b)| a.word() == b.word())
+                && first.iter().all(|token| token.punctuation().is_empty())
+                && second.iter().all(|token| token.punctuation().is_empty())
+                && !first.iter().any(|token| self.is_kept(token))
+                && !second.iter().any(|token| self.is_kept(token))
+                && !first
+                    .iter()
+                    .any(|token| token.text.chars().any(|c| c.is_ascii_digit()))
+                && !first
+                    .iter()
+                    .enumerate()
+                    .any(|(offset, token)| named(offset, token))
+                && !second
+                    .iter()
+                    .any(|token| token.starts_uppercase() && !token.is_first_person())
+                && !["and", "or", "but", "nor"].contains(&self.items[end].word().as_str())
+                && !AND_WORDS.contains(&self.items[start].word().as_str())
+                && self.items[end + length + 1].word() != self.items[start].word();
+            if !matches {
+                return false;
+            }
+            let last = self.items[end].word();
+            PAUSE_COMMA_WORDS.contains(&last.as_str())
+                || UNFINISHED_WORDS.contains(&last.as_str())
+                || length >= 3
+                || (opens && RESTART_OPENERS.contains(&self.items[start].word().as_str()))
+        })
     }
 
     fn collapse_stutters(&mut self) -> bool {
@@ -2270,7 +2763,7 @@ mod tests {
                 "Мы думаем, что надо подождать.",
             ),
             ("The build, uh, failed.", "The build failed."),
-            ("Well, um, the build failed.", "Well, the build failed."),
+            ("Well, um, the build failed.", "The build failed."),
             (
                 "We should, um, ship and celebrate.",
                 "We should ship and celebrate.",
@@ -2373,7 +2866,7 @@ mod tests {
             ),
             ("Okay, Mike, um, I will check.", "Okay, Mike, I will check."),
             ("Hi, Anna, um, quick question.", "Hi, Anna, quick question."),
-            ("Ну, э, Sentry, э, упал.", "Ну, Sentry упал."),
+            ("Ну, э, Sentry, э, упал.", "Sentry упал."),
             (
                 "We'll ship it on Friday, uh scratch that, on Monday.",
                 "On Monday.",
@@ -2387,7 +2880,7 @@ mod tests {
             ("I think that um um um um", "I think that"),
             (
                 "So I'm um, not sure about that.",
-                "So I'm not sure about that.",
+                "I'm not sure about that.",
             ),
             (
                 "I think I'll um, call you tomorrow.",
@@ -2406,14 +2899,11 @@ mod tests {
     fn review_round_five() {
         let cases = [
             ("No, no, um, that's wrong.", "No, no, that's wrong."),
-            (
-                "Well, actually, um, I think so.",
-                "Well, actually, I think so.",
-            ),
+            ("Well, actually, um, I think so.", "Actually, I think so."),
             ("Да, конечно, э, сделаю.", "Да, конечно, сделаю."),
-            ("Okay, this, uh, looks good.", "Okay, this looks good."),
+            ("Okay, this, uh, looks good.", "This looks good."),
             ("Yes, it, um, works now.", "Yes, it works now."),
-            ("Ну, это, э, работает.", "Ну, это работает."),
+            ("Ну, это, э, работает.", "Это работает."),
             (
                 "Yes, rename, um, it to FooBar.",
                 "Yes, rename it to FooBar.",
@@ -2518,9 +3008,9 @@ mod tests {
             ("Кстати, ээ, я забыл ключи.", "Кстати, я забыл ключи."),
             (
                 "Well, basically, um, we ship it on Friday.",
-                "Well, basically, we ship it on Friday.",
+                "Basically, we ship it on Friday.",
             ),
-            ("Ну, короче, э, давай завтра.", "Ну, короче, давай завтра."),
+            ("Ну, короче, э, давай завтра.", "Давай завтра."),
             (
                 "Hi everyone, um, thanks for joining.",
                 "Hi everyone, thanks for joining.",
@@ -2668,7 +3158,7 @@ mod tests {
                 "Сделай отдельный, э, отдельный endpoint.",
                 "Сделай отдельный endpoint.",
             ),
-            ("So I, um, I think it's fine.", "So I think it's fine."),
+            ("So I, um, I think it's fine.", "I think it's fine."),
             ("It's a, um, an issue.", "It's an issue."),
             ("I gave it to the, to the team.", "I gave it to the team."),
             (
@@ -2751,9 +3241,9 @@ mod tests {
             ),
             (
                 "Okay, if it fails, um, we roll back.",
-                "Okay, if it fails, we roll back.",
+                "If it fails, we roll back.",
             ),
-            ("Okay, this, uh, looks good.", "Okay, this looks good."),
+            ("Okay, this, uh, looks good.", "This looks good."),
             (
                 "I need, um, a new laptop, and a mouse.",
                 "I need a new laptop, and a mouse.",
@@ -2762,7 +3252,7 @@ mod tests {
                 "Bring a tent, um, a warm jacket, and boots.",
                 "Bring a tent, a warm jacket, and boots.",
             ),
-            ("В общем, ээ, всё готово.", "В общем, всё готово."),
+            ("В общем, ээ, всё готово.", "Всё готово."),
             (
                 "Of course, um, we can do that.",
                 "Of course, we can do that.",
@@ -2849,7 +3339,7 @@ mod tests {
             ),
             (
                 "So we, uh, shipped it and, um, it works.",
-                "So we shipped it and it works.",
+                "We shipped it and it works.",
             ),
             (
                 "We shipped it and uh, it works.",
@@ -2910,7 +3400,7 @@ mod tests {
             ),
             (
                 "Okay, I think that, um, I think we should wait.",
-                "Okay, I think we should wait.",
+                "I think we should wait.",
             ),
             (
                 "Let's meet at, uh, let's meet on Monday.",
@@ -2962,6 +3452,170 @@ mod tests {
         }
         let text = "First point. New paragraph. Second point.";
         assert_eq!(plain(text), text);
+    }
+
+    #[test]
+    fn hedges_that_were_not_meant_go() {
+        for (input, expected) in [
+            (
+                "It was, like, really slow when I opened the dashboard.",
+                "It was really slow when I opened the dashboard.",
+            ),
+            (
+                "It was like really slow when I opened the dashboard.",
+                "It was really slow when I opened the dashboard.",
+            ),
+            (
+                "Like, I don't even know where to start.",
+                "I don't even know where to start.",
+            ),
+            (
+                "You know, we should ship this on Friday.",
+                "We should ship this on Friday.",
+            ),
+            (
+                "We should, you know, ship this on Friday.",
+                "We should ship this on Friday.",
+            ),
+            (
+                "I mean, the API works, but the docs are wrong.",
+                "The API works, but the docs are wrong.",
+            ),
+            (
+                "I like the idea, I mean, we'd just need legal to check it.",
+                "I like the idea, we'd just need legal to check it.",
+            ),
+            (
+                "I mean we could just order pizza for the team.",
+                "We could just order pizza for the team.",
+            ),
+            (
+                "The migration is, kind of, broken right now.",
+                "The migration is broken right now.",
+            ),
+            (
+                "So, I need you to rename the billing module.",
+                "I need you to rename the billing module.",
+            ),
+            (
+                "So I need you to rename the billing module.",
+                "I need you to rename the billing module.",
+            ),
+            (
+                "Okay, so the problem is in the auth middleware.",
+                "The problem is in the auth middleware.",
+            ),
+            (
+                "OK, so the plan for Saturday is brunch at 11.",
+                "The plan for Saturday is brunch at 11.",
+            ),
+            (
+                "Okay, the migration ran but the old column is still there.",
+                "The migration ran but the old column is still there.",
+            ),
+            (
+                "Oh, and also update the changelog.",
+                "And also update the changelog.",
+            ),
+            (
+                "Well, I think we should wait for the review.",
+                "I think we should wait for the review.",
+            ),
+            (
+                "Ну, я думаю, что надо подождать до пятницы.",
+                "Я думаю, что надо подождать до пятницы.",
+            ),
+            (
+                "Это, типа, очень медленно работает.",
+                "Это очень медленно работает.",
+            ),
+            ("Короче, сервер упал ночью.", "Сервер упал ночью."),
+            ("Я, как бы, не против.", "Я не против."),
+            (
+                "В общем, давайте перенесём релиз.",
+                "Давайте перенесём релиз.",
+            ),
+            (
+                "Мы тут, в общем, собираемся на дачу. Мы, ну, поедем в субботу.",
+                "Мы тут собираемся на дачу. Мы поедем в субботу.",
+            ),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+            assert_eq!(plain(expected), expected, "idempotent: {input:?}");
+        }
+    }
+
+    #[test]
+    fn hedges_that_might_be_meant_stay() {
+        for text in [
+            "I like the new design. It looks like rain. He was like, no way.",
+            "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "If you know the answer, send it to me. Do you know where the keys are?",
+            "Let's meet on Tuesday, I mean Wednesday, at three.",
+            "Grab the red one, I mean, the blue one.",
+            "Send it Tuesday. I mean, Wednesday.",
+            "It's a kind of bird. That kind of thing. What sort of fix? It's kind of you to help.",
+            "I'm kind of nervous about it, and I sort of fixed the login page.",
+            "So it is likely that the notation was added as a label.",
+            "So far the results look good. So that's settled. Well done on the launch.",
+            "Okay. Okay, thanks, I'll merge it once the checks go green. Is that okay?",
+            "Oh, no, the build broke. Oh, my god.",
+            "Ну, конечно, сервер упал именно в пятницу.",
+            "Есть два типа ошибок. Сделай текст короче, пожалуйста. Как бы нам не опоздать.",
+            "Это в общем и целом готово.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
+    }
+
+    #[test]
+    fn repeated_starts_keep_one_copy() {
+        for (input, expected) in [
+            (
+                "I think we, we should roll back the release.",
+                "I think we should roll back the release.",
+            ),
+            (
+                "We need to, we need to finish the report today.",
+                "We need to finish the report today.",
+            ),
+            (
+                "We need to we need to finish the report today.",
+                "We need to finish the report today.",
+            ),
+            (
+                "I think the cache key is, the cache key is missing the locale.",
+                "I think the cache key is missing the locale.",
+            ),
+            (
+                "Can you can you check why the build is failing?",
+                "Can you check why the build is failing?",
+            ),
+            (
+                "So the main thing the main thing is that it works offline.",
+                "So the main thing is that it works offline.",
+            ),
+            (
+                "I'm not sure it's, like, I'm not sure it's worth it.",
+                "I'm not sure it's worth it.",
+            ),
+            (
+                "Мы решили мы решили переехать на Postgres.",
+                "Мы решили переехать на Postgres.",
+            ),
+        ] {
+            assert_eq!(plain(input), expected, "input: {input:?}");
+        }
+        for text in [
+            "We tried it again and again and it still crashes.",
+            "Back to back to back meetings all day.",
+            "Between you and I, and I mean this, it's fine.",
+            "You and I, I think, should talk.",
+            "Send it to New York New York by Friday.",
+            "Count one two one two three.",
+        ] {
+            assert_eq!(plain(text), text);
+        }
     }
 
     #[test]

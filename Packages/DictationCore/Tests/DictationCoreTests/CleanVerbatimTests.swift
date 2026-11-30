@@ -39,24 +39,24 @@ final class CleanVerbatimTests: XCTestCase {
         XCTAssertEqual(CleanVerbatim.clean("Купи хлеб, э, молоко и сыр."), "Купи хлеб, молоко и сыр.")
         XCTAssertEqual(CleanVerbatim.clean("Мы думаем, ээ, что надо подождать."), "Мы думаем, что надо подождать.")
         XCTAssertEqual(CleanVerbatim.clean("The build, uh, failed."), "The build failed.")
-        XCTAssertEqual(CleanVerbatim.clean("Ну, э, Sentry, э, упал."), "Ну, Sentry упал.")
+        XCTAssertEqual(CleanVerbatim.clean("Ну, э, Sentry, э, упал."), "Sentry упал.")
         XCTAssertEqual(CleanVerbatim.clean("Thanks, John, um, see you tomorrow."), "Thanks, John, see you tomorrow.")
         XCTAssertEqual(CleanVerbatim.clean("Okay, Mike, um, I will check."), "Okay, Mike, I will check.")
         XCTAssertEqual(CleanVerbatim.clean("Hi, Anna, um, quick question."), "Hi, Anna, quick question.")
         XCTAssertEqual(CleanVerbatim.clean("No, no, um, that's wrong."), "No, no, that's wrong.")
-        XCTAssertEqual(CleanVerbatim.clean("Well, actually, um, I think so."), "Well, actually, I think so.")
+        XCTAssertEqual(CleanVerbatim.clean("Well, actually, um, I think so."), "Actually, I think so.")
         XCTAssertEqual(CleanVerbatim.clean("Да, конечно, э, сделаю."), "Да, конечно, сделаю.")
         // After an opening word, a word that starts the clause takes no comma.
-        XCTAssertEqual(CleanVerbatim.clean("Okay, this, uh, looks good."), "Okay, this looks good.")
+        XCTAssertEqual(CleanVerbatim.clean("Okay, this, uh, looks good."), "This looks good.")
         XCTAssertEqual(CleanVerbatim.clean("Yes, it, um, works now."), "Yes, it works now.")
-        XCTAssertEqual(CleanVerbatim.clean("Ну, это, э, работает."), "Ну, это работает.")
+        XCTAssertEqual(CleanVerbatim.clean("Ну, это, э, работает."), "Это работает.")
         XCTAssertEqual(CleanVerbatim.clean("Yes, rename, um, it to FooBar."), "Yes, rename it to FooBar.")
         // "Thanks for", "Sorry for", "Спасибо за" are one phrase.
         XCTAssertEqual(CleanVerbatim.clean("Thanks, um, for the quick reply."), "Thanks for the quick reply.")
         XCTAssertEqual(CleanVerbatim.clean("Sorry, uh, for the delay."), "Sorry for the delay.")
         XCTAssertEqual(CleanVerbatim.clean("Спасибо, э, за помощь."), "Спасибо за помощь.")
         XCTAssertEqual(CleanVerbatim.clean("Okay, thanks, uh, for the quick reply."), "Okay, thanks for the quick reply.")
-        XCTAssertEqual(CleanVerbatim.clean("Well, um, the build failed."), "Well, the build failed.")
+        XCTAssertEqual(CleanVerbatim.clean("Well, um, the build failed."), "The build failed.")
         XCTAssertEqual(CleanVerbatim.clean("We should, um, ship and celebrate."), "We should ship and celebrate.")
     }
 
@@ -169,7 +169,7 @@ final class CleanVerbatimTests: XCTestCase {
     func testAnUmAfterACapitalizedWordStays() {
         XCTAssertEqual(CleanVerbatim.clean("Stell die Config um, that should fix it."), "Stell die Config um, that should fix it.")
         XCTAssertEqual(CleanVerbatim.clean("And I um, think that works."), "And I think that works.")
-        XCTAssertEqual(CleanVerbatim.clean("So I'm um, not sure about that."), "So I'm not sure about that.")
+        XCTAssertEqual(CleanVerbatim.clean("So I'm um, not sure about that."), "I'm not sure about that.")
         XCTAssertEqual(CleanVerbatim.clean("I think I'll um, call you tomorrow."), "I think I'll call you tomorrow.")
     }
 
@@ -689,8 +689,8 @@ final class CleanVerbatimTests: XCTestCase {
             ("Hey team, um, quick update.", "Hey team, quick update."),
             ("However, um, the tests still fail.", "However, the tests still fail."),
             ("Кстати, ээ, я забыл ключи.", "Кстати, я забыл ключи."),
-            ("Well, basically, um, we ship it on Friday.", "Well, basically, we ship it on Friday."),
-            ("Ну, короче, э, давай завтра.", "Ну, короче, давай завтра."),
+            ("Well, basically, um, we ship it on Friday.", "Basically, we ship it on Friday."),
+            ("Ну, короче, э, давай завтра.", "Давай завтра."),
             ("Hi everyone, um, thanks for joining.", "Hi everyone, thanks for joining."),
             ("Привет, ребята, э, есть минутка?", "Привет, ребята, есть минутка?"),
             ("Dear John, um, thanks for the note.", "Dear John, thanks for the note."),
@@ -718,7 +718,7 @@ final class CleanVerbatimTests: XCTestCase {
             ("Я отправил, ммм, отправил договор юристу.", "Я отправил договор юристу."),
             ("Не длиннее пятнадцати, ээ, пятнадцати секунд.", "Не длиннее пятнадцати секунд."),
             ("Сделай отдельный, э, отдельный endpoint.", "Сделай отдельный endpoint."),
-            ("So I, um, I think it's fine.", "So I think it's fine."),
+            ("So I, um, I think it's fine.", "I think it's fine."),
             ("It's a, um, an issue.", "It's an issue."),
             ("I gave it to the, to the team.", "I gave it to the team."),
             ("Between you and I, and I mean this, it's fine.", "Between you and I, and I mean this, it's fine."),
@@ -748,11 +748,11 @@ final class CleanVerbatimTests: XCTestCase {
             ("На ревью три PR: от Лены, от Тимура, э, от Вадима.", "На ревью три PR: от Лены, от Тимура, от Вадима."),
             ("I booked the flights, uh, and Sam is handling the hotel.", "I booked the flights, and Sam is handling the hotel."),
             ("I like the red car, um, the one with stripes.", "I like the red car, the one with stripes."),
-            ("Okay, if it fails, um, we roll back.", "Okay, if it fails, we roll back."),
-            ("Okay, this, uh, looks good.", "Okay, this looks good."),
+            ("Okay, if it fails, um, we roll back.", "If it fails, we roll back."),
+            ("Okay, this, uh, looks good.", "This looks good."),
             ("I need, um, a new laptop, and a mouse.", "I need a new laptop, and a mouse."),
             ("Bring a tent, um, a warm jacket, and boots.", "Bring a tent, a warm jacket, and boots."),
-            ("В общем, ээ, всё готово.", "В общем, всё готово."),
+            ("В общем, ээ, всё готово.", "Всё готово."),
             ("Of course, um, we can do that.", "Of course, we can do that."),
             ("Мы, эм, честно говоря, не ожидали.", "Мы, честно говоря, не ожидали."),
             ("Это, э, может быть, лучший вариант.", "Это, может быть, лучший вариант."),
@@ -807,6 +807,92 @@ final class CleanVerbatimTests: XCTestCase {
         }
     }
 
+    /// Hedges the speaker did not mean go, as hesitations do: "like",
+    /// "you know", "I mean", "kind of", a sentence-opening "So", "Okay",
+    /// "Oh" or "Well", and the Russian "ну", "типа", "как бы", "в общем",
+    /// "короче" where commas set them apart.
+    func testHedgesThatWereNotMeantGo() {
+        for (input, expected) in [
+            ("It was, like, really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
+            ("It was like really slow when I opened the dashboard.", "It was really slow when I opened the dashboard."),
+            ("Like, I don't even know where to start.", "I don't even know where to start."),
+            ("You know, we should ship this on Friday.", "We should ship this on Friday."),
+            ("We should, you know, ship this on Friday.", "We should ship this on Friday."),
+            ("I mean, the API works, but the docs are wrong.", "The API works, but the docs are wrong."),
+            ("I like the idea, I mean, we'd just need legal to check it.", "I like the idea, we'd just need legal to check it."),
+            ("I mean we could just order pizza for the team.", "We could just order pizza for the team."),
+            ("The migration is, kind of, broken right now.", "The migration is broken right now."),
+            
+            ("So, I need you to rename the billing module.", "I need you to rename the billing module."),
+            ("So I need you to rename the billing module.", "I need you to rename the billing module."),
+            ("Okay, so the problem is in the auth middleware.", "The problem is in the auth middleware."),
+            ("OK, so the plan for Saturday is brunch at 11.", "The plan for Saturday is brunch at 11."),
+            ("Okay, the migration ran but the old column is still there.", "The migration ran but the old column is still there."),
+            ("Oh, and also update the changelog.", "And also update the changelog."),
+            ("Well, I think we should wait for the review.", "I think we should wait for the review."),
+            ("Ну, я думаю, что надо подождать до пятницы.", "Я думаю, что надо подождать до пятницы."),
+            ("Это, типа, очень медленно работает.", "Это очень медленно работает."),
+            ("Короче, сервер упал ночью.", "Сервер упал ночью."),
+            ("Я, как бы, не против.", "Я не против."),
+            ("В общем, давайте перенесём релиз.", "Давайте перенесём релиз."),
+            ("Мы тут, в общем, собираемся на дачу. Мы, ну, поедем в субботу.", "Мы тут собираемся на дачу. Мы поедем в субботу."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+            XCTAssertEqual(CleanVerbatim.clean(expected), expected, "idempotent: \(input)")
+        }
+    }
+
+    /// A word that might be meant stays: the verb, the comparison, the
+    /// approximation, the correction, the noun, the conclusion, the answer.
+    func testHedgesThatMightBeMeantStay() {
+        for text in [
+            "I like the new design. It looks like rain. He was like, no way.",
+            "The build takes like 10 minutes and it took, like, 10 minutes today.",
+            "If you know the answer, send it to me. Do you know where the keys are?",
+            "Let's meet on Tuesday, I mean Wednesday, at three.",
+            "Grab the red one, I mean, the blue one.",
+            "Send it Tuesday. I mean, Wednesday.",
+            "It's a kind of bird. That kind of thing. What sort of fix? It's kind of you to help.",
+            "I'm kind of nervous about it, and I sort of fixed the login page.",
+            "So it is likely that the notation was added as a label.",
+            "So far the results look good. So that's settled. Well done on the launch.",
+            "Okay. Okay, thanks, I'll merge it once the checks go green. Is that okay?",
+            "Oh, no, the build broke. Oh, my god.",
+            "Ну, конечно, сервер упал именно в пятницу.",
+            "Есть два типа ошибок. Сделай текст короче, пожалуйста. Как бы нам не опоздать.",
+            "Это в общем и целом готово.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
+    /// A phrase said twice while the speaker restarts keeps one copy, with a
+    /// comma between the copies or none; a repeat on purpose stays.
+    func testRepeatedStartsKeepOneCopy() {
+        for (input, expected) in [
+            ("I think we, we should roll back the release.", "I think we should roll back the release."),
+            ("We need to, we need to finish the report today.", "We need to finish the report today."),
+            ("We need to we need to finish the report today.", "We need to finish the report today."),
+            ("I think the cache key is, the cache key is missing the locale.", "I think the cache key is missing the locale."),
+            ("Can you can you check why the build is failing?", "Can you check why the build is failing?"),
+            ("So the main thing the main thing is that it works offline.", "So the main thing is that it works offline."),
+            ("I'm not sure it's, like, I'm not sure it's worth it.", "I'm not sure it's worth it."),
+            ("Мы решили мы решили переехать на Postgres.", "Мы решили переехать на Postgres."),
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(input), expected, input)
+        }
+        for text in [
+            "We tried it again and again and it still crashes.",
+            "Back to back to back meetings all day.",
+            "Between you and I, and I mean this, it's fine.",
+            "You and I, I think, should talk.",
+            "Send it to New York New York by Friday.",
+            "Count one two one two three.",
+        ] {
+            XCTAssertEqual(CleanVerbatim.clean(text), text)
+        }
+    }
+
     /// A conjunction or preposition opens a phrase of its own, so the word
     /// before it can close the phrase before: "shipped it and, um, it works"
     /// says "it" twice and means both. A phrase stopped on one is begun again
@@ -814,7 +900,7 @@ final class CleanVerbatimTests: XCTestCase {
     func testAWordSaidAgainAfterAConjunctionAndAHesitationStays() {
         let cases = [
             ("We shipped it and, um, it works.", "We shipped it and it works."),
-            ("So we, uh, shipped it and, um, it works.", "So we shipped it and it works."),
+            ("So we, uh, shipped it and, um, it works.", "We shipped it and it works."),
             ("We shipped it and uh, it works.", "We shipped it and it works."),
             ("We shipped it but, uh, it crashed on launch.", "We shipped it but it crashed on launch."),
             ("I tested it so, um, it should be fine.", "I tested it so it should be fine."),
@@ -830,7 +916,7 @@ final class CleanVerbatimTests: XCTestCase {
             ("Позвони ему или, э, ему напишет Лена.", "Позвони ему или ему напишет Лена."),
             // Begun again from the sentence's start or a comma, it is a restart.
             ("I think that, um, I think we should wait.", "I think we should wait."),
-            ("Okay, I think that, um, I think we should wait.", "Okay, I think we should wait."),
+            ("Okay, I think that, um, I think we should wait.", "I think we should wait."),
             ("Let's meet at, uh, let's meet on Monday.", "Let's meet on Monday."),
         ]
         for (input, expected) in cases {

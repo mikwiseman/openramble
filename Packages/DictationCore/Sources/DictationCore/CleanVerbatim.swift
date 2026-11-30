@@ -47,8 +47,29 @@ import Foundation
 ///    after a conjunction or preposition is two words ("shipped it and, um, it
 ///    works"). Repeated until nothing changes, so a hesitation that was hiding
 ///    another one goes in the same pass.
+///
+///    **Hedges** go the same way, each only where it cannot be the word:
+///    "like", "you know" and "I mean" set apart by commas ("it was, like,
+///    slow") or opening a sentence with a comma; "like" between a form of "to
+///    be" and an intensifier ("was like really slow"), never before a number
+///    ("like 10 minutes" is "about"); "I mean" never before a correction
+///    ("Tuesday, I mean Wednesday", "Tuesday. I mean, Wednesday."); "kind of"
+///    and "sort of" only set apart by commas ("it's, kind of, a mess"), since
+///    bare they soften what is said ("I'm kind of nervous"); a
+///    sentence-opening "Well,", "Oh," (not "Oh, no"), "So" before the speaker
+///    or the listener ("So, I need you to", bare only opening the take; "So it
+///    is likely" draws a conclusion), and "Okay," before a clause ("Okay, the
+///    migration ran", not "Okay, thanks"); and "ну", "типа", "как бы", "в
+///    общем", "короче" only where commas set them apart ("Это, типа,
+///    медленно", never "два типа", "сделай короче", "Ну, конечно").
 /// 3. **Stutters.** A short function word said twice in a row, from a list of
-///    words whose doubles are never grammatical ("the the", "я я", "I, I").
+///    words whose doubles are never grammatical ("the the", "я я", "I, I"),
+///    and a restart of up to four words, with a comma between the copies
+///    ("we need to, we need to finish", "I think we, we should") or none
+///    ("we need to we need to finish"). Without a comma the first copy stops
+///    where a phrase cannot end, is three words long, or opens the sentence
+///    with a subject or a question ("Can you can you"); "again and again and
+///    again", "back to back to back" and "you and I, and I mean this" stay.
 /// 4. **"New paragraph"** ("Новый абзац"), set apart by punctuation, becomes a
 ///    paragraph break — in prose apps only. In a terminal a newline can run a
 ///    command, so verbatim apps keep the words. Last, so a hesitation after the
@@ -77,7 +98,8 @@ enum CleanVerbatim {
         // the other ("The The um,"). Each pass removes at least one token, so
         // the token count bounds it.
         for _ in 0...tokens.items.count {
-            let filled = tokens.removeFillers()
+            let unhesitated = tokens.removeFillers()
+            let filled = tokens.removeHedges() || unhesitated
             let restarted = tokens.collapseCommaRestarts()
             let stuttered = tokens.collapseStutters()
             unfilled = unfilled || filled
@@ -191,6 +213,7 @@ enum CleanVerbatim {
         "have", "has", "had", "will", "would", "shall", "should", "can", "could", "may", "might", "must",
         "not", "don't", "doesn't", "didn't", "can't", "won't", "wouldn't", "shouldn't", "couldn't", "isn't",
         "aren't", "wasn't", "weren't", "i'm", "i'll", "we're", "you're", "they're", "let's", "please", "just",
+        "it's", "that's", "there's", "here's", "he's", "she's", "what's",
         "я", "мы", "ты", "вы", "он", "она", "оно", "они", "не", "ни", "бы", "в", "во", "на", "с", "со", "к",
         "ко", "у", "по", "за", "из", "от", "до", "о", "об", "при", "для", "и", "а", "но", "или", "что",
         "чтобы", "если", "когда", "потому", "как", "который", "которая", "которое", "которые", "можешь",
@@ -250,7 +273,7 @@ enum CleanVerbatim {
         "but", "so", "yet", "not", "which", "who", "а", "но", "чтобы", "потому", "который", "которая",
         "которое", "которые", "чем", "что", "не", "если", "когда", "хотя", "sonst", "aber", "weil", "dass", "denn", "i'll", "i'm",
         "i've", "i'd", "it's", "that's", "there's", "we'll", "we're", "let's", "you'll", "they're", "he's",
-        "she's",
+        "she's", "we'd", "you'd", "they'd", "we've", "you've", "they've",
     ]
 
     /// "and"/"и" followed by a new subject opens a clause: "email, um, and I".
@@ -350,6 +373,105 @@ enum CleanVerbatim {
 
     /// Pronouns that stutter with a comma when they open a sentence: "I, I think".
     static let openingCommaStutterWords: Set<String> = ["i", "we", "я", "мы"]
+
+    /// Hedges: words said while the next thought loads, as consecutive words,
+    /// longest first. Each is also a word someone means ("I like it", "a kind
+    /// of bird", "so far"), so each goes only where the type's doc comment
+    /// says it cannot be meant.
+    static let hedges: [[String]] = [
+        ["you", "know"], ["i", "mean"], ["kind", "of"], ["sort", "of"], ["okay", "so"], ["ok", "so"],
+        ["как", "бы"], ["в", "общем"],
+        ["like"], ["kinda"], ["sorta"], ["so"], ["okay"], ["ok"], ["well"], ["oh"], ["ну"], ["типа"], ["короче"],
+    ]
+
+    /// Hedges that go when they open a sentence and a comma closes them:
+    /// "So, I need you to", "Короче, сервер упал".
+    static let openingHedges: Set<String> = [
+        "like", "you know", "i mean", "so", "well", "oh", "okay so", "ok so",
+        "ну", "типа", "короче", "как бы", "в общем",
+    ]
+
+    /// Hedges that go when commas set them apart inside a sentence: "it was,
+    /// like, slow", "Это, типа, медленно". "kind of" goes only so: bare, as
+    /// in "I'm kind of nervous", it softens what is said and is meant.
+    static let commaHedges: Set<String> = [
+        "like", "you know", "i mean", "kind of", "sort of", "kinda", "sorta", "ну", "типа", "короче", "как бы",
+        "в общем",
+    ]
+
+    /// Forms of "to be": a bare "like" between one and an intensifier is a
+    /// hedge ("it was like really slow"); after anything else, or before
+    /// anything else, "like" can be the word.
+    static let beVerbs: Set<String> = [
+        "is", "was", "are", "were", "am", "be", "been", "it's", "that's", "he's", "she's", "they're",
+        "we're", "i'm", "you're", "there's",
+    ]
+    static let intensifiers: Set<String> = [
+        "really", "super", "totally", "literally", "very", "so", "actually", "basically", "completely",
+        "extremely", "pretty", "just", "kinda",
+    ]
+
+    /// Numbers: "like" before one is "about" ("like, 10 minutes"), so it stays.
+    static let numberWords: Set<String> = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+        "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million", "dozen",
+        "couple", "few", "half",
+    ]
+
+    /// A subject or a determiner that opens a clause: what a hedge before it
+    /// only leads into ("Okay, the migration ran", "I mean we could").
+    static let clauseOpeners: Set<String> = [
+        "i", "we", "you", "they", "he", "she", "it", "the", "this", "there", "my", "our", "your", "their",
+        "let's", "i'm", "we're", "you're", "they're", "it's", "there's", "i'll", "we'll", "i've", "we've",
+        "i'd", "we'd", "basically", "if", "when",
+    ]
+
+    /// What "So" runs into when it only opens the sentence: the speaker or the
+    /// listener, or a question to them ("So I need you to", "So, can you").
+    /// "So it is likely that" draws a conclusion, and "So far", "So that",
+    /// "So do I" are words.
+    static let soFollowers: Set<String> = [
+        "i", "we", "you", "i'm", "we're", "you're", "i'll", "we'll", "you'll", "i've", "we've", "you've",
+        "i'd", "we'd", "you'd", "let's", "basically", "what", "how", "can", "could", "would",
+    ]
+
+    /// Words after "Oh," or "Ну," that make it part of what is said: "Oh,
+    /// no", "Ну, конечно".
+    static let interjectionPhrases: Set<String> = [
+        "no", "my", "dear", "well", "man", "boy", "god", "gosh", "конечно", "да", "нет", "ладно", "вот", "что",
+        "и", "хорошо", "давай", "естественно", "разумеется", "ничего",
+    ]
+
+    /// What a bare "I mean" opening the take runs into when it is a hedge: "I
+    /// mean we could". Not "I mean what I say".
+    static let iMeanFollowers = clauseOpeners
+
+    /// What "Okay," runs into when it only opens the sentence: "Okay, the
+    /// migration ran", "Okay, can you". Before anything else it can be the
+    /// answer: "Okay, thanks", "Okay, sounds good".
+    static let okayFollowers: Set<String> = clauseOpeners.union([
+        "what", "how", "why", "can", "could", "would", "now", "do", "does", "did", "is", "are",
+    ])
+
+    /// A subject that opens a clause after "I mean,": "I like it, I mean, we'd
+    /// need legal". A correction names a thing instead: "the red one, I mean,
+    /// the blue one".
+    static let clauseSubjects: Set<String> = [
+        "i", "we", "you", "they", "he", "she", "it", "i'm", "we're", "you're", "they're", "he's", "she's",
+        "it's", "that's", "there's", "i'll", "we'll", "i'd", "we'd", "i've", "we've",
+    ]
+
+    /// Words a sentence-opening restart without a pause starts with: "Can
+    /// you can you", "Мы решили мы решили".
+    static let restartOpeners: Set<String> = [
+        "i", "we", "you", "they", "he", "she", "it", "can", "could", "would", "will", "is", "are", "do", "does",
+        "did", "should", "what", "where", "how", "why", "when", "who", "я", "мы", "ты", "вы", "он", "она", "они",
+        "надо", "нужно", "можно",
+    ]
+
+    /// Subject pronouns said twice across a comma mid-sentence: "I think we,
+    /// we should". Not after "and" ("you and I, I think" is two words).
+    static let restartPronouns: Set<String> = ["i", "we", "they", "he", "she"]
 
     /// Spoken corrections, as consecutive words.
     static let corrections: [[String]] = [["scratch", "that"]]
@@ -892,8 +1014,10 @@ extension CleanVerbatim {
                 let acts = first.hasSuffix("ю") && first.count >= 4
                     && first.allSatisfy({ ("а"..."я").contains($0) || $0 == "ё" })
                     && !CleanVerbatim.thinkingVerbs.contains(first)
+                // A subject is no vocative either: "Это, типа, медленно".
                 return CleanVerbatim.greetings.contains(first)
                     || !CleanVerbatim.isRussianInfinitive(first) && !acts && !verbFollows(at: index + 1)
+                        && !CleanVerbatim.subjectWords.contains(first)
             }
             return (CleanVerbatim.greetings.contains(first) && end - start < 4)
                 || CleanVerbatim.leadingPhraseWords.contains(first)
@@ -942,7 +1066,7 @@ extension CleanVerbatim {
         /// runs on, unless it is said for weight or could open the next clause
         /// ("the ERP, uh, the ERP migration", "отправил, ммм, отправил договор").
         private func repeatedLength(endingAt beforeEnd: Int, againAt afterStart: Int, acrossHesitation: Bool) -> Int? {
-            for length in stride(from: 3, through: 1, by: -1) {
+            for length in stride(from: 4, through: 1, by: -1) {
                 guard beforeEnd + 1 >= length, afterStart + length <= items.count else { continue }
                 let beforeStart = beforeEnd + 1 - length
                 let before = items[beforeStart...beforeEnd]
@@ -1111,55 +1235,162 @@ extension CleanVerbatim {
                     index += 1
                     continue
                 }
-                if let length = restartLength(around: index) {
-                    // Keep the second copy; it opens the sentence if the first did.
-                    let opener = opensSentence(at: index - length) && !items[index - length].startsLowercase
-                    remove((index - length)...index)
-                    changed = true
-                    index -= length
-                    if opener, index < items.count, !items[index].isProtected { capitalizeFirstLetter(at: index) }
-                    continue
-                }
-                let filler = items[index]
-                let terminal = String(filler.punctuation.filter { CleanVerbatim.sentenceEnding.contains($0) })
-                let opens = opensSentence(at: index)
-                let startsSentence = opens && !filler.startsLowercase
-                let isLast = index == items.count - 1
-
-                var removal = index...index
-                if index > 0, !items[index - 1].isProtected {
-                    let previous = index - 1
-                    if !terminal.isEmpty {
-                        stripClosingPauses(at: previous)
-                        // "9 a.m., um?" keeps its question mark.
-                        let asks = terminal.contains { $0 == "?" || $0 == "!" }
-                        if !items[previous].endsWithSentencePunctuation || (asks && !opens && !items[previous].endsAsking) {
-                            items[previous].text += terminal
-                        }
-                    } else if items[previous].endsWithComma,
-                              isLast || (filler.endsWithComma && !commaBeforeIsGrammar(at: index)) {
-                        // The commas around a hesitation are its pause.
-                        items[previous].text.removeLast()
-                        if items[previous].text.isEmpty { removal = previous...index }
-                    } else if items[previous].punctuation.isEmpty, filler.endsWithComma, !isLast,
-                              opensAClause(at: index), commaBeforeIsGrammar(at: index) {
-                        // "Thank you um, I'll": the comma belongs to the clause.
-                        items[previous].text += ","
-                    }
-                } else if index > 0, !terminal.isEmpty, !endsSentence(at: index - 1) {
-                    items.insert(Token(separator: "", text: terminal, isProtected: false), at: index)
-                    removal = (index + 1)...(index + 1)
-                }
-
-                remove(removal)
+                index = removeHesitation(at: index, startsSentence: opensSentence(at: index) && !items[index].startsLowercase)
                 changed = true
-                index = removal.lowerBound
-
-                if startsSentence, index < items.count, !items[index].isProtected {
-                    capitalizeFirstLetter(at: index)
-                }
             }
             return changed
+        }
+
+        /// Remove the hesitation at `index` and the pause it leaves: a restart
+        /// around it keeps one copy, the commas that were its pause go with
+        /// it, and a sentence end it carried moves to the word before. What
+        /// follows opens the sentence when `startsSentence`. Returns where to
+        /// look next.
+        private mutating func removeHesitation(at index: Int, startsSentence: Bool) -> Int {
+            if let length = restartLength(around: index) {
+                // Keep the second copy; it opens the sentence if the first did.
+                let opener = opensSentence(at: index - length) && !items[index - length].startsLowercase
+                remove((index - length)...index)
+                let next = index - length
+                if opener, next < items.count, !items[next].isProtected { capitalizeFirstLetter(at: next) }
+                return next
+            }
+            let filler = items[index]
+            let terminal = String(filler.punctuation.filter { CleanVerbatim.sentenceEnding.contains($0) })
+            let opens = opensSentence(at: index)
+            let isLast = index == items.count - 1
+
+            var removal = index...index
+            if index > 0, !items[index - 1].isProtected {
+                let previous = index - 1
+                if !terminal.isEmpty {
+                    stripClosingPauses(at: previous)
+                    // "9 a.m., um?" keeps its question mark.
+                    let asks = terminal.contains { $0 == "?" || $0 == "!" }
+                    if !items[previous].endsWithSentencePunctuation || (asks && !opens && !items[previous].endsAsking) {
+                        items[previous].text += terminal
+                    }
+                } else if items[previous].endsWithComma,
+                          isLast || (filler.endsWithComma && !commaBeforeIsGrammar(at: index)) {
+                    // The commas around a hesitation are its pause.
+                    items[previous].text.removeLast()
+                    if items[previous].text.isEmpty { removal = previous...index }
+                } else if items[previous].punctuation.isEmpty, filler.endsWithComma, !isLast,
+                          opensAClause(at: index), commaBeforeIsGrammar(at: index) {
+                    // "Thank you um, I'll": the comma belongs to the clause.
+                    items[previous].text += ","
+                }
+            } else if index > 0, !terminal.isEmpty, !endsSentence(at: index - 1) {
+                items.insert(Token(separator: "", text: terminal, isProtected: false), at: index)
+                removal = (index + 1)...(index + 1)
+            }
+
+            remove(removal)
+            let next = removal.lowerBound
+            if startsSentence, next < items.count, !items[next].isProtected {
+                capitalizeFirstLetter(at: next)
+            }
+            return next
+        }
+
+        // MARK: Pass 2b: hedges
+
+        /// Remove every hedge the speaker did not mean. A hedge of two words
+        /// goes as one hesitation: its first word first, then the last with
+        /// the pause around it.
+        mutating func removeHedges() -> Bool {
+            var changed = false
+            var index = 0
+            while index < items.count {
+                guard let length = hedgeLength(at: index) else {
+                    index += 1
+                    continue
+                }
+                let startsSentence = opensSentence(at: index) && !items[index].startsLowercase
+                if length > 1 { remove(index...(index + length - 2)) }
+                index = removeHesitation(at: index, startsSentence: startsSentence)
+                changed = true
+            }
+            return changed
+        }
+
+        /// How many tokens the hedge starting at `index` spans, when it is
+        /// one here. "OK" is no acronym in "OK, so".
+        private func hedgeLength(at index: Int) -> Int? {
+            let words = { (token: Token) in
+                !token.isProtected && !protectedWords.contains(token.word) && (!token.isShouting || token.word == "ok")
+            }
+            for hedge in CleanVerbatim.hedges {
+                let last = index + hedge.count - 1
+                guard last < items.count else { continue }
+                let tokens = items[index...last]
+                guard tokens.allSatisfy(words), tokens.map(\.word) == hedge,
+                      // A comma may close "Okay," inside "Okay, so"; nothing else inside a hedge.
+                      tokens.dropLast().allSatisfy({ $0.punctuation.isEmpty || (hedge[0].hasPrefix("ok") && $0.punctuation == ",") })
+                else { continue }
+                if isHedge(hedge.joined(separator: " "), from: index, to: last) { return hedge.count }
+            }
+            return nil
+        }
+
+        /// Whether the words from `start` to `end` are said as a hedge here.
+        private func isHedge(_ hedge: String, from start: Int, to end: Int) -> Bool {
+            let closing = items[end].punctuation
+            let after = word(at: end + 1)
+            let runsOn = after != nil && closing.isEmpty
+            let commaAfter = closing == "," && after != nil
+            let opens = opensSentence(at: start)
+            let afterComma = start > 0 && items[start - 1].endsWithComma && !items[start - 1].isProtected
+            // Words left in the sentence after the hedge.
+            var rest = 0
+            if end + 1 < items.count, !endsSentence(at: end) {
+                var at = end + 1
+                while at < items.count {
+                    rest += 1
+                    if endsSentence(at: at) { break }
+                    at += 1
+                }
+            }
+            switch hedge {
+            case "so":
+                // "So, I need you to"; bare only opening the take: "So I need you to".
+                return opens && CleanVerbatim.soFollowers.contains(after ?? "") && rest >= 3
+                    && (commaAfter || (start == 0 && runsOn))
+            case "okay so", "ok so":
+                return opens && CleanVerbatim.okayFollowers.contains(after ?? "") && rest >= 3 && (commaAfter || runsOn)
+            case "oh", "ну":
+                // "Oh, and", "Мы, ну, поедем"; never "Oh, no", "Ну, конечно".
+                guard commaAfter, !CleanVerbatim.interjectionPhrases.contains(after ?? "") else { return false }
+                return (opens && rest >= 1) || (hedge == "ну" && afterComma)
+            case "okay", "ok":
+                return opens && commaAfter && rest >= 3 && CleanVerbatim.okayFollowers.contains(after ?? "")
+            case "i mean":
+                // Before a correction it is meant: "Tuesday, I mean Wednesday",
+                // "…on Tuesday. I mean, Wednesday." Before a clause it is not:
+                // "I like it, I mean, we'd need legal", "I mean we could".
+                let clause = CleanVerbatim.clauseSubjects.contains(after ?? "")
+                if !commaAfter {
+                    return start == 0 && runsOn && rest >= 4 && CleanVerbatim.iMeanFollowers.contains(after ?? "")
+                }
+                return (opens && rest >= 4)
+                    || (afterComma && (clause || CleanVerbatim.pauseCommaWords.contains(items[start - 1].word)
+                        || CleanVerbatim.introWords.contains(items[start - 1].word)))
+            case "like":
+                // "about" before a number: "like, 10 minutes".
+                let next = end + 1 < items.count ? items[end + 1] : nil
+                let number = next.map { $0.hasDigit || CleanVerbatim.numberWords.contains($0.word) } ?? false
+                    || (["a", "an"].contains(after ?? "") && CleanVerbatim.numberWords.contains(word(at: end + 2) ?? ""))
+                if commaAfter, (opens && rest >= 1) || afterComma { return !number }
+                // Between a verb "to be" and an intensifier: "was like really slow".
+                return start > 0 && items[start - 1].punctuation.isEmpty && runsOn
+                    && CleanVerbatim.beVerbs.contains(items[start - 1].word)
+                    && CleanVerbatim.intensifiers.contains(after ?? "")
+                    && next.map(\.punctuation.isEmpty) ?? false && end + 2 < items.count
+            default:
+                guard commaAfter else { return false }
+                return (CleanVerbatim.openingHedges.contains(hedge) && opens && rest >= 1)
+                    || (CleanVerbatim.commaHedges.contains(hedge) && afterComma)
+            }
         }
 
         /// Drop the commas, semicolons and colons that close a word, so a full
@@ -1230,21 +1461,16 @@ extension CleanVerbatim {
         // MARK: Pass 3: stutters
 
         /// A repeat across a comma with no hesitation between: "It, it
-        /// crashes", "Can we, can we move", "I don't, I don't know". The second
-        /// copy must run on into the sentence ("No, no, no." stays).
+        /// crashes", "Can we, can we move", "I don't, I don't know", or with no
+        /// pause at all: "we need to we need to finish". The second copy runs on
+        /// into the sentence ("No, no, no." stays).
         mutating func collapseCommaRestarts() -> Bool {
             var changed = false
             var index = 0
             while index + 1 < items.count {
-                guard items[index].endsWithComma, !isKept(items[index]),
-                      let length = repeatedLength(endingAt: index, againAt: index + 1, acrossHesitation: false),
-                      // "It, it crashes", "Honestly, we, we", "for the, for the one" —
-                      // not "you and I, I think", nor the "no" of "Не, не надо".
-                      opensSentence(at: index + 1 - length) || items[index - length].endsWithComma
-                        || (length >= 2 && CleanVerbatim.commaStutterWords.contains(items[index].word)),
-                      !(length == 1 && items[index].word == "не"),
-                      items[index + length].punctuation.isEmpty,
-                      !items[(index + 1)...(index + length)].contains(where: isKept)
+                guard !isKept(items[index]),
+                      let length = items[index].punctuation.isEmpty
+                        ? bareRestartLength(endingAt: index) : commaRestartLength(endingAt: index)
                 else {
                     index += 1
                     continue
@@ -1257,6 +1483,64 @@ extension CleanVerbatim {
                 index = start
             }
             return changed
+        }
+
+        /// How many words ending at `index`, a comma after them, are said
+        /// again right after: "It, it crashes", "Honestly, we, we", "for the,
+        /// for the one", "we need to, we need to", "I think we, we should" —
+        /// not "you and I, I think", "you and I, and I mean this", nor the
+        /// "no" of "Не, не надо".
+        private func commaRestartLength(endingAt index: Int) -> Int? {
+            guard items[index].endsWithComma,
+                  let length = repeatedLength(endingAt: index, againAt: index + 1, acrossHesitation: false),
+                  opensSentence(at: index + 1 - length) || items[index - length].endsWithComma
+                    || (length >= 2 && CleanVerbatim.commaStutterWords.contains(items[index].word))
+                    || (length >= 2 && CleanVerbatim.pauseCommaWords.contains(items[index].word)
+                        && !CleanVerbatim.andWords.contains(items[index + 1 - length].word))
+                    || (length == 1 && CleanVerbatim.restartPronouns.contains(items[index].word)
+                        && !CleanVerbatim.joiningWords.contains(items[index - 1].word)),
+                  !(length == 1 && items[index].word == "не"),
+                  items[index + length].punctuation.isEmpty,
+                  !items[(index + 1)...(index + length)].contains(where: isKept)
+            else { return nil }
+            return length
+        }
+
+        /// How many words ending at `end` are said again right after with no
+        /// pause: "we need to we need to finish", "the main thing the main
+        /// thing is". Two words or more, no number and no name, the second
+        /// copy running on into something new ("again and again and again",
+        /// "back to back to back" stay), not opening with "and" ("you and I
+        /// and I mean"), and the first copy stopping where a phrase cannot
+        /// end, three words long, or opening the sentence with a subject or a
+        /// question: "Can you can you", "Мы решили мы решили".
+        private func bareRestartLength(endingAt end: Int) -> Int? {
+            for length in stride(from: 4, through: 2, by: -1) {
+                let start = end + 1 - length
+                guard start >= 0, end + length + 1 < items.count else { continue }
+                let opens = opensSentence(at: start)
+                let first = items[start...end], second = items[(end + 1)...(end + length)]
+                let named = { (offset: Int, token: Token) in
+                    token.startsUppercase && !token.isFirstPerson && !(offset == 0 && opens)
+                }
+                guard zip(first, second).allSatisfy({ $0.word == $1.word }),
+                      !first.contains(where: { !$0.punctuation.isEmpty }),
+                      !second.contains(where: { !$0.punctuation.isEmpty }),
+                      !first.contains(where: isKept), !second.contains(where: isKept),
+                      !first.contains(where: \.hasDigit),
+                      !first.enumerated().contains(where: named),
+                      !second.contains(where: { $0.startsUppercase && !$0.isFirstPerson }),
+                      !["and", "or", "but", "nor"].contains(items[end].word),
+                      !CleanVerbatim.andWords.contains(items[start].word),
+                      items[end + length + 1].word != items[start].word
+                else { continue }
+                let last = items[end].word
+                if CleanVerbatim.pauseCommaWords.contains(last) || CleanVerbatim.unfinishedWords.contains(last)
+                    || length >= 3 || (opens && CleanVerbatim.restartOpeners.contains(items[start].word)) {
+                    return length
+                }
+            }
+            return nil
         }
 
         mutating func collapseStutters() -> Bool {
