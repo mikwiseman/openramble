@@ -1561,6 +1561,7 @@ public final class DictationController {
         // capture state here used to add an actor wait after ASR and let an old
         // session resume inside the next one.
         let microphoneStartup = recording.startupLatency
+        let microphone = recording.microphone
         let insertionTarget = targetApplication
         // Recognition owns everything after preparation; without a preparation
         // hook it owns everything after the freeze. `stopRequestedAt` is set on
@@ -1734,6 +1735,7 @@ public final class DictationController {
             provenance: run.provenance,
             recognizedAt: recognizedAt,
             microphoneStartup: microphoneStartup,
+            microphone: microphone,
             phases: phases,
             target: insertionTarget,
             session: session
@@ -1782,6 +1784,7 @@ public final class DictationController {
         recognizedAt: ContinuousClock.Instant,
         marks: InsertionMarks,
         microphoneStartup: Duration?,
+        microphone: TakeMicrophone?,
         phases: DictationPhaseBreakdown?
     ) {
         guard let onSpeed, let stopRequestedAt else { return }
@@ -1792,6 +1795,7 @@ public final class DictationController {
                 toClipboardRestored: marks.clipboardRestoredAt.map { stopRequestedAt.duration(to: $0) },
                 toFirstRead: marks.firstReadAt.map { stopRequestedAt.duration(to: $0) },
                 microphoneStartup: microphoneStartup,
+                microphone: microphone,
                 phases: phases
             )
         )
@@ -1802,6 +1806,7 @@ public final class DictationController {
         provenance: PipelineProvenance,
         recognizedAt: ContinuousClock.Instant,
         microphoneStartup: Duration?,
+        microphone: TakeMicrophone?,
         phases: DictationPhaseBreakdown?,
         target: TargetApplication?,
         session: DictationSessionID
@@ -1845,6 +1850,7 @@ public final class DictationController {
             recognizedAt: recognizedAt,
             marks: marks,
             microphoneStartup: microphoneStartup,
+            microphone: microphone,
             phases: phases
         )
 

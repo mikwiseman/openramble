@@ -24,10 +24,12 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         private var stopCount = 0
         private var calls: [String] = []
         let handlerMayFollowStart: Bool
+        let kind: MicrophoneKind
 
-        init(format: AVAudioFormat, handlerMayFollowStart: Bool = false) {
+        init(format: AVAudioFormat, handlerMayFollowStart: Bool = false, kind: MicrophoneKind = .builtIn) {
             self.format = format
             self.handlerMayFollowStart = handlerMayFollowStart
+            self.kind = kind
         }
 
         var starts: Int { lock.withLock { startCount } }
@@ -73,6 +75,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
     private final class Opener: @unchecked Sendable {
         let format: AVAudioFormat
         var handlerMayFollowStart = false
+        var kind: MicrophoneKind = .builtIn
         private let lock = NSLock()
         private var inputs: [Int: FakeInput] = [:]
         private var calls = 0
@@ -111,7 +114,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             }
             wedge?.wait()
             if fails { throw AudioCaptureError.engineUnavailable("no microphone") }
-            let input = FakeInput(format: format, handlerMayFollowStart: handlerMayFollowStart)
+            let input = FakeInput(format: format, handlerMayFollowStart: handlerMayFollowStart, kind: kind)
             lock.withLock { inputs[call] = input }
             return input
         }
@@ -201,6 +204,44 @@ final class MicrophoneCaptureInputTests: XCTestCase {
 
         try await waitUntil { input.stops == 1 }
         XCTAssertEqual(opener.opened.count, 1, "one take opens the microphone once")
+    }
+
+    /// A slow start means one thing on the built-in microphone and another on
+    /// a headset switching into its call profile, and the journal could not
+    /// tell them apart. A take says which kind of microphone it opened and
+    /// the rate that device delivered, before the conversion to 16 kHz.
+    func testATakeSaysWhichKindOfMicrophoneRecordedItAndAtWhatRate() async throws {
+        let headset = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false
+        )!
+        let opener = Opener(format: headset)
+        opener.kind = .bluetooth
+        let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let input = try XCTUnwrap(opener.opened.first)
+        input.deliver(cycle(from: 0, frames: 480, format: headset), sampleTime: 0)
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
+
+        XCTAssertEqual(recording.microphone, TakeMicrophone(kind: .bluetooth, sampleRate: 24_000))
+    }
+
+    /// Core Audio's transports, as the four kinds the journal keeps. Both
+    /// Bluetooth transports are one kind; whatever is not named is `other`,
+    /// an unreadable transport included.
+    func testADevicesTransportBecomesOneOfFourKinds() {
+        XCTAssertEqual(MicrophoneKind(transport: kAudioDeviceTransportTypeBuiltIn), .builtIn)
+        XCTAssertEqual(MicrophoneKind(transport: kAudioDeviceTransportTypeBluetooth), .bluetooth)
+        XCTAssertEqual(MicrophoneKind(transport: kAudioDeviceTransportTypeBluetoothLE), .bluetooth)
+        XCTAssertEqual(MicrophoneKind(transport: kAudioDeviceTransportTypeUSB), .usb)
+        for transport in [
+            kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeVirtual,
+            kAudioDeviceTransportTypeThunderbolt, kAudioDeviceTransportTypeContinuityCaptureWireless,
+            kAudioDeviceTransportTypeUnknown, 0,
+        ] {
+            XCTAssertEqual(MicrophoneKind(transport: transport), .other)
+        }
     }
 
     func testInterleavedStereoAtFortyEightKilohertzBecomesSixteenKilohertzMono() async throws {

@@ -55,6 +55,30 @@ final class DictationSpeedTests: XCTestCase {
         func startupLatency() async -> Duration? { latency }
     }
 
+    /// A capture that knows which microphone its take recorded through.
+    private actor HeadsetCapture: AudioCapturing {
+        private let url = FileManager.default.temporaryDirectory
+            .appending(path: "headset-\(UUID().uuidString).wav")
+
+        func startRecording() async throws -> URL {
+            FileManager.default.createFile(atPath: url.path, contents: Data([0]))
+            return url
+        }
+
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+
+        func freezeRecording() async throws -> CapturedRecording {
+            CapturedRecording(
+                url: url,
+                duration: 2,
+                startupLatency: .milliseconds(900),
+                microphone: TakeMicrophone(kind: .bluetooth, sampleRate: 16_000)
+            )
+        }
+
+        func abortRecording() async {}
+    }
+
     private actor DeferredStartCapture: AudioCapturing {
         private let gate: Gate
         private let url = FileManager.default.temporaryDirectory
@@ -136,6 +160,29 @@ final class DictationSpeedTests: XCTestCase {
         XCTAssertEqual(speed.toClipboardRestored, .milliseconds(1150))
         XCTAssertEqual(speed.toFirstRead, .milliseconds(168))
         XCTAssertEqual(speed.microphoneStartup, .milliseconds(130))
+    }
+
+    /// The kind of microphone travels with the take's own start time, so a
+    /// 900 ms start can be read as a headset's and not as a fault.
+    func testTheReportSaysWhichKindOfMicrophoneTheTakeUsed() async throws {
+        var report: DictationSpeedReport?
+        let controller = DictationController(
+            capture: HeadsetCapture(),
+            transcribe: { _ in ASRResult(text: "hello", audioDuration: 2, processingDuration: 0.1) },
+            inserter: MarkingInserter(marks: InsertionMarks()),
+            overlay: FakeOverlay(),
+            sounds: FakeSounds()
+        )
+        controller.onSpeed = { report = $0 }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        await settle()
+
+        let speed = try XCTUnwrap(report)
+        XCTAssertEqual(speed.microphoneStartup, .milliseconds(900))
+        XCTAssertEqual(speed.microphone, TakeMicrophone(kind: .bluetooth, sampleRate: 16_000))
     }
 
     func testReleaseDuringPreparingIsIncludedInStopToTextMetric() async throws {
