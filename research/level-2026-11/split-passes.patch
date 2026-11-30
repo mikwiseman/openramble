@@ -1,0 +1,77 @@
+--- a/Packages/LocalASR/Sources/LocalASR/LocalTranscriber.swift
++++ b/Packages/LocalASR/Sources/LocalASR/LocalTranscriber.swift
+@@ -109,9 +109,34 @@
+     func transcribeChunk(_ samples: [Float], generation expected: Int,
+                          shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
+         guard generation == expected else { throw CancellationError() }
+-        return try await transcribe(batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield)
++        let levelled = Self.levelled(samples)
++        let parts = StretchLevels.parts(samples)
++        if parts.count == 1 {
++            return try await transcribe(batch: [levelled], timestamps: true, shouldYield: shouldYield)
++        }
++        // EXPERIMENT: one pass per part, joined.
++        var results: [ASRResult] = []
++        for part in parts {
++            let outcome = try await transcribe(batch: [Array(levelled[part])], timestamps: true, shouldYield: shouldYield)
++            guard case let .success(value) = outcome[0] else { return outcome }
++            results.append(value)
++        }
++        return [.success(Self.joined(results, parts: parts, count: samples.count))]
+     }
+ 
++    /// EXPERIMENT: the results of consecutive parts as one.
++    static func joined(_ results: [ASRResult], parts: [Range<Int>], count: Int) -> ASRResult {
++        var words: [ASRResult.Word] = []
++        for (result, part) in zip(results, parts) {
++            let offset = Double(part.lowerBound) / 16_000
++            words += result.words.map { ASRResult.Word(text: $0.text, start: $0.start + offset, end: $0.end + offset, confidence: $0.confidence) }
++        }
++        let text = results.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: " ")
++        return ASRResult(text: text, words: words, audioDuration: Double(count) / 16_000,
++                         processingDuration: results.map(\.processingDuration).reduce(0, +),
++                         engineDispatchDuration: results.map(\.engineDispatchDuration).reduce(0, +))
++    }
++
+     /// What the engine hears of a piece: its stretches brought to one level,
+     /// then quiet speech raised. Ordinary speech passes through untouched.
+     static func levelled(_ samples: [Float]) -> [Float] {
+@@ -284,7 +309,13 @@
+         }
+         let queued = arrived.duration(to: .now)
+         defer { lastRunEnded = .now }
+-        let result = try await engine.transcribe(samples: Self.levelled(samples))
++        let levelled = Self.levelled(samples)
++        let parts = StretchLevels.parts(samples)
++        var pieces: [ASRResult] = []
++        for part in parts {
++            pieces.append(try await engine.transcribe(samples: parts.count == 1 ? levelled : Array(levelled[part])))
++        }
++        let result = parts.count == 1 ? pieces[0] : Self.joined(pieces, parts: parts, count: samples.count)
+         try Task.checkCancellation()
+         guard generation == expectedGeneration, loadedDirectory != nil else {
+             throw CancellationError()
+--- a/Packages/LocalASR/Sources/LocalASR/SpeechLevel.swift
++++ b/Packages/LocalASR/Sources/LocalASR/SpeechLevel.swift
+@@ -122,6 +122,21 @@
+         return stretches.map { loudest / $0.level > spread ? min(loudest / $0.level, largestGain) : 1 }
+     }
+ 
++    /// EXPERIMENT: where a piece is cut so stretches get passes of their own,
++    /// in the middle of each pause between two stretches (`everyPause`), or
++    /// only of the pauses across which the level changes by more than `spread`.
++    nonisolated(unsafe) static var everyPause = ProcessInfo.processInfo.environment["LEVEL_SPLIT"] == "all"
++    static func parts(_ samples: [Float]) -> [Range<Int>] {
++        let found = stretches(Voicing(samples))
++        var cuts: [Int] = []
++        for (a, b) in zip(found, found.dropFirst())
++        where everyPause || max(a.level / b.level, b.level / a.level) > spread {
++            cuts.append(min((a.frames.upperBound + b.frames.lowerBound) / 2 * PiecePlan.frame, samples.count))
++        }
++        let bounds = [0] + cuts + [samples.count]
++        return zip(bounds, bounds.dropFirst()).map { $0..<$1 }.filter { !$0.isEmpty }
++    }
++
+     static func levelled(_ samples: [Float]) -> [Float] {
+         let found = stretches(Voicing(samples))
+         let gain = gains(found)

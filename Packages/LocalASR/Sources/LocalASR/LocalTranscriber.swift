@@ -109,7 +109,13 @@ public actor LocalTranscriber {
     func transcribeChunk(_ samples: [Float], generation expected: Int,
                          shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
         guard generation == expected else { throw CancellationError() }
-        return try await transcribe(batch: [samples], timestamps: true, shouldYield: shouldYield)
+        return try await transcribe(batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield)
+    }
+
+    /// What the engine hears of a piece: its stretches brought to one level,
+    /// then quiet speech raised. Ordinary speech passes through untouched.
+    static func levelled(_ samples: [Float]) -> [Float] {
+        QuietSpeech.raised(StretchLevels.levelled(samples))
     }
 
     public func transcribe(
@@ -278,7 +284,7 @@ public actor LocalTranscriber {
         }
         let queued = arrived.duration(to: .now)
         defer { lastRunEnded = .now }
-        let result = try await engine.transcribe(samples: samples)
+        let result = try await engine.transcribe(samples: Self.levelled(samples))
         try Task.checkCancellation()
         guard generation == expectedGeneration, loadedDirectory != nil else {
             throw CancellationError()

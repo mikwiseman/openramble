@@ -1,0 +1,11 @@
+--- a/Packages/LocalASR/Sources/LocalASR/FileAudioChunks.swift
++++ b/Packages/LocalASR/Sources/LocalASR/FileAudioChunks.swift
+@@ -173,7 +173,7 @@ enum PiecePlan {
+     static let framesPerSecond = 50
+     private static let margin: Float = 2
+     private static let near = 60 * framesPerSecond
+-    private static let lowestFloor: Float = 1e-4
++    private static let lowestFloor: Float = 1e-5
+     private static let pad = framesPerSecond
+     private static let mergeGap = 2 * framesPerSecond
+     private static let minVoiced = framesPerSecond / 10

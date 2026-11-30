@@ -106,6 +106,25 @@ final class LongInputRoutingTests: XCTestCase {
         XCTAssertEqual(sizes.count, 2)
     }
 
+    /// The level rules work on what the engine is given, so a long recording
+    /// is raised piece by piece, as a dictation is raised whole.
+    func testEveryPieceOfAQuietLongRecordingReachesTheEngineRaised() async throws {
+        let engine = PieceEngine()
+        let transcriber = LocalTranscriber(engine: engine)
+        try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: "/unused"))
+        // Six 6 s sentences 1.5 s apart, their speech at about -72 dBFS.
+        let sentence = Self.speech(seconds: 6).map { $0 * 0.004 }
+        let samples = (0..<6).flatMap { _ in [Float](repeating: 0, count: 24_000) + sentence }
+        _ = try await transcriber.transcribe(samples: samples)
+        let received = await engine.received
+        XCTAssertGreaterThan(received.count, 1)
+        for piece in received {
+            let speech = piece.filter { $0 != 0 }
+            let level = 10 * log10(speech.reduce(0) { $0 + $1 * $1 } / Float(speech.count))
+            XCTAssertEqual(level, -50, accuracy: 1, "every piece is raised to -50 dBFS")
+        }
+    }
+
     /// Noise whose loudness changes every 20 ms, as syllables do. A constant
     /// signal is no speech to the file planner's gate.
     private static func speech(seconds: Int) -> [Float] {
