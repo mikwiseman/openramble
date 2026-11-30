@@ -71,15 +71,20 @@ public struct AppEnvironment {
     /// path played Submarine through the speakers of whoever ran the tests.
     /// A test must not be audible.
     public var makeSounds: @MainActor (@escaping @MainActor () -> Bool) -> any Sounding
-    /// Capture factory: recording folder, crash handler and live microphone samples
-    /// used by the recording waveform.
+    /// Capture factory: recording folder, crash handler, live microphone
+    /// samples used by the recording waveform, the memory-limit handler, and
+    /// the microphone to record through, asked again at every take.
     public var makeCapture: (
         URL,
         @escaping @Sendable (DictationSessionID, AudioCaptureError) -> Void,
         @escaping @Sendable ([Float]) -> Void,
         @escaping @Sendable (DictationSessionID) -> Void,
-        AudioDeviceID?
+        @escaping @Sendable () -> AudioDeviceID?
     ) -> any AudioCapturing
+    /// Which device a stored microphone UID names right now, or `nil` when
+    /// that microphone is not connected. A system edge, so a test can plug
+    /// and unplug one.
+    public var inputDevice: @Sendable (String) -> AudioDeviceID?
     /// How to recognize. Same system edge as microphone and insert: in
     /// in the application this is a model on disk, in the test this is a previously known answer. Without
     /// this seam, the entire dictation path in the application could not be checked
@@ -230,8 +235,9 @@ public struct AppEnvironment {
             @escaping @Sendable (DictationSessionID, AudioCaptureError) -> Void,
             @escaping @Sendable ([Float]) -> Void,
             @escaping @Sendable (DictationSessionID) -> Void,
-            AudioDeviceID?
+            @escaping @Sendable () -> AudioDeviceID?
         ) -> any AudioCapturing,
+        inputDevice: @escaping @Sendable (String) -> AudioDeviceID? = AudioInputDevices.deviceID(forUID:),
         transcribe: @escaping (@escaping @Sendable () -> URL) -> @Sendable (URL) async throws -> ASRResult,
         recoveryInsertionDeadline: Duration = TextInserter.insertionDeadline,
         engineWarmupRetryDelay: Duration? = nil,
@@ -312,6 +318,7 @@ public struct AppEnvironment {
         self.overlay = overlay
         self.makeSounds = makeSounds
         self.makeCapture = makeCapture
+        self.inputDevice = inputDevice
         self.transcribe = transcribe
         self.recoveryInsertionDeadline = recoveryInsertionDeadline
         self.engineWarmupRetryDelay = engineWarmupRetryDelay
@@ -376,7 +383,7 @@ public struct AppEnvironment {
                     onFailure: $1,
                     onSamples: $2,
                     onMemoryLimitReached: $3,
-                    preferredInputDeviceID: $4
+                    preferredInputDevice: $4
                 )
             },
             transcribe: { engineDirectory in
@@ -855,7 +862,7 @@ public final class AppState: ObservableObject {
     /// is what makes sure the person is told rather than left wondering why
     /// their headset is not being used.
     var preferredInputDeviceID: AudioDeviceID? {
-        inputDeviceUID.flatMap(AudioInputDevices.deviceID(forUID:))
+        inputDeviceUID.flatMap(inputDevice)
     }
 
     /// Set when the chosen microphone is not on this machine.
@@ -1060,8 +1067,9 @@ public final class AppState: ObservableObject {
         @escaping @Sendable (DictationSessionID, AudioCaptureError) -> Void,
         @escaping @Sendable ([Float]) -> Void,
         @escaping @Sendable (DictationSessionID) -> Void,
-        AudioDeviceID?
+        @escaping @Sendable () -> AudioDeviceID?
     ) -> any AudioCapturing
+    private let inputDevice: @Sendable (String) -> AudioDeviceID?
     private let transcribe: (@escaping @Sendable () -> URL) -> @Sendable (URL) async throws -> ASRResult
     private let recoveryInsertionDeadline: Duration
     private let engineWarmupRetryDelayOverride: Duration?
@@ -1252,6 +1260,7 @@ public final class AppState: ObservableObject {
         overlay = environment.overlay
         makeSounds = environment.makeSounds
         makeCapture = environment.makeCapture
+        inputDevice = environment.inputDevice
         transcribe = environment.transcribe
         recoveryInsertionDeadline = environment.recoveryInsertionDeadline
         engineWarmupRetryDelayOverride = environment.engineWarmupRetryDelay
@@ -1369,9 +1378,13 @@ public final class AppState: ObservableObject {
         let sounds = makeSounds { [weak self] in self?.soundsEnabled ?? true }
 
         do {
-            // Read once: the capture binds this device for good, and a silent
-            // take must name the microphone that actually recorded it.
-            let microphone = preferredInputDeviceID
+            // The microphone setting, as the start lane reads it at every
+            // key-down: the stored UID, which `inputDeviceUID` writes as it
+            // changes, resolved to the device connected under it right now.
+            // `nonisolated(unsafe)` because UserDefaults is documented as
+            // thread-safe but the SDK does not mark it Sendable.
+            nonisolated(unsafe) let defaults = self.defaults
+            let inputDevice = self.inputDevice
             let capture = makeCapture(
                 try paths.takes(),
                 { [weak self] session, error in
@@ -1434,7 +1447,11 @@ public final class AppState: ObservableObject {
                         )
                     }
                 },
-                microphone
+                {
+                    defaults.string(forKey: Keys.inputDevice)
+                        .flatMap { $0.isEmpty ? nil : $0 }
+                        .flatMap(inputDevice)
+                }
             )
             let recordingRecovery = RecordingRecoveryStore(
                 directory: try paths.audioRecovery(),
@@ -1692,7 +1709,10 @@ public final class AppState: ObservableObject {
             controller.amendTakeNotice = { [weak self] notice in
                 self?.takeEndingNotice(notice) ?? notice
             }
-            controller.microphoneName = { AudioInputDevices.recordingName(of: microphone) }
+            // Resolved again as the take ends, by the rule its key-down used.
+            controller.microphoneName = { [weak self] in
+                AudioInputDevices.recordingName(of: self?.preferredInputDeviceID)
+            }
             controller.onDictationCompleted = { [weak self] provenance in
                 self?.rememberAsEarlierTake(self?.lastDictation)
                 self?.lastDictation = LastDictation(

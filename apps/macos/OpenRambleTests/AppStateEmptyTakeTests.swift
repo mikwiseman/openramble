@@ -104,8 +104,8 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.recentDictations.map(\.text), [])
     }
 
-    /// The name is the microphone the capture was built with: the one chosen
-    /// when the app started, or the system default.
+    /// The name is the microphone the take recorded from: the one chosen,
+    /// or the system default.
     func testSilenceNamesTheMicrophoneTheCaptureRecordsFrom() async throws {
         await harness.capture.setBufferedSamples(quiet)
         let devices = AudioInputDevices.available()
@@ -125,6 +125,47 @@ final class AppStateEmptyTakeTests: XCTestCase {
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
         XCTAssertTrue(journal.contains("dictationWarning"), "silence is counted as the warning it is")
         XCTAssertFalse(journal.contains("dictationUnrecognized"))
+    }
+
+    /// A microphone besides the system default, so a name can tell them apart.
+    private func anotherMicrophone() throws -> AudioInputDevice {
+        let fallback = AudioInputDevices.recordingName(of: nil)
+        guard let other = AudioInputDevices.available().first(where: { $0.name != fallback }) else {
+            throw XCTSkip("needs a microphone besides the default")
+        }
+        return other
+    }
+
+    /// Chosen after launch, it is the microphone the take heard through, and
+    /// the one a silent take names.
+    func testSilenceNamesAMicrophoneChosenAfterLaunch() async throws {
+        let chosen = try anotherMicrophone()
+        await harness.capture.setBufferedSamples(quiet)
+        let state = harness.makeState()
+        state.inputDeviceUID = chosen.uid
+
+        try await dictate(state)
+
+        XCTAssertEqual(state.lastNotice?.message, "Heard only silence from \(chosen.name).")
+    }
+
+    /// Chosen and then pulled out, it is no longer what the take heard
+    /// through: the default is, and the default is named.
+    func testSilenceNamesTheDefaultOnceTheChosenMicrophoneIsPulledOut() async throws {
+        let chosen = try anotherMicrophone()
+        let id = try XCTUnwrap(AudioInputDevices.deviceID(forUID: chosen.uid))
+        let microphones = Microphones()
+        microphones.plug(chosen.uid, as: id)
+        harness.inputDevices = { microphones.device($0) }
+        harness.defaults.set(chosen.uid, forKey: "inputDeviceUID")
+        await harness.capture.setBufferedSamples(quiet)
+        let state = harness.makeState()
+        microphones.unplug(chosen.uid)
+
+        try await dictate(state)
+
+        let fallback = try XCTUnwrap(AudioInputDevices.recordingName(of: nil))
+        XCTAssertEqual(state.lastNotice?.message, "Heard only silence from \(fallback).")
     }
 
     private func seedWordlessTake() throws -> AppState {

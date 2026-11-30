@@ -655,8 +655,13 @@ final class AppHarness {
         @escaping @Sendable (DictationSessionID, AudioCaptureError) -> Void,
         @escaping @Sendable ([Float]) -> Void,
         @escaping @Sendable (DictationSessionID) -> Void,
-        AudioDeviceID?
+        @escaping @Sendable () -> AudioDeviceID?
     ) -> any AudioCapturing)?
+    /// The microphone the capture asks for at each key-down, as the app
+    /// handed it over.
+    var captureInputDevice: (@Sendable () -> AudioDeviceID?)?
+    /// Which microphones are plugged in, by UID. Nil asks Core Audio.
+    var inputDevices: (@Sendable (String) -> AudioDeviceID?)?
     var inserterOverride: (any TextInserting)?
     var overlayOverride: (any OverlayPresenting)?
     var targetOverride: TargetApplication?
@@ -695,11 +700,13 @@ final class AppHarness {
                 // through the speakers of whoever runs the suite — once per
                 // failure path, across hundreds of tests.
                 makeSounds: { [sounds] _ in sounds },
-                makeCapture: makeCaptureOverride ?? { [weak self, capture] _, failure, _, memoryLimit, _ in
+                makeCapture: makeCaptureOverride ?? { [weak self, capture] _, failure, _, memoryLimit, device in
                     self?.captureFailure = failure
                     self?.captureMemoryLimit = memoryLimit
+                    self?.captureInputDevice = device
                     return capture
                 },
+                inputDevice: inputDevices ?? AudioInputDevices.deviceID(forUID:),
                 transcribe: { [transcription] _ in
                     { _ in
                         if let delay = transcription.delay {
