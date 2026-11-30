@@ -56,13 +56,13 @@ Clean Verbatim removes filler words such as "uh" and "um", hedges such as "like"
 
 The second row is what Parakeet wrote when a Mac voice read the sentence aloud.
 
-- If a word might be one you meant, it stays. In the last row, the German "um" means "at", so OpenRamble keeps it. "Like" stays when it is a verb or a comparison, or when it means "about" before a number. "I mean" stays before a correction, as in "Tuesday, I mean Wednesday". "Kind of" stays in "a kind of bird", and "So" stays in "so far" and when it draws a conclusion, as in "So it is likely that".
+- If a word might be one you meant, it stays. In the last row, the German "um" means "at", so OpenRamble keeps it. "Like" stays when it is a verb or a comparison, or when it means "about" before a number. "I mean" stays before a correction, as in "Tuesday, I mean Wednesday". "Kind of" stays unless pauses set it apart, because "I'm kind of nervous" says something different from "I'm nervous". "So" stays in "so far" and when it draws a conclusion, as in "So it is likely that".
 - If a take was only a correction, OpenRamble pastes nothing and tells you so. The take stays in History.
 - Meeting transcripts drop filler words but keep "scratch that" and one-word replies, because in a meeting those are things a person said.
 
 Clean Verbatim was scored blind on 160 examples that were set aside while it was built. AI models wrote the examples and, for each one, the version a careful editor would produce by deleting words only. Two AI judges checked each example, and only the examples they both agreed on were kept. Clean Verbatim's output matched the editor's version exactly for 86.9% of the examples, and 0 of the 160 examples lost a real word. [PR #73](https://github.com/mikwiseman/openramble/pull/73) describes the method.
 
-The rules for hedges and restarts were scored the same way on 160 new examples in English and Russian, set aside before the rules were written. The output matched the editor's version exactly for 89.4% of them, and 0 lost a real word. On the speech model's text for 1,422 sentences read aloud from Wikipedia, where every word is meant, these rules change nothing.
+The rules for hedges and restarts were scored the same way on 160 new examples in English and Russian, set aside before the rules were written. The output matched the editor's version exactly for 81.9% of them, and 0 lost a real word. 17 of the 29 misses keep a "kind of" that the examples delete and OpenRamble keeps on purpose. On the speech model's text for 1,422 sentences read aloud from Wikipedia, where every word is meant, these rules change nothing.
 
 Clean Verbatim removes filler words in English, Russian, German and French, hedges in English and Russian, and stutters and restarts in English and Russian. "Scratch that" works in English.
 

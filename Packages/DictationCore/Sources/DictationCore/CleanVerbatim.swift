@@ -54,8 +54,8 @@ import Foundation
 ///    be" and an intensifier ("was like really slow"), never before a number
 ///    ("like 10 minutes" is "about"); "I mean" never before a correction
 ///    ("Tuesday, I mean Wednesday", "Tuesday. I mean, Wednesday."); "kind of"
-///    and "sort of" after a subject or a verb ("it's kind of slow"), never
-///    the noun ("a kind of bird", "that kind of thing") or "kind of you"; a
+///    and "sort of" only set apart by commas ("it's, kind of, a mess"), since
+///    bare they soften what is said ("I'm kind of nervous"); a
 ///    sentence-opening "Well,", "Oh," (not "Oh, no"), "So" before the speaker
 ///    or the listener ("So, I need you to", bare only opening the take; "So it
 ///    is likely" draws a conclusion), and "Okay," before a clause ("Okay, the
@@ -392,22 +392,12 @@ enum CleanVerbatim {
     ]
 
     /// Hedges that go when commas set them apart inside a sentence: "it was,
-    /// like, slow", "Это, типа, медленно".
-    static let commaHedges: Set<String> = ["like", "you know", "i mean", "ну", "типа", "короче", "как бы", "в общем"]
-
-    /// "kind of" and "sort of" hedge after these, a subject or a verb: "it's
-    /// kind of slow", "I sort of fixed it". After anything else they can be
-    /// the noun: "a kind of bird", "that kind of thing".
-    static let kindOfHedgeAfter: Set<String> = [
-        "i", "we", "you", "they", "he", "she", "it", "i'm", "we're", "you're", "they're", "he's", "she's",
-        "it's", "that's", "there's", "is", "are", "was", "were", "am", "be", "been", "do", "does", "did",
-        "will", "would", "can", "could", "should", "might", "may", "must", "just", "really", "also", "still",
-        "actually", "and", "but", "i'll", "we'll", "you'll", "they'll", "he'll", "she'll", "it'll", "i'd", "we'd",
-        "you'd", "they'd", "i've", "we've", "you've", "they've",
+    /// like, slow", "Это, типа, медленно". "kind of" goes only so: bare, as
+    /// in "I'm kind of nervous", it softens what is said and is meant.
+    static let commaHedges: Set<String> = [
+        "like", "you know", "i mean", "kind of", "sort of", "kinda", "sorta", "ну", "типа", "короче", "как бы",
+        "в общем",
     ]
-
-    /// "kind of you": the adjective, never a hedge.
-    static let kindAdjectiveObjects: Set<String> = ["you", "him", "her", "them", "us", "me"]
 
     /// Forms of "to be": a bare "like" between one and an intensifier is a
     /// hedge ("it was like really slow"); after anything else, or before
@@ -1374,11 +1364,6 @@ extension CleanVerbatim {
                 return (opens && rest >= 1) || (hedge == "ну" && afterComma)
             case "okay", "ok":
                 return opens && commaAfter && rest >= 3 && CleanVerbatim.okayFollowers.contains(after ?? "")
-            case "kind of", "sort of", "kinda", "sorta":
-                // "it's kind of slow", never "a kind of bird" or "kind of you".
-                return start > 0 && items[start - 1].punctuation.isEmpty && runsOn
-                    && CleanVerbatim.kindOfHedgeAfter.contains(items[start - 1].word)
-                    && !CleanVerbatim.kindAdjectiveObjects.contains(after ?? "")
             case "i mean":
                 // Before a correction it is meant: "Tuesday, I mean Wednesday",
                 // "…on Tuesday. I mean, Wednesday." Before a clause it is not:

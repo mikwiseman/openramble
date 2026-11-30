@@ -41,8 +41,8 @@
 //!    "like", "you know" and "I mean" set apart by commas or opening a
 //!    sentence with a comma; "like" between a form of "to be" and an
 //!    intensifier, never before a number; "I mean" never before a correction;
-//!    "kind of" and "sort of" after a subject or a verb, never the noun or
-//!    "kind of you"; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
+//!    "kind of" and "sort of" only set apart by commas, since bare they soften
+//!    what is said; a sentence-opening "Well,", "Oh," (not "Oh, no"), "So"
 //!    before the speaker or the listener (bare only opening the take), and
 //!    "Okay," before a clause (not "Okay, thanks"); and "ну", "типа", "как
 //!    бы", "в общем", "короче" only where commas set them apart.
@@ -681,32 +681,22 @@ const OPENING_HEDGES: &[&str] = &[
 ];
 
 /// Hedges that go when commas set them apart inside a sentence: "it was, like,
-/// slow", "Это, типа, медленно".
+/// slow", "Это, типа, медленно". "kind of" goes only so: bare, as in "I'm kind
+/// of nervous", it softens what is said and is meant.
 const COMMA_HEDGES: &[&str] = &[
     "like",
     "you know",
     "i mean",
+    "kind of",
+    "sort of",
+    "kinda",
+    "sorta",
     "ну",
     "типа",
     "короче",
     "как бы",
     "в общем",
 ];
-
-/// "kind of" and "sort of" hedge after these, a subject or a verb: "it's kind
-/// of slow", "I sort of fixed it". After anything else they can be the noun:
-/// "a kind of bird", "that kind of thing".
-const KIND_OF_HEDGE_AFTER: &[&str] = &[
-    "i", "we", "you", "they", "he", "she", "it", "i'm", "we're", "you're", "they're", "he's",
-    "she's", "it's", "that's", "there's", "is", "are", "was", "were", "am", "be", "been", "do",
-    "does", "did", "will", "would", "can", "could", "should", "might", "may", "must", "just",
-    "really", "also", "still", "actually", "and", "but", "i'll", "we'll", "you'll", "they'll",
-    "he'll", "she'll", "it'll", "i'd", "we'd", "you'd", "they'd", "i've", "we've", "you've",
-    "they've",
-];
-
-/// "kind of you": the adjective, never a hedge.
-const KIND_ADJECTIVE_OBJECTS: &[&str] = &["you", "him", "her", "them", "us", "me"];
 
 /// Forms of "to be": a bare "like" between one and an intensifier is a hedge
 /// ("it was like really slow"); after anything else, or before anything else,
@@ -2250,13 +2240,6 @@ impl<'a> Tokens<'a> {
                 (opens && rest >= 1) || (hedge == "ну" && after_comma)
             }
             "okay" | "ok" => opens && comma_after && rest >= 3 && okay_follows(after),
-            // "it's kind of slow", never "a kind of bird" or "kind of you".
-            "kind of" | "sort of" | "kinda" | "sorta" => {
-                bare_previous
-                    && runs_on
-                    && KIND_OF_HEDGE_AFTER.contains(&previous)
-                    && !KIND_ADJECTIVE_OBJECTS.contains(&after)
-            }
             // Before a correction it is meant: "Tuesday, I mean Wednesday",
             // "…on Tuesday. I mean, Wednesday." Before a clause it is not: "I
             // like it, I mean, we'd need legal", "I mean we could".
@@ -3507,12 +3490,8 @@ mod tests {
                 "We could just order pizza for the team.",
             ),
             (
-                "The migration is kind of broken and I sort of fixed it.",
-                "The migration is broken and I fixed it.",
-            ),
-            (
-                "It's kinda slow, but I'll sorta rework it.",
-                "It's slow, but I'll rework it.",
+                "The migration is, kind of, broken right now.",
+                "The migration is broken right now.",
             ),
             (
                 "So, I need you to rename the billing module.",
@@ -3576,6 +3555,7 @@ mod tests {
             "Grab the red one, I mean, the blue one.",
             "Send it Tuesday. I mean, Wednesday.",
             "It's a kind of bird. That kind of thing. What sort of fix? It's kind of you to help.",
+            "I'm kind of nervous about it, and I sort of fixed the login page.",
             "So it is likely that the notation was added as a label.",
             "So far the results look good. So that's settled. Well done on the launch.",
             "Okay. Okay, thanks, I'll merge it once the checks go green. Is that okay?",

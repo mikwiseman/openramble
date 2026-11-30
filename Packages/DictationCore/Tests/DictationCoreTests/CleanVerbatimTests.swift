@@ -821,8 +821,8 @@ final class CleanVerbatimTests: XCTestCase {
             ("I mean, the API works, but the docs are wrong.", "The API works, but the docs are wrong."),
             ("I like the idea, I mean, we'd just need legal to check it.", "I like the idea, we'd just need legal to check it."),
             ("I mean we could just order pizza for the team.", "We could just order pizza for the team."),
-            ("The migration is kind of broken and I sort of fixed it.", "The migration is broken and I fixed it."),
-            ("It's kinda slow, but I'll sorta rework it.", "It's slow, but I'll rework it."),
+            ("The migration is, kind of, broken right now.", "The migration is broken right now."),
+            
             ("So, I need you to rename the billing module.", "I need you to rename the billing module."),
             ("So I need you to rename the billing module.", "I need you to rename the billing module."),
             ("Okay, so the problem is in the auth middleware.", "The problem is in the auth middleware."),
@@ -853,6 +853,7 @@ final class CleanVerbatimTests: XCTestCase {
             "Grab the red one, I mean, the blue one.",
             "Send it Tuesday. I mean, Wednesday.",
             "It's a kind of bird. That kind of thing. What sort of fix? It's kind of you to help.",
+            "I'm kind of nervous about it, and I sort of fixed the login page.",
             "So it is likely that the notation was added as a label.",
             "So far the results look good. So that's settled. Well done on the launch.",
             "Okay. Okay, thanks, I'll merge it once the checks go green. Is that okay?",
