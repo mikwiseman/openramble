@@ -1,0 +1,70 @@
+{
+ "run": "/Users/mikwiseman/.openramble/voice/train/out/train/trial-combined-x0.0005",
+ "checkpoints": [
+  "step-000004",
+  "step-000008",
+  "step-000012"
+ ],
+ "extend_vocab": true,
+ "trainable_tensors": 41,
+ "moved_by_training": {
+  "encoder": 0.00608901446685195,
+  "decoder": 0.002429107204079628,
+  "joint": 0.005374064203351736
+ },
+ "sweep": {
+  "0.0": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  },
+  "0.3": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  },
+  "0.4": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  },
+  "0.5": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  },
+  "0.6": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  },
+  "0.7": {
+   "word_errors": {
+    "en": 0.037037037037037035,
+    "ru": 0.2857142857142857
+   },
+   "mean": 0.16137566137566137
+  }
+ },
+ "clips_per_test": {
+  "en": 2,
+  "ru": 1
+ },
+ "note": "alpha 0.0 is the starting model, scored for comparison; it is never the one kept",
+ "alpha": 0.3,
+ "files": {
+  "f32": "/Users/mikwiseman/.openramble/voice/train/out/final-x0.0005/parakeet-ultra-he/parakeet-ultra-he-F32.gguf",
+  "seconds_convert": 12.96593162499994
+ },
+ "seconds": 44.229963457997655
+}

@@ -115,18 +115,33 @@ file, on this Mac, because about one clip in five changes there (pilot, STATUS.m
 weights back and run `step7_export.py`.
 
 **Labelling** needs `bash setup.sh --labels` once: transcribe-cli built for CUDA (it needs
-`nvcc`), the three GGUF teachers at pinned revisions with their sha256 checked, ivrit.ai's
+`nvcc`), the GGUF teachers at pinned revisions with their sha256 checked (GigaAM-v3 twice,
+Whisper large-v3-turbo and Qwen3-ASR 1.7B at F16, the Hebrew Parakeet), TheStage's
+thewhisper-large-v3-turbo converted to an F16 GGUF by the fork's converter, ivrit.ai's
 Whisper (`ivrit-ai/whisper-large-v3-turbo-ct2`, Apache-2.0), and faster-whisper in
 `$TRAIN_ROOT/whisper-env`. Then, with `L=~/Documents/Code/openramble/research/voice-2026-11/train/label`
 and `source env.sh`:
 
 ```
-# Russian: both GigaAM-v3 variants, then the label rule (label/merge_ru.py says how it compares numbers)
+# English: Qwen3-ASR writes the label, TheStage's Whisper checks it (within 5% WER); train.jsonl, summary.json
+$TRAIN_PY $L/label_en.py --manifest clips.jsonl --out $TRAIN_ROOT/labels/en --backend cuda --batch-size 16
+
+# Russian: both GigaAM-v3 variants, then the label rule: e2e within 5% of RNNT's units
+# (label/merge_ru.py says how it compares numbers; --max-diff 0 is the exact rule)
 $TRAIN_PY $L/label_ru.py --manifest clips.jsonl --out $TRAIN_ROOT/labels/ru --backend cuda --batch-size 16
 $TRAIN_PY $L/merge_ru.py --dir $TRAIN_ROOT/labels/ru     # train.jsonl, dropped.jsonl, merge-summary.json
 
 # Hebrew: ivrit.ai's Whisper, the shipped Hebrew Parakeet, agreement within 0.20 CER
 $TRAIN_ROOT/whisper-env/bin/python $L/label_he.py all --manifest clips.jsonl --out $TRAIN_ROOT/labels/he --backend cuda
+```
+
+For part 3, `label/batches.py` runs the whole loop one batch at a time (download, build,
+label, merge, prune to FLAC, append to `$M/<language>-kept/`), resumable after a kill, and
+`--dry-run` prints the batches, GB and expected GPU-hours:
+
+```
+$TRAIN_PY $L/batches.py ru --hours 8000 --batch-hours 1000 --keep-hours 4000 --backend cuda --batch-size 16
+$TRAIN_PY $L/batches.py en --hours 4300 --keep-hours 2500 --backend cuda --batch-size 16
 ```
 
 A manifest is the project's (`data/manifest.py`), or any list of clips with a path; a row

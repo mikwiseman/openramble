@@ -1,0 +1,44 @@
+{
+ "model": "ultra-q4km-cpu-speed",
+ "file": {
+  "path": "/Users/mikwiseman/.openramble/voice/train/shipped-link/parakeet-ultra-Q4_K_M.gguf",
+  "bytes": 486280096
+ },
+ "sets": {
+  "en_fleurs": {
+   "clips": 647,
+   "scored": 647,
+   "n": 647,
+   "reference_words": 14573,
+   "wer": 0.04844575584985933,
+   "substitutions": 521,
+   "deletions": 123,
+   "insertions": 62,
+   "deletion_rate": 0.008440266245797022,
+   "insertion_rate": 0.00425444314828793,
+   "empty": 0,
+   "wrong_script": 0,
+   "runaway": 0,
+   "digits_where_reference_spells": 22,
+   "share_with_punctuation": 1.0,
+   "share_with_capitals": 0.9969088098918083,
+   "no_digit_clips": 525,
+   "no_digit_wer": 0.04353104405133541,
+   "punctuation_micro_f1": 0.8309531717037529,
+   "comma_f1": 0.710958904109589,
+   "capitalization_f1": 0.9271441746080541,
+   "wall_seconds": 228.91981154101086,
+   "compute_seconds": 228.70201154101085,
+   "audio_seconds": 6387.9,
+   "seconds_per_audio_hour": 128.88856142826893,
+   "max_rss_bytes": 1163051008,
+   "peak_footprint_bytes": 638273144,
+   "backend": "cpu",
+   "hint": true,
+   "extra": []
+  }
+ },
+ "seconds_per_audio_hour": 128.88856142826893,
+ "peak_footprint_bytes": 638273144,
+ "max_rss_bytes": 1163051008
+}

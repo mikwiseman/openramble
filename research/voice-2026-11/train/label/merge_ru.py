@@ -1,18 +1,40 @@
 #!/usr/bin/env python3
-"""The Russian label rule. A clip is kept when the two GigaAM-v3 variants say the same words;
-its training label is the plain variant's words with the other variant's punctuation and
-capitals carried over.
+"""The Russian label rule. A clip is kept when the two GigaAM-v3 variants say the same words,
+allowing --max-diff (5%) of RNNT's units to differ. When every unit is equal, the training
+label is the plain variant's words with the other variant's punctuation, capitals and digits
+carried over (form "written"); otherwise it is RNNT's own words (form "plain"). --max-diff 0
+is the exact rule. With --check whisper, Whisper large-v3-turbo checks RNNT's words instead.
 
-    $TRAIN_PY label/merge_ru.py --dir DIR
+    $TRAIN_PY label/merge_ru.py --dir DIR [--max-diff 0.05] [--check e2e|whisper] [--max-wer 0.05]
 
-reads DIR/labels.jsonl (label_ru.py) and writes, every time in full (it takes seconds):
+reads DIR/labels.jsonl (and DIR/check.jsonl for --check whisper; label_ru.py) and writes,
+every time in full (it takes seconds):
 
     DIR/train.jsonl          the kept clips with their labels, as rows of the project's manifest
                              (data/manifest.py): id, audio, offset, duration, text, language, and
                              source, license and use when the labelled rows had them; without
-                             those it is a labels file for data.build's --labels
-    DIR/dropped.jsonl        the other clips, each with its reason and both texts
+                             those it is a labels file for data.build's --labels. Each row also
+                             says its `form` ("written" or "plain") and its `diff`, the share of
+                             RNNT's units the check model differs in.
+    DIR/dropped.jsonl        the other clips, each with its reason and the texts
     DIR/merge-summary.json   counts
+
+Why e2e is the check: measured with this file's own units, which read numbers on both sides
+(results/rule-ru-old-vs-whisper-check.json), on the four board sets e2e agreeing with RNNT
+keeps 72% of clips at 3.24% errors, and Ultra makes 7.33% errors on them; Whisper agreeing
+keeps 56% at 3.14%, with Ultra at 5.54%.
+
+Why 5% and not exact: on 8.3 hours of YODAS-Granary Russian (four shards,
+results/yield-ru.json), the exact rule kept 36% of the hours, and only 13% of the hours in
+clips of 15 to 40 seconds, where a 50-word clip almost always differs in a word or two. Up to
+5% kept 58% of the hours (52% of the long clips), with the teachers differing in 1.2% of the
+kept units. On the board sets with references (results/yield-calibration-ru.json) the kept
+labels' errors went from 3.24% to 3.34%, and on Russian FLEURS from 1.56% to 2.15%.
+
+RNNT and Whisper are compared with the same units as RNNT and e2e below, so a number
+Whisper writes in digits equals the words RNNT spells it with, and a sign or abbreviation
+equals the word it stands for. The distance is a word-level edit distance over the units,
+with `match` as equality, divided by RNNT's units.
 
 How the words are compared. Each text becomes a list of units:
 
@@ -33,9 +55,10 @@ Two words never match by family alone, so "рубля" against "рублей" is
 comparing, "20°C" is read as "20°", a case ending after a number ("2004-й", "20%-ной") is
 dropped, "5:00" is read as "5", and a currency sign written before a number moves after it.
 
-The clip is kept when every unit matches. Every convention this does not cover (a decimal
+For the written form, e2e's units must all match RNNT's. Every convention this does not cover (a decimal
 said as "целых", "+7" against "плюс семь", "4K" against "четыре к") drops a clip; it never
-lets two different numbers or two different words pass.
+lets two different numbers or two different words pass. Such a clip is dropped (or, with
+--check whisper, keeps RNNT's own words when Whisper agrees).
 
 The label. With the lists equal, unit i of one text is unit i of the other. A number the
 variant with punctuation wrote in digits is written as it wrote it ("42 файла", "12 900
@@ -297,32 +320,77 @@ def merge(plain: str, e2e: str) -> tuple[str | None, str | None]:
     return label, None
 
 
+def check_wer(plain: str, check: str) -> float:
+    """Units of `check` against RNNT's (`plain`): edit distance with `match` as equality, over RNNT's units."""
+    reference, hypothesis = keys(plain), keys(check)
+    previous = list(range(len(hypothesis) + 1))
+    for i, unit in enumerate(reference, 1):
+        current = [i]
+        for j, other in enumerate(hypothesis, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (not match(unit, other))))
+        previous = current
+    return previous[-1] / max(1, len(reference))
+
+
+def label(plain: str, e2e: str, check: str, max_wer: float = 0.05) -> tuple[str | None, str | None, str | None]:
+    """(label, form, None) for a kept clip, form "written" or "plain"; (None, None, reason) otherwise.
+    `check` is the check model's text: e2e's own for --check e2e, Whisper's for --check whisper."""
+    if not plain.strip():
+        return None, None, "empty"
+    if check_wer(plain, check) > max_wer + 1e-9:
+        return None, None, "check differs"
+    written, _ = merge(plain, e2e)
+    if written is not None:
+        return written, "written", None
+    return " ".join(plain.split()).replace("ё", "е").replace("Ё", "Е"), "plain", None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", type=Path, required=True, help="the folder label_ru.py wrote")
+    parser.add_argument("--check", choices=["e2e", "whisper"], default="e2e",
+                        help="what decides that RNNT's words are right: GigaAM's e2e variant, or Whisper turbo")
+    parser.add_argument("--max-diff", type=float, default=0.05,
+                        help="--check e2e: e2e's units may differ by this share of RNNT's (0: exact)")
+    parser.add_argument("--max-wer", type=float, default=0.05, help="--check whisper: its units may differ by this share")
     args = parser.parse_args()
     rows = [json.loads(line) for line in (args.dir / "labels.jsonl").read_text().splitlines() if line.strip()]
-    kept, dropped, reasons = [], [], {}
+    checks = teachers.read_rows(args.dir / "check.jsonl", repair=False) if args.check == "whisper" else {}
+    kept, dropped, reasons, forms = [], [], {}, {"written": 0, "plain": 0}
     digits = digits_kept = 0      # clips whose punctuated variant wrote a digit
     for row in rows:
-        if row.get("plain_error") or row.get("e2e_error"):
-            label, reason = None, "error"
+        check = checks.get(row["id"])
+        rate = None
+        if row.get("plain_error") or row.get("e2e_error") or (check or {}).get("error"):
+            text, form, reason = None, None, "error"
+        elif args.check == "e2e":
+            text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff)
+            rate = check_wer(row["plain"], row["e2e"]) if row["plain"].strip() else None
+            reason = "words differ" if reason == "check differs" else reason
+        elif check is None:
+            text, form, reason = None, None, "not checked yet"
         else:
-            label, reason = merge(row["plain"], row["e2e"])
+            text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer)
+            rate = check_wer(row["plain"], check["text"]) if row["plain"].strip() else None
         has_digits = any(c.isdigit() for c in row["e2e"])
         digits += has_digits
-        if label is None:
+        if text is None:
             reasons[reason] = reasons.get(reason, 0) + 1
-            dropped.append({"id": row["id"], "path": row["path"], "reason": reason, "plain": row["plain"], "e2e": row["e2e"]})
+            dropped.append({"id": row["id"], "path": row["path"], "reason": reason, "wer": rate, "plain": row["plain"],
+                            "e2e": row["e2e"], "check": (check or {}).get("text")})
             continue
-        digits_kept += has_digits
-        kept.append(teachers.training_row(row, label, "ru", "gigaam-v3"))
+        digits_kept += has_digits and form == "written"
+        forms[form] += 1
+        extra = {"check": "whisper-large-v3-turbo"} if args.check == "whisper" else {}
+        extra["diff"] = round(rate, 4)
+        kept.append(teachers.training_row(row, text, "ru", "gigaam-v3", form=form, **extra))
     for name, items in (("train.jsonl", kept), ("dropped.jsonl", dropped)):
         (args.dir / name).write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in items))
     summary = {"clips": len(rows), "kept": len(kept), "kept_share": len(kept) / len(rows) if rows else None,
+               "check": args.check, "max_diff": args.max_diff if args.check == "e2e" else args.max_wer, "forms": forms,
                "kept_hours": sum(item["duration"] or 0.0 for item in kept) / 3600,
                "all_hours": sum(row.get("duration") or 0.0 for row in rows) / 3600,
-               "dropped": reasons, "clips_with_digits": digits, "clips_with_digits_kept": digits_kept}
+               "dropped": reasons, "clips_with_digits": digits, "clips_with_digits_written_kept": digits_kept}
     (args.dir / "merge-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
     return 0

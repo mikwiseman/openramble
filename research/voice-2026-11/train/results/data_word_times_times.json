@@ -1,0 +1,12 @@
+{
+ "rows": 843,
+ "seconds": 1332.073776917001,
+ "device": "cpu",
+ "audio_hours": 3.663611111111111,
+ "same_as_ultra_greedy": 843,
+ "reference_words": 35942,
+ "words_with_time": 30771,
+ "share_with_time": 0.8561293194591286,
+ "boundaries_per_clip_mean": 32.63345195729537,
+ "clips_without_boundary": 2
+}

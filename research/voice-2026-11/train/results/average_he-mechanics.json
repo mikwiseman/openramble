@@ -1,0 +1,71 @@
+{
+ "run": "/Users/mikwiseman/.openramble/voice/train/out/train/he-mechanics",
+ "checkpoints": [
+  "step-000006",
+  "step-000009",
+  "step-000012"
+ ],
+ "extend_vocab": true,
+ "trainable_tensors": 119,
+ "moved_by_training": {
+  "encoder": 0.02637680061161518,
+  "decoder": 0.009212595410645008,
+  "joint": 0.025498826056718826
+ },
+ "sweep": {
+  "0.0": {
+   "word_errors": {
+    "fleurs-he": 1.1038251366120218,
+    "ru-board-ruls": 0.08666666666666667
+   },
+   "mean": 0.5952459016393442
+  },
+  "0.3": {
+   "word_errors": {
+    "fleurs-he": 1.1147540983606556,
+    "ru-board-ruls": 0.09333333333333334
+   },
+   "mean": 0.6040437158469945
+  },
+  "0.4": {
+   "word_errors": {
+    "fleurs-he": 1.0874316939890711,
+    "ru-board-ruls": 0.09333333333333334
+   },
+   "mean": 0.5903825136612022
+  },
+  "0.5": {
+   "word_errors": {
+    "fleurs-he": 1.1038251366120218,
+    "ru-board-ruls": 0.09333333333333334
+   },
+   "mean": 0.5985792349726775
+  },
+  "0.6": {
+   "word_errors": {
+    "fleurs-he": 1.1038251366120218,
+    "ru-board-ruls": 0.09333333333333334
+   },
+   "mean": 0.5985792349726775
+  },
+  "0.7": {
+   "word_errors": {
+    "fleurs-he": 1.0874316939890711,
+    "ru-board-ruls": 0.09333333333333334
+   },
+   "mean": 0.5903825136612022
+  }
+ },
+ "clips_per_test": {
+  "fleurs-he": 12,
+  "ru-board-ruls": 12
+ },
+ "note": "alpha 0.0 is the starting model, scored for comparison; it is never the one kept",
+ "alpha": 0.4,
+ "files": {
+  "f32": "/Users/mikwiseman/.openramble/voice/train/out/average/he-mechanics/parakeet-ultra-he/parakeet-ultra-he-F32.gguf",
+  "seconds_convert": 5.121945291999509,
+  "q4km": "/Users/mikwiseman/.openramble/voice/train/out/average/he-mechanics/q4km/parakeet-ultra-he-Q4_K_M.gguf"
+ },
+ "seconds": 132.55133724999905
+}

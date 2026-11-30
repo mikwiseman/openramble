@@ -3,6 +3,8 @@
 #
 #   bash server/eval.sh [--weights FILE] [--name NAME] [--device cuda] [--limit N] [--dry-run] SET...
 #   bash server/eval.sh --part1        every set of money part 1 (see README.md), with Ultra
+#   bash server/eval.sh --extend-vocab --weights FILE SET...   weights trained with train.py --extend-vocab
+#                                      (T3): Ultra extended first, by trials/recognize_ext.py
 #
 # A SET is FILE (a JSON list or JSON lines of clips with id, language, path or audio, and
 # reference or text) or FILE:KEY (the list under KEY of a scorecard-style file, such as
@@ -19,6 +21,7 @@ if [ "$(uname)" = Linux ]; then export TRAIN_THREADS="${TRAIN_THREADS:-$(nproc)}
 export PATH="$HOME/.local/bin:$PATH"      # uv, for the scoring; a shell opened before setup.sh lacks it
 source "$here/../env.sh"
 weights="" name="" device=cuda limit=0 dry=0 sets=()
+extend=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --weights) weights="$2"; shift 2 ;;
@@ -26,6 +29,7 @@ while [ $# -gt 0 ]; do
     --device) device="$2"; shift 2 ;;
     --limit) limit="$2"; shift 2 ;;
     --dry-run) dry=1; shift ;;
+    --extend-vocab) extend=1; shift ;;
     --part1)
       boards="$HOME/.openramble/voice/boards"
       sets+=("$SCORECARD_INPUTS:fleurs" "$SCORECARD_INPUTS:fleurs_full")
@@ -43,7 +47,11 @@ out="$TRAIN_ROOT/server/eval/$name"
 options=(--out-dir "$out" --device "$device" --limit "$limit")
 [ -n "$weights" ] && options+=(--weights "$weights")
 [ "$dry" = 1 ] && options+=(--dry-run)
+if [ "$extend" = 1 ]; then
+  "$TRAIN_PY" "$here/../trials/recognize_ext.py" "${options[@]}" "${sets[@]}"
+else
 "$TRAIN_PY" "$here/recognize.py" "${options[@]}" "${sets[@]}"
+fi
 [ "$dry" = 1 ] && exit 0
 
 # score.py reads a set's clips from SCORECARD_INPUTS under the set's name: recognize.py wrote that file.

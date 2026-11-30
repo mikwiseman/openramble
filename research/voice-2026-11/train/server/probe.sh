@@ -17,6 +17,12 @@
 #    part 3 would cost at that speed. No weights are kept: every checkpoint is deleted.
 #
 # Needs setup.sh and send_sets.py first (the FLEURS clips, the scorecard's inputs).
+#
+# The same steps run anywhere with three knobs, for checking the script before the card is paid:
+#   PROBE_DEVICE (cuda), PROBE_AUTOCAST (bf16; "none" for float32), PROBE_ARGS (more train.py flags).
+# On a Mac, on the CPU, with the top four encoder blocks training so it fits in 8 GB:
+#   PROBE_DEVICE=cpu PROBE_AUTOCAST=none PROBE_ARGS="--freeze-encoder-below 20" PROBE_BATCHES="8 12" \
+#   PROBE_MINUTES=0.5 PROBE_WORKERS=2 bash server/probe.sh
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,6 +35,9 @@ manifest="$TRAIN_ROOT/manifests/probe"
 batches="${PROBE_BATCHES:-150 300 600}"
 minutes="${PROBE_MINUTES:-2}"
 workers="${PROBE_WORKERS:-8}"
+device="${PROBE_DEVICE:-cuda}"
+autocast="${PROBE_AUTOCAST:-bf16}"
+read -r -a extra <<< "${PROBE_ARGS:-}"
 runs="$out/probe-runs.jsonl"
 mkdir -p "$out"
 
@@ -40,7 +49,7 @@ if [ -n "$missing" ]; then
   echo "train.py has no$missing: nothing was run. Pull the branch with the new train.py first." >&2
   exit 2
 fi
-if [ "$dry" = 0 ]; then
+if [ "$dry" = 0 ] && [ "$device" = cuda ]; then
   "$TRAIN_PY" -c "import torch; assert torch.cuda.is_available(), 'no CUDA device'; print(torch.cuda.get_device_name(0))"
 fi
 
@@ -56,8 +65,10 @@ if [ "$dry" = 0 ]; then
     || echo "the loader test failed: read $out/loader-speed.log"
 fi
 
-common=(--mode full --device cuda --optimizer adamw --autocast bf16 --freeze-subsampler
+common=(--mode full --device "$device" --optimizer adamw --freeze-subsampler
         --data-manifest "$manifest" --steps 1000000 --eval-train-clips 2 --check-clips 2)
+[ "$autocast" = none ] || common+=(--autocast "$autocast")
+[ ${#extra[@]} -eq 0 ] || common+=("${extra[@]}")
 
 run() {   # run KIND LOG NAME BATCH_SECONDS MINUTES ARGS...: one train.py run, its status appended to probe-runs.jsonl
   local kind="$1" log="$out/$2.log" name="$3" batch="$4" minutes="$5" status=0

@@ -1,0 +1,125 @@
+{
+ "board": {
+  "clips": 2400,
+  "hours": 2.9033109374999997,
+  "mean_teacher_wer": 0.06236072388920041,
+  "all_first_teacher_wer": 0.05613997423787033,
+  "base": {
+   "kept_share_of_hours": 0.6429727709701167,
+   "label_wer": 0.03242024965325936,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.05301121056748066,
+   "ultra_vs_reference_on_kept": 0.07333564493758668
+  },
+  "scaled": {
+   "kept_share_of_hours": 0.6929806612672995,
+   "label_wer": 0.033365185539098584,
+   "teacher_disagreement_on_kept": 0.003431489905035512,
+   "ultra_vs_label_on_kept": 0.056100869842789884,
+   "ultra_vs_reference_on_kept": 0.07572861920688008
+  },
+  "edge": {
+   "kept_share_of_hours": 0.8797681598074899,
+   "label_wer": 0.04325323475046211,
+   "teacher_disagreement_on_kept": 0.028601433160365702,
+   "ultra_vs_label_on_kept": 0.06931060044477391,
+   "ultra_vs_reference_on_kept": 0.0895871842267406
+  },
+  "granary_0.01": {
+   "kept_share_of_hours": 0.6429727709701167,
+   "label_wer": 0.03242024965325936,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.05301121056748066,
+   "ultra_vs_reference_on_kept": 0.07333564493758668
+  },
+  "granary_mean+0.01": {
+   "kept_share_of_hours": 0.7548349821632642,
+   "label_wer": 0.03607763907929865,
+   "teacher_disagreement_on_kept": 0.008963423449472315,
+   "ultra_vs_label_on_kept": 0.06028625126499928,
+   "ultra_vs_reference_on_kept": 0.08088606681578757
+  }
+ },
+ "fleurs": {
+  "clips": 775,
+  "hours": 2.498283333333333,
+  "mean_teacher_wer": 0.03726351646181205,
+  "all_first_teacher_wer": 0.04485645933014354,
+  "base": {
+   "kept_share_of_hours": 0.6268237523099195,
+   "label_wer": 0.015610066900286716,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.02083111914124774,
+   "ultra_vs_reference_on_kept": 0.0270786874800892
+  },
+  "scaled": {
+   "kept_share_of_hours": 0.7342641947470597,
+   "label_wer": 0.02148121517166996,
+   "teacher_disagreement_on_kept": 0.006211180124223602,
+   "ultra_vs_label_on_kept": 0.025024754703393645,
+   "ultra_vs_reference_on_kept": 0.03271616034513752
+  },
+  "edge": {
+   "kept_share_of_hours": 0.8764685083757514,
+   "label_wer": 0.030042270531400968,
+   "teacher_disagreement_on_kept": 0.016557042413245633,
+   "ultra_vs_label_on_kept": 0.03296287895970364,
+   "ultra_vs_reference_on_kept": 0.03826992753623189
+  },
+  "granary_0.01": {
+   "kept_share_of_hours": 0.6268237523099195,
+   "label_wer": 0.015610066900286716,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.02083111914124774,
+   "ultra_vs_reference_on_kept": 0.0270786874800892
+  },
+  "granary_mean+0.01": {
+   "kept_share_of_hours": 0.7189003115472624,
+   "label_wer": 0.01949066838282615,
+   "teacher_disagreement_on_kept": 0.005248618784530387,
+   "ultra_vs_label_on_kept": 0.02430939226519337,
+   "ultra_vs_reference_on_kept": 0.030615059299439185
+  }
+ },
+ "noise": {
+  "clips": 200,
+  "hours": 0.6275333333333333,
+  "mean_teacher_wer": 0.18938529098381615,
+  "all_first_teacher_wer": 0.17735042735042736,
+  "base": {
+   "kept_share_of_hours": 0.33544034845426535,
+   "label_wer": 0.03607060629316961,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.07016191210485737,
+   "ultra_vs_reference_on_kept": 0.07214121258633922
+  },
+  "scaled": {
+   "kept_share_of_hours": 0.41782641028365025,
+   "label_wer": 0.041104294478527606,
+   "teacher_disagreement_on_kept": 0.007975460122699387,
+   "ultra_vs_label_on_kept": 0.0736196319018405,
+   "ultra_vs_reference_on_kept": 0.06809815950920245
+  },
+  "edge": {
+   "kept_share_of_hours": 0.5627323913736322,
+   "label_wer": 0.05510018214936248,
+   "teacher_disagreement_on_kept": 0.025442980463425715,
+   "ultra_vs_label_on_kept": 0.09086778736937756,
+   "ultra_vs_reference_on_kept": 0.08652094717668488
+  },
+  "granary_0.01": {
+   "kept_share_of_hours": 0.33544034845426535,
+   "label_wer": 0.03607060629316961,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.07016191210485737,
+   "ultra_vs_reference_on_kept": 0.07214121258633922
+  },
+  "granary_mean+0.01": {
+   "kept_share_of_hours": 0.7161903750132795,
+   "label_wer": 0.07189072609633357,
+   "teacher_disagreement_on_kept": 0.04888569374550683,
+   "ultra_vs_label_on_kept": 0.1186196980589504,
+   "ultra_vs_reference_on_kept": 0.102803738317757
+  }
+ }
+}

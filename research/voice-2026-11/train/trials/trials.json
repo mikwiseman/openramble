@@ -1,0 +1,267 @@
+{
+ "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS and $HOME are expanded.",
+
+ "common": {
+  "train": ["--optimizer", "adamw", "--freeze-subsampler", "--lr", "2e-5", "--warmup-steps", "300",
+            "--schedule", "cosine", "--lr-floor", "0.1", "--save-weights", "--eval-train-clips", "10", "--check-clips", "10"],
+  "gpu_train": ["--device", "cuda", "--autocast", "bf16"],
+  "checkpoint_every": 500,
+  "batch_seconds_default": 300,
+  "probe": "$TRAIN_ROOT/server/probe.json",
+  "loader": {"joined": 0, "cut": 0, "max_seconds": 40, "workers": 8, "buffer_size": 20000,
+             "corrupt": {"room": 0, "voice": 0, "noise": 0, "band": 0, "clip": 0, "level": 0}},
+  "price_usd_per_hour": 2.5
+ },
+
+ "sources": {
+  "about": "A group's sources are a list (split by the hours each holds, or equally with split equal) or a name here. A dict shares its group equally by language, and inside a language by hours. Replay: YODAS-Granary for the 21 languages it holds; FLEURS train (data.build fleurs-train) for Maltese and Slovenian, which YODAS-Granary lacks, and beside YODAS for the ten languages with under 80 hours in it (fetch/README.md).",
+  "english": ["librispeech", "yodas-granary-en"],
+  "russian_human": ["commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"],
+  "replay_others": {"bg": ["yodas-granary-bg", "fleurs-train-bg"], "cs": ["yodas-granary-cs", "fleurs-train-cs"], "da": ["yodas-granary-da", "fleurs-train-da"], "de": ["yodas-granary-de"],
+                    "el": ["yodas-granary-el", "fleurs-train-el"], "es": ["yodas-granary-es"], "et": ["yodas-granary-et", "fleurs-train-et"], "fi": ["yodas-granary-fi"],
+                    "fr": ["yodas-granary-fr"], "hr": ["yodas-granary-hr", "fleurs-train-hr"], "hu": ["yodas-granary-hu"], "it": ["yodas-granary-it"],
+                    "lt": ["yodas-granary-lt", "fleurs-train-lt"], "lv": ["yodas-granary-lv", "fleurs-train-lv"], "mt": ["fleurs-train-mt"], "nl": ["yodas-granary-nl"],
+                    "pl": ["yodas-granary-pl"], "pt": ["yodas-granary-pt"], "ro": ["yodas-granary-ro", "fleurs-train-ro"], "sk": ["yodas-granary-sk", "fleurs-train-sk"],
+                    "sl": ["fleurs-train-sl"], "sv": ["yodas-granary-sv"], "uk": ["yodas-granary-uk"]},
+  "hebrew_crowd": ["ivrit-crowd-transcribe-v5", "ivrit-crowd-recital"],
+  "optional": ["commonvoice-ru"],
+  "languages": {"librispeech": "en", "commonvoice-ru": "ru", "sova-rudevices": "ru", "sova-ruaudiobooksdevices": "ru", "ruls": "ru",
+                "ivrit-crowd-transcribe-v5": "he", "ivrit-crowd-recital": "he", "ivrit-knesset-plenums": "he"}
+ },
+
+ "sets": {
+  "fleurs_full":   {"spec": "$SCORECARD_INPUTS:fleurs_full", "part1": true},
+  "pink10":        {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink10", "part1": true},
+  "pink5":         {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink5", "part1": true},
+  "pink0":         {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink0", "part1": true},
+  "voice10":       {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice10", "part1": true},
+  "voice5":        {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice5", "part1": true},
+  "echo":          {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:echo", "part1": true},
+  "ruls":          {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:ruls", "part1": true},
+  "golos_farfield": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_farfield", "part1": true},
+  "golos_crowd":   {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_crowd", "part1": true},
+  "sova_devices":  {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:sova_devices", "part1": true},
+  "fleurs-he":     {"spec": "$M/test/fleurs-he.jsonl", "measure": "hebrew", "hebrew": true,
+                    "build": ["-m", "data.build", "fleurs-he", "--use", "test", "--out", "$M/test"]},
+  "ivrit-eval-d1": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-d1.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-d1.jsonl",
+                    "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-d1/data/*.parquet", "--name", "ivrit-eval-d1",
+                              "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
+  "ivrit-eval-whatsapp": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-whatsapp.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-whatsapp.jsonl",
+                    "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-whatsapp/data/*.parquet", "--name", "ivrit-eval-whatsapp",
+                              "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
+  "step9":         {"spec": "$TRAIN_ROOT/trials/sets/step9.json", "measure": "kept", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
+  "step9_levels":  {"spec": "$TRAIN_ROOT/trials/sets/step9_levels.json", "measure": "kept", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
+  "cut":           {"spec": "$TRAIN_ROOT/trials/sets/cut.json", "measure": "edges", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
+  "pieces20":      {"spec": "$TRAIN_ROOT/trials/sets/pieces20.json", "measure": "pieces", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
+  "pieces130":     {"spec": "$TRAIN_ROOT/trials/sets/pieces130.json", "measure": "pieces", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"}
+ },
+
+ "hebrew_parakeet": {
+  "fleurs_he_wer_scorecard": 0.20882040382571732,
+  "fleurs_he_wer_label_he": 0.2064343163538874,
+  "fleurs_he_wer_label_he_counts": "385 errors in 1,865 words (measure.py hebrew-pairs on 26 November 2026)",
+  "about": "The separate Hebrew Parakeet the app ships, on the 108 Hebrew FLEURS clips. 20.88% is teachers/results/hebrew-parakeet.json, scored with the scorecard's norm. T3 compares like with like: its transcripts (~/.openramble/voice/teachers/out/hebrew-parakeet/he_fleurs.jsonl) rescored with label_he.normalize and jiwer, which `measure.py hebrew-pairs` gives; run.py uses that figure when it is filled in, else 20.88%."
+ },
+
+ "trials": {
+  "T1": {
+   "name": "T1-noise",
+   "what": "Noise in every language: a fixed copy of Ultra hears the clean clip, the model hears it corrupted, and its encoder must match.",
+   "hours": 300,
+   "train": ["--mode", "distill", "--teacher", "live"],
+   "mix": [
+    {"group": "English", "share": 0.35, "sources": "english"},
+    {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
+    {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+   ],
+   "loader": {"corrupt": {"room": 0.5, "voice": 0.3, "voice_snr": [0, 15], "noise": 0.8, "noise_snr": [-5, 20],
+                          "band": 0.15, "clip": 0.05, "level": 0.8,
+                          "noise_dir": "$DATA_ROOT/musan", "rir_dir": "$DATA_ROOT/rirs-noises/RIRS_NOISES/simulated_rirs"}},
+   "measure": ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo"],
+   "rule": [
+    {"check": "pooled_ratio", "what": "noise sets, English and Russian pooled", "sets": ["pink10", "pink5", "pink0", "voice10", "voice5", "echo"], "languages": ["en", "ru"], "max_ratio": 0.90},
+    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
+    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+   ]
+  },
+
+  "T2": {
+   "name": "T2-russian",
+   "what": "Better Russian: YODAS-Granary Russian labelled by GigaAM-v3, with the human Russian sets.",
+   "hours": 600,
+   "train": ["--mode", "full"],
+   "label": {"teacher": "ru", "source": "yodas-granary-ru", "kept_hours": 400, "seed": 0},
+   "mix": [
+    {"group": "Russian, GigaAM labels (replay Russian included)", "share": 0.525, "sources": ["yodas-granary-ru"], "max_passes": 2.0},
+    {"group": "Russian, human (30% of Russian)", "share": 0.225, "sources": "russian_human"},
+    {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+   ],
+   "measure": ["fleurs_full", "ruls", "golos_farfield", "golos_crowd", "sova_devices"],
+   "rule": [
+    {"check": "pooled_ratio", "what": "Russian board, four sets pooled", "sets": ["ruls", "golos_farfield", "golos_crowd", "sova_devices"], "languages": ["ru"], "max_ratio": 0.85},
+    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
+    {"check": "punctuation", "what": "fleurs_full Russian punctuation and capitals", "set": "fleurs_full", "language": "ru"}
+   ]
+  },
+
+  "T3": {
+   "name": "T3-hebrew",
+   "what": "Hebrew in the same model: the vocabulary extended with the Hebrew Parakeet's 1,014 pieces.",
+   "hours": 1000,
+   "train": ["--mode", "full", "--extend-vocab", "--head-lr-mult", "10", "--warmup-steps", "500"],
+   "label": {"teacher": "he", "source": "ivrit-knesset-plenums", "kept_hours": 150, "seed": 0,
+             "from": "$TRAIN_ROOT/unlabelled/ivrit-knesset-plenums"},
+   "eval": ["--extend-vocab"],
+   "mix": [
+    {"group": "Hebrew, ivrit.ai crowd sets (human)", "share": 0.35, "sources": "hebrew_crowd", "max_passes": 1.5},
+    {"group": "Hebrew, Knesset labelled by ivrit.ai Whisper", "share": 0.15, "sources": ["ivrit-knesset-plenums"]},
+    {"group": "replay English", "share": 0.16667, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay Russian", "share": 0.08333, "sources": ["yodas-granary-ru"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.25, "sources": "replay_others", "replay": true, "max_passes": null}
+   ],
+   "measure": ["fleurs_full", "fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"],
+   "every_checkpoint": ["fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"],
+   "rule": [
+    {"check": "falling", "what": "Hebrew errors fall across checkpoints (all Hebrew sets pooled)", "sets": ["fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"]},
+    {"check": "hebrew_reference", "what": "Hebrew FLEURS against the separate Hebrew Parakeet", "set": "fleurs-he", "max_ratio": 1.25},
+    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.15},
+    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.15}
+   ]
+  },
+
+  "T4": {
+   "name": "T4-two-languages",
+   "what": "Two languages in one take: half the items are two or three utterances in different languages joined, 0 to 25 dB apart.",
+   "hours": 200,
+   "train": ["--mode", "full"],
+   "mix": [
+    {"group": "English", "share": 0.35, "sources": "english"},
+    {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
+    {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+   ],
+   "loader": {"joined": 0.5},
+   "measure": ["fleurs_full", "step9", "step9_levels"],
+   "rule": [
+    {"check": "kept", "what": "step-9 joined clips, words kept per language", "set": "step9", "min_kept": 0.95},
+    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
+    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+   ]
+  },
+
+  "T5": {
+   "name": "T5-cut",
+   "what": "Cut pieces: half the items are cut at a word, at the start, the end or both, and the label is the words inside.",
+   "hours": 200,
+   "train": ["--mode", "full"],
+   "word_times": true,
+   "mix": [
+    {"group": "English", "share": 0.35, "sources": "english"},
+    {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
+    {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+   ],
+   "loader": {"cut": 0.5},
+   "measure": ["fleurs_full", "cut", "pieces20", "pieces130"],
+   "rule": [
+    {"check": "edges", "what": "words lost at the cut ends, cut FLEURS clips", "set": "cut", "max_ratio": 0.5},
+    {"check": "pieces", "what": "Russian penalty of 20 s pieces against 130 s pieces", "short": "pieces20", "long": "pieces130", "language": "ru", "max_points": 0.5},
+    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
+    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+   ]
+  }
+ },
+
+ "labelling": {
+  "about": "The share of labelled hours a teacher's rule keeps: the labelling agent's latest label/results/yield-<language>.json, its rule `rule` (merge_ru's default for Russian), or `default` when no such file exists.",
+  "yield_files": {"ru": "label/results/yield-ru.json", "en": "label/results/yield-en.json", "he": "label/results/yield-he.json"},
+  "rule": "base",
+  "default": 0.5
+ },
+
+ "prepare": {
+  "about": "What `run.py prepare` fetches (fetch/fetch.py get, with --hours when the lock gives each file its hours and the source is not `whole`) and how each source is built into $M/<source> (or `out`). {lang} and {folder} come from the source's name. A build step runs when its `needs` path exists and every glob matches; it is skipped when its inputs are what it last built.",
+  "margin": 1.25,
+  "always": ["fleurs", "ivrit-eval", "ru-board", "leaderboard", "parakeet-ultra", "teachers", "thewhisper-large-v3-turbo", "musan", "rirs-noises"],
+  "fleurs_folders": {"bg": "bg_bg", "cs": "cs_cz", "da": "da_dk", "de": "de_de", "el": "el_gr", "en": "en_us", "es": "es_419", "et": "et_ee", "fi": "fi_fi", "fr": "fr_fr", "hr": "hr_hr", "hu": "hu_hu", "it": "it_it", "lt": "lt_lt", "lv": "lv_lv", "mt": "mt_mt", "nl": "nl_nl", "pl": "pl_pl", "pt": "pt_br", "ro": "ro_ro", "ru": "ru_ru", "sk": "sk_sk", "sl": "sl_si", "sv": "sv_se", "uk": "uk_ua"},
+  "sources": {
+   "librispeech": {"fetch": ["librispeech", "librispeech-pc"], "build": [
+     {"needs": "$DATA_ROOT/librispeech/LibriSpeech/train-clean-100", "args": ["librispeech", "--root", "$DATA_ROOT/librispeech", "--split", "train-clean-100", "--pc-manifest", "$DATA_ROOT/librispeech/LibriSpeech-PC/train-clean-100.json"]},
+     {"needs": "$DATA_ROOT/librispeech/LibriSpeech/train-clean-360", "args": ["librispeech", "--root", "$DATA_ROOT/librispeech", "--split", "train-clean-360", "--pc-manifest", "$DATA_ROOT/librispeech/LibriSpeech-PC/train-clean-360.json"]},
+     {"needs": "$DATA_ROOT/librispeech/LibriSpeech/train-other-500", "args": ["librispeech", "--root", "$DATA_ROOT/librispeech", "--split", "train-other-500", "--pc-manifest", "$DATA_ROOT/librispeech/LibriSpeech-PC/train-other-500.json"]}]},
+   "yodas-granary-{lang}": {"fetch": ["yodas-granary-{lang}"], "build": [
+     {"args": ["yodas-granary", "--parquet", "$DATA_ROOT/yodas-granary/data/{lang}[0-9][0-9][0-9]/*/*.parquet", "--export-dir", "$TRAIN_ROOT/audio"]}]},
+   "fleurs-train-{lang}": {"fetch": ["fleurs-train", "fleurs"], "whole": true, "build": [
+     {"needs": "$DATA_ROOT/fleurs/data/{folder}/train.tsv", "args": ["fleurs-train", "--root", "$DATA_ROOT/fleurs/data", "--languages", "{folder}"]}]},
+   "commonvoice-ru": {"fetch": ["commonvoice"], "manual": true, "build": [
+     {"needs": "$DATA_ROOT/commonvoice/cv-corpus-27.0-2026-09-11/ru", "args": ["commonvoice", "--root", "$DATA_ROOT/commonvoice/cv-corpus-27.0-2026-09-11/ru", "--language", "ru"]}]},
+   "sova-rudevices": {"fetch": ["sova"], "whole": true, "build": [
+     {"needs": "$DATA_ROOT/sova/RuDevices", "args": ["sova", "--root", "$DATA_ROOT/sova/RuDevices", "--name", "sova-rudevices"]}]},
+   "sova-ruaudiobooksdevices": {"fetch": ["sova"], "whole": true, "build": [
+     {"needs": "$DATA_ROOT/sova/RuAudiobooksDevices", "args": ["sova", "--root", "$DATA_ROOT/sova/RuAudiobooksDevices", "--name", "sova-ruaudiobooksdevices"]}]},
+   "ruls": {"fetch": ["ruls"], "whole": true, "build": [
+     {"needs": "$DATA_ROOT/ruls/train", "args": ["ruls", "--root", "$DATA_ROOT/ruls", "--split", "train"]}]},
+   "ivrit-crowd-transcribe-v5": {"fetch": ["ivrit-crowd-transcribe-v5"], "whole": true, "build": [
+     {"args": ["ivrit", "--parquet", "$DATA_ROOT/ivrit/crowd-transcribe-v5/data/train-*.parquet", "--name", "ivrit-crowd-transcribe-v5", "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "sentence"]}]},
+   "ivrit-crowd-recital": {"fetch": ["ivrit-crowd-recital"], "whole": true, "build": [
+     {"args": ["ivrit", "--parquet", "$DATA_ROOT/ivrit/crowd-recital-whisper-training/data/train-*.parquet", "--name", "ivrit-crowd-recital", "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text"]}]},
+   "ivrit-knesset-plenums": {"fetch": ["ivrit-knesset-plenums"], "out": "$TRAIN_ROOT/unlabelled/{source}", "build": [
+     {"needs": "$DATA_ROOT/ivrit/knesset-plenums", "args": ["knesset", "--root", "$DATA_ROOT/ivrit/knesset-plenums"]}]},
+   "ami": {"fetch": ["ami"], "whole": true, "out": "$TRAIN_ROOT/unlabelled/{source}", "build": [
+     {"args": ["ami", "--parquet", "$DATA_ROOT/ami/*/train-*.parquet", "--export-dir", "$TRAIN_ROOT/audio"]}]},
+   "peoples-speech": {"fetch": ["peoples-speech"], "out": "$TRAIN_ROOT/unlabelled/{source}", "build": [
+     {"args": ["peoples-speech", "--parquet", "$DATA_ROOT/peoples-speech/clean/train-*.parquet", "--export-dir", "$TRAIN_ROOT/audio"]}]},
+   "icsi": {"fetch": ["icsi"], "whole": true, "out": "$TRAIN_ROOT/unlabelled/{source}", "build": [
+     {"needs": "$DATA_ROOT/icsi/annotations", "args": ["icsi", "--root", "$DATA_ROOT/icsi"]}]}
+  },
+  "to_label": ["yodas-granary-en", "yodas-granary-ru", "peoples-speech", "ami", "icsi", "ivrit-knesset-plenums"]
+ },
+
+ "combined": {
+  "about": "Money part 3: the trials that passed, combined. T1 adds its corruptions, T2 the GigaAM-labelled Russian and the human Russian sets, T3 the extended vocabulary with the Hebrew sources and the head at 10 times, T4 joined items, T5 cut items. Every source is drawn in proportion to its hours for `passes` passes.",
+  "name": "combined",
+  "passes": 1.5,
+  "checkpoints_per_pass": 10,
+  "keep_checkpoints": 5,
+  "heldout_per_language": 50,
+  "joined": 0.1,
+  "cut": 0.1,
+  "timed_share": 0.12,
+  "replay_fleurs": ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"],
+  "gate": [
+   {"what": "FLEURS English and Russian pooled", "sets": ["fleurs_full"], "languages": ["en", "ru"], "max_points": 0.1},
+   {"what": "Russian board, four sets pooled", "sets": ["ruls", "golos_farfield", "golos_crowd", "sova_devices"], "languages": ["ru"], "max_points": 0.1},
+   {"what": "noise sets, English and Russian pooled", "sets": ["pink10", "pink5", "pink0", "voice10", "voice5", "echo"], "languages": ["en", "ru"], "max_points": 0.1}
+  ]
+ },
+
+ "final": {
+  "about": "Money part 4's start: average.py over the combined run's last checkpoints, its blend with the starting model swept on held-out clips that never trained and are no leaderboard test set, and the kept blend measured on every set.",
+  "name": "final",
+  "last": 5,
+  "alphas": [0.3, 0.4, 0.5, 0.6, 0.7],
+  "limit": 50
+ },
+
+ "scaled": {
+  "about": "Only with --hours-scale below 1 and no NVIDIA card: the whole chain on this Mac's processor, mechanics only.",
+  "train": ["--device", "cpu", "--freeze-encoder-below", "22"],
+  "distill_freeze_encoder_below": 23,
+  "combined_freeze_encoder_below": 23,
+  "batch_seconds": 12,
+  "checkpoints": 3,
+  "loader": {"max_seconds": 12, "joint_gb": 0.3, "workers": 1, "num_buckets": 6, "buffer_size": 400, "bins_estimate": 400},
+  "eval_clips_per_language": 6,
+  "combined": {"checkpoints_per_pass": 2, "heldout_per_language": 6},
+  "final": {"last": 3, "limit": 6},
+  "standins": {"en": ["$M/fleurs/fleurs-en.jsonl"],
+               "ru": ["$M/yodas-granary-sample/yodas-granary-ru000.jsonl", "$M/fleurs/fleurs-ru.jsonl"],
+               "he": ["$M/test/fleurs-he.jsonl"],
+               "other": ["$M/fleurs/fleurs-en.jsonl", "$M/fleurs/fleurs-ru.jsonl"]}
+ }
+}

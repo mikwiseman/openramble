@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""The trial measures that score.py does not give, from the transcripts eval.sh wrote.
+
+    uv run --quiet --with jiwer==4.0.0 python trials/measure.py EVAL_DIR KIND:SET [KIND:SET ...]
+    uv run --quiet --with jiwer==4.0.0 python trials/measure.py hebrew-pairs REFERENCES.jsonl TRANSCRIPTS.jsonl
+
+EVAL_DIR is one model's folder under $TRAIN_ROOT/server/eval/; for each SET it holds SET.jsonl (the
+transcripts) and SET.clips.json (the clips, as recognize.py read them). Each KIND:SET writes
+EVAL_DIR/SET.KIND.measure.json, which run.py reads.
+
+  hebrew       word errors with label/label_he.py's normalize (no niqqud, no punctuation, quotes
+               inside a word removed, lower case) and jiwer 4.0.0, pooled over the set
+  kept         step9_score.py's kept: per language, the share of its reference words found in the
+               clip's whole output, each output word used once
+  edges        cut clips: reference words deleted in a run that touches a cut end (the first
+               alignment chunk when the start was cut, the last when the end was), with the
+               scorecard's norm and jiwer's alignment; an empty output loses every word
+  pieces       the pieces of each file joined in order and scored against the file's reference
+               with the scorecard's norm and wer_counts per language, or as `hebrew` for Hebrew files
+  punctuation  the scorecard's punctuation_and_case per language: punctuation micro F1 and
+               capitals F1
+
+hebrew-pairs scores another model's Hebrew transcripts against a manifest by the same rule; ids
+match after the part before the last "-" is dropped from both (fleurs-he-1665 and he-1665).
+"""
+from __future__ import annotations
+
+import collections
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parent / "label"))
+
+from score import scorecard  # noqa: E402
+
+CARD = scorecard()
+
+
+def hebrew_counts(pairs: list[tuple[str, str]]) -> dict:
+    import jiwer
+    from label_he import normalize
+
+    pairs = [(normalize(r), normalize(h)) for r, h in pairs]
+    scored = [(r, h) for r, h in pairs if r]
+    if not scored:
+        return {"clips": len(pairs), "scored": 0, "reference_words": 0, "errors": 0, "wer": None}
+    out = jiwer.process_words([r for r, _ in scored], [h for _, h in scored])
+    words = out.hits + out.substitutions + out.deletions
+    errors = out.substitutions + out.deletions + out.insertions
+    return {"clips": len(pairs), "scored": len(scored), "reference_words": words, "errors": errors, "wer": errors / words,
+            "substitutions": out.substitutions, "deletions": out.deletions, "insertions": out.insertions,
+            "normalization": "label/label_he.py normalize, jiwer 4.0.0"}
+
+
+def load(folder: Path, name: str) -> tuple[list[dict], dict]:
+    clips = json.loads((folder / f"{name}.clips.json").read_text())[name]
+    texts = {r["id"]: r["text"] for r in map(json.loads, (folder / f"{name}.jsonl").read_text().splitlines()) if r}
+    return clips, texts
+
+
+def hebrew(clips, texts) -> dict:
+    return {"he": hebrew_counts([(c["reference"], texts.get(c["id"], "")) for c in clips])}
+
+
+def kept(clips, texts) -> dict:
+    from step9_score import kept as kept_words
+
+    counts = collections.defaultdict(lambda: {"found": 0, "total": 0})
+    losing = collections.Counter()
+    for clip in clips:
+        for part in clip["parts"]:
+            found, total = kept_words(CARD, part["reference"], texts.get(clip["id"], ""))
+            counts[part["language"]]["found"] += found
+            counts[part["language"]]["total"] += total
+            losing[part["language"]] += bool(total and found / total < 0.5)
+    return {"kept": dict(counts), "clips_losing_over_half": dict(losing), "clips": len(clips)}
+
+
+def edges(clips, texts) -> dict:
+    import jiwer
+
+    lost = {"start": 0, "end": 0}
+    words = edge_clips = empty = 0
+    pairs = []
+    for clip in clips:
+        reference, hypothesis = CARD.norm(clip["reference"]), CARD.norm(texts.get(clip["id"], ""))
+        if not reference:
+            continue
+        pairs.append((clip["reference"], texts.get(clip["id"], "")))
+        count = len(reference.split())
+        words += count
+        edge_clips += bool(clip["cut_start"] or clip["cut_end"])
+        if not hypothesis:
+            empty += 1
+            lost["end" if clip["cut_end"] else "start"] += count
+            continue
+        chunks = jiwer.process_words(reference, hypothesis).alignments[0]
+        if clip["cut_start"] and chunks[0].type == "delete":
+            lost["start"] += chunks[0].ref_end_idx - chunks[0].ref_start_idx
+        if clip["cut_end"] and chunks[-1].type == "delete" and not (len(chunks) == 1 and clip["cut_start"]):
+            lost["end"] += chunks[-1].ref_end_idx - chunks[-1].ref_start_idx
+    return {"edges": {"lost": lost["start"] + lost["end"], "lost_at_start": lost["start"], "lost_at_end": lost["end"],
+                      "edge_clips": edge_clips, "reference_words": words, "empty_outputs": empty},
+            "all_words": CARD.wer_counts(pairs)}
+
+
+def pieces(clips, texts) -> dict:
+    files = collections.defaultdict(list)
+    references, languages = {}, {}
+    for clip in clips:
+        files[clip["file"]].append((clip["index"], texts.get(clip["id"], "")))
+        languages[clip["file"]] = clip["file_language"]
+        if "file_reference" in clip:
+            references[clip["file"]] = clip["file_reference"]
+    out: dict = {"files": {}}
+    by_language = collections.defaultdict(list)
+    for name, parts in files.items():
+        if name not in references:
+            continue
+        joined = " ".join(text for _, text in sorted(parts))
+        by_language[languages[name]].append((references[name], joined))
+        counts = (hebrew_counts if languages[name] == "he" else CARD.wer_counts)([(references[name], joined)])
+        out["files"][name] = {"pieces": len(parts), "wer": counts["wer"], "reference_words": counts["reference_words"]}
+    for language, pairs in by_language.items():
+        if language == "he":
+            out[language] = hebrew_counts(pairs)
+            continue
+        counts = CARD.wer_counts(pairs)
+        out[language] = {**counts, "errors": counts["substitutions"] + counts["deletions"] + counts["insertions"]}
+    return out
+
+
+def punctuation(clips, texts) -> dict:
+    out = {}
+    for language in sorted({c["language"] for c in clips}):
+        pairs = [(c["reference"], texts.get(c["id"], "")) for c in clips if c["language"] == language]
+        marks = CARD.punctuation_and_case(pairs)
+        out[language] = {"punctuation_f1": marks["punctuation"]["micro_f1"], "capitals_f1": marks["capitalization"]["f1"],
+                         "clips": len(pairs), "detail": marks}
+    return {"punctuation": out}
+
+
+KINDS = {"hebrew": hebrew, "kept": kept, "edges": edges, "pieces": pieces, "punctuation": punctuation}
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv[0] == "hebrew-pairs":
+        references = {r["id"].rsplit("-", 1)[-1]: r["text"] for r in map(json.loads, Path(argv[1]).read_text().splitlines()) if r}
+        transcripts = {r["id"].rsplit("-", 1)[-1]: r["text"] for r in map(json.loads, Path(argv[2]).read_text().splitlines()) if r}
+        result = hebrew_counts([(references[k], transcripts.get(k, "")) for k in sorted(references)])
+        result["missing_transcripts"] = len(set(references) - set(transcripts))
+        print(json.dumps(result, indent=1))
+        return 0
+    folder = Path(argv[0])
+    for item in argv[1:]:
+        kind, _, name = item.partition(":")
+        clips, texts = load(folder, name)
+        result = KINDS[kind](clips, texts)
+        (folder / f"{name}.{kind}.measure.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+        print(f"{folder.name} {name} {kind}: " + json.dumps({k: v for k, v in result.items() if k not in ("files", "detail")},
+                                                             ensure_ascii=False, default=str)[:300], flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

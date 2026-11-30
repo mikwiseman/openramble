@@ -116,6 +116,233 @@ $TRAIN_PY train.py --mode full --device cpu --optimizer adamw --freeze-encoder-b
 The training runs use 150 of the 200 frozen clips to train and the other 50 to check.
 **They test mechanics only and say nothing about accuracy.**
 
+## Data
+
+`data/` loads audio at scale for `train.py --data-manifest`: manifests, corruptions applied while
+loading, joined clips across languages, cut clips, and Lhotse's dynamic bucketing with a bound on
+the joint network's output. Manifests and anything large live in `$TRAIN_ROOT/manifests`.
+
+**A manifest** is JSON lines, one clip per line: `id`, `audio`, `offset`, `duration`, `text`,
+`language`, `source`, `license`, `use` (`train` or `test`), and for cut clips `word_times`.
+A folder of them (searched recursively) is one training mix; its optional `loader.json` sets the
+mix. **Every row marked `use: test` stops the loader** (`TestOnlyRefused`): the Russian board,
+Hebrew FLEURS, Golos and the leaderboard's test splits never train.
+
+**What a batch is made of.** Each source is an endless stream of its rows, reshuffled on every
+pass. Sources are interleaved by fixed shares (exact after every row, give or take one). Each row
+becomes a plain item, a joined item (two or three utterances in different languages, 0.1 to
+0.5 s apart, parts 0 to 25 dB apart in level, at most `max_seconds`, the label the texts in
+order) or a cut item (cut at random word boundaries at the start, the end or both, the label the
+words inside). Its corruptions are planned: room echo, a second voice 5 to 20 dB under, noise 0
+to 30 dB under, a narrow band, clipping, a level from -50 to -15 dBFS. Lhotse's
+`DynamicBucketingSampler` groups items of similar length under two bounds: padded audio
+(`--batch-seconds`) and the joint's float32 output (`joint_gb`, items x frames x (tokens + 1) of
+the longest). Lhotse closes a batch one item late, so 10 to 15% of its batches overshoot; those are
+split until every part fits. Every random choice is made in the main process from the seed, and
+workers only read audio and carry the plans out, so batches are identical with any number of
+workers, and `--resume` replays the plans of the batches already trained without reading audio.
+
+`loader.json`, every key optional (defaults shown, except `shares`, equal by default):
+
+```
+{"shares": {"fleurs-en": 1, "fleurs-ru": 1},   # by the `source` of the rows; every source named
+ "joined": 0.1, "cut": 0.1,                     # shares of items; cut needs word_times
+ "max_seconds": 30, "joint_gb": null,           # longest item; the joint's float32 output per batch in GB,
+                                                # null: 1 GB per 40 s of --batch-seconds
+ "workers": 2, "num_buckets": 10, "buffer_size": 2000, "bins_estimate": 2000,
+ "tokenizer": null,                             # SentencePiece model; null: $TRAIN_ROOT/v3-skeleton
+ "corrupt": {"room": 0.3, "voice": 0.15, "noise": 0.5, "band": 0.15, "clip": 0.05, "level": 0.8,
+             "noise_snr": [0, 30], "level_db": [-50, -15],   # see data/corrupt.py Settings for all
+             "noise_dir": null, "rir_dir": null}}            # real noise and rooms (MUSAN, OpenSLR 26/28)
+```
+
+Labels: `ё` is written `е`, which is what the v3 vocabulary has. Punctuation the vocabulary lacks
+(quotes, long dashes) stays the unknown token, as in the pilot. A label with a letter the
+vocabulary cannot write (Hebrew before the vocabulary is extended) is dropped and counted.
+
+```
+M=$TRAIN_ROOT/manifests
+
+# Manifests of the sets on this Mac
+$TRAIN_PY -m data.build fleurs --use train --out $M/fleurs       # FLEURS en, ru without the scoreboard's sentences
+$TRAIN_PY -m data.build fleurs-he --use test --out $M/test       # Hebrew FLEURS (a test set)
+$TRAIN_PY -m data.build ru-boards --out $M/test                   # the Russian board, always use=test
+
+# YODAS-Granary parquet files (the one real file on this Mac: 393 clips, 0.40 h)
+$TRAIN_PY -m data.build yodas-granary --parquet ~/.openramble/voice/samples/yodas-granary-ru000/00000000.parquet \
+    --export-dir $TRAIN_ROOT/audio --out $M/yodas-granary-sample          # optional --labels <teacher labels .jsonl>
+
+# Word times from Ultra's own greedy decoding, for cut clips (on MPS this peaked at 10 GB; the same load and decoding on the CPU, in cut_offsets, peaked at 5.7 GB)
+$TRAIN_PY -m data.word_times $M/fleurs $M/mechanics --device cpu --batch-seconds 60 --check-cuts 100
+#   the encoder in batches of similar length (300 s on a card); the same word times as one clip at a
+#   time on all 1,029 clips, 1.66 times as fast on this Mac's CPU
+cp data/mechanics-loader.json $M/mechanics/loader.json
+# Where to cut between two words, measured on audio (results/data_cut_offsets.json)
+$TRAIN_PY -m data.cut_offsets $M/mechanics --clips 100
+
+# Unit tests (pytest layered over the pilot environment by uv; the environment itself is unchanged)
+uv run --project $TRAIN_ROOT/env --no-sync --with pytest python -m pytest data/tests -q -p no:cacheprovider
+
+# Loading speed alone, without the model: the same FLEURS rows with server-like settings
+mkdir -p $M/speed && ln -sf $M/mechanics/fleurs-{en,ru}.jsonl $M/speed/
+echo '{"joined": 0.1, "cut": 0.1, "max_seconds": 30}' > $M/speed/loader.json
+$TRAIN_PY -m data.loader $M/speed --workers 1 2 4 6 --batches 120 --warmup 30 --batch-seconds 300 [--pairs]
+
+# 20 steps through the loader on this Mac (top four encoder blocks, prediction network, joint),
+# a checkpoint every 10 steps, then the last 10 again from the step-10 checkpoint
+$TRAIN_PY train.py --data-manifest $M/mechanics --mode full --device cpu --optimizer adamw --lr 5e-5 \
+    --freeze-encoder-below 20 --steps 20 --batch-seconds 12 --eval-train-clips 10 --check-clips 10 \
+    --checkpoint-every 10 --name loader-e2e12
+$TRAIN_PY train.py --data-manifest $M/mechanics --mode full --device cpu --optimizer adamw --lr 5e-5 \
+    --freeze-encoder-below 20 --steps 20 --batch-seconds 12 --eval-train-clips 10 --check-clips 10 \
+    --resume $TRAIN_ROOT/out/train/loader-e2e12/checkpoints/step-000010 --name loader-e2e12-resumed
+```
+
+Builders for the sets `fetch/` downloads, with `D=$DATA_ROOT` (fetch/README.md says where each
+lands). Run on real files on this Mac:
+
+```
+$TRAIN_PY -m data.build yodas-granary --parquet $D/yodas-granary/data/ru*/*/*.parquet --export-dir $TRAIN_ROOT/audio --out $M/ru
+#   asr_only/ and ast/ alike: the same language and source (yodas-granary-ru), each clip once
+$TRAIN_PY -m data.build fleurs-train --root $D/fleurs/data --out $M/replay
+#   FLEURS train, source fleurs-train-<language>; reads only train.tsv and audio/train/, and leaves
+#   out every sentence of the same language's test.tsv (which must be there)
+$TRAIN_PY -m data.build icsi --root $D/icsi --out $M/en
+#   the headset mix; segments another speaker overlaps are left out (on the real meeting Bdb001:
+#   385 of 1,007 kept, 0.31 of 0.72 hours); dev and test meetings are test only
+$TRAIN_PY -m data.build ivrit --parquet $D/ivrit/crowd-transcribe-v5/data/*.parquet --name ivrit-crowd-transcribe-v5 \
+    --export-dir $TRAIN_ROOT/audio --out $M/he          # the text column (sentence, text, transcript) is found per file
+```
+
+Checked only on small fake folders in the documented layouts (`data/tests/test_build.py`).
+**Each is untested on real data; look at the real folder before trusting it:**
+
+```
+$TRAIN_PY -m data.build ami --parquet $D/ami/{ihm,sdm}/*.parquet --export-dir $TRAIN_ROOT/audio --out $M/en
+#   sources ami-ihm and ami-sdm; validation and test (the leaderboard's AMI) are test only
+$TRAIN_PY -m data.build peoples-speech --parquet $D/peoples-speech/clean/*.parquet --export-dir $TRAIN_ROOT/audio \
+    [--labels <teacher labels .jsonl>] --out $M/en
+$TRAIN_PY -m data.build ruls --root $D/ruls --split train --out $M/ru          # dev and test are test only
+$TRAIN_PY -m data.build knesset --root $D/ivrit/knesset-plenums [--labels <teacher labels .jsonl>] --out $M/he
+#   converts each audio.m4a to audio.wav beside it (ffmpeg, or afconvert on a Mac), then joins the
+#   aligned segments into clips of at most 30 s
+$TRAIN_PY -m data.build commonvoice --root $D/commonvoice/cv-corpus-27.0-*/ru --language ru --out $M/ru   # validated minus dev and test
+$TRAIN_PY -m data.build librispeech --root $D/librispeech --split train-clean-360 \
+    --pc-manifest $D/librispeech/LibriSpeech-PC/train-clean-360.json --out $M/en
+$TRAIN_PY -m data.build sova --root $D/sova/RuDevices --name sova-rudevices --out $M/ru
+```
+
+`--labels` takes teacher labels as JSON lines with at least `id` (the clip's file name without
+its extension; for YODAS-Granary its `utt_id`) and `text`; only labelled clips are kept.
+
+### Measured on this Mac, 25 November (shared with two other agents, load average 6 to 31)
+
+| What | Result |
+|---|---|
+| Unit tests, `data/tests` | 71 of 71 pass on 26 November, synthetic audio plus the data on disk |
+| Manifests | FLEURS en and ru: 1,029 clips, 3.15 h, without every recording of the 200 scoreboard sentences. Test only: Hebrew FLEURS 108, the Russian board 4 x 600. YODAS-Granary: 393 clips of one real file, every duration equal to its WAV header within 0.063 ms |
+| Word times | `greedy_timed` gives Ultra's own tokens and frames on 1,029 of 1,029 clips; 94.7% of reference words timed |
+| Cut labels on audio, 100 cuts | Word errors against the cut labels 15.6% after snapping (19.0% before), last label word decoded last 71% (60%); the same clips whole: 6.4% (`results/data_cut_offsets.json`) |
+| 20 steps through the loader | Loss on 10 held-out clips 0.2706 to 0.2246 and on 10 check clips 0.2267 to 0.1847; plain, cut and joined clips in both languages; the loader's frames and label ids equal the model's on all 25 clips; 3.7 s per step; 6.3 GB in the loop, 7.4 GB peak with the model load |
+| `--resume` from step 10 | Steps 11 to 20: loss, gradient norm and batch bit-identical, 10 of 10; the same final losses. The pilot's own data path resumes bit-identically too, from a checkpoint and from a run folder |
+| `--autocast bf16` | Refused on CPU and MPS. Forced onto the CPU for a check, one step and both evaluations ran (bfloat16 loss 0.2950, float32 0.2894 on the same batch) |
+| Distillation through the loader | Teacher hears the clean clip, student the corrupted one; 4 steps ran (top block only) |
+| Loading speed, 300 s batches, no model | 1,100 to 2,060 hours of audio per hour with 1 to 6 workers (1,190 to 1,900 with clean pairs); one worker alone 1,794. The Mac was loaded, so workers did not scale cleanly; every figure is above the 188 to 624 hours per hour a GPU trains |
+
+### On the server
+
+- Build manifests with `data/build.py`. A row needs every field above; rows without `audio`,
+  `source`, `license` and `use` are refused with a message saying so.
+- `loader.json` per mix: `shares` by source, `joint_gb` for the card (null scales with
+  `--batch-seconds`), `workers` (2 covered the GPU's speed with room here), `buffer_size` 20000 for
+  big sets, `noise_dir` and `rir_dir` for MUSAN and the OpenSLR rooms. YODAS-Granary has clips up
+  to 39 s, and those over 30 s hold 23% of its audio in the sample file: raise `max_seconds` to 40
+  if they should train.
+- `--resume` replays the plans of the batches already trained without reading audio: about
+  1,400 items a second here, so resuming at step 50,000 of 60-item batches takes about 35 minutes
+  of planning.
+- `--autocast bf16` has not run on CUDA: its speed and memory are the first paid minutes' to find.
+
+## Training a trial
+
+What the five trials and the combined run add to the flags above:
+
+- `--warmup-steps N` raises the learning rate linearly from 0 over N steps (the first step gets
+  1/N of it). `--schedule constant|cosine|linear` then keeps it, or lowers it to `--lr-floor`
+  times the peak at the last of `--steps`. The rate is a function of the step alone, so a resumed
+  run continues the same curve; a decaying run resumes only with the same `--steps`.
+- `--head-lr-mult X` trains the prediction network and the joint at X times the encoder's rate,
+  as a second optimizer group. The Hebrew Parakeet's recipe used 10 with 500 warm-up steps.
+- `--keep-checkpoints K` keeps the K newest checkpoints (2 by default). Each is `weights.pt` (the
+  trainable values, which `average.py` reads) and `state.pt` (the optimizer, the random states
+  and the data position, which `--resume` also needs).
+- `--extend-vocab` starts from Ultra with the Hebrew pieces appended (below), and passes the
+  9,206-piece tokenizer to the loader.
+
+A trial on the card, then the averaged result (the numbers are an example, not a tuned recipe):
+
+```
+$TRAIN_PY train.py --data-manifest $M/t3 --mode full --device cuda --optimizer adamw --autocast bf16 \
+    --freeze-subsampler --extend-vocab --head-lr-mult 10 --warmup-steps 500 --schedule cosine --lr-floor 0.1 \
+    --steps 20000 --batch-seconds 300 --checkpoint-every 1000 --keep-checkpoints 5 --max-minutes 600 --name t3
+$TRAIN_PY average.py --run $TRAIN_ROOT/out/train/t3 --last 5 --sweep 0.3 0.4 0.5 0.6 0.7 \
+    --test $M/test/fleurs-he.jsonl $M/test/ru-board-ruls.jsonl --limit 200 --out $TRAIN_ROOT/out/average/t3
+```
+
+`average.py` averages the last K checkpoints in float64 and blends the result with the model the
+run started from: start + alpha x (average - start), so alpha is the trained weights' share. The
+start is Ultra, or Ultra with the Hebrew rows for an `--extend-vocab` run. `--alpha` picks one
+share; `--sweep` scores each share on the test manifests (greedy decoding in PyTorch, words
+casefolded and stripped of punctuation, each manifest weighted equally, alpha 0 scored for
+comparison) and writes only the best. Either way it writes the engine file, GGUF F32 and Q4_K_M.
+
+### Hebrew in the same model
+
+`extend_vocab.py` appends the 1,014 new pieces of the Hebrew Parakeet the app ships: Yakov
+Kolani's fine-tune, thewh1teagle/parakeet-tdt-0.6b-v3-he at 00372049, whose repository holds
+the float32 original. `fetch` reads only what the extension needs from it, by byte range at that
+commit: the SentencePiece model from the `.nemo`, the embedding, and the joint's output layer, 48
+MB in all. It checks them: the 9,206 pieces equal the shipped GGUF's, the first 8,192 equal
+v3's, and the rows equal the shipped Q8_0 rows within the rounding (0.5% relative). Ids 0 to 8,191
+keep their pieces and rows. The new pieces are ids 8,192 to 9,205, and blank moves to 9,206, as in
+the shipped file. Every row but the new ones is Ultra's. NeMo's `change_vocabulary()` is not
+used, because it rebuilds the prediction network and joint. Export goes through the fork's
+converter unchanged, with a 9,206-piece copy of the parakeet-ultra profile added in its process.
+Three new pieces are `"`, `(` and `)`, which v3 writes as the unknown token. English and Russian
+labels change only there: 246 of 3,429 texts, and none without those three characters.
+
+```
+$TRAIN_PY extend_vocab.py fetch
+$TRAIN_PY extend_vocab.py export --out $TRAIN_ROOT/out/extend/untrained
+$TRAIN_PY engine_run.py cli --model $TRAIN_ROOT/out/extend/untrained/q4km/parakeet-ultra-he-Q4_K_M.gguf --out ...
+```
+
+### Checked on this Mac, 26 November
+
+```
+# a Hebrew mechanics mix: English and Russian as before, Hebrew FLEURS built as train (mechanics only)
+$TRAIN_PY -m data.build fleurs-he --use train --out $M/mechanics-he     # plus links to the two mechanics manifests
+$TRAIN_PY train.py --data-manifest $M/mechanics-he --mode full --device cpu --optimizer adamw --lr 5e-5 \
+    --head-lr-mult 10 --warmup-steps 4 --schedule cosine --lr-floor 0.1 --extend-vocab --freeze-encoder-below 20 \
+    --steps 12 --batch-seconds 12 --eval-train-clips 4 --check-clips 4 --checkpoint-every 3 --keep-checkpoints 4 \
+    --name he-mechanics                         # then again with --resume .../checkpoints/step-000006
+$TRAIN_PY average.py --run $TRAIN_ROOT/out/train/he-mechanics --last 3 --sweep 0.3 0.4 0.5 0.6 0.7 \
+    --test $M/test/fleurs-he.jsonl $M/test/ru-board-ruls.jsonl --limit 12 --out $TRAIN_ROOT/out/average/he-mechanics
+PROBE_DEVICE=cpu PROBE_AUTOCAST=none PROBE_ARGS="--freeze-encoder-below 20" PROBE_BATCHES="8 12" \
+    PROBE_MINUTES=0.5 PROBE_WORKERS=2 bash server/probe.sh
+```
+
+| What | Result |
+|---|---|
+| The extended model, untrained, in the engine | Full precision: the same text as Ultra on 200 of 200 FLEURS clips, character for character. Q4_K_M: English 4.82%, Russian 5.15% (the shipped file: 4.82% and 5.31%). Hebrew FLEURS: no transcript has a Hebrew letter, 108% word errors; the shipped Hebrew model gets 20.82% the same way. The copied rows alone do not win against Ultra's own pieces: Hebrew has to be trained |
+| Schedule and head rate | Warm-up 1.25e-5 to 5e-5 over 4 steps, cosine to 5e-6 at step 12; the head at exactly 10 times; the head's weights moved about ten times the encoder's |
+| `--resume` through the schedule | Steps 7 to 12 identical, learning rates included, 6 of 6 |
+| `average.py` | The last 3 checkpoints averaged, alpha 0.3 to 0.7 scored, 0.4 kept, written as GGUF; in the engine on FLEURS: English 5.05%, Russian 5.26% (12 steps, mechanics only) |
+| `probe.sh` on the CPU | Every step ran: the loader alone (4,350 to 4,750 hours of audio an hour, 2 workers), two speed runs, a resume from the checkpoint the time limit saved, the report (no price without a GPU) |
+| Memory | The runs peaked at 6.1 to 7.6 GB, except the resumed extended run at 8.27 GB, which loads the optimizer's state on top of the model |
+
+Still untested until the card: bfloat16 on CUDA, and any Hebrew learned beyond these 12 steps.
+
 ## What each file is
 
 | File | What it does |
@@ -124,7 +351,14 @@ The training runs use 150 of the 200 frozen clips to train and the other 50 to c
 | `fetch.py` | The two allowed downloads, pinned by revision |
 | `ultra.py` | Ultra as a NeMo model, kestrel's subsampler masks, greedy TDT with both symbol budgets, export to safetensors, GGUF and Q4_K_M |
 | `tdt_loss.py`, `check_tdt_loss.py` | The TDT loss in plain PyTorch for any device, checked against NeMo's reference |
-| `train.py` | Training steps: whole model, prediction network and joint on cached encoder outputs, encoder-output matching |
+| `train.py` | Training steps: whole model, prediction network and joint on cached encoder outputs, encoder-output matching; from manifests with `--data-manifest`, `--autocast`, `--checkpoint-every`, `--resume`, `--max-minutes` |
+| `extend_vocab.py` | Ultra's vocabulary extended with the Hebrew Parakeet's 1,014 pieces: the pinned parts fetched and checked, the rows copied, the export |
+| `average.py` | The last K checkpoints averaged, blended with the starting model, swept over alpha, written as GGUF |
+| `data/manifest.py`, `data/build.py` | The manifest row and the refusal of test rows; one builder per set |
+| `data/audio.py`, `data/corrupt.py`, `data/compose.py` | Reading clips; corruptions planned from the seed and carried out in workers; plain, joined and cut items |
+| `data/loader.py` | Sources, fixed shares, Lhotse bucketing under the padded-audio and joint bounds, workers; the speed test |
+| `data/word_times.py`, `data/cut_offsets.py` | Word times from Ultra's greedy decoding, snapped to quiet points; where to cut, measured on audio |
+| `data/tests/` | pytest, synthetic audio plus the data on this Mac |
 | `fake_quant.py`, `step8_eval.py` | The engine's 8-bit rows and activations as arithmetic PyTorch trains through |
 | `engine_run.py` | The same clips through `asr-bench serve` or the fork's `transcribe-cli` |
 | `score.py`, `step9_score.py` | The scorecard's normalization and WER, imported |

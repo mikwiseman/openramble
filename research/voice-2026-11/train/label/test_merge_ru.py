@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests of the Russian label rule. Most pairs are real outputs of the two GigaAM-v3
-variants on the Russian board's test sets.
+variants on the Russian board's test sets; `CheckedByWhisper` tests the rule that keeps a
+clip when Whisper large-v3-turbo says RNNT's words.
 
     python3 label/test_merge_ru.py         (any Python 3.10 or later; standard library only)
 """
@@ -12,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from merge_ru import keys, merge, numbers_of  # noqa: E402
+from merge_ru import check_wer, keys, label, merge, numbers_of  # noqa: E402
 
 
 def words(text: str) -> list[str]:
@@ -154,6 +155,57 @@ class Rule(unittest.TestCase):
         self.kept("переведи в втб", "Переведи в ВТБ.", "Переведи в ВТБ.")
         self.kept("уже зовет меня могила", "Уже зовёт меня могила.", "Уже зовет меня могила.")
         self.kept("кто то пришел", "Кто-то пришёл.", "Кто-то пришел.")
+
+
+class TolerantE2ECheck(unittest.TestCase):
+    """--check e2e with --max-diff: a long clip may differ in a word, a short one may not."""
+
+    def test_a_long_clip_differing_in_one_word_keeps_rnnts_words(self):
+        plain = " ".join(["слово"] * 39 + ["марксити"])                    # 40 units, two edits: 5%
+        e2e = " ".join(["Слово"] * 39 + ["Марк", "Сити."])
+        self.assertEqual(label(plain, e2e, e2e, 0.05), (plain, "plain", None))
+        self.assertEqual(label(plain, e2e, e2e, 0.0)[2], "check differs")
+
+    def test_a_short_clip_differing_in_one_word_is_dropped(self):
+        self.assertEqual(label("мне было шестнадцать лет", "Мне было 15 лет.", "Мне было 15 лет.", 0.05)[2],
+                         "check differs")
+
+    def test_equal_units_give_the_written_form(self):
+        self.assertEqual(label("я отправил сорок два файла", "Я отправил 42 файла.", "Я отправил 42 файла.", 0.05),
+                         ("Я отправил 42 файла.", "written", None))
+
+
+class CheckedByWhisper(unittest.TestCase):
+    def test_kept_in_the_written_form_when_e2e_says_rnnts_words(self):
+        self.assertEqual(label("я отправил сорок два файла", "Я отправил 42 файла.", "Я отправил 42 файла."),
+                         ("Я отправил 42 файла.", "written", None))
+
+    def test_kept_with_rnnts_words_when_e2e_says_other_words(self):
+        plain = "переведи двенадцать тысяч рублей на карту"
+        self.assertEqual(label(plain, "Переведи 12 000 ₽ на карточку.", "Переведи 12000 рублей на карту."),
+                         (plain, "plain", None))
+        self.assertEqual(label("уже зовёт меня могила", "Уже зовёт меня могилой.", "Уже зовёт меня могила."),
+                         ("уже зовет меня могила", "plain", None))
+
+    def test_whisper_writing_digits_and_signs_still_agrees(self):
+        self.assertEqual(check_wer("сбер на сто процентов", "Сбер на 100%."), 0.0)
+        self.assertEqual(check_wer("салют отправь пятьдесят рублей алексею", "Салют, отправь 50 ₽ Алексею."), 0.0)
+        self.assertEqual(check_wer("а потом в восемь пятьдесят семь он скидывает", "А потом в 8:57 он скидывает"), 0.0)
+
+    def test_a_different_word_or_number_drops_a_short_clip(self):
+        self.assertEqual(label("мне было шестнадцать лет", "Мне было 16 лет.", "Мне было 15 лет."),
+                         (None, None, "check differs"))
+        self.assertEqual(label("включи хантер киллер", "Включи хантер киллер.", "Включи Hunter Killer."),
+                         (None, None, "check differs"))
+
+    def test_five_percent_of_rnnts_words_may_differ(self):
+        plain = " ".join(["слово"] * 19 + ["конец"])                       # 20 units
+        self.assertEqual(label(plain, plain, " ".join(["слово"] * 19 + ["конь"]))[1:], ("written", None))
+        self.assertEqual(label(plain, plain, " ".join(["слово"] * 18 + ["слава", "конь"]))[2], "check differs")
+
+    def test_empty(self):
+        self.assertEqual(label("", "", "что-то"), (None, None, "empty"))
+        self.assertEqual(label("да", "Да.", ""), (None, None, "check differs"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,619 @@
+{
+ "language": "en",
+ "teachers": [
+  "qwen3-asr-1.7b",
+  "canary-qwen-2.5b"
+ ],
+ "sets": {
+  "en_fleurs": {
+   "clips": 647,
+   "each": {
+    "qwen3-asr-1.7b": {
+     "wer": 0.03746654772524532,
+     "reference_words": 14573,
+     "clips": 647
+    },
+    "canary-qwen-2.5b": {
+     "wer": 0.04467165305702326,
+     "reference_words": 14573,
+     "clips": 647
+    }
+   },
+   "pair": {
+    "a": "qwen3-asr-1.7b",
+    "b": "canary-qwen-2.5b",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.5749613601236476,
+      "kept_word_share": 0.5462156041995471,
+      "kept_a": {
+       "wer": 0.01871859296482412,
+       "reference_words": 7960,
+       "clips": 372
+      },
+      "kept_b": {
+       "wer": 0.01871859296482412,
+       "reference_words": 7960,
+       "clips": 372
+      },
+      "dropped_a": {
+       "wer": 0.06003326780583699,
+       "reference_words": 6613,
+       "clips": 275
+      },
+      "kept_student": {
+       "wer": 0.03015075376884422,
+       "reference_words": 7960,
+       "clips": 372
+      }
+     },
+     "0.05": {
+      "kept_share": 0.723338485316847,
+      "kept_word_share": 0.72963699993138,
+      "kept_a": {
+       "wer": 0.023793849336969812,
+       "reference_words": 10633,
+       "clips": 468
+      },
+      "kept_b": {
+       "wer": 0.026897394902661527,
+       "reference_words": 10633,
+       "clips": 468
+      },
+      "dropped_a": {
+       "wer": 0.07436548223350253,
+       "reference_words": 3940,
+       "clips": 179
+      },
+      "kept_student": {
+       "wer": 0.036584218941032635,
+       "reference_words": 10633,
+       "clips": 468
+      }
+     },
+     "0.10": {
+      "kept_share": 0.9041731066460588,
+      "kept_word_share": 0.9096960131750498,
+      "kept_a": {
+       "wer": 0.030851625556309874,
+       "reference_words": 13257,
+       "clips": 585
+      },
+      "kept_b": {
+       "wer": 0.035830127479821984,
+       "reference_words": 13257,
+       "clips": 585
+      },
+      "dropped_a": {
+       "wer": 0.10410334346504559,
+       "reference_words": 1316,
+       "clips": 62
+      },
+      "kept_student": {
+       "wer": 0.04276985743380855,
+       "reference_words": 13257,
+       "clips": 585
+      }
+     },
+     "0.20": {
+      "kept_share": 0.9891808346213292,
+      "kept_word_share": 0.990255952789405,
+      "kept_a": {
+       "wer": 0.03638001524495877,
+       "reference_words": 14431,
+       "clips": 640
+      },
+      "kept_b": {
+       "wer": 0.04206222714988566,
+       "reference_words": 14431,
+       "clips": 640
+      },
+      "dropped_a": {
+       "wer": 0.14788732394366197,
+       "reference_words": 142,
+       "clips": 7
+      },
+      "kept_student": {
+       "wer": 0.04760584852054605,
+       "reference_words": 14431,
+       "clips": 640
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.04844575584985933,
+    "reference_words": 14573,
+    "clips": 647
+   }
+  },
+  "pink5_en": {
+   "clips": 100,
+   "each": {
+    "qwen3-asr-1.7b": {
+     "wer": 0.0715622076707203,
+     "reference_words": 2138,
+     "clips": 100
+    },
+    "canary-qwen-2.5b": {
+     "wer": 0.07530402245088869,
+     "reference_words": 2138,
+     "clips": 100
+    }
+   },
+   "pair": {
+    "a": "qwen3-asr-1.7b",
+    "b": "canary-qwen-2.5b",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.46,
+      "kept_word_share": 0.41908325537885877,
+      "kept_a": {
+       "wer": 0.024553571428571428,
+       "reference_words": 896,
+       "clips": 46
+      },
+      "kept_b": {
+       "wer": 0.024553571428571428,
+       "reference_words": 896,
+       "clips": 46
+      },
+      "dropped_a": {
+       "wer": 0.10547504025764895,
+       "reference_words": 1242,
+       "clips": 54
+      },
+      "kept_student": {
+       "wer": 0.03571428571428571,
+       "reference_words": 896,
+       "clips": 46
+      }
+     },
+     "0.05": {
+      "kept_share": 0.62,
+      "kept_word_share": 0.6197380729653882,
+      "kept_a": {
+       "wer": 0.03320754716981132,
+       "reference_words": 1325,
+       "clips": 62
+      },
+      "kept_b": {
+       "wer": 0.033962264150943396,
+       "reference_words": 1325,
+       "clips": 62
+      },
+      "dropped_a": {
+       "wer": 0.13407134071340712,
+       "reference_words": 813,
+       "clips": 38
+      },
+      "kept_student": {
+       "wer": 0.0430188679245283,
+       "reference_words": 1325,
+       "clips": 62
+      }
+     },
+     "0.10": {
+      "kept_share": 0.74,
+      "kept_word_share": 0.7310570626753976,
+      "kept_a": {
+       "wer": 0.036468330134357005,
+       "reference_words": 1563,
+       "clips": 74
+      },
+      "kept_b": {
+       "wer": 0.037747920665387076,
+       "reference_words": 1563,
+       "clips": 74
+      },
+      "dropped_a": {
+       "wer": 0.16695652173913045,
+       "reference_words": 575,
+       "clips": 26
+      },
+      "kept_student": {
+       "wer": 0.04670505438259757,
+       "reference_words": 1563,
+       "clips": 74
+      }
+     },
+     "0.20": {
+      "kept_share": 0.91,
+      "kept_word_share": 0.8989710009354537,
+      "kept_a": {
+       "wer": 0.05359001040582726,
+       "reference_words": 1922,
+       "clips": 91
+      },
+      "kept_b": {
+       "wer": 0.05723204994797086,
+       "reference_words": 1922,
+       "clips": 91
+      },
+      "dropped_a": {
+       "wer": 0.23148148148148148,
+       "reference_words": 216,
+       "clips": 9
+      },
+      "kept_student": {
+       "wer": 0.062434963579604576,
+       "reference_words": 1922,
+       "clips": 91
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.0734331150608045,
+    "reference_words": 2138,
+    "clips": 100
+   }
+  },
+  "voice5_en": {
+   "clips": 100,
+   "each": {
+    "qwen3-asr-1.7b": {
+     "wer": 0.2899906454630496,
+     "reference_words": 2138,
+     "clips": 100
+    },
+    "canary-qwen-2.5b": {
+     "wer": 0.3194574368568756,
+     "reference_words": 2138,
+     "clips": 100
+    }
+   },
+   "pair": {
+    "a": "qwen3-asr-1.7b",
+    "b": "canary-qwen-2.5b",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.23,
+      "kept_word_share": 0.20252572497661367,
+      "kept_a": {
+       "wer": 0.009237875288683603,
+       "reference_words": 433,
+       "clips": 23
+      },
+      "kept_b": {
+       "wer": 0.009237875288683603,
+       "reference_words": 433,
+       "clips": 23
+      },
+      "dropped_a": {
+       "wer": 0.36129032258064514,
+       "reference_words": 1705,
+       "clips": 77
+      },
+      "kept_student": {
+       "wer": 0.03002309468822171,
+       "reference_words": 433,
+       "clips": 23
+      }
+     },
+     "0.05": {
+      "kept_share": 0.31,
+      "kept_word_share": 0.2890551917680075,
+      "kept_a": {
+       "wer": 0.07928802588996764,
+       "reference_words": 618,
+       "clips": 31
+      },
+      "kept_b": {
+       "wer": 0.0889967637540453,
+       "reference_words": 618,
+       "clips": 31
+      },
+      "dropped_a": {
+       "wer": 0.3756578947368421,
+       "reference_words": 1520,
+       "clips": 69
+      },
+      "kept_student": {
+       "wer": 0.09870550161812297,
+       "reference_words": 618,
+       "clips": 31
+      }
+     },
+     "0.10": {
+      "kept_share": 0.48,
+      "kept_word_share": 0.45042095416276895,
+      "kept_a": {
+       "wer": 0.12045690550363447,
+       "reference_words": 963,
+       "clips": 48
+      },
+      "kept_b": {
+       "wer": 0.12876427829698858,
+       "reference_words": 963,
+       "clips": 48
+      },
+      "dropped_a": {
+       "wer": 0.428936170212766,
+       "reference_words": 1175,
+       "clips": 52
+      },
+      "kept_student": {
+       "wer": 0.1111111111111111,
+       "reference_words": 963,
+       "clips": 48
+      }
+     },
+     "0.20": {
+      "kept_share": 0.66,
+      "kept_word_share": 0.6234798877455566,
+      "kept_a": {
+       "wer": 0.1380345086271568,
+       "reference_words": 1333,
+       "clips": 66
+      },
+      "kept_b": {
+       "wer": 0.159039759939985,
+       "reference_words": 1333,
+       "clips": 66
+      },
+      "dropped_a": {
+       "wer": 0.5416149068322982,
+       "reference_words": 805,
+       "clips": 34
+      },
+      "kept_student": {
+       "wer": 0.1110277569392348,
+       "reference_words": 1333,
+       "clips": 66
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.19738072965388212,
+    "reference_words": 2138,
+    "clips": 100
+   }
+  },
+  "all": {
+   "clips": 847,
+   "each": {
+    "qwen3-asr-1.7b": {
+     "wer": 0.06997718711868003,
+     "reference_words": 18849,
+     "clips": 847
+    },
+    "canary-qwen-2.5b": {
+     "wer": 0.07931455249615364,
+     "reference_words": 18849,
+     "clips": 847
+    }
+   },
+   "pair": {
+    "a": "qwen3-asr-1.7b",
+    "b": "canary-qwen-2.5b",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.5206611570247934,
+      "kept_word_share": 0.4928112897235928,
+      "kept_a": {
+       "wer": 0.018839487565938208,
+       "reference_words": 9289,
+       "clips": 441
+      },
+      "kept_b": {
+       "wer": 0.018839487565938208,
+       "reference_words": 9289,
+       "clips": 441
+      },
+      "dropped_a": {
+       "wer": 0.1196652719665272,
+       "reference_words": 9560,
+       "clips": 406
+      },
+      "kept_student": {
+       "wer": 0.03068145117881365,
+       "reference_words": 9289,
+       "clips": 441
+      }
+     },
+     "0.05": {
+      "kept_share": 0.6623376623376623,
+      "kept_word_share": 0.6671971987903867,
+      "kept_a": {
+       "wer": 0.027512722646310432,
+       "reference_words": 12576,
+       "clips": 561
+      },
+      "kept_b": {
+       "wer": 0.030693384223918575,
+       "reference_words": 12576,
+       "clips": 561
+      },
+      "dropped_a": {
+       "wer": 0.15510919815080504,
+       "reference_words": 6273,
+       "clips": 286
+      },
+      "kept_student": {
+       "wer": 0.04031488549618321,
+       "reference_words": 12576,
+       "clips": 561
+      }
+     },
+     "0.10": {
+      "kept_share": 0.8347107438016529,
+      "kept_word_share": 0.83733885086742,
+      "kept_a": {
+       "wer": 0.03687511879870747,
+       "reference_words": 15783,
+       "clips": 707
+      },
+      "kept_b": {
+       "wer": 0.04169042640816068,
+       "reference_words": 15783,
+       "clips": 707
+      },
+      "dropped_a": {
+       "wer": 0.24037834311806913,
+       "reference_words": 3066,
+       "clips": 140
+      },
+      "kept_student": {
+       "wer": 0.04732940505607299,
+       "reference_words": 15783,
+       "clips": 707
+      }
+     },
+     "0.20": {
+      "kept_share": 0.9409681227863046,
+      "kept_word_share": 0.9382991140113534,
+      "kept_a": {
+       "wer": 0.0459120208074183,
+       "reference_words": 17686,
+       "clips": 797
+      },
+      "kept_b": {
+       "wer": 0.05252742282030985,
+       "reference_words": 17686,
+       "clips": 797
+      },
+      "dropped_a": {
+       "wer": 0.43594153052450557,
+       "reference_words": 1163,
+       "clips": 50
+      },
+      "kept_student": {
+       "wer": 0.05399751215650797,
+       "reference_words": 17686,
+       "clips": 797
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.06817337789803173,
+    "reference_words": 18849,
+    "clips": 847
+   }
+  },
+  "clean": {
+   "clips": 647,
+   "each": {
+    "qwen3-asr-1.7b": {
+     "wer": 0.03746654772524532,
+     "reference_words": 14573,
+     "clips": 647
+    },
+    "canary-qwen-2.5b": {
+     "wer": 0.04467165305702326,
+     "reference_words": 14573,
+     "clips": 647
+    }
+   },
+   "pair": {
+    "a": "qwen3-asr-1.7b",
+    "b": "canary-qwen-2.5b",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.5749613601236476,
+      "kept_word_share": 0.5462156041995471,
+      "kept_a": {
+       "wer": 0.01871859296482412,
+       "reference_words": 7960,
+       "clips": 372
+      },
+      "kept_b": {
+       "wer": 0.01871859296482412,
+       "reference_words": 7960,
+       "clips": 372
+      },
+      "dropped_a": {
+       "wer": 0.06003326780583699,
+       "reference_words": 6613,
+       "clips": 275
+      },
+      "kept_student": {
+       "wer": 0.03015075376884422,
+       "reference_words": 7960,
+       "clips": 372
+      }
+     },
+     "0.05": {
+      "kept_share": 0.723338485316847,
+      "kept_word_share": 0.72963699993138,
+      "kept_a": {
+       "wer": 0.023793849336969812,
+       "reference_words": 10633,
+       "clips": 468
+      },
+      "kept_b": {
+       "wer": 0.026897394902661527,
+       "reference_words": 10633,
+       "clips": 468
+      },
+      "dropped_a": {
+       "wer": 0.07436548223350253,
+       "reference_words": 3940,
+       "clips": 179
+      },
+      "kept_student": {
+       "wer": 0.036584218941032635,
+       "reference_words": 10633,
+       "clips": 468
+      }
+     },
+     "0.10": {
+      "kept_share": 0.9041731066460588,
+      "kept_word_share": 0.9096960131750498,
+      "kept_a": {
+       "wer": 0.030851625556309874,
+       "reference_words": 13257,
+       "clips": 585
+      },
+      "kept_b": {
+       "wer": 0.035830127479821984,
+       "reference_words": 13257,
+       "clips": 585
+      },
+      "dropped_a": {
+       "wer": 0.10410334346504559,
+       "reference_words": 1316,
+       "clips": 62
+      },
+      "kept_student": {
+       "wer": 0.04276985743380855,
+       "reference_words": 13257,
+       "clips": 585
+      }
+     },
+     "0.20": {
+      "kept_share": 0.9891808346213292,
+      "kept_word_share": 0.990255952789405,
+      "kept_a": {
+       "wer": 0.03638001524495877,
+       "reference_words": 14431,
+       "clips": 640
+      },
+      "kept_b": {
+       "wer": 0.04206222714988566,
+       "reference_words": 14431,
+       "clips": 640
+      },
+      "dropped_a": {
+       "wer": 0.14788732394366197,
+       "reference_words": 142,
+       "clips": 7
+      },
+      "kept_student": {
+       "wer": 0.04760584852054605,
+       "reference_words": 14431,
+       "clips": 640
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.04844575584985933,
+    "reference_words": 14573,
+    "clips": 647
+   }
+  }
+ }
+}

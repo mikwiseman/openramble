@@ -4,10 +4,11 @@
     uv run --quiet --with jiwer==4.0.0 python label/measure_ru.py --labels-root DIR --inputs inputs.json \
         [--out label/results/rule-ru.json] [--suites ruls golos_farfield golos_crowd sova_devices]
 
-DIR/<suite>/labels.jsonl are label_ru.py's outputs for each set and inputs.json holds the
-references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the share of
-clips the rule keeps, the word errors of the kept labels against the references, and the word
-errors of the plain variant on the dropped clips, with the scorecard's own normalization and
+DIR/<suite>/labels.jsonl and check.jsonl are label_ru.py's outputs for each set and inputs.json
+holds the references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the
+share of clips merge_ru's rule keeps (--check e2e or whisper, as merge_ru.py), how many kept
+labels are in the written form, the word errors of the kept labels against the references,
+and the word errors of the plain variant on the dropped clips, with the scorecard's own normalization and
 WER (score.py's, hence jiwer 4.0.0). Where most references carry punctuation, it also scores
 the kept labels' punctuation and capitals with the scorecard's measure.
 """
@@ -18,7 +19,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-from merge_ru import keys, merge
+from merge_ru import keys, label
 
 HERE = Path(__file__).resolve().parent
 SUITES = ["ruls", "golos_farfield", "golos_crowd", "sova_devices"]
@@ -52,6 +53,9 @@ def main() -> int:
     parser.add_argument("--labels-root", type=Path, required=True)
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--suites", nargs="+", default=SUITES)
+    parser.add_argument("--check", choices=["e2e", "whisper"], default="e2e")
+    parser.add_argument("--max-diff", type=float, default=0.05, help="--check e2e, as merge_ru.py")
+    parser.add_argument("--max-wer", type=float, default=0.05)
     parser.add_argument("--out", type=Path, default=HERE / "results" / "rule-ru.json")
     args = parser.parse_args()
     card = scorecard()
@@ -60,18 +64,28 @@ def main() -> int:
     for suite in args.suites:
         reference = {clip["id"]: clip["reference"] for clip in inputs[suite]}
         rows = [json.loads(line) for line in (args.labels_root / suite / "labels.jsonl").read_text().splitlines() if line.strip()]
-        kept, dropped, reasons = [], [], {}
+        checks = ({r["id"]: r for r in map(json.loads, (args.labels_root / suite / "check.jsonl").read_text().splitlines())}
+                  if args.check == "whisper" else {})
+        kept, dropped, reasons, forms = [], [], {}, {"written": 0, "plain": 0}
         for row in rows:
-            label, reason = merge(row["plain"], row["e2e"]) if not (row.get("plain_error") or row.get("e2e_error")) else (None, "error")
-            if label is None:
+            check = checks.get(row["id"], {"text": "", "error": "not checked"}) if args.check == "whisper" else {}
+            if row.get("plain_error") or row.get("e2e_error") or check.get("error"):
+                text, form, reason = None, None, "error"
+            elif args.check == "e2e":
+                text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff)
+            else:
+                text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer)
+            if text is None:
                 reasons[reason] = reasons.get(reason, 0) + 1
                 dropped.append((reference[row["id"]], row["plain"]))
             else:
-                kept.append((reference[row["id"]], label))
+                forms[form] += 1
+                kept.append((reference[row["id"]], text))
         all_plain = [(reference[row["id"]], row["plain"]) for row in rows]
         all_e2e = [(reference[row["id"]], row["e2e"]) for row in rows]
         punctuated = sum(any(mark in ref for mark in ".,?") for ref in reference.values()) / len(reference)
         entry = {"clips": len(rows), "kept": len(kept), "kept_share": round(len(kept) / len(rows), 4), "dropped": reasons,
+                 "forms": forms,
                  "kept_with_digits": sum(any(c.isdigit() for c in label) for _, label in kept),
                  "wer_kept_labels": card.wer_counts(kept),
                  "wer_kept_labels_numbers_read": card.wer_counts([(numbers_read(r), numbers_read(h)) for r, h in kept]),
@@ -101,7 +115,9 @@ def main() -> int:
     print(f"{'pooled':15s} kept {entry['kept']}/{clips} ({entry['kept_share']:.1%})  WER kept labels "
           f"{rate(entry['wer_kept_labels'])}% as scored, {rate(entry['wer_kept_labels_numbers_read'])}% numbers read  "
           f"dropped (plain) {rate(entry['wer_dropped_plain'])}%  all plain {rate(entry['wer_all_plain'])}%")
-    result = {"note": NOTE, **result}
+    rule = (f"merge_ru.label: e2e within {args.max_diff:.0%} of RNNT's units" if args.check == "e2e"
+            else f"merge_ru.label: Whisper large-v3-turbo within {args.max_wer:.0%} of RNNT")
+    result = {"note": NOTE, "rule": rule, **result}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
     print(f"wrote {args.out}")

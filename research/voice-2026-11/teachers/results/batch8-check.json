@@ -1,0 +1,1 @@
+{"model": "whisper-large-v3-Q8_0", "clips": 80, "set": "en_fleurs", "identical_text": 80, "serial_s_per_audio_hour": 623, "batch8_s_per_audio_hour": 364}

@@ -10,6 +10,9 @@ What goes, and nothing else:
   the Russian board's four sets    boards/ru/inputs.json and its 2,400 clips
   the noise conditions             boards/noise/inputs.json and its 1,600 clips
   Hebrew FLEURS                    hebrew/fleurs/refs.json and its 108 clips
+  the trials' sets                 train/trials/sets/ (trials/sets.py): the step-9 joined clips (step9, step9_levels,
+                                   the pilot's own clips in train/out/step9), the cut FLEURS clips (cut) and the
+                                   Russian takes and hour in pieces (pieces20, pieces130), all made from public FLEURS
 
 Every audio file must lie under one of ALLOWED, or the script stops before anything is sent.
 The scorecard's private English clips (its langbug suite), ~/Library/Application Support/OpenRamble
@@ -33,6 +36,9 @@ HOME = Path.home()
 VOICE = HOME / ".openramble/voice"
 ALLOWED = (".openramble/voice/scorecard-root/corpus/en_us/", ".openramble/voice/scorecard-root/corpus/ru_ru/",
            ".openramble/voice/boards/ru/", ".openramble/voice/boards/noise/", ".openramble/hebrew/fleurs/clips/")
+ALLOWED += (".openramble/voice/train/out/step9/clips/", ".openramble/voice/train/out/step9/clips-levels/",
+            ".openramble/voice/train/trials/sets/")      # the trials' sets, all public FLEURS (trials/sets.py)
+TRIAL_SETS = ("step9", "step9_levels", "cut", "pieces20", "pieces130")
 NEVER = ("Library/Application Support/OpenRamble", ".openramble/lang-bug")
 STAGE = VOICE / "server-sets"
 
@@ -78,6 +84,12 @@ def main() -> int:
     for name in references:
         files.add(under_home(str(hebrew / "clips" / name)))
     manifests[".openramble/hebrew/fleurs/refs.json"] = references
+    for name in TRIAL_SETS:
+        trial_set = VOICE / "train/trials/sets" / f"{name}.json"
+        if trial_set.exists():
+            manifests[f".openramble/voice/train/trials/sets/{name}.json"] = moved(json.loads(trial_set.read_text()))
+        else:
+            print(f"not sent: {trial_set} is missing (made by trials/sets.py; T4 and T5 measure it)", file=sys.stderr)
 
     if STAGE.exists():
         shutil.rmtree(STAGE)

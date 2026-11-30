@@ -4,12 +4,21 @@
     $TRAIN_PY label/teachers.py fetch [--whisper]    download the pinned teachers (the server, once)
     $TRAIN_PY label/teachers.py check                which teachers are on disk, with their sha256
 
-The three GGUF teachers sit where they sit on the Mac, so the scripts find them on
-either machine without being told:
+The GGUF teachers sit where they sit on the Mac, so the scripts find them on either
+machine without being told:
 
     ~/.openramble/voice/teachers/gigaam-v3-rnnt/        GigaAM-v3, plain: words, lower case, numbers spelled out
     ~/.openramble/voice/teachers/gigaam-v3-e2e-rnnt/    GigaAM-v3 with punctuation, capitals and digits
+    ~/.openramble/voice/teachers/whisper-large-v3-turbo/  OpenAI's Whisper turbo, F16: the Russian check model
+    ~/.openramble/voice/teachers/qwen3-asr-1.7b/        Qwen3-ASR 1.7B, F16: English words and punctuation
+    ~/.openramble/voice/teachers/thewhisper-large-v3-turbo/  TheStage's Whisper turbo, F16: the English check model
     ~/.openramble/hebrew/model/                         the Hebrew Parakeet the app ships (Q8_0)
+
+The English and Russian teachers are the ones measured in ../../teachers/README.md (there at
+Q8_0 on this Mac's graphics chip). On the card they run at F16, which ggml's CUDA backend
+multiplies on the tensor cores. TheStage publishes no GGUF, so `fetch` makes one from its
+Transformers files with the fork's own convert-whisper.py and transcribe-quantize, as
+../../teachers/thestage.sh did on the Mac, and keeps a note of what it made.
 
 ivrit.ai's Whisper for faster-whisper lands in $HF_HOME like Ultra (env.sh).
 
@@ -31,6 +40,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -56,13 +66,75 @@ GGUF = {
                     "parakeet-tdt-0.6b-v3-he-Q8_0.gguf",
                     "25fec5678d09a64676eb360d52908a6c78a8b8a5b80fc9c3396db408585cd1ea",
                     HOME / ".openramble/hebrew/model"),
+    # English words and punctuation (Apache-2.0); the F16 file of the GGUF the bake-off measured at Q8_0.
+    "qwen3-asr-1.7b": ("handy-computer/Qwen3-ASR-1.7B-gguf", "0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f",
+                       "Qwen3-ASR-1.7B-F16.gguf",
+                       "edb09c29b8f73822c639168d5ef72aa2dccdf8b4e48fc4b8518885352ff62c71",
+                       HOME / ".openramble/voice/teachers/qwen3-asr-1.7b"),
+    # The Russian check model (MIT).
+    "whisper-large-v3-turbo": ("handy-computer/whisper-large-v3-turbo-gguf", "18ada752005f5fddef499256f9a458d0b37a203a",
+                               "whisper-large-v3-turbo-F16.gguf",
+                               "c8506ddfa3d4eb9279170d722a75422db00dbdbd7618531bbb81926e0598eb8f",
+                               HOME / ".openramble/voice/teachers/whisper-large-v3-turbo"),
 }
+# name: (Hugging Face repository, revision, the files the converter reads, sha256 of model.safetensors,
+#        where it lives, the GGUF made from it). The English check model (CC BY 4.0).
+CONVERTED = {
+    "thewhisper-large-v3-turbo": ("TheStageAI/thewhisper-large-v3-turbo", "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+                                  ("config.json", "generation_config.json", "preprocessor_config.json", "vocab.json",
+                                   "merges.txt", "added_tokens.json", "special_tokens_map.json",
+                                   "tokenizer_config.json", "normalizer.json", "model.safetensors"),
+                                  "1d47f7ce51fb4c897639225ef268b8f0946862a82e59360b55d1bac70574fe4c",
+                                  HOME / ".openramble/voice/teachers/thewhisper-large-v3-turbo",
+                                  "thewhisper-large-v3-turbo-F16.gguf"),
+}
+FORK = Path(os.environ.get("TCPP_FORK", HOME / "Documents/Code/transcribe.cpp"))
+QUANTIZE = CLI.parent / "transcribe-quantize"
 WHISPER = ("ivrit-ai/whisper-large-v3-turbo-ct2", "72ad623a37947395efcc3933132353790e5a12f5")  # Apache-2.0
 
 
 def gguf_path(name: str) -> Path:
+    if name in CONVERTED:
+        return CONVERTED[name][4] / CONVERTED[name][5]
     _, _, filename, _, folder = GGUF[name]
     return folder / filename
+
+
+def convert(name: str) -> dict:
+    """TheStage's Transformers files at the pinned revision -> F32 GGUF (the fork's convert-whisper.py,
+    unedited) -> F16 (transcribe-quantize). The repository has no tokenizer.json, which the converter
+    reads, so Transformers' WhisperTokenizerFast writes it from the repository's own vocab.json and
+    merges.txt. The download and the F32 file are deleted afterwards; <folder>/converted.json keeps
+    what was made from what."""
+    from huggingface_hub import hf_hub_download
+
+    repo, revision, files, expected, folder, output = CONVERTED[name]
+    target = folder / output
+    note = folder / "converted.json"
+    if target.exists() and note.exists():
+        return json.loads(note.read_text())
+    source = folder / "hf"
+    for filename in files:
+        hf_hub_download(repo, filename, revision=revision, local_dir=source)
+    actual = sha256(source / "model.safetensors")
+    if actual != expected:
+        sys.exit(f"{source / 'model.safetensors'}: sha256 {actual}, expected {expected}")
+    from transformers import WhisperTokenizerFast
+
+    tokenizer = WhisperTokenizerFast.from_pretrained(str(source), local_files_only=True)
+    tokenizer.backend_tokenizer.save(str(source / "tokenizer.json"))
+    f32 = folder / output.replace("F16", "F32")
+    subprocess.run([sys.executable, str(FORK / "scripts" / "convert-whisper.py"), str(source), str(f32),
+                    "--repo-id", repo, "--variant", "whisper-large-v3-turbo"], check=True)
+    subprocess.run([str(QUANTIZE), str(f32), str(target), "--quant", "F16"], check=True)
+    fork = subprocess.run(["git", "-C", str(FORK), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    made = {"from": repo, "revision": revision, "model_safetensors_sha256": actual, "tokenizer_tokens": len(tokenizer),
+            "converter": f"transcribe.cpp {fork} scripts/convert-whisper.py, transcribe-quantize --quant F16",
+            "path": str(target), "sha256": sha256(target)}
+    f32.unlink()
+    shutil.rmtree(source)
+    note.write_text(json.dumps(made, indent=1) + "\n")
+    return made
 
 
 def whisper_dir() -> Path:
@@ -93,6 +165,8 @@ def fetch(whisper: bool) -> dict:
         if actual != expected:
             sys.exit(f"{target}: sha256 {actual}, expected {expected}; delete it and fetch again")
         done[name] = str(target)
+    for name in CONVERTED:
+        done[name] = convert(name)["path"]
     if whisper:
         done["whisper"] = snapshot_download(WHISPER[0], revision=WHISPER[1])
     return done
@@ -104,6 +178,11 @@ def check() -> dict:
         path = gguf_path(name)
         found[name] = {"path": str(path), "present": path.exists(),
                        "sha256_ok": path.exists() and sha256(path) == GGUF[name][3]}
+    for name in CONVERTED:
+        path, note = gguf_path(name), CONVERTED[name][4] / "converted.json"
+        made = json.loads(note.read_text()) if note.exists() else {}
+        found[name] = {"path": str(path), "present": path.exists(),
+                       "sha256_as_made": path.exists() and made.get("sha256") == sha256(path)}
     try:
         found["whisper"] = {"path": str(whisper_dir()), "present": True}
     except Exception as error:  # not fetched, or huggingface_hub missing in this Python
@@ -247,9 +326,11 @@ def training_row(clip: dict, text: str, language: str, teacher: str, **extra) ->
 # ---------------------------------------------------------------------------
 # One batch of clips through the fork's transcribe-cli.
 
-def run_cli(model: Path, paths: list[str], listing: Path, backend: str = "auto", batch_size: int = 0) -> dict[str, dict]:
+def run_cli(model: Path, paths: list[str], listing: Path, backend: str = "auto", batch_size: int = 0,
+            language: str | None = None) -> dict[str, dict]:
     """Recognize `paths` in one transcribe-cli process. Returns {path: reply}; a reply has `text`
-    and, when that file failed, `error`.
+    and, when that file failed, `error`. `language` is passed as -l (Whisper and Qwen3-ASR are
+    told the language; GigaAM and Parakeet need no hint).
 
     If the process dies part way (a crash on one file), the files it answered are kept, the
     next file in order is answered with an error naming the crash, and the rest are left out
@@ -260,7 +341,10 @@ def run_cli(model: Path, paths: list[str], listing: Path, backend: str = "auto",
                "--backend", backend, "--threads", THREADS, "--timestamps", "none"]
     if batch_size > 1:
         command += ["--batch-size", str(batch_size)]
-    done = subprocess.run(command, capture_output=True, text=True)
+    if language:
+        command += ["-l", language]
+    # errors="replace": a byte-level tokenizer can end a text inside a UTF-8 sequence.
+    done = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
     listing.unlink(missing_ok=True)
     replies, loaded = {}, False
     for line in done.stdout.splitlines():

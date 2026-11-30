@@ -1,0 +1,96 @@
+{
+ "model": "fluid-speech-pro-check",
+ "file": {
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-pro/model.safetensors",
+  "bytes": 2508311120,
+  "load_report": {
+   "file_tensors": 723,
+   "loaded": 723,
+   "missing": [
+    "preprocessor.featurizer.fb",
+    "preprocessor.featurizer.window"
+   ],
+   "unexpected": [],
+   "shape_mismatches": []
+  },
+  "load_seconds": 12.722272874991177,
+  "decoder": "ultra.greedy_tdt, kestrel masks, global budget"
+ },
+ "sets": {
+  "en_fleurs": {
+   "clips": 647,
+   "scored": 40,
+   "n": 40,
+   "reference_words": 888,
+   "wer": 0.037162162162162164,
+   "substitutions": 27,
+   "deletions": 5,
+   "insertions": 1,
+   "deletion_rate": 0.00563063063063063,
+   "insertion_rate": 0.0011261261261261261,
+   "empty": 0,
+   "wrong_script": 0,
+   "runaway": 0,
+   "digits_where_reference_spells": 2,
+   "share_with_punctuation": 1.0,
+   "share_with_capitals": 1.0,
+   "no_digit_clips": 28,
+   "no_digit_wer": 0.038461538461538464,
+   "punctuation_micro_f1": 0.9072164948453607,
+   "comma_f1": 0.8349514563106797,
+   "capitalization_f1": 0.9371980676328503,
+   "wall_seconds": 5.319926500000292,
+   "compute_seconds": 5.319926500000292,
+   "audio_seconds": 374.96,
+   "seconds_per_audio_hour": 51.07674258587864,
+   "backend": "mps",
+   "hint": false,
+   "peak_rss_bytes": 3757506560,
+   "mps_bytes": {
+    "mps_current_allocated": 2549192448,
+    "mps_driver_allocated": 6480560128
+   },
+   "device": "mps",
+   "decoder": "greedy"
+  },
+  "ru_fleurs": {
+   "clips": 775,
+   "scored": 40,
+   "n": 40,
+   "reference_words": 708,
+   "wer": 0.02824858757062147,
+   "substitutions": 16,
+   "deletions": 3,
+   "insertions": 1,
+   "deletion_rate": 0.00423728813559322,
+   "insertion_rate": 0.0014124293785310734,
+   "empty": 0,
+   "wrong_script": 0,
+   "runaway": 0,
+   "digits_where_reference_spells": 0,
+   "share_with_punctuation": 1.0,
+   "share_with_capitals": 1.0,
+   "no_digit_clips": 37,
+   "no_digit_wer": 0.029185867895545316,
+   "punctuation_micro_f1": 0.9900990099009901,
+   "comma_f1": 0.9821428571428571,
+   "capitalization_f1": 0.9166666666666666,
+   "wall_seconds": 4.656107541988604,
+   "compute_seconds": 4.656107541988604,
+   "audio_seconds": 401.4,
+   "seconds_per_audio_hour": 41.75881203577223,
+   "backend": "mps",
+   "hint": false,
+   "peak_rss_bytes": 3757506560,
+   "mps_bytes": {
+    "mps_current_allocated": 2549192448,
+    "mps_driver_allocated": 7555940352
+   },
+   "device": "mps",
+   "decoder": "greedy"
+  }
+ },
+ "seconds_per_audio_hour": 46.25910988608381,
+ "peak_footprint_bytes": null,
+ "max_rss_bytes": null
+}

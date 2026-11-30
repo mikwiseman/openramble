@@ -1,0 +1,62 @@
+{
+ "rows": 1029,
+ "seconds": 594.1456224999856,
+ "device": "mps",
+ "audio_hours": 3.148183333333333,
+ "same_as_ultra_greedy": 1029,
+ "reference_words": 21664,
+ "words_with_time": 20507,
+ "share_with_time": 0.9465934268833087,
+ "boundaries_per_clip_mean": 18.113702623906704,
+ "clips_without_boundary": 0,
+ "cut_check": {
+  "clips": 100,
+  "cut_word_errors_vs_label": 0.19015444015444016,
+  "same_clips_whole_word_errors_vs_reference": 0.06382978723404255,
+  "first_label_word_is_first_decoded": 0.77,
+  "last_label_word_is_last_decoded": 0.6,
+  "normalization": "casefold, letters, digits and apostrophes only; plain Levenshtein over words",
+  "examples": [
+   {
+    "id": "cut:full-en_us-2009-17120997777600226051:9-29",
+    "label": "the proteins accessible in leaves and legumes, but these are hard for primates like us to digest unless they are",
+    "decoded": "the proteins accessible in leaves and legumes but these are hard for primates like us to digest unless they are"
+   },
+   {
+    "id": "cut:full-en_us-1982-315766676094600296:5-12",
+    "label": "any women travellers say that they are",
+    "decoded": "any women travelers say they are"
+   },
+   {
+    "id": "cut:full-ru_ru-1904-13043593752714033808:6-12",
+    "label": "на западе могут отставать на 25-30",
+    "decoded": "на западе могут отставать на 2530 лет"
+   },
+   {
+    "id": "cut:full-en_us-1889-16188741492070958424:6-13",
+    "label": "the car, and many other transportation devices.",
+    "decoded": "car and many other transportation devices"
+   },
+   {
+    "id": "cut:full-ru_ru-1747-7309524291474443741:2-5",
+    "label": "отдали Луне дань",
+    "decoded": "отдали луне дань"
+   },
+   {
+    "id": "cut:full-ru_ru-1703-16004562618608193556:6-8",
+    "label": "Временный избирательный",
+    "decoded": "vremena izbratitelje"
+   },
+   {
+    "id": "cut:full-en_us-1850-15199695878621076767:19-21",
+    "label": "dual radios.",
+    "decoded": "dual radios"
+   },
+   {
+    "id": "cut:full-en_us-1914-621925716775998155:8-15",
+    "label": "two pools of genetic variation: hidden and",
+    "decoded": "two pools of genetic variation hidden and"
+   }
+  ]
+ }
+}

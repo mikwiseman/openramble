@@ -1,0 +1,391 @@
+{
+ "name": "trial-memcheck-combined",
+ "mode": "full",
+ "device": "cpu",
+ "steps": 13,
+ "optimizer": "adamw",
+ "lr": 2e-05,
+ "memory_estimate_bytes": 1495401936.0,
+ "memory_available_at_start_bytes": 10203529216,
+ "batch_seconds": 12.0,
+ "spec_augment": true,
+ "masking": "kestrel",
+ "fake_quant": false,
+ "freeze_subsampler": true,
+ "freeze_encoder_below": 23,
+ "autocast": null,
+ "schedule": {
+  "warmup_steps": 6,
+  "schedule": "cosine",
+  "lr_floor": 0.1,
+  "head_lr_mult": 10.0,
+  "groups": {
+   "encoder": 2e-05,
+   "head": 0.0002
+  }
+ },
+ "extended_vocab": {
+  "pieces": 9206,
+  "blank": 9206,
+  "tokenizer": "/Users/mikwiseman/.openramble/voice/train/vocab/he/tokenizer.model",
+  "source": "thewh1teagle/parakeet-tdt-0.6b-v3-he@003720491ed0d2699a4c9e204b9ca19d6f1fe8a1"
+ },
+ "threads": 6,
+ "torch": "2.11.0",
+ "trainable_values": 44616828,
+ "encoder_cache": {},
+ "train_clips": null,
+ "max_clip_seconds": null,
+ "data": {
+  "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/trials/combined-x0.0005",
+  "shares": {
+   "commonvoice-ru": 0.0151163,
+   "fleurs-train-bg": 0.03855243,
+   "fleurs-train-cs": 0.02370261,
+   "fleurs-train-da": 0.01818098,
+   "fleurs-train-de": 0.02077826,
+   "fleurs-train-el": 0.05333086,
+   "fleurs-train-en": 0.00825537,
+   "fleurs-train-es": 0.01939304,
+   "fleurs-train-et": 0.02734916,
+   "fleurs-train-fi": 0.02370261,
+   "fleurs-train-fr": 0.01777695,
+   "fleurs-train-hr": 0.01951129,
+   "fleurs-train-hu": 0.0162429,
+   "fleurs-train-it": 0.01999907,
+   "fleurs-train-lt": 0.02291063,
+   "fleurs-train-lv": 0.02253417,
+   "fleurs-train-mt": 0.02370261,
+   "fleurs-train-nl": 0.01838995,
+   "fleurs-train-pl": 0.02644506,
+   "fleurs-train-pt": 0.0217677,
+   "fleurs-train-ro": 0.0179767,
+   "fleurs-train-ru": 0.02036073,
+   "fleurs-train-sk": 0.01711151,
+   "fleurs-train-sl": 0.02666543,
+   "fleurs-train-sv": 0.0172035,
+   "fleurs-train-uk": 0.02105166,
+   "ivrit-crowd-recital": 0.00223195,
+   "ivrit-crowd-transcribe-v5": 0.00178326,
+   "librispeech": 0.01068002,
+   "ruls": 0.10501851,
+   "sova-ruaudiobooksdevices": 0.01146754,
+   "sova-rudevices": 0.01720131,
+   "yodas-granary-bg": 0.00107307,
+   "yodas-granary-cs": 0.00732702,
+   "yodas-granary-da": 0.01228196,
+   "yodas-granary-de": 0.01154468,
+   "yodas-granary-el": 0.00024861,
+   "yodas-granary-en": 0.10466101,
+   "yodas-granary-es": 0.00239595,
+   "yodas-granary-et": 0.01427726,
+   "yodas-granary-fi": 0.00518432,
+   "yodas-granary-fr": 0.00148178,
+   "yodas-granary-hr": 0.00223023,
+   "yodas-granary-hu": 0.00465101,
+   "yodas-granary-it": 0.00082578,
+   "yodas-granary-lt": 0.00210546,
+   "yodas-granary-lv": 0.02253417,
+   "yodas-granary-nl": 0.02211738,
+   "yodas-granary-pl": 0.00971086,
+   "yodas-granary-pt": 0.00775284,
+   "yodas-granary-ro": 0.00323225,
+   "yodas-granary-ru": 0.02086231,
+   "yodas-granary-sk": 0.00309252,
+   "yodas-granary-sv": 0.00593272,
+   "yodas-granary-uk": 0.00808275
+  },
+  "seed": 0,
+  "pairs": false,
+  "batch_seconds": 12.0,
+  "item_seconds_limit": 12,
+  "max_cells": 8141,
+  "tokenizer": "/Users/mikwiseman/.openramble/voice/train/vocab/he/tokenizer.model",
+  "config": {
+   "shares": {
+    "commonvoice-ru": 0.0151163,
+    "fleurs-train-bg": 0.03855243,
+    "fleurs-train-cs": 0.02370261,
+    "fleurs-train-da": 0.01818098,
+    "fleurs-train-de": 0.02077826,
+    "fleurs-train-el": 0.05333086,
+    "fleurs-train-en": 0.00825537,
+    "fleurs-train-es": 0.01939304,
+    "fleurs-train-et": 0.02734916,
+    "fleurs-train-fi": 0.02370261,
+    "fleurs-train-fr": 0.01777695,
+    "fleurs-train-hr": 0.01951129,
+    "fleurs-train-hu": 0.0162429,
+    "fleurs-train-it": 0.01999907,
+    "fleurs-train-lt": 0.02291063,
+    "fleurs-train-lv": 0.02253417,
+    "fleurs-train-mt": 0.02370261,
+    "fleurs-train-nl": 0.01838995,
+    "fleurs-train-pl": 0.02644506,
+    "fleurs-train-pt": 0.0217677,
+    "fleurs-train-ro": 0.0179767,
+    "fleurs-train-ru": 0.02036073,
+    "fleurs-train-sk": 0.01711151,
+    "fleurs-train-sl": 0.02666543,
+    "fleurs-train-sv": 0.0172035,
+    "fleurs-train-uk": 0.02105166,
+    "ivrit-crowd-recital": 0.00223195,
+    "ivrit-crowd-transcribe-v5": 0.00178326,
+    "librispeech": 0.01068002,
+    "ruls": 0.10501851,
+    "sova-ruaudiobooksdevices": 0.01146754,
+    "sova-rudevices": 0.01720131,
+    "yodas-granary-bg": 0.00107307,
+    "yodas-granary-cs": 0.00732702,
+    "yodas-granary-da": 0.01228196,
+    "yodas-granary-de": 0.01154468,
+    "yodas-granary-el": 0.00024861,
+    "yodas-granary-en": 0.10466101,
+    "yodas-granary-es": 0.00239595,
+    "yodas-granary-et": 0.01427726,
+    "yodas-granary-fi": 0.00518432,
+    "yodas-granary-fr": 0.00148178,
+    "yodas-granary-hr": 0.00223023,
+    "yodas-granary-hu": 0.00465101,
+    "yodas-granary-it": 0.00082578,
+    "yodas-granary-lt": 0.00210546,
+    "yodas-granary-lv": 0.02253417,
+    "yodas-granary-nl": 0.02211738,
+    "yodas-granary-pl": 0.00971086,
+    "yodas-granary-pt": 0.00775284,
+    "yodas-granary-ro": 0.00323225,
+    "yodas-granary-ru": 0.02086231,
+    "yodas-granary-sk": 0.00309252,
+    "yodas-granary-sv": 0.00593272,
+    "yodas-granary-uk": 0.00808275
+   },
+   "joined": 0.1,
+   "cut": 0.8333333333333334,
+   "max_seconds": 12,
+   "joint_gb": 0.3,
+   "workers": 1,
+   "num_buckets": 6,
+   "buffer_size": 400,
+   "bins_estimate": 400,
+   "tokenizer": "/Users/mikwiseman/.openramble/voice/train/vocab/he/tokenizer.model",
+   "corrupt": {
+    "room": 0.5,
+    "voice": 0.3,
+    "noise": 0.8,
+    "band": 0.15,
+    "clip": 0.05,
+    "level": 0.8,
+    "voice_snr": [
+     0,
+     15
+    ],
+    "noise_snr": [
+     -5,
+     20
+    ],
+    "noise_dir": null,
+    "rir_dir": null
+   }
+  },
+  "corrupt": {
+   "room": 0.5,
+   "room_rt60": [
+    0.2,
+    1.0
+   ],
+   "room_drr": [
+    -5.0,
+    10.0
+   ],
+   "voice": 0.3,
+   "voice_snr": [
+    0,
+    15
+   ],
+   "noise": 0.8,
+   "noise_snr": [
+    -5,
+    20
+   ],
+   "band": 0.15,
+   "band_low": [
+    200.0,
+    500.0
+   ],
+   "band_high": [
+    2800.0,
+    4000.0
+   ],
+   "clip": 0.05,
+   "clip_fraction": [
+    0.001,
+    0.03
+   ],
+   "level": 0.8,
+   "level_db": [
+    -50.0,
+    -15.0
+   ],
+   "noise_dir": null,
+   "rir_dir": null
+  }
+ },
+ "note": "training batches come from --data-manifest; 'train_subset' and 'check' are frozen FLEURS clips outside it: mechanics only, not accuracy",
+ "loss_before": {
+  "train_subset": 1.4142547884627301,
+  "check": 0.993987168080097
+ },
+ "evaluation_seconds": 20.479889792000904,
+ "loader_checked_against_model": {
+  "clips_frames_equal": 40,
+  "labels_ids_equal": 39,
+  "labels_with_yo_skipped": 1
+ },
+ "data_stream": {
+  "rows: ruls": 41,
+  "items: plain": 138,
+  "rows: yodas-granary-en": 49,
+  "rows: fleurs-train-el": 27,
+  "items: cut": 280,
+  "rows: fleurs-train-bg": 19,
+  "rows: fleurs-train-et": 14,
+  "rows: fleurs-train-sl": 12,
+  "rows: fleurs-train-pl": 12,
+  "rows: fleurs-train-cs": 12,
+  "rows: fleurs-train-fi": 12,
+  "rows: fleurs-train-mt": 12,
+  "rows: fleurs-train-lt": 11,
+  "items: joined": 30,
+  "rows: fleurs-train-lv": 12,
+  "rows: yodas-granary-lv": 12,
+  "rows: fleurs-train-pt": 11,
+  "rows: fleurs-train-uk": 11,
+  "rows: yodas-granary-ru": 10,
+  "rows: fleurs-train-de": 11,
+  "rows: fleurs-train-ru": 9,
+  "rows: fleurs-train-it": 10,
+  "rows: fleurs-train-hr": 10,
+  "dropped over the joint bound: joined": 11,
+  "rows: fleurs-train-es": 10,
+  "rows: fleurs-train-nl": 9,
+  "rows: fleurs-train-da": 9,
+  "rows: fleurs-train-ro": 9,
+  "rows: fleurs-train-fr": 9,
+  "rows: fleurs-train-sv": 9,
+  "rows: sova-rudevices": 9,
+  "rows: fleurs-train-sk": 9,
+  "rows: fleurs-train-hu": 8,
+  "joined fell back to plain: no other language near": 6,
+  "rows: commonvoice-ru": 8,
+  "rows: yodas-granary-da": 5,
+  "rows: yodas-granary-de": 4,
+  "rows: sova-ruaudiobooksdevices": 6,
+  "rows: librispeech": 5,
+  "rows: yodas-granary-pl": 4,
+  "rows: fleurs-train-en": 4,
+  "rows: yodas-granary-uk": 3,
+  "rows: yodas-granary-pt": 2,
+  "rows: yodas-granary-nl": 3,
+  "rows: yodas-granary-sv": 2,
+  "rows: yodas-granary-fi": 3,
+  "rows: yodas-granary-hu": 1,
+  "rows: yodas-granary-ro": 2,
+  "rows: yodas-granary-et": 4,
+  "rows: yodas-granary-es": 1,
+  "rows: ivrit-crowd-recital": 1,
+  "rows: yodas-granary-hr": 1,
+  "rows: yodas-granary-lt": 1,
+  "rows: ivrit-crowd-transcribe-v5": 1,
+  "dropped over the joint bound: plain": 1,
+  "rows: yodas-granary-cs": 1
+ },
+ "speed": {
+  "steps_timed": 12,
+  "seconds_per_step_mean": 1.7053452396670157,
+  "seconds_per_step_median": 1.6407890209993639,
+  "clips_per_step_mean": 3.25,
+  "audio_seconds_per_step_mean": 8.933677083333334,
+  "audio_hours_per_wall_hour": 5.238632551070841,
+  "share_forward": 0.905147371147906,
+  "share_backward": 0.07739208808248606,
+  "share_optimizer": 0.017460540769607912,
+  "first_step_seconds": 1.754649624999729
+ },
+ "peak_memory_bytes": {
+  "footprint": 9414860672,
+  "rss": 6155026432,
+  "mps_driver": 475136,
+  "cuda": 0
+ },
+ "lowest_system_available_bytes": 5980635136,
+ "gradients_at_step_1": {
+  "encoder subsampler": {
+   "tensors": 12,
+   "with_gradient": 0,
+   "max_abs": 0.0,
+   "norm": 0.0
+  },
+  "encoder blocks": {
+   "tensors": 624,
+   "with_gradient": 26,
+   "max_abs": 1.6256359815597534,
+   "norm": 3.7671338232961222
+  },
+  "prediction network": {
+   "tensors": 9,
+   "with_gradient": 9,
+   "max_abs": 0.01202976331114769,
+   "norm": 0.30306083269771317
+  },
+  "joint": {
+   "tensors": 6,
+   "with_gradient": 6,
+   "max_abs": 0.08917053043842316,
+   "norm": 0.673496924944564
+  }
+ },
+ "train_loss_first_5": [
+  0.16898654401302338,
+  2.179511070251465,
+  1.5314507484436035,
+  1.9985321760177612,
+  4.679037570953369
+ ],
+ "train_loss_last_5": [
+  0.8604921102523804,
+  1.1817798614501953,
+  0.09051278978586197,
+  6.797128200531006,
+  1.302740454673767
+ ],
+ "weights_moved": {
+  "joint": {
+   "relative_change": 0.0002866244035129573,
+   "tensors_changed": 6
+  },
+  "prediction network": {
+   "relative_change": 0.0005483156660498535,
+   "tensors_changed": 9
+  },
+  "encoder blocks": {
+   "relative_change": 1.9706770602946868e-05,
+   "tensors_changed": 26
+  },
+  "encoder subsampler": {
+   "relative_change": 0.0,
+   "tensors_changed": 0
+  }
+ },
+ "batchnorm_statistics_unchanged": true,
+ "loss_after": {
+  "train_subset": 1.3888895225838995,
+  "check": 0.979089959658798
+ },
+ "speech_head": {
+  "frames": 1141,
+  "max_abs_change": 0.0,
+  "mean_abs_change": 0.0,
+  "decisions_flipped": 0
+ },
+ "weights": "/Users/mikwiseman/.openramble/voice/train/out/train/trial-memcheck-combined/weights.pt"
+}

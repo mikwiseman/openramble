@@ -69,7 +69,10 @@ def run_whisper(clips: list[dict], out: Path, workers: int, chunk: int) -> dict:
     from faster_whisper import WhisperModel, decode_audio
 
     model_dir = teachers.whisper_dir()
-    model = WhisperModel(str(model_dir), device="cuda", compute_type="float16", num_workers=workers)
+    # WHISPER_DEVICE=cpu measures the teacher on a Mac (int8); the server uses the card in float16.
+    device = os.environ.get("WHISPER_DEVICE", "cuda")
+    model = WhisperModel(str(model_dir), device=device, compute_type="float16" if device == "cuda" else "int8",
+                         num_workers=workers)
 
     def one(clip: dict) -> dict:
         try:

@@ -82,9 +82,9 @@ half that the teachers agree on.
 | Language | Labels | Check | Hours trained |
 |---|---|---|---|
 | English, read speech | NVIDIA's Granary-v2 labels, `high_quality` part, which cost nothing | NVIDIA's own filter | the cleared sets |
-| English, conversations and noise | thewhisper-large-v3-turbo, the best English model under 1B that we may train on | Fluid Speech Pro, keeping clips within about 5% | People's Speech, YODAS, AMI, ICSI |
-| Russian | GigaAM-v3, numbers as digits | A model of another family, Ultra or Canary-1b-v2, because GigaAM's two variants share mistakes | the best 3,000 to 4,000 of about 8,000 labelled, plus the 754 human hours, weighted toward clips Ultra gets wrong |
-| Hebrew | ivrit.ai's Whisper | Our shipped Hebrew Parakeet | 3,000 to 5,000 plus 350 human hours |
+| English, conversations and noise | Qwen3-ASR 1.7B (Apache-2.0), 3.75% on English FLEURS against Ultra's 4.84%, with the best punctuation | TheStage's thewhisper-large-v3-turbo. Where the two agree within 5%, 62% of clips are kept and their labels have 2.42% errors. It also drops the clips where Qwen3-ASR wrote a second speaker's words | People's Speech, YODAS, AMI, ICSI |
+| Russian | GigaAM-v3, words from the plain variant and the written form from the e2e variant | The e2e variant must agree within 5% of the words. On the four board sets this keeps 72% of clips with 3.34% label errors, and a check by Whisper large-v3-turbo kept 56% with 3.14%, dropping the hard clips. On real YouTube audio it keeps 58% of the hours | about 4,600 kept of 8,000 labelled, plus the 754 human hours, weighted toward clips Ultra gets wrong |
+| Hebrew | ivrit.ai's Whisper turbo, 16.8% on Hebrew FLEURS against 20.6% for our shipped Hebrew Parakeet | Our shipped Hebrew Parakeet. It was trained on ivrit.ai's labels, so the two share mistakes. On FLEURS it keeps 96% of clips, and their labels still have 15.3% errors | 3,000 to 5,000 plus 350 human hours, with the human hours weighted up because the machine labels are noisy |
 | The other 22 languages | Granary-v2 labels | | replay only, to keep them level |
 
 The check model only decides which clips to keep, and it never votes on the
@@ -117,12 +117,38 @@ background.
 
 ## The teachers
 
-The best teacher for each language is chosen by measurement on the sets above,
-not by reputation. A bake-off is running on this Mac with every open model our
-runtime can run, and its results go to [teachers/README.md](teachers/README.md).
-A teacher must allow training on its output. The student stays small, so the
-teacher's size only changes what labelling costs. The two best teachers per
-language label every clip, and a clip is kept only when they agree.
+The best teacher for each language was chosen by measurement on this Mac, with
+every open model that we may train on, and the results are in
+[teachers/README.md](teachers/README.md). One teacher writes the words, and a
+model of another family decides whether the clip is kept, as the table above
+says. A second model from the same family agrees on the same mistakes, so it
+removes few wrong labels. Labelling costs about 5 to 8 USD per 1,000 hours on an
+H100, so 15,000 hours cost about 100 to 150 USD with overhead.
+
+| Model | English FLEURS | Russian, 4 board sets | Second voice 5 dB under, English | Second voice, Russian |
+|---|---:|---:|---:|---:|
+| Ultra, the file we ship | 4.84 | 10.45 | 19.74 | 19.13 |
+| Fluid Speech Pro, greedy | 4.85 | 10.17 | 12.49 | 15.57 |
+| Qwen3-ASR 1.7B | 3.75 | | | |
+| GigaAM-v3 RNNT | | 5.56 | | |
+
+Fluid Speech Pro equals Ultra on clean speech, and its whole lead is speech
+with a second voice in the background. That lead is the target of the first
+trial below.
+
+The phone-class rivals, measured on this Mac's processor:
+
+| Model | English | Russian | Hebrew | Seconds per hour of audio |
+|---|---:|---:|---:|---:|
+| Ultra Q4_K_M | 4.84 | 4.91 | | 129 |
+| FluidVoice Mini | 5.38 | | | 85 |
+| Whisper small | 6.96 | 10.94 | 44.53 | 255 |
+| Apple SpeechTranscriber | 8.05 | | | 61 |
+| Parakeet TDT-CTC 110M | 8.60 | | | 26 |
+
+The phone model must beat Mini in English, including its 11.27% with a second
+voice, which is the best of every model measured, and Whisper small in Russian
+and Hebrew.
 
 The private clips are tested on this Mac only. They are never uploaded, because
 our rule is that private recordings do not leave the Mac that holds them.
@@ -201,16 +227,18 @@ languages worse.
 - **Method.** Russian audio is labelled by GigaAM-v3, and the model learns from
   those labels. The plain variant of GigaAM-v3 gives the words, and its variant
   with punctuation gives commas, capital letters and numbers. A clip is kept when
-  the two variants agree on the words.
+  the two variants agree within 5% of the words. On real YouTube audio this keeps
+  58% of the hours. A check by OpenAI's Whisper large-v3-turbo kept fewer clips at
+  the same label quality, because Whisper is weak on far-field and phone Russian,
+  so it is only an option (`--check whisper`).
 - **Why we believe it.** On this Mac GigaAM-v3 made 43% fewer errors than Ultra
   over the four public Russian sets, as the table above shows.
 - **Trial.** About 400 hours of Russian, one to two passes.
-- **If GigaAM cannot be used.** Sber publishes GigaAM, and Sber is under
-  sanctions in the European Union, the United Kingdom and the United States. The
-  MIT license allows the use, and a lawyer should confirm that using Sber's free
-  software is not a problem for the company. Without GigaAM we train on the 754
-  hours of Russian with human transcripts that are cleared, which helps most on
-  the kinds of speech those sets hold.
+- **GigaAM's source.** Sber publishes GigaAM under the MIT license, and Sber is
+  under sanctions in the European Union, the United Kingdom and the United
+  States. On 25 November Mik decided to use it under that license. Without GigaAM
+  we would train on the 754 hours of Russian with human transcripts that are
+  cleared, which helps most on the kinds of speech those sets hold.
 - **Pass rule.** At least 15% fewer errors on the public Russian sets, FLEURS
   English within 0.1 points, and Russian punctuation on FLEURS not worse.
 - **Risk.** GigaAM writes numbers and punctuation by its own rules. If the
@@ -257,12 +285,13 @@ languages worse.
     ones. With every utterance brought to one level before joining, the English
     errors fell from 59.2% to 18.4%. Two recordings in the same language lost
     nothing, even with a gap of 20 to 39 dB.
-- **Two fixes that need no training.** The app can bring each piece between
-  pauses to one level, and it can give each such piece its own pass through the
-  encoder. In the pilot the shipped model kept 84% of the English words with
-  levelled pieces, against 61% without, and 96% with separate passes.
-- **What is left for training.** The 18.4% that remains after levelling, and
-  switches with no pause between them. The joined clips we train on must have
+- **The fix that needs no training is built.** The app now brings the stretches
+  of speech inside a piece to one level, on branch `fix/level-quiet-and-mixed`.
+  It keeps 84% of the English words on the joined clips, against 61% before. A
+  separate encoder pass for each stretch kept 96%, and it made clean and noisy
+  speech worse, so the app does not use it.
+- **What is left for training.** The 16% of English words still lost after
+  levelling, and switches with no pause between them. The joined clips we train on must have
   loudness gaps between the languages, because that is where the model fails.
 - **Pass rule.** At least 95% of the words of both languages kept on the joined
   clips, and single languages within 0.1 points.
@@ -300,7 +329,7 @@ stage.
 
 A person has to settle these before the combined run:
 
-- **Sber's GigaAM.** The sanctions question above.
+- **Sber's GigaAM.** Settled on 25 November: we use it under its MIT license.
 - **ivrit.ai.** Its license is CC BY 4.0 with one added paragraph, and it allows
   training and commercial use. It forbids imitating the voices in the data, which
   we do not do. A short email to ivrit.ai to confirm our case is cheap.
@@ -361,8 +390,9 @@ describes.
   errors directly, because published tests made a model of our size worse with
   it.
 - **Beam search.** The leaderboard allows it, and NVIDIA's beam of 4 took one
-  set from 6.37% to 5.87% on a model of our kind. Our engine decodes greedily, so
-  beam search is engine work, and the app uses it only if it costs little time.
+  set from 6.37% to 5.87% on a model of our kind. NeMo already has beam search
+  for this model type, so the leaderboard result needs no engine work. Our engine
+  decodes greedily, and the app gets beam search only if it costs little time.
 - **A smaller file.** FluidVoice trained its Mini at about 3 bits per weight and
   got a 253 MB file. Our file is 486 MB. A smaller file needs new kernels in our
   engine, so it follows step 3 of the plan.
@@ -403,24 +433,34 @@ describes.
 - **Speed.** Community runs of this model process 188 to 624 hours of audio in
   one hour on an A100 or an RTX 5090. Nobody has published the speed on an H100,
   so the first paid hour measures it.
-- **Labelling.** GigaAM and ivrit.ai's Whisper label 10,000 hours for roughly 20
-  to 70 USD. Whisper large-v3 would cost 85 to 350 USD for the same hours, and it
-  is a weak teacher for Russian, so we do not use it.
-- **Storage.** 10,000 hours of audio take about 300 to 700 GB. A volume of 1 TB
-  costs about 70 USD a month.
+- **Labelling.** The teachers and their check models label 10,000 hours for
+  about 52 to 82 USD per language, measured on this Mac and scaled to an H100.
+- **Storage.** The H100 machine's own 750 GB disk is free and holds parts 1 and
+  2. Part 3 needs a 2 TB volume, because the audio is labelled in batches of
+  1,000 hours and the clips that are not kept are deleted. The volume costs
+  about 0.19 USD an hour, or about 100 USD for three weeks.
 
 | Part | Up to | Work | Stop rule |
 |---|---:|---|---|
 | 0 | 0 USD | The pilot on this Mac. | The round trip has passed. |
 | 1 | 25 USD | Set up the machine from our script. Measure training speed for 15 minutes. Measure Ultra on every scoreboard set. | If the speed makes the plan cost more than the cap, we cut the data. |
 | 2 | 150 USD | The five trials. | Only what passes goes on. If nothing passes, we stop. |
-| 3 | 500 USD | Label about 15,000 hours and train the combined run for two passes. | We stop if the first pass is not better than Ultra. |
+| 3 | 500 USD | Label about 19,000 hours, keep the half the teachers agree on, and train the combined run for 1.5 passes. | We stop if the first pass is not better than Ultra. |
 | 4 | 300 USD | Leaderboard tuning and the smaller file. | We stop when a round gains less than 1%. |
 | 5 | 250 USD | The phone model: both ways, trained from the full model. | We stop if neither beats the best phone model in its class on accuracy at equal or smaller size. |
 
-The cap is 1,225 USD and the likely total is 500 to 900 USD. The work takes about
-three weeks from the first paid hour, because downloading and labelling the audio
-take days.
+The cap is 1,225 USD. The likely total through part 4 is 300 to 600 USD, from the
+rehearsals on this Mac and the speeds of published runs:
+
+| Part | Likely cost |
+|---|---|
+| 1 | 1.50 to 3 USD |
+| 2 | 30 to 95 USD, of which 20 to 75 is training and the rest is machine time while 409 GB download |
+| 3 | 260 to 450 USD: labelling about 85, training 75 to 250, the volume about 100 |
+| 4 | 15 to 25 USD |
+
+The work takes about three weeks from the first paid hour, because downloading
+and labelling the audio take days.
 
 ## Ready before the first paid hour
 
@@ -433,9 +473,12 @@ take days.
 | A model exported after training runs in our engine | Done |
 | The test of what drops the second language | Done |
 | The training code | NeMo's model classes with our own loop and loss, proven end to end on this Mac. Mixed precision is untested, because it needs an NVIDIA card. |
-| Loading audio at scale, mixing noise in, joining clips | Not written yet. It can be written and tested on this Mac at no cost. |
-| The scripts that label audio with the teachers | Not written yet. GigaAM already runs on this Mac in our fork. |
+| Loading audio at scale, mixing noise in, joining clips | Done, in `train/data/`. 71 tests pass, and a resumed run repeats its steps bit for bit. |
+| The scripts that label audio with the teachers | Done, in `train/label/`, for English, Russian and Hebrew, with a loop that downloads, labels and prunes batch by batch. On real YouTube audio the rules keep 58% of Russian hours and about half of English hours. |
+| The scripts that download every set at a pinned version | Done, in `train/fetch/`. 27,807 hours are pinned file by file with checksums. |
+| Hebrew in the same vocabulary | Done, in `train/extend_vocab.py`. The 9,207-piece file runs in our engine and writes Ultra's exact text on 200 of 200 clips. It writes no Hebrew before training. |
+| The five trials, the combined run and the final stage | Done, in `train/trials/`, each one command, rehearsed on this Mac at 1/2000 scale. |
 | Data and license audit | Done, with four questions for a person |
-| Scoreboard sets on disk and Ultra measured on them | Done for the Russian public sets and for noise. The Hebrew and leaderboard sets need a Hugging Face token. |
-| The script that sets up the rented machine | Not written yet. `train/STATUS.md` lists what must differ there. |
-| Account, token and permission rule | Mik |
+| Scoreboard sets on disk and Ultra measured on them | Done for the Russian public sets, noise and Hebrew FLEURS. The leaderboard's sets are pinned and download on the server. |
+| The script that sets up the rented machine | Written, in `train/server/`, with a runbook for the first paid hour. |
+| Accounts | The Hugging Face token works. Hyperstack needs its billing profile and 25 USD. One Hebrew set still needs its terms accepted. |
