@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.43.0</title>
-      <pubDate>Mon, 23 Nov 2026 23:41:54 +0200</pubDate>
-      <sparkle:version>89</sparkle:version>
-      <sparkle:shortVersionString>0.43.0</sparkle:shortVersionString>
+      <title>0.44.0</title>
+      <pubDate>Mon, 30 Nov 2026 20:22:59 +0300</pubDate>
+      <sparkle:version>90</sparkle:version>
+      <sparkle:shortVersionString>0.44.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.43.0&lt;/h2&gt;&lt;h2&gt;Faster on Intel Macs&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;On a Mac with an Intel processor, OpenRamble now recognizes speech with its own engine, written in C for the Parakeet model. On the same processor it is about two to three times as fast as before, and it makes as few word errors.&lt;/li&gt;&lt;li&gt;Taught words, word times in transcribed files and everything else work as they did.&lt;/li&gt;&lt;li&gt;Macs with Apple silicon are unchanged: they still recognize on the graphics processor.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your Mac.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.43.0/OpenRamble-0.43.0.dmg" length="15585471" type="application/octet-stream" sparkle:edSignature="OkZIHr5lyWl7JZL9mccGfyyekvKSm9yziFHUriIiZrG8Lxsso2ovlM5XMhncvkj9GDYFL2m7kqUuc746ng76Ag==" />
+      <description>&lt;h2&gt;OpenRamble 0.44.0&lt;/h2&gt;&lt;h2&gt;Quiet speech and two languages in one take&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;When you switch between two languages in one take and one of them is quieter than the other, OpenRamble now keeps far more of the quieter one. On our ten-minute test of alternating Russian and English, word errors fell from 17.6% to 7.5%.&lt;/li&gt;&lt;li&gt;Very quiet speech is recognized better, because OpenRamble raises its level before recognition. On English recorded 30 dB quieter than usual, word errors fell from 13.5% to 9.0%.&lt;/li&gt;&lt;li&gt;Speech at an ordinary level is recognized exactly as before. None of our 1,422 clean test recordings changed by a word.&lt;/li&gt;&lt;li&gt;The Windows and Linux app and the Linux server get the same change.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your Mac.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.44.0/OpenRamble-0.44.0.dmg" length="15597054" type="application/octet-stream" sparkle:edSignature="pmmehpDF2tF8rsR7khPcegzTQ6Qvv8hFFNB+LWIQm/GS8Vu7p1JU1hy/TJEJaWm9XEV5CwZtjeeS2HV5Du3RBQ==" />
     </item>
   </channel>
 </rss>
