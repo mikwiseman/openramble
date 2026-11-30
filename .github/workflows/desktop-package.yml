@@ -68,11 +68,14 @@ jobs:
         shell: bash
         run: scripts/check-desktop-portability.sh
 
+      # Only our own packages. The bundler keeps its tools beside them: in
+      # desktop-v0.44.0 two linuxdeploy AppImages were collected with the
+      # packages, and the publish job refused them for carrying no version.
       - name: Collect the packages
         shell: bash
         run: |
           mkdir -p dist
-          find target/release/bundle -type f \
+          find target/release/bundle -type f -name "OpenRamble*" \
             \( -name "*.msi" -o -name "*.exe" -o -name "*.AppImage" \
                -o -name "*.deb" -o -name "*.rpm" \) \
             -exec cp {} dist/ \;
