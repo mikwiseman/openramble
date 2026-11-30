@@ -139,3 +139,28 @@ def test_a_batch_with_empty_labels_has_a_finite_loss_and_a_gradient(labels):
     for values in (encoded.grad, model.joint.enc.weight.grad, model.joint.joint_net[1].weight.grad, model.decoder.embed.weight.grad):
         assert torch.isfinite(values).all() and float(values.abs().sum()) > 0
     assert float(encoded.grad[0].abs().sum()) > 0                       # the item without a speaker teaches the encoder too
+
+
+def test_the_loss_of_writing_nothing_reaches_only_the_rows_without_a_speaker():
+    """What distillation adds with --empty-loss-weight: the transducer loss on those rows alone."""
+    torch.manual_seed(2)
+    model = TinyTransducer()
+    encoded = torch.randn(4, 7, 5, requires_grad=True)
+    lengths = torch.tensor([7, 5, 6, 7])
+    each = train.empty_label_loss(model, encoded, lengths, [1, 3])
+    assert each.shape == (2,) and torch.isfinite(each).all()
+    padded = torch.zeros(4, 1, dtype=torch.long)
+    _, whole = train.transducer_loss(model, encoded, lengths, padded, torch.zeros(4, dtype=torch.long))
+    assert torch.allclose(each, whole[[1, 3]])                           # the same numbers as an empty label in a batch
+    each.sum().backward()
+    assert float(encoded.grad[[0, 2]].abs().sum()) == 0 and float(encoded.grad[[1, 3]].abs().sum()) > 0
+    assert float(encoded.grad[1, 5:].abs().sum()) == 0                    # and only the frames that row has
+    assert float(model.joint.enc.weight.grad.abs().sum()) > 0             # a head that trains gets a gradient
+
+
+def test_a_fixed_head_passes_the_loss_of_writing_nothing_on_to_the_encoder():
+    torch.manual_seed(3)
+    model = TinyTransducer().requires_grad_(False)                       # distillation's head: Ultra's, fixed
+    encoded = torch.randn(2, 6, 5, requires_grad=True)
+    train.empty_label_loss(model, encoded, torch.tensor([6, 6]), [0]).sum().backward()
+    assert float(encoded.grad[0].abs().sum()) > 0 and all(p.grad is None for p in model.parameters())

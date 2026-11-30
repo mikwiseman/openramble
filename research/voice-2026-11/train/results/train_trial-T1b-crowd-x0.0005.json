@@ -6,7 +6,7 @@
  "optimizer": "adamw",
  "lr": 2e-05,
  "memory_estimate_bytes": 3762272512.0,
- "memory_available_at_start_bytes": 7575535616,
+ "memory_available_at_start_bytes": 7162281984,
  "batch_seconds": 12.0,
  "spec_augment": false,
  "masking": "kestrel",
@@ -24,6 +24,10 @@
   }
  },
  "extended_vocab": null,
+ "empty_loss": {
+  "weight": 0.0,
+  "trains_head": false
+ },
  "threads": 6,
  "torch": "2.11.0",
  "trainable_values": 25189376,
@@ -230,7 +234,7 @@
   "train_subset": 0.00014993621332347744,
   "check": 0.00016715279385539023
  },
- "evaluation_seconds": 55.781444708998606,
+ "evaluation_seconds": 31.862892165998346,
  "loader_checked_against_model": {
   "clips_frames_equal": 80,
   "labels_ids_equal": 80,
@@ -285,23 +289,23 @@
  },
  "speed": {
   "steps_timed": 44,
-  "seconds_per_step_mean": 2.7392706316131807,
-  "seconds_per_step_median": 2.3001731039985316,
+  "seconds_per_step_mean": 3.255068189363473,
+  "seconds_per_step_median": 2.706507083003089,
   "clips_per_step_mean": 1.7954545454545454,
   "audio_seconds_per_step_mean": 8.232474431818183,
-  "audio_hours_per_wall_hour": 3.005352715722727,
-  "share_forward": 0.9712047312477714,
-  "share_backward": 0.023135499687214636,
-  "share_optimizer": 0.005659769065014017,
-  "first_step_seconds": 1.7527252079999016
+  "audio_hours_per_wall_hour": 2.529125029920814,
+  "share_forward": 0.9674921937873563,
+  "share_backward": 0.02066142683904706,
+  "share_optimizer": 0.01184637937359663,
+  "first_step_seconds": 2.3807558750049793
  },
  "peak_memory_bytes": {
-  "footprint": 6533322488,
-  "rss": 6280855552,
+  "footprint": 6346282600,
+  "rss": 5951094784,
   "mps_driver": 475136,
   "cuda": 0
  },
- "lowest_system_available_bytes": 7050887168,
+ "lowest_system_available_bytes": 3326656512,
  "gradients_at_step_1": {
   "encoder subsampler": {
    "tensors": 12,

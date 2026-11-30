@@ -6,7 +6,7 @@
 Reads $TRAIN_ROOT/server/trials/*.json (run.py writes one per trial). Runs at reduced scale
 (--hours-scale below 1) are left out unless --all is given; their verdicts test the mechanics only.
 
-T1, the crowd trial, has three versions. After the table they stand side by side: the verdict and
+T1, the crowd trial, has versions. After the table they stand side by side: the verdict and
 every check of the rule, then every condition of the crowd test, then the noise sets pooled.
 """
 from __future__ import annotations
@@ -30,6 +30,8 @@ def shown(value, check: str) -> str:
         return " ".join(f"{p['wer'] * 100:.1f}" for p in value) or "-"
     if check == "gate" and isinstance(value, float):
         return f"{value * 100:+.1f}% on average"
+    if check == "crowd_limits" and isinstance(value, dict):
+        return " ".join(f"{k} {v['bad_takes'] * 100:.0f}% {v['intruded']:.1f}" for k, v in value.items())
     if check == "words_per_minute" and isinstance(value, dict):
         return " ".join(f"{k} {v:.1f}" for k, v in value.items())
     if check == "below_reference" and isinstance(value, dict):

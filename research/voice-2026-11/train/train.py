@@ -29,6 +29,9 @@ At scale (data/, see README.md "Data"):
                           linear warm-up from 0, then constant or a decay to F x the peak at --steps
     --head-lr-mult X      the prediction network and the joint at X times the encoder's rate
     --extend-vocab        Ultra with the Hebrew Parakeet's 1,014 pieces appended (extend_vocab.py)
+    --empty-loss-weight W distill from manifests: add W times the transducer loss of writing nothing on the batch's
+                          items without a speaker, in nats per frame of the batch. The prediction network and the
+                          joint stay fixed, so the loss reaches only the encoder, unless --empty-loss-trains-head
 
 Before it starts, the script estimates the memory it needs beyond the loaded weights
 and refuses if the machine does not have it; while it runs it stops itself if the
@@ -203,6 +206,16 @@ def transducer_loss(model, encoded, encoded_len, targets, target_len):
     return each.sum() / target_len.sum().clamp(min=1), each
 
 
+def empty_label_loss(model, encoded, encoded_len, rows: list[int]):
+    """The transducer loss of writing nothing, for the rows of a batch that have no speaker: each row's
+    negative log likelihood, [len(rows)]. The label is one padded column of zeros with length 0, as the
+    loader gives it."""
+    index = torch.tensor(rows, dtype=torch.long, device=encoded.device)
+    padded = torch.zeros(len(rows), 1, dtype=torch.long, device=encoded.device)
+    _, each = transducer_loss(model, encoded[index], encoded_len[index], padded, padded.new_zeros(len(rows)))
+    return each
+
+
 def add_noise(wave: np.ndarray, generator: np.random.Generator) -> np.ndarray:
     """White noise at a signal-to-noise ratio drawn from 5 to 20 dB."""
     snr = generator.uniform(5.0, 20.0)
@@ -239,14 +252,16 @@ def parameter_groups(model, lr: float, head_lr_mult: float) -> list[dict]:
             for name, params in groups.items() if params]
 
 
-def train_mode(model, mode: str) -> None:
+def train_mode(model, mode: str, head_trains: bool = False) -> None:
+    """`head_trains`: distillation that also trains the prediction network and the joint (--empty-loss-trains-head).
+    They are then in training mode, which cuDNN needs to send a gradient back through the LSTM."""
     model.train()
     for module in model.modules():
         if isinstance(module, torch.nn.modules.batchnorm._BatchNorm):
             module.eval()                      # running statistics stay Ultra's
-    if mode != "full":
+    if mode != "full" and not head_trains:
         (model.encoder if mode == "decoder_joint" else model.decoder).eval()
-    if mode == "distill":
+    if mode == "distill" and not head_trains:
         model.joint.eval()
     if hasattr(model, "vad_head"):
         model.vad_head.eval()
@@ -296,6 +311,12 @@ def main() -> int:
                         help="the prediction network and the joint train at this many times the encoder's rate")
     parser.add_argument("--extend-vocab", action="store_true",
                         help="start from Ultra with the Hebrew Parakeet's 1,014 pieces appended (extend_vocab.py)")
+    parser.add_argument("--empty-loss-weight", type=float, default=0.0,
+                        help="distill from manifests: add this many times the transducer loss of writing nothing on the "
+                             "batch's items without a speaker, in nats per frame of the batch")
+    parser.add_argument("--empty-loss-trains-head", action="store_true",
+                        help="with --empty-loss-weight: that loss also trains the prediction network and the joint, which "
+                             "nothing else in distillation trains")
     args = parser.parse_args()
 
     if args.autocast and args.device != "cuda" and not (args.device == "cpu" and os.environ.get("OPENRAMBLE_AUTOCAST_ON_CPU")):
@@ -308,6 +329,12 @@ def main() -> int:
         return 2
     if args.data_manifest and args.mode == "distill" and args.teacher != "live":
         print("--data-manifest with --mode distill needs --teacher live: the stored outputs belong to the 200 frozen clips.")
+        return 2
+    if (args.empty_loss_weight or args.empty_loss_trains_head) and not (args.mode == "distill" and args.data_manifest
+                                                                        and args.empty_loss_weight > 0):
+        print("--empty-loss-weight is for --mode distill with --data-manifest, whose loader makes the items without a "
+              "speaker (loader.json \"empty\"), and --empty-loss-trains-head needs it. The other modes already train "
+              "an empty label with the transducer loss.")
         return 2
     if args.resume and not (args.resume / "state.pt").exists():
         # A run's folder is accepted too: its newest checkpoint.
@@ -373,6 +400,8 @@ def main() -> int:
     for parameter in model.parameters():
         parameter.requires_grad_(False)
     trainable = {"full": ("encoder", "decoder", "joint"), "decoder_joint": ("decoder", "joint"), "distill": ("encoder",)}[args.mode]
+    if args.empty_loss_trains_head:
+        trainable += ("decoder", "joint")
     for prefix in trainable:
         getattr(model, prefix).requires_grad_(True)
     if args.freeze_subsampler or args.freeze_encoder_below:
@@ -477,6 +506,8 @@ def main() -> int:
             loss, _ = transducer_loss(model, encoded, encoded_len, targets, target_len)
         return loss, encoded, encoded_len
 
+    parts: dict = {}        # the two terms of the last distillation batch that held an item without a speaker
+
     def loader_loss(batch, grad):
         """loss_of() for a batch from data/loader.py: the student hears batch["audio"] (corrupted);
         in distill the live teacher hears batch["clean"], the same clip before corruption."""
@@ -487,7 +518,17 @@ def main() -> int:
                 target, _ = encode_padded(batch["clean"], batch["audio_lens"])
             finally:
                 model.encoder = student
-            return distance(encoded, target, encoded_len), encoded, encoded_len
+            loss = distance(encoded, target, encoded_len)
+            parts.clear()
+            rows = [row for row, kind in enumerate(batch["kinds"]) if kind == "empty"] if args.empty_loss_weight else []
+            if rows:
+                # Squared error per frame of the batch, and nats per frame of the batch: both are means over the
+                # same frames, so one weight sets how hard an item without a speaker pulls beside the rest.
+                with torch.set_grad_enabled(grad), amp():
+                    nothing = empty_label_loss(model, encoded, encoded_len, rows).sum() / encoded_len.sum()
+                parts.update(distance=float(loss), empty_loss=float(nothing), empty_items=len(rows))
+                loss = loss + args.empty_loss_weight * nothing
+            return loss, encoded, encoded_len
         encoded, encoded_len = encode_padded(batch["audio"], batch["audio_lens"], grad=grad,
                                              augment=grad and not args.no_spec_augment)
         targets, target_len = batch["tokens"].to(device), batch["token_lens"].to(device)
@@ -559,6 +600,7 @@ def main() -> int:
                "schedule": {"warmup_steps": args.warmup_steps, "schedule": args.schedule, "lr_floor": args.lr_floor,
                             "head_lr_mult": args.head_lr_mult, "groups": {g["name"]: g["peak_lr"] for g in optimizer.param_groups}},
                "extended_vocab": getattr(model, "extended_vocab", None),
+               "empty_loss": {"weight": args.empty_loss_weight, "trains_head": args.empty_loss_trains_head},
                "threads": torch.get_num_threads(), "torch": torch.__version__,
                "trainable_values": sum(p.numel() for p in parameters), "encoder_cache": cache_stats,
                "train_clips": len(train_clips) if loader is None else None, "max_clip_seconds": args.max_clip_seconds,
@@ -572,11 +614,13 @@ def main() -> int:
     checkpoints = out / "checkpoints"
     must_match = ("mode", "optimizer", "lr", "masking", "freeze_subsampler", "freeze_encoder_below", "fake_quant", "teacher",
                   "no_spec_augment", "batch_seconds", "max_clip_seconds", "seed", "data_manifest", "autocast", "extend_vocab",
-                  "warmup_steps", "schedule", "lr_floor", "head_lr_mult") + (() if args.schedule == "constant" else ("steps",))
+                  "warmup_steps", "schedule", "lr_floor", "head_lr_mult", "empty_loss_weight", "empty_loss_trains_head"
+                  ) + (() if args.schedule == "constant" else ("steps",))
     if args.resume:
         state = torch.load(args.resume / "state.pt", map_location="cpu", weights_only=False)
         weights = torch.load(args.resume / "weights.pt", map_location="cpu", weights_only=True)
-        differ = [k for k in must_match if str(state["args"].get(k)) != str(getattr(args, k))]
+        # a checkpoint made before a flag existed was made with that flag's default
+        differ = [k for k in must_match if str(state["args"].get(k, parser.get_default(k))) != str(getattr(args, k))]
         names = {k for k, p in model.named_parameters() if p.requires_grad}
         if differ or names != set(weights):
             print(f"not resumed: {args.resume} was made with other {differ or 'trainable tensors'}; resume with the same flags.")
@@ -657,7 +701,7 @@ def main() -> int:
                 print("stopping early: the Mac has under 1 GB of memory available", flush=True)
                 summary["stopped_early_low_memory"] = step
                 break
-            train_mode(model, args.mode)
+            train_mode(model, args.mode, args.empty_loss_trains_head)
             sync(device)
             t0 = time.perf_counter()
             loss, encoded, encoded_len = loader_loss(batch, grad=True) if loader else loss_of(batch, grad=True)
@@ -712,6 +756,7 @@ def main() -> int:
                 audio = sum(c["duration_seconds"] for c in batch)
                 row = {"step": step + 1, "loss": float(loss), "clips": len(batch), "audio_seconds": audio,
                        "padded_seconds": len(batch) * max(c["duration_seconds"] for c in batch)}
+            row.update(parts)
             row.update({"frames": int(encoded.shape[1]), "grad_norm": grad_norm, "lr": rates,
                         "seconds": t3 - t0, "forward": t1 - t0, "backward": t2 - t1, "optimizer": t3 - t2})
             log.append(row)

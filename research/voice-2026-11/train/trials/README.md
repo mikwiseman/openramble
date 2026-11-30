@@ -2,8 +2,8 @@
 
 Money parts 2 to 4 of [TRAINING.md](../../TRAINING.md) run on the rented server as one command each.
 Part 2 is five small trials, each proven alone. The first one is the crowd trial of
-[CROWD.md](../../CROWD.md), and it runs in three versions. Part 3 combines the trials that passed.
-Part 4 starts by averaging the combined run's last checkpoints. Every command builds its own data mix,
+[CROWD.md](../../CROWD.md), and it runs in three versions, with a fourth held back. Part 3
+combines the trials that passed. Part 4 starts by averaging the combined run's last checkpoints. Every command builds its own data mix,
 trains, measures, and writes its result against the plan's own rule.
 
 ```
@@ -11,10 +11,10 @@ cd ~/Documents/Code/openramble/research/voice-2026-11/train && source env.sh
 $TRAIN_PY trials/run.py prepare part2 --dry-run   # every download and build the five trials need, and the GB
 $TRAIN_PY trials/run.py prepare part2             # fetch and build them; safe to run again
 $TRAIN_PY trials/run.py T1 --dry-run              # the mix, the steps and every command; writes nothing
-$TRAIN_PY trials/run.py T1                        # the crowd trial: its versions T1a, T1b and T1c, in order
-$TRAIN_PY trials/run.py T1b                       # one version alone; T2 to T5 are one run each
-$TRAIN_PY trials/run.py all                       # T1a, T1b, T1c, then T2 to T5
-python3 trials/report.py                          # every result against Ultra, and the three versions side by side
+$TRAIN_PY trials/run.py T1                        # the crowd trial: T1a, T1b and T1c in order, then T1d if T1c fails on only_babble4
+$TRAIN_PY trials/run.py T1b                       # one version alone, whatever the others did; T2 to T5 are one run each
+$TRAIN_PY trials/run.py all                       # the crowd trial as above, then T2 to T5
+python3 trials/report.py                          # every result against Ultra, and T1's versions side by side
 $TRAIN_PY trials/run.py prepare combined          # the sources part 3 trains as they are, and the replay
 $TRAIN_PY trials/run.py combined                  # part 3, from the trials that passed
 $TRAIN_PY trials/run.py final                     # average, blend, measure
@@ -51,7 +51,8 @@ that T2 labels.
 
 The trials are data, in `trials.json`. A trial with `versions` runs once for each version. A
 version is the trial with the version's own keys laid over it, or over the version it names as
-`base`. For each trial or version, run.py works through these steps in order:
+`base`. A version with `only_if` runs with its trial only when the version it names has failed a
+check on the set it names. For each trial or version, run.py works through these steps in order:
 
 1. It makes `$M/trials/<name>/`, with links to every manifest the mix names and a `loader.json`. A
    source is found by the `source` of its rows anywhere under `$M`. The plan gives shares of
@@ -107,9 +108,9 @@ off in trials 2 to 5, and joined and cut items are off unless the trial is about
 below is the trained hours divided by a speed of 188 or 624 hours of audio per GPU-hour, the range
 of the community runs in TRAINING.md, at 2.50 USD an hour on an H100.
 
-**T1, the crowd trial, in three versions.** A fixed copy of Ultra hears the clean clip, and the
-model hears the same clip with other people talking and with noise, and must match Ultra's
-encoder. Each version trains 300 hours of the same sources, which are English 105 hours from
+**T1, the crowd trial, in three versions and a fourth.** A fixed copy of Ultra hears the clean
+clip, and the model hears the same clip with other people talking and with noise, and must match
+Ultra's encoder. Each version trains 300 hours of the same sources, which are English 105 hours from
 LibriSpeech and YODAS-Granary, Russian 105 hours from YODAS-Granary and the human Russian sets,
 and 90 hours of replay. The versions differ only in the mix that the model hears.
 
@@ -125,15 +126,25 @@ and 90 hours of replay. The versions differ only in the mix that the model hears
 - **T1c, the crowd mix with empty labels.** It is T1b with 1.5% of items without a speaker. Such
   an item holds far talkers, place noise or both, and its label is empty. T1b against T1c shows
   what the empty labels add.
+- **T1d, with the loss of writing nothing.** It is T1c with the transducer loss of an empty label
+  on each batch's items without a speaker, at a weight of 0.01, as
+  [train/README.md](../README.md) describes. In T1c such an item teaches the encoder only to
+  match Ultra's frames for silence. In T1d it also teaches the encoder to give frames on which
+  Ultra's own decoder writes nothing. `run.py T1` runs T1d only when T1c fails its check on
+  only_babble4, so the server needs no second round trip, and `run.py T1d` runs it in any case.
 
 Each version takes 1.60 GPU-hours at 188 and 0.48 at 624, which is 3.99 or 1.20 USD, if
 distillation trains as fast as the probe's full training. The three take 4.79 or 1.44 GPU-hours,
-which is 11.97 or 3.61 USD. Each version is measured on the 11 conditions of the crowd test, on
+which is 11.97 or 3.61 USD, and T1d adds one more version's cost when it runs. Each version is measured on the 11 conditions of the crowd test, on
 the seven sets T1 measured before, and on quiet30. A version passes when all of the following
 hold, which is the pass rule of CROWD.md written as data in `trials.json`.
 
-- The bad takes on after15, after10 and before15 each fall to half of Ultra's or less, with
-  English and Russian pooled. A bad take is a clip with over a quarter of its words wrong.
+- On each of after15, after10 and before15, in English and in Russian, at most 13% of the takes
+  are bad, and the model writes at most 3.5 of the other person's words per 100 of the speaker's.
+  A bad take is a clip with over a quarter of its words wrong. The two limits are the worst of
+  Fluid Speech Pro's numbers on those conditions in `boards/results/crowd.json`, which are 13% and
+  3.19. An earlier form of the rule asked for half of Ultra's bad takes, and that would still
+  have left 26% to 46%.
 - On only_babble4 the model writes under 5 words a minute in English and in Russian.
 - The word errors on far1_5 and on cross5 are below fixed numbers, which are the lower of
   FluidVoice Pro's and Mini's measured errors in `boards/results/crowd.json`, for each language
@@ -144,7 +155,7 @@ hold, which is the pass rule of CROWD.md written as data in `trials.json`.
 - English and Russian FLEURS are each within 0.1 points of Ultra, and quiet30 is within 0.25
   points with the two languages pooled.
 
-`report.py` prints the three versions side by side. It shows every check of the rule, then
+`report.py` prints the versions side by side. It shows every check of the rule, then
 every condition of the crowd test, then the six noise sets pooled, which are no longer in the
 rule.
 
@@ -184,7 +195,7 @@ words lost at the cut ends as Ultra on the 200 cut FLEURS clips, a Russian penal
 points in 20-second pieces, and English and Russian FLEURS each within 0.1 points.
 
 The five trials train 2,900 hours with T1's three versions, which take 15.4 GPU-hours at 188 and
-4.6 at 624, or 39 or 12 USD. With the labelling, the word times, the measuring and setup, the five
+4.6 at 624, or 39 or 12 USD. T1d adds 300 hours when it runs. With the labelling, the word times, the measuring and setup, the five
 trials should cost 28 to 95 USD, which is under part 2's cap of 150 USD.
 
 ## Part 3, the combined run
@@ -194,7 +205,9 @@ from `--passed T1,T3`. Each trial that passed adds its own thing, and a trial th
 it out:
 
 - T1 adds the mix of its best version that passed, which is that version's corruptions and, for
-  T1c, its share of items without a speaker. The best version is the one with the fewest bad
+  T1c and T1d, its share of items without a speaker. T1d is a candidate as the others are. Its
+  mix is T1c's, and its extra loss is not carried over, because the combined run trains every
+  label with the transducer loss, the empty ones too. The best version is the one with the fewest bad
   takes over the nine conditions of the crowd test where the speaker talks. A tie goes to the
   version that writes fewer words on the two conditions where the speaker says nothing. With
   `--passed`, a version is named, as in `--passed T1b,T3`, and `--passed T1` takes the best
@@ -305,8 +318,8 @@ measuring, the stage takes about 1 to 1.5 GPU-hours, or 3 to 4 USD.
   the ranges and not the shares. The published recipe with one second voice used 50% of clips.
 - T1b keeps the old near voice in 15% of clips, half of T1a's share. The crowd is all far
   talkers, and the cross5 condition has a near one.
-- Bad takes are pooled over English and Russian before they are compared with half of Ultra's.
-  Words a minute must be under 5 in each language.
+- The limits for a voice in the pauses hold in each language, and so does the limit of 5 words
+  a minute.
 - quiet30 is compared with the two languages pooled, and FLEURS per language.
 - The far pool is MUSAN speech and the AMI far microphone. The ICSI far microphones are not in
   `fetch/` yet, which fetches only the headset mix of ICSI.
@@ -345,46 +358,49 @@ say so.
 ## Tested on this Mac, and not
 
 The crowd trial was rehearsed on 30 November 2026 with `run.py T1 --hours-scale 0.0005`, on the
-processor. Each version trained 45 steps of 12-second batches on the top encoder block. Every
+processor. The command ran T1a, T1b and T1c, saw that T1c failed its check on only_babble4, and
+ran T1d. Each version trained 45 steps of 12-second batches on the top encoder block. Every
 source was a stand-in, the noise was synthetic, the rooms were simulated, and the English FLEURS
 manifest stood in for the far pool. The numbers test the mechanics and say nothing about accuracy.
 
-| | T1a, the old mix | T1b, the crowd mix | T1c, with empty labels |
-|---|---|---|---|
-| Steps, and items trained | 45, and 108 | 45, and 80 | 45, and 77 |
-| Items planned, the sampler's buffer included | 514 | 485, of which 314 with a crowd and 152 made longer | 481, of which 300 with a crowd, 148 made longer and 9 without a speaker |
-| Loss over the 45 steps | 0.00008 to 0.00083 | 0.00013 to 0.00119 | 0.00009 to 0.00097 |
-| Training, and measuring | 1,293 s, and 287 s | 268 s, and 120 s | 305 s, and 127 s |
-| Peak memory | 6.47 GB | 6.53 GB | 6.56 GB |
-| Verdict | fail, with 3 of 12 checks passed | fail, with 3 of 12 | fail, with 3 of 12 |
+| | T1a, the old mix | T1b, the crowd mix | T1c, with empty labels | T1d, with the loss of writing nothing |
+|---|---|---|---|---|
+| Steps, and items trained | 45, and 108 | 45, and 80 | 45, and 77 | 45, and 77 |
+| Items planned, the sampler's buffer included | 514 | 485, of which 314 with a crowd and 152 made longer | 481, of which 300 with a crowd, 148 made longer and 9 without a speaker | as T1c |
+| Loss over the 45 steps | 0.00008 to 0.00083 | 0.00013 to 0.00119 | 0.00009 to 0.00097 | as T1c |
+| Training, and measuring | 177 s, and 95 s | 286 s, and 108 s | 190 s, and 99 s | 181 s, and 97 s |
+| Peak memory | 6.54 GB | 6.35 GB | 6.52 GB | 6.56 GB |
+| Verdict | fail, with 3 of 12 checks passed | fail, with 3 of 12 | fail, with 3 of 12 | fail, with 3 of 12 |
 
 - Every version was measured on its 19 sets with six clips per language, and all 12 checks of the
   rule got numbers. After 45 steps a version writes Ultra's text except for a few words, so the
-  three checks on clean and quiet speech pass and the nine checks on the crowd fail. On these 12
-  clips per condition Ultra has 67%, 75% and 83% bad takes on after15, after10 and before15, and
-  writes 71 and 86 words a minute on only_babble4 in English and Russian.
-- T1a trained while other jobs loaded the Mac, and one of its steps took 55 s. Its measuring
-  includes Ultra on the 12 sets that had no result yet.
+  three checks on clean and quiet speech pass and the nine checks on the crowd fail. On these six
+  clips per language Ultra has 67% to 83% bad takes on after15, after10 and before15, and writes
+  20 to 32 of the other person's words per 100, against the limits of 13% and 3.5. It writes 71
+  and 86 words a minute on only_babble4 in English and Russian.
 - T1a's batches are the batches the committed loader makes. The committed loader and the new
   loader planned the same first 60 batches on T1a's rehearsal mix, 129 items with one digest. The
   losses differ from the rehearsal of 26 November because the stand-in manifests on disk have
   changed since then.
-- None of the 9 items without a speaker that T1c planned fell in its 45 trained batches. The path
-  was checked apart on such items alone, with 4 steps of distillation and 4 steps of the
-  transducer loss, and [train/README.md](../README.md) has the numbers.
-- `boards/results/crowd.json` was written during the rehearsal, so the fixed numbers came from
-  it. They were 6.88% in English and 8.77% in Russian on far1_5, and 10.34% and 9.35% on cross5.
-- `report.py --all` printed the three versions side by side, with the rule, the 11 conditions and
+- None of the 9 items without a speaker that T1c and T1d planned fell in their 45 trained
+  batches, so T1d's numbers are T1c's. Both paths were checked apart, and
+  [train/README.md](../README.md) has the numbers. The empty label ran alone for 4 steps of
+  distillation and 4 steps of the transducer loss. T1d's loss ran for 40 steps on a mix with 30%
+  of such items, and then wrote Ultra's exact text on 196 of the 200 frozen FLEURS clips, where
+  plain distillation wrote it on 193.
+- `boards/results/crowd.json` is written, so the fixed numbers came from it. They were 6.88% in
+  English and 8.77% in Russian on far1_5, and 10.34% and 9.35% on cross5.
+- `report.py --all` printed the four versions side by side, with the rule, the 11 conditions and
   the noise sets.
-- `run.py combined --hours-scale 0.0005 --passed T1c,T4 --dry-run` planned the combined run with
-  T1c's mix, without a problem and with the crowd test among its measured sets. The combined run
-  itself was not rehearsed again.
+- `run.py combined --hours-scale 0.0005 --passed T1d,T4 --dry-run` planned the combined run with
+  T1c's mix and without T1d's extra loss, without a problem, and with the crowd test among its
+  measured sets. The combined run itself was not rehearsed again.
 - `sets.py crowd` found the 11 conditions with 200 clips each, 7.15 hours. `send_sets.py
   --dry-run` listed 8,566 files and 2.7 GB with the crowd test, and sent nothing.
 - `eval.sh --crowd --device cpu --limit 4` ran Ultra on four clips of each condition, scored nine
   conditions for word errors, wrote the note for the two where the speaker says nothing, and wrote
   the 11 crowd measures.
-- The unit tests pass, 60 in `trials/tests` and 105 in `data/tests`. They are run with
+- The unit tests pass, 63 in `trials/tests` and 107 in `data/tests`. They are run with
   `uv run --project $TRAIN_ROOT/env --no-sync --with pytest --with jiwer==4.0.0 python -m pytest trials/tests data/tests -q -p no:cacheprovider`.
 - `run.py` waits before every command while `~/.openramble/release-window` exists, because a
   release is then being built on this Mac.
@@ -404,4 +420,6 @@ The following stay untested until the card.
 - The speed of distillation in bfloat16. The costs above assume the probe's speed of full
   training.
 - Every accuracy number, and so whether any version passes.
+- T1d's loss in bfloat16, and its weight. The weight of 0.01 comes from gradients measured on
+  this Mac's small batches.
 - `send_sets.py` with a server on the other end, and `eval.sh --crowd` on the card.

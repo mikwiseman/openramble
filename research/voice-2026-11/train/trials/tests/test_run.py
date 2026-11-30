@@ -51,7 +51,7 @@ OLD_T1 = {"hours": 300, "train": ["--mode", "distill", "--teacher", "live"],
 
 
 def test_t1_runs_as_three_versions_and_the_others_as_themselves():
-    assert run.versions_of(TRIALS, "T1") == ["T1a", "T1b", "T1c"]
+    assert run.versions_of(TRIALS, "T1") == ["T1a", "T1b", "T1c", "T1d"]
     assert [run.versions_of(TRIALS, key) for key in ("T2", "T3", "T4", "T5")] == [["T2"], ["T3"], ["T4"], ["T5"]]
     versions = {key: run.trial_of(TRIALS, key) for key in ("T1a", "T1b", "T1c")}
     assert len({v["name"] for v in versions.values()}) == 3
@@ -59,7 +59,42 @@ def test_t1_runs_as_three_versions_and_the_others_as_themselves():
         assert version["version_of"] == "T1" and version["hours"] == 300 and "versions" not in version and "base" not in version
         assert version["mix"] == TRIALS["trials"]["T1"]["mix"] and version["rule"] == TRIALS["trials"]["T1"]["rule"]
         assert version["measure"] == TRIALS["trials"]["T1"]["measure"] and version["train"] == OLD_T1["train"]
+        assert "only_if" not in version
     assert run.trial_of(TRIALS, "T2") is TRIALS["trials"]["T2"]
+
+
+def test_t1d_is_t1c_with_the_loss_of_writing_nothing():
+    silent, empty = run.trial_of(TRIALS, "T1d"), run.trial_of(TRIALS, "T1c")
+    assert silent["loader"] == empty["loader"] and silent["rule"] == empty["rule"] and silent["hours"] == 300
+    assert silent["train"][: len(OLD_T1["train"])] == OLD_T1["train"]
+    weight = float(silent["train"][silent["train"].index("--empty-loss-weight") + 1])
+    assert 0 < weight < 1
+    assert silent["only_if"] == {"version": "T1c", "fails": "only_babble4"} and silent["name"] != empty["name"]
+
+
+def write_t1c(folder, passed, scale=1.0):
+    """T1c's result with its checks in the rule's order, the one on only_babble4 passed or failed."""
+    rule = run.trial_of(TRIALS, "T1c")["rule"]
+    checks = [{"what": r["what"], "pass": passed if r.get("set") == "only_babble4" else True} for r in rule]
+    name = run.trial_of(TRIALS, "T1c")["name"] + ("" if scale == 1 else f"-x{scale:g}")
+    (folder / f"{name}.json").write_text(json.dumps({"verdict": "fail", "rule": checks}))
+
+
+def test_t1d_is_due_only_when_t1c_fails_on_only_babble4(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    assert run.wanted(TRIALS, "T1c", 1.0) == (True, "")                          # no condition: always
+    due, why = run.wanted(TRIALS, "T1d", 1.0)
+    assert due is False and "no result yet" in why
+    write_t1c(tmp_path, True)
+    assert run.wanted(TRIALS, "T1d", 1.0)[0] is False                            # T1c is silent enough
+    write_t1c(tmp_path, None)
+    assert run.wanted(TRIALS, "T1d", 1.0)[0] is False                            # not measured is not failed
+    write_t1c(tmp_path, False)
+    due, why = run.wanted(TRIALS, "T1d", 1.0)
+    assert due is True and "you say nothing" in why
+    assert run.wanted(TRIALS, "T1d", 0.0005)[0] is False                         # another scale has its own results
+    write_t1c(tmp_path, False, scale=0.0005)
+    assert run.wanted(TRIALS, "T1d", 0.0005)[0] is True
 
 
 def test_t1a_is_the_mix_t1_had():
@@ -96,7 +131,7 @@ def test_the_crowd_rule_is_the_one_crowd_md_gives():
     for check in rule:
         by_set.setdefault(check.get("set") or check["sets"][0], []).append(check)
     for name in ("after15", "after10", "before15"):
-        assert [(c["check"], c["max_ratio"]) for c in by_set[name]] == [("bad_takes", 0.5)]
+        assert [(c["check"], c["languages"], c["max_bad_takes"], c["max_intruded"]) for c in by_set[name]] == [("crowd_limits", ["en", "ru"], 0.13, 3.5)]
     assert [(c["check"], c["below"]) for c in by_set["only_babble4"]] == [("words_per_minute", 5.0)]
     assert by_set["far1_5"][0]["otherwise"] == {"en": 0.069} and by_set["cross5"][0]["otherwise"] == {"en": 0.103}
     for name in ("far1_5", "cross5"):
@@ -190,18 +225,24 @@ def test_below_ultra_means_fewer_errors_not_as_many():
     assert run.judge(rule, ultra, {"b": {"en": wer(210, 2000), "ru": wer(290, 2000)}})["pass"] is False
 
 
-def crowd(bad_en, bad_ru, clips=100):
-    return {"crowd": {"en": {"clips": clips, "bad": bad_en}, "ru": {"clips": clips, "bad": bad_ru}}}
+def pauses(en, ru=None):
+    """A condition with a voice in the speaker's pauses: (bad takes, the other person's words per 100) per language."""
+    rows = {"en": {"bad_takes": en[0], "intruded": en[1]}}
+    if ru:
+        rows["ru"] = {"bad_takes": ru[0], "intruded": ru[1]}
+    return {"after10": {"crowd": rows}}
 
 
-def test_bad_takes_must_fall_by_half_with_both_languages_pooled():
-    rule = {"check": "bad_takes", "what": "x", "set": "after15", "max_ratio": 0.5}
-    ultra = {"after15": crowd(66, 91)}
-    result = run.judge(rule, ultra, {"after15": crowd(40, 38)})
-    assert result["ultra"] == pytest.approx(0.785) and result["trained"] == pytest.approx(0.39) and result["pass"] is True
-    assert run.judge(rule, ultra, {"after15": crowd(40, 39)})["pass"] is False
+def test_a_voice_in_the_pauses_must_stay_under_both_limits_in_both_languages():
+    rule = {"check": "crowd_limits", "what": "x", "set": "after10", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5}
+    ultra = pauses((0.65, 23.67), (0.91, 33.9))
+    result = run.judge(rule, ultra, pauses((0.12, 3.09), (0.13, 3.19)))             # Fluid Speech Pro's own numbers pass
+    assert result["pass"] is True and result["ultra"]["ru"] == {"bad_takes": 0.91, "intruded": 33.9}
+    assert run.judge(rule, ultra, pauses((0.12, 3.09), (0.14, 3.19)))["pass"] is False   # one language over on bad takes
+    assert run.judge(rule, ultra, pauses((0.12, 3.6), (0.13, 3.19)))["pass"] is False    # one language over on the words
+    assert run.judge(rule, ultra, pauses((0.33, 12.0), (0.45, 16.0)))["pass"] is False   # half of Ultra's is not enough
+    assert run.judge(rule, ultra, pauses((0.05, 1.0)))["pass"] is None                   # Russian not measured
     assert run.judge(rule, ultra, {})["pass"] is None
-    assert run.judge(rule, {"after15": crowd(0, 0)}, {"after15": crowd(0, 0)})["pass"] is True
 
 
 def test_words_a_minute_must_be_under_the_limit_in_every_language():

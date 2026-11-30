@@ -1,5 +1,5 @@
 {
- "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS, $BOARDS (research/voice-2026-11/boards) and $HOME are expanded. A trial with `versions` runs once for each: a version is the trial with the version's own keys laid over it, or over the version it names as `base`.",
+ "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS, $BOARDS (research/voice-2026-11/boards) and $HOME are expanded. A trial with `versions` runs once for each: a version is the trial with the version's own keys laid over it, or over the version it names as `base`. A version with `only_if` runs with its trial only when the version it names has a failed check on the set it names.",
 
  "common": {
   "train": ["--optimizer", "adamw", "--freeze-subsampler", "--lr", "2e-5", "--warmup-steps", "300",
@@ -100,16 +100,21 @@
                                    "voice_dir": "$DATA_ROOT/musan/speech", "voice_manifest": "$TRAIN_ROOT/unlabelled/ami/ami-sdm*"}}},
     "T1c": {"name": "T1c-crowd-empty", "base": "T1b",
             "what": "The crowd mix, and 1.5% of items without a speaker, with an empty label.",
-            "loader": {"empty": 0.015}}
+            "loader": {"empty": 0.015}},
+    "T1d": {"name": "T1d-crowd-silent", "base": "T1c",
+            "what": "T1c, and the transducer loss of writing nothing on the items without a speaker, at a weight of 0.01, through the fixed prediction network and joint.",
+            "train": ["--mode", "distill", "--teacher", "live", "--empty-loss-weight", "0.01"],
+            "only_if": {"version": "T1c", "fails": "only_babble4"}}
    },
    "also": ["ami"],
+   "rule_about": "The limits of the three crowd_limits checks are the worst of Fluid Speech Pro's numbers on after15, after10 and before15 in boards/results/crowd.json on 30 November 2026: 13% bad takes (after10, Russian) and 3.19 of the other person's words per 100 (after10, Russian), the second rounded up to 3.5. Halving Ultra's bad takes would leave 26% to 46%.",
    "measure": ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo", "quiet30",
                "far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4",
                "after15", "after10", "before15"],
    "rule": [
-    {"check": "bad_takes", "what": "bad takes, a far voice 15 dB under goes on after you", "set": "after15", "max_ratio": 0.5},
-    {"check": "bad_takes", "what": "bad takes, a far voice 10 dB under goes on after you", "set": "after10", "max_ratio": 0.5},
-    {"check": "bad_takes", "what": "bad takes, a far voice 15 dB under talks before you", "set": "before15", "max_ratio": 0.5},
+    {"check": "crowd_limits", "what": "a far voice 15 dB under goes on after you", "set": "after15", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
+    {"check": "crowd_limits", "what": "a far voice 10 dB under goes on after you", "set": "after10", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
+    {"check": "crowd_limits", "what": "a far voice 15 dB under talks before you", "set": "before15", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
     {"check": "words_per_minute", "what": "words a minute, you say nothing and four people talk", "set": "only_babble4", "below": 5.0},
     {"check": "below_reference", "what": "one far voice 5 dB under, against FluidVoice", "set": "far1_5", "languages": ["en", "ru"],
      "file": "$BOARDS/results/crowd.json", "models": ["fluid-speech-pro", "fluid-speech-mini"],

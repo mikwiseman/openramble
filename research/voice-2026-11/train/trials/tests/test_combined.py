@@ -99,6 +99,17 @@ def test_passed_names_a_version_or_lets_the_results_choose(tmp_path, monkeypatch
     assert combined.passed_trials(CONFIG, 1.0, None)[0] == ["T1c"]
 
 
+def test_t1d_is_a_candidate_like_the_others(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    write_results(tmp_path, T1b=result("pass", 9, 30), T1c=result("fail", 9, 20), T1d=result("pass", 9, 2))
+    assert combined.passed_trials(CONFIG, 1.0, None)[0] == ["T1d"]            # as many bad takes as T1b, fewer words in silence
+    assert combined.passed_trials(CONFIG, 1.0, "T1d,T4")[0] == ["T1d", "T4"]
+    trial = combined.assemble(CONFIG, ["T1d"], LABELLED, LANGUAGE, scaled=False)
+    # its mix is T1c's; the combined run trains every label with the transducer loss, the empty ones too
+    assert trial["loader"] == {k: run.trial_of(CONFIG, "T1c")["loader"][k] for k in ("corrupt", "empty")}
+    assert "--empty-loss-weight" not in trial["train"]
+
+
 def test_prepare_fetches_the_far_talkers_for_the_crowd_trial():
     lock = prepare.lock_sources()
     wanted = prepare.needs(CONFIG, ["T1"], 1.0, lock)

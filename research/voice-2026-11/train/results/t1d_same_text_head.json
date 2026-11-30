@@ -1,0 +1,45 @@
+{
+ "a": "ultra",
+ "b": "head",
+ "compared": 200,
+ "en": {
+  "compared": 100,
+  "normalized_identical": 98,
+  "exact_identical": 98
+ },
+ "ru": {
+  "compared": 100,
+  "normalized_identical": 98,
+  "exact_identical": 97
+ },
+ "normalized_identical": 196,
+ "exact_identical": 195,
+ "differing": [
+  "en_us-4446007980468141561",
+  "en_us-6263891810431071444",
+  "ru_ru-3470812321873741369",
+  "ru_ru-5046190389640051711"
+ ],
+ "examples": [
+  {
+   "id": "en_us-4446007980468141561",
+   "ultra": "While it is often an inaccurate stereotype, the best way to get along in Paris is to still be on your best behavior, acting like somebody who is a beyond eleve well brought up. It would make getting around about considerably easier.",
+   "head": "While it is often an inaccurate stereotype, the best way to get along in Paris is to still be on your best behavior, acting like somebody who is a beyond eleve well brought up. It would make getting about considerably easier."
+  },
+  {
+   "id": "en_us-6263891810431071444",
+   "ultra": "Their thermal behavior is not as steady as large caves on Earth that often maintain a fairly constant temperature, but it is consistent with these being deep holes in the ground, said Glyn Cushing of the United States Geological Survey USGS astrology team and of Northern Arizona University located in Flagstaff, Arizona.",
+   "head": "Their thermal behavior is not as steady as large caves on Earth that often maintain a fairly constant temperature, but it is consistent with these being deep holes in the ground, said Glenn Cushing of the United States Geological Survey USGS astrology team and of Northern Arizona University located in Flagstaff, Arizona."
+  },
+  {
+   "id": "ru_ru-3470812321873741369",
+   "ultra": "Однако эти планы стали не актуальны практически за ночь, когда около 800 тысяч солдаты Советской Красной Армии образовали Белорусский и украинский фронты после захвата восточных регионов Польши в нарушение Рижского мирного соглашения, Советско-Польского пакта о ненападении и других международных соглашений двухсторонних и многосторонних.",
+   "head": "Однако эти планы стали не актуальны практически за ночь, когда около 800 тысяч солдат Советской Красной Армии образовали Белорусский и украинский фронты после захвата восточных регионов Польши в нарушение Рижского мирного соглашения, Советско-Польского пакта о ненападении и других международных соглашений двухсторонних и многосторонних."
+  },
+  {
+   "id": "ru_ru-5046190389640051711",
+   "ultra": "Шестеро заложников, включая детей и пожилых людей, освободили раньше, как и филиппинских фотографов.",
+   "head": "Шестеро заложников, включая детей пожилых людей, освободили раньше, как и филиппинских фотографов."
+  }
+ ]
+}

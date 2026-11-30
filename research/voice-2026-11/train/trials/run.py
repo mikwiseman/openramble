@@ -4,8 +4,9 @@ pass or fail against the plan's own rule.
 
     $TRAIN_PY trials/run.py T1|T2|T3|T4|T5|all [--dry-run] [--hours-scale X]
 
-The trials are data, in trials.json. T1 is the crowd trial and has three versions, T1a, T1b and
-T1c: `T1` runs the three, `all` runs them first, and each can be named alone. For each, in order:
+The trials are data, in trials.json. T1 is the crowd trial and has versions T1a, T1b and T1c:
+`T1` runs the three, `all` runs them first, and each can be named alone. A fourth version, T1d,
+runs with them only when T1c fails its check on only_babble4. For each, in order:
 
   1. The mix: $M/trials/<name>/, links to the manifests of every source it names (found by the
      `source` of their rows anywhere under $M) and a loader.json whose shares are rows, worked
@@ -200,16 +201,19 @@ def judge(rule: dict, ultra: dict, trained: dict, checkpoints: list | None = Non
         if u is not None and t is not None:
             out.update(ultra=u, trained=t, ratio=t / u if u else None,
                        **{"pass": t < u if strict else t <= rule["max_ratio"] * u + 1e-12})
-    elif kind == "bad_takes":
-        # the crowd test: the share of takes with over a quarter of the words wrong, both languages pooled
-        def share(scores):
-            rows = ((scores.get(rule["set"]) or {}).get("crowd") or {}).values()
-            clips = sum(row["clips"] for row in rows)
-            return sum(row["bad"] for row in rows) / clips if clips else None
-        u, t = share(ultra), share(trained)
-        out["limit"] = f"trained <= {rule['max_ratio']} x Ultra"
-        if u is not None and t is not None:
-            out.update(ultra=u, trained=t, ratio=t / u if u else None, **{"pass": t <= rule["max_ratio"] * u + 1e-12})
+    elif kind == "crowd_limits":
+        # the crowd test, a voice in the speaker's pauses: in every language the share of takes with over a quarter
+        # of the words wrong, and the other person's words written per 100 of the speaker's, stay under fixed limits
+        def measured(scores):
+            rows = (scores.get(rule["set"]) or {}).get("crowd") or {}
+            return {language: {"bad_takes": row["bad_takes"], "intruded": row["intruded"]} for language, row in sorted(rows.items())} or None
+        u, t = measured(ultra), measured(trained)
+        out["limit"] = (f"every language at most {rule['max_bad_takes'] * 100:g}% bad takes and "
+                        f"{rule['max_intruded']:g} of the other person's words per 100")
+        out["ultra"] = u
+        if t and all(language in t for language in rule["languages"]):
+            out.update(trained=t, **{"pass": all(row["bad_takes"] <= rule["max_bad_takes"] + 1e-12
+                                                 and row["intruded"] <= rule["max_intruded"] + 1e-12 for row in t.values())})
     elif kind == "words_per_minute":
         # the crowd test: words written while only other people talk, in every language
         def rates(scores):
@@ -343,6 +347,24 @@ def trial_of(config: dict, key: str) -> dict:
             start = trial_of(config, version["base"]) if "base" in version else {k: v for k, v in trial.items() if k != "versions"}
             return {**deep_update(start, {k: v for k, v in version.items() if k != "base"}), "version_of": name}
     raise KeyError(key)
+
+
+def wanted(config: dict, key: str, scale: float) -> tuple[bool, str]:
+    """Whether a version that runs only on a condition (`only_if`) is due, and why. It is due when the
+    version it names has a result in which a check on the named set failed."""
+    condition = trial_of(config, key).get("only_if")
+    if not condition:
+        return True, ""
+    other = trial_of(config, condition["version"])["name"] + ("" if scale == 1 else f"-x{scale:g}")
+    path = RESULTS / f"{other}.json"
+    if not path.exists():
+        return False, f"{condition['version']} has no result yet ({path.name})"
+    checks = json.loads(path.read_text()).get("rule", [])
+    failed = [check["what"] for rule, check in zip(trial_of(config, condition["version"])["rule"], checks)
+              if condition["fails"] in ([rule.get("set")] + rule.get("sets", [])) and check["pass"] is False]
+    if failed:
+        return True, f"{condition['version']} failed: {'; '.join(failed)}"
+    return False, f"{condition['version']} did not fail its check on {condition['fails']}"
 
 
 # ----- manifests -----
@@ -1128,8 +1150,8 @@ def train_with_checkpoints(plan: Plan, command: list, log: Path, stop_when=None)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["T1", "T1a", "T1b", "T1c", "T2", "T3", "T4", "T5", "all", "prepare", "combined", "final"],
-                        help="T1 runs its three versions, T1a, T1b and T1c")
+    parser.add_argument("command", choices=["T1", "T1a", "T1b", "T1c", "T1d", "T2", "T3", "T4", "T5", "all", "prepare", "combined", "final"],
+                        help="T1 runs its versions T1a, T1b and T1c, and T1d when T1c fails its check on only_babble4")
     parser.add_argument("target", nargs="?", choices=["T1", "T2", "T3", "T4", "T5", "part2", "combined"],
                         help="prepare: the trial, part2 (all five) or combined")
     parser.add_argument("--dry-run", action="store_true", help="check and print the plan and its commands; write nothing")
@@ -1158,10 +1180,19 @@ def main() -> int:
         return 0 if outcome in ("pass", "fail", "dry run", "stopped by the part 3 rule") else 2
     keys = [version for key in (["T1", "T2", "T3", "T4", "T5"] if args.command == "all" else [args.command])
             for version in versions_of(config, key)]
-    outcomes = {key: run_trial(config, key, args.hours_scale, args.dry_run, help_flags, nvidia) for key in keys}
+    outcomes = {}
+    for key in keys:
+        # a version with a condition runs with its trial only when the condition holds; named alone, it always runs
+        due, why = (True, "") if key == args.command else wanted(config, key, args.hours_scale)
+        if why:
+            print(f"\n{key}: {'due' if due else 'not needed'}, {why}", flush=True)
+        if due or args.dry_run:
+            outcomes[key] = run_trial(config, key, args.hours_scale, args.dry_run, help_flags, nvidia)
+        else:
+            outcomes[key] = "not needed"
     if len(keys) > 1:
         print("\n" + "\n".join(f"{k}: {v}" for k, v in outcomes.items()))
-    return 0 if all(v in ("pass", "fail", "dry run") for v in outcomes.values()) else 2
+    return 0 if all(v in ("pass", "fail", "dry run", "not needed") for v in outcomes.values()) else 2
 
 
 if __name__ == "__main__":

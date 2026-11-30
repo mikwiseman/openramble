@@ -232,10 +232,38 @@ writes nothing on those frames. The match is never exact, and the crowd test mea
 is close enough, as words a minute on the two conditions where the speaker says nothing. The
 combined run trains the whole model with the transducer loss, and there an item without a
 speaker trains the prediction network and the joint directly. If T1c does not bring the words a
-minute down, the smallest addition is the transducer loss on the empty items of each
-distillation batch, added to the distance, with the gradient reaching the encoder through the
-fixed joint. An empty label needs one column of the joint's output, so the addition costs
-little. It is not built.
+minute down, T1d adds the loss of writing nothing to distillation, which the next section
+describes.
+
+### The loss of writing nothing in distillation
+
+`--empty-loss-weight W` adds the transducer loss of an empty label to distillation, on the
+batch's items without a speaker. T1d uses it at a weight of 0.01.
+
+- **The term.** It is the sum of those items' losses divided by the frames of the whole batch,
+  so its unit is nats per frame of the batch. The distance is a mean over the same frames, so
+  one weight sets how hard an item without a speaker pulls beside the other items.
+- **What trains.** The prediction network and the joint stay Ultra's. The gradient passes
+  through them to the encoder, which learns to give frames on which Ultra's own decoder writes
+  nothing. `--empty-loss-trains-head` lets the term train the prediction network and the joint
+  too, and T1d does not use it. Nothing else in distillation trains those two parts, so they
+  would only ever be told to write nothing. Adam also moves a weight by about the learning rate
+  on every step that has such an item, whatever the weight of the term, and on the card about
+  four steps in ten have one.
+- **The weight.** On this Mac the distillation loss was 0.0004 and its gradient norm 0.001. For
+  a batch of items without a speaker alone, the term was 0.058 nats per frame, and at a weight of
+  0.05 its gradient norm was 0.09. The card's batches hold 1.5% of such items. At 0.05 the term's
+  gradient there would be 1.35 times the distillation gradient, so the term would lead. At 0.01
+  its gradient is about a quarter of the distillation gradient, and its value is about 2% of the
+  distillation loss.
+- **Clean speech.** Distillation moves the encoder, so no version keeps Ultra's exact text on
+  every clip, and the term does not add to that. Four runs trained the same 40 batches of 12
+  seconds, 19 of which held an item without a speaker, and then wrote the 200 frozen FLEURS
+  clips. Plain distillation, which is T1c's training, wrote Ultra's exact text on 193 of the 200.
+  The term at 0.01 wrote it on 196, at 0.05 on 195, and at 0.05 with the prediction network and
+  the joint trained on 195. Three clips changed in all four runs. English word errors were 5.05%
+  in all four against Ultra's 5.10%. Russian was 5.31%, as Ultra's, except 5.37% for plain
+  distillation (`results/t1d_same_text_*.json`).
 
 ### The crowd mix and the empty label, checked on this Mac on 30 November
 
@@ -246,6 +274,7 @@ little. It is not built.
 | The teacher on silence | Ultra wrote no word for 2, 5, 10, 20 and 30 s of silence, as zeros and with the front end's dither. With 5 s of silence around a clip the words were the same on 10 of 10 clips |
 | Distillation on items without a speaker only | 4 steps ran with the teacher hearing silence. The loss was 0.0004 to 0.0006, and the gradient reached all 26 trainable encoder tensors with a norm of 0.005. The prediction network and the joint received none, because distillation does not train them. The peak was 6.3 GB (`results/train_empty-check-distill.json`) |
 | The transducer loss on items without a speaker only | 4 steps of `--mode full` ran. The loss was 0.65 to 8.1, and the gradient reached the encoder (norm 123), the prediction network (1.8) and the joint (23). A 12-second batch with speech had losses of 0.24 to 4.2 and gradient norms of 6 to 45 in the pilot, so a batch of empty items alone pulls harder than a batch with speech. A 300-second batch on the card holds dozens of items, and one empty item among them adds a small share. The peak was 5.5 GB (`results/train_empty-check-full.json`) |
+| The loss of writing nothing in distillation | 40 steps on a mix with 30% of items without a speaker ran at weights of 0.01 and 0.05, and at 0.05 with the prediction network and the joint trained. The peaks were 6.45, 6.43 and 6.69 GB. With the fixed head the joint and the prediction network did not move. With the trained head they moved by 2 and 4 parts in 100,000 |
 | Loading speed, 300 s batches with clean pairs, no model | The crowd mix of T1b loaded 406 hours of audio an hour with 1 worker, 589 with 2 and 1,076 with 4. The old mix loaded 890, 1,853 and 2,054 a few minutes earlier. The Mac was busy, with a load average over 50, so the ratio is firmer than the figures. The crowd mix costs two to two and a half times the work per item, and the trials run 8 workers (`results/data_loader_speed_crowd-mix.json`) |
 
 ```
@@ -330,7 +359,7 @@ its extension; for YODAS-Granary its `utt_id`) and `text`; only labelled clips a
 
 | What | Result |
 |---|---|
-| Unit tests, `data/tests` | 105 of 105 pass on 30 November, synthetic audio plus the data on disk. The 34 new ones cover the crowd mix, items without a speaker, the empty label in the loss, and the old mix's batches |
+| Unit tests, `data/tests` | 107 of 107 pass on 30 November, synthetic audio plus the data on disk. The 36 new ones cover the crowd mix, items without a speaker, the empty label in the loss, the loss of writing nothing in distillation, and the old mix's batches |
 | Manifests | FLEURS en and ru: 1,029 clips, 3.15 h, without every recording of the 200 scoreboard sentences. Test only: Hebrew FLEURS 108, the Russian board 4 x 600. YODAS-Granary: 393 clips of one real file, every duration equal to its WAV header within 0.063 ms |
 | Word times | `greedy_timed` gives Ultra's own tokens and frames on 1,029 of 1,029 clips; 94.7% of reference words timed |
 | Cut labels on audio, 100 cuts | Word errors against the cut labels 15.6% after snapping (19.0% before), last label word decoded last 71% (60%); the same clips whole: 6.4% (`results/data_cut_offsets.json`) |
@@ -370,6 +399,8 @@ What the five trials and the combined run add to the flags above:
   and the data position, which `--resume` also needs).
 - `--extend-vocab` starts from Ultra with the Hebrew pieces appended (below), and passes the
   9,206-piece tokenizer to the loader.
+- `--empty-loss-weight W` adds the loss of writing nothing to distillation, on the items without
+  a speaker ("The loss of writing nothing in distillation" above). T1d uses 0.01.
 
 A trial on the card, then the averaged result (the numbers are an example, not a tuned recipe):
 
