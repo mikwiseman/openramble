@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.44.0</title>
-      <pubDate>Mon, 30 Nov 2026 20:22:59 +0300</pubDate>
-      <sparkle:version>90</sparkle:version>
-      <sparkle:shortVersionString>0.44.0</sparkle:shortVersionString>
+      <title>0.45.0</title>
+      <pubDate>Mon, 30 Nov 2026 23:37:33 +0300</pubDate>
+      <sparkle:version>91</sparkle:version>
+      <sparkle:shortVersionString>0.45.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.44.0&lt;/h2&gt;&lt;h2&gt;Quiet speech and two languages in one take&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;When you switch between two languages in one take and one of them is quieter than the other, OpenRamble now keeps far more of the quieter one. On our ten-minute test of alternating Russian and English, word errors fell from 17.6% to 7.5%.&lt;/li&gt;&lt;li&gt;Very quiet speech is recognized better, because OpenRamble raises its level before recognition. On English recorded 30 dB quieter than usual, word errors fell from 13.5% to 9.0%.&lt;/li&gt;&lt;li&gt;Speech at an ordinary level is recognized exactly as before. None of our 1,422 clean test recordings changed by a word.&lt;/li&gt;&lt;li&gt;The Windows and Linux app and the Linux server get the same change.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your Mac.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.44.0/OpenRamble-0.44.0.dmg" length="15597054" type="application/octet-stream" sparkle:edSignature="pmmehpDF2tF8rsR7khPcegzTQ6Qvv8hFFNB+LWIQm/GS8Vu7p1JU1hy/TJEJaWm9XEV5CwZtjeeS2HV5Du3RBQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.45.0&lt;/h2&gt;&lt;h2&gt;Cleaner text, written addresses, and the microphone you choose&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Cleanup now also removes &amp;quot;like&amp;quot;, &amp;quot;you know&amp;quot;, &amp;quot;I mean&amp;quot;, &amp;quot;So&amp;quot;, &amp;quot;Okay&amp;quot;, &amp;quot;Oh&amp;quot; and &amp;quot;Well&amp;quot; when they only open a sentence, and it removes restarts such as &amp;quot;we need to, we need to&amp;quot;.&lt;/li&gt;&lt;li&gt;In Russian, cleanup removes &amp;quot;ну&amp;quot;, &amp;quot;типа&amp;quot;, &amp;quot;как бы&amp;quot;, &amp;quot;в общем&amp;quot; and &amp;quot;короче&amp;quot; where commas set them apart.&lt;/li&gt;&lt;li&gt;Cleanup still only deletes words and never rewords you. On 160 test examples that we set aside before writing the rules, exactly right results rose from 45.6% to 81.9%, and no meant word was lost.&lt;/li&gt;&lt;li&gt;A spoken e-mail address or link is now written as one, so &amp;quot;at&amp;quot; becomes &amp;quot;@&amp;quot;. On 100 test examples set aside the same way, exactly right results rose from 44.0% to 89.0%, and OpenRamble never wrote a wrong address.&lt;/li&gt;&lt;li&gt;Dictation now reads the Microphone setting at every key press. A microphone you choose, plug in or unplug is used from the next take, with no relaunch, and a chosen microphone that is unplugged no longer makes every take fail.&lt;/li&gt;&lt;li&gt;The Windows and Linux app gets both text changes, and the Linux server gets the cleanup change.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your Mac.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.45.0/OpenRamble-0.45.0.dmg" length="15742838" type="application/octet-stream" sparkle:edSignature="2ehhQtDtQM+Q7mKlWQSbm/hx5WR1C5qnNJZ45Ne0t8SXyFQj9VX1GEGlrjyfq0BiiHpz/5gfnbgaRvPc0vEYCQ==" />
     </item>
   </channel>
 </rss>
