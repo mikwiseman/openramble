@@ -13,6 +13,7 @@ pub mod polish;
 pub mod span;
 pub mod starter;
 pub mod typography;
+pub mod written;
 
 pub use clean::PromptMode;
 pub use pipeline::{Output, Provenance, Run, TextPipeline, TrailingCommand};

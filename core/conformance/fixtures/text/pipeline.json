@@ -7912,6 +7912,222 @@
     "text" : "Мы решили переехать на Postgres."
   },
   {
+    "afterDictionary" : "Send the contract to john.smith at example.com by Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Send the contract to john.smith at example.com by Friday.",
+    "name" : "written: Send the contract to john.smith at example.com by Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send the contract to john.smith@example.com by Friday."
+  },
+  {
+    "afterDictionary" : "My email is anna at gmail.com",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "My email is anna at gmail.com",
+    "name" : "written: My email is anna at gmail.com",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "My email is anna@gmail.com"
+  },
+  {
+    "afterDictionary" : "My email is anna underscore lee at gmail dot com.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "My email is anna underscore lee at gmail dot com.",
+    "name" : "written: My email is anna underscore lee at gmail dot com.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "My email is anna_lee@gmail.com."
+  },
+  {
+    "afterDictionary" : "Email maria at outlook.com and ask about the venue.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Email maria at outlook.com and ask about the venue.",
+    "name" : "written: Email maria at outlook.com and ask about the venue.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Email maria@outlook.com and ask about the venue."
+  },
+  {
+    "afterDictionary" : "Um, cc tom123 at hotmail.com and maria at outlook.com, please.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Um, cc tom123 at hotmail.com and maria at outlook.com, please.",
+    "name" : "written: Um, cc tom123 at hotmail.com and maria at outlook.com, please.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Cc tom123@hotmail.com and maria@outlook.com, please."
+  },
+  {
+    "afterDictionary" : "Go to github.com slash openramble slash releases.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Go to github.com slash openramble slash releases.",
+    "name" : "written: Go to github.com slash openramble slash releases.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 36,
+        "kind" : "path",
+        "start" : 6,
+        "text" : "github.com/openramble/releases"
+      }
+    ],
+    "text" : "Go to github.com/openramble/releases."
+  },
+  {
+    "afterDictionary" : "Open localhost colon 8080 slash admin.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open localhost colon 8080 slash admin.",
+    "name" : "written: Open localhost colon 8080 slash admin.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open localhost:8080/admin."
+  },
+  {
+    "afterDictionary" : "The link is https colon slash slash openramble.app slash download.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The link is https colon slash slash openramble.app slash download.",
+    "name" : "written: The link is https colon slash slash openramble.app slash download.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 43,
+        "kind" : "path",
+        "start" : 12,
+        "text" : "https://openramble.app/download"
+      }
+    ],
+    "text" : "The link is https://openramble.app/download."
+  },
+  {
+    "afterDictionary" : "Our blog moved to medium.com slash at waiwai.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Our blog moved to medium.com slash at waiwai.",
+    "name" : "written: Our blog moved to medium.com slash at waiwai.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 36,
+        "kind" : "path",
+        "start" : 18,
+        "text" : "medium.com/@waiwai"
+      }
+    ],
+    "text" : "Our blog moved to medium.com/@waiwai."
+  },
+  {
+    "afterDictionary" : "I bought it at amazon.com and the docs are at docs.python.org.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I bought it at amazon.com and the docs are at docs.python.org.",
+    "name" : "written: I bought it at amazon.com and the docs are at docs.python.org.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I bought it at amazon.com and the docs are at docs.python.org."
+  },
+  {
+    "afterDictionary" : "Sign up at example.com, then send it to me at example.com.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Sign up at example.com, then send it to me at example.com.",
+    "name" : "written: Sign up at example.com, then send it to me at example.com.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Sign up at example.com, then send it to me at example.com."
+  },
+  {
+    "afterDictionary" : "There is a red dot on the map and we slashed the budget.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "There is a red dot on the map and we slashed the budget.",
+    "name" : "written: There is a red dot on the map and we slashed the budget.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There is a red dot on the map and we slashed the budget."
+  },
+  {
+    "afterDictionary" : "Look at `user at example.com` and open billing.ts.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Look at `user at example.com` and open billing.ts.",
+    "name" : "written: Look at `user at example.com` and open billing.ts.",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 29,
+        "kind" : "backticks",
+        "start" : 8,
+        "text" : "`user at example.com`"
+      }
+    ],
+    "text" : "Look at `user at example.com` and open billing.ts."
+  },
+  {
+    "afterDictionary" : "Напиши на иван точка петров собака яндекс точка ру.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Напиши на иван точка петров собака яндекс точка ру.",
+    "name" : "written: Напиши на иван точка петров собака яндекс точка ру.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши на иван точка петров собака яндекс точка ру."
+  },
+  {
     "afterDictionary" : "First point. New paragraph. Second point.",
     "allowPressReturnCommand" : false,
     "dictionary" : [

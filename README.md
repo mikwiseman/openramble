@@ -66,6 +66,16 @@ The rules for hedges and restarts were scored the same way on 160 new examples i
 
 Clean Verbatim removes filler words in English, Russian, German and French, hedges in English and Russian, and stutters and restarts in English and Russian. "Scratch that" works in English.
 
+One more rule writes a spoken e-mail address or link the way it is written. The speech model already writes "billing.ts" and "example.com" by itself, so this rule changes only the words it leaves spoken: the "at" of an address and the "slash", "colon" and "underscore" of a link.
+
+| You say | OpenRamble types |
+|---|---|
+| Send it to john dot smith at example dot com. | Send it to john.smith@example.com. |
+| Go to github dot com slash openramble slash releases. | Go to github.com/openramble/releases. |
+| I bought it at amazon dot com. | I bought it at amazon.com. |
+
+An "at" that says where, as in the last row, stays a word. An address needs a name with a dot, an underscore or a digit in it, or a sentence about mail such as "email Anna at…". The rule never touches text in backticks, file paths or code identifiers, and it works in English. On 100 new examples set aside before the rule was written, scored blind, it matched the editor's version for 89.0% of them and never wrote an address or link the editor did not. On the speech model's text for 1,422 sentences read aloud from Wikipedia, it changes nothing.
+
 ### Dictation for Claude Code and the terminal
 
 OpenRamble pastes into Claude Code, Codex, Cursor and any terminal the same way it pastes into any other app. Its cleanup and other text fixes, including dictionary matches by sound, leave text in backticks, file paths and code identifiers alone. A dictionary entry that matches a word exactly applies there too. The `openramble` command-line tool and the `openramble-transcribe` skill let an agent transcribe audio files, as [described below](#transcribe-audio-files-from-the-command-line).

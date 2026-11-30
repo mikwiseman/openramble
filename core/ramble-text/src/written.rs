@@ -1,0 +1,477 @@
+//! Writes a spoken e-mail address or link the way it is written.
+//!
+//! Ported from `WrittenForms.swift`, which is the specification. The recognizer
+//! already turns a spoken "dot" into a full stop inside a name: it writes
+//! "john.smith", "billing.ts", "example.com". What stays spoken is the "at" of
+//! an e-mail address and the "slash", "colon" and "underscore" of a link or an
+//! address, so that is all this stage rewrites:
+//!
+//! - "anna at gmail.com" becomes "anna@gmail.com", and "anna underscore lee at
+//!   gmail dot com" becomes "anna_lee@gmail.com". An address needs a domain
+//!   this stage can read, one that ends in a common top-level domain, and a
+//!   name before "at" that is one: a dot, an underscore or a digit in it, or a
+//!   plain word after "to", "is", "email", "cc" or the like in a sentence about
+//!   mail. "I bought it at amazon.com" and "Sign up at example.com" stay words.
+//! - "github.com slash openramble slash releases" becomes
+//!   "github.com/openramble/releases", "localhost colon 3000 slash api" becomes
+//!   "localhost:3000/api", "http colon slash slash 192.168.1.20 colon 8000"
+//!   becomes "http://192.168.1.20:8000", and "https colon slash slash
+//!   example.com" becomes "https://example.com".
+//!
+//! A rule rewrites only the words of the form it matches, and never touches
+//! text in backticks, a path or a command-line flag. File names need no rule:
+//! the recognizer writes "billing.ts" itself.
+
+use crate::span::{self, SpanKind};
+
+/// Top-level domains common enough to be dictated. Ones that are also file
+/// extensions ("md", "py", "sh", "rs", "zip", "mov") are left out.
+const TOP_LEVEL_DOMAINS: &[&str] = &[
+    "com", "org", "net", "edu", "gov", "mil", "int", "io", "co", "ai", "app", "dev", "me", "info",
+    "biz", "xyz", "tech", "online", "site", "store", "cloud", "email", "school", "team", "studio",
+    "design", "us", "uk", "ca", "de", "fr", "es", "it", "nl", "be", "ch", "at", "se", "no", "fi",
+    "dk", "pl", "cz", "ru", "ua", "by", "kz", "il", "is", "ie", "eu", "jp", "cn", "kr", "in", "br",
+    "au", "nz", "mx", "ar",
+];
+
+/// Words that make a sentence one about mail: "Email maria at outlook.com".
+const MAIL_WORDS: &[&str] = &[
+    "email", "e-mail", "emails", "emailed", "mail", "address", "cc", "bcc", "contact", "reach",
+    "write", "send", "sent", "forward", "reply", "message", "ping",
+];
+
+/// What can stand right before a plain name in an address: "to anna at", "is
+/// anna at", "cc anna at", "and anna at", "me at anna at".
+const ADDRESS_INTRODUCERS: &[&str] = &[
+    "to", "is", "email", "e-mail", "mail", "cc", "bcc", "contact", "reach", "write", "ping",
+    "message", "forward", "and", "or", "at",
+];
+
+/// Plain words that are never the name in an address: "Send it to me at
+/// example.com" means where, not who.
+const NOT_NAMES: &[&str] = &[
+    "me", "us", "you", "him", "her", "them", "it", "this", "that", "the", "a", "an", "all",
+    "everyone", "someone", "anyone", "here", "there", "home", "work", "up", "in", "out", "on",
+    "off", "back", "now", "later", "once", "again", "least", "most",
+];
+
+const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
+const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
+
+/// Spoken joiners inside an address: "anna underscore lee", "gmail dot com".
+fn joiner(word: &str) -> Option<&'static str> {
+    match word {
+        "underscore" => Some("_"),
+        "dot" => Some("."),
+        _ => None,
+    }
+}
+
+/// Write every spoken e-mail address and link in `text` as it is written.
+pub fn write(text: &str) -> String {
+    let mut pieces = Pieces::new(text);
+    let addressed = pieces.write_addresses();
+    let linked = pieces.write_links();
+    if addressed || linked {
+        pieces.rendered()
+    } else {
+        text.to_string()
+    }
+}
+
+/// A domain: labels of letters, digits and hyphens joined by full stops, the
+/// last one a common top-level domain.
+fn is_domain(text: &str) -> bool {
+    let labels: Vec<&str> = text.split('.').collect();
+    labels.len() >= 2
+        && TOP_LEVEL_DOMAINS.contains(&labels[labels.len() - 1].to_lowercase().as_str())
+        && labels.iter().all(|label| {
+            !label.is_empty()
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        })
+}
+
+/// An IPv4 address: "192.168.1.20".
+fn is_address(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('.').collect();
+    parts.len() == 4
+        && parts.iter().all(|part| {
+            (1..=3).contains(&part.len())
+                && part.chars().all(|c| c.is_ascii_digit())
+                && part.parse::<u16>().is_ok_and(|value| value <= 255)
+        })
+}
+
+/// The name of an address as written: "anna", "john.smith", "tom123".
+fn is_mailbox(text: &str) -> bool {
+    let (Some(first), Some(last)) = (text.chars().next(), text.chars().last()) else {
+        return false;
+    };
+    first.is_ascii_alphanumeric()
+        && last != '.'
+        && text.chars().any(|c| c.is_ascii_alphabetic())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._%+-".contains(c))
+}
+
+/// One segment of a link's path: "openramble", "v1", "health-check".
+fn is_segment(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._~-".contains(c))
+}
+
+/// One word with the whitespace in front of it. `locked` marks a word inside
+/// backticks, a path or a flag, which no rule touches.
+struct Piece {
+    separator: String,
+    text: String,
+    locked: bool,
+}
+
+impl Piece {
+    /// The word without its closing punctuation.
+    fn core(&self) -> &str {
+        self.text
+            .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c))
+    }
+
+    /// The closing punctuation alone.
+    fn tail(&self) -> &str {
+        &self.text[self.core().len()..]
+    }
+
+    fn word(&self) -> String {
+        self.core().to_lowercase()
+    }
+}
+
+struct Pieces {
+    items: Vec<Piece>,
+    trailing: String,
+}
+
+impl Pieces {
+    fn new(text: &str) -> Self {
+        let characters: Vec<char> = text.chars().collect();
+        let locked: Vec<(usize, usize)> = span::detect(text)
+            .into_iter()
+            .filter(|span| span.kind != SpanKind::Identifier)
+            .map(|span| (span.start, span.end))
+            .collect();
+        let mut items = Vec::new();
+        let mut separator = String::new();
+        let mut index = 0;
+        while index < characters.len() {
+            if characters[index].is_whitespace() {
+                separator.push(characters[index]);
+                index += 1;
+                continue;
+            }
+            let start = index;
+            while index < characters.len() && !characters[index].is_whitespace() {
+                index += 1;
+            }
+            items.push(Piece {
+                separator: std::mem::take(&mut separator),
+                text: characters[start..index].iter().collect(),
+                locked: locked
+                    .iter()
+                    .any(|&(lower, upper)| lower < index && start < upper),
+            });
+        }
+        Self {
+            items,
+            trailing: separator,
+        }
+    }
+
+    fn rendered(&self) -> String {
+        let mut result: String = self
+            .items
+            .iter()
+            .map(|piece| format!("{}{}", piece.separator, piece.text))
+            .collect();
+        result.push_str(&self.trailing);
+        result
+    }
+
+    /// A free word with nothing closing it: one a rule may join.
+    fn is_bare(&self, index: usize) -> bool {
+        self.items
+            .get(index)
+            .is_some_and(|piece| !piece.locked && piece.tail().is_empty())
+    }
+
+    fn word_at(&self, index: usize) -> String {
+        self.items.get(index).map(Piece::word).unwrap_or_default()
+    }
+
+    /// Replace the words from `start` to `end` with `text`.
+    fn replace(&mut self, start: usize, end: usize, text: String) {
+        self.items[start].text = text;
+        self.items.drain(start + 1..=end);
+    }
+
+    // E-mail addresses
+
+    fn write_addresses(&mut self) -> bool {
+        let mut changed = false;
+        let mut index = 1;
+        while index + 1 < self.items.len() {
+            let Some((start, end, address)) = self.address(index) else {
+                index += 1;
+                continue;
+            };
+            let text = address + self.items[end].tail();
+            self.replace(start, end, text);
+            changed = true;
+            index = start + 1;
+        }
+        changed
+    }
+
+    /// The address whose "at" is the word at `index`: where it starts, where
+    /// it ends, and how it is written.
+    fn address(&self, index: usize) -> Option<(usize, usize, String)> {
+        if self.items[index].word() != "at" || !self.is_bare(index) || !self.is_bare(index - 1) {
+            return None;
+        }
+        let (end, domain) = self.domain(index + 1)?;
+        // The name, with any "underscore" or "dot" said inside it.
+        let last = self.items[index - 1].core();
+        if !is_mailbox(last) || joiner(&last.to_lowercase()).is_some() {
+            return None;
+        }
+        let mut start = index - 1;
+        let mut name = last.to_string();
+        while start >= 2 && self.is_bare(start - 1) && self.is_bare(start - 2) {
+            let Some(join) = joiner(&self.items[start - 1].word()) else {
+                break;
+            };
+            let before = self.items[start - 2].core();
+            if !is_mailbox(before) || joiner(&before.to_lowercase()).is_some() {
+                break;
+            }
+            name = format!("{before}{join}{name}");
+            start -= 2;
+        }
+        let written = name
+            .chars()
+            .any(|c| c == '.' || c == '_' || c.is_ascii_digit());
+        if !written && !self.is_named_in_mail(start) {
+            return None;
+        }
+        Some((start, end, format!("{name}@{domain}")))
+    }
+
+    /// A plain word as an address's name: after "to", "is", "cc" or a comma,
+    /// in a sentence about mail, and no word like "me" or "it".
+    fn is_named_in_mail(&self, start: usize) -> bool {
+        if start == 0 || NOT_NAMES.contains(&self.items[start].word().as_str()) {
+            return false;
+        }
+        let before = &self.items[start - 1];
+        if !ADDRESS_INTRODUCERS.contains(&before.word().as_str()) && before.tail() != "," {
+            return false;
+        }
+        (0..start).rev().find_map(|at| {
+            if at < start - 1 && self.items[at].tail().contains(SENTENCE_ENDING) {
+                return Some(false);
+            }
+            MAIL_WORDS
+                .contains(&self.items[at].word().as_str())
+                .then_some(true)
+        }) == Some(true)
+    }
+
+    /// The domain starting at `start`, as one word ("gmail.com") or said with
+    /// "dot" ("gmail dot com"): where it ends and how it is written.
+    fn domain(&self, start: usize) -> Option<(usize, String)> {
+        let first = self.items.get(start)?;
+        if first.locked {
+            return None;
+        }
+        let mut end = start;
+        let mut domain = first.core().to_string();
+        let mut found = is_domain(&domain).then(|| (start, domain.clone()));
+        while self.is_bare(end)
+            && end + 2 < self.items.len()
+            && self.word_at(end + 1) == "dot"
+            && self.is_bare(end + 1)
+            && !self.items[end + 2].locked
+        {
+            domain = format!("{domain}.{}", self.items[end + 2].core());
+            end += 2;
+            if is_domain(&domain) {
+                found = Some((end, domain.clone()));
+            }
+        }
+        found
+    }
+
+    // Links
+
+    fn write_links(&mut self) -> bool {
+        let mut changed = false;
+        let mut index = 0;
+        while index < self.items.len() {
+            let Some((start, end, link)) = self.link(index) else {
+                index += 1;
+                continue;
+            };
+            let text = link + self.items[end].tail();
+            self.replace(start, end, text);
+            changed = true;
+            index = start + 1;
+        }
+        changed
+    }
+
+    /// The link whose host is the word at `index`, with a scheme said before
+    /// it ("https colon slash slash"), a port ("colon 3000") or a path ("slash
+    /// api slash health") said after it.
+    fn link(&self, index: usize) -> Option<(usize, usize, String)> {
+        if self.items[index].locked {
+            return None;
+        }
+        // The host as one word, or said with "dot" ("example dot com"), which
+        // counts only with a path, a port or a scheme around it: "the dot com
+        // bubble" stays words.
+        let mut host_end = index;
+        let mut host = self.items[index].core().to_string();
+        if !(is_domain(&host) || is_address(&host) || host.to_lowercase() == "localhost") {
+            let (end, text) = self.domain(index).filter(|&(end, _)| end > index)?;
+            host_end = end;
+            host = text;
+        }
+        let mut start = index;
+        let mut link = host.clone();
+        // "https colon slash slash example.com"
+        if index >= 4
+            && (index - 4..index).all(|at| self.is_bare(at))
+            && ["http", "https"].contains(&self.word_at(index - 4).as_str())
+            && self.word_at(index - 3) == "colon"
+            && self.word_at(index - 2) == "slash"
+            && self.word_at(index - 1) == "slash"
+        {
+            start = index - 4;
+            link = format!("{}://{host}", self.word_at(index - 4));
+        }
+        let mut end = host_end;
+        if self.is_bare(end)
+            && self.is_bare(end + 1)
+            && self.word_at(end + 1) == "colon"
+            && end + 2 < self.items.len()
+            && !self.items[end + 2].locked
+        {
+            let port = self.items[end + 2].core();
+            if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) {
+                link = format!("{link}:{port}");
+                end += 2;
+            }
+        }
+        while self.is_bare(end)
+            && self.is_bare(end + 1)
+            && self.word_at(end + 1) == "slash"
+            && end + 2 < self.items.len()
+            && !self.items[end + 2].locked
+        {
+            // "medium.com slash at waiwai": a handle.
+            if self.word_at(end + 2) == "at"
+                && self.is_bare(end + 2)
+                && end + 3 < self.items.len()
+                && !self.items[end + 3].locked
+                && is_segment(self.items[end + 3].core())
+            {
+                link = format!("{link}/@{}", self.items[end + 3].core());
+                end += 3;
+            } else if is_segment(self.items[end + 2].core()) {
+                link = format!("{link}/{}", self.items[end + 2].core());
+                end += 2;
+                // "payment underscore intents"
+                while self.is_bare(end)
+                    && self.is_bare(end + 1)
+                    && self.word_at(end + 1) == "underscore"
+                    && end + 2 < self.items.len()
+                    && !self.items[end + 2].locked
+                    && is_segment(self.items[end + 2].core())
+                {
+                    link = format!("{link}_{}", self.items[end + 2].core());
+                    end += 2;
+                }
+            } else {
+                break;
+            }
+        }
+        (end > host_end || start < index).then_some((start, end, link))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write;
+
+    #[test]
+    fn writes_a_spoken_address_and_link() {
+        for (input, expected) in [
+            (
+                "Send the contract to john.smith at example.com by Friday.",
+                "Send the contract to john.smith@example.com by Friday.",
+            ),
+            (
+                "My email is anna at gmail.com",
+                "My email is anna@gmail.com",
+            ),
+            (
+                "My email is anna underscore lee at gmail dot com.",
+                "My email is anna_lee@gmail.com.",
+            ),
+            (
+                "Email maria at outlook.com and ask about the venue.",
+                "Email maria@outlook.com and ask about the venue.",
+            ),
+            (
+                "Go to github.com slash openramble slash releases.",
+                "Go to github.com/openramble/releases.",
+            ),
+            (
+                "Open localhost colon 8080 slash admin.",
+                "Open localhost:8080/admin.",
+            ),
+            (
+                "The link is https colon slash slash openramble.app slash download.",
+                "The link is https://openramble.app/download.",
+            ),
+            (
+                "Our blog moved to medium.com slash at waiwai.",
+                "Our blog moved to medium.com/@waiwai.",
+            ),
+        ] {
+            assert_eq!(write(input), expected, "input: {input:?}");
+            assert_eq!(write(expected), expected, "idempotent: {input:?}");
+        }
+    }
+
+    #[test]
+    fn keeps_what_is_not_an_address_or_link() {
+        for text in [
+            "I bought it at amazon.com last week.",
+            "Sign up at example.com and send me the link.",
+            "Send it to me at example.com.",
+            "Meet me at the station at five.",
+            "There is a red dot on the map.",
+            "Open billing.ts and fix the rounding bug.",
+            "We slashed the budget by half.",
+            "Look at `user at example.com` and src/app at github.com.",
+            "Email the team at noon.",
+            "The docs are at docs.python.org.",
+        ] {
+            assert_eq!(write(text), text);
+        }
+    }
+}

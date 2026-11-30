@@ -12,15 +12,14 @@
 //! | 2 | dictionary: exact pass | literal entries, with case endings |
 //! | 3 | span detection | the first computation of protected pieces |
 //! | 4 | dictionary: phonetic pass | guesses — outside spans only |
-//! | 5 | Clean Verbatim | deletes hesitations, stutters, spoken corrections — never rewords; spans are atomic |
-//! | 6 | *(snippets)* | **reserved**, no stage in this wave |
+//! | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections — never rewords; spans are atomic |
+//! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
 //!
-//! Stage 6 is reserved as a **comment, not code**: a stub that does nothing is
-//! ceremony, not a contract. When it arrives it stands between 5 and 7, and the
-//! span gate will pick it up on its own.
+//! Snippets, when they come, stand at stage 6 too, after cleanup and before
+//! typography, and the span gate will pick them up on its own.
 //!
 //! The key to the whole protection model: **the exact pass runs before spans
 //! exist at all**. That is the rule "a person's stated will outranks span
@@ -35,6 +34,7 @@ use crate::phonetic;
 use crate::polish;
 use crate::span::{self, ProtectedSpan};
 use crate::typography;
+use crate::written;
 
 /// A command spoken at the end of a dictation.
 ///
@@ -306,8 +306,12 @@ impl TextPipeline {
             self.mode,
         );
 
+        // Stage 6: a spoken e-mail address or link in its written form. It
+        // rewrites only the words of the form it matches.
+        let written = written::write(&cleaned);
+
         // Stage 7: folding typography outside spans.
-        let folded = typography::fold(&cleaned, &span::detect(&cleaned));
+        let folded = typography::fold(&written, &span::detect(&written));
         // Stage 8: the polisher, which recomputes spans itself.
         let polished = polish::polish(&folded);
         (after_dictionary, polished)
