@@ -220,4 +220,54 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertFalse(lines[1].contains("microphoneStartupMilliseconds"), lines[1])
         XCTAssertFalse(lines[1].contains("pasteMilliseconds"), lines[1])
     }
+
+    /// Which kind of microphone a take used, and the rate that device
+    /// delivered: what says whether a slow start was a Bluetooth headset. One
+    /// of four case names and a number. A device's name is often a person's
+    /// ("Anna's AirPods"), so there is no field a name could be written to,
+    /// and one put into the file by hand does not survive the export.
+    func testCompletedDictationRecordsTheMicrophonesKindAndRateAndNeverAName() throws {
+        let phases = DictationPhaseBreakdown(
+            captureFreeze: .milliseconds(12),
+            enginePreparation: nil,
+            recognition: .milliseconds(150),
+            engineProcessing: .milliseconds(140),
+            audioDuration: .seconds(4)
+        )
+        let headset = try XCTUnwrap(DictationLogFile.Recognition(report: DictationSpeedReport(
+            toRecognizedText: .milliseconds(170),
+            microphoneStartup: .milliseconds(940),
+            microphone: TakeMicrophone(kind: .bluetooth, sampleRate: 24_000),
+            phases: phases
+        )))
+        let unknown = try XCTUnwrap(DictationLogFile.Recognition(report: DictationSpeedReport(
+            toRecognizedText: .milliseconds(170),
+            phases: phases
+        )))
+
+        let log = DictationLogFile(directory: root, enabled: true)
+        log.record(.dictationCompleted, milliseconds: 170, recognition: headset)
+        log.record(.dictationCompleted, milliseconds: 170, recognition: unknown)
+        let saved = log.snapshot()
+        XCTAssertFalse(saved.incomplete)
+        let lines = saved.data.split(separator: 10).map { String(decoding: $0, as: UTF8.self) }
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[0].contains("\"microphoneKind\":\"bluetooth\""), lines[0])
+        XCTAssertTrue(lines[0].contains("\"microphoneSampleRate\":24000"), lines[0])
+        XCTAssertFalse(lines[1].contains("microphoneKind"), "a capture that cannot tell records no kind")
+        XCTAssertFalse(lines[1].contains("microphoneSampleRate"), lines[1])
+
+        // The four kinds are all a line can say about the device.
+        for kind in [MicrophoneKind.builtIn, .bluetooth, .usb, .other] {
+            XCTAssertNotNil(try? JSONDecoder().decode(MicrophoneKind.self, from: Data("\"\(kind.rawValue)\"".utf8)))
+        }
+        let file = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first)
+        let tampered = try String(contentsOf: file, encoding: .utf8)
+            .replacingOccurrences(of: "\"bluetooth\"", with: "\"PRIVATE_CANARY AirPods\"")
+        try Data(tampered.utf8).write(to: file)
+        let reread = log.snapshot()
+        XCTAssertTrue(reread.incomplete)
+        XCTAssertFalse(String(decoding: reread.data, as: UTF8.self).contains("PRIVATE_CANARY"))
+        XCTAssertEqual(reread.data.split(separator: 10).count, 1, "the untouched line still exports")
+    }
 }

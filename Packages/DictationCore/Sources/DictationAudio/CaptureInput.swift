@@ -15,6 +15,8 @@ import Foundation
 protocol CaptureInput: AnyObject, Sendable {
     /// What the handler receives: the device's own format.
     var format: AVAudioFormat { get }
+    /// How the device it opened is attached. Read once, as it opens.
+    var kind: MicrophoneKind { get }
     /// Set once: before `start`, or after it when `handlerMayFollowStart`.
     /// `onLost` runs at most once, on any thread, when the device disappears
     /// or changes its format under a running take: from then on nothing it
@@ -123,6 +125,20 @@ enum CaptureInputs {
         return current.mSampleRate == opened.sampleRate && current.mChannelsPerFrame == opened.channelCount
     }
 
+    /// How the device is attached: a `kAudioDeviceTransportType…` constant,
+    /// or 0 when it will not say.
+    static func transportType(of device: AudioDeviceID) -> UInt32 {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyTransportType,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr else { return 0 }
+        return value
+    }
+
     static func inputFormat(of device: AudioDeviceID) -> AudioStreamBasicDescription? {
         var description = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
@@ -132,6 +148,18 @@ enum CaptureInputs {
               description.mChannelsPerFrame > 0
         else { return nil }
         return description
+    }
+}
+
+extension MicrophoneKind {
+    /// Core Audio's transport, as the four kinds the journal keeps.
+    init(transport: UInt32) {
+        switch transport {
+        case kAudioDeviceTransportTypeBuiltIn: self = .builtIn
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: self = .bluetooth
+        case kAudioDeviceTransportTypeUSB: self = .usb
+        default: self = .other
+        }
     }
 }
 
@@ -421,6 +449,7 @@ final class CaptureRing: @unchecked Sendable {
 /// handler, ring and worker.
 final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Sendable {
     let format: AVAudioFormat
+    let kind: MicrophoneKind
     let request: AudioDeviceID?
     let epoch: Int
 
@@ -526,7 +555,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         ) {
             return nil
         }
-        let transport = Self.transportType(of: device)
+        let transport = CaptureInputs.transportType(of: device)
         guard transport != kAudioDeviceTransportTypeBluetooth,
               transport != kAudioDeviceTransportTypeBluetoothLE,
               Self.inputStreamCount(of: device) == 1,
@@ -546,6 +575,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         self.epoch = epoch
         self.device = device
         self.format = format
+        self.kind = MicrophoneKind(transport: transport)
         self.framesPerCycle = framesPerCycle
         self.writer = writer
         self.procID = made
@@ -685,18 +715,6 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         AudioDeviceDestroyIOProcID(device, procID)
     }
 
-    private static func uint32(_ device: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> UInt32? {
-        var address = AudioObjectPropertyAddress(
-            mSelector: selector,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var value: UInt32 = 0
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr else { return nil }
-        return value
-    }
-
     /// The device's I/O cycle in frames; 512 when it will not say.
     private static func framesPerCycle(of device: AudioDeviceID) -> Int {
         var address = AudioObjectPropertyAddress(
@@ -710,10 +728,6 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
             return 512
         }
         return Int(value)
-    }
-
-    private static func transportType(of device: AudioDeviceID) -> UInt32 {
-        uint32(device, kAudioDevicePropertyTransportType) ?? 0
     }
 
     private static func inputStreamCount(of device: AudioDeviceID) -> Int {
@@ -732,6 +746,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
 /// path for a device the I/O proc does not carry.
 final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
     let format: AVAudioFormat
+    let kind: MicrophoneKind
 
     private let engine = AVAudioEngine()
     private let input: AVAudioInputNode
@@ -747,6 +762,11 @@ final class EngineCaptureInput: CaptureInput, @unchecked Sendable {
         // device and changing it is ignored.
         if let device { try Self.select(device, on: input) }
         format = input.outputFormat(forBus: 0)
+        // Asked of the device, not of the engine's unit: for the default
+        // input that names a private aggregate, which has no transport. Two
+        // property reads, about 40 µs on an M4 Pro.
+        kind = (device ?? MicrophoneAudioSource.defaultInputDevice())
+            .map { MicrophoneKind(transport: CaptureInputs.transportType(of: $0)) } ?? .other
     }
 
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {

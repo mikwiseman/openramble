@@ -64,6 +64,12 @@ final class DictationLogFile: @unchecked Sendable {
         var engineIdleSeconds: Int? = nil
         /// Audio the device produced and the capture never received.
         var lostAudioMilliseconds: Int? = nil
+        /// How the take's microphone is attached: one of four case names. No
+        /// field here can hold the device's name, which is often a person's.
+        var microphoneKind: MicrophoneKind? = nil
+        /// The rate the device itself delivered, in Hz, before the conversion
+        /// to 16 kHz: a Bluetooth headset's call profile shows here.
+        var microphoneSampleRate: Int? = nil
     }
 
     static func milliseconds(_ seconds: Double) -> Int? {
@@ -295,7 +301,9 @@ extension DictationLogFile.Recognition {
             readMilliseconds: report.toFirstRead.flatMap { ms($0.appSeconds) },
             diskReadBytes: paging?.diskReadBytes,
             engineIdleSeconds: paging?.engineIdle.map { Int($0.components.seconds) },
-            lostAudioMilliseconds: phases.lostAudio.flatMap { ms($0.appSeconds) }
+            lostAudioMilliseconds: phases.lostAudio.flatMap { ms($0.appSeconds) },
+            microphoneKind: report.microphone?.kind,
+            microphoneSampleRate: report.microphone.flatMap { Int(exactly: $0.sampleRate.rounded()) }
         )
     }
 }

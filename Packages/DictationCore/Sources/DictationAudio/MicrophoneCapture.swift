@@ -2295,6 +2295,7 @@ func finalizeCapturedRecording(
     sampleRate: Double,
     startupLatency: Duration? = nil,
     lostAudio: Duration? = nil,
+    microphone: TakeMicrophone? = nil,
     disposition: RecordingDisposition = RecordingDisposition(),
     consumedSampleCount: Int = 0
 ) -> CapturedRecording {
@@ -2374,6 +2375,7 @@ func finalizeCapturedRecording(
         samples: frozen.samples,
         startupLatency: startupLatency,
         lostAudio: lostAudio,
+        microphone: microphone,
         disposition: disposition,
         readableTask: readable,
         durableTask: durable,
@@ -2392,6 +2394,7 @@ func finalizeMemoryOnlyCapturedRecording(
     sampleRate: Double,
     startupLatency: Duration? = nil,
     lostAudio: Duration? = nil,
+    microphone: TakeMicrophone? = nil,
     disposition: RecordingDisposition = RecordingDisposition(),
     consumedSampleCount: Int = 0
 ) -> CapturedRecording {
@@ -2418,6 +2421,7 @@ func finalizeMemoryOnlyCapturedRecording(
         samples: frozen.samples,
         startupLatency: startupLatency,
         lostAudio: lostAudio,
+        microphone: microphone,
         disposition: disposition,
         readableTask: unavailable,
         durableTask: unavailable,
@@ -2435,6 +2439,10 @@ private func finalizeRecordingContext(
     let startupLatency = frozen.firstFrameAt.map {
         context.startedAt.duration(to: $0)
     }
+    // The lease still holds the microphone this take opened, stopped or not.
+    let microphone = context.shutdownLease.adopted.map {
+        TakeMicrophone(kind: $0.kind, sampleRate: $0.format.sampleRate)
+    }
     // The barrier. Past this line every frame the segmenter was given has been
     // processed, so the count is exact: the tail begins where the last segment
     // ended, with no frame recognized twice and none lost between them.
@@ -2450,6 +2458,7 @@ private func finalizeRecordingContext(
             sampleRate: sampleRate,
             startupLatency: startupLatency,
             lostAudio: context.continuity.lost,
+            microphone: microphone,
             disposition: context.disposition,
             consumedSampleCount: consumedSampleCount
         )
@@ -2460,6 +2469,7 @@ private func finalizeRecordingContext(
         sampleRate: sampleRate,
         startupLatency: startupLatency,
         lostAudio: context.continuity.lost,
+        microphone: microphone,
         disposition: context.disposition,
         consumedSampleCount: consumedSampleCount
     )

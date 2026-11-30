@@ -552,6 +552,7 @@ final class SpeechOverMicrophone: CaptureInput, @unchecked Sendable {
     }
 
     var format: AVAudioFormat { microphone.format }
+    var kind: MicrophoneKind { microphone.kind }
     var handlerMayFollowStart: Bool { microphone.handlerMayFollowStart }
 
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {

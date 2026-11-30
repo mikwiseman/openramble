@@ -55,6 +55,17 @@ whether the clipboard comes back too soon for a slow application. A
 `pasteModifiersHeld`, `pasteWithoutAccessibility`, `pasteClipboardFailed` or
 `pasteFailed`. A case name only: no words and no application name.
 
+After 0.44.0, completed dictations also include `microphoneKind` and
+`microphoneSampleRate`. The kind is how the take's microphone is attached to
+the Mac: `builtIn`, `bluetooth`, `usb` or `other`, from the device's Core Audio
+transport. The rate is what the device itself delivered, in Hz, before the
+conversion to 16 kHz. A Bluetooth headset records in its call profile, at
+8,000, 16,000 or 24,000 Hz, where the built-in microphone gives 44,100 or
+48,000. Read beside `microphoneStartupMilliseconds`, they say whether a slow
+start was a headset changing profile. The device's name is never written,
+because it is often a person's name. `research/bluetooth-2026-11/microphones.py`
+prints the start time and the lost audio for each kind.
+
 The ZIP contains `system.json`, `events.jsonl`, `README.txt`, and at most five
 redacted Apple `.ips` crash reports (each source limited to 5 MB, last seven days).
 Only reports with OpenRamble's bundle identifier and process name are accepted;

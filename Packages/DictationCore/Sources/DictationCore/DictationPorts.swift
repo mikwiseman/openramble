@@ -133,6 +133,34 @@ public final class RecordingDisposition: @unchecked Sendable {
 
 // MARK: - Audio capture
 
+/// How a take's microphone is attached to the Mac.
+///
+/// The one fact about the device that explains a slow start: a Bluetooth
+/// headset has to leave its music profile for its call profile before it
+/// hears anything. Four cases and never a name, because a device's name is
+/// often a person's ("Anna's AirPods").
+public enum MicrophoneKind: String, Codable, Sendable {
+    case builtIn
+    case bluetooth
+    case usb
+    /// Anything else, and a device that would not say.
+    case other
+}
+
+/// The microphone one take recorded through, as far as its timing cares.
+public struct TakeMicrophone: Sendable, Equatable {
+    public let kind: MicrophoneKind
+    /// The rate the device itself delivered, in Hz, before the conversion to
+    /// 16 kHz. A Bluetooth headset names its call profile here: 8, 16 or
+    /// 24 kHz, where the built-in microphone gives 44.1 or 48.
+    public let sampleRate: Double
+
+    public init(kind: MicrophoneKind, sampleRate: Double) {
+        self.kind = kind
+        self.sampleRate = sampleRate
+    }
+}
+
 /// One stopped recording, frozen at the microphone boundary.
 ///
 /// The recognizer-ready PCM and both file milestones belong to this exact
@@ -159,6 +187,9 @@ public struct CapturedRecording: Sendable {
     /// skipped because the thread reading it was late. `nil` from a capture
     /// that cannot tell; zero is a measurement.
     public let lostAudio: Duration?
+    /// Which kind of microphone recorded this take, and at what rate. `nil`
+    /// from a capture that does not know its device.
+    public let microphone: TakeMicrophone?
     public let disposition: RecordingDisposition
 
     private let readableTask: Task<URL, Error>
@@ -173,6 +204,7 @@ public struct CapturedRecording: Sendable {
         samples: [Float]? = nil,
         startupLatency: Duration? = nil,
         lostAudio: Duration? = nil,
+        microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
         consumedSampleCount: Int = 0
     ) {
@@ -184,6 +216,7 @@ public struct CapturedRecording: Sendable {
             samples: samples,
             startupLatency: startupLatency,
             lostAudio: lostAudio,
+            microphone: microphone,
             disposition: disposition,
             readableTask: ready,
             durableTask: ready,
@@ -203,6 +236,7 @@ public struct CapturedRecording: Sendable {
         samples: [Float]?,
         startupLatency: Duration? = nil,
         lostAudio: Duration? = nil,
+        microphone: TakeMicrophone? = nil,
         disposition: RecordingDisposition = RecordingDisposition(),
         readableTask: Task<URL, Error>,
         durableTask: Task<URL, Error>,
@@ -215,6 +249,7 @@ public struct CapturedRecording: Sendable {
         self.consumedSampleCount = consumedSampleCount
         self.startupLatency = startupLatency
         self.lostAudio = lostAudio
+        self.microphone = microphone
         self.disposition = disposition
         disposition.register([url])
         self.readableTask = readableTask

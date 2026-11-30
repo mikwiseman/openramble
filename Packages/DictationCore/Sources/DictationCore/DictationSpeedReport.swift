@@ -28,6 +28,10 @@ public struct DictationSpeedReport: Sendable, Equatable {
     /// How long the microphone was raised before the first frame. Does not count from
     /// releases are a warm-up before the phrase, not after it.
     public let microphoneStartup: Duration?
+    /// Which kind of microphone that was, and the rate it delivered. A slow
+    /// start reads differently on a Bluetooth headset than on the built-in
+    /// microphone. `nil` from a capture that does not know its device.
+    public let microphone: TakeMicrophone?
     /// Where `toRecognizedText` actually went. `nil` only for a report built
     /// without the breakdown; a stage that did not run is absent inside it.
     public let phases: DictationPhaseBreakdown?
@@ -38,6 +42,7 @@ public struct DictationSpeedReport: Sendable, Equatable {
         toClipboardRestored: Duration? = nil,
         toFirstRead: Duration? = nil,
         microphoneStartup: Duration? = nil,
+        microphone: TakeMicrophone? = nil,
         phases: DictationPhaseBreakdown? = nil
     ) {
         self.toRecognizedText = toRecognizedText
@@ -45,6 +50,7 @@ public struct DictationSpeedReport: Sendable, Equatable {
         self.toClipboardRestored = toClipboardRestored
         self.toFirstRead = toFirstRead
         self.microphoneStartup = microphoneStartup
+        self.microphone = microphone
         self.phases = phases
     }
 }
