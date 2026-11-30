@@ -1,0 +1,91 @@
+{
+ "what": "Words written when the speaker says nothing and only background talkers are heard, before (main 1a47b349) and after the level fixes (031378cc), shipped Parakeet Ultra Q4_K_M through asr-bench, 30 Nov 2026. _q20 is the same audio 20 dB quieter. Words per minute of audio, and clips with any word out of 100.",
+ "only_babble4": {
+  "en": {
+   "before": [
+    52.8,
+    60
+   ],
+   "after": [
+    53.5,
+    60
+   ]
+  },
+  "ru": {
+   "before": [
+    67.8,
+    75
+   ],
+   "after": [
+    67.8,
+    75
+   ]
+  }
+ },
+ "only_babble4_q20": {
+  "en": {
+   "before": [
+    36.6,
+    40
+   ],
+   "after": [
+    42.3,
+    50
+   ]
+  },
+  "ru": {
+   "before": [
+    60.3,
+    68
+   ],
+   "after": [
+    62.3,
+    71
+   ]
+  }
+ },
+ "only_far1": {
+  "en": {
+   "before": [
+    137.9,
+    100
+   ],
+   "after": [
+    138.8,
+    100
+   ]
+  },
+  "ru": {
+   "before": [
+    111.3,
+    100
+   ],
+   "after": [
+    111.3,
+    100
+   ]
+  }
+ },
+ "only_far1_q20": {
+  "en": {
+   "before": [
+    129.2,
+    97
+   ],
+   "after": [
+    133.9,
+    98
+   ]
+  },
+  "ru": {
+   "before": [
+    145.9,
+    99
+   ],
+   "after": [
+    147.2,
+    100
+   ]
+  }
+ }
+}

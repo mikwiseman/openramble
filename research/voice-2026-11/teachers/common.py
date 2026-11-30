@@ -46,6 +46,14 @@ SETS = {
 }
 SETS_OF = {lang: [name for name, (_, _, l) in SETS.items() if l == lang] for lang in ("en", "ru", "he")}
 
+# The crowd board (boards/crowd_conditions.py). Added after SETS_OF, so "en" and "ru" still mean
+# the bake-off's own sets; "crowd_en" and "crowd_ru" are every crowd condition of a language.
+INPUTS["crowd"] = VOICE / "boards/crowd/inputs.json"
+CROWD = ("far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4")
+for _language in ("en", "ru"):
+    SETS.update({f"{c}_{_language}": ("crowd", c, _language) for c in CROWD})
+    SETS_OF[f"crowd_{_language}"] = [f"{c}_{_language}" for c in CROWD]
+
 
 def clips(set_name: str) -> list[dict]:
     source, suite, language = SETS[set_name]

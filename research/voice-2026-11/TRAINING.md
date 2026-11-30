@@ -208,7 +208,12 @@ for a few hours on a few hundred hours of audio. Every trial also replays speech
 in all 25 languages, because published fine-tunes on one language made the other
 languages worse.
 
-### 1. Noise in every language
+### 1. Noise and crowds in every language
+
+[CROWD.md](CROWD.md) replaces the mix and the pass rule below
+with the ones the crowd test asks for: one to eight far voices at 0 to 20 dB,
+voices before and after the speaker, voices in the other language, noise recorded
+in real places, and clips with only background voices and an empty label.
 
 - **Method.** A fixed copy of Ultra hears the clean clip and writes the text. The
   model being trained hears the same clip with noise, room echo, a second quiet

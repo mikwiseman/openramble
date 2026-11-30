@@ -1,0 +1,170 @@
+{
+ "main": {
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7208,
+    "bad_takes": 0.66,
+    "intruded": 21.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.5919,
+    "bad_takes": 0.91,
+    "intruded": 31.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7432,
+    "bad_takes": 0.65,
+    "intruded": 23.67,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.6281,
+    "bad_takes": 0.91,
+    "intruded": 33.9,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.3573,
+    "bad_takes": 0.51,
+    "intruded": 14.59,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.4872,
+    "bad_takes": 0.85,
+    "intruded": 25.19,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  }
+ },
+ "quiet-rule": {
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7208,
+    "bad_takes": 0.66,
+    "intruded": 21.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.5919,
+    "bad_takes": 0.91,
+    "intruded": 31.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7432,
+    "bad_takes": 0.65,
+    "intruded": 23.67,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.6281,
+    "bad_takes": 0.91,
+    "intruded": 33.9,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.3573,
+    "bad_takes": 0.51,
+    "intruded": 14.59,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.4872,
+    "bad_takes": 0.85,
+    "intruded": 25.19,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  }
+ },
+ "both-rules": {
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.5575,
+    "bad_takes": 0.78,
+    "intruded": 26.66,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.6026,
+    "bad_takes": 0.93,
+    "intruded": 32.78,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7549,
+    "bad_takes": 0.68,
+    "intruded": 24.32,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.6281,
+    "bad_takes": 0.91,
+    "intruded": 34.22,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.4598,
+    "bad_takes": 0.69,
+    "intruded": 20.67,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.5048,
+    "bad_takes": 0.89,
+    "intruded": 26.57,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  }
+ }
+}
