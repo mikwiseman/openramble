@@ -24,8 +24,9 @@ paid hour.
 - **For parts 1 and 2:** one H100 PCIe with 80 GB (Hyperstack flavor `n3-H100x1`, 2.50 USD
   an hour) running Ubuntu 22.04 with CUDA 12. Add an SSH key. Its own 750 GB disk is free and
   holds parts 1 and 2. That disk is wiped when the machine is deleted or hibernated.
-- **For part 3:** the same machine with a 2 TB volume attached. The volume costs about
-  0.19 USD an hour, or about 100 USD for three weeks, and it keeps billing until it is
+- **For part 3:** the same machine with a 2.5 TB volume attached. Labelling batch by batch peaks at
+  1.7 to 2.0 TB, so 2 TB would be nearly full. The volume costs about
+  0.24 USD an hour, or about 120 USD for three weeks, and it keeps billing until it is
   deleted, even with no machine.
 - Parts 1 and 2 run back to back on one machine, because its disk is wiped when the machine
   is deleted, and part 2's data would have to download again.

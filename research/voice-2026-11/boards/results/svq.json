@@ -1,0 +1,805 @@
+{
+ "ultra": {
+  "en_background_speech": {
+   "clips": 7027,
+   "reference_words": 51201,
+   "wer": 0.1655,
+   "inserted": 0.0662,
+   "deleted": 0.0113,
+   "bad_takes": 0.203,
+   "of_clips": 7027
+  },
+  "ru_background_speech": {
+   "clips": 2984,
+   "reference_words": 20275,
+   "wer": 0.1833,
+   "inserted": 0.0663,
+   "deleted": 0.0085,
+   "bad_takes": 0.265,
+   "of_clips": 2984
+  },
+  "en_clean_sample": {
+   "clips": 1500,
+   "reference_words": 10757,
+   "wer": 0.0792,
+   "inserted": 0.0088,
+   "deleted": 0.0086,
+   "bad_takes": 0.099,
+   "of_clips": 7026
+  },
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10907,
+   "wer": 0.1666,
+   "inserted": 0.0681,
+   "deleted": 0.0111,
+   "bad_takes": 0.194,
+   "of_clips": 7027
+  },
+  "en_media_noise_sample": {
+   "clips": 1500,
+   "reference_words": 10860,
+   "wer": 0.0919,
+   "inserted": 0.0124,
+   "deleted": 0.0092,
+   "bad_takes": 0.12,
+   "of_clips": 6988
+  },
+  "en_traffic_noise_sample": {
+   "clips": 1500,
+   "reference_words": 10880,
+   "wer": 0.1497,
+   "inserted": 0.0191,
+   "deleted": 0.018,
+   "bad_takes": 0.221,
+   "of_clips": 6963
+  },
+  "ru_clean_sample": {
+   "clips": 1500,
+   "reference_words": 10182,
+   "wer": 0.1386,
+   "inserted": 0.0357,
+   "deleted": 0.0082,
+   "bad_takes": 0.209,
+   "of_clips": 2980
+  },
+  "ru_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10092,
+   "wer": 0.1772,
+   "inserted": 0.0644,
+   "deleted": 0.0086,
+   "bad_takes": 0.254,
+   "of_clips": 2984
+  },
+  "ru_media_noise_sample": {
+   "clips": 1500,
+   "reference_words": 10180,
+   "wer": 0.2472,
+   "inserted": 0.1369,
+   "deleted": 0.0062,
+   "bad_takes": 0.301,
+   "of_clips": 2980
+  },
+  "ru_traffic_noise_sample": {
+   "clips": 1500,
+   "reference_words": 10215,
+   "wer": 0.2223,
+   "inserted": 0.0726,
+   "deleted": 0.0092,
+   "bad_takes": 0.315,
+   "of_clips": 2968
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 7027,
+     "wer": 0.1655
+    },
+    "scorecard, prompt": {
+     "clips_measured": 7027,
+     "wer": 0.1669
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 7027,
+     "wer": 0.1584
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 7027,
+     "wer": 0.16
+    }
+   },
+   "all_four_conditions": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 11527,
+     "wer": 0.1218
+    },
+    "scorecard, prompt": {
+     "clips_measured": 11527,
+     "wer": 0.1223
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 11527,
+     "wer": 0.1152
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 11527,
+     "wer": 0.1161
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1396,
+     "wer": 0.105
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1396,
+     "wer": 0.1071
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1396,
+     "wer": 0.0972
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1396,
+     "wer": 0.1002
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1403,
+     "wer": 0.1277
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1403,
+     "wer": 0.1282
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1403,
+     "wer": 0.1188
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1403,
+     "wer": 0.1197
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1401,
+     "wer": 0.1292
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1401,
+     "wer": 0.131
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1401,
+     "wer": 0.1207
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1401,
+     "wer": 0.1225
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1416,
+     "wer": 0.2685
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1416,
+     "wer": 0.2687
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1416,
+     "wer": 0.2651
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1416,
+     "wer": 0.2652
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1411,
+     "wer": 0.196
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1411,
+     "wer": 0.1982
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1411,
+     "wer": 0.1887
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1411,
+     "wer": 0.1911
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1666
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1687
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1601
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.162
+    }
+   }
+  }
+ },
+ "fluid-speech-pro": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10907,
+   "wer": 0.1064,
+   "inserted": 0.0148,
+   "deleted": 0.0124,
+   "bad_takes": 0.143,
+   "of_clips": 7027
+  },
+  "ru_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10092,
+   "wer": 0.1528,
+   "inserted": 0.0432,
+   "deleted": 0.0083,
+   "bad_takes": 0.228,
+   "of_clips": 2984
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1064
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1083
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.0979
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.0999
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0897
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0924
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0822
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0858
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1143
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1144
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1027
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1037
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1149
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1169
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1043
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1059
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1058
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1058
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1011
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1011
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1081
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1125
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.0994
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.103
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1064
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1083
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.0979
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.0999
+    }
+   }
+  }
+ },
+ "fluid-speech-mini": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10907,
+   "wer": 0.1199,
+   "inserted": 0.0158,
+   "deleted": 0.0133,
+   "bad_takes": 0.168,
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1199
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1217
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1091
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1112
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0974
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1007
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0882
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0923
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1309
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.131
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1185
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1194
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1226
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1251
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1106
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1127
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1276
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1276
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1182
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1182
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1209
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.124
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.11
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1132
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1199
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1217
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1091
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1112
+    }
+   }
+  }
+ },
+ "apple": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10907,
+   "wer": 0.3135,
+   "inserted": 0.1758,
+   "deleted": 0.0112,
+   "bad_takes": 0.338,
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.3135
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.3151
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.2975
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.2999
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.129
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1329
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1125
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1172
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.29
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.2887
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.2693
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.2704
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.2668
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.269
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.2527
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.2548
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.4576
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.4576
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.4464
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.4464
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.4148
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.4172
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.3978
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.4006
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.3135
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.3151
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.2975
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.2999
+    }
+   }
+  }
+ },
+ "ultra-full-precision": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "reference_words": 10907,
+   "wer": 0.1521,
+   "inserted": 0.0564,
+   "deleted": 0.0103,
+   "bad_takes": 0.18,
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1521
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1536
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.145
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1466
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1144
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1168
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1079
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1112
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1203
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1213
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1097
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1106
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1308
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1309
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1217
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1219
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.2465
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.2465
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.2434
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.2434
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1429
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1468
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1363
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1398
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1521
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1536
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.145
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1466
+    }
+   }
+  }
+ }
+}

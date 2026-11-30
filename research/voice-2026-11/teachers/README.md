@@ -394,12 +394,15 @@ Measured in PyTorch with the pilot's environment (`fluid_pro.py`), from
 
 ## Files
 
-- `common.py` sets, paths and the memory check. `make_he_inputs.py` the Hebrew inputs file.
+- `common.py` sets, paths and the memory check, with the crowd board's sets (`crowd_en`,
+  `crowd_ru`) and Google SVQ's (`svq_<condition>_<language>`). `make_he_inputs.py` the Hebrew
+  inputs file.
 - `fetch.py` pinned downloads with SHA-256 checks. `ledger.py` rebuilds `results/downloads.json`.
 - `bakeoff.py` runs the GGUF models one after another; `run.py` runs one model on the sets;
   `after.sh` was the order of the night's run. `thestage.sh` converts TheStage's model.
 - `fluid_pro.py` Fluid Speech Pro in PyTorch. `mini_features.py` and `fluid_mini_onnx.py` Fluid
-  Speech Mini in onnxruntime. `apple/main.swift` Apple's SpeechTranscriber.
+  Speech Mini in onnxruntime. `apple/main.swift` Apple's SpeechTranscriber. `ultra_full.py`
+  Parakeet Ultra's published weights at full precision, for comparing with a vendor's number.
 - `tally.py` scores, `agree.py` agreement and the vote, `cost.py` labelling cost, `tables.py` the
   tables above.
 - Transcripts are in `~/.openramble/voice/teachers/out/<model>/<set>.jsonl`, outside the repository.

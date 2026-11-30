@@ -13,9 +13,10 @@ export HF_TOKEN=...               # from the environment only; needed for ivrit.
 
 $TRAIN_PY fetch/fetch.py plan                 # hours, files, GB and license of every source, and the disk
 $TRAIN_PY fetch/fetch.py manual               # what Mik downloads or accepts by hand
-$TRAIN_PY fetch/fetch.py get all              # everything, about 2.1 TB
+$TRAIN_PY fetch/fetch.py get all              # everything, about 2.9 TB
 $TRAIN_PY fetch/fetch.py get yodas-granary-ru # one source; `yodas-granary` is all 23 languages
 $TRAIN_PY fetch/fetch.py get fleurs --hours 2 # only the lock's first files, up to 2 hours (a spread sample)
+$TRAIN_PY fetch/fetch.py get realman-noise --only Laundry   # only the files whose path matches
 $TRAIN_PY fetch/fetch.py get all --dry-run    # ask every server for its sizes, download nothing
 $TRAIN_PY fetch/fetch.py verify               # hash everything on disk again
 $TRAIN_PY fetch/fetch.py prune <source> --labelled M --keep K   # after labelling a batch (below)
@@ -62,8 +63,16 @@ Each folder keeps the layout that `data/build.py` reads:
 | ruls | `ruls/{train,dev,test}/manifest.json` and `audio/` | none yet |
 | ivrit-knesset-plenums | `ivrit/knesset-plenums/<session>/audio.m4a` and transcripts | none yet |
 | musan, rirs-noises, fsd50k, but-reverb | as each archive unpacks | `corrupt.py` reads any folder of audio |
+| realman-noise | `places/realman/<split>/ma_noise/<Scene>/<recording>_CH0.flac` | place noise, see below |
+| eigenscape | `places/eigenscape/<Class>/<Class>.<n>-<piece>.flac` | place noise, see below |
+| fsd50k, its crowd clips | `places/fsd50k-crowd/<clip>.wav`, links to the clips in `fsd50k/` | place noise, see below |
+| dipco | `far/dipco/Dipco/audio/{dev,eval}/S<nn>_U<nn>.CH1.wav`, `far/dipco/Dipco/transcriptions/` | far voices, see below |
+| notsofar | `far/notsofar/benchmark-datasets/<set>/MTG/MTG_<n>/<device>/ch0.wav` | far voices, see below |
+| icsi-far | `far/icsi/<meeting>.chan<c>.flac` | far voices, see below |
 | fleurs-train | `fleurs/data/<lang>/train.tsv` and `fleurs/data/<lang>/audio/train/<id>.wav` (see below) | none yet |
 | leaderboard, fleurs | each repository's own layout; FLEURS test unpacks to `fleurs/data/<lang>/audio/test/` | none yet |
+| svq | `svq/2.0.0/utts_<locale>_<condition>.parquet` | `boards/svq.py build` |
+| ears-whispered | `ears/<speaker>/*.wav`, `ears/transcripts.json` | `boards/whispered.py build` |
 | models | `models/<org>/<name>/` | |
 
 A FLEURS train builder reads, for each of the 25 languages, `train.tsv`: no header, seven
@@ -71,6 +80,47 @@ columns (id, file name, raw transcription, normalized transcription, characters,
 gender), with the audio at `audio/train/<file name>`, 16 kHz 32-bit float WAV. The raw
 transcription keeps case and punctuation. FLEURS test lies beside it in `audio/test/` and is
 the scorecard's, so a builder must read `train` only and never glob the language folder.
+
+## Place noise and far voices
+
+The crowd trial ([CROWD.md](../../CROWD.md)) mixes two things under the speaker: the sound of a
+place, and other people talking farther away. Each has its own folders.
+
+**Place noise, the trainer's `noise_dir`.** `data/corrupt.py` takes one folder, uses every audio
+file under it, and reads the chosen file whole. The three new sets land under one folder, so
+`"noise_dir": "$DATA_ROOT/places"` uses all of them:
+
+| Folder | What is in it | Hours |
+|---|---|---:|
+| `places/realman` | RealMAN's noise in 31 scenes: cafeterias, a market, a shopping mall, streets, a park, offices, classrooms, living rooms, a bus, a subway, two cars and others. Microphone 0 of the 32, in 48 kHz FLAC files of 60 seconds | 144.4 |
+| `places/eigenscape` | EigenScape's 64 recordings in eight kinds of place, the omnidirectional channel as 16 kHz mono FLAC in pieces of 60 seconds | 10.7 |
+| `places/fsd50k-crowd` | FSD50K's crowd clips under CC0 and CC BY: 1,273 clips labelled Human_group_actions (Crowd, Chatter, Cheering, Applause) or Conversation. `clips.json` there has each clip's labels, license and uploader | not known before the download |
+
+MUSAN's noise is at `musan/noise` (929 files, about 6 hours), outside `places`. The trials set
+`"noise_dir": "$DATA_ROOT/musan"` today, which also holds MUSAN's music and speech. Using MUSAN's
+noise together with `places` needs corrupt.py to take a list of folders. It takes one now, and the
+same holds for `voice_dir` and MUSAN's speech.
+
+**Far voices, the trainer's `voice_dir`.** These are recordings of people talking at a distance
+from the microphone, in a real room. `data/corrupt.py` takes the far pool as one folder,
+`voice_dir`, and as manifests, `voice_manifest`. It takes a window of a file with an offset and a
+length, so the whole sessions here, 6 to 103 minutes long, are read cheaply. The three new sets
+land under one folder, so `"voice_dir": "$DATA_ROOT/far"` uses all of them. AMI's distant
+microphone is inside parquet files and comes in through `voice_manifest`, once a builder has
+exported it. MUSAN's speech is at `musan/speech`, outside `far`. Do not put any of these in
+`noise_dir`, which reads a file whole.
+
+| Folder | What is in it | Hours of recordings | Hours of distinct speech |
+|---|---|---:|---:|
+| `ami/sdm/train-*.parquet` | AMI's one distant microphone, cut into utterances inside parquet files, so a builder has to export them. The hours are the train files. Leave out the test files, because the leaderboard tests on the same meetings | 80.1 | 80.1 |
+| `far/icsi/<meeting>.chan<c>.flac` | one table microphone of each of the 75 ICSI meetings, 16 kHz | 71.7 | 71.7 |
+| `far/dipco/Dipco/audio/{dev,eval}/S<nn>_U<nn>.CH1.wav` | ten dinner sessions of four people, each heard by five devices around the room, microphone 1 of each, 16 kHz. Music plays in the room from a marked time in every session, and `Dipco/README.md` lists the times | 26.7 | 5.3 |
+| `far/notsofar/benchmark-datasets/{train_set/240825.1_train,dev_set/240825.1_dev1}/MTG/MTG_<n>/<device>/ch0.wav` | 108 meetings of 6 to 8 minutes with 4 to 8 people, each heard by 6 to 8 devices, one channel of each, 16 kHz | 87.1 | 11.1 |
+| `musan/speech` | read books in 12 languages and US government hearings, recorded close to the microphone. It becomes a far voice only when it is played through a room response | 60.4 | 60.4 |
+
+The four recorded sets are 266 hours of recordings and 168 hours of distinct speech. The
+transcripts of DiPCo and NOTSOFAR-1 are kept beside the audio. They are not needed to mix a voice
+under the speaker, and they let a test count which background words reached the output.
 
 ## How it pins and checks
 
@@ -82,7 +132,8 @@ set, and refuse to download before. All are filled now except `crowd-recital-whi
 whose terms are not accepted yet: its files answer 403. Accept them on its page (`manual`
 lists it) and run `plan` again.
 
-A URL file is pinned by its URL and the size its server states. Its sha256 is written to
+A URL file is pinned by its URL and the size its server states for the file's own bytes
+(`Accept-Encoding: identity`, because a server may otherwise count a compressed copy). Its sha256 is written to
 the lock the first time it is downloaded and checked every time after. Some sources state a
 checksum of their own, and those are checked from the first download: Zenodo's md5 for
 FSD50K, Yandex Disk's sha256 for SOVA, and Common Voice's sha256 from its release notes.
@@ -98,6 +149,24 @@ clip whose license is not CC0 or CC BY is deleted, and `fsd50k/kept_clips.json` 
 remaining clip's license and uploader for the attribution. Joining the split zip needs `zip`
 (`sudo apt-get install zip`).
 
+Some sources keep only part of what they download. A source with `keep` unpacks only the
+archive members whose name matches it: microphone 0 of RealMAN's 32, microphone 1 of each DiPCo
+device, the whispered files of an EARS speaker. An archive in which nothing matches is left in
+place and reported, so a wrong pattern costs no second download. Three steps run after
+unpacking:
+
+- RealMAN's archives are RAR, which Python cannot read, so `bsdtar` unpacks them
+  (`sudo apt-get install libarchive-tools`; macOS has it).
+- ICSI's channel files are NIST Sphere with Shorten compression, which soundfile cannot read.
+  `ffmpeg` writes the same samples as FLAC and the Sphere file is deleted
+  (`sudo apt-get install ffmpeg`).
+- EigenScape's recordings are ten minutes of four channels. Channel 0 is written as 16 kHz mono
+  FLAC in pieces of 60 seconds, and the four-channel file is deleted.
+
+Each is noted the way an unpacked archive is, so a second `get` fetches nothing and `verify`
+checks the files that stayed. A Zenodo source can name the files it wants with `only`; the
+record's other files are not pinned.
+
 Two runs at once are safe when they fetch different sources. Never run the same source
 twice at once.
 
@@ -111,13 +180,13 @@ hours is written to the lock. Hours come from the file size and a rate measured 
 (`sources.py` gives each). A larger target only adds files to the end, so `--hours` on `get`
 takes a smaller sample of the same spread.
 
-The defaults are 80 hours for each replay language, 2,500 for English, 8,000 for Russian,
+The defaults are 80 hours for each replay language, 4,700 for English, 8,000 for Russian,
 1,500 for People's Speech, and 5,650 for the Knesset plenums, so that Hebrew comes to about
 6,000 hours with the two crowd sets.
 
 ## The plan
 
-`plan` on 26 November 2026:
+`plan` on 30 November 2026:
 
 ```
 source                       use       hours  files        GB   GB FLAC  license
@@ -126,7 +195,7 @@ yodas-granary-cs             train        70     48       8.0       4.5  CC-BY-3
 yodas-granary-da             train        17     12       2.0       1.1  CC-BY-3.0
 yodas-granary-de             train        83     32       9.4       5.3  CC-BY-3.0
 yodas-granary-el             train        15     36       1.7       0.9  CC-BY-3.0
-yodas-granary-en             train     2,501    468     284.4     159.6  CC-BY-3.0
+yodas-granary-en             train     4,701    889     534.6     300.0  CC-BY-3.0
 yodas-granary-es             train        80     28       9.1       5.1  CC-BY-3.0
 yodas-granary-et             train         8      4       1.0       0.5  CC-BY-3.0
 yodas-granary-fi             train        85     28       9.7       5.4  CC-BY-3.0
@@ -160,49 +229,70 @@ musan                        noise       109      1      11.1      11.1  CC-BY-4
 rirs-noises                  noise         -      1       1.3       1.3  Apache-2.0
 fsd50k                       noise        92     11      24.7      24.7  CC0-1.0 and CC-BY clips only
 but-reverb                   noise         -      1       9.3       9.3  CC-BY-4.0
+realman-noise                noise       144     52     478.6      15.0  CC-BY-4.0
+eigenscape                   noise        11      2      12.6       0.6  CC-BY-4.0
+dipco                        noise        27      1      13.4       3.1  CDLA-Permissive-1.0
+notsofar                     noise        87   1168      10.1       5.6  CC-BY-4.0
+icsi-far                     noise        72     75       3.2       3.2  CC-BY-4.0
 leaderboard                  test        249    450      29.0      29.0  mixed, test only
 fleurs                       test         67     52      11.9       4.3  CC-BY-4.0
 ivrit-eval                   test          3      5       0.1       0.1  ivrit.ai license
 ru-board                     test          ?      5       2.3       2.3  mixed, test only
+svq                          test         55     26       5.6       5.6  CC-BY-4.0
+ears-whispered               test          ?     11       5.8       0.6  CC-BY-NC-4.0, test only
 parakeet-ultra               model         -      4       1.3       1.3  CC-BY-4.0
 thewhisper-large-v3-turbo    model         -     11       3.2       3.2  CC-BY-4.0
 fluid-speech-pro             model         -      3       2.5       2.5  CC-BY-4.0
 canary-1b-v2                 model         -      2       6.4       6.4  CC-BY-4.0
-teachers                     model         -     12       8.6       8.6  MIT, Apache-2.0 and the Hebrew model's own
+teachers                     model         -     13       9.1       9.1  MIT, Apache-2.0 and the Hebrew model's own
 
-total train                           25,088  11618    2022.5    1377.7
-total test                               318    512      43.3      35.6
-total noise                              201     14      46.4      46.4
-total model                                -     32      22.0      22.0
-total all                             25,607  12176    2134.2    1481.7
+total train                           27,288  12039    2272.7    1518.1
+total test                               373    549      54.7      41.8
+total noise                              541   1312     564.3      73.8
+total model                                -     33      22.5      22.5
+total all                             28,203  13933    2914.1    1656.2
 
-As downloaded: 2.13 TB. With the plain 16-bit audio as FLAC: 1.48 TB.
+As downloaded: 2.91 TB. With the plain 16-bit audio as FLAC: 1.66 TB.
 Unpacking needs room for the largest archive once more: 95 GB.
+realman-noise, eigenscape, dipco, ears-whispered: only part of each archive is unpacked, and GB FLAC is what stays on disk.
 Hours: '?' is not known without a token or a download; '-' is not speech.
 ```
 
 ## The disk
 
-About 17,700 of these hours are only there to be labelled by our teachers, and their audio can
+About 19,900 of these hours are only there to be labelled by our teachers, and their audio can
 go once a batch is labelled:
 
 | Labelled, then pruned | Hours | GB as downloaded |
 |---|---:|---:|
 | yodas-granary-ru | 8,002 | 910 |
-| yodas-granary-en | 2,501 | 284 |
+| yodas-granary-en | 4,701 | 535 |
 | peoples-speech | 1,503 | 102 |
 | ivrit-knesset-plenums | 5,657 | 288 |
-| **together** | **17,663** | **1,584** |
+| **together** | **19,863** | **1,834** |
 
-Everything else stays whole: 550 GB as downloaded (training data with human transcripts,
-FLEURS train, test sets, noise, models), about 565 GB unpacked because FLEURS is 32-bit.
+Four sources keep only part of what they download, and the rest goes when each archive is
+unpacked:
 
-Keeping the agreeing half of the labelled hours as FLAC takes 8,830 hours at 63.8 MB an hour,
-**563 GB**. The kept share measured so far is higher, on clean test speech: Russian's label rule
+| Part kept | GB downloaded | GB that stay |
+|---|---:|---:|
+| realman-noise, microphone 0 of 32 | 479 | 15 |
+| dipco, one microphone of each far device | 13 | 3 |
+| eigenscape, one channel in 16 kHz pieces | 13 | 1 |
+| ears-whispered, the whispered and regular files | 6 | 1 |
+| **together** | **510** | **19** |
+
+Everything else stays whole: 569 GB as downloaded (training data with human transcripts,
+FLEURS train, test sets, noise, far voices, models). With the 19 GB above that is 589 GB, and
+about 604 GB unpacked because FLEURS is 32-bit. The crowd sources and SVQ are 38 GB of it.
+
+Keeping the agreeing half of the labelled hours as FLAC takes 9,932 hours at 63.8 MB an hour,
+**634 GB**. The kept share measured so far is higher, on clean test speech: Russian's label rule
 kept 72% of the board's 2,400 clips (55% to 87% a set, `label/results/rule-ru.json`), and the
 Hebrew check kept 87% of FLEURS (`label/results/agree-he-fleurs.json`). YouTube and parliament
 speech will keep less, and TRAINING.md trains on the best 3,000 to 4,000 Russian hours. At the
-measured shares the kept FLAC would be about 810 GB.
+measured shares for Russian and Hebrew, and half of the English, the kept FLAC would be about
+880 GB.
 
 A batch in flight is its download plus the clips `data.build` exports for the teachers: for
 1,000 hours of YODAS-Granary that is 114 GB and 114 GB again. Add 95 GB to unpack the largest
@@ -210,11 +300,16 @@ archive (Common Voice English) and 150 GB for labels, manifests, checkpoints and
 
 | How it runs | Peak | Disk to rent |
 |---|---:|---:|
-| Batch by batch: download 1,000 hours, label them, prune, repeat | 565 + 563 + 227 + 95 + 150 = **1.6 TB** (1.85 TB at the measured shares) | **2 TB** |
-| Everything downloaded first, then labelled | 2,134 + 15 + 95 + 227 + 150 = **2.6 TB** | **3 TB** |
+| Batch by batch: download 1,000 hours, label them, prune, repeat | 604 + 634 + 227 + 95 + 150 = **1.7 TB** (1.96 TB at the measured shares) | **2 TB**, with almost nothing spare at the measured shares |
+| Everything downloaded first, then labelled | 2,423 + 15 + 95 + 227 + 150 = **2.9 TB** | **3 TB** |
 
-Batches of 500 hours lower the batch-by-batch peak by 115 GB. Converting the whole sets' plain
-16-bit audio to FLAC saves about 135 GB more.
+The second row counts RealMAN and the three other part-kept sources at what stays, because
+`get all` fetches and unpacks them before the training data. RealMAN alone needs 479 GB free
+while it arrives. At the measured shares the batch-by-batch run leaves about 45 GB of a 2 TB
+disk free. English went from 2,500 to 4,700 hours since the first plan, which added 70 GB of
+kept FLAC, and the crowd sources and SVQ added 38 GB. Batches of 500 hours lower the
+batch-by-batch peak by 115 GB. Converting the whole sets'
+plain 16-bit audio to FLAC saves about 135 GB more.
 
 ## Pruning a labelled batch
 
@@ -279,10 +374,40 @@ first; prune then removes both.
   plenums (session folders of `audio.m4a` and aligned transcripts, while the `ivrit` builder
   reads parquet), or the test sets other than FLEURS's Hebrew copy and the Russian board.
 
+## What the crowd sources turned out to be
+
+Read on 30 November 2026, when the sources of [CROWD.md](../../CROWD.md) were pinned.
+
+- **RealMAN's noise is 479 GB to download for 144.4 hours.** Every recording is stored once per
+  microphone, 32 times, and each scene of each split is one RAR. Only microphone 0 is unpacked.
+  `get` downloads a source's archives before it unpacks any, so RealMAN needs 479 GB free while
+  it arrives. `get all` fetches noise before the training data, when the disk is still empty.
+- **EigenScape is taken from its own Lite zip, all 64 recordings, one channel.** The full set is
+  126 GB of 25-channel audio. The Lite zip in the same record is 12.6 GB and holds the same 64
+  recordings in four channels. Channel 0 of first-order Ambisonics is the omnidirectional one,
+  which is what a single microphone at that spot would hear, so nothing we can use is lost.
+  All eight kinds of place are kept, because the zip comes whole either way.
+- **NOTSOFAR-1's open release has 237 recorded meetings, not 315**, and they are on Hugging Face
+  (`microsoft/NOTSOFAR`), not behind the challenge's Azure links. The repository's README asks
+  for a token, and the files downloaded without one. Train (72 meetings) and dev (36) are
+  pinned, and the two evaluation sets (129 meetings) are left as a test. The array
+  `mc_rockfall_1` is left out, because its own README calls it suspected of being faulty.
+- **DiPCo is one archive of 13.4 GB**, so it cannot be sampled. Its ten sessions are 5.33 hours,
+  and music plays in the room for part of each.
+- **ICSI's distant microphones are separate files in an old format.** The `icsi` source holds the
+  headset mix. The table microphones are `chan6`, `chan7`, `chanE` and `chanF` in 72 meetings,
+  and each meeting's transcript says so in its preamble. One per meeting is pinned as `icsi-far`.
+- **FSD50K has no Hubbub class.** Its crowd clips are the ones labelled Human_group_actions, which
+  every Crowd, Chatter, Cheering and Applause clip carries, or Conversation: 591 under CC0 and
+  682 under CC BY. Clapping is left out, because most of its clips are single hand claps.
+- **The trainer's `noise_dir` is one folder, read whole file by whole file.** That is why the new
+  place noise shares the parent `places/` and why EigenScape is cut into pieces.
+
 ## Tested on this Mac
 
-About 1.3 GB was downloaded in all. Each `get` below was run twice, and the second run did
-nothing (`had`). `verify` passed on everything on disk, and it failed as it should after one
+About 1.3 GB was downloaded in all on 26 November, and 7.2 GB more on 30 November for the crowd
+sources and test sets: 5.6 GB of SVQ and 1.5 GB for the rest. Each `get` below was run twice,
+and the second run did nothing (`had`). `verify` passed on everything on disk, and it failed as it should after one
 byte of a downloaded file was changed.
 
 | Source | How it was tested |
@@ -304,6 +429,14 @@ byte of a downloaded file was changed.
 | ivrit-eval | With the token: downloaded twice (92 MB), and `data.build ivrit --text-column text --use test` read eval-whatsapp: 54 rows, 1.18 hours. eval-d1 is 17 clips, 1.43 hours. |
 | ivrit-crowd-transcribe-v5, ivrit-knesset-plenums | With the token: every sha256 pinned, every size confirmed by `--dry-run`. |
 | ivrit-crowd-recital | Its files answer 403 to the token: the terms of `crowd-recital-whisper-training` are not accepted yet. |
+| svq | All 26 files downloaded, 5.64 GB. The download was stopped once and went on from its three `.part` files. `verify` matched every file's sha256. `boards/svq.py build` read 28,004 English and 11,912 Russian clips, 36.3 and 19.1 hours. |
+| realman-noise | `--only 'val_raw/ma_noise/Laundry\.rar\|scene_info'`: 360 MB. `bsdtar` unpacked the 7 files of microphone 0, each 60 seconds of 48 kHz FLAC, 11.4 MB together, which is the 7 minutes `scene_info.json` gives that scene. |
+| icsi-far | `--only Bmr001`: 20 MB. `ffmpeg` wrote `Bmr001.chan6.flac`, 36 minutes 29 seconds at 16 kHz, the length its Sphere header gives. |
+| notsofar | `--only 'train_set/240825.1_train/MTG/MTG_30830/'`: one meeting, 11 files, 96 MB, without a token. Eight devices, each a 16 kHz WAV of 6 minutes 2 seconds. |
+| eigenscape | Both sizes confirmed by `--dry-run`. The 12.6 GB zip was not downloaded. One of its recordings, `ShoppingCentre.1.flac` (192 MB, 4 channels, 48 kHz, 10 minutes), was read out of the zip with range requests and passed its CRC-32. Zipped again in a scratch folder, it went through the same unpacking and `eigenscape-mono` step: 10 pieces of 60 seconds at 16 kHz, 9.4 MB, and `verify` passed. |
+| dipco | Its size confirmed by `--dry-run`. The 13.4 GB archive was not downloaded. Its first 30 MB were, to read the member names the `keep` pattern has to match and the transcripts the 5.33 hours come from. Unpacking with `keep` runs in a unit test. |
+| fsd50k, crowd clips | The class list and the counts come from the metadata already on disk. The linking step runs in a unit test, because the audio is not on this Mac. |
+| ears-whispered | Every size confirmed by `--dry-run`. The ten zips, 5.81 GB, were not downloaded. `transcripts.json` came through `get --only transcripts`. The 200 files that `keep` selects, 120 whispered and 80 regular, were read out of the ten zips with range requests, 0.84 GB, and each passed its CRC-32. They lie where `get` would unpack them, and `boards/whispered.py build` read them: 28 and 18 minutes. Unpacking a zip with `keep` runs in a unit test. |
 
 Asked every server for its size with `--dry-run`, downloading nothing: every file of every
 YODAS-Granary language (4,346 files), People's Speech, AMI, FLEURS, the leaderboard, the
@@ -319,7 +452,8 @@ servers sent 50 to 100 KB a second and Hugging Face about 2 MB a second. At the 
 LibriSpeech alone would take days; OpenSLR's fourth mirror forwards it to a copy on Hugging
 Face, which sent 520 KB a second. Measure the mirrors in the first paid hour.
 
-Unit tests for selection, checking, resuming, unpacking, the FSD50K filter and prune (19, all pass):
+Unit tests for selection, checking, resuming, unpacking, `keep` and `--only`, the FSD50K filter and
+crowd links, the EigenScape and Sphere steps, and prune (26, all pass):
 
 ```
 uv run --project $TRAIN_ROOT/env --no-sync --with pytest python -m pytest fetch/tests -q -p no:cacheprovider

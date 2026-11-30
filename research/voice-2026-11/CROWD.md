@@ -29,15 +29,26 @@ with more than 25% of the words wrong.
    you start or after you stop, and takes where you say nothing. It holds 2,200
    clips in 11 conditions, and it works for Hebrew too. Every training decision is
    made on it.
-2. **Recorded and public. Next.** Google's SVQ set has 7,027 English and 2,984
+2. **Recorded and public. Measured.** Google's SVQ set has 7,027 English and 2,984
    Russian clips that people recorded on their own phones with other speech
    playing in the room, under CC BY 4.0. FluidVoice publishes its numbers there:
-   10.9% for its Mini and 14.3% for the model we ship. It is the number other
-   people can check, and nobody has published Russian on it.
-3. **Recorded through the app in real places. Needs 30 minutes of Mik.** He reads
-   100 prompts in a cafe, an open office and a street. The recordings stay on this
-   Mac, and only the scores leave it. This layer tells us whether layers 1 and 2
-   predict real life. Whispered speech is tested the same way.
+   10.9% for its Mini and 14.3% for Parakeet Ultra. Both reproduce here, and the
+   14.3% is Ultra at full precision. The 4-bit file we ship scores 15.8% counted
+   the same way. It is the number other people can check, and nobody had
+   published Russian on it. The results are under "Layer 2 results".
+3. **Recorded in real places. The tool is built, and it needs 30 minutes of Mik.**
+   `boards/places.py record --place cafe` shows 100 prompts one at a time, 50
+   English and 50 Russian sentences from FLEURS outside our test, and records the
+   Mac's microphone. He reads them in a cafe, an open office and a street.
+   `places.py score` runs the shipped model and prints word errors and bad takes
+   per place. The recordings stay on this Mac, and only the scores leave it. The
+   tool records the microphone itself and not through the app, so it tests the
+   model in the place and not the app's own capture. This layer tells us whether
+   layers 1 and 2 predict real life. Whispered speech has its own small board,
+   `boards/whispered.py`, with ten speakers of the EARS set. The shipped model
+   loses 0.7% of their whispered words and 0.5% of the same words read normally,
+   with no bad take in either, so whispering is not a weakness today. It is the
+   number to hold while the model learns to leave quiet voices out.
 
 No public test scores dictation in a crowd. The one benchmark of dictation apps
 was recorded in a quiet room, and Wispr Flow's noisy set is private. We publish
@@ -45,31 +56,104 @@ ours with its scripts.
 
 ## Where every model stands today
 
-English word errors on layer 1. Mini is English only.
+English word errors on layer 1. Mini is English only. The two Whisper columns are Whisper
+large-v3-turbo as TheStage publishes it and as OpenAI does.
 
-| Condition | Ours | FluidVoice Pro | FluidVoice Mini | Apple |
-|---|---:|---:|---:|---:|
-| One far voice, 5 dB under you | 10.4% | 6.9% | 7.8% | 20.5% |
-| One near voice in another language | 21.1% | 13.1% | 10.3% | 24.0% |
-| Four far voices, 10 dB under | 5.9% | 6.0% | 6.4% | 11.3% |
-| Four far voices, 5 dB under | 8.2% | 7.7% | 9.1% | 17.6% |
-| Four far voices, as loud as you | 21.8% | 18.7% | 22.5% | 37.1% |
-| Eight far voices, 5 dB under | 10.0% | 9.4% | 10.1% | 18.8% |
-| You say nothing, four voices behind | 53 words a minute | 30 | 35 | 23 |
+| Condition | Ours | FluidVoice Pro | FluidVoice Mini | Apple | TheStage Whisper | Whisper turbo |
+|---|---:|---:|---:|---:|---:|---:|
+| One far voice, 5 dB under you | 10.4% | 6.9% | 7.8% | 20.5% | 11.2% | 9.3% |
+| One near voice in another language | 21.1% | 13.1% | 10.3% | 24.0% | 17.7% | 12.8% |
+| Four far voices, 10 dB under | 5.9% | 6.0% | 6.4% | 11.3% | 6.4% | 6.6% |
+| Four far voices, 5 dB under | 8.2% | 7.7% | 9.1% | 17.6% | 9.3% | 10.7% |
+| Four far voices, as loud as you | 21.8% | 18.7% | 22.5% | 37.1% | 23.1% | 26.6% |
+| Eight far voices, 5 dB under | 10.0% | 9.4% | 10.1% | 18.8% | 9.3% | 10.8% |
+| A far voice keeps talking after you stop (15 dB under) | 72.1%, 66% bad, 22 words | 9.3%, 9% bad, 2 words | 6.3%, 4% bad, 0 words | 52.0%, 76% bad, 18 words | 7.5%, 6% bad, 1 word | 15.1%, 14% bad, 5 words |
+| You say nothing, four voices behind | 53 words a minute | 30 | 35 | 23 | 47 | 34 |
 
-Russian follows the same pattern, with ours at 8.0% to 29.3% and Pro at 8.3% to
-27.5% across the conditions with four and eight voices.
+In the row with the voice after you, a cell holds word errors, the share of bad takes, and the
+other person's words written per 100 of yours.
 
-- **FluidVoice is ahead only against one or two voices.** With four or more
-  voices its models are no better than ours.
+The voice in your pauses in full, in both languages. A cell holds word errors, bad takes and
+the other person's words per 100 of yours. Mini is English only, and Apple was run in English.
+
+| A far voice | Language | Ours | FluidVoice Pro | FluidVoice Mini | Apple | TheStage Whisper | Whisper turbo |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Keeps talking for 5 s after you stop, 15 dB under you | English | 72.1% / 66% / 21.6 | 9.3% / 9% / 1.9 | 6.3% / 4% / 0.2 | 52.0% / 76% / 17.6 | 7.5% / 6% / 1.0 | 15.1% / 14% / 5.1 |
+| The same, 10 dB under you | English | 74.3% / 65% / 23.7 | 11.7% / 12% / 3.1 | 8.4% / 7% / 0.8 | 68.6% / 90% / 23.8 | 10.1% / 7% / 1.7 | 20.4% / 22% / 7.1 |
+| Talks for 4 s before you start, 15 dB under you | English | 35.7% / 51% / 14.6 | 10.2% / 10% / 2.6 | 7.5% / 5% / 0.7 | 58.4% / 93% / 19.1 | 7.7% / 3% / 0.1 | 9.6% / 6% / 1.8 |
+| Keeps talking for 5 s after you stop, 15 dB under you | Russian | 59.2% / 91% / 31.6 | 8.0% / 9% / 0.8 |  |  | 6.9% / 6% / 1.2 | 21.1% / 25% / 9.8 |
+| The same, 10 dB under you | Russian | 62.8% / 91% / 33.9 | 12.0% / 13% / 3.2 |  |  | 10.5% / 11% / 3.8 | 27.8% / 36% / 12.6 |
+| Talks for 4 s before you start, 15 dB under you | Russian | 48.7% / 85% / 25.2 | 7.1% / 7% / 0.5 |  |  | 8.4% / 7% / 1.8 | 12.7% / 12% / 3.8 |
+
+Russian follows the same pattern in the other conditions, with ours at 8.0% to 29.3% and Pro
+at 8.3% to 27.5% across the conditions with four and eight voices.
+
+- **The voice in your pauses is our failure, and not everyone's.** When a far person
+  15 dB quieter keeps talking for five seconds after you stop, our model writes 22 to 32
+  of their words per 100 of yours, and 66% to 91% of the takes are bad. Fluid Speech Pro
+  writes 1 to 2 of their words and has 9% bad takes in both languages. Mini has
+  4%, TheStage's Whisper 6% and Whisper turbo 14% to 25%. Only Apple is as bad as we are, with 76%.
+  It is the largest gap between us and the others on the whole test, and it is the same
+  when the voice comes before you.
+- **Against voices that overlap you, FluidVoice is ahead only against one or two.** With
+  four or more voices its models are no better than ours.
 - **Nobody handles a real crowd.** When the voices behind are as loud as you,
   every model gets about a fifth of the words wrong, and a quarter to a half of
   the takes are bad.
-- **Every model writes text when you say nothing.** That includes Apple's.
-- **Our worst case is a voice in your pauses.** When a far person 15 dB quieter
-  keeps talking for five seconds after you stop, our model writes 22 to 32 of
-  their words per 100 of yours, and 66% to 91% of the takes are bad. The
-  competitors are not measured on this case yet.
+- **Every model writes text when you say nothing.** That includes Apple's and FluidVoice's.
+  With one far voice and you silent, Pro writes 136 words a minute and ours 138. So FluidVoice's
+  models do not leave out a far voice as such. They leave out the quieter voice when a
+  louder one is in the same take.
+
+## Layer 2 results
+
+Google SVQ, measured on 30 November 2026 with `boards/run_svq.sh`. People asked short
+questions into their own phones while a podcast, talk radio or a video played in the room.
+The numbers are word errors against the set's own transcripts, with our scorecard's
+normalization. The shipped model ran on every background-speech clip. The other models ran
+on a fixed random sample of 1,500 of them per language, the same clips for every model.
+The Mac was busy with other work that evening, and a full run of the three would have
+taken about two hours.
+
+| Background speech | Clips | Ours | FluidVoice Pro | FluidVoice Mini | Apple |
+|---|---:|---:|---:|---:|---:|
+| English, every clip | 7,027 | 16.6% | | | |
+| English, the sample | 1,500 | 16.7% | 10.6% | 12.0% | 31.4% |
+| English, bad takes on the sample | 1,500 | 19.4% | 14.3% | 16.8% | 33.8% |
+| English, inserted words on the sample | 1,500 | 6.8% | 1.5% | 1.6% | 17.6% |
+| Russian, every clip | 2,984 | 18.3% | | | |
+| Russian, the sample | 1,500 | 17.7% | 15.3% | | |
+| Russian, bad takes on the sample | 1,500 | 25.4% | 22.8% | | |
+| Russian, inserted words on the sample | 1,500 | 6.4% | 4.3% | | |
+
+The shipped model on all four conditions. Background speech is every clip, and the other
+three are a fixed random sample of 1,500 clips each.
+
+| Condition | English | English, inserted | Russian | Russian, inserted |
+|---|---:|---:|---:|---:|
+| Clean | 7.9% | 0.9% | 13.9% | 3.6% |
+| Background speech | 16.6% | 6.6% | 18.3% | 6.6% |
+| Media noise | 9.2% | 1.2% | 24.7% | 13.7% |
+| Traffic noise | 15.0% | 1.9% | 22.2% | 7.3% |
+
+- **In English nearly the whole gap to FluidVoice is the other voice.** On the same 1,500 clips we
+  write 6.8 extra words per 100 and Pro writes 1.5. Wrong and lost words are close:
+  9.8 per 100 for us, 9.2 for Pro and 10.4 for Mini. It is the same failure as the voice in
+  your pauses on layer 1, now on real recordings.
+- **In Russian Pro leads by less,** 15.3% against 17.7%. Our worst Russian condition is not
+  background speech but media noise, at 24.7% with 13.7 extra words per 100. Clean Russian is
+  13.9%, far above FLEURS, so these questions are hard for the model before any noise.
+- **Apple is the weakest here too,** at 31.4% in English with 17.6 extra words per 100.
+- **FluidVoice's two published numbers reproduce, and the 14.3% is not the model we ship.**
+  Their page gives 10.9% for Mini and 14.3% for Parakeet Ultra on "28,004 phone recordings".
+  That count is all English clips in all four conditions. The numbers are for the 7,027
+  background-speech clips, scored with Whisper's English normalizer as the Open ASR
+  Leaderboard does. Scored that way on the 1,500 sample, our run of Mini's files gives
+  10.9%, and Ultra's published weights at full precision give 14.5%, 0.2 points from
+  their figure. The 4-bit file we ship gives 16.0% on the same clips and 15.8% on all 7,027,
+  so shipping at 4 bits costs about 1.5 points here, most of it extra words. Over all four
+  conditions the shipped model scores 11.5%, which is how we know the 28,004 clips were not
+  what was scored. On FLEURS the 4-bit file loses nothing, so clean tests hide this cost.
 
 ## What we train, ranked by evidence
 
@@ -104,9 +188,12 @@ every published test on models of this strength.
 
 | For | Sets | Size |
 |---|---|---|
-| Voices behind you | Distant microphones of AMI, ICSI, DiPCo and NOTSOFAR-1, the speech part of MUSAN, and our own training clips played through recorded rooms | about 250 hours of recorded far speech |
-| Places | RealMAN (31 indoor, outdoor and transport scenes), EigenScape, the crowd classes of FSD50K, MUSAN noise | about 160 hours |
+| Voices behind you | Distant microphones of AMI, ICSI, DiPCo and NOTSOFAR-1, the speech part of MUSAN, and our own training clips played through recorded rooms | 266 hours of far recordings, which hold 168 hours of distinct speech, because DiPCo and NOTSOFAR-1 record each conversation with several devices. MUSAN adds 60 hours of close speech |
+| Places | RealMAN (31 indoor, outdoor and transport scenes), EigenScape, the crowd classes of FSD50K, MUSAN noise | 161 hours, and 1,273 crowd clips of FSD50K |
 | Testing only | Google SVQ, EARS whispered speech, the leaderboard's noisy set | |
+
+All of it is pinned in `train/fetch`, and [train/fetch/README.md](train/fetch/README.md) says
+which folder is the place noise and which is the pool of far voices.
 
 ## The money
 
@@ -123,7 +210,9 @@ Nothing here raises the cap. It changes the order.
 
 ## The pass rule for the crowd trial
 
-- Bad takes fall by half where a voice talks before or after you.
+- Where a voice talks before or after you, at most 13% bad takes and at most 3.5
+  of the other person's words per 100 of yours, in both languages. Those are
+  Fluid Speech Pro's worst numbers there. Ours today are 51% to 91% and 15 to 34.
 - Under 5 words a minute when you say nothing and four people talk.
 - Fewer errors than FluidVoice Pro and Mini against one voice, and fewer than our
   model today against four and eight.
@@ -132,17 +221,15 @@ Nothing here raises the cap. It changes the order.
 Every model we train later runs the whole test, and it does not ship if any
 number is worse than the shipped model's.
 
-## What this means for 0.44.0
+## What 0.44.0 does in a crowd
 
-The release has two rules. Measured on the new cases:
+0.44.0 shipped on 30 November with two level rules. Measured on the new cases:
 
 | Rule | Effect in a crowd |
 |---|---|
 | Raise very quiet speech | No change where a voice talks before or after you. With only very quiet voices and you silent, words rise from 36.6 to 42.3 a minute in English. |
-| Bring the stretches of a take to one level | Worse. It raises the other person's voice in your pauses. English bad takes go from 66% to 78% with a voice after you, and from 51% to 69% with a voice before you. |
+| Bring the stretches of a take to one level | It raises the other person's voice in your pauses. English bad takes go from 66% to 78% with a voice after you, and from 51% to 69% with a voice before you. |
 
-The second rule's gain on mixed Russian and English was measured on clips joined
-from recordings that differ by 16 dB. One person speaking two languages into one
-microphone has no such gap, and on joined clips at one level the rule changes
-nothing. So I recommend shipping the first rule alone and leaving two languages
-in one take to training.
+Both rules stay until the crowd trial is measured. The trial is what removes the
+other person's voice, and the test above shows whether the second rule still
+costs anything once the model has learned that.

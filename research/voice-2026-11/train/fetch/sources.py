@@ -4,7 +4,8 @@ fetch.py pins each source into lock.json (its file list, sizes and checksums) an
 downloads exactly the files the lock names. A source here is plain data:
 
     name      what `get` takes
-    use       train, test, noise or model
+    use       train, test, noise or model (noise is everything mixed under the speech: place noise,
+              rooms, and other people's voices)
     license   as notes/data-licenses.md read it
     folder    where it lands under $DATA_ROOT; each folder is the layout data/build.py reads
     kind      hf (Hugging Face, pinned by revision), url (pinned by URL and size), zenodo,
@@ -233,13 +234,111 @@ add("rirs-noises", "noise", "Apache-2.0", "room responses and noises, OpenSLR 28
     files=[{"name": "rirs_noises.zip", "urls": openslr("28/rirs_noises.zip")}],
     folder="rirs-noises", unpack=True)
 # 108.3 hours in all; the license filter keeps 43,379 of 51,197 clips (metadata read 26 Nov).
+# The crowd classes. Every Crowd, Chatter, Cheering and Applause clip also carries their parent
+# label Human_group_actions, so a clip belongs to the crowd set when it is labelled
+# Human_group_actions or Conversation. Clapping is left out: 388 of its 566 clips are single hand
+# claps without the parent label. FSD50K has no Hubbub class. Clips under CC0 and under CC BY in
+# dev and eval together, counted on 30 November 2026 from FSD50K.ground_truth/{dev,eval}.csv and
+# FSD50K.metadata/{dev,eval}_clips_info_FSD50K.json. The crowd set is 1,273 clips, 591 under CC0
+# and 682 under CC BY (695 in dev, 578 in eval). 250 more are CC BY-NC or Sampling+ and are deleted
+# with the rest of those. Their hours are not known before the audio is downloaded.
+FSD50K_CROWD = {                              # class: (CC0 clips, CC BY clips)
+    "Human_group_actions": (562, 633), "Crowd": (183, 203), "Chatter": (217, 173), "Cheering": (116, 159),
+    "Applause": (170, 267), "Conversation": (41, 58),
+}
+FSD50K_CROWD_LABELS = ("Human_group_actions", "Conversation")      # one of these puts a clip in the set
+FSD50K_CROWD_CLIPS = (591, 682)               # CC0, CC BY
 add("fsd50k", "noise", "CC0-1.0 and CC-BY clips only", "Freesound clips; the others are deleted after unpacking",
-    "zenodo", record=4060432, folder="fsd50k", unpack=True, after="fsd50k-licenses",
+    "zenodo", record=4060432, folder="fsd50k", unpack=True, after=["fsd50k-licenses", "fsd50k-crowd"],
     hours_by_prefix={"fsd50k/FSD50K.dev_audio.": 80.4 * 34976 / 40966, "fsd50k/FSD50K.eval_audio.": 27.9 * 8403 / 10231})
 add("but-reverb", "noise", "CC-BY-4.0", "BUT ReverbDB: real room responses and room noise", "url",
     files=[{"name": "BUT_ReverbDB_rel_19_06_RIR-Only.tgz",
             "urls": ["https://merlin.fit.vutbr.cz/ReverbDB/BUT_ReverbDB_rel_19_06_RIR-Only.tgz"]}],
     folder="but-reverb", unpack=True)
+
+# --- Places and far voices for the crowd trial (CROWD.md) ---------------------------------------
+#
+# Place noise lands under places/, one folder per set, so `noise_dir: $DATA_ROOT/places` reads
+# all of it. Recorded far voices land under far/. fetch/README.md says which folder is which pool.
+
+# RealMAN's noise part: 144.4 hours recorded with a 32-microphone array in 31 scenes. Each scene of
+# each split is one RAR of FLAC files, one file per recording and microphone, so only microphone 0
+# is unpacked. Minutes of noise per scene in train, val_raw and test_raw, from the repository's
+# dataset_info/scene_info.json; every scene with minutes has its archive (checked 30 Nov 2026).
+REALMAN = ("AISHELL/RealMAN", "fea47505cae8041f4b652b0954ba61c77d2b6df1")
+REALMAN_NOISE_MINUTES = {
+    "BadmintonCourt1": (317, 80, 0), "BadmintonCourt2": (0, 0, 355), "BarberShop": (213, 0, 0),
+    "BasketballCourt1": (315, 52, 158), "BasketballCourt2": (0, 166, 0), "Bus-Electric": (250, 0, 0),
+    "Cafeteria1": (483, 0, 120), "Cafeteria2": (443, 0, 0), "Cafeteria3": (0, 286, 0),
+    "Car-Electric": (172, 129, 129), "Car-Gasoline": (189, 0, 81), "Classroom1": (338, 25, 120),
+    "ConstructionPlant": (346, 0, 0), "Gym": (293, 33, 0), "Laundry": (28, 7, 12), "LivingRoom1": (0, 0, 7),
+    "LivingRoom9": (45, 0, 0), "Market": (255, 29, 0), "OfficeLobby": (144, 42, 21), "OfficeRoom2": (0, 0, 118),
+    "OfficeRoom3": (214, 72, 72), "Park": (338, 0, 0), "PedestrianStreet": (495, 0, 0), "Roadside1": (169, 0, 0),
+    "Roadside2": (163, 0, 0), "ShoppingMall": (327, 0, 0), "Subway-Electric": (177, 0, 0),
+    "SunkenPlaza2": (167, 36, 36), "Terrace1": (239, 0, 0), "Terrace2": (26, 0, 0),
+    "UndergroundParking2": (233, 0, 100),
+}
+# One microphone is 1/32 of the download. The files are 60 seconds of 48 kHz FLAC each: Laundry's 7
+# minutes in val_raw came to 11.4 MB (downloaded 30 Nov 2026), so the whole set stays at about 15 GB.
+add("realman-noise", "noise", "CC-BY-4.0", "RealMAN noise in 31 scenes, microphone 0 of 32", "hf",
+    parts=[hf(*REALMAN, "places/realman", include=["*/ma_noise/*.rar", "dataset_info/scene_info.json"])],
+    hours_by_prefix={f"places/realman/{split}/ma_noise/{scene}.rar": minutes[i] / 60
+                     for scene, minutes in REALMAN_NOISE_MINUTES.items()
+                     for i, split in enumerate(("train", "val_raw", "test_raw")) if minutes[i]},
+    unpack=True, keep=r"_CH0\.flac$", kept_gb=15)
+# EigenScape: 64 recordings of 10 minutes in eight kinds of place (beach, busy street, park,
+# pedestrian zone, quiet street, shopping centre, train station, woodland), 4th-order Ambisonics,
+# 25 channels, 126 GB. The record's own Lite zip holds the same 64 recordings in first order
+# (4 channels) as FLAC, 12.6 GB. That zip is taken whole, and of each recording only channel 0 is
+# kept: the W channel, which is what one omnidirectional microphone at that spot hears. It is cut
+# into mono 16 kHz pieces of 60 seconds, because the loader reads a noise file whole. One
+# recording came to 9.4 MB that way (ShoppingCentre.1, 30 Nov 2026), so the set stays at 0.6 GB.
+add("eigenscape", "noise", "CC-BY-4.0", "EigenScape Lite, the omnidirectional channel of all 64 recordings",
+    "zenodo", record=2628463, only=["Lite-EigenScape.zip", "Metadata-EigenScape.csv"], folder="places/eigenscape",
+    unpack=True, after="eigenscape-mono", hours_by_prefix={"places/eigenscape/Lite-EigenScape.zip": 64 * 10 / 60},
+    kept_gb=0.6)
+# DiPCo: ten dinner sessions of four people, 5.33 hours by the transcripts' last end times, each
+# heard by five devices around the room. Microphone 1 of each device is kept: 26.7 device hours of
+# 16 kHz WAV, with the transcripts. Music plays in the room from a marked time in every session
+# (the corpus README lists the times).
+add("dipco", "noise", "CDLA-Permissive-1.0", "DiPCo dinner parties, one microphone of each of five far devices",
+    "zenodo", record=8122551, only=["DipCo.tgz"], folder="far/dipco", unpack=True,
+    keep=r"(README\.md|LICENSE\.txt|transcriptions/\w+/S\d+\.json|audio/\w+/S\d+_U\d+\.CH1\.wav)$",
+    hours_by_prefix={"far/dipco/DipCo.tgz": 5 * 5.33}, kept_gb=5 * 5.33 * PCM_MB_PER_HOUR / 1e3)
+# NOTSOFAR-1's recorded meetings as Microsoft publishes them for open research: the Hugging Face
+# dataset microsoft/NOTSOFAR (not gated), train set 240825.1 (72 meetings) and dev set 240825.1
+# (36 meetings), 6 to 8 minutes each. Every meeting is heard by several devices. Taken: the one
+# channel of each single-channel device (sc_*) and channel 0 of each array (mc_*), with the
+# transcripts. The array mc_rockfall_1 is left out: the dataset's README calls it "suspected of
+# being faulty due to subjective sound quality". The two evaluation sets (129 meetings) are left
+# out too, so they stay usable as a test.
+NOTSOFAR = ("microsoft/NOTSOFAR", "ba8fd0f034ce185fe4d24f47e53b4b8194795f07")
+add("notsofar", "noise", "CC-BY-4.0", "NOTSOFAR-1 meetings, one channel of every far device, train and dev", "hf",
+    parts=[hf(*NOTSOFAR, "far/notsofar", paths=[f"benchmark-datasets/{split}"],
+              include=["**/sc_*/ch0.wav", "**/mc_*/ch0.wav", "**/gt_transcription.json", "**/devices.json",
+                       "**/gt_meeting_metadata.json"], exclude=["**/mc_rockfall_1/ch0.wav"])
+           for split in ("train_set/240825.1_train", "dev_set/240825.1_dev1")],
+    mb_per_hour=PCM_MB_PER_HOUR, pcm=True)
+# ICSI's distant microphones. The `icsi` source above is the headset mix. Each meeting also has one
+# file per channel, and the transcripts' preambles name the microphone of each: `c2` is one of the
+# four table microphones (Crown PZM). That is chan6, chan7, chanE and chanF in 72 meetings, chan6
+# and chan7 in one, and chanA to chanD in Btr001 and Btr002 (read from the 75 .mrt files, 30 Nov
+# 2026). One table microphone per meeting is taken. The files are NIST Sphere with Shorten
+# compression, which soundfile cannot read, so each is converted to FLAC with ffmpeg.
+ICSI_MEETINGS = (
+    "Bdb001 Bed002 Bed003 Bed004 Bed005 Bed006 Bed008 Bed009 Bed010 Bed011 Bed012 Bed013 Bed014 Bed015 Bed016 "
+    "Bed017 Bmr001 Bmr002 Bmr003 Bmr005 Bmr006 Bmr007 Bmr008 Bmr009 Bmr010 Bmr011 Bmr012 Bmr013 Bmr014 Bmr015 "
+    "Bmr016 Bmr018 Bmr019 Bmr020 Bmr021 Bmr022 Bmr023 Bmr024 Bmr025 Bmr026 Bmr027 Bmr028 Bmr029 Bmr030 Bmr031 "
+    "Bns001 Bns002 Bns003 Bro003 Bro004 Bro005 Bro007 Bro008 Bro010 Bro011 Bro012 Bro013 Bro014 Bro015 Bro016 "
+    "Bro017 Bro018 Bro019 Bro021 Bro022 Bro023 Bro024 Bro025 Bro026 Bro027 Bro028 Bsr001 Btr001 Btr002 Buw001"
+).split()
+ICSI_TABLE_CHANNEL = {"Btr001": "A", "Btr002": "A"}      # every other meeting: chan6
+add("icsi-far", "noise", "CC-BY-4.0", "ICSI meetings, one distant table microphone of each", "url",
+    files=[{"name": f"{meeting}.chan{ICSI_TABLE_CHANNEL.get(meeting, '6')}.sph",
+            "urls": ["https://groups.inf.ed.ac.uk/ami/ICSIsignals/SPH/"
+                     f"{meeting}/chan{ICSI_TABLE_CHANNEL.get(meeting, '6')}.sph"]} for meeting in ICSI_MEETINGS],
+    folder="far/icsi", after="sph-to-flac", audio=r"\.sph$", hours=71.7)
+                                               # the same meetings as `icsi`, whose WAV files are 71.7 hours
 
 # --- Test sets --------------------------------------------------------------------------------
 
@@ -270,6 +369,35 @@ add("ru-board", "test", "mixed, test only", "the Russian board's four public tes
               include=["default/test/*.parquet", "default/partial-test/*.parquet"])
            for name, repo in (("ruls", "rulibrispeech"), ("golos_farfield", "sberdevices_golos_100h_farfield"),
                               ("golos_crowd", "sberdevices_golos_10h_crowd"), ("sova_devices", "sova_rudevices"))])
+
+# Google's Simple Voice Questions, release 2.0.0: short questions that people recorded on their
+# own phones in four conditions. In one of them a podcast, talk radio or a video plays on a second
+# device in the room. Test only: the card calls it "an undivided evaluation set", and FluidVoice
+# publishes its numbers on the English part. English is five locales (28,004 clips), Russian one
+# (11,912). boards/svq.py unpacks the clips and writes the board's inputs file.
+SVQ = ("google/svq", "74f17ec92f0654860c160029d3542199626f63ef")       # the commit of 24 September 2026
+SVQ_LOCALES = ("en_au", "en_gb", "en_in", "en_ph", "en_us", "ru_ru")
+SVQ_CONDITIONS = ("clean", "background_speech", "media_noise", "traffic_noise")
+add("svq", "test", "CC-BY-4.0", "Google SVQ in English and Russian: phone recordings in four conditions", "hf",
+    parts=[hf(*SVQ, "svq", include=[f"2.0.0/utts_{locale}_{condition}.parquet" for locale in SVQ_LOCALES
+                                    for condition in SVQ_CONDITIONS] + ["2.0.0/task_stats.txt", "README.md"])],
+    hours_by_prefix={"svq/2.0.0/utts_en_": 36.28, "svq/2.0.0/utts_ru_": 19.11})   # summed over the clips by svq.py build
+
+# EARS: 107 speakers reading in seven styles, one of them whispered. Non-commercial, so test only.
+# Each speaker is one zip of 565 to 805 MB, and 12 of its files are whispered (8 parts of the
+# Rainbow Passage and 4 sets of sentences, about 33 MB). The smallest part with ten speakers is the
+# ten smallest zips, 5.81 GB. Only the whispered files are unpacked, with the same eight Rainbow
+# parts read normally, so the two can be compared on the same words. boards/whispered.py builds
+# the board. Sizes from the release's asset list, 30 November 2026.
+EARS_COMMIT = "613935413a2eac115d191fffc5c74b34ca7cc884"
+EARS_SPEAKERS = ("p016", "p068", "p075", "p081", "p002", "p047", "p088", "p102", "p101", "p078")
+add("ears-whispered", "test", "CC-BY-NC-4.0, test only", "EARS: whispered and normal readings by ten speakers", "url",
+    files=[{"name": f"{speaker}.zip",
+            "urls": [f"https://github.com/facebookresearch/ears_dataset/releases/download/dataset/{speaker}.zip"]}
+           for speaker in EARS_SPEAKERS]
+          + [{"name": "transcripts.json", "urls": ["https://raw.githubusercontent.com/facebookresearch/ears_dataset/"
+                                                   f"{EARS_COMMIT}/transcripts.json"]}],
+    folder="ears", unpack=True, keep=r"(_whisper|rainbow_\d+_regular)\.wav$", kept_gb=0.6)
 
 # --- Models -----------------------------------------------------------------------------------
 

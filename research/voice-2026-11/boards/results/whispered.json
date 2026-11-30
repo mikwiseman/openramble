@@ -1,0 +1,31 @@
+{
+ "ultra": {
+  "whisper": {
+   "clips": 120,
+   "reference_words": 4790,
+   "wer": 0.0276,
+   "inserted": 0.0063,
+   "deleted": 0.0067,
+   "bad_takes": 0.0,
+   "deleted_words": 32
+  },
+  "whisper, Rainbow parts only": {
+   "clips": 80,
+   "reference_words": 3310,
+   "wer": 0.0199,
+   "inserted": 0.0048,
+   "deleted": 0.0069,
+   "bad_takes": 0.0,
+   "deleted_words": 23
+  },
+  "regular": {
+   "clips": 80,
+   "reference_words": 3310,
+   "wer": 0.0133,
+   "inserted": 0.0015,
+   "deleted": 0.0045,
+   "bad_takes": 0.0,
+   "deleted_words": 15
+  }
+ }
+}

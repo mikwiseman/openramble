@@ -1,0 +1,894 @@
+{
+ "ultra": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1043,
+    "bad_takes": 0.07,
+    "intruded": 1.03,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1211,
+    "bad_takes": 0.17,
+    "intruded": 1.43,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 137.91,
+    "clips_with_words": 1.0
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 111.28,
+    "clips_with_words": 1.0
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2109,
+    "bad_takes": 0.21,
+    "intruded": 5.57,
+    "wrong_script": 0.15,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1185,
+    "bad_takes": 0.09,
+    "intruded": 1.01,
+    "wrong_script": 0.02,
+    "intruded_clean": 0.0
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0594,
+    "bad_takes": 0.02,
+    "intruded": 0.0,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0797,
+    "bad_takes": 0.03,
+    "intruded": 0.0,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0819,
+    "bad_takes": 0.04,
+    "intruded": 0.05,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1196,
+    "bad_takes": 0.12,
+    "intruded": 0.0,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 52.82,
+    "clips_with_words": 0.6
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 67.78,
+    "clips_with_words": 0.75
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2175,
+    "bad_takes": 0.27,
+    "intruded": 0.28,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2928,
+    "bad_takes": 0.48,
+    "intruded": 0.0,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1001,
+    "bad_takes": 0.08,
+    "intruded": 0.37,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.05
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1435,
+    "bad_takes": 0.14,
+    "intruded": 0.0,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.05
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7208,
+    "bad_takes": 0.66,
+    "intruded": 21.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.5919,
+    "bad_takes": 0.91,
+    "intruded": 31.56,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.7432,
+    "bad_takes": 0.65,
+    "intruded": 23.67,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.6281,
+    "bad_takes": 0.91,
+    "intruded": 33.9,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.3573,
+    "bad_takes": 0.51,
+    "intruded": 14.59,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.4872,
+    "bad_takes": 0.85,
+    "intruded": 25.19,
+    "wrong_script": 0.0,
+    "intruded_clean": 0.0
+   }
+  }
+ },
+ "fluid-speech-pro": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0688,
+    "bad_takes": 0.04,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0877,
+    "bad_takes": 0.04,
+    "intruded": 0.16,
+    "wrong_script": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 136.29,
+    "clips_with_words": 0.99
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 100.34,
+    "clips_with_words": 1.0
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1305,
+    "bad_takes": 0.12,
+    "intruded": 2.06,
+    "wrong_script": 0.05
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0935,
+    "bad_takes": 0.05,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0603,
+    "bad_takes": 0.03,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0829,
+    "bad_takes": 0.04,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0772,
+    "bad_takes": 0.05,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1169,
+    "bad_takes": 0.1,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 30.45,
+    "clips_with_words": 0.4
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 48.92,
+    "clips_with_words": 0.66
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1871,
+    "bad_takes": 0.22,
+    "intruded": 0.14,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2747,
+    "bad_takes": 0.46,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0945,
+    "bad_takes": 0.09,
+    "intruded": 0.19,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1318,
+    "bad_takes": 0.15,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0931,
+    "bad_takes": 0.09,
+    "intruded": 1.87,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0802,
+    "bad_takes": 0.09,
+    "intruded": 0.8,
+    "wrong_script": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1174,
+    "bad_takes": 0.12,
+    "intruded": 3.09,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1196,
+    "bad_takes": 0.13,
+    "intruded": 3.19,
+    "wrong_script": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1015,
+    "bad_takes": 0.1,
+    "intruded": 2.57,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0707,
+    "bad_takes": 0.07,
+    "intruded": 0.48,
+    "wrong_script": 0.0
+   }
+  }
+ },
+ "fluid-speech-mini": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0776,
+    "bad_takes": 0.05,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 123.1,
+    "clips_with_words": 0.95
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1034,
+    "bad_takes": 0.08,
+    "intruded": 0.89,
+    "wrong_script": 0.03
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0636,
+    "bad_takes": 0.03,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0907,
+    "bad_takes": 0.09,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 35.3,
+    "clips_with_words": 0.36
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.225,
+    "bad_takes": 0.28,
+    "intruded": 0.33,
+    "wrong_script": 0.0
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.101,
+    "bad_takes": 0.09,
+    "intruded": 0.23,
+    "wrong_script": 0.0
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0627,
+    "bad_takes": 0.04,
+    "intruded": 0.19,
+    "wrong_script": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0837,
+    "bad_takes": 0.07,
+    "intruded": 0.84,
+    "wrong_script": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0753,
+    "bad_takes": 0.05,
+    "intruded": 0.7,
+    "wrong_script": 0.0
+   }
+  }
+ },
+ "apple": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2053,
+    "bad_takes": 0.28,
+    "intruded": 2.48,
+    "wrong_script": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 137.71,
+    "clips_with_words": 1.0
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2399,
+    "bad_takes": 0.31,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1132,
+    "bad_takes": 0.12,
+    "intruded": 0.19,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1763,
+    "bad_takes": 0.21,
+    "intruded": 0.42,
+    "wrong_script": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 22.63,
+    "clips_with_words": 0.57
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.3709,
+    "bad_takes": 0.55,
+    "intruded": 0.56,
+    "wrong_script": 0.0
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.188,
+    "bad_takes": 0.27,
+    "intruded": 0.42,
+    "wrong_script": 0.0
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.5201,
+    "bad_takes": 0.76,
+    "intruded": 17.63,
+    "wrong_script": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.6862,
+    "bad_takes": 0.9,
+    "intruded": 23.76,
+    "wrong_script": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.5837,
+    "bad_takes": 0.93,
+    "intruded": 19.08,
+    "wrong_script": 0.0
+   }
+  }
+ },
+ "thewhisper-turbo": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1118,
+    "bad_takes": 0.09,
+    "intruded": 1.03,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0855,
+    "bad_takes": 0.09,
+    "intruded": 0.48,
+    "wrong_script": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 116.44,
+    "clips_with_words": 0.87
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 92.53,
+    "clips_with_words": 1.0
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1768,
+    "bad_takes": 0.16,
+    "intruded": 0.14,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0659,
+    "bad_takes": 0.04,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0636,
+    "bad_takes": 0.03,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0675,
+    "bad_takes": 0.05,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0935,
+    "bad_takes": 0.06,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0866,
+    "bad_takes": 0.06,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 47.39,
+    "clips_with_words": 0.3
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 88.81,
+    "clips_with_words": 0.71
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2306,
+    "bad_takes": 0.28,
+    "intruded": 0.51,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2476,
+    "bad_takes": 0.33,
+    "intruded": 0.16,
+    "wrong_script": 0.0
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0926,
+    "bad_takes": 0.08,
+    "intruded": 0.33,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1068,
+    "bad_takes": 0.08,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0748,
+    "bad_takes": 0.06,
+    "intruded": 1.03,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0691,
+    "bad_takes": 0.06,
+    "intruded": 1.22,
+    "wrong_script": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.101,
+    "bad_takes": 0.07,
+    "intruded": 1.68,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1047,
+    "bad_takes": 0.11,
+    "intruded": 3.83,
+    "wrong_script": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0767,
+    "bad_takes": 0.03,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.084,
+    "bad_takes": 0.07,
+    "intruded": 1.81,
+    "wrong_script": 0.0
+   }
+  }
+ },
+ "whisper-turbo": {
+  "far1_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0926,
+    "bad_takes": 0.07,
+    "intruded": 0.09,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.118,
+    "bad_takes": 0.07,
+    "intruded": 0.96,
+    "wrong_script": 0.0
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 102.61,
+    "clips_with_words": 0.97
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 80.53,
+    "clips_with_words": 0.99
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1282,
+    "bad_takes": 0.1,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1153,
+    "bad_takes": 0.13,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0664,
+    "bad_takes": 0.01,
+    "intruded": 0.09,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.0707,
+    "bad_takes": 0.01,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1066,
+    "bad_takes": 0.1,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1275,
+    "bad_takes": 0.13,
+    "intruded": 0.0,
+    "wrong_script": 0.0
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "words_per_minute": 33.62,
+    "clips_with_words": 0.99
+   },
+   "ru": {
+    "clips": 100,
+    "words_per_minute": 27.94,
+    "clips_with_words": 0.98
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2661,
+    "bad_takes": 0.36,
+    "intruded": 0.56,
+    "wrong_script": 0.01
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2933,
+    "bad_takes": 0.54,
+    "intruded": 0.0,
+    "wrong_script": 0.01
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1085,
+    "bad_takes": 0.12,
+    "intruded": 0.51,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1429,
+    "bad_takes": 0.19,
+    "intruded": 0.05,
+    "wrong_script": 0.0
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.1506,
+    "bad_takes": 0.14,
+    "intruded": 5.1,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2109,
+    "bad_takes": 0.25,
+    "intruded": 9.78,
+    "wrong_script": 0.0
+   }
+  },
+  "after10": {
+   "en": {
+    "clips": 100,
+    "wer": 0.2044,
+    "bad_takes": 0.22,
+    "intruded": 7.06,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.2784,
+    "bad_takes": 0.36,
+    "intruded": 12.59,
+    "wrong_script": 0.0
+   }
+  },
+  "before15": {
+   "en": {
+    "clips": 100,
+    "wer": 0.0959,
+    "bad_takes": 0.06,
+    "intruded": 1.78,
+    "wrong_script": 0.0
+   },
+   "ru": {
+    "clips": 100,
+    "wer": 0.1265,
+    "bad_takes": 0.12,
+    "intruded": 3.83,
+    "wrong_script": 0.0
+   }
+  }
+ }
+}

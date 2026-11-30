@@ -265,6 +265,171 @@ def test_fsd50k_keeps_only_cc0_and_cc_by_clips(root):
     assert sorted(kept) == ["dev/1", "dev/2", "eval/1", "eval/2"]
 
 
+
+# --- one channel of many, and the steps after unpacking ---------------------------------------------
+
+def test_keep_unpacks_only_the_matching_members_and_a_wrong_keep_leaves_the_archive(root):
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for name in ("Dipco/audio/dev/S02_U01.CH1.wav", "Dipco/audio/dev/S02_U01.CH2.wav",
+                     "Dipco/audio/dev/S02_P05.wav", "Dipco/transcriptions/dev/S02.json"):
+            info = tarfile.TarInfo(name)
+            info.size = 4
+            tar.addfile(info, io.BytesIO(b"data"))
+    data = buffer.getvalue()
+    (root / "far").mkdir()
+    (root / "far/d.tgz").write_bytes(data)
+    f = entry("far/d.tgz", data, unpack_to="far/dipco")
+    done = F.Done()
+    F.ensure(f, done, can_download=False)
+    with pytest.raises(RuntimeError, match="nothing was unpacked"):
+        F.unpack_all([f], done, keep=r"\.flac$")
+    assert (root / "far/d.tgz").exists() and not F.Done().records["far/d.tgz"].get("unpacked")
+    F.unpack_all([f], done, keep=r"(transcriptions/\w+/S\d+\.json|_U\d+\.CH1\.wav)$")
+    unpacked = sorted(str(p.relative_to(root / "far/dipco")) for p in (root / "far/dipco").rglob("*") if p.is_file())
+    assert unpacked == ["Dipco/audio/dev/S02_U01.CH1.wav", "Dipco/transcriptions/dev/S02.json"]
+    assert not (root / "far/d.tgz").exists()
+    assert F.verify({"sources": {"s": {"spec": {}, "files": [f]}}}, [], 2) is True
+
+
+def test_keep_unpacks_only_the_matching_members_of_a_zip(root):
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name in ("p016/rainbow_01_whisper.wav", "p016/rainbow_01_regular.wav", "p016/rainbow_01_loud.wav",
+                     "p016/sentences_02_whisper.wav", "p016/emo_anger_freeform.wav"):
+            archive.writestr(name, b"data")
+    data = buffer.getvalue()
+    (root / "ears").mkdir()
+    (root / "ears/p016.zip").write_bytes(data)
+    f = entry("ears/p016.zip", data, unpack_to="ears")
+    done = F.Done()
+    F.ensure(f, done, can_download=False)
+    F.unpack_all([f], done, keep=r"(_whisper|rainbow_\d+_regular)\.wav$")
+    assert sorted(p.name for p in (root / "ears/p016").iterdir()) == [
+        "rainbow_01_regular.wav", "rainbow_01_whisper.wav", "sentences_02_whisper.wav"]
+    assert not (root / "ears/p016.zip").exists() and F.Done().has(f)
+
+
+def test_zenodo_only_takes_the_named_files(monkeypatch):
+    listed = [{"key": name, "size": 5, "checksum": "md5:aa", "links": {"self": f"https://z/{name}"}}
+              for name in ("Lite.zip", "Beach.zip", "Metadata.csv")]
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"files": listed}
+
+    monkeypatch.setattr(F, "http", lambda *args, **kwargs: Reply())
+    out = F.zenodo_entries({"record": 1, "folder": "places/e", "only": ["Lite.zip", "Metadata.csv"],
+                            "hours_by_prefix": {"places/e/Lite.zip": 1.0}})
+    assert [e["path"] for e in out] == ["places/e/Metadata.csv", "places/e/Lite.zip"]     # the audio archive last
+    with pytest.raises(RuntimeError, match="no file"):
+        F.zenodo_entries({"record": 1, "folder": "places/e", "only": ["Absent.zip"]})
+
+
+def test_only_narrows_a_get_to_the_files_that_match(root, monkeypatch):
+    files = [entry("s/a.bin", b"aaa", urls=[]), entry("s/b.bin", b"bbb", urls=[])]
+    (root / "s").mkdir()
+    for f, data in zip(files, (b"aaa", b"bbb")):
+        (root / f["path"]).write_bytes(data)
+    monkeypatch.setattr(F, "pinned", lambda lock, source: files)
+    monkeypatch.setattr(F, "save", lambda *args: None)
+    source = {"name": "s", "kind": "url"}
+    assert F.get({}, source, None, 2, False, only=r"b\.bin$") is True
+    assert set(F.Done().records) == {"s/b.bin"}
+    assert F.get({}, source, None, 2, False, only="nothing") is False
+
+
+def test_fsd50k_crowd_clips_are_linked_into_the_place_noise_folder(root):
+    truth = root / "fsd50k/FSD50K.ground_truth"
+    truth.mkdir(parents=True)
+    rows = {"dev": [("1", "Crowd,Human_group_actions"), ("2", "Bark,Dog"), ("3", "Chatter,Human_group_actions")],
+            "eval": [("4", "Conversation,Speech"), ("5", "Clapping,Hands")]}
+    for part, clips in rows.items():
+        (root / f"fsd50k/FSD50K.{part}_audio").mkdir()
+        lines = ["fname,labels,mids" + (",split" if part == "dev" else "")]
+        for clip, labels in clips:
+            lines.append(f'{clip},"{labels}","/m/x"' + (",train" if part == "dev" else ""))
+            (root / f"fsd50k/FSD50K.{part}_audio/{clip}.wav").write_bytes(clip.encode() * 10)
+        (truth / f"{part}.csv").write_text("\n".join(lines) + "\n")
+    F.fsd50k_crowd([], F.Done())                       # before the license filter: nothing happens
+    assert not (root / "places").exists()
+    kept = {"dev/1": {"license": "cc0", "uploader": "a"}, "dev/2": {"license": "by", "uploader": "b"},
+            "eval/4": {"license": "by", "uploader": "c"}, "eval/5": {"license": "cc0", "uploader": "d"}}
+    (root / "fsd50k/FSD50K.dev_audio/3.wav").unlink()   # clip 3 was not CC0 or CC BY, so the filter deleted it
+    (root / "fsd50k/kept_clips.json").write_text(json.dumps(kept))
+    F.fsd50k_crowd([], F.Done())
+    crowd = root / "places/fsd50k-crowd"
+    assert sorted(p.name for p in crowd.iterdir()) == ["1.wav", "4.wav", "clips.json"]
+    assert (crowd / "1.wav").samefile(root / "fsd50k/FSD50K.dev_audio/1.wav")
+    listed = json.loads((crowd / "clips.json").read_text())
+    assert listed["4"] == {"labels": ["Conversation", "Speech"], "license": "by", "uploader": "c"}
+
+
+def test_eigenscape_keeps_the_first_channel_in_pieces_of_a_minute(root):
+    import zipfile
+
+    import numpy as np
+    import soundfile as sf
+
+    seconds, rate = 130, 48000
+    t = np.arange(seconds * rate) / rate
+    rng = np.random.default_rng(3)
+    four = np.stack([0.5 * np.sin(2 * np.pi * 440 * t)] + [0.1 * rng.standard_normal(len(t)) for _ in range(3)], axis=1)
+    source = io.BytesIO()
+    sf.write(source, four, rate, format="FLAC", subtype="PCM_24")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("BusyStreet.3.flac", source.getvalue())
+    data = buffer.getvalue()
+    (root / "places/eigenscape").mkdir(parents=True)
+    (root / "places/eigenscape/Lite-EigenScape.zip").write_bytes(data)
+    f = entry("places/eigenscape/Lite-EigenScape.zip", data, unpack_to="places/eigenscape")
+    done = F.Done()
+    F.ensure(f, done, can_download=False)
+    F.unpack_all([f], done)
+    F.eigenscape_mono([f], done)
+    pieces = sorted((root / "places/eigenscape/BusyStreet").iterdir())
+    assert [p.name for p in pieces] == ["BusyStreet.3-00.flac", "BusyStreet.3-01.flac", "BusyStreet.3-02.flac"]
+    assert not (root / "places/eigenscape/BusyStreet.3.flac").exists()
+    lengths = []
+    for piece in pieces:
+        wave, piece_rate = sf.read(piece)
+        assert piece_rate == 16000 and wave.ndim == 1
+        lengths.append(round(len(wave) / 16000))
+        spectrum = np.abs(np.fft.rfft(wave[:16000]))
+        assert int(np.argmax(spectrum)) == 440            # the first channel's tone, not the others' noise
+    assert lengths == [60, 60, 10]
+    assert F.verify({"sources": {"s": {"spec": {}, "files": [f]}}}, [], 2) is True
+    F.eigenscape_mono([f], done)                           # a second run finds nothing to do
+    assert len(list((root / "places/eigenscape/BusyStreet").iterdir())) == 3
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_a_sphere_file_becomes_flac_and_is_not_fetched_again(root):
+    import numpy as np
+    import soundfile as sf
+
+    samples = (np.sin(np.arange(16000) / 10.0) * 8000).astype("<i2")
+    header = ("NIST_1A\n   1024\nchannel_count -i 1\nsample_coding -s3 pcm\nsample_count -i 16000\n"
+              "sample_rate -i 16000\nsample_n_bytes -i 2\nsample_sig_bits -i 16\nsample_byte_format -s2 01\nend_head\n")
+    data = header.encode().ljust(1024, b" ") + samples.tobytes()
+    (root / "far/icsi").mkdir(parents=True)
+    (root / "far/icsi/Bmr001.chan6.sph").write_bytes(data)
+    f = entry("far/icsi/Bmr001.chan6.sph", data, urls=[])
+    done = F.Done()
+    F.ensure(f, done, can_download=False)
+    F.sph_to_flac([f], done)
+    wave, rate = sf.read(root / "far/icsi/Bmr001.chan6.flac", dtype="int16")
+    assert rate == 16000 and np.array_equal(wave, samples)
+    assert not (root / "far/icsi/Bmr001.chan6.sph").exists()
+    assert F.Done().has(f)                                 # so `get` does not download it again
+    assert F.verify({"sources": {"s": {"spec": {}, "files": [f]}}}, [], 2) is True
+
 # --- prune --------------------------------------------------------------------------------------
 
 @pytest.fixture

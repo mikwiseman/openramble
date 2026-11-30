@@ -6,6 +6,7 @@ model always gets a language hint that matches every clip it hears.
 """
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
@@ -49,10 +50,18 @@ SETS_OF = {lang: [name for name, (_, _, l) in SETS.items() if l == lang] for lan
 # The crowd board (boards/crowd_conditions.py). Added after SETS_OF, so "en" and "ru" still mean
 # the bake-off's own sets; "crowd_en" and "crowd_ru" are every crowd condition of a language.
 INPUTS["crowd"] = VOICE / "boards/crowd/inputs.json"
-CROWD = ("far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4")
+CROWD = ("far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4",
+         "after15", "after10", "before15")
 for _language in ("en", "ru"):
     SETS.update({f"{c}_{_language}": ("crowd", c, _language) for c in CROWD})
     SETS_OF[f"crowd_{_language}"] = [f"{c}_{_language}" for c in CROWD]
+
+# Google SVQ (boards/svq.py): a set is one language in one condition, e.g. svq_background_speech_en.
+INPUTS["svq"] = VOICE / "boards/svq/inputs.json"
+SVQ = ("clean", "background_speech", "media_noise", "traffic_noise")
+for _language in ("en", "ru"):
+    SETS.update({f"svq_{c}_{_language}": ("svq", f"{_language}_{c}", _language) for c in SVQ})
+    SETS.update({f"svq_{c}_sample_{_language}": ("svq", f"{_language}_{c}_sample", _language) for c in SVQ})
 
 
 def clips(set_name: str) -> list[dict]:
@@ -66,15 +75,22 @@ _DURATIONS_FILE = TEACHERS / "durations.json"
 
 
 def duration(path: str) -> float:
-    """Seconds of audio in a WAV file, cached across runs."""
+    """Seconds of audio in a WAV file, cached across runs. The cache is written once, when the
+    program ends: a set of thousands of new clips would otherwise rewrite it for every clip."""
     global _DURATIONS
     if _DURATIONS is None:
         _DURATIONS = json.loads(_DURATIONS_FILE.read_text()) if _DURATIONS_FILE.exists() else {}
+        known = len(_DURATIONS)
+
+        def keep() -> None:
+            if len(_DURATIONS) > known:
+                _DURATIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+                _DURATIONS_FILE.write_text(json.dumps(_DURATIONS))
+
+        atexit.register(keep)
     if path not in _DURATIONS:
         with wave.open(path) as w:
             _DURATIONS[path] = w.getnframes() / w.getframerate()
-        _DURATIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        _DURATIONS_FILE.write_text(json.dumps(_DURATIONS))
     return _DURATIONS[path]
 
 

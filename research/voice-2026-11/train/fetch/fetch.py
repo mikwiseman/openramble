@@ -2,7 +2,7 @@
 """Download every dataset, test set and model the training needs, pinned and checked.
 
     $TRAIN_PY fetch/fetch.py plan                      pin what lock.json lacks; hours, files, GB, licenses, disk
-    $TRAIN_PY fetch/fetch.py get <source>... [--hours H] [--workers N] [--dry-run]
+    $TRAIN_PY fetch/fetch.py get <source>... [--hours H] [--only REGEX] [--workers N] [--dry-run]
     $TRAIN_PY fetch/fetch.py get all
     $TRAIN_PY fetch/fetch.py verify [<source>...]      hash everything on disk again
     $TRAIN_PY fetch/fetch.py manual                    what Mik must do by hand
@@ -21,12 +21,14 @@ pinned by URL and size; its sha256 is written to the lock the first time and che
 Downloads resume from a .part file, run in parallel, and retry with growing waits. A file that
 passed its check is noted in $DATA_ROOT/.fetch/done.jsonl, so a second run does nothing.
 Archives are unpacked where the builders in data/build.py look, and then deleted; the size of
-every unpacked file is kept so `verify` can still check them. HF_TOKEN is read from the
+every unpacked file is kept so `verify` can still check them. A source with `keep` unpacks only
+the members that match it (one microphone of an array recording). HF_TOKEN is read from the
 environment and sent only to huggingface.co.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import heapq
 import importlib.util
@@ -42,6 +44,7 @@ import time
 import urllib.parse
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from math import gcd
 from pathlib import Path
 
 import requests
@@ -161,12 +164,15 @@ def hf_entries(part: dict) -> list[dict]:
     return sorted(out, key=lambda e: e["path"])
 
 
+PLAIN = {"Accept-Encoding": "identity"}       # the file's own bytes: a server may otherwise send, and count, gzip
+
+
 def remote_size(url: str) -> int:
     """The size a server states for a file: HEAD, or a one-byte range where HEAD says nothing."""
-    response = http("HEAD", url, allow_redirects=True)
+    response = http("HEAD", url, headers=PLAIN, allow_redirects=True)
     if response.status_code == 200 and response.headers.get("Content-Length"):
         return int(response.headers["Content-Length"])
-    response = http("GET", url, headers={"Range": "bytes=0-0"}, allow_redirects=True, stream=True)
+    response = http("GET", url, headers={**PLAIN, "Range": "bytes=0-0"}, allow_redirects=True, stream=True)
     response.close()
     match = re.search(r"/(\d+)$", response.headers.get("Content-Range", ""))
     if response.status_code == 206 and match:
@@ -221,10 +227,16 @@ def url_entries(source: dict) -> list[dict]:
 
 
 def zenodo_entries(source: dict) -> list[dict]:
-    """A Zenodo record's files with their md5. A split zip (.z01, .z02, ..., .zip) is one archive."""
+    """A Zenodo record's files with their md5, or only the files `only` names. A split zip (.z01,
+    .z02, ..., .zip) is one archive."""
     response = http("GET", f"https://zenodo.org/api/records/{source['record']}")
     response.raise_for_status()
     listed = response.json()["files"]
+    if "only" in source:
+        missing = set(source["only"]) - {f["key"] for f in listed}
+        if missing:
+            raise RuntimeError(f"Zenodo record {source['record']} has no file {sorted(missing)}")
+        listed = [f for f in listed if f["key"] in source["only"]]
     base = lambda key: re.sub(r"\.(z\d\d|zip)$", "", key)  # noqa: E731
     split = {base(f["key"]) for f in listed if re.search(r"\.z\d\d$", f["key"])}
     out = []
@@ -375,7 +387,7 @@ def pin(source: dict) -> list[dict]:
         entries = select(entries, source["select"])
     if source.get("unpack"):
         for e in entries:
-            if re.search(r"\.(tar|tgz|tar\.gz|zip)$", e["path"]) and "split" not in e:
+            if re.search(r"\.(tar|tgz|tar\.gz|zip|rar)$", e["path"]) and "split" not in e:
                 e.setdefault("unpack_to", str(Path(e["path"]).parent))
             elif "split" in e:
                 e["unpack_to"] = str(Path(e["split"]).parent)
@@ -387,7 +399,7 @@ def pin(source: dict) -> list[dict]:
 
 def spec(source: dict) -> dict:
     """What decides the files. For the program's own scripts, their pins are part of it."""
-    out = {k: v for k, v in source.items() if k not in ("about", "license", "use")}
+    out = {k: v for k, v in source.items() if k not in ("about", "license", "use", "kept_gb")}
     if source["kind"] == "ultra":
         pilot = load("pilot_fetch", TRAIN / "fetch.py")
         out["pins"] = [pilot.ULTRA_REPO, pilot.ULTRA_REVISION, pilot.ULTRA_FILES]
@@ -565,7 +577,7 @@ def download(f: dict, path: Path) -> Hashes:
             if have < f["size"]:
                 if have:
                     say(f"  {f['path']}: resuming at {have / 1e6:.0f} MB")
-                headers = {"Range": f"bytes={have}-"} if have else {}
+                headers = {**PLAIN, "Range": f"bytes={have}-"} if have else dict(PLAIN)
                 with http("GET", url, headers=headers, stream=True, timeout=(30, 300)) as response:
                     if have and response.status_code == 200:          # the server ignored the range
                         have, hashes = 0, Hashes(f)
@@ -617,9 +629,27 @@ def members_file(archive: str) -> Path:
     return STATE / "unpacked" / (archive.replace("/", "__") + ".json")
 
 
-def unpack(archive: str, files: list[dict], done: Done) -> None:
+def unrar(source: Path, target: Path, wanted, root: Path) -> dict[str, int]:
+    """Python's library has no RAR reader; bsdtar (libarchive) has. Unpacks the wanted members
+    and returns their sizes. bsdtar refuses a member that would land outside `target`."""
+    tool = shutil.which("bsdtar")
+    if not tool:
+        raise RuntimeError("unpacking a RAR needs bsdtar (sudo apt-get install libarchive-tools; macOS has it)")
+    listed = subprocess.run([tool, "-tf", str(source)], capture_output=True, text=True, check=True).stdout
+    names = [name for name in listed.splitlines() if not name.endswith("/") and wanted(name)]
+    if not names:
+        return {}
+    listing = source.with_name(source.name + ".names")
+    listing.write_text("".join(name + "\n" for name in names))
+    subprocess.run([tool, "-xf", str(source), "-C", str(target), "-T", str(listing)], check=True)
+    listing.unlink()
+    return {str((target / name).resolve().relative_to(root)): (target / name).stat().st_size for name in names}
+
+
+def unpack(archive: str, files: list[dict], done: Done, keep: str | None = None) -> None:
     """Unpack one archive (or one split zip made of several files) into its unpack_to folder,
-    note every unpacked file's size, then delete the archive."""
+    note every unpacked file's size, then delete the archive. With `keep`, only the members
+    whose name matches it are unpacked."""
     target = DATA_ROOT / files[0]["unpack_to"]
     target.mkdir(parents=True, exist_ok=True)
     members: dict[str, int] = {}
@@ -633,18 +663,27 @@ def unpack(archive: str, files: list[dict], done: Done) -> None:
         subprocess.run(["zip", "-q", "-s", "0", source.name, "--out", joined.name], cwd=source.parent, check=True)
         source = joined
     root = DATA_ROOT.resolve()
+    wanted = (lambda name: re.search(keep, name) is not None) if keep else (lambda name: True)
     if source.name.endswith(".zip"):
         with zipfile.ZipFile(source) as archive_file:
             for info in archive_file.infolist():
+                if not wanted(info.filename):
+                    continue
                 written = Path(archive_file.extract(info, target)).resolve()
                 if not info.is_dir():
                     members[str(written.relative_to(root))] = info.file_size
+    elif source.name.endswith(".rar"):
+        members = unrar(source, target, wanted, root)
     else:
         with tarfile.open(source, "r|*") as archive_file:
             for info in archive_file:
+                if not wanted(info.name):
+                    continue
                 archive_file.extract(info, target, filter="data")
                 if info.isfile():
                     members[str((target / info.name).resolve().relative_to(root))] = info.size
+    if not members:              # the archive stays, so a wrong `keep` costs no second download
+        raise RuntimeError(f"{archive}: nothing was unpacked" + (f"; no member matches {keep!r}" if keep else ""))
     record = members_file(archive)
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps({"archive": archive, "members": members}, indent=0) + "\n")
@@ -656,7 +695,7 @@ def unpack(archive: str, files: list[dict], done: Done) -> None:
         joined.unlink()
 
 
-def unpack_all(files: list[dict], done: Done) -> None:
+def unpack_all(files: list[dict], done: Done, keep: str | None = None) -> None:
     archives: dict[str, list[dict]] = {}
     for f in files:
         if "unpack_to" in f:
@@ -669,7 +708,7 @@ def unpack_all(files: list[dict], done: Done) -> None:
             if not any(n.endswith(".zip") for n in names) or not all(local(f["path"]).exists() for f in group):
                 say(f"  {archive}: waiting for all of its parts")
                 continue
-        unpack(archive, group, done)
+        unpack(archive, group, done, keep)
 
 
 def fsd50k_licenses(files: list[dict], done: Done) -> None:
@@ -700,7 +739,106 @@ def fsd50k_licenses(files: list[dict], done: Done) -> None:
     say(f"  fsd50k: kept {len(kept)} clips under CC0 or CC BY, deleted {len(deleted)}")
 
 
-AFTER = {"fsd50k-licenses": fsd50k_licenses}
+def fsd50k_crowd(files: list[dict], done: Done) -> None:
+    """Put FSD50K's crowd clips (sources.FSD50K_CROWD_LABELS) that passed the license filter into
+    places/fsd50k-crowd/ as hard links, so the place-noise folder holds them without a second
+    copy. clips.json there keeps each clip's labels, license and uploader."""
+    root = DATA_ROOT / "fsd50k"
+    kept_file = root / "kept_clips.json"
+    target = DATA_ROOT / "places" / "fsd50k-crowd"
+    if (target / "clips.json").exists() or not kept_file.exists():
+        return
+    kept = json.loads(kept_file.read_text())
+    target.mkdir(parents=True, exist_ok=True)
+    clips = {}
+    for part in ("dev", "eval"):
+        with (root / "FSD50K.ground_truth" / f"{part}.csv").open(newline="") as handle:
+            for row in csv.DictReader(handle):
+                labels = row["labels"].split(",")
+                wav = root / f"FSD50K.{part}_audio" / f"{row['fname']}.wav"
+                if f"{part}/{row['fname']}" not in kept or not set(labels) & set(S.FSD50K_CROWD_LABELS) \
+                        or not wav.exists():
+                    continue
+                link = target / wav.name
+                if not link.exists():
+                    try:
+                        os.link(wav, link)
+                    except OSError:                       # another file system: a copy
+                        shutil.copy2(wav, link)
+                clips[row["fname"]] = {"labels": labels, **kept[f"{part}/{row['fname']}"]}
+    (target / "clips.json").write_text(json.dumps(clips, indent=0) + "\n")
+    say(f"  fsd50k: {len(clips)} crowd clips linked into {target}")
+
+
+def eigenscape_mono(files: list[dict], done: Done) -> None:
+    """An EigenScape Lite recording is ten minutes of 4-channel 48 kHz FLAC. Channel 0 (W, what an
+    omnidirectional microphone hears) is written as mono 16 kHz FLAC in pieces of 60 seconds under
+    <Class>/, and the 4-channel file is deleted. The loader reads a noise file whole, so a piece
+    has to be short."""
+    import soundfile
+    from scipy.signal import resample_poly
+
+    record_path = members_file("places/eigenscape/Lite-EigenScape.zip")
+    if not record_path.exists():
+        return
+    record = json.loads(record_path.read_text())
+    root, written = DATA_ROOT.resolve(), 0
+    for name in sorted(record["members"]):
+        path = DATA_ROOT / name
+        match = re.fullmatch(r"(\w+)\.(\d+)\.flac", path.name)
+        if not match or not path.exists():
+            continue
+        del record["members"][name]
+        with soundfile.SoundFile(path) as handle:
+            rate = handle.samplerate
+            common = gcd(16000, rate)
+            for index in range(-(-handle.frames // (60 * rate))):
+                wave = handle.read(60 * rate, dtype="float32", always_2d=True)[:, 0]
+                if rate != 16000:
+                    wave = resample_poly(wave, 16000 // common, rate // common)
+                piece = path.parent / match.group(1) / f"{path.stem}-{index:02d}.flac"
+                piece.parent.mkdir(parents=True, exist_ok=True)
+                soundfile.write(str(piece), wave, 16000, format="FLAC", subtype="PCM_16")
+                record["members"][str(piece.resolve().relative_to(root))] = piece.stat().st_size
+                written += 1
+        path.unlink()
+    if written:
+        record_path.write_text(json.dumps(record, indent=0) + "\n")
+        say(f"  eigenscape: {written} mono pieces of up to 60 s under {DATA_ROOT / 'places' / 'eigenscape'}")
+
+
+def sph_to_flac(files: list[dict], done: Done) -> None:
+    """ICSI's channel files are NIST Sphere with Shorten compression, which soundfile cannot read.
+    ffmpeg writes the same samples as FLAC beside each, and the Sphere file is deleted. The file
+    is then noted the way an unpacked archive is, so `get` does not fetch it again."""
+    tool = shutil.which("ffmpeg")
+    for f in files:
+        path = local(f["path"])
+        if path.suffix != ".sph" or not path.exists() or not done.has(f):
+            continue
+        if not tool:
+            raise RuntimeError("converting Sphere files needs ffmpeg (sudo apt-get install ffmpeg)")
+        flac = path.with_suffix(".flac")
+        part = flac.with_name(flac.name + ".part")
+        subprocess.run([tool, "-hide_banner", "-loglevel", "error", "-y", "-i", str(path), "-f", "flac", str(part)],
+                       check=True)
+        part.replace(flac)
+        record = members_file(f["path"])
+        record.parent.mkdir(parents=True, exist_ok=True)
+        members = {str(flac.resolve().relative_to(DATA_ROOT.resolve())): flac.stat().st_size}
+        record.write_text(json.dumps({"archive": f["path"], "members": members}, indent=0) + "\n")
+        done.add({"path": f["path"], "identity": identity(f), "sha256": f.get("sha256"),
+                  "unpacked": str(record.relative_to(DATA_ROOT))})
+        path.unlink()
+
+
+AFTER = {"fsd50k-licenses": fsd50k_licenses, "fsd50k-crowd": fsd50k_crowd, "eigenscape-mono": eigenscape_mono,
+         "sph-to-flac": sph_to_flac}
+
+
+def after_steps(source: dict) -> list[str]:
+    steps = source.get("after") or []
+    return [steps] if isinstance(steps, str) else list(steps)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -719,7 +857,7 @@ def deletable(path: Path) -> bool:
     private recording."""
     path = Path(path).resolve()
     tests = [DATA_ROOT / part["folder"] for s in S.SOURCES if s["use"] == "test" and s["kind"] == "hf"
-             for part in s["parts"]]
+             for part in s["parts"]] + [DATA_ROOT / s["folder"] for s in S.SOURCES if s["use"] == "test" and "folder" in s]
     never = tests + PRIVATE + [Path.home() / ".openramble/voice/boards", LOCK]
     return (any(path.is_relative_to(root.resolve()) for root in (DATA_ROOT, TRAIN_ROOT))
             and not any(path.is_relative_to(root.resolve()) for root in never))
@@ -925,11 +1063,16 @@ def dry_run(name: str, files: list[dict], done: Done) -> bool:
     return bad == 0
 
 
-def get(lock: dict, source: dict, hours: float | None, workers: int, dry: bool) -> bool:
+def get(lock: dict, source: dict, hours: float | None, workers: int, dry: bool, only: str | None = None) -> bool:
     name = source["name"]
     files = pinned(lock, source)
     if hours is not None:
         files = first_hours(files, hours, name)
+    if only:
+        files = [f for f in files if re.search(only, f["path"])]
+        if not files:
+            say(f"{name}: no file matches {only!r}")
+            return False
     done = Done()
     for f in files:       # a sha256 first seen in a run that stopped before it wrote the lock
         record = done.records.get(f["path"], {})
@@ -978,10 +1121,11 @@ def get(lock: dict, source: dict, hours: float | None, workers: int, dry: bool) 
             if what == "downloaded":
                 say(f"  [{number}/{len(files)}] {f['path']} {f['size'] / 1e6:.0f} MB")
     save(lock, name)
-    if source.get("unpack") and not failures:
-        unpack_all(files, done)
-        if source.get("after"):
-            AFTER[source["after"]](files, done)
+    if not failures:
+        if source.get("unpack"):
+            unpack_all(files, done, source.get("keep"))
+        for step in after_steps(source):
+            AFTER[step](files, done)
     seconds = time.time() - started
     say(f"{name}: {', '.join(f'{n} {k}' for k, n in sorted(counts.items())) or 'nothing'}"
         f"{f', {len(failures)} failed' if failures else ''} in {seconds:.0f} s")
@@ -1041,7 +1185,9 @@ def plan(lock: dict) -> None:
         known = any("hours" in f for f in files)
         unknown = [f for f in files if "hours" not in f and re.search(source.get("audio", AUDIO), f["path"])]
         shown = (f"{hours:,.0f}" + ("+?" if unknown else "")) if known else ("-" if source["use"] in ("model", "noise") else "?")
-        if source.get("pcm") and known:
+        if "kept_gb" in source:         # only part of each archive is unpacked: what stays, not what is downloaded
+            flac = source["kept_gb"] * 1e9
+        elif source.get("pcm") and known:
             flac = sum(f["size"] for f in files if not f.get("hours")) + hours * S.FLAC_MB_PER_HOUR * 1e6
         else:
             flac = size
@@ -1073,6 +1219,8 @@ def plan(lock: dict) -> None:
     print(f"\nAs downloaded: {totals['all'][2] / 1e12:.2f} TB. With the plain 16-bit audio as FLAC: "
           f"{totals['all'][3] / 1e12:.2f} TB.")
     print(f"Unpacking needs room for the largest archive once more: {largest / 1e9:.0f} GB.")
+    partly = [s["name"] for s in S.SOURCES if "kept_gb" in s]
+    print(f"{', '.join(partly)}: only part of each archive is unpacked, and GB FLAC is what stays on disk.")
     print("Hours: '?' is not known without a token or a download; '-' is not speech.")
 
 
@@ -1102,6 +1250,7 @@ def main() -> int:
     g = commands.add_parser("get", help="download sources: names, a group (yodas-granary) or all")
     g.add_argument("sources", nargs="+")
     g.add_argument("--hours", type=float, help="only the lock's first files up to this many hours (a spread sample)")
+    g.add_argument("--only", help="only the files whose path in the lock matches this regular expression")
     g.add_argument("--workers", type=int, default=8)
     g.add_argument("--dry-run", action="store_true", help="ask the servers for sizes, download nothing")
     v = commands.add_parser("verify", help="hash every downloaded file again")
@@ -1136,7 +1285,7 @@ def main() -> int:
     healthy = True
     for source in wanted(args.sources):
         try:
-            healthy &= get(lock, source, args.hours, args.workers, args.dry_run)
+            healthy &= get(lock, source, args.hours, args.workers, args.dry_run, args.only)
         except (RuntimeError, requests.RequestException, subprocess.CalledProcessError) as error:
             say(f"{source['name']}: {error}")
             healthy = False

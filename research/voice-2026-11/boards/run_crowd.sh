@@ -16,12 +16,13 @@ crowd="$HOME/.openramble/voice/boards/crowd"
 cd "$here/../teachers"
 
 quiet() { while [ -e "$HOME/.openramble/release-window" ]; do echo "$(date '+%H:%M:%S') release window open, waiting"; sleep 60; done; }
+conditions="far1_5 cross5 babble4_10 babble4_5 babble4_0 babble8_5 only_far1 only_babble4 after15 after10 before15"
 
 # The model we ship, through the app's own path.
 ultra="$crowd/out/ultra"
 mkdir -p "$ultra"
 if [ ! -s "$ultra/clean.jsonl" ]; then quiet; (cd "$here/../train" && python3 engine_run.py asr-bench --model-dir "$TRAIN_ROOT/shipped-link" --suite fleurs --out "$ultra/clean.jsonl" > /dev/null); fi
-for c in far1_5 cross5 babble4_10 babble4_5 babble4_0 babble8_5 only_far1 only_babble4; do
+for c in $conditions; do
   [ -s "$ultra/$c.jsonl" ] && continue
   quiet
   (cd "$here/../train" && SCORECARD_INPUTS="$crowd/inputs.json" python3 engine_run.py asr-bench \
@@ -29,8 +30,12 @@ for c in far1_5 cross5 babble4_10 babble4_5 babble4_0 babble8_5 only_far1 only_b
 done
 
 quiet; "$TRAIN_PY" fluid_pro.py --sets crowd_en,crowd_ru || echo "FAILED fluid-speech-pro"
-english="far1_5_en cross5_en babble4_10_en babble4_5_en babble4_0_en babble8_5_en only_far1_en only_babble4_en"
-quiet; "$TRAIN_PY" mini_features.py $english && "$teachers/onnx-env/bin/python" fluid_mini_onnx.py $english || echo "FAILED fluid-speech-mini-onnx"
+# Mini is English only, and its two scripts do not skip a set that is done, so only the missing ones are named.
+english=""
+for c in $conditions; do [ -s "$teachers/out/fluid-speech-mini-onnx/${c}_en.jsonl" ] || english="$english ${c}_en"; done
+if [ -n "$english" ]; then
+  quiet; "$TRAIN_PY" mini_features.py $english && "$teachers/onnx-env/bin/python" fluid_mini_onnx.py $english || echo "FAILED fluid-speech-mini-onnx"
+fi
 quiet; python3 run.py --name phone-apple-speechtranscriber --model "$teachers/apple/apple-transcribe" --backend apple --sets crowd_en || echo "FAILED apple"
 quiet; python3 run.py --name thewhisper-large-v3-turbo --model "$teachers/thewhisper-large-v3-turbo/thewhisper-large-v3-turbo-Q8_0.gguf" --sets crowd_en,crowd_ru || echo "FAILED thewhisper"
 quiet; python3 run.py --name whisper-large-v3-turbo --model "$teachers/whisper-large-v3-turbo/whisper-large-v3-turbo-Q8_0.gguf" --sets crowd_en,crowd_ru || echo "FAILED whisper turbo"

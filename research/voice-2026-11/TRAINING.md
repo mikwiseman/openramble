@@ -441,9 +441,9 @@ describes.
 - **Labelling.** The teachers and their check models label 10,000 hours for
   about 52 to 82 USD per language, measured on this Mac and scaled to an H100.
 - **Storage.** The H100 machine's own 750 GB disk is free and holds parts 1 and
-  2. Part 3 needs a 2 TB volume, because the audio is labelled in batches of
+  2. Part 3 needs a 2.5 TB volume, because the audio is labelled in batches of
   1,000 hours and the clips that are not kept are deleted. The volume costs
-  about 0.19 USD an hour, or about 100 USD for three weeks.
+  about 0.24 USD an hour, or about 120 USD for three weeks.
 
 | Part | Up to | Work | Stop rule |
 |---|---:|---|---|
