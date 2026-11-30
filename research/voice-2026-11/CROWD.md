@@ -181,6 +181,12 @@ three are a fixed random sample of 1,500 clips each.
    small extra network. Apple's Voice Isolation is free to test in a cafe, and
    only the person at the Mac can turn it on.
 
+A larger model file is not the fix either. The 8-bit file (740 MB against 486 MB)
+and the full-precision weights make 0.5 to 2.5 points fewer errors against four
+voices, and they change nothing where a voice talks in your pauses: 63% to 85%
+bad takes against 66% to 91%. The numbers are in
+`boards/results/crowd-quantization.json`.
+
 We do not add a noise remover in front of the model. It made word errors worse in
 every published test on models of this strength.
 
