@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """The Russian label rule. A clip is kept when the two GigaAM-v3 variants say the same words,
-allowing --max-diff (5%) of RNNT's units to differ. When every unit is equal, the training
-label is the plain variant's words with the other variant's punctuation, capitals and digits
-carried over (form "written"); otherwise it is RNNT's own words (form "plain"). --max-diff 0
-is the exact rule. With --check whisper, Whisper large-v3-turbo checks RNNT's words instead.
+allowing --max-diff (5%) of RNNT's units to differ. The training label is always written text:
+RNNT's words with the e2e variant's punctuation, capitals and digits carried over, unit for
+unit when every unit is equal (form "written"), over an alignment of the two texts when some
+differ (form "aligned"). Where e2e has no punctuation at all, or (with --check whisper) differs
+from RNNT by more than the rule allows, Ultra's text of the clip gives the form the same way
+(form "ultra"); where that fails too, the clip is dropped ("no written form"). --max-diff 0 is
+the exact rule. With --check whisper, Whisper large-v3-turbo checks RNNT's words instead.
 
     $TRAIN_PY label/merge_ru.py --dir DIR [--max-diff 0.05] [--check e2e|whisper] [--max-wer 0.05]
 
-reads DIR/labels.jsonl (and DIR/check.jsonl for --check whisper; label_ru.py) and writes,
-every time in full (it takes seconds):
+reads DIR/labels.jsonl (and DIR/check.jsonl for --check whisper, and DIR/ultra.jsonl when it
+is there; label_ru.py writes all three) and writes, every time in full (it takes seconds):
 
     DIR/train.jsonl          the kept clips with their labels, as rows of the project's manifest
                              (data/manifest.py): id, audio, offset, duration, text, language, and
                              source, license and use when the labelled rows had them; without
                              those it is a labels file for data.build's --labels. Each row also
-                             says its `form` ("written" or "plain") and its `diff`, the share of
-                             RNNT's units the check model differs in.
+                             says its `form` ("written", "aligned" or "ultra") and its `diff`, the
+                             share of RNNT's units the check model differs in.
     DIR/dropped.jsonl        the other clips, each with its reason and the texts
     DIR/merge-summary.json   counts
 
@@ -30,6 +33,17 @@ clips of 15 to 40 seconds, where a 50-word clip almost always differs in a word 
 5% kept 58% of the hours (52% of the long clips), with the teachers differing in 1.2% of the
 kept units. On the board sets with references (results/yield-calibration-ru.json) the kept
 labels' errors went from 3.24% to 3.34%, and on Russian FLEURS from 1.56% to 2.15%.
+
+Why every label is written text: a clip kept with RNNT's plain words teaches the model to drop
+punctuation and capitals, and before the alignment those were 38% of the kept YouTube hours.
+Carrying e2e's form over the alignment (results/written-form.json, study/written_form.py)
+keeps the same hours (4.80 h of 8.33 before, 4.79 h after: 289 clips aligned, 24 from Ultra,
+18 short ones dropped, 27 seconds in all), and the kept labels that end with a sentence mark
+went from 58% to 87% of the hours (the rest are YouTube segments cut mid-sentence, which e2e
+leaves open), those starting with a capital from 60% to 97%. On the test sets the kept labels'
+word errors stay as they were (numbers read: RuLS 2.83%, FLEURS 2.15%), punctuation F1 rose
+from 64.4 to 72.6 on RuLS and from 86.0 to 92.0 on FLEURS, capitals F1 from 66.3 to 74.5 and
+from 85.9 to 91.6.
 
 RNNT and Whisper are compared with the same units as RNNT and e2e below, so a number
 Whisper writes in digits equals the words RNNT spells it with, and a sign or abbreviation
@@ -55,12 +69,12 @@ Two words never match by family alone, so "рубля" against "рублей" is
 comparing, "20°C" is read as "20°", a case ending after a number ("2004-й", "20%-ной") is
 dropped, "5:00" is read as "5", and a currency sign written before a number moves after it.
 
-For the written form, e2e's units must all match RNNT's. Every convention this does not cover (a decimal
-said as "целых", "+7" against "плюс семь", "4K" against "четыре к") drops a clip; it never
-lets two different numbers or two different words pass. Such a clip is dropped (or, with
---check whisper, keeps RNNT's own words when Whisper agrees).
+A convention this does not cover (a decimal said as "целых", "+7" against "плюс семь", "4K"
+against "четыре к") counts as a difference; it never lets two different numbers or two
+different words pass.
 
-The label. With the lists equal, unit i of one text is unit i of the other. A number the
+The label (`transfer`). The two lists of units are aligned with the same edit distance; with
+the lists equal, unit i of one text is unit i of the other. A number the
 variant with punctuation wrote in digits is written as it wrote it ("42 файла", "12 900
 рублей", "8:57", "0,5"), as dictation users expect it; between its digits only what Ultra's
 vocabulary can write is kept, and a long dash becomes "-". Every other unit is written with
@@ -70,7 +84,14 @@ write survive: . , ? ! : (";" becomes "," and "…" becomes "..."); quotes, dash
 brackets are dropped, a lone "-" between two words joins them as in "сплит-систему", and
 ё is written е, which the vocabulary also lacks. Signs stay words: "100 процентов", not
 "100%". The test sets' references spell numbers out, so the scorecard counts every number
-in digits as an error; measure_ru.py reports the word errors both ways.
+in digits as an error; measure_ru.py reports the word errors both ways. Where the two differ,
+a unit RNNT said in place of another is RNNT's word, in the case of the other variant's token,
+with that variant's marks after it; a unit only RNNT said is written in place, in lower case
+unless it starts a sentence; a unit only the other variant said is left out, and its marks
+join the gap before it, the stronger of the two (a sentence end, a colon, a comma) winning.
+The other variant's last marks end the label. A capital the other variant wrote at a sentence
+start goes with the sentence start: where the label starts a sentence the other variant did not
+(because a word was left out), that word is capitalized, and the other way round it is not.
 """
 from __future__ import annotations
 
@@ -289,60 +310,150 @@ def written_number(text: str, tokens: list[tuple[str, int, int]], first: int, la
     return "".join(out)
 
 
-def merge(plain: str, e2e: str) -> tuple[str | None, str | None]:
-    """(label, None) when the two variants say the same words, else (None, the reason)."""
+def align(plain_keys: list[str], source_keys: list[str]) -> tuple[list[tuple[int | None, int | None]], int]:
+    """A cheapest edit path from RNNT's units to the other text's, with `match` as equality, and
+    its cost. The path holds (i, j) for a unit of each (the same unit, or one put for the other),
+    (i, None) for a unit only RNNT said and (None, j) for one only the other text said; among
+    equally cheap paths it pairs units."""
+    n, m = len(plain_keys), len(source_keys)
+    cost = [[i + j if not i or not j else 0 for j in range(m + 1)] for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            cost[i][j] = min(cost[i - 1][j - 1] + (not match(plain_keys[i - 1], source_keys[j - 1])),
+                             cost[i - 1][j] + 1, cost[i][j - 1] + 1)
+    path, i, j = [], n, m
+    while i or j:
+        if i and j and cost[i][j] == cost[i - 1][j - 1] + (not match(plain_keys[i - 1], source_keys[j - 1])):
+            path.append((i - 1, j - 1))
+            i, j = i - 1, j - 1
+        elif i and cost[i][j] == cost[i - 1][j] + 1:
+            path.append((i - 1, None))
+            i -= 1
+        else:
+            path.append((None, j - 1))
+            j -= 1
+    return path[::-1], cost[n][m]
+
+
+def stronger(first: str, second: str) -> str:
+    """Of two runs of marks that now fall in one gap, the one that ends more: a sentence end, a colon, a comma."""
+    def rank(marks: str) -> int:
+        return 3 if any(c in SENTENCE_END for c in marks) else 2 if ":" in marks else 1 if marks else 0
+    return second if rank(second) > rank(first) else first
+
+
+def transfer(plain: str, source: str, max_diff: float = 0.0) -> tuple[str | None, str | None]:
+    """RNNT's words (`plain`) written in the form of `source`, a text with punctuation, capitals and
+    digits (GigaAM's e2e variant, or Ultra): (label, None), or (None, the reason).
+
+    The two are aligned unit by unit (`align`), and the source may differ in up to `max_diff` of
+    RNNT's units (0: every unit must match). A pair of matching units is written as the source
+    wrote it (a number in digits as it wrote it, a word in RNNT's spelling in the source's case,
+    with the source's marks after it). A pair that differs keeps RNNT's word, in the source's
+    case, with the source's marks after it. A unit only RNNT said is written in lower case in
+    its place. A unit only the source said is left out, and its marks join the gap before it
+    (the stronger of the two runs of marks wins). The source's last marks end the label, even
+    when RNNT said a word after the source's last. A capital the source wrote because a sentence
+    started there goes with the sentence start: where the label starts a sentence the source did
+    not, the word is capitalized, and the other way round it is not."""
     if not plain.strip():
         return None, "empty"
     p_text, p_tokens, p_units = parse(plain)
-    e_text, e_tokens, e_units = parse(e2e)
-    if len(p_units) != len(e_units) or not all(match(p[0], e[0]) for p, e in zip(p_units, e_units)):
+    s_text, s_tokens, s_units = parse(source)
+    path, cost = align([key for key, _, _ in p_units], [key for key, _, _ in s_units])
+    if cost > max_diff * len(p_units) + 1e-9:
         return None, "words differ"
-    pieces, sentence_start = [], True
-    for n, ((key, p0, p1), (_, e0, e1)) in enumerate(zip(p_units, e_units)):
-        if key.startswith("#") and any(is_digits(word) for word, _, _ in e_tokens[e0: e1 + 1]):
-            pieces.append(written_number(e_text, e_tokens, e0, e1))
+    marks_after, hyphen_after = [], []
+    for n, (_, _, s1) in enumerate(s_units):
+        gap = s_text[s_tokens[s1][2]: s_tokens[s1 + 1][1] if s1 + 1 < len(s_tokens) else len(s_text)]
+        marks_after.append("".join(TRANSLATE.get(c, c) for c in gap if c in KEEP or c in TRANSLATE))
+        hyphen_after.append(gap == "-")
+    starts = [True] + [any(c in SENTENCE_END for c in marks) for marks in marks_after[:-1]]
+
+    entries, holder = [], None       # holder: the entry with the source's last marks
+    for step, (i, j) in enumerate(path):
+        if i is None:
+            if entries:
+                entries[-1]["marks"] = stronger(entries[-1]["marks"], marks_after[j])
+                holder = len(entries) - 1 if j == len(s_units) - 1 else holder
+            continue
+        key, p0, p1 = p_units[i]
+        words = [p_text[start:end] for _, start, end in p_tokens[p0: p1 + 1]]
+        if j is None:
+            entries.append({"words": words, "model": None, "start": False, "marks": "", "hyphen": False})
+            continue
+        _, s0, s1 = s_units[j]
+        entry = {"words": words, "model": s_text[s_tokens[s0][1]: s_tokens[s0][2]], "start": starts[j],
+                 "marks": marks_after[j], "hyphen": hyphen_after[j] and path[step + 1: step + 2] == [(i + 1, j + 1)]}
+        if match(key, s_units[j][0]) and key.startswith("#") and any(is_digits(w) for w, _, _ in s_tokens[s0: s1 + 1]):
+            entry["number"] = written_number(s_text, s_tokens, s0, s1)
+        entries.append(entry)
+        holder = len(entries) - 1 if j == len(s_units) - 1 else holder
+    if holder is not None and holder != len(entries) - 1:
+        entries[-1]["marks"], entries[holder]["marks"] = entries[holder]["marks"], ""
+
+    pieces = []
+    sentence_start = not (s_tokens and s_text[s_tokens[0][1]].islower())
+    for n, entry in enumerate(entries):
+        words = list(entry["words"])
+        if "number" in entry:
+            words = [entry["number"]]
+        elif entry["model"] is None:
+            words[0] = words[0][:1].upper() + words[0][1:] if sentence_start else words[0]
+        elif entry["start"] == sentence_start or not entry["model"][0].isalpha() or entry["model"].lower() in SYMBOLS:
+            words[0] = cased(words[0], entry["model"], sentence_start)
+        elif len(entry["model"]) > 1 and entry["model"].isupper():
+            words[0] = words[0].upper()
         else:
-            words = [p_text[start:end] for _, start, end in p_tokens[p0: p1 + 1]]
-            _, start, end = e_tokens[e0]
-            words[0] = cased(words[0], e_text[start:end], sentence_start)
-            pieces.append(" ".join(words))
-        after = e_tokens[e1][2]
-        gap = e_text[after: e_tokens[e1 + 1][1] if e1 + 1 < len(e_tokens) else len(e_text)]
-        marks = "".join(TRANSLATE.get(c, c) for c in gap if c in KEEP or c in TRANSLATE)
-        if n == len(p_units) - 1:
-            pieces.append(marks)
+            words[0] = words[0][:1].upper() + words[0][1:] if sentence_start else words[0]
+        pieces.append(" ".join(words))
+        if n == len(entries) - 1:
+            pieces.append(entry["marks"])
         else:
-            pieces.append("-" if gap == "-" else marks + " ")
-        sentence_start = any(c in SENTENCE_END for c in marks)
+            pieces.append("-" if entry["hyphen"] else entry["marks"] + " ")
+        sentence_start = any(c in SENTENCE_END for c in entry["marks"])
     label = "".join(pieces).replace("ё", "е").replace("Ё", "Е")
     if keys(label) != keys(plain):
         return None, "merge changed the words"     # cannot happen; kept as a guard on the label
     return label, None
 
 
+def merge(plain: str, e2e: str) -> tuple[str | None, str | None]:
+    """(label, None) when the two variants say the same words, else (None, the reason)."""
+    return transfer(plain, e2e, 0.0)
+
+
 def check_wer(plain: str, check: str) -> float:
     """Units of `check` against RNNT's (`plain`): edit distance with `match` as equality, over RNNT's units."""
-    reference, hypothesis = keys(plain), keys(check)
-    previous = list(range(len(hypothesis) + 1))
-    for i, unit in enumerate(reference, 1):
-        current = [i]
-        for j, other in enumerate(hypothesis, 1):
-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (not match(unit, other))))
-        previous = current
-    return previous[-1] / max(1, len(reference))
+    reference = keys(plain)
+    return align(reference, keys(check))[1] / max(1, len(reference))
 
 
-def label(plain: str, e2e: str, check: str, max_wer: float = 0.05) -> tuple[str | None, str | None, str | None]:
-    """(label, form, None) for a kept clip, form "written" or "plain"; (None, None, reason) otherwise.
-    `check` is the check model's text: e2e's own for --check e2e, Whisper's for --check whisper."""
+def usable(source: str | None) -> bool:
+    """Whether a text has punctuation to give: at least one mark."""
+    return bool(source) and any(c in KEEP or c in TRANSLATE for c in source)
+
+
+def label(plain: str, e2e: str, check: str, max_wer: float = 0.05,
+          ultra: str | None = None) -> tuple[str | None, str | None, str | None]:
+    """(label, form, None) for a kept clip; (None, None, reason) otherwise. `check` is the check
+    model's text: e2e's own for --check e2e, Whisper's for --check whisper. The label is RNNT's
+    words in e2e's written form (`transfer`), or, where e2e has no punctuation or differs from
+    RNNT by more than `max_wer`, in Ultra's; form "written" when e2e's units all match RNNT's,
+    "aligned" when e2e's form was carried over an alignment, "ultra" for Ultra's. A clip
+    neither gives a written form is dropped ("no written form")."""
     if not plain.strip():
         return None, None, "empty"
     if check_wer(plain, check) > max_wer + 1e-9:
         return None, None, "check differs"
-    written, _ = merge(plain, e2e)
-    if written is not None:
-        return written, "written", None
-    return " ".join(plain.split()).replace("ё", "е").replace("Ё", "Е"), "plain", None
+    for source, form in ((e2e, "e2e"), (ultra, "ultra")):
+        if usable(source):
+            text, _ = transfer(plain, source, max_wer)
+            if text is not None:
+                if form == "e2e":
+                    form = "written" if check_wer(plain, e2e) == 0 else "aligned"
+                return text, form, None
+    return None, None, "no written form"
 
 
 def main() -> int:
@@ -356,31 +467,36 @@ def main() -> int:
     args = parser.parse_args()
     rows = [json.loads(line) for line in (args.dir / "labels.jsonl").read_text().splitlines() if line.strip()]
     checks = teachers.read_rows(args.dir / "check.jsonl", repair=False) if args.check == "whisper" else {}
-    kept, dropped, reasons, forms = [], [], {}, {"written": 0, "plain": 0}
+    ultras = {key: item.get("text") for key, item in teachers.read_rows(args.dir / "ultra.jsonl", repair=False).items()
+              if not item.get("error")}
+    kept, dropped, reasons = [], [], {}
+    forms, form_seconds = {"written": 0, "aligned": 0, "ultra": 0}, {"written": 0.0, "aligned": 0.0, "ultra": 0.0}
     digits = digits_kept = 0      # clips whose punctuated variant wrote a digit
     for row in rows:
         check = checks.get(row["id"])
+        ultra = ultras.get(row["id"])
         rate = None
         if row.get("plain_error") or row.get("e2e_error") or (check or {}).get("error"):
             text, form, reason = None, None, "error"
         elif args.check == "e2e":
-            text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff)
+            text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff, ultra)
             rate = check_wer(row["plain"], row["e2e"]) if row["plain"].strip() else None
             reason = "words differ" if reason == "check differs" else reason
         elif check is None:
             text, form, reason = None, None, "not checked yet"
         else:
-            text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer)
+            text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer, ultra)
             rate = check_wer(row["plain"], check["text"]) if row["plain"].strip() else None
         has_digits = any(c.isdigit() for c in row["e2e"])
         digits += has_digits
         if text is None:
             reasons[reason] = reasons.get(reason, 0) + 1
             dropped.append({"id": row["id"], "path": row["path"], "reason": reason, "wer": rate, "plain": row["plain"],
-                            "e2e": row["e2e"], "check": (check or {}).get("text")})
+                            "e2e": row["e2e"], "check": (check or {}).get("text"), "ultra": ultra})
             continue
-        digits_kept += has_digits and form == "written"
+        digits_kept += has_digits and any(c.isdigit() for c in text)
         forms[form] += 1
+        form_seconds[form] += row.get("duration") or 0.0
         extra = {"check": "whisper-large-v3-turbo"} if args.check == "whisper" else {}
         extra["diff"] = round(rate, 4)
         kept.append(teachers.training_row(row, text, "ru", "gigaam-v3", form=form, **extra))
@@ -388,6 +504,8 @@ def main() -> int:
         (args.dir / name).write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in items))
     summary = {"clips": len(rows), "kept": len(kept), "kept_share": len(kept) / len(rows) if rows else None,
                "check": args.check, "max_diff": args.max_diff if args.check == "e2e" else args.max_wer, "forms": forms,
+               "form_hours": {form: seconds / 3600 for form, seconds in form_seconds.items()},
+               "ultra_texts": len(ultras),
                "kept_hours": sum(item["duration"] or 0.0 for item in kept) / 3600,
                "all_hours": sum(row.get("duration") or 0.0 for row in rows) / 3600,
                "dropped": reasons, "clips_with_digits": digits, "clips_with_digits_written_kept": digits_kept}

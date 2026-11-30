@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests of the Russian label rule. Most pairs are real outputs of the two GigaAM-v3
-variants on the Russian board's test sets; `CheckedByWhisper` tests the rule that keeps a
-clip when Whisper large-v3-turbo says RNNT's words.
+variants on the Russian board's test sets or on YouTube; `WrittenForm` tests how a clip whose
+variants differ in a word still gets punctuation, capitals and digits; `CheckedByWhisper`
+tests the rule that keeps a clip when Whisper large-v3-turbo says RNNT's words.
 
     python3 label/test_merge_ru.py         (any Python 3.10 or later; standard library only)
 """
@@ -160,10 +161,10 @@ class Rule(unittest.TestCase):
 class TolerantE2ECheck(unittest.TestCase):
     """--check e2e with --max-diff: a long clip may differ in a word, a short one may not."""
 
-    def test_a_long_clip_differing_in_one_word_keeps_rnnts_words(self):
+    def test_a_long_clip_differing_in_one_word_keeps_rnnts_words_in_e2es_form(self):
         plain = " ".join(["слово"] * 39 + ["марксити"])                    # 40 units, two edits: 5%
         e2e = " ".join(["Слово"] * 39 + ["Марк", "Сити."])
-        self.assertEqual(label(plain, e2e, e2e, 0.05), (plain, "plain", None))
+        self.assertEqual(label(plain, e2e, e2e, 0.05), (" ".join(["Слово"] * 39 + ["Марксити."]), "aligned", None))
         self.assertEqual(label(plain, e2e, e2e, 0.0)[2], "check differs")
 
     def test_a_short_clip_differing_in_one_word_is_dropped(self):
@@ -175,17 +176,89 @@ class TolerantE2ECheck(unittest.TestCase):
                          ("Я отправил 42 файла.", "written", None))
 
 
+class WrittenForm(unittest.TestCase):
+    """Every kept label is written text. Where the variants differ in a word (within the rule),
+    the two texts are aligned: agreed words take e2e's punctuation, capitals and digits, a word
+    they differ in stays RNNT's with e2e's punctuation around it. Where e2e has no punctuation,
+    Ultra's text is used the same way; where neither works, the clip is dropped."""
+
+    def kept(self, plain, e2e, expected, form="aligned", ultra=None):
+        self.assertEqual(label(plain, e2e, e2e, 0.05, ultra), (expected, form, None))
+        self.assertEqual(keys(expected), keys(plain), "the label must keep the plain variant's words")
+
+    def test_a_word_they_differ_in_stays_rnnts_with_e2es_marks(self):
+        self.kept("в общем ребят это не относится к рану а относится в принципе ко всем сайтам потому что чаще всего "
+                  "дается двадцать пять центов",
+                  "В общем, ребят, это не относится к рану, а относится, в принципе, ко всем сайтам, потому что чаще "
+                  "всего даётся 25 %.",
+                  "В общем, ребят, это не относится к рану, а относится, в принципе, ко всем сайтам, потому что чаще "
+                  "всего дается 25 центов.")
+
+    def test_a_word_only_rnnt_heard_is_written_in_place(self):
+        self.kept("ну вот мы и приехали домой и теперь можно отдохнуть после долгой дороги а завтра снова на работу "
+                  "с утра пораньше",
+                  "Вот мы и приехали домой. И теперь можно отдохнуть после долгой дороги, а завтра снова на работу с "
+                  "утра пораньше.",
+                  "Ну вот мы и приехали домой. И теперь можно отдохнуть после долгой дороги, а завтра снова на работу "
+                  "с утра пораньше.")
+
+    def test_a_word_only_e2e_heard_leaves_its_marks(self):
+        self.kept("я пришел домой там никого не было и я лег спать потому что очень устал после работы и дороги вечером",
+                  "Я пришёл домой. Ну, там никого не было, и я лёг спать, потому что очень устал после работы и дороги "
+                  "вечером.",
+                  "Я пришел домой. Там никого не было, и я лег спать, потому что очень устал после работы и дороги "
+                  "вечером.")
+        self.kept("это было очень давно сейчас все совсем иначе и мы живем в другом городе где много парков и тихих улиц",
+                  "Это было очень давно, наверное. Сейчас всё совсем иначе, и мы живём в другом городе, где много "
+                  "парков и тихих улиц.",
+                  "Это было очень давно. Сейчас все совсем иначе, и мы живем в другом городе, где много парков и тихих "
+                  "улиц.")
+
+    def test_the_final_mark_ends_the_label(self):
+        self.kept("мы долго ждали автобус на остановке но он так и не приехал поэтому пришлось идти пешком через весь "
+                  "город ну",
+                  "Мы долго ждали автобус на остановке, но он так и не приехал, поэтому пришлось идти пешком через "
+                  "весь город.",
+                  "Мы долго ждали автобус на остановке, но он так и не приехал, поэтому пришлось идти пешком через "
+                  "весь город ну.")
+
+    def test_a_clip_cut_mid_sentence_starts_in_lower_case(self):
+        self.kept("заблудятся и не доберутся до цели но если вы будете истинный путь вы всегда будете уверены что "
+                  "истинный путь лежит прямо перед вами итак если вы хотите познать свое истинное я надо практиковать",
+                  "...пока заблудятся и не доберутся до цели. Но если вы будете истинный путь, вы всегда будете "
+                  "уверены, что истинный путь лежит прямо перед вами. Итак, если вы хотите познать своё истинное «Я», "
+                  "надо практиковать",
+                  "заблудятся и не доберутся до цели. Но если вы будете истинный путь, вы всегда будете уверены, что "
+                  "истинный путь лежит прямо перед вами. Итак, если вы хотите познать свое истинное Я, надо практиковать")
+
+    def test_ultra_writes_the_form_when_e2e_has_no_punctuation(self):
+        self.kept("да", "Да", "Да.", "ultra", ultra="Да.")
+        self.kept("как он тебя", "Как он тебя", "Как он тебя?", "ultra", ultra="Как он тебя?")
+
+    def test_ultra_writes_the_form_when_e2e_is_too_far_from_rnnt(self):
+        plain = "переведи двенадцать тысяч рублей на карту"
+        self.assertEqual(label(plain, "Переведи 12 000 ₽ на карточку.", "Переведи 12000 рублей на карту.",
+                               ultra="Переведи 12 000 рублей на карту."),
+                         ("Переведи 12 000 рублей на карту.", "ultra", None))
+
+    def test_no_written_form_drops_the_clip(self):
+        self.assertEqual(label("да", "Да", "Да"), (None, None, "no written form"))
+        self.assertEqual(label("рсу", "РСУ", "РСУ", ultra="RSU"), (None, None, "no written form"))
+        self.assertEqual(label("здравствуйте", "Здравствуйте", "Здравствуйте", ultra="Здравствуй."),
+                         (None, None, "no written form"))
+
+
 class CheckedByWhisper(unittest.TestCase):
     def test_kept_in_the_written_form_when_e2e_says_rnnts_words(self):
         self.assertEqual(label("я отправил сорок два файла", "Я отправил 42 файла.", "Я отправил 42 файла."),
                          ("Я отправил 42 файла.", "written", None))
 
-    def test_kept_with_rnnts_words_when_e2e_says_other_words(self):
+    def test_dropped_without_a_written_form_when_e2e_says_other_words(self):
         plain = "переведи двенадцать тысяч рублей на карту"
         self.assertEqual(label(plain, "Переведи 12 000 ₽ на карточку.", "Переведи 12000 рублей на карту."),
-                         (plain, "plain", None))
+                         (None, None, "no written form"))
         self.assertEqual(label("уже зовёт меня могила", "Уже зовёт меня могилой.", "Уже зовёт меня могила."),
-                         ("уже зовет меня могила", "plain", None))
+                         (None, None, "no written form"))
 
     def test_whisper_writing_digits_and_signs_still_agrees(self):
         self.assertEqual(check_wer("сбер на сто процентов", "Сбер на 100%."), 0.0)
@@ -200,8 +273,8 @@ class CheckedByWhisper(unittest.TestCase):
 
     def test_five_percent_of_rnnts_words_may_differ(self):
         plain = " ".join(["слово"] * 19 + ["конец"])                       # 20 units
-        self.assertEqual(label(plain, plain, " ".join(["слово"] * 19 + ["конь"]))[1:], ("written", None))
-        self.assertEqual(label(plain, plain, " ".join(["слово"] * 18 + ["слава", "конь"]))[2], "check differs")
+        self.assertEqual(label(plain, plain + ".", " ".join(["слово"] * 19 + ["конь"]))[1:], ("written", None))
+        self.assertEqual(label(plain, plain + ".", " ".join(["слово"] * 18 + ["слава", "конь"]))[2], "check differs")
 
     def test_empty(self):
         self.assertEqual(label("", "", "что-то"), (None, None, "empty"))

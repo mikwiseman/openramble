@@ -1,0 +1,276 @@
+{
+ "note": "Before: a clip whose two GigaAM variants differed in a word (within 5% of RNNT's units) kept RNNT's plain words, lower case without punctuation. After: RNNT's words in e2e's written form over an alignment, or Ultra's where e2e has no punctuation or is too far, or the clip is dropped (merge_ru.label).",
+ "max_diff": 0.05,
+ "test_sets": {
+  "ruls": {
+   "clips": 600,
+   "before": {
+    "kept": 369,
+    "kept_share": 0.615,
+    "forms": {
+     "written": 332,
+     "plain": 37
+    },
+    "wer": 2.88,
+    "wer_numbers_read": 2.83,
+    "punctuation_f1": 64.36,
+    "capitals_f1": 66.34,
+    "ends_with_sentence_mark": 0.8808,
+    "starts_with_capital": 0.897,
+    "no_mark_at_all": 0.1003
+   },
+   "after": {
+    "kept": 369,
+    "kept_share": 0.615,
+    "forms": {
+     "written": 332,
+     "aligned": 37
+    },
+    "wer": 2.88,
+    "wer_numbers_read": 2.83,
+    "punctuation_f1": 72.58,
+    "capitals_f1": 74.47,
+    "ends_with_sentence_mark": 0.9729,
+    "starts_with_capital": 0.9946,
+    "no_mark_at_all": 0.0
+   },
+   "same_clips": {
+    "clips": 369,
+    "before": {
+     "punctuation_f1": 64.36,
+     "capitals_f1": 66.34
+    },
+    "after": {
+     "punctuation_f1": 72.58,
+     "capitals_f1": 74.47
+    }
+   }
+  },
+  "golos_farfield": {
+   "clips": 600,
+   "before": {
+    "kept": 519,
+    "kept_share": 0.865,
+    "forms": {
+     "written": 519
+    },
+    "wer": 3.21,
+    "wer_numbers_read": 2.34,
+    "ends_with_sentence_mark": 0.9961,
+    "starts_with_capital": 1.0,
+    "no_mark_at_all": 0.0039
+   },
+   "after": {
+    "kept": 519,
+    "kept_share": 0.865,
+    "forms": {
+     "written": 517,
+     "ultra": 2
+    },
+    "wer": 3.21,
+    "wer_numbers_read": 2.34,
+    "ends_with_sentence_mark": 1.0,
+    "starts_with_capital": 1.0,
+    "no_mark_at_all": 0.0
+   }
+  },
+  "golos_crowd": {
+   "clips": 600,
+   "before": {
+    "kept": 479,
+    "kept_share": 0.7983,
+    "forms": {
+     "written": 479
+    },
+    "wer": 6.87,
+    "wer_numbers_read": 1.25,
+    "ends_with_sentence_mark": 0.9562,
+    "starts_with_capital": 0.9833,
+    "no_mark_at_all": 0.0418
+   },
+   "after": {
+    "kept": 476,
+    "kept_share": 0.7933,
+    "forms": {
+     "written": 459,
+     "ultra": 17
+    },
+    "wer": 4.62,
+    "wer_numbers_read": 1.25,
+    "ends_with_sentence_mark": 0.9979,
+    "starts_with_capital": 1.0,
+    "no_mark_at_all": 0.0
+   }
+  },
+  "sova_devices": {
+   "clips": 600,
+   "before": {
+    "kept": 406,
+    "kept_share": 0.6767,
+    "forms": {
+     "written": 400,
+     "plain": 6
+    },
+    "wer": 7.38,
+    "wer_numbers_read": 6.72,
+    "ends_with_sentence_mark": 0.8202,
+    "starts_with_capital": 0.9631,
+    "no_mark_at_all": 0.064
+   },
+   "after": {
+    "kept": 396,
+    "kept_share": 0.66,
+    "forms": {
+     "written": 380,
+     "ultra": 10,
+     "aligned": 6
+    },
+    "wer": 7.51,
+    "wer_numbers_read": 6.75,
+    "ends_with_sentence_mark": 0.8737,
+    "starts_with_capital": 0.9773,
+    "no_mark_at_all": 0.0
+   }
+  },
+  "ru_fleurs": {
+   "clips": 775,
+   "before": {
+    "kept": 564,
+    "kept_share": 0.7277,
+    "forms": {
+     "written": 499,
+     "plain": 65
+    },
+    "wer": 2.62,
+    "wer_numbers_read": 2.15,
+    "punctuation_f1": 85.98,
+    "capitals_f1": 85.87,
+    "ends_with_sentence_mark": 0.8794,
+    "starts_with_capital": 0.8812,
+    "no_mark_at_all": 0.1152
+   },
+   "after": {
+    "kept": 564,
+    "kept_share": 0.7277,
+    "forms": {
+     "written": 499,
+     "aligned": 65
+    },
+    "wer": 2.43,
+    "wer_numbers_read": 2.15,
+    "punctuation_f1": 92.03,
+    "capitals_f1": 91.6,
+    "ends_with_sentence_mark": 0.9911,
+    "starts_with_capital": 0.9965,
+    "no_mark_at_all": 0.0
+   },
+   "same_clips": {
+    "clips": 564,
+    "before": {
+     "punctuation_f1": 85.98,
+     "capitals_f1": 85.87
+    },
+    "after": {
+     "punctuation_f1": 92.03,
+     "capitals_f1": 91.6
+    }
+   }
+  },
+  "pooled": {
+   "before": {
+    "kept": 2337,
+    "wer": 3.74,
+    "wer_numbers_read": 2.78
+   },
+   "after": {
+    "kept": 2324,
+    "wer": 3.43,
+    "wer_numbers_read": 2.78
+   }
+  }
+ },
+ "youtube_ru": {
+  "clips": 4076,
+  "hours": 8.332,
+  "before": {
+   "kept_clips": 2686,
+   "kept_hours": 4.8,
+   "kept_share_of_hours": 0.5761,
+   "forms": {
+    "written": {
+     "clips": 2397,
+     "hours": 2.977
+    },
+    "plain": {
+     "clips": 289,
+     "hours": 1.823
+    }
+   },
+   "by_hours": {
+    "ends_with_sentence_mark": 0.5801,
+    "starts_with_capital": 0.6016,
+    "both": 0.5692,
+    "no_mark_at_all": 0.384,
+    "no_capital_at_all": 0.3841
+   },
+   "by_clips": {
+    "ends_with_sentence_mark": 0.8477,
+    "starts_with_capital": 0.8779,
+    "both": 0.8414,
+    "no_mark_at_all": 0.1232,
+    "no_capital_at_all": 0.1158
+   }
+  },
+  "after": {
+   "kept_clips": 2668,
+   "kept_hours": 4.792,
+   "kept_share_of_hours": 0.5751,
+   "forms": {
+    "written": {
+     "clips": 2355,
+     "hours": 2.956
+    },
+    "ultra": {
+     "clips": 24,
+     "hours": 0.012
+    },
+    "aligned": {
+     "clips": 289,
+     "hours": 1.823
+    }
+   },
+   "by_hours": {
+    "ends_with_sentence_mark": 0.8733,
+    "starts_with_capital": 0.9673,
+    "both": 0.8523,
+    "no_mark_at_all": 0.0,
+    "no_capital_at_all": 0.0039
+   },
+   "by_clips": {
+    "ends_with_sentence_mark": 0.9524,
+    "starts_with_capital": 0.9824,
+    "both": 0.9404,
+    "no_mark_at_all": 0.0,
+    "no_capital_at_all": 0.0075
+   }
+  }
+ },
+ "youtube_en": {
+  "kept_clips": 2511,
+  "kept_hours": 4.869,
+  "by_hours": {
+   "ends_with_sentence_mark": 0.9227,
+   "starts_with_capital": 0.9969,
+   "both": 0.9196,
+   "no_mark_at_all": 0.0021,
+   "no_capital_at_all": 0.0004
+  },
+  "by_clips": {
+   "ends_with_sentence_mark": 0.9773,
+   "starts_with_capital": 0.9984,
+   "both": 0.9757,
+   "no_mark_at_all": 0.0004,
+   "no_capital_at_all": 0.0008
+  }
+ }
+}

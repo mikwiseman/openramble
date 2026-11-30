@@ -89,8 +89,8 @@ $TRAIN_PY trials/run.py combined                    # the passed trials together
   so 4,700 labelled hours give about 2,500 kept.
 - **Labels for Russian:** GigaAM writes them, and its punctuating variant must agree within 5%
   of the words. On real YouTube audio, 58% of the hours are kept, so the 8,000 labelled hours
-  give about 4,600 kept. Of the kept hours, 38% have labels without punctuation, and T2 shows
-  whether that hurts punctuation.
+  give about 4,600 kept. Every kept label carries punctuation and capitals, taken from the
+  punctuating variant word by word.
 - **Labels for Hebrew:** ivrit.ai's Whisper writes them, and our Hebrew model checks them.
 - **What it costs:** labelling is about 85 USD, training 75 to 250 USD, and the volume about
   100 USD.

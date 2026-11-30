@@ -99,8 +99,11 @@ hard limit.
 - **Four data sets have never been read from real files.** They are AMI, People's
   Speech, Russian LibriSpeech and the Knesset recordings. Their first run on the
   server is their first test.
-- **Russian punctuation.** Of the Russian labels we keep, 38% have no punctuation.
-  Trial 2 measures whether that hurts.
+- **Labels nobody has listened to.** The label rules are measured on test sets.
+  The pages made by `train/label/review.py` let a person hear real training clips
+  next to their labels. Listening found that 38% of the kept Russian hours had no
+  punctuation, and the label rule now carries punctuation and capitals over to
+  every kept label.
 
 ## What we will not build
 

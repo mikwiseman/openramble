@@ -4,7 +4,7 @@
     uv run --quiet --with jiwer==4.0.0 python label/measure_ru.py --labels-root DIR --inputs inputs.json \
         [--out label/results/rule-ru.json] [--suites ruls golos_farfield golos_crowd sova_devices]
 
-DIR/<suite>/labels.jsonl and check.jsonl are label_ru.py's outputs for each set and inputs.json
+DIR/<suite>/labels.jsonl, check.jsonl and ultra.jsonl are label_ru.py's outputs for each set and inputs.json
 holds the references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the
 share of clips merge_ru's rule keeps (--check e2e or whisper, as merge_ru.py), how many kept
 labels are in the written form, the word errors of the kept labels against the references,
@@ -66,20 +66,23 @@ def main() -> int:
         rows = [json.loads(line) for line in (args.labels_root / suite / "labels.jsonl").read_text().splitlines() if line.strip()]
         checks = ({r["id"]: r for r in map(json.loads, (args.labels_root / suite / "check.jsonl").read_text().splitlines())}
                   if args.check == "whisper" else {})
-        kept, dropped, reasons, forms = [], [], {}, {"written": 0, "plain": 0}
+        ultra_path = args.labels_root / suite / "ultra.jsonl"
+        ultras = ({r["id"]: r.get("text") for r in map(json.loads, ultra_path.read_text().splitlines()) if not r.get("error")}
+                  if ultra_path.exists() else {})
+        kept, dropped, reasons, forms = [], [], {}, {}
         for row in rows:
             check = checks.get(row["id"], {"text": "", "error": "not checked"}) if args.check == "whisper" else {}
             if row.get("plain_error") or row.get("e2e_error") or check.get("error"):
                 text, form, reason = None, None, "error"
             elif args.check == "e2e":
-                text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff)
+                text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff, ultras.get(row["id"]))
             else:
-                text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer)
+                text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer, ultras.get(row["id"]))
             if text is None:
                 reasons[reason] = reasons.get(reason, 0) + 1
                 dropped.append((reference[row["id"]], row["plain"]))
             else:
-                forms[form] += 1
+                forms[form] = forms.get(form, 0) + 1
                 kept.append((reference[row["id"]], text))
         all_plain = [(reference[row["id"]], row["plain"]) for row in rows]
         all_e2e = [(reference[row["id"]], row["e2e"]) for row in rows]

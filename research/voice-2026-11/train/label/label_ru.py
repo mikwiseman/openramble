@@ -3,7 +3,7 @@
 large-v3-turbo as the check model), through the fork's transcribe-cli.
 
     $TRAIN_PY label/label_ru.py --manifest clips.jsonl --out DIR [--chunk 2000] [--backend auto]
-                                [--batch-size 0] [--check e2e|whisper] [--limit N] [--dry-run]
+                                [--batch-size 0] [--check e2e|whisper] [--max-diff 0.05] [--limit N] [--dry-run]
     $TRAIN_PY label/merge_ru.py --dir DIR [--check e2e|whisper]    # then: the label rule, the training rows
 
 The manifest is the project's (data/manifest.py: `audio`, and `offset` and `duration` for a
@@ -19,6 +19,12 @@ and, with --check whisper, to DIR/check.jsonl:
 
     {"id", "text", "error"?}
 
+Then Ultra, as the app ships it, runs on the clips whose e2e text gives no written form
+(merge_ru.label: e2e has no punctuation, or differs from RNNT by more than the rule allows),
+so merge_ru.py can take their punctuation from Ultra instead; on YouTube that is about one
+clip in a hundred. Its rows go to DIR/ultra.jsonl: {"id", "text", "error"?}. --max-diff is the
+share merge_ru.py will allow (its --max-diff, or --max-wer with --check whisper).
+
 Clips already in a file are skipped for that file, so a stopped run starts again where it
 was, and a folder labelled before the check model existed gets only the check model.
 DIR/label-summary.json says what every run did and how fast, one entry per run. --batch-size is passed to
@@ -33,9 +39,45 @@ import sys
 import time
 from pathlib import Path
 
+import merge_ru
 import teachers
 
-MODELS = {"plain": "gigaam-v3-rnnt", "e2e": "gigaam-v3-e2e-rnnt", "check": "whisper-large-v3-turbo"}
+MODELS = {"plain": "gigaam-v3-rnnt", "e2e": "gigaam-v3-e2e-rnnt", "check": "whisper-large-v3-turbo",
+          "ultra": "parakeet-ultra"}
+
+
+def needs_ultra(row: dict, check: dict | None, max_diff: float) -> bool:
+    """Whether merge_ru would drop this clip for want of a written form unless Ultra gives one."""
+    if row.get("plain_error") or row.get("e2e_error") or (check or {}).get("error"):
+        return False
+    return merge_ru.label(row["plain"], row["e2e"], (check or {}).get("text", row["e2e"]), max_diff)[2] == "no written form"
+
+
+def run_ultra(model: Path, rows: list[dict], out: Path, args) -> tuple[int, float, float]:
+    """Ultra on `rows`, appended to out/ultra.jsonl as it goes. Returns (clips, audio seconds, seconds)."""
+    scratch, path = out / ".wav", out / "ultra.jsonl"
+    count, audio, spent = 0, 0.0, 0.0
+    queue = rows
+    while queue:
+        chunk, queue = queue[: args.chunk], queue[args.chunk:]
+        files = teachers.cli_paths(chunk, scratch)
+        t0 = time.perf_counter()
+        replies = teachers.run_cli(model, list(dict.fromkeys(files[r["id"]] for r in chunk)), out / ".ultra.list",
+                                   args.backend, args.batch_size)
+        spent += time.perf_counter() - t0
+        answered = []
+        for row in chunk:
+            reply = replies.get(files[row["id"]])
+            if reply is None:
+                queue.insert(0, row)              # transcribe-cli stopped before this clip: run it again
+                continue
+            answered.append({"id": row["id"], "text": reply.get("text", ""), **({"error": reply["error"]} if reply.get("error") else {})})
+            audio += teachers.seconds_of(row) or 0.0
+        teachers.append_rows(path, answered)
+        shutil.rmtree(scratch, ignore_errors=True)
+        count += len(answered)
+        print(f"ultra: {count}/{len(rows)} clips", flush=True)
+    return count, audio, spent
 
 
 def main() -> int:
@@ -49,6 +91,9 @@ def main() -> int:
     parser.add_argument("--plain-model", type=Path, default=teachers.gguf_path(MODELS["plain"]))
     parser.add_argument("--e2e-model", type=Path, default=teachers.gguf_path(MODELS["e2e"]))
     parser.add_argument("--check-model", type=Path, default=teachers.gguf_path(MODELS["check"]))
+    parser.add_argument("--ultra-model", type=Path, default=teachers.gguf_path(MODELS["ultra"]))
+    parser.add_argument("--max-diff", type=float, default=0.05,
+                        help="the share of RNNT's units merge_ru.py will let differ (decides which clips Ultra hears)")
     parser.add_argument("--check", choices=["e2e", "whisper"], default="e2e",
                         help="whisper: also run Whisper turbo, for merge_ru.py --check whisper")
     parser.add_argument("--dry-run", action="store_true", help="check the inputs and say what would run; write nothing")
@@ -57,7 +102,7 @@ def main() -> int:
     models = {"plain": args.plain_model, "e2e": args.e2e_model}
     if args.check == "whisper":
         models["check"] = args.check_model
-    missing = [str(p) for p in [*models.values(), teachers.CLI] if not Path(p).exists()]
+    missing = [str(p) for p in [*models.values(), args.ultra_model, teachers.CLI] if not Path(p).exists()]
     clips = teachers.read_manifest(args.manifest, args.limit)
     labels, checks = args.out / "labels.jsonl", args.out / "check.jsonl"
     done = teachers.read_rows(labels, repair=not args.dry_run)
@@ -68,6 +113,7 @@ def main() -> int:
             "to_label": len(pending), "check": args.check, "to_check_only": sum(clip["id"] in done for clip in pending),
             "to_cut_to_wav": sum(not teachers.readable_as_is(c) for c in pending if Path(c["path"]).exists()),
             "audio_files_missing": len(absent), "models": {k: str(v) for k, v in models.items()},
+            "ultra_model": str(args.ultra_model), "max_diff": args.max_diff,
             "cli": str(teachers.CLI), "backend": args.backend, "batch_size": args.batch_size, "chunk": args.chunk,
             "missing": missing}
     if args.dry_run or missing or absent:
@@ -135,8 +181,14 @@ def main() -> int:
               + f", {audio / 3600:.2f} h of audio this run, "
               f"{audio / wall:.0f}x real time", flush=True)
 
+    ultra_done = teachers.read_rows(args.out / "ultra.jsonl")
+    wanted = [done[clip["id"]] for clip in clips if clip["id"] in done and clip["id"] not in ultra_done
+              and needs_ultra(done[clip["id"]], checked.get(clip["id"]) if "check" in models else None, args.max_diff)]
+    ultra_clips, ultra_audio, ultra_seconds = run_ultra(args.ultra_model, wanted, args.out, args) if wanted else (0, 0.0, 0.0)
+
     wall = time.perf_counter() - started
     this_run = {**plan, "labelled_now": written, "audio_hours_now": audio / 3600, "errors_now": errors,
+                "ultra_now": {"clips": ultra_clips, "audio_hours": ultra_audio / 3600, "seconds": ultra_seconds},
                 "wall_seconds": wall, "seconds_per_model": seconds,
                 "audio_hours_per_hour": {name: (heard[name] / seconds[name] if seconds[name] else None)
                                          for name in models} | {"all": audio / wall if wall else None}}

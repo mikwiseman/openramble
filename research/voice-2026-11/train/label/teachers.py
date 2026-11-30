@@ -13,6 +13,8 @@ machine without being told:
     ~/.openramble/voice/teachers/qwen3-asr-1.7b/        Qwen3-ASR 1.7B, F16: English words and punctuation
     ~/.openramble/voice/teachers/thewhisper-large-v3-turbo/  TheStage's Whisper turbo, F16: the English check model
     ~/.openramble/hebrew/model/                         the Hebrew Parakeet the app ships (Q8_0)
+    ~/.openramble/voice/teachers/parakeet-ultra/        Ultra as the app ships it (Q4_K_M): the written form of a
+                                                        Russian clip whose GigaAM e2e text has no punctuation
 
 The English and Russian teachers are the ones measured in ../../teachers/README.md (there at
 Q8_0 on this Mac's graphics chip). On the card they run at F16, which ggml's CUDA backend
@@ -71,6 +73,12 @@ GGUF = {
                        "Qwen3-ASR-1.7B-F16.gguf",
                        "edb09c29b8f73822c639168d5ef72aa2dccdf8b4e48fc4b8518885352ff62c71",
                        HOME / ".openramble/voice/teachers/qwen3-asr-1.7b"),
+    # The app's own Ultra, the file research/scorecard/candidates/app-0.34.0.json names. merge_ru.py
+    # takes a Russian clip's punctuation from it where GigaAM's e2e text has none.
+    "parakeet-ultra": ("handy-computer/parakeet-ultra-gguf", "a1539be1b849ea7463b88343e5277b373d0c4ea9",
+                       "parakeet-ultra-Q4_K_M.gguf",
+                       "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9",
+                       HOME / ".openramble/voice/teachers/parakeet-ultra"),
     # The Russian check model (MIT).
     "whisper-large-v3-turbo": ("handy-computer/whisper-large-v3-turbo-gguf", "18ada752005f5fddef499256f9a458d0b37a203a",
                                "whisper-large-v3-turbo-F16.gguf",

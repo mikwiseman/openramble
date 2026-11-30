@@ -17,7 +17,7 @@ For each source of the language, in order, and each batch of --batch-hours:
               the kept clips become FLAC under $DATA_ROOT/kept/<source>/, the rest is deleted
   6. append   the kept FLAC manifest is copied to $M/<language>-kept/<source>-batch-NNNN.jsonl
 
-    ru  yodas-granary-ru                 GigaAM-v3 RNNT words, e2e within 5%
+    ru  yodas-granary-ru                 GigaAM-v3 RNNT words in e2e's written form, e2e within 5%
     en  yodas-granary-en, peoples-speech Qwen3-ASR words, TheStage's Whisper within 5%
         ami, icsi                        human transcripts, not relabelled
     he  ivrit-knesset-plenums            ivrit.ai's Whisper words, the Hebrew Parakeet within 0.20 CER
@@ -79,8 +79,8 @@ SOURCES = {
 # batch's session folders, or the whole source folder (ICSI, one batch of 72 hours).
 BUILD_INPUT = {"yodas-granary": "parquet", "peoples-speech": "parquet", "ami": "parquet",
                "knesset": "sessions", "icsi": "root"}
-# Kept share of the hours, measured on YODAS-Granary (results/yield-ru.json, yield-en.json); None: not measured.
-KEPT_SHARE = {"ru": 0.576, "en": 0.528, "he": None, "human": 1.0}
+# Kept share of the hours, measured on YODAS-Granary (results/written-form.json, yield-en.json); None: not measured.
+KEPT_SHARE = {"ru": 0.575, "en": 0.528, "he": None, "human": 1.0}
 
 
 def say(*parts) -> None:
