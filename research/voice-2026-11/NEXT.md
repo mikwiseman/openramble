@@ -37,8 +37,12 @@ upper part of the board is open to an app that keeps our promise never to reword
 | Wrong words and names | 40 | 70% if only these were fixed |
 | A better model with the same rules | | 83% |
 
-- **Rules alone can reach about 69%.** That is above ChatGPT, Claude and
-  Superwhisper, with no cloud and no rewording.
+- **Rules that are safe reach 53.6%, not 69%.** The 69% assumed a rule could make
+  every such edit. The rules are now built, in pull requests 126 and 127, with no
+  meant word lost on any test. Hedges and repeated starts gave 2.7 points and
+  e-mail addresses and links 0.6. The rest of the hedges are mostly a "like" in
+  the middle of a sentence, which a rule cannot tell from a "like" that is meant.
+  The rest of the exact text is names and code names, which no rule can know.
 - **A better model adds 12 points by itself.** We put the best open English model,
   Qwen3-ASR 1.7B, through the same clips and the same text pipeline. It scored 62%,
   and its drafts with wrong words fell from 40 to 21. It is the teacher our own
@@ -49,7 +53,15 @@ upper part of the board is open to an app that keeps our promise never to reword
 - **Long takes fail for every model.** Only 1 of 10 long drafts needed no edit,
   with our model and with the better one.
 
-The sizes are upper limits, because a rule never removes every case. The files
+The sizes in the table are upper limits, and the first two rows proved far above
+what safe rules deliver. So the order of the levers is now this:
+
+| Lever | Worth | What it needs |
+|---|---|---|
+| A better model | 12 points, measured | The training in [PLAN.md](PLAN.md) |
+| Names and code names from where you write | up to 8 points | Reading the field you type in, which is Mik's decision |
+| Hedges in the middle of a sentence | up to 8 points | Something that judges each word in its sentence and can only delete, such as a small model. It is a study before it is a feature. |
+| The safe rules | 3.3 points, done | Merging pull requests 126 and 127 | The files
 are `boards/results/dictation-bench-0.44.0.json` and
 `boards/results/dictation-bench-qwen3-asr.json`.
 
