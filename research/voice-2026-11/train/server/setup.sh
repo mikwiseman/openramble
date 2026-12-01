@@ -130,7 +130,9 @@ if [ "$labels" = 1 ]; then
   step "faster-whisper in \$TRAIN_ROOT/whisper-env"
   [ -x "$TRAIN_ROOT/whisper-env/bin/python" ] || uv venv --python 3.12 "$TRAIN_ROOT/whisper-env"
   # cuBLAS and cuDNN as the training environment has them; label_he.py puts them on LD_LIBRARY_PATH.
-  uv pip install --python "$TRAIN_ROOT/whisper-env/bin/python" faster-whisper==1.2.1 ctranslate2==4.9.1 av==14.4.0 \
+  # av 14.2.0, not the Mac's 14.4.0: 14.4.0 has no wheel for Linux, and its source build needs ffmpeg 7.
+  # Any av below 15 still has the argument faster-whisper passes (PyAV 19 removed it).
+  uv pip install --python "$TRAIN_ROOT/whisper-env/bin/python" faster-whisper==1.2.1 ctranslate2==4.9.1 av==14.2.0 \
     rapidfuzz==3.14.5 soundfile==0.13.1 scipy numpy nvidia-cublas-cu12==12.9.1.4 nvidia-cudnn-cu12==9.17.1.4
 fi
 
