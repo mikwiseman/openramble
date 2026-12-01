@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The few things there are to decide, and what the app promises.
+/// Grouped architectural settings matching macOS's calm craft.
 struct SettingsView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(ModelSetup.self) private var setup
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var confirmsRemoval = false
 
@@ -12,36 +13,95 @@ struct SettingsView: View {
         @Bindable var dictation = dictation
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    row {
-                        Toggle(isOn: $dictation.copiesEachTake) {
-                            Text("Copy each take")
+                VStack(alignment: .leading, spacing: 20) {
+                    // Identity header card
+                    HStack(spacing: 14) {
+                        BrandMarkGlyph(size: 26)
+                            .foregroundStyle(Color(white: 0.08))
+                            .frame(width: 50, height: 50)
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
+                            }
+                            .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 6, y: 2)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("OpenRamble")
+                                .font(.system(.title3, design: .serif))
+                                .tracking(-0.3)
+                            Text("Version \(Self.version) · MIT License")
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(.secondary)
                         }
-                        .tint(.primary)
-                        note("The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices.")
+                        Spacer()
                     }
-                    row {
-                        Text("Voice model")
-                        note("Parakeet Ultra, \(setup.byteCount.formatted(.byteCount(style: .file))). It runs on this iPhone's processor with OpenRamble's own engine, so it works without a connection.")
-                        Button("Remove Voice Model", role: .destructive) { confirmsRemoval = true }
-                            .font(.callout)
-                            .padding(.top, 6)
+                    .padding(16)
+                    .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                    // Dictation behavior
+                    cardSection(title: "Dictation") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(isOn: $dictation.copiesEachTake) {
+                                Label("Copy each take", systemImage: "doc.on.clipboard")
+                                    .font(.body.weight(.medium))
+                            }
+                            note("The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices.")
+                        }
                     }
-                    row {
-                        Text("Privacy")
-                        note("Nothing you say leaves this iPhone. Takes, their recordings and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
+
+                    // Voice model
+                    cardSection(title: "Voice model") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "waveform.circle.fill")
+                                    .foregroundStyle(Theme.success)
+                                Text("Parakeet Ultra")
+                                    .font(.body.weight(.medium))
+                                Spacer()
+                                Text(setup.byteCount.formatted(.byteCount(style: .file)))
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            note("Runs on this iPhone's processor with OpenRamble's own engine, so it works completely offline.")
+
+                            Divider().padding(.vertical, 2)
+
+                            Button("Remove Voice Model", role: .destructive) { confirmsRemoval = true }
+                                .font(.subheadline.weight(.medium))
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("OpenRamble \(Self.version) · MIT License")
-                        Link("Source code", destination: URL(string: "https://github.com/mikwiseman/openramble")!)
+
+                    // Privacy & source
+                    cardSection(title: "Privacy") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "lock.shield.fill")
+                                    .foregroundStyle(Theme.success)
+                                    .padding(.top, 2)
+                                note("Nothing you say leaves this iPhone. Takes, their recordings and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
+                            }
+
+                            Divider().padding(.vertical, 2)
+
+                            Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
+                                HStack {
+                                    Text("View source on GitHub")
+                                        .font(.subheadline.weight(.medium))
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 28)
                 }
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
                 .padding(.bottom, 32)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,17 +123,22 @@ struct SettingsView: View {
         .presentationDetents([.large])
     }
 
-    /// A row is air and a hairline, never a box.
-    private func row(@ViewBuilder _ content: () -> some View) -> some View {
+    private func cardSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 6)
             content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 22)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(.primary.opacity(GlassTokens.Stroke.opacity(increasedContrast: contrast == .increased)))
-                .frame(height: GlassTokens.Stroke.hairline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay {
+                    if contrast == .increased {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
+                    }
+                }
         }
     }
 
@@ -81,6 +146,7 @@ struct SettingsView: View {
         Text(text)
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
     }
 

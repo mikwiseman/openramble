@@ -41,24 +41,30 @@ struct MenuContent: View {
             )
 
         case .stopAndInsert:
-            Button(L10n.tr("Stop and Insert")) { state.finishCurrentDictation() }
+            Button { state.finishCurrentDictation() } label: {
+                Label(L10n.tr("Stop and Insert"), systemImage: "checkmark.circle")
+            }
 
         case .cancelDictation:
-            Button(L10n.tr("Cancel Dictation"), role: .destructive) {
+            Button(role: .destructive) {
                 state.cancelCurrentDictation()
+            } label: {
+                Label(L10n.tr("Cancel Dictation"), systemImage: "xmark.circle")
             }
 
         case .setupHints:
             setupHints
 
         case .finishSetup:
-            Button(L10n.tr("Finish Setting Up…")) {
+            Button {
                 showOnboarding()
                 openWindow(id: "onboarding")
                 // Activation alone is not enough — the window does not exist
                 // yet at this point and would open behind whatever the person
                 // was working in. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "onboarding")
+            } label: {
+                Label(L10n.tr("Finish Setting Up…"), systemImage: "checklist")
             }
 
         case let .take(index):
@@ -116,7 +122,9 @@ struct MenuContent: View {
             }
 
         case .startRecording:
-            Button(L10n.tr("Start Recording")) { state.startRecording() }
+            Button { state.startRecording() } label: {
+                Label(L10n.tr("Start Recording"), systemImage: "record.circle")
+            }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(
                 state.systemAudioMode == .enabled
@@ -125,29 +133,39 @@ struct MenuContent: View {
             )
 
         case .startScreenRecording:
-            Button(L10n.tr("Record Screen…")) {
+            Button {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 state.prepareScreenRecording()
+            } label: {
+                Label(L10n.tr("Record Screen…"), systemImage: "rectangle.inset.filled")
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
         case .pauseRecording:
-            Button(L10n.tr("Pause Recording")) { state.pauseRecording() }
+            Button { state.pauseRecording() } label: {
+                Label(L10n.tr("Pause Recording"), systemImage: "pause.circle")
+            }
 
         case .resumeRecording:
-            Button(L10n.tr("Resume Recording")) { state.resumeRecording() }
+            Button { state.resumeRecording() } label: {
+                Label(L10n.tr("Resume Recording"), systemImage: "play.circle")
+            }
 
         case .stopRecording:
-            Button(L10n.tr("Stop Recording")) { state.stopRecording() }
+            Button { state.stopRecording() } label: {
+                Label(L10n.tr("Stop Recording"), systemImage: "stop.circle")
+            }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
 
         case .openRecordings:
-            Button(L10n.tr("Library…")) {
+            Button {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+            } label: {
+                Label(L10n.tr("Library…"), systemImage: "books.vertical")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
@@ -155,15 +173,19 @@ struct MenuContent: View {
             // ⌘Q still do.
 
         case .settings:
-            Button(L10n.tr("Settings…")) {
+            Button {
                 openWindow(id: "settings")
                 // The Settings window is created after this action returns, so
                 // it has to be raised once it exists. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "settings")
+            } label: {
+                Label(L10n.tr("Settings…"), systemImage: "gearshape")
             }
 
         case .quit:
-            Button(L10n.tr("Quit OpenRamble")) { NSApplication.shared.terminate(nil) }
+            Button { NSApplication.shared.terminate(nil) } label: {
+                Label(L10n.tr("Quit OpenRamble"), systemImage: "power")
+            }
         }
     }
 

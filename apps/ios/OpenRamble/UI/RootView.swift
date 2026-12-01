@@ -18,30 +18,69 @@ struct RootView: View {
     }
 }
 
-/// The first screen: what OpenRamble is, and the one download it needs.
+/// The first screen: iconic editorial arrival and the one on-device model download.
 struct SetupView: View {
     @Environment(ModelSetup.self) private var setup
-    /// 44 points at the default text size, and larger with it.
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .largeTitle) private var headline: CGFloat = 44
 
     var body: some View {
-        // Pinned to the screen when it fits; scrolls at the largest text sizes.
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Spacer(minLength: 40)
+                    Spacer(minLength: 36)
+
+                    // Sculptural OpenRamble brand medallion.
+                    BrandMarkGlyph(size: 30)
+                        .foregroundStyle(Color(white: 0.08))
+                        .frame(width: 56, height: 56)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
+                        }
+                        .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.09), radius: 8, y: 3)
+                        .padding(.bottom, 26)
+
                     Text("Your words,\nwritten here.")
                         .font(.system(size: headline, weight: .regular, design: .serif))
+                        .tracking(-headline * 0.022)
                         .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+
                     Text("OpenRamble turns speech into text on this iPhone. Nothing you say is sent anywhere.")
                         .font(.body)
                         .foregroundStyle(.secondary)
-                        .padding(.top, 20)
+                        .lineSpacing(3)
+                        .padding(.top, 16)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 40)
+
+                    // Quiet promise strip: private, offline, multilingual.
+                    HStack(spacing: 8) {
+                        promiseChip(icon: "lock.shield.fill", text: "100% on-device")
+                        promiseChip(icon: "airplane", text: "Works offline")
+                        promiseChip(icon: "globe", text: "25 languages")
+                    }
+                    .padding(.top, 22)
+                    .accessibilityHidden(true)
+
+                    Spacer(minLength: 36)
+
                     model
+                        .padding(20)
+                        .background(
+                            Theme.card(for: colorScheme),
+                            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .strokeBorder(
+                                    Theme.hairline(for: colorScheme, increasedContrast: contrast == .increased),
+                                    lineWidth: 0.75
+                                )
+                        }
                 }
                 .padding(.horizontal, Theme.margin)
                 .padding(.bottom, 24)
@@ -49,7 +88,22 @@ struct SetupView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Color(.systemBackground))
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private func promiseChip(icon: String, text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.recessed(for: colorScheme), in: Capsule(style: .continuous))
     }
 
     @ViewBuilder private var model: some View {
@@ -57,11 +111,11 @@ struct SetupView: View {
             switch setup.phase {
             case .checking, .removing:
                 ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .frame(maxWidth: .infinity, minHeight: 110)
             case .absent:
                 about
                 wide("Download") { setup.download() }
-                    .padding(.top, 10)
+                    .padding(.top, 6)
             case let .downloading(received, total):
                 about
                 progress(Double(received) / Double(max(total, 1)))
@@ -90,7 +144,7 @@ struct SetupView: View {
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                 wide("Try Again") { setup.download() }
-                    .padding(.top, 10)
+                    .padding(.top, 6)
             case .ready:
                 EmptyView()
             }
@@ -109,13 +163,13 @@ struct SetupView: View {
 
     private var cancel: some View {
         Button("Cancel") { setup.cancel() }
-            .font(.footnote)
+            .font(.footnote.weight(.medium))
     }
 
-    /// The one action, across the column, where the thumb is.
     private func wide(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
+                .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
@@ -123,13 +177,19 @@ struct SetupView: View {
     }
 
     private var about: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("First, the voice model")
-                .font(.headline.weight(.regular))
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Image(systemName: "waveform.circle.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.secondary)
+                Text("First, the voice model")
+                    .font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text("Parakeet Ultra, \(setup.byteCount.formatted(.byteCount(style: .file))). Downloaded once; after that OpenRamble works offline.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -142,7 +202,7 @@ struct SetupView: View {
                     .frame(width: max(4, geometry.size.width * min(1, fraction)))
             }
         }
-        .frame(height: 3)
+        .frame(height: 4)
         .animation(.linear(duration: 0.2), value: fraction)
         .accessibilityElement()
         .accessibilityLabel("Download progress")

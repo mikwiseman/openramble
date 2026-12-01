@@ -14,9 +14,10 @@ enum RecordingWaveformLayout {
     }
 }
 
-/// A rolling view of the microphone signal. Samples are drawn directly: there is
-/// no decorative loop or interpolation that could imply sound the microphone did
-/// not receive.
+/// A rolling acoustic view of the microphone signal. Samples are drawn directly:
+/// no decorative loop or fake motion that could imply sound the microphone did
+/// not receive. Subtle edge tapering seats the wave harmoniously inside curved
+/// glass capsules.
 struct RecordingWaveform: View {
     let samples: [Float]
     let color: Color
@@ -26,31 +27,46 @@ struct RecordingWaveform: View {
         Canvas { context, size in
             guard !samples.isEmpty, size.width > 0, size.height > 0 else { return }
 
-            let spacing: CGFloat = 2
+            let spacing: CGFloat = 2.5
             let availableWidth = max(0, size.width - spacing * CGFloat(samples.count - 1))
-            let barWidth = max(1, availableWidth / CGFloat(samples.count))
+            let barWidth = max(1.5, availableWidth / CGFloat(samples.count))
             let step = barWidth + spacing
+            let restingDot = min(barWidth, max(2.2, size.height * 0.14))
 
             for (index, sample) in samples.enumerated() {
-                let height = RecordingWaveformLayout.barHeight(
+                let rawHeight = RecordingWaveformLayout.barHeight(
                     sample: sample,
                     maximum: size.height
                 )
+                let tapered = rawHeight * edgeWindow(index: index, count: samples.count)
+                let barHeight = max(restingDot, tapered)
                 let rect = CGRect(
                     x: CGFloat(index) * step,
-                    y: (size.height - height) / 2,
+                    y: (size.height - barHeight) / 2,
                     width: barWidth,
-                    height: height
+                    height: barHeight
                 )
+                let baseOpacity = RecordingWaveformLayout.barOpacity(index: index, count: samples.count)
+                // Quiet floor stays whisper-soft; active voice syllables bloom crisply.
+                let energyBoost = sample > 0.02 ? 1.0 : 0.62
                 context.fill(
-                    Path(roundedRect: rect, cornerRadius: min(barWidth, height) / 2),
-                    with: .color(color.opacity(
-                        RecordingWaveformLayout.barOpacity(index: index, count: samples.count)
-                    ))
+                    Path(roundedRect: rect, cornerRadius: min(barWidth, barHeight) / 2),
+                    with: .color(color.opacity(baseOpacity * energyBoost))
                 )
             }
         }
         .frame(height: height)
         .accessibilityHidden(true)
+    }
+
+    /// Gently frames the outermost two bars so tall peaks never crowd a capsule's curve.
+    private func edgeWindow(index: Int, count: Int) -> CGFloat {
+        guard count >= 6 else { return 1 }
+        let edgeDistance = min(index, count - 1 - index)
+        switch edgeDistance {
+        case 0: return 0.68
+        case 1: return 0.86
+        default: return 1.0
+        }
     }
 }

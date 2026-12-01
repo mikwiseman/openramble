@@ -1,39 +1,38 @@
 import AppKit
 import SwiftUI
 
-/// The short, in-context preflight for a screen recording.
-///
-/// Privacy controls live here because this is the moment the person decided
-/// to capture a display. The panel stays a single calm surface: one display row,
-/// one source list, and one action. Settings changes never start a recording
-/// implicitly; returning to this panel only refreshes the facts.
+/// The concise, tactile preflight sheet for screen recording.
 struct ScreenRecordingSetup: View {
     @ObservedObject var state: AppState
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 20) {
                     header
-                        .padding(.bottom, 18)
                     displaySelection
-                        .padding(.bottom, 20)
                     captureControls
                 }
-                .padding(.horizontal, 32)
-                .padding(.top, 32)
-                .padding(.bottom, 18)
+                .padding(.horizontal, 28)
+                .padding(.top, 28)
+                .padding(.bottom, 22)
             }
 
-            Divider()
+            Rectangle()
+                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                .frame(height: GlassTokens.Stroke.hairline)
+                .accessibilityHidden(true)
 
             footer
-                .padding(.horizontal, 32)
-                .padding(.vertical, 18)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 16)
         }
-        .frame(width: 520, height: 640)
-        .background(Color(nsColor: .textBackgroundColor))
+        .frame(width: 500, height: state.screenRecordingOptions.cameraEnabled ? 640 : 480)
+        .background(SurfacePalette.canvas(for: colorScheme))
+        .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.08), value: state.screenRecordingOptions.cameraEnabled)
         .task {
             state.refreshScreenRecordingPermissions()
             await state.refreshScreenDisplays()
@@ -43,20 +42,24 @@ struct ScreenRecordingSetup: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L10n.tr("Screen recording"))
-                .font(.display(28))
+                .displayHeading(28)
                 .accessibilityAddTraits(.isHeader)
             Text(L10n.tr("Choose what to include."))
-                .font(.system(size: 13))
+                .font(.system(size: 13.5))
                 .foregroundStyle(.secondary)
         }
     }
 
     private var displaySelection: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                BlockLabel(L10n.tr("Display"))
+        HStack(spacing: 14) {
+            RowIconBadge(symbol: "display", tint: .accentColor)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.tr("Display"))
+                    .font(.small.weight(.semibold))
+                    .foregroundStyle(.secondary)
                 Text(selectedDisplayName)
-                    .font(.system(size: 20))
+                    .font(.system(size: 16, weight: .semibold))
                     .lineLimit(1)
             }
 
@@ -77,27 +80,31 @@ struct ScreenRecordingSetup: View {
                     }
                 } label: {
                     Label(L10n.tr("Change"), systemImage: "chevron.up.chevron.down")
-                        .labelStyle(.titleAndIcon)
+                        .font(.detail.weight(.medium))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
-                .controlSize(.small)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(padding: 20)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .groupedCardSurface()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.tr("Display: %@", String(describing: selectedDisplayName)))
     }
 
     private var captureControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(L10n.tr("Include"))
-                .font(.system(size: 13))
+                .font(.sectionTitle)
                 .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
-                Divider()
                 CaptureOptionRow(
                     title: L10n.tr("Camera"),
                     subtitle: cameraSubtitle,
@@ -107,7 +114,7 @@ struct ScreenRecordingSetup: View {
                 ) {
                     state.refreshScreenRecordingPermissions()
                 }
-                Divider()
+                BlockDivider(inset: 54)
                 CaptureOptionRow(
                     title: L10n.tr("Microphone"),
                     subtitle: microphoneSubtitle,
@@ -117,7 +124,7 @@ struct ScreenRecordingSetup: View {
                 ) {
                     state.refreshScreenRecordingPermissions()
                 }
-                Divider()
+                BlockDivider(inset: 54)
                 CaptureOptionRow(
                     title: L10n.tr("Mac audio"),
                     subtitle: state.systemAudioMode == .unsupported ? L10n.tr("Unavailable on this Mac") : L10n.tr("System sound"),
@@ -125,8 +132,8 @@ struct ScreenRecordingSetup: View {
                     isOn: $state.screenRecordingOptions.systemAudioEnabled,
                     isDisabled: state.systemAudioMode == .unsupported
                 )
-                Divider()
             }
+            .groupedCardSurface()
 
             if state.screenRecordingOptions.cameraEnabled {
                 ScreenCameraPreview(
@@ -137,11 +144,13 @@ struct ScreenRecordingSetup: View {
                 )
                 .frame(maxWidth: .infinity)
                 .frame(height: 190)
-                .padding(.top, 2)
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
 
             if let issue = permissionIssue {
                 permissionRow(issue)
+                    .padding(.top, 4)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: GlassTokens.Motion.surfaceChange), value: state.screenRecordingOptions.cameraEnabled)
@@ -150,9 +159,8 @@ struct ScreenRecordingSetup: View {
     private var footer: some View {
         HStack(spacing: 12) {
             Button(L10n.tr("Cancel")) { state.dismissScreenRecordingSetup() }
+                .buttonStyle(QuietButtonStyle())
                 .keyboardShortcut(.cancelAction)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
 
             Spacer()
 
@@ -160,13 +168,9 @@ struct ScreenRecordingSetup: View {
                 state.startScreenRecording()
             } label: {
                 Label(L10n.tr("Record"), systemImage: "record.circle.fill")
-                    .font(.body.weight(.semibold))
-                    .padding(.horizontal, 16)
-                    .frame(height: 36)
+                    .font(.system(size: 13.5, weight: .semibold))
             }
-            .buttonStyle(.borderedProminent)
-            .tint(StatusColorRole.recording.color)
-            .controlSize(.large)
+            .buttonStyle(RecordingPillButtonStyle(height: 36, horizontalPadding: 18))
             .disabled(!canStart)
             .keyboardShortcut(.defaultAction)
         }
@@ -240,11 +244,9 @@ struct ScreenRecordingSetup: View {
     }
 
     private func permissionRow(_ issue: ScreenRecordingSetupIssue) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: GlassTokens.Space.inline) {
-                Image(systemName: issue.symbol)
-                    .foregroundStyle(StatusColorRole.attention.color)
-                    .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                SetupStateBadge(glyph: .attention)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(issue.title)
                         .font(.detail.weight(.semibold))
@@ -253,24 +255,30 @@ struct ScreenRecordingSetup: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: GlassTokens.Space.inline)
+                Spacer(minLength: 8)
             }
             HStack(spacing: 8) {
                 if issue.settingsTitle != nil {
                     Button(L10n.tr("Settings")) { openSettings(for: issue) }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                         .controlSize(.small)
                 }
                 if issue == .screenPermission && state.screenRecordingRestartRequired {
                     Button(L10n.tr("Restart")) { state.relaunchForScreenRecording() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                         .controlSize(.small)
                 }
                 Button(L10n.tr("Retry")) { state.retryScreenRecordingSetup() }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: 12)
+        .contentBlock(.attention, padding: 14)
         .accessibilityElement(children: .contain)
     }
 
@@ -305,14 +313,13 @@ private struct CaptureOptionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(isOn ? Color.accentColor : .secondary)
-                .frame(width: 22)
-                .accessibilityHidden(true)
+            RowIconBadge(
+                symbol: symbol,
+                tint: isOn ? .accentColor : .secondary
+            )
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body)
+                    .font(.system(size: 13.5, weight: .medium))
                 Text(subtitle)
                     .font(.detail)
                     .foregroundStyle(.secondary)
@@ -322,13 +329,13 @@ private struct CaptureOptionRow: View {
             Toggle("", isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .controlSize(.small)
                 .onChange(of: isOn) { _, _ in onChange?() }
                 .disabled(isDisabled)
         }
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .frame(minHeight: GlassTokens.Block.row)
-        .opacity(isDisabled ? 0.48 : 1)
+        .frame(minHeight: 50)
+        .opacity(isDisabled ? 0.45 : 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
         .accessibilityValue(isDisabled ? L10n.tr("Unavailable") : (isOn ? L10n.tr("On") : L10n.tr("Off")))

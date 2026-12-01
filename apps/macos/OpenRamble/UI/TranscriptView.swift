@@ -1,7 +1,8 @@
 import DictationCore
 import SwiftUI
 
-/// A reading column with sticky audio-source headings and explicit playback targets.
+/// A calm editorial reading column with frosted sticky speaker headers,
+/// hover-reactive seekable timestamps, and crisp active-playback tracking.
 struct TranscriptView: View {
     let utterances: [MeetingUtterance]
     var currentTime: TimeInterval?
@@ -19,7 +20,7 @@ struct TranscriptView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(alignment: .leading, spacing: 2, pinnedViews: [.sectionHeaders]) {
                     ForEach(TranscriptSection.make(utterances)) { section in
                         Section {
                             ForEach(section.utterances) { utterance in
@@ -33,35 +34,36 @@ struct TranscriptView: View {
                             }
                         } header: {
                             if showsSpeakers {
-                            HStack(spacing: GlassTokens.Space.inline) {
-                                RoundedRectangle(cornerRadius: 1)
-                                    .fill(section.channel == .microphone ? Color.accentColor : .secondary)
-                                    .frame(width: 3, height: 12)
-                                    .accessibilityHidden(true)
-                                Text(MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue)
-                                    .font(.callout.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                            }
-                            .padding(.vertical, GlassTokens.Space.inline)
-                            .padding(.horizontal, GlassTokens.Space.inline)
-                            .background(.background)
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(section.channel == .microphone ? Color.accentColor : Color.secondary.opacity(0.65))
+                                        .frame(width: 7, height: 7)
+                                        .accessibilityHidden(true)
+                                    Text(MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue)
+                                        .font(.sectionTitle)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                }
+                                .padding(.vertical, 7)
+                                .padding(.horizontal, 12)
+                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .padding(.top, 6)
+                                .padding(.bottom, 2)
                             }
                         }
                     }
-                    Color.clear.frame(height: 1).id(bottomID)
+                    Color.clear.frame(height: 12).id(bottomID)
                 }
-                .frame(maxWidth: 748)
-                .padding(.horizontal, GlassTokens.Space.section)
-                .padding(.vertical, GlassTokens.Space.inline)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: 748, alignment: .leading)
+                .padding(.horizontal, 26)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     GeometryReader { geometry in
                         Color.clear.preference(key: TranscriptHeightKey.self, value: geometry.size.height)
                     }
                 }
             }
-            .background(.background)
             .onPreferenceChange(TranscriptHeightKey.self) { contentHeight = $0 }
             .modifier(TranscriptScrollTracking { distance in
                 if followsLive { follow.userScrolled(distanceFromBottom: distance) }
@@ -75,13 +77,14 @@ struct TranscriptView: View {
                         }
                     } label: {
                         Label(L10n.tr("Jump to Latest"), systemImage: "arrow.down")
-                            .font(.callout.weight(.medium))
-                            .padding(.horizontal, GlassTokens.Space.stack)
-                            .padding(.vertical, GlassTokens.Space.inline)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
                     }
                     .buttonStyle(.plain)
-                    .glassSurface(Capsule())
-                    .padding(.bottom, GlassTokens.Space.inline)
+                    .glassBlock(.capsule)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
             }
             .onAppear {
@@ -93,7 +96,6 @@ struct TranscriptView: View {
                 }
             }
             .onChange(of: contentHeight) { _, _ in
-                // Lazy paragraph heights settle after the utterance update. Follow the laid-out bottom too.
                 if followsLive && follow.followsLatest { proxy.scrollTo(bottomID, anchor: .bottom) }
             }
         }
@@ -116,25 +118,30 @@ struct TranscriptTurnView: View {
     var onTap: (() -> Void)?
     var namesSpeaker = true
 
+    @State private var isTimeHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var speaker: String {
         MeetingTranscriptFormatter.defaultNames[utterance.channel] ?? utterance.channel.rawValue
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Space.stack) {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
             Group {
                 if let onTap {
                     Button(action: onTap) { timestamp }
                         .buttonStyle(.plain)
+                        .onHover { isTimeHovered = $0 }
                         .help(L10n.tr("Play from ") + RecordingTime.clock(utterance.start))
                         .accessibilityLabel(L10n.tr("Play from ") + RecordingTime.spoken(utterance.start))
                 } else {
                     timestamp
                 }
             }
-            .frame(minWidth: 44, alignment: .trailing)
+            .frame(minWidth: 48, alignment: .trailing)
+
             Group {
                 if utterance.isFailed {
                     Text(L10n.tr("Couldn't transcribe this part"))
@@ -146,7 +153,7 @@ struct TranscriptTurnView: View {
                 }
             }
             .font(.system(size: 15))
-            .lineSpacing(4)
+            .lineSpacing(5)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(
@@ -154,90 +161,111 @@ struct TranscriptTurnView: View {
                     + (utterance.isFailed ? L10n.tr("Couldn't transcribe this part") : utterance.text)
             )
         }
-        .padding(.vertical, GlassTokens.Space.inline)
-        .padding(.horizontal, GlassTokens.Space.inline)
+        .padding(.vertical, 9)
+        .padding(.horizontal, 12)
         .background(
-            isCurrent ? Color.accentColor.opacity(contrast == .increased ? 0.3 : 0.10) : .clear,
-            in: RoundedRectangle(cornerRadius: GlassTokens.Radius.chip, style: .continuous)
+            isCurrent
+                ? Color.accentColor.opacity(contrast == .increased ? 0.28 : (colorScheme == .dark ? 0.16 : 0.085))
+                : .clear,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
+        .overlay(alignment: .leading) {
+            if isCurrent {
+                Capsule(style: .continuous)
+                    .fill(Color.accentColor)
+                    .frame(width: 3)
+                    .padding(.vertical, 7)
+                    .padding(.leading, 3)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isCurrent)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     private var timestamp: some View {
         Text(RecordingTime.clock(utterance.start))
-            .font(.small)
+            .font(.small.weight(isCurrent || isTimeHovered ? .semibold : .regular))
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(isCurrent || isTimeHovered ? Color.accentColor : .secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                isTimeHovered ? SurfacePalette.hoverFill(for: colorScheme) : .clear,
+                in: Capsule(style: .continuous)
+            )
             .fixedSize()
     }
 }
 
-/// How far behind a live decode may get before the line is worth saying.
-///
-/// Ten seconds hid the first wait entirely: a segment is only queued after
-/// a pause, so the backlog sat at zero until the first paragraph landed.
 enum TranscriptStatusPolicy {
     static let backlogVisibleAfter: TimeInterval = 3
 }
 
-/// One honest line under the live transcript about how far behind it is —
-/// and nothing at all when it is not worth saying.
-///
-/// Orange for a stopped transcription, never red: red is a live microphone,
-/// and every state here is recoverable — the audio is safe.
-/// An imported file whose words are still coming: how far it has got, or
-/// what it is waiting for.
+/// Sleek recessed status strip while an imported file's words are being decoded.
 struct ImportStatusLine: View {
     let text: String
-    /// How much is transcribed, while it is this file's turn.
     let fraction: Double?
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        HStack(spacing: GlassTokens.Space.inline) {
+        HStack(spacing: 10) {
             if let fraction {
                 ProgressView(value: fraction)
                     .progressViewStyle(.linear)
-                    .frame(width: 120)
+                    .tint(StatusColorRole.processing.color)
+                    .frame(width: 110)
                     .accessibilityHidden(true)
             } else {
                 Image(systemName: "clock")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(StatusColorRole.processing.color)
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.callout)
+                .font(.detail.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, GlassTokens.Space.page)
-        .padding(.vertical, GlassTokens.Space.inline)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+        .padding(.horizontal, 36)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 }
 
 struct TranscriptStatusLine: View {
     @ObservedObject var state: AppState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let line {
-            HStack(spacing: GlassTokens.Space.inline) {
+            HStack(spacing: 10) {
                 Image(systemName: line.symbol)
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(line.role.color)
                     .accessibilityHidden(true)
                 Text(line.text)
-                    .font(.callout)
+                    .font(.detail.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if state.isTranscriptionPaused {
-                    Spacer(minLength: GlassTokens.Space.inline)
+                    Spacer(minLength: 8)
                     Button(L10n.tr("Retry")) { state.resumeTranscription() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                         .controlSize(.small)
                 }
             }
-            .padding(.horizontal, GlassTokens.Space.page)
-            .padding(.vertical, GlassTokens.Space.inline)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+            .padding(.horizontal, 36)
+            .padding(.vertical, 6)
             .accessibilityElement(children: .contain)
         }
     }

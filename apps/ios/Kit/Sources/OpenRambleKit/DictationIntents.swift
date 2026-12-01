@@ -31,7 +31,7 @@ public enum IntentActions {
 public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     public static let title: LocalizedStringResource = "Dictate"
     public static let description = IntentDescription(
-        "Starts recording a take, or stops the one being recorded. The words are written on this iPhone and copied."
+        "Starts recording a take, or stops the one being recorded. The words are written on this device and copied."
     )
 
     public init() {}

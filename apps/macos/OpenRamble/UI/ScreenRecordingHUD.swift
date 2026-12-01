@@ -2,8 +2,7 @@ import AppKit
 import SwiftUI
 
 /// A non-activating transport that stays reachable while another app is in
-/// front. It is intentionally separate from the camera bubble: controls and
-/// the face should never become one draggable object.
+/// front. Separate from the camera bubble so controls and face stay distinct.
 @MainActor
 final class ScreenRecordingHUD {
     private var panel: NSPanel?
@@ -55,63 +54,81 @@ final class ScreenRecordingHUD {
     }
 }
 
-/// The screen recording, as the same block a take is: one capsule of Liquid
-/// Glass with one glyph, one word, one clock, and its three controls.
+/// Concentric Liquid Glass capsule: 44pt height with 7pt trailing inset around
+/// the 30pt red Stop circle (`22 - 15 = 7pt`) for exact Apple concentricity.
 struct ScreenRecordingHUDView: View {
     @ObservedObject var state: AppState
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Wide enough for the word, an hour-long clock and three controls, in
-    /// either language.
-    static let width: CGFloat = 352
+    static let width: CGFloat = 356
 
     private var isPaused: Bool { state.meetingState == .paused }
 
     var body: some View {
         HStack(spacing: 8) {
-            // Red is the microphone capturing. Paused, it is not.
-            StateGlyphView(glyph: isPaused ? .silent : .listening, size: 12)
+            ZStack {
+                if !isPaused {
+                    Circle()
+                        .fill(StatusColorRole.recording.color.opacity(0.22))
+                        .frame(width: 20, height: 20)
+                }
+                StateGlyphView(glyph: isPaused ? .silent : .listening, size: 11)
+            }
+            .frame(width: 20, height: 20)
+
             Text(isPaused ? L10n.tr("Paused") : L10n.tr("Recording screen"))
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .lineLimit(1)
                 .fixedSize()
+
             Text(RecordingTime.clock(state.liveDuration))
-                .font(.system(size: 14).monospacedDigit())
+                .font(.system(size: 13, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .fixedSize()
-            Spacer(minLength: GlassTokens.Space.tight)
-            if state.screenRecordingOptions.cameraEnabled {
-                control("video.fill", L10n.tr("Hide camera bubble")) {
-                    state.setRecordingCameraEnabled(false)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+
+            Spacer(minLength: 4)
+
+            Rectangle()
+                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                .frame(width: 0.75, height: 18)
+                .accessibilityHidden(true)
+
+            HStack(spacing: 4) {
+                if state.screenRecordingOptions.cameraEnabled {
+                    control("video.fill", L10n.tr("Hide camera bubble")) {
+                        state.setRecordingCameraEnabled(false)
+                    }
+                    .disabled(state.isCameraChanging)
+                } else {
+                    control("video.slash", L10n.tr("Show camera bubble")) {
+                        state.setRecordingCameraEnabled(true)
+                    }
+                    .disabled(state.isCameraChanging)
                 }
-                .disabled(state.isCameraChanging)
-            } else {
-                control("video.slash", L10n.tr("Show camera bubble")) {
-                    state.setRecordingCameraEnabled(true)
+                control(
+                    isPaused ? "play.fill" : "pause.fill",
+                    isPaused ? L10n.tr("Resume recording") : L10n.tr("Pause recording")
+                ) {
+                    if isPaused { state.resumeRecording() } else { state.pauseRecording() }
                 }
-                .disabled(state.isCameraChanging)
+
+                Button {
+                    state.stopRecording()
+                } label: {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 10.5, weight: .bold))
+                }
+                .buttonStyle(RecordingPillButtonStyle(height: 30, horizontalPadding: 0, isCircular: true))
+                .help(L10n.tr("Stop recording"))
+                .accessibilityLabel(L10n.tr("Stop recording"))
             }
-            control(
-                isPaused ? "play.fill" : "pause.fill",
-                isPaused ? L10n.tr("Resume recording") : L10n.tr("Pause recording")
-            ) {
-                if isPaused { state.resumeRecording() } else { state.pauseRecording() }
-            }
-            Button {
-                state.stopRecording()
-            } label: {
-                Image(systemName: "stop.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(StatusColorRole.recording.color, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .help(L10n.tr("Stop recording"))
-            .accessibilityLabel(L10n.tr("Stop recording"))
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 8)
+        .padding(.leading, 14)
+        .padding(.trailing, 7)
         .frame(width: Self.width, height: GlassTokens.Block.unit)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
@@ -121,11 +138,9 @@ struct ScreenRecordingHUDView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .frame(width: 28, height: 28)
-                .contentShape(Circle())
+                .foregroundStyle(.primary.opacity(0.75))
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 30, isCircular: true))
         .help(label)
         .accessibilityLabel(label)
     }

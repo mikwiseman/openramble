@@ -35,30 +35,43 @@ enum ShortcutRecording {
     }
 }
 
-/// Click it, press the keys you want.
+/// Tactile keycap-styled shortcut recorder: click once, press the keys you want.
 struct ShortcutRecorder: View {
     @Binding var shortcut: KeyCombination?
     /// Shortcuts already spoken for elsewhere, with the name to blame.
     var reserved: [KeyCombination: String] = [:]
 
     @State private var isRecording = false
+    @State private var isHovered = false
     @State private var problem: String?
     @FocusState private var isFocused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: 5) {
             Button {
                 isRecording.toggle()
                 problem = nil
             } label: {
                 Text(label)
-                    .font(.body.monospacedDigit())
+                    .font(.system(size: 12.5, weight: shortcut != nil || isRecording ? .semibold : .medium).monospacedDigit())
+                    .tracking(shortcut != nil && !isRecording ? 0.6 : 0)
                     .foregroundStyle(labelColor)
-                    .frame(minWidth: 86)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 82, minHeight: 28)
+                    .background(pillBackground, in: shape)
+                    .overlay {
+                        shape.strokeBorder(pillBorder, lineWidth: isRecording ? 1.5 : 0.75)
+                    }
+                    .contentShape(shape)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
             .focused($isFocused)
+            .onHover { isHovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isRecording)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
             .accessibilityLabel(L10n.tr("Shortcut"))
             .accessibilityValue(shortcut?.displayString ?? L10n.tr("None"))
             .accessibilityHint(
@@ -76,12 +89,31 @@ struct ShortcutRecorder: View {
             }
         }
         .onChange(of: isRecording) { _, recording in
-            // The catcher lives exactly as long as the recording does. A key
-            // catcher that outlives its field would eat the next shortcut
-            // someone pressed for a different reason.
             if recording { KeyCatcher.shared.start(handler: handle) } else { KeyCatcher.shared.stop() }
         }
         .onDisappear { KeyCatcher.shared.stop() }
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+    }
+
+    private var pillBackground: Color {
+        if isRecording {
+            return Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.12)
+        }
+        if isHovered {
+            return SurfacePalette.hoverFill(for: colorScheme)
+        }
+        return SurfacePalette.recessed(for: colorScheme)
+    }
+
+    private var pillBorder: Color {
+        if isRecording { return .accentColor }
+        if contrast == .increased { return .primary.opacity(0.45) }
+        return colorScheme == .dark
+            ? Color.white.opacity(isHovered ? 0.18 : 0.11)
+            : Color.black.opacity(isHovered ? 0.15 : 0.09)
     }
 
     private var label: String {
@@ -118,11 +150,6 @@ struct ShortcutRecorder: View {
 }
 
 /// Catches the next key press for whoever is recording.
-///
-/// A local monitor, not a global one: recording happens in a window the person
-/// is looking at, so the keys are already coming to this app. It also returns
-/// `nil` — the one place in this app that swallows a key — because the whole
-/// point is that ⌘W records rather than closes the window.
 @MainActor
 private final class KeyCatcher {
     static let shared = KeyCatcher()

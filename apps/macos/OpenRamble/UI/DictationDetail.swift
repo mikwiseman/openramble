@@ -2,42 +2,52 @@ import AVFoundation
 import DictationCore
 import SwiftUI
 
-/// One dictation, read: its words large enough to read, and what can be done
-/// with them.
-///
-/// Copy, reveal and delete live in the window's toolbar, the same for a
-/// dictation as for a recording. Here are the three that belong to a
-/// dictation alone: hear it, recognize it again, keep it past the limit.
+/// One dictation as an editorial manuscript page: generous margins, luminous
+/// New York serif words, and a cohesive tactile action strip underneath.
 struct DictationDetail: View {
     @ObservedObject var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
+
+    @State private var copied = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var audioURL: URL? { state.historyAudioURL(for: entry) }
     private var isPlaying: Bool { player.playingID == entry.id }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, locale: L10n.shared.language.locale)))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 26) {
+                HStack(spacing: 8) {
+                    Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, locale: L10n.shared.language.locale)))
+                        .font(.detail.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    if entry.isKept {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(StatusColorRole.attention.color)
+                            .accessibilityHidden(true)
+                    }
+                }
 
-                // What was said, set as written text: large, in the serif,
-                // with room to read.
+                // What was said: luminous serif with print-grade leading and measure.
                 if entry.text.isEmpty {
                     Text(L10n.tr("Nothing recognized"))
-                        .font(.words(26))
+                        .font(.words(28))
                         .foregroundStyle(.secondary)
                 } else {
                     Text(entry.text)
-                        .font(.words(26))
-                        .lineSpacing(7)
+                        .font(.words(28))
+                        .tracking(-0.25)
+                        .lineSpacing(9)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: GlassTokens.Space.inline) {
+                // Cohesive tactile action strip anchored beneath the words.
+                HStack(spacing: 8) {
                     if let audioURL {
                         Button {
                             player.toggle(entry.id, url: audioURL)
@@ -46,16 +56,27 @@ struct DictationDetail: View {
                                 isPlaying ? L10n.tr("Stop") : L10n.tr("Play"),
                                 systemImage: isPlaying ? "stop.fill" : "play.fill"
                             )
+                            .font(.system(size: 13, weight: .medium))
                         }
-                        .floatingButtonStyle()
+                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 13, height: 32))
+                        .background(
+                            isPlaying
+                                ? Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.12)
+                                : SurfacePalette.recessed(for: colorScheme),
+                            in: Capsule(style: .continuous)
+                        )
+                        .foregroundStyle(isPlaying ? Color.accentColor : .primary)
                         .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
 
                         Button {
                             state.retranscribeHistoryEntry(entry)
                         } label: {
                             Label(L10n.tr("Recognize again"), systemImage: "arrow.clockwise")
+                                .font(.system(size: 13, weight: .medium))
                         }
-                        .floatingButtonStyle()
+                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
+                        .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+                        .foregroundStyle(.secondary)
                         .disabled(state.isRetranscribing)
                         .help(L10n.tr("Recognize this recording again"))
                         .accessibilityLabel(L10n.tr("Recognize this recording again"))
@@ -65,54 +86,93 @@ struct DictationDetail: View {
                             .foregroundStyle(.tertiary)
                     }
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
 
-                    Toggle(isOn: Binding(
-                        get: { entry.isKept },
-                        set: { state.setHistoryEntryKept($0, for: entry) }
-                    )) {
-                        Label(L10n.tr("Keep"), systemImage: entry.isKept ? "star.fill" : "star")
+                    if !entry.text.isEmpty {
+                        Button {
+                            state.copyHistoryEntry(entry)
+                            copied = true
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(1200))
+                                copied = false
+                            }
+                        } label: {
+                            Label(
+                                copied ? L10n.tr("Copied") : L10n.tr("Copy"),
+                                systemImage: copied ? "checkmark" : "doc.on.doc"
+                            )
+                            .font(.system(size: 13, weight: .medium))
+                            .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
+                        .background(
+                            copied
+                                ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.20 : 0.11)
+                                : SurfacePalette.recessed(for: colorScheme),
+                            in: Capsule(style: .continuous)
+                        )
+                        .foregroundStyle(copied ? StatusColorRole.success.color : .primary)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: copied)
+                        .accessibilityLabel(L10n.tr("Copy this dictation"))
                     }
-                    .toggleStyle(.button)
-                    .floatingButtonStyle()
+
+                    Button {
+                        state.setHistoryEntryKept(!entry.isKept, for: entry)
+                    } label: {
+                        Label(
+                            L10n.tr("Keep"),
+                            systemImage: entry.isKept ? "star.fill" : "star"
+                        )
+                        .font(.system(size: 13, weight: .medium))
+                    }
+                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
+                    .background(
+                        entry.isKept
+                            ? StatusColorRole.attention.color.opacity(colorScheme == .dark ? 0.20 : 0.12)
+                            : SurfacePalette.recessed(for: colorScheme),
+                        in: Capsule(style: .continuous)
+                    )
+                    .foregroundStyle(entry.isKept ? StatusColorRole.attention.color : .secondary)
                     .help(entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"))
                     .accessibilityLabel(entry.isKept ? L10n.tr("Kept. Stop keeping") : L10n.tr("Keep this dictation"))
                 }
-                .controlSize(.large)
+                .padding(.top, 8)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                        .frame(height: GlassTokens.Stroke.hairline)
+                        .offset(y: -8)
+                }
             }
             .frame(maxWidth: GlassTokens.Block.column, alignment: .leading)
             .padding(.horizontal, GlassTokens.Block.page + 8)
-            .padding(.vertical, 40)
+            .padding(.top, 42)
+            .padding(.bottom, 100)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { player.stopIfPlaying(entry.id) }
     }
 }
 
-/// The waiting take, pinned to the top of the Library.
-///
-/// The take block holds the words where the person was working. The Library
-/// is the second home: it opens from the Dock, Spotlight and the menu, so the
-/// way back never depends on the menu bar mark. Here, and only here, the pin
-/// also says how to stop the block from coming back, when that is known.
+/// The waiting take, pinned cleanly to the top of the Library detail pane.
 struct WaitingTakePin: View {
     @ObservedObject var state: AppState
     let waiting: WaitingWords
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                StateGlyphView(glyph: waiting.glyph)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                StateGlyphView(glyph: waiting.glyph, size: 12)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
                 Text(waiting.reason(key: state.hotkey.shortTitle))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 13, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
 
             Text(waiting.words)
                 .font(.words(19))
-                .lineSpacing(3)
+                .lineSpacing(4)
                 .lineLimit(4)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -133,38 +193,40 @@ struct WaitingTakePin: View {
                 Button(L10n.tr("Later")) { state.keepWaitingWordsForLater() }
                     .buttonStyle(QuietButtonStyle())
                     .accessibilityHint(L10n.tr("Keeps the words in History"))
-                // This window is in front, so there is no field of someone
-                // else's to paste into: copying is the action that works here.
                 Button(L10n.tr("Copy")) { state.copyLastDictation() }
                     .buttonStyle(InkButtonStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: GlassTokens.Space.stack)
+        .contentBlock(.attention, padding: 18)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.tr("Words waiting."))
     }
 }
 
-/// Audio kept after an interrupted dictation: said once, on top of the list,
-/// for as long as there is any. On every other day it costs nothing.
+/// Audio kept after an interrupted dictation: quiet attention banner on top of the sidebar.
 struct UnfinishedDictationsNote: View {
     @ObservedObject var state: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(state.recordingRecoveryStorageFaulted
-                ? L10n.tr("Keeping interrupted recordings is switched off")
-                : L10n.tr("Unfinished dictations: %@", String(describing: state.recoveredRecordingCount)))
-                .font(.system(size: 13, weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                StateGlyphView(glyph: .attention, size: 11)
+                Text(state.recordingRecoveryStorageFaulted
+                    ? L10n.tr("Keeping interrupted recordings is switched off")
+                    : L10n.tr("Unfinished dictations: %@", String(describing: state.recoveredRecordingCount)))
+                    .font(.detail.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(state.recordingRecoveryStorageFaulted
                 ? L10n.tr("The app could not record what is safe to delete, so it stops rather than guess about your voice data.")
                 : L10n.tr("Their audio was kept so nothing was lost. It is deleted within seven days."))
-                .font(.detail)
+                .font(.small)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(L10n.tr("Show in Finder")) { state.revealRecoveredRecordings() }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .accessibilityHint(L10n.tr("Opens the folder holding the kept audio"))
         }

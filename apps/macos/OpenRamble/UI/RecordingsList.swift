@@ -2,7 +2,9 @@ import DictationAudio
 import DictationCore
 import SwiftUI
 
-/// Newest first, grouped by local day. The recording in progress stays pinned above the archive.
+/// Newest first, grouped by local day. The recording in progress stays pinned
+/// above the archive. Dictations lead with their own serif words; recordings
+/// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
     @ObservedObject var state: AppState
     @Binding var selection: Set<UUID>
@@ -29,13 +31,29 @@ struct RecordingsList: View {
                                 .tag(entry.id)
                                 .listRowSeparator(.hidden)
                                 .contextMenu {
-                                    Button(L10n.tr("Copy")) { state.copyHistoryEntry(entry) }
-                                        .disabled(entry.text.isEmpty)
-                                    Button(entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one")) {
-                                        state.setHistoryEntryKept(!entry.isKept, for: entry)
+                                    Button {
+                                        state.copyHistoryEntry(entry)
+                                    } label: {
+                                        Label(L10n.tr("Copy"), systemImage: "doc.on.doc")
                                     }
+                                    .disabled(entry.text.isEmpty)
+
+                                    Button {
+                                        state.setHistoryEntryKept(!entry.isKept, for: entry)
+                                    } label: {
+                                        Label(
+                                            entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
+                                            systemImage: entry.isKept ? "star.slash" : "star"
+                                        )
+                                    }
+
                                     Divider()
-                                    Button(L10n.tr("Delete"), role: .destructive) { onDelete([entry.id]) }
+
+                                    Button(role: .destructive) {
+                                        onDelete([entry.id])
+                                    } label: {
+                                        Label(L10n.tr("Delete"), systemImage: "trash")
+                                    }
                                 }
                         case let .recording(recording):
                             RecordingRow(
@@ -50,7 +68,10 @@ struct RecordingsList: View {
                                     for: recording.id,
                                     activity: state.importActivity,
                                     isDictating: state.dictationState != .idle
-                                )
+                                ),
+                                importFraction: state.importActivity.transcribing == recording.id
+                                    ? state.importActivity.fraction
+                                    : nil
                             )
                                 .tag(recording.id)
                                 .listRowSeparator(.hidden)
@@ -61,17 +82,27 @@ struct RecordingsList: View {
                                 }
                                 .accessibilityAction(named: L10n.tr("Rename")) { beginRenaming(recording) }
                                 .contextMenu {
-                                    Button(L10n.tr("Rename…")) { beginRenaming(recording) }
+                                    Button {
+                                        beginRenaming(recording)
+                                    } label: {
+                                        Label(L10n.tr("Rename…"), systemImage: "pencil")
+                                    }
                                     Divider()
-                                    Button(L10n.tr("Move to Trash"), role: .destructive) { onDelete([recording.id]) }
+                                    Button(role: .destructive) {
+                                        onDelete([recording.id])
+                                    } label: {
+                                        Label(L10n.tr("Move to Trash"), systemImage: "trash")
+                                    }
                                 }
                         }
                     }
                 } header: {
                     Text(day.title)
-                        .font(.small.weight(.medium))
+                        .font(.small.weight(.semibold))
+                        .foregroundStyle(.secondary)
                         .textCase(nil)
-                        .padding(.top, GlassTokens.Space.inline)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
                 }
             }
         }
@@ -126,8 +157,8 @@ struct RecordingsList: View {
     }
 }
 
-/// A dictation in the list: its first words, when it was said, and a star
-/// if it is kept past the limit.
+/// A dictation in the list: the person's own serif words take full width,
+/// anchored by a quiet tabular timestamp and kept star underneath.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -136,36 +167,30 @@ struct DictationRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: GlassTokens.Space.inline) {
-            RowDisc(symbol: "text.quote")
-            VStack(alignment: .leading, spacing: 3) {
-                // The person's own words, so the same serif they wear on the
-                // take block and on the page beside this list. A recording's
-                // name stays in the app's sans: one glance tells them apart.
-                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                    .font(entry.text.isEmpty ? .system(size: 13) : .words(14))
-                    .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
-                    .lineSpacing(1)
-                    .lineLimit(2)
-                HStack(spacing: GlassTokens.Space.tight) {
-                    Text(time)
-                        .font(.detail)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                    if entry.isKept {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                    }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                .font(entry.text.isEmpty ? .system(size: 13) : .words(14))
+                .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
+                .lineSpacing(2)
+                .lineLimit(2)
+
+            HStack(spacing: 6) {
+                Text(time)
+                    .font(.small)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                if entry.isKept {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9))
+                        .foregroundStyle(StatusColorRole.attention.color)
+                        .accessibilityHidden(true)
                 }
             }
         }
-        .padding(.vertical, GlassTokens.Space.tight)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
         .help(entry.date.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: L10n.shared.language.locale)))
         .accessibilityElement(children: .ignore)
-        // The time, not the words: the row is a place in a list, and the
-        // words are read from the detail when the person asks for them.
         .accessibilityLabel(L10n.tr("Dictation"))
         .accessibilityValue(
             entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
@@ -182,8 +207,8 @@ struct RecordingRow: View {
     var focusedEditingID: FocusState<UUID?>.Binding? = nil
     var onCommit: (() -> Void)? = nil
     var onCancel: (() -> Void)? = nil
-    /// Set while an imported file's words are still coming.
     var importLine: String? = nil
+    var importFraction: Double? = nil
 
     private var startTime: String {
         let format = Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)
@@ -204,10 +229,12 @@ struct RecordingRow: View {
     private var kind: String { RecordingsPlaceholder.kind(of: recording) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: GlassTokens.Space.inline) {
+        HStack(alignment: .top, spacing: 10) {
             RowDisc(symbol: symbol)
+                .padding(.top, 1)
+
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Space.inline) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if isEditing, let editingTitle, let focusedEditingID {
                         TextField(
                             L10n.tr("Recording name"),
@@ -215,37 +242,50 @@ struct RecordingRow: View {
                             prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
                         )
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 13.5, weight: .medium))
                         .focused(focusedEditingID, equals: recording.id)
                         .onSubmit { onCommit?() }
                         .onExitCommand { onCancel?() }
                         .accessibilityLabel(L10n.tr("Recording name"))
                     } else {
                         Text(recording.title ?? kind)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 13.5, weight: .medium))
                             .lineLimit(1)
                     }
-                    Spacer(minLength: GlassTokens.Space.tight)
+                    Spacer(minLength: 6)
                     Text(RecordingTime.clock(recording.duration))
-                        .font(.detail)
+                        .font(.small.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
+
                 Text(importLine ?? startTime)
-                    .font(.detail)
+                    .font(.small)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(importLine != nil ? StatusColorRole.processing.color : .secondary)
                     .lineLimit(1)
+
+                if let fraction = importFraction {
+                    ProgressView(value: fraction)
+                        .progressViewStyle(.linear)
+                        .tint(StatusColorRole.processing.color)
+                        .controlSize(.mini)
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+                }
+
                 if let warning {
                     Label(warning, systemImage: "exclamationmark.triangle.fill")
                         .font(.small)
                         .foregroundStyle(StatusColorRole.attention.color)
                         .lineLimit(2)
+                        .padding(.top, 1)
                 }
             }
         }
-        .padding(.vertical, GlassTokens.Space.tight)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
         .help(recording.startedAt.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: L10n.shared.language.locale)))
         .accessibilityElement(children: isEditing ? .contain : .ignore)
         .accessibilityLabel(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
@@ -269,33 +309,50 @@ struct LiveRecordingRow: View {
     @ObservedObject var state: AppState
 
     var body: some View {
-        HStack(spacing: GlassTokens.Space.inline) {
-            Circle()
-                .fill(state.meetingState == .paused ? Color.secondary : StatusColorRole.recording.color)
-                .frame(width: 7, height: 7)
-                .accessibilityHidden(true)
+        HStack(spacing: 9) {
+            ZStack {
+                if state.meetingState == .recording {
+                    Circle()
+                        .fill(StatusColorRole.recording.color.opacity(0.24))
+                        .frame(width: 16, height: 16)
+                }
+                Circle()
+                    .fill(state.meetingState == .paused ? Color.secondary : StatusColorRole.recording.color)
+                    .frame(width: 8, height: 8)
+            }
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+
             Text(state.meetingState == .paused ? L10n.tr("Paused") : L10n.tr("Recording"))
-                .font(.body.weight(.medium))
+                .font(.system(size: 13.5, weight: .semibold))
+
+            Spacer(minLength: 6)
+
+            Text(RecordingTime.clock(state.liveDuration))
+                .font(.small.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(state.meetingState == .paused ? .secondary : StatusColorRole.recording.color)
         }
-        .padding(.vertical, GlassTokens.Space.inline)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording, paused") : L10n.tr("Recording"))
         .accessibilityValue(RecordingTime.spoken(state.liveDuration))
     }
 }
 
-/// Both physical sources stay visible while browsing an older recording as well.
+/// Both physical audio sources stay legible while browsing an older recording.
 struct LiveLevelMeters: View {
     let levels: MeetingCapture.Levels
     let isPaused: Bool
     let showsOthers: Bool
     let othersDegraded: Bool
     var youDegraded: Bool = false
-    @State private var you: [Float] = Array(repeating: 0, count: 24)
-    @State private var others: [Float] = Array(repeating: 0, count: 24)
+    @State private var you: [Float] = Array(repeating: 0, count: 20)
+    @State private var others: [Float] = Array(repeating: 0, count: 20)
 
     var body: some View {
-        HStack(spacing: GlassTokens.Space.section) {
+        HStack(spacing: 16) {
             meter(L10n.tr("You"), samples: you, color: youDegraded ? StatusColorRole.attention.color : .accentColor)
             if showsOthers {
                 meter(L10n.tr("Others"), samples: others, color: othersDegraded ? StatusColorRole.attention.color : .secondary)
@@ -311,13 +368,13 @@ struct LiveLevelMeters: View {
     }
 
     private func meter(_ title: String, samples: [Float], color: Color) -> some View {
-        HStack(spacing: GlassTokens.Space.inline) {
+        HStack(spacing: 7) {
             Text(title)
                 .font(.small.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize()
-            RecordingWaveform(samples: samples, color: isPaused ? .secondary : color)
-                .frame(width: 76, height: 22)
+            RecordingWaveform(samples: samples, color: isPaused ? .secondary : color, height: 18)
+                .frame(width: 64, height: 18)
         }
     }
 }

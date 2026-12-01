@@ -1,54 +1,58 @@
 import SwiftUI
 
-/// The block about the model is the same in onboarding and in settings.
+/// The model row shared between Onboarding and Settings.
 ///
-/// Everything that is visible here comes ready from `ModelStatus`: the view only draws.
+/// Everything visible comes from `ModelStatus`; this view only composes it
+/// into the unified `SetupRow` grammar with crisp status pills and capsule buttons.
 struct ModelStatusView: View {
     let status: ModelStatus
+    var symbol: String = "waveform.circle"
     let install: () -> Void
     let cancel: () -> Void
     let delete: () -> Void
-    /// Only the Hebrew card offers it, and only on a Mac with no Hebrew keyboard.
     var openKeyboardSettings: () -> Void = {}
     var announcer: any AccessibilityAnnouncing = SystemAccessibilityAnnouncer()
 
-    /// What has already been said out loud. The load share changes dozens of times per second -
-    /// Without this memory, VoiceOver would have overwhelmed everything else.
     @State private var announced: String?
 
     var body: some View {
-        // The same row as a permission: the model and the permissions are
-        // one list, and a person reads down it once.
         SetupRow(
             glyph: glyph,
             title: status.title,
             detail: status.detail,
+            symbol: symbol,
             action: {
-                if let first = status.actions.first {
-                    button(for: first)
+                HStack(spacing: 8) {
+                    if status.tone == .success && status.actions.isEmpty {
+                        StatusPill(title: L10n.tr("Ready"), role: .success)
+                            .accessibilityHidden(true)
+                    } else if let first = status.actions.first {
+                        if status.tone == .success && first == .delete {
+                            StatusPill(title: L10n.tr("Ready"), role: .success)
+                                .accessibilityHidden(true)
+                        }
+                        button(for: first)
+                    }
                 }
             },
             below: {
                 if let progress = status.progress {
                     HStack(spacing: 10) {
                         ProgressView(value: progress)
+                            .tint(StatusColorRole.processing.color)
                             .accessibilityLabel(status.title)
                             .accessibilityValue(status.progressLabel ?? "")
                         if let label = status.progressLabel {
                             Text(label)
-                                .font(.small)
+                                .font(.small.weight(.medium))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                                 .fixedSize()
-                                // Already read as the indicator's value.
                                 .accessibilityHidden(true)
                         }
                     }
-                    .padding(.top, 5)
+                    .padding(.top, 8)
                 }
-                // A second way out is rare — remove a model that also needs a
-                // keyboard, or one that needs a repair — and it is quieter
-                // than the first.
                 if status.actions.count > 1 {
                     HStack(spacing: 8) {
                         ForEach(status.actions.dropFirst(), id: \.self) { action in
@@ -56,13 +60,10 @@ struct ModelStatusView: View {
                         }
                     }
                     .controlSize(.small)
-                    .padding(.top, 6)
+                    .padding(.top, 8)
                 }
             }
         )
-        // Model installation is the only place where a person waits for minutes.
-        // The blind person is left with a silent window without announcements: the indicator is not
-        // sees, but nothing changes under focus.
         .onChange(of: status.announcement, initial: true) { _, announcement in
             guard announced != announcement else { return }
             announced = announcement
@@ -70,12 +71,9 @@ struct ModelStatusView: View {
         }
     }
 
-    /// Shape and word carry the state; the name stays in ink.
     private var glyph: StateGlyph {
         switch status.tone {
         case .success: return .pasted
-        // Attention, not destructive red: the model's failures are all
-        // recoverable with the button beside them.
         case .failure: return .attention
         case .neutral: return status.progress == nil ? .silent : .working
         }
@@ -85,25 +83,34 @@ struct ModelStatusView: View {
     private func button(for action: ModelStatus.Action) -> some View {
         switch action {
         case .install where status.isAddition:
-            // An offer, not the way forward: it never competes with the
-            // button that sets the app up.
             Button(status.title(for: action), action: install)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         case .install:
             Button(status.title(for: action), action: install)
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         case .retry, .repair:
             Button(status.title(for: action), action: install)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         case .cancel:
             Button(status.title(for: action), role: .cancel, action: cancel)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         case .delete:
             Button(status.title(for: action), role: .destructive, action: delete)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         case .keyboardSettings:
             Button(status.title(for: action), action: openKeyboardSettings)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
         }
     }
