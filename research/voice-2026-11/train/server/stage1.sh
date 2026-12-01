@@ -13,8 +13,9 @@
 # A step that is done is not run again, so the command can be started again after a stop. A failed
 # setup stops everything; any later step that fails is recorded and the next one still runs.
 #
-# The machine's own large disk is used when ~/.openramble does not exist yet: the folder is made on
-# the largest other disk and linked from the home folder, because the system disk is 100 GB.
+# The machine's own large disk is used when ~/.openramble is not yet a mount: the folder is made on
+# the largest other disk and mounted over ~/.openramble, because the system disk is 100 GB. It is a
+# mount and not a link, because rsync from the Mac replaces a link to a folder with a plain folder.
 # The Hugging Face token is read from ~/.cache/huggingface/token if it is there, and it is never printed.
 set -uo pipefail
 scale=0.01
@@ -24,11 +25,14 @@ marks=~/stage1.marks
 mkdir -p "$marks"
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$status"; }
 
-if [ ! -e ~/.openramble ]; then
+if ! mountpoint -q ~/.openramble; then
   big="$(df --output=avail,target -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs 2>/dev/null | awk 'NR>1 && $2!="/" && $2!~/^\/boot/ {print}' | sort -rn | head -1 | awk '{print $2}')"
   if [ -n "$big" ]; then
-    sudo mkdir -p "$big/openramble" && sudo chown "$USER" "$big/openramble" && ln -s "$big/openramble" ~/.openramble
-    say "disk: ~/.openramble is on $big ($(df -h --output=avail "$big" | tail -1 | tr -d ' ') free)"
+    sudo mkdir -p "$big/openramble" && sudo chown "$USER" "$big/openramble"
+    if [ -L ~/.openramble ]; then rm ~/.openramble; fi
+    if [ -d ~/.openramble ]; then cp -a ~/.openramble/. "$big/openramble/" && rm -rf ~/.openramble; fi   # what landed on the system disk
+    mkdir -p ~/.openramble && sudo mount --bind "$big/openramble" ~/.openramble
+    say "disk: ~/.openramble is mounted from $big ($(df -h --output=avail "$big" | tail -1 | tr -d ' ') free)"
   else
     say "disk: no second disk found, ~/.openramble stays on the system disk"
   fi
