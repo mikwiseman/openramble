@@ -248,7 +248,11 @@ final class AudioSink: @unchecked Sendable {
     }
 
     /// Hands the converter one buffer, once.
-    private final class Source {
+    ///
+    /// Unchecked because the converter calls its input block synchronously,
+    /// inside `convert`, on the thread that holds the sink's lock; the iOS 26
+    /// SDK marks that block `@Sendable` all the same.
+    private final class Source: @unchecked Sendable {
         private var buffer: AVAudioPCMBuffer?
         init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
         func take() -> AVAudioPCMBuffer? {
