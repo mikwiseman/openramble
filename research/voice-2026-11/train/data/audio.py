@@ -18,15 +18,27 @@ RATE = 16000
 def read_clip(path: str, offset: float = 0.0, samples: int | None = None) -> np.ndarray:
     """`samples` samples at 16 kHz starting `offset` seconds into the file (the whole file
     when None), padded with zeros if the file ends early."""
-    with sf.SoundFile(path) as handle:
-        rate = handle.samplerate
-        start = int(round(offset * rate))
-        if start:
-            handle.seek(start)
-        frames = -1 if samples is None else int(np.ceil(samples * rate / RATE)) + 1
-        pcm = handle.read(frames, dtype="float32", always_2d=True)
+    import os
+    import sys
+
+    try:
+        with sf.SoundFile(path) as handle:
+            rate = handle.samplerate
+            start = max(0, int(round(offset * rate)))
+            if start >= handle.frames:
+                pcm = np.zeros((0, handle.channels), dtype=np.float32)
+            else:
+                if start:
+                    handle.seek(start)
+                frames = -1 if samples is None else int(np.ceil(samples * rate / RATE)) + 1
+                pcm = handle.read(frames, dtype="float32", always_2d=True)
+    except sf.SoundFileError as exc:
+        if not os.path.exists(path):
+            raise
+        print(f"audio.read_clip: unreadable file {path} (offset={offset}): {exc}", file=sys.stderr, flush=True)
+        return np.zeros(samples if samples is not None else RATE, dtype=np.float32)
     wave = pcm.mean(axis=1) if pcm.shape[1] > 1 else pcm[:, 0]
-    if rate != RATE:
+    if rate != RATE and len(wave):
         common = gcd(RATE, rate)
         wave = resample_poly(wave, RATE // common, rate // common).astype(np.float32)
     if samples is not None:
