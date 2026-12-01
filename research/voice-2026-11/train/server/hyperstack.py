@@ -89,6 +89,7 @@ def image_for(region: str) -> str:
         for image in group.get("images") or []:
             names.append(image.get("name") or "")
     wanted = sorted(n for n in names if "Ubuntu Server 22.04" in n and "CUDA 12" in n)
+    wanted = [n for n in wanted if "Docker" not in n] or wanted      # the plain image: we run no containers
     if not wanted:
         raise SystemExit(f"no Ubuntu 22.04 image with CUDA 12 in {region}: {sorted(names)[:12]}")
     return wanted[-1]
