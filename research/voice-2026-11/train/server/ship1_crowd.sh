@@ -18,7 +18,12 @@
 set -uo pipefail
 
 HOURS="${SHIP1_HOURS:-1500}"
-BATCH_SECONDS="${SHIP1_BATCH_SECONDS:-600}"
+if [ -n "${SHIP1_BATCH_SECONDS:-}" ]; then
+  BATCH_SECONDS="$SHIP1_BATCH_SECONDS"
+else
+  vram_mb="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n 1 | tr -d ' ' || echo 80000)"
+  if [ "${vram_mb:-0}" -ge 70000 ]; then BATCH_SECONDS=600; else BATCH_SECONDS=360; fi
+fi
 EMPTY_SHARE="${SHIP1_EMPTY_SHARE:-0.035}"
 EMPTY_WEIGHT="${SHIP1_EMPTY_WEIGHT:-0.01}"
 LR="${SHIP1_LR:-2e-5}"
@@ -223,9 +228,10 @@ for _ in $(seq 120); do
   sleep 10
 done
 
-# 4. Compute steps for target hours
+# 4. Compute steps & checkpoint cadence for target hours
 STEPS="$(python3 -c "print(max(1, round($HOURS * 3600 / $BATCH_SECONDS)))")"
-say "training plan: run=$RUN_NAME hours=$HOURS batch_seconds=$BATCH_SECONDS steps=$STEPS empty_share=$EMPTY_SHARE empty_weight=$EMPTY_WEIGHT lr=$LR"
+CKPT_EVERY="$(python3 -c "print(max(200, round($STEPS / 6)))")"
+say "training plan: run=$RUN_NAME hours=$HOURS batch_seconds=$BATCH_SECONDS steps=$STEPS ckpt_every=$CKPT_EVERY empty_share=$EMPTY_SHARE empty_weight=$EMPTY_WEIGHT lr=$LR"
 
 TRAIN_ARGS=(
   --mode distill --teacher live
@@ -235,7 +241,7 @@ TRAIN_ARGS=(
   --lr "$LR" --warmup-steps 300 --schedule cosine --lr-floor 0.1
   --batch-seconds "$BATCH_SECONDS" --steps "$STEPS"
   --empty-loss-weight "$EMPTY_WEIGHT"
-  --checkpoint-every 1500 --keep-checkpoints 6
+  --checkpoint-every "$CKPT_EVERY" --keep-checkpoints 6
   --save-weights --eval-train-clips 10 --check-clips 10
   --name "$RUN_NAME"
 )

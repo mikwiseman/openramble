@@ -43,7 +43,7 @@ KEY_FILE = Path.home() / ".openramble/hyperstack.key"
 SSH_KEY = Path.home() / ".ssh/openramble_train_ed25519"
 STATE = Path(os.environ.get("TRAIN_ROOT", Path.home() / ".openramble/voice/train")) / "server" / "hyperstack-vm.json"
 NAME = "openramble-train"
-PRICES = {"n3-H100x1": 2.50, "n3-A100x1": 1.35}      # USD an hour, from RUNBOOK.md; `up` prints the API's own price when it gives one
+PRICES = {"n3-H100x1": 2.70, "n3-A100x1": 1.40, "n3-L40x1": 1.00, "n3-A100x1-spot": 1.33, "n3-H100x1-spot": 2.57}      # USD an hour, from /pricebook; `up` prints the API's own price when it gives one
 DRY = False
 
 
