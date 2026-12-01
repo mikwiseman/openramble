@@ -1,6 +1,6 @@
-# OpenRamble voice: the plan
+# OpenRamble voice training plan archive
 
-> [BRIEF.md](BRIEF.md) is the current plan, after three rounds of review on 1 December 2026. Where this page differs from it, the brief is right.
+> The [interactive voice plan](voice-plan.html) and [current brief](BRIEF.md) define the competitive targets. This page preserves the earlier training sequence and its estimates as of 1 December 2026.
 
 Revised on 1 December 2026, after an audit of how we measure. The audit and the
 rules for every measure are in [EVAL.md](EVAL.md), and it comes first: no stage is
