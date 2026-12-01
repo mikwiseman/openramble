@@ -15,6 +15,22 @@ the text appears in the app you are in. Nothing leaves the computer. It ships Pa
 Ultra, a 600 million parameter model (CC BY 4.0), as a 4-bit file of 486 MB. Its nearest
 rival is FluidVoice, which is also local and open source.
 
+## Three things no one will do better
+
+Chosen on 1 December 2026. On clean speech every good local model is level (ours 4.84%,
+FluidVoice Pro 4.85%), and all of them keep the voice on the computer. So we compete
+where a real gap exists and we can close it.
+
+| # | The bet | Best on the market today | Ours today | We win when |
+|---|---|---|---|---|
+| 1 | Someone talks behind you, and only your words come out | FluidVoice Mini: 5% of takes go wrong when a voice talks in your pauses. Apple writes the fewest words in silence, 23 a minute | 72% as shipped (61% without the levelling rule), and 54 words a minute in silence | Fewer bad takes than Mini, and under 5 words a minute in silence |
+| 2 | Russian the way people speak it, with English inside | GigaAM, offered in Handy: 5.32% on four Russian sets, and it never writes a Latin letter | 9.33% | Fewest errors on Russian with English inside, and under 7% on plain Russian |
+| 3 | The text is there at once, on any computer | Not measured across apps yet. FluidVoice's own model needs an Apple chip; Handy runs transcribe.cpp everywhere | Half of takes in 194 ms, 42 of 206 over 300 ms. Our engine is 1.5 to 2.5 times faster than transcribe.cpp at the same threads | Fewer than 1 take in 10 over 300 ms on every computer, measured beside FluidVoice and Handy |
+
+Why Mini beats Pro in a crowd: Pro was taught to copy the model we ship, and Mini was
+taught on noisy speech with a clean copy of itself as the teacher. Mini pays for it on
+clean speech, 5.38% against 4.85%. That method is our model 1.
+
 ## The goal
 
 A person dictates and does not have to fix the text or wait for it, wherever they are,
