@@ -238,7 +238,7 @@ def run_english(args) -> int:
         cmd = [cli, "-m", str(model), "--batch", str(lst), "--batch-jsonl", "--quiet",
                "--backend", "cuda", "--threads", "2", "--timestamps", "none",
                "--language", "ru", "--batch-size", "0"]
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
         by_path = {}
         for line in proc.stdout.splitlines():
             if not line.strip().startswith("{"):
