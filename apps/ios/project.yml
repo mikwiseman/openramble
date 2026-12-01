@@ -32,8 +32,6 @@ settings:
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
-    # iPhone only: the design is one column for one hand.
-    TARGETED_DEVICE_FAMILY: "1"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -61,6 +59,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation
         PRODUCT_NAME: OpenRamble
+        # iPhone only: the design is one column for one hand. Set on each
+        # target, because XcodeGen's own target default ("1,2") overrides a
+        # project-wide value, and an app that lists the iPad must also turn
+        # to every orientation or App Store Connect refuses it.
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: OpenRamble/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -107,6 +110,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.widgets
         PRODUCT_NAME: OpenRambleWidgets
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Widgets/Info.plist
         SKIP_INSTALL: YES
       configs:

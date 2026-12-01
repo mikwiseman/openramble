@@ -55,7 +55,9 @@ the public privacy description in `README.md` if this boundary ever changes.
   `TakeStore` and the person's dictionary by `WordBook`, both documented in
   README's privacy section. Intents that a widget
   button or control runs live in the `OpenRambleKit` package so the app,
-  not the extension, performs them. `./scripts/test-ios.sh` builds and tests it.
+  not the extension, performs them. `./scripts/test-ios.sh` builds and tests it;
+  `./scripts/upload-ios.sh` sends a build to TestFlight (raise
+  `CURRENT_PROJECT_VERSION` in `apps/ios/project.yml` first).
 - The recorder (`MeetingCapture`, `MeetingStore`, the Recordings window) is
   macOS-only and deliberately absent from `core/`. It rests on Core Audio
   process taps, which have no Windows or Linux counterpart, so there is nothing
