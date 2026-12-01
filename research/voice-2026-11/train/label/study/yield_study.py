@@ -304,6 +304,49 @@ def evaluate(clips: list[Clip], lang: str, pause: float) -> dict:
     return out
 
 
+def two_of_three(rows: list[dict], ultra: dict, third: dict, max_wer: float = 0.05) -> dict:
+    """English only: label_en.py's rule, two of three models, on a folder that also holds third.jsonl.
+    Given beside the old rule of the pair on the same clips, with how much of what Ultra gets wrong
+    lies in the kept clips. Qwen3-ASR's text stands in for the truth where Ultra's words are counted."""
+    from label_en import norm, pick, word_errors
+
+    words = lambda text: norm(text or "").split()  # noqa: E731
+    total = sum(float(row["duration"] or 0.0) for row in rows)
+    differing = {row["id"]: word_errors(words(row["qwen"]), words(ultra.get(row["id"], ""))) for row in rows}
+    out = {}
+    for name, with_third in (("pair", False), ("two_of_three", True)):
+        kept, by, writers = [], {bucket: 0.0 for _, _, bucket in BUCKETS}, {"qwen": 0, "check": 0}
+        label_words = disagree = ultra_errors = differ = 0
+        for row in rows:
+            other = third.get(row["id"], {}).get("text") if with_third else None
+            texts = {"qwen": "" if row.get("qwen_error") else row["qwen"], "check": "" if row.get("check_error") else row["check"]}
+            writer, _, rate = pick(texts["qwen"], texts["check"], other, max_wer)
+            if not writer:
+                continue
+            label, seconds = words(texts[writer]), float(row["duration"] or 0.0)
+            kept.append(row)
+            writers[writer] += 1
+            by[next(bucket for low, high, bucket in BUCKETS if low <= seconds < high)] += seconds
+            label_words += len(label)
+            disagree += rate * len(label)
+            errors = word_errors(label, words(ultra.get(row["id"], "")))
+            ultra_errors += errors
+            differ += errors > 0
+        seconds = sum(float(row["duration"] or 0.0) for row in kept)
+        hours_by_length = {bucket: sum(float(r["duration"] or 0.0) for r in rows if low <= float(r["duration"] or 0.0) < high)
+                           for low, high, bucket in BUCKETS}
+        out[name] = {"kept_hours": seconds / 3600, "kept_share_of_hours": seconds / total if total else None,
+                     "kept_share_by_length": {bucket: by[bucket] / hours_by_length[bucket] if hours_by_length[bucket] else None
+                                              for _, _, bucket in BUCKETS},
+                     "pieces": len(kept), "kept_share_of_clips": len(kept) / len(rows), "written_by": writers,
+                     "teacher_disagreement_on_kept": disagree / label_words if label_words else None,
+                     "ultra_vs_label_on_kept": ultra_errors / label_words if label_words else None,
+                     "share_of_kept_clips_where_ultra_differs": differ / len(kept) if kept else None,
+                     "share_of_ultras_differing_words_in_kept_clips": (sum(differing[row["id"]] for row in kept)
+                                                                       / max(1, sum(differing.values())))}
+    return out
+
+
 # ---------------------------------------------------------------------------
 
 def main() -> int:
@@ -358,6 +401,9 @@ def main() -> int:
     clips = [Clip(row, args.lang, ultra.get(row["id"]), times.get(row["id"])) for row in rows]
     result = evaluate(clips, args.lang, args.pause)
     result["timed_clips"] = sum(1 for c in clips if c.times)
+    if args.lang == "en" and (args.dir / "third.jsonl").exists():      # label_en.py's rule since 1 December 2026
+        third = teachers.read_rows(args.dir / "third.jsonl", repair=False)
+        result["rules"].update(two_of_three(rows, ultra, third))
     path = LABEL / "results" / f"yield-{args.lang}.json"
     path.write_text(json.dumps(result, indent=1) + "\n")
     print(f"{args.lang}: {result['clips']} clips, {result['hours']:.2f} h; mean teacher WER {result['mean_teacher_wer']:.3f}; "

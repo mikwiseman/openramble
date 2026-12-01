@@ -1,0 +1,393 @@
+{
+ "what": "label_en.pick at 5% on the teacher bake-off's English transcripts: 647 FLEURS test clips, 100 under pink noise, 100 with a second voice. Label errors are against the human references.",
+ "clips": 847,
+ "all_ultra_errors": 0.06817337789803173,
+ "pair_rule": {
+  "kept_share": 0.6245572609208973,
+  "clips": 529,
+  "label_errors": 0.02417674030846186,
+  "ultra_errors": 0.03393080450187578,
+  "clips_where_ultra_differs_from_the_label": 171,
+  "added_to_the_pair_rule": {
+   "clips": 0,
+   "label_errors": null,
+   "ultra_errors": null,
+   "clips_where_ultra_differs_from_the_label": 0
+  },
+  "added_written_by_the_check_model": {
+   "clips": 0,
+   "label_errors": null,
+   "ultra_errors": null,
+   "clips_where_ultra_differs_from_the_label": 0
+  },
+  "by_set": {
+   "en_fleurs": {
+    "kept_share": 0.6924265842349304,
+    "clips": 448,
+    "label_errors": 0.02490234375,
+    "ultra_errors": 0.03330078125,
+    "clips_where_ultra_differs_from_the_label": 140
+   },
+   "pink5_en": {
+    "kept_share": 0.46,
+    "clips": 46,
+    "label_errors": 0.021760633036597428,
+    "ultra_errors": 0.03560830860534125,
+    "clips_where_ultra_differs_from_the_label": 16
+   },
+   "voice5_en": {
+    "kept_share": 0.35,
+    "clips": 35,
+    "label_errors": 0.01747311827956989,
+    "ultra_errors": 0.04032258064516129,
+    "clips_where_ultra_differs_from_the_label": 15
+   }
+  }
+ },
+ "third": {
+  "cohere-transcribe": {
+   "kept_share": 0.7922077922077922,
+   "clips": 671,
+   "label_errors": 0.0291658304903338,
+   "ultra_errors": 0.03993578165763596,
+   "clips_where_ultra_differs_from_the_label": 247,
+   "added_to_the_pair_rule": {
+    "clips": 142,
+    "label_errors": 0.04942450914014895,
+    "ultra_errors": 0.06431956668923494,
+    "clips_where_ultra_differs_from_the_label": 76
+   },
+   "added_written_by_the_check_model": {
+    "clips": 62,
+    "label_errors": 0.06590724165988608,
+    "ultra_errors": 0.0854353132628153,
+    "clips_where_ultra_differs_from_the_label": 32
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8454404945904173,
+     "clips": 547,
+     "label_errors": 0.027730479202140598,
+     "ultra_errors": 0.036244222816832886,
+     "clips_where_ultra_differs_from_the_label": 190
+    },
+    "pink5_en": {
+     "kept_share": 0.66,
+     "clips": 66,
+     "label_errors": 0.0292022792022792,
+     "ultra_errors": 0.0405982905982906,
+     "clips_where_ultra_differs_from_the_label": 31
+    },
+    "voice5_en": {
+     "kept_share": 0.58,
+     "clips": 58,
+     "label_errors": 0.04372937293729373,
+     "ultra_errors": 0.07673267326732673,
+     "clips_where_ultra_differs_from_the_label": 26
+    }
+   },
+   "alone": 0.08233858560135816
+  },
+  "canary-1b-v2": {
+   "kept_share": 0.7957497048406139,
+   "clips": 674,
+   "label_errors": 0.031149372412433464,
+   "ultra_errors": 0.04008674508773083,
+   "clips_where_ultra_differs_from_the_label": 255,
+   "added_to_the_pair_rule": {
+    "clips": 145,
+    "label_errors": 0.057107386716325266,
+    "ultra_errors": 0.06300434512725016,
+    "clips_where_ultra_differs_from_the_label": 84
+   },
+   "added_written_by_the_check_model": {
+    "clips": 51,
+    "label_errors": 0.05305039787798409,
+    "ultra_errors": 0.0610079575596817,
+    "clips_where_ultra_differs_from_the_label": 25
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8717156105100463,
+     "clips": 564,
+     "label_errors": 0.029320267537719706,
+     "ultra_errors": 0.03834188831855654,
+     "clips_where_ultra_differs_from_the_label": 206
+    },
+    "pink5_en": {
+     "kept_share": 0.63,
+     "clips": 63,
+     "label_errors": 0.028363636363636365,
+     "ultra_errors": 0.04436363636363636,
+     "clips_where_ultra_differs_from_the_label": 28
+    },
+    "voice5_en": {
+     "kept_share": 0.47,
+     "clips": 47,
+     "label_errors": 0.05894308943089431,
+     "ultra_errors": 0.056910569105691054,
+     "clips_where_ultra_differs_from_the_label": 21
+    }
+   },
+   "alone": 0.0848851397952146
+  },
+  "canary-qwen-2.5b": {
+   "kept_share": 0.8240850059031877,
+   "clips": 698,
+   "label_errors": 0.03193804403481823,
+   "ultra_errors": 0.04345878136200717,
+   "clips_where_ultra_differs_from_the_label": 271,
+   "added_to_the_pair_rule": {
+    "clips": 169,
+    "label_errors": 0.05759162303664921,
+    "ultra_errors": 0.074951777349132,
+    "clips_where_ultra_differs_from_the_label": 100
+   },
+   "added_written_by_the_check_model": {
+    "clips": 49,
+    "label_errors": 0.05788982259570495,
+    "ultra_errors": 0.05228758169934641,
+    "clips_where_ultra_differs_from_the_label": 24
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8887171561051005,
+     "clips": 575,
+     "label_errors": 0.02919763966587478,
+     "ultra_errors": 0.04023296804352824,
+     "clips_where_ultra_differs_from_the_label": 216
+    },
+    "pink5_en": {
+     "kept_share": 0.74,
+     "clips": 74,
+     "label_errors": 0.034198860037998734,
+     "ultra_errors": 0.045598480050664976,
+     "clips_where_ultra_differs_from_the_label": 35
+    },
+    "voice5_en": {
+     "kept_share": 0.49,
+     "clips": 49,
+     "label_errors": 0.0642570281124498,
+     "ultra_errors": 0.0823293172690763,
+     "clips_where_ultra_differs_from_the_label": 20
+    }
+   },
+   "alone": 0.07931455249615364
+  },
+  "whisper-large-v3": {
+   "kept_share": 0.8382526564344747,
+   "clips": 710,
+   "label_errors": 0.036730600476369564,
+   "ultra_errors": 0.04625799172621286,
+   "clips_where_ultra_differs_from_the_label": 279,
+   "added_to_the_pair_rule": {
+    "clips": 181,
+    "label_errors": 0.07476635514018691,
+    "ultra_errors": 0.08360697145743874,
+    "clips_where_ultra_differs_from_the_label": 108
+   },
+   "added_written_by_the_check_model": {
+    "clips": 59,
+    "label_errors": 0.07410236822001529,
+    "ultra_errors": 0.08326967150496563,
+    "clips_where_ultra_differs_from_the_label": 32
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8964451313755796,
+     "clips": 580,
+     "label_errors": 0.0329271061993793,
+     "ultra_errors": 0.04201044584058739,
+     "clips_where_ultra_differs_from_the_label": 221
+    },
+    "pink5_en": {
+     "kept_share": 0.67,
+     "clips": 67,
+     "label_errors": 0.02812939521800281,
+     "ultra_errors": 0.040787623066104076,
+     "clips_where_ultra_differs_from_the_label": 28
+    },
+    "voice5_en": {
+     "kept_share": 0.63,
+     "clips": 63,
+     "label_errors": 0.08402725208175625,
+     "ultra_errors": 0.09462528387585163,
+     "clips_where_ultra_differs_from_the_label": 30
+    }
+   },
+   "alone": 0.08568093798079474
+  },
+  "whisper-large-v3-turbo": {
+   "kept_share": 0.8311688311688312,
+   "clips": 704,
+   "label_errors": 0.03595206391478029,
+   "ultra_errors": 0.04406822649166191,
+   "clips_where_ultra_differs_from_the_label": 284,
+   "added_to_the_pair_rule": {
+    "clips": 175,
+    "label_errors": 0.07335805084745763,
+    "ultra_errors": 0.07627118644067797,
+    "clips_where_ultra_differs_from_the_label": 113
+   },
+   "added_written_by_the_check_model": {
+    "clips": 69,
+    "label_errors": 0.06351351351351352,
+    "ultra_errors": 0.075,
+    "clips_where_ultra_differs_from_the_label": 46
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8902627511591963,
+     "clips": 576,
+     "label_errors": 0.031993876769996175,
+     "ultra_errors": 0.03957137389973211,
+     "clips_where_ultra_differs_from_the_label": 222
+    },
+    "pink5_en": {
+     "kept_share": 0.65,
+     "clips": 65,
+     "label_errors": 0.03172314347512617,
+     "ultra_errors": 0.03821196827685652,
+     "clips_where_ultra_differs_from_the_label": 28
+    },
+    "voice5_en": {
+     "kept_share": 0.63,
+     "clips": 63,
+     "label_errors": 0.07960576194086429,
+     "ultra_errors": 0.09476876421531463,
+     "clips_where_ultra_differs_from_the_label": 34
+    }
+   },
+   "alone": 0.0831343837869383
+  },
+  "fluid-speech-pro": {
+   "kept_share": 0.8299881936245572,
+   "clips": 703,
+   "label_errors": 0.03284416491963662,
+   "ultra_errors": 0.043389873578552826,
+   "clips_where_ultra_differs_from_the_label": 250,
+   "added_to_the_pair_rule": {
+    "clips": 174,
+    "label_errors": 0.0605979711692472,
+    "ultra_errors": 0.07367859049652963,
+    "clips_where_ultra_differs_from_the_label": 79
+   },
+   "added_written_by_the_check_model": {
+    "clips": 69,
+    "label_errors": 0.0605245460659045,
+    "ultra_errors": 0.07599193006052454,
+    "clips_where_ultra_differs_from_the_label": 28
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8763523956723338,
+     "clips": 567,
+     "label_errors": 0.030543867851020725,
+     "ultra_errors": 0.03864734299516908,
+     "clips_where_ultra_differs_from_the_label": 192
+    },
+    "pink5_en": {
+     "kept_share": 0.69,
+     "clips": 69,
+     "label_errors": 0.0321285140562249,
+     "ultra_errors": 0.04216867469879518,
+     "clips_where_ultra_differs_from_the_label": 29
+    },
+    "voice5_en": {
+     "kept_share": 0.67,
+     "clips": 67,
+     "label_errors": 0.05449398443029016,
+     "ultra_errors": 0.08775654635527247,
+     "clips_where_ultra_differs_from_the_label": 29
+    }
+   },
+   "alone": 0.06005623640511433
+  },
+  "voxtral-mini-4b-realtime": {
+   "kept_share": 0.7898465171192444,
+   "clips": 669,
+   "label_errors": 0.03610517885744795,
+   "ultra_errors": 0.04391350774159103,
+   "clips_where_ultra_differs_from_the_label": 252,
+   "added_to_the_pair_rule": {
+    "clips": 140,
+    "label_errors": 0.08397457343593175,
+    "ultra_errors": 0.08397457343593175,
+    "clips_where_ultra_differs_from_the_label": 81
+   },
+   "added_written_by_the_check_model": {
+    "clips": 35,
+    "label_errors": 0.05548549810844893,
+    "ultra_errors": 0.06557377049180328,
+    "clips_where_ultra_differs_from_the_label": 15
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8516228748068007,
+     "clips": 551,
+     "label_errors": 0.03151058370750481,
+     "ultra_errors": 0.039288005131494545,
+     "clips_where_ultra_differs_from_the_label": 198
+    },
+    "pink5_en": {
+     "kept_share": 0.64,
+     "clips": 64,
+     "label_errors": 0.02610587382160986,
+     "ultra_errors": 0.043509789702683106,
+     "clips_where_ultra_differs_from_the_label": 26
+    },
+    "voice5_en": {
+     "kept_share": 0.54,
+     "clips": 54,
+     "label_errors": 0.09885260370697264,
+     "ultra_errors": 0.09532215357458076,
+     "clips_where_ultra_differs_from_the_label": 28
+    }
+   },
+   "alone": 0.11592126903283993
+  },
+  "ultra-q4km-cpu": {
+   "kept_share": 0.8181818181818182,
+   "clips": 693,
+   "label_errors": 0.03230562143452343,
+   "ultra_errors": 0.04025382988269983,
+   "clips_where_ultra_differs_from_the_label": 224,
+   "added_to_the_pair_rule": {
+    "clips": 164,
+    "label_errors": 0.059345535219079315,
+    "ultra_errors": 0.061286744315030506,
+    "clips_where_ultra_differs_from_the_label": 53
+   },
+   "added_written_by_the_check_model": {
+    "clips": 66,
+    "label_errors": 0.05329593267882188,
+    "ultra_errors": 0.052594670406732116,
+    "clips_where_ultra_differs_from_the_label": 15
+   },
+   "by_set": {
+    "en_fleurs": {
+     "kept_share": 0.8717156105100463,
+     "clips": 564,
+     "label_errors": 0.02979153702551338,
+     "ultra_errors": 0.037103298070939636,
+     "clips_where_ultra_differs_from_the_label": 176
+    },
+    "pink5_en": {
+     "kept_share": 0.67,
+     "clips": 67,
+     "label_errors": 0.030970406056434963,
+     "ultra_errors": 0.03991741225051618,
+     "clips_where_ultra_differs_from_the_label": 26
+    },
+    "voice5_en": {
+     "kept_share": 0.62,
+     "clips": 62,
+     "label_errors": 0.058823529411764705,
+     "ultra_errors": 0.07198142414860681,
+     "clips_where_ultra_differs_from_the_label": 22
+    }
+   },
+   "alone": 0.06817337789803173
+  }
+ }
+}

@@ -65,6 +65,25 @@ def cuda_libraries_on_path() -> None:
         os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
+def clip_wave(clip: dict, decode):
+    """The clip's own samples at 16 kHz, mono. Only its piece of the file is read (data/audio.py
+    seeks to it), because a Knesset clip is 30 seconds of a recording that runs for hours. A file
+    soundfile cannot read is decoded whole with `decode` (faster-whisper's decode_audio) and cut."""
+    import soundfile
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from data.audio import read_clip
+
+    offset = float(clip.get("offset") or 0.0)
+    samples = int(round(float(clip["duration"]) * 16000)) if clip.get("duration") else None
+    try:
+        return read_clip(clip["path"], offset, samples)
+    except soundfile.LibsndfileError:
+        wave = decode(clip["path"])
+        start = int(round(offset * 16000))
+        return wave[start: start + samples if samples is not None else None]
+
+
 def run_whisper(clips: list[dict], out: Path, workers: int, chunk: int) -> dict:
     from faster_whisper import WhisperModel, decode_audio
 
@@ -76,10 +95,7 @@ def run_whisper(clips: list[dict], out: Path, workers: int, chunk: int) -> dict:
 
     def one(clip: dict) -> dict:
         try:
-            wave = decode_audio(clip["path"])           # any format, 16 kHz mono, then the row's piece of it
-            start = int(float(clip.get("offset") or 0.0) * 16000)
-            end = start + int(float(clip["duration"]) * 16000) if clip.get("duration") else None
-            segments, info = model.transcribe(wave[start:end], language="he", task="transcribe", beam_size=5,
+            segments, info = model.transcribe(clip_wave(clip, decode_audio), language="he", task="transcribe", beam_size=5,
                                               condition_on_previous_text=False, without_timestamps=True,
                                               vad_filter=False)
             segments = list(segments)

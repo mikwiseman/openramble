@@ -2,7 +2,7 @@
 """The test sets the trials add, built once on this Mac from public FLEURS audio and sent to the
 server with server/send_sets.py, so both machines measure the same clips.
 
-    $TRAIN_PY trials/sets.py [step9] [cut] [pieces] [crowd]   (all four when none is named)
+    $TRAIN_PY trials/sets.py [step9] [cut] [pieces] [crowd] [nospeech] [fleurs_gate]   (all six when none is named)
 
 Everything lands in $TRAIN_ROOT/trials/sets/: one JSON list per set, in the form recognize.py
 reads (id, path, reference, language), plus what measure.py needs, and the audio of each clip.
@@ -30,6 +30,15 @@ reads (id, path, reference, language), plus what measure.py needs, and the audio
                         clip's background texts and length, which boards/crowd_score.py's measures need.
                         Here it is built when a condition is missing, and every clip is checked to be
                         on disk. The background talkers are FLEURS clips outside the frozen 200.
+
+  fleurs_gate           Every trial's clean guard. The scorecard's full FLEURS in English and Russian without any
+                        reading of a sentence of the 200 frozen clips: 1,029 clips, the ones the crowd gate is
+                        made from. A list, and no audio of its own.
+
+  nospeech              Every trial, for the guard "nothing gets worse". 35 clips with no speech, made here
+                        with a fixed seed: digital silence, room tone (low noise with mains hum) and pink
+                        noise, the last two at -60, -40 and -20 dBFS, each kind and level 5, 10, 20, 30 and
+                        40 seconds long. The right text is none, so the measure is words a minute.
 
 Nothing private is read: the scorecard's langbug suite and ~/Library/Application Support/OpenRamble
 are never opened.
@@ -246,12 +255,21 @@ def build_pieces() -> dict:
     return report
 
 
-def pieces_of_manifest(name: str, manifest: Path, cap: float = 20.0) -> Path:
+def part_of_recording(recording: str) -> str:
+    """Which half a recording falls in, from its name alone: the gate part decides a trial, and the test part is read once."""
+    import zlib
+
+    return "gate" if zlib.crc32(recording.encode()) % 2 == 0 else "test"
+
+
+def pieces_of_manifest(name: str, manifest: Path, cap: float = 20.0, part: str | None = None) -> Path:
     """A manifest of long recordings (ivrit.ai's test sets) cut by the planner at `cap`, as the app cuts
-    a file, written as 16 kHz WAV pieces; scored as a pieces set, each recording's pieces joined in order."""
+    a file, written as 16 kHz WAV pieces; scored as a pieces set, each recording's pieces joined in order.
+    part: only the recordings of that half (part_of_recording), so a set has a gate part and a test part."""
     from data.audio import read_clip
 
     rows = [json.loads(line) for line in Path(manifest).read_text().splitlines() if line.strip()]
+    rows = [row for row in rows if part is None or part_of_recording(row["id"]) == part]
     out = []
     for row in rows:
         wave = read_clip(row["audio"], row.get("offset", 0.0), int(round(row["duration"] * RATE)))
@@ -292,15 +310,72 @@ def build_crowd() -> dict:
             "hours": round(sum(clip["seconds"] for name in CROWD_CONDITIONS for clip in have[name]) / 3600, 2)}
 
 
+# ----- fleurs_gate -----
+
+def fleurs_gate_clips(frozen: list[dict], full: list[dict]) -> list[dict]:
+    """Full FLEURS without every reading of a sentence that is among the frozen 200 clips: the clips the crowd gate
+    is made from (boards/crowd_conditions.py leaves the same sentences out)."""
+    sentences = {c["reference"] for c in frozen}
+    return [c for c in full if c["reference"] not in sentences]
+
+
+def build_fleurs_gate() -> dict:
+    rows = fleurs_gate_clips(scorecard("fleurs"), scorecard("fleurs_full"))
+    write_set("fleurs_gate", rows)
+    return {"clips": len(rows), "languages": {language: sum(c["language"] == language for c in rows) for language in ("en", "ru")}}
+
+
+# ----- nospeech -----
+
+NOSPEECH_SEED = 20261201
+NOSPEECH_SECONDS = (5, 10, 20, 30, 40)
+NOSPEECH_LEVELS = (-60, -40, -20)
+
+
+def quiet_clip(kind: str, dbfs: float | None, seconds: int, rng: np.random.Generator) -> np.ndarray:
+    """A clip with nobody speaking. silence: zeros. pink: noise with power falling as 1/f. room: noise falling as 1/f^2
+    above 20 Hz, with a 50 Hz hum and two overtones a tenth as strong. pink and room are scaled to `dbfs` RMS."""
+    count = seconds * RATE
+    if kind == "silence":
+        return np.zeros(count, dtype=np.float32)
+    spectrum = np.fft.rfft(rng.standard_normal(count))
+    frequency = np.fft.rfftfreq(count, 1 / RATE)
+    shape = np.zeros_like(frequency)
+    shape[frequency >= 20] = frequency[frequency >= 20] ** (-0.5 if kind == "pink" else -1.0)
+    wave = np.fft.irfft(spectrum * shape, count)
+    if kind == "room":
+        time_ = np.arange(count) / RATE
+        hum = sum(np.sin(2 * np.pi * 50 * k * time_ + phase) / k for k, phase in zip((1, 2, 3), rng.uniform(0, 2 * np.pi, 3)))
+        wave = wave / np.sqrt(np.mean(wave ** 2)) + 0.1 * hum / np.sqrt(np.mean(hum ** 2))
+    return (wave / np.sqrt(np.mean(wave ** 2)) * 10 ** (dbfs / 20)).astype(np.float32)
+
+
+def build_nospeech() -> dict:
+    rng = np.random.default_rng(NOSPEECH_SEED)
+    rows = []
+    for kind, levels in (("silence", (None,)), ("room", NOSPEECH_LEVELS), ("pink", NOSPEECH_LEVELS)):
+        for dbfs in levels:
+            for seconds in NOSPEECH_SECONDS:
+                name = f"nospeech-{kind}" + (f"{dbfs}" if dbfs is not None else "") + f"-{seconds}s"
+                path = OUT / "nospeech" / f"{name}.wav"
+                write_wav(path, quiet_clip(kind, dbfs, seconds, rng))
+                rows.append({"id": name, "path": str(path), "language": "none", "reference": "", "kind": kind, "dbfs": dbfs,
+                             "seconds": float(seconds), "duration_seconds": float(seconds)})
+    write_set("nospeech", rows)
+    return {"clips": len(rows), "minutes": round(sum(r["seconds"] for r in rows) / 60, 2), "seed": NOSPEECH_SEED,
+            "kinds": {"silence": len(NOSPEECH_SECONDS), "room": 15, "pink": 15}}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("which", nargs="*", choices=["step9", "cut", "pieces", "crowd"])
+    parser.add_argument("which", nargs="*", choices=["step9", "cut", "pieces", "crowd", "nospeech", "fleurs_gate"])
     args = parser.parse_args()
-    which = args.which or ["step9", "cut", "pieces", "crowd"]
+    which = args.which or ["step9", "cut", "pieces", "crowd", "nospeech", "fleurs_gate"]
     record = OUT / "sets-summary.json"
     summary = json.loads(record.read_text()) if record.exists() else {}
     for name in which:
-        summary[name] = {"step9": build_step9, "cut": build_cut, "pieces": build_pieces, "crowd": build_crowd}[name]()
+        summary[name] = {"step9": build_step9, "cut": build_cut, "pieces": build_pieces, "crowd": build_crowd,
+                         "nospeech": build_nospeech, "fleurs_gate": build_fleurs_gate}[name]()
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))

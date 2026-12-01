@@ -34,6 +34,16 @@ def read_clip(path: str, offset: float = 0.0, samples: int | None = None) -> np.
     return np.ascontiguousarray(wave, dtype=np.float32)
 
 
+def content_key(wave: np.ndarray) -> str:
+    """A name for what a clip sounds like: the first 20 hex digits of the sha1 of its samples as
+    16-bit numbers. Two files with the same samples get the same key whatever their names or
+    formats (WAV, FLAC, 16-bit or float), which is how a test clip is found under another name."""
+    import hashlib
+
+    pcm = np.clip(np.round(np.asarray(wave, dtype=np.float64) * 32768.0), -32768, 32767).astype("<i2")
+    return hashlib.sha1(pcm.tobytes()).hexdigest()[:20]
+
+
 def seconds_of(path: str) -> float:
     info = sf.info(path)
     return info.frames / info.samplerate

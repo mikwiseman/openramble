@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Score judged drafts of the Dictation Bench's 151 public clips, with the board's own counting.
 
-    ~/.openramble/voice/boards/dictation-bench/amend-env/bin/python boards/dictation_bench_score.py [--out FILE]
+    ~/.openramble/voice/boards/dictation-bench/amend-env/bin/python boards/dictation_bench_score.py [--out FILE] [--root FOLDER]
 
 Reads, in ~/.openramble/voice/boards/dictation-bench:
     inputs.json              the clips: id, intended text, spoken text, domain
     drafts-prose.json        our drafts (boards/dictation_bench.sh)
     judge/out-*.json         the judge's answers: {"id", "same": true} or {"id", "same": false, "fixed"}
+--root names another folder for the drafts and the judge's answers, such as a run of boards/gate.sh.
+The clips are always read from the folder above.
 
 The counting is Voice Arena's `amend-va` 0.2.1 (Apache-2.0): a draft needs no edit when the
 normalized draft equals the normalized fixed text, and the share of characters to change is the
@@ -31,11 +33,12 @@ def main() -> int:
     parser.add_argument("--drafts", default="drafts-prose.json")
     parser.add_argument("--judge", default="judge")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
     clips = {r["id"]: r for r in json.loads((ROOT / "inputs.json").read_text())["dictation_bench"]}
-    drafts = {f["name"]: f["text"] for f in json.loads((ROOT / args.drafts).read_text())}
+    drafts = {f["name"]: f["text"] for f in json.loads((args.root / args.drafts).read_text())}
     judged = {}
-    for path in sorted((ROOT / args.judge).glob("out-*.json")):
+    for path in sorted((args.root / args.judge).glob("out-*.json")):
         for row in json.loads(path.read_text()):
             judged[row["id"]] = row
     missing = sorted(set(clips) - set(judged))

@@ -12,6 +12,7 @@ machine without being told:
     ~/.openramble/voice/teachers/whisper-large-v3-turbo/  OpenAI's Whisper turbo, F16: the Russian check model
     ~/.openramble/voice/teachers/qwen3-asr-1.7b/        Qwen3-ASR 1.7B, F16: English words and punctuation
     ~/.openramble/voice/teachers/thewhisper-large-v3-turbo/  TheStage's Whisper turbo, F16: the English check model
+    ~/.openramble/voice/teachers/cohere-transcribe/     Cohere Transcribe 03-2026, F16: the third English model
     ~/.openramble/hebrew/model/                         the Hebrew Parakeet the app ships (Q8_0)
     ~/.openramble/voice/teachers/parakeet-ultra/        Ultra as the app ships it (Q4_K_M): the written form of a
                                                         Russian clip whose GigaAM e2e text has no punctuation
@@ -84,6 +85,12 @@ GGUF = {
                                "whisper-large-v3-turbo-F16.gguf",
                                "c8506ddfa3d4eb9279170d722a75422db00dbdbd7618531bbb81926e0598eb8f",
                                HOME / ".openramble/voice/teachers/whisper-large-v3-turbo"),
+    # The third English model, of another family than Qwen3-ASR and Whisper (Apache-2.0): label_en.py
+    # keeps a clip when two of the three agree. The F16 file of the GGUF the bake-off measured at Q8_0.
+    "cohere-transcribe": ("handy-computer/cohere-transcribe-03-2026-gguf", "7353b6040bdc1be9e5a3823d99d5fe12afe88264",
+                          "cohere-transcribe-03-2026-F16.gguf",
+                          "65ea095ba78ed938a613cc950da0599b29e16bb5a22a968d7b1fd99d71f13784",
+                          HOME / ".openramble/voice/teachers/cohere-transcribe"),
 }
 # name: (Hugging Face repository, revision, the files the converter reads, sha256 of model.safetensors,
 #        where it lives, the GGUF made from it). The English check model (CC BY 4.0).

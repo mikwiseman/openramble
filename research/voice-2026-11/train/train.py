@@ -27,7 +27,8 @@ At scale (data/, see README.md "Data"):
     --keep-checkpoints K  keep the K newest checkpoints (average.py averages the last K)
     --warmup-steps N, --schedule constant|cosine|linear, --lr-floor F
                           linear warm-up from 0, then constant or a decay to F x the peak at --steps
-    --head-lr-mult X      the prediction network and the joint at X times the encoder's rate
+    --head-lr-mult X      the prediction network and the joint at X times the encoder's rate; with --extend-vocab
+                          only the new Hebrew rows of the embedding and of the joint's last layer
     --extend-vocab        Ultra with the Hebrew Parakeet's 1,014 pieces appended (extend_vocab.py)
     --empty-loss-weight W distill from manifests: add W times the transducer loss of writing nothing on the batch's
                           items without a speaker, in nats per frame of the batch. The prediction network and the
@@ -239,17 +240,41 @@ def lr_factor(step: int, steps: int, warmup: int, schedule: str, floor: float) -
     return floor + (1.0 - floor) * 0.5 * (1.0 + math.cos(math.pi * progress))
 
 
-def parameter_groups(model, lr: float, head_lr_mult: float) -> list[dict]:
-    """The trainable values in two optimizer groups: the encoder at lr, the prediction network
-    and the joint at lr x head_lr_mult (10 in the Hebrew Parakeet's recipe). `peak_lr` is what
-    the schedule scales; it is saved with the optimizer, so a resumed run keeps it."""
-    groups = {"encoder": [], "head": []}
+def parameter_groups(model, lr: float, head_lr_mult: float, row_tensors: list | None = None) -> list[dict]:
+    """The trainable values in optimizer groups: the encoder at lr, the prediction network and the
+    joint at lr x head_lr_mult. With `row_tensors` (--extend-vocab: the embedding and the joint's
+    last layer, which hold the new Hebrew rows) the higher rate is for those tensors alone, the
+    rest of the prediction network and the joint trains at lr, and slow_old_rows() brings the old
+    rows of those tensors back to lr after every step. So the tenfold rate of the Hebrew
+    Parakeet's recipe reaches only the rows that start from another model, and the rows of the
+    other 25 languages move as the encoder does. `peak_lr` is what the schedule scales; it is
+    saved with the optimizer, so a resumed run keeps it."""
+    rows = {id(tensor) for tensor in row_tensors or []}
+    groups = {"encoder": [], "head": [], "new rows": []}
     for name, parameter in model.named_parameters():
         if parameter.requires_grad:
-            groups["head" if name.startswith(("decoder.", "joint.")) else "encoder"].append(parameter)
-    rates = {"encoder": lr, "head": lr * head_lr_mult}
+            groups["new rows" if id(parameter) in rows else "head" if name.startswith(("decoder.", "joint.")) else "encoder"].append(parameter)
+    rates = {"encoder": lr, "head": lr if row_tensors else lr * head_lr_mult, "new rows": lr * head_lr_mult}
     return [{"params": params, "lr": rates[name], "peak_lr": rates[name], "name": name}
             for name, params in groups.items() if params]
+
+
+def before_step(row_tensors: list | None) -> list | None:
+    """The tensors that hold new rows, as they are before the optimizer moves them."""
+    return [tensor.detach().clone() for tensor in row_tensors] if row_tensors else None
+
+
+def slow_old_rows(row_tensors: list | None, saved: list | None, new_rows: tuple[int, int], mult: float) -> None:
+    """After a step at lr x mult: every row outside `new_rows` keeps 1/mult of its move. An optimizer's step
+    is its rate times a direction (AdamW's weight decay too), so this is the step the row would have taken
+    at lr."""
+    if not row_tensors or mult == 1.0:
+        return
+    with torch.no_grad():
+        for tensor, old in zip(row_tensors, saved):
+            scale = torch.full((tensor.shape[0],), 1.0 / mult, dtype=tensor.dtype, device=tensor.device)
+            scale[new_rows[0]:new_rows[1]] = 1.0
+            tensor.copy_(old + (tensor - old) * scale.view(-1, *[1] * (tensor.dim() - 1)))
 
 
 def train_mode(model, mode: str, head_trains: bool = False) -> None:
@@ -412,7 +437,14 @@ def main() -> int:
     parameters = [p for p in model.parameters() if p.requires_grad]
     trainable_bytes = 4 * sum(p.numel() for p in parameters)
     lr = args.lr if args.lr is not None else {"adamw": 1e-5, "adafactor": 2e-4, "sgd": 1e-2}[args.optimizer]
-    groups = parameter_groups(model, lr, args.head_lr_mult)
+    row_tensors, new_rows = None, None
+    if args.extend_vocab and args.head_lr_mult != 1.0:
+        import extend_vocab
+
+        row_tensors = [model.decoder.prediction["embed"].weight, model.joint.joint_net[-1].weight, model.joint.joint_net[-1].bias]
+        row_tensors = [tensor for tensor in row_tensors if tensor.requires_grad]
+        new_rows = (extend_vocab.OLD_PIECES, extend_vocab.NEW_PIECES)
+    groups = parameter_groups(model, lr, args.head_lr_mult, row_tensors)
     if args.optimizer == "adamw":
         optimizer = torch.optim.AdamW(groups, lr=lr, betas=(0.9, 0.98), weight_decay=1e-3)
     elif args.optimizer == "adafactor":
@@ -742,7 +774,9 @@ def main() -> int:
                     entry["norm"] = entry.pop("norm_sq") ** 0.5
             grad_norm = float(torch.sqrt(sum(p.grad.float().pow(2).sum() for p in parameters if p.grad is not None)))
             rates = set_learning_rate(step)
+            saved_rows = before_step(row_tensors)
             optimizer.step()
+            slow_old_rows(row_tensors, saved_rows, new_rows, args.head_lr_mult)
             if quantizer:
                 quantizer["after_step"]()
             sync(device)

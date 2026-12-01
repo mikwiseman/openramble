@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from merge_ru import check_wer, keys, label, merge, numbers_of  # noqa: E402
+from merge_ru import check_wer, english_words, keys, label, merge, numbers_of, sounds_alike  # noqa: E402
 
 
 def words(text: str) -> list[str]:
@@ -243,7 +243,7 @@ class WrittenForm(unittest.TestCase):
 
     def test_no_written_form_drops_the_clip(self):
         self.assertEqual(label("да", "Да", "Да"), (None, None, "no written form"))
-        self.assertEqual(label("рсу", "РСУ", "РСУ", ultra="RSU"), (None, None, "no written form"))
+        self.assertEqual(label("рсу", "РСУ", "РСУ", ultra="RSU"), (None, None, "english word not agreed"))
         self.assertEqual(label("здравствуйте", "Здравствуйте", "Здравствуйте", ultra="Здравствуй."),
                          (None, None, "no written form"))
 
@@ -268,8 +268,11 @@ class CheckedByWhisper(unittest.TestCase):
     def test_a_different_word_or_number_drops_a_short_clip(self):
         self.assertEqual(label("мне было шестнадцать лет", "Мне было 16 лет.", "Мне было 15 лет."),
                          (None, None, "check differs"))
+        # Whisper alone wrote the name in Latin letters and no third model heard the clip.
         self.assertEqual(label("включи хантер киллер", "Включи хантер киллер.", "Включи Hunter Killer."),
-                         (None, None, "check differs"))
+                         (None, None, "english word not agreed"))
+        self.assertEqual(label("включи хантер киллер", "Включи хантер киллер.", "Включи Hunter Killer.",
+                               ultra="Включи Hunter Killer."), ("Включи Hunter Killer.", "written", None))
 
     def test_five_percent_of_rnnts_words_may_differ(self):
         plain = " ".join(["слово"] * 19 + ["конец"])                       # 20 units
@@ -279,6 +282,128 @@ class CheckedByWhisper(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(label("", "", "что-то"), (None, None, "empty"))
         self.assertEqual(label("да", "Да.", ""), (None, None, "check differs"))
+
+
+class EnglishWords(unittest.TestCase):
+    """English terms are written in Latin letters. GigaAM's plain variant never writes a Latin letter,
+    so the word comes from the models that do: the e2e variant, Ultra and Whisper. It is written when
+    two of them wrote it. The iPhone, WhatsApp, Wi-Fi, Univer News and justdelete.me texts are real
+    outputs on YouTube clips of the study (~/.openramble/voice/train/labels/yodas-study/ru), some
+    shortened; the other sentences are made up around words the models wrote there."""
+
+    def test_a_word_two_models_wrote_is_kept_and_written(self):
+        plain = "так вот при сбросе настроек с любого айфон стирается множество лишней информации"
+        written = "Так вот, при сбросе настроек с любого iPhone стирается множество лишней информации."
+        self.assertEqual(label(plain, written, written, ultra=written), (written, "written", None))
+        plain = ("номер моего телефона на экране пиши в ватсап скину тебе подробное описание предложений которые есть на "
+                 "сегодняшний день это лучшее предложение в городе таких нет")
+        e2e = ("Номер моего телефона на экране. Пиши в WhatsApp, я скину тебе подробное описание предложений, которые есть "
+               "на сегодняшний день. Это лучшее предложение в городе. Таких нет.")
+        ultra = ("Номер моего телефона на экране. Пиши в WhatsApp, скину тебе подробное описание предложений, которое есть "
+                 "на сегодняшний день. Это лучшее предложение в городе. Таких нет.")
+        self.assertEqual(label(plain, e2e, e2e, ultra=ultra),
+                         ("Номер моего телефона на экране. Пиши в WhatsApp, скину тебе подробное описание предложений, "
+                          "которые есть на сегодняшний день. Это лучшее предложение в городе. Таких нет.", "aligned", None))
+
+    def test_two_words_of_rnnt_for_a_word_with_a_hyphen(self):
+        plain = "но к сожалению вай фай анализатор этого не выявил"
+        e2e = "Но, к сожалению, Wi-Fi-анализатор этого не выявил."
+        self.assertEqual(label(plain, e2e, e2e, ultra="Но, к сожалению, Wi-Fi анализатор этого не выявил."),
+                         ("Но, к сожалению, Wi-Fi-анализатор этого не выявил.", "written", None))
+
+    def test_letters_said_one_by_one(self):
+        plain = "отсканируйте кью ар код и отправьте эс эм эс"
+        e2e = "Отсканируйте QR-код и отправьте SMS."
+        self.assertEqual(label(plain, e2e, e2e, ultra="Отсканируйте QR-код и отправьте SMS.")[0],
+                         "Отсканируйте QR-код и отправьте SMS.")
+
+    def test_the_spelling_is_the_one_two_models_agree_on(self):
+        # e2e spells English badly: here it wrote "contrul". Ultra and Whisper wrote Ctrl.
+        plain = "чтобы отменить действие нажимаем контрол зет и возвращаемся назад"
+        e2e = "Чтобы отменить действие, нажимаем contrul Z и возвращаемся назад."
+        text, form, reason = label(plain, e2e, e2e, ultra="Чтобы отменить действие, нажимаем Ctrl Z и возвращаемся назад.",
+                                   english="Чтобы отменить действие, нажимаем Ctrl+Z и возвращаемся назад.")
+        self.assertEqual((text, reason), ("Чтобы отменить действие, нажимаем Ctrl Z и возвращаемся назад.", None))
+
+    def test_ultra_and_whisper_agree_where_e2e_wrote_cyrillic(self):
+        plain = "скачайте браузер хром и откройте настройки"
+        self.assertEqual(label(plain, "Скачайте браузер Хром и откройте настройки.", "Скачайте браузер Хром и откройте настройки.",
+                               ultra="Скачайте браузер Chrome и откройте настройки.",
+                               english="Скачайте браузер Chrome и откройте настройки.")[0],
+                         "Скачайте браузер Chrome и откройте настройки.")
+
+    def test_a_word_rnnt_did_not_write_at_all(self):
+        plain = "сегодня поговорим про и про то как их покупать на бирже"
+        e2e = "Сегодня поговорим про NFT и про то, как их покупать на бирже."
+        self.assertEqual(label(plain, e2e, e2e, ultra="Сегодня поговорим про NFT и про то, как их покупать на бирже.")[0],
+                         "Сегодня поговорим про NFT и про то, как их покупать на бирже.")
+
+    def test_a_word_only_one_model_wrote_drops_the_clip_until_a_third_model_has_heard_it(self):
+        plain = "валерия муратова леонард давлетьяров универ ньюс"
+        e2e = "Валерия Муратова, Леонардо Влетьяров, Univer News"
+        ultra = "Валерия Муратова, Ленардо Влетьяров, Универньюз."
+        self.assertEqual(label(plain, e2e, e2e, ultra=ultra), (None, None, "english word not agreed"))
+        self.assertEqual(label("рсу", "РСУ", "РСУ", ultra="RSU"), (None, None, "english word not agreed"))
+
+    def test_with_a_third_opinion_a_word_one_model_wrote_in_latin_letters_stays_rnnts(self):
+        # Ultra wrote the Russian abbreviation in Latin letters; e2e and Whisper did not.
+        self.assertEqual(label("это здание рсу", "Это здание РСУ.", "Это здание РСУ.", ultra="Это здание RSU.",
+                               english="Это здание РСУ."), ("Это здание РСУ.", "written", None))
+        # e2e wrote it in Latin letters and the others did not: the same sounds, so the clip is kept in RNNT's words.
+        self.assertEqual(label("обратитесь к врачу орл", "Обратитесь к врачу ORL.", "Обратитесь к врачу ORL.",
+                               ultra="Обратитесь к врачу ОРЛ.", english="Обратитесь к врачу ЛОР.")[0],
+                         "Обратитесь к врачу ОРЛ.")
+
+    def test_a_name_only_partly_agreed_drops_the_clip(self):
+        # Real outputs on Golos and SOVA clips: "The Gaming" has two votes and "Lemon" one, "Night" two and "Life" one.
+        self.assertEqual(label("у тебя найдется последняя часть зе гейминг лемон",
+                               "У тебя найдётся последняя часть The Gaming Lemon?", "У тебя найдётся последняя часть The Gaming Lemon?",
+                               ultra="У тебя найдется последняя часть Зе Гейминг Лэмон?",
+                               english="У тебя найдется последняя часть The Gaming Clemman."),
+                         (None, None, "english word not agreed"))
+        self.assertEqual(label("ну оно до сих пор есть найт лайф по моему найт лайф да",
+                               "Ну, оно до сих пор есть Night Life, по-моему. Night Life, да.",
+                               "Ну, оно до сих пор есть Night Life, по-моему. Night Life, да.",
+                               ultra="Ну, оно до сих пор есть, Night Live, по-моему. Night Live, да.",
+                               english="ну а ну да сих пор есть nightlife по моему nightlife да")[2], "english word not agreed")
+
+    def test_a_word_beside_the_english_word_is_not_swallowed(self):
+        # Real outputs on a Golos clip. "вэ" is not part of YouTube, and "TV" has one vote.
+        plain = "песня фанни картунс тэ вэ ютьюб"
+        self.assertEqual(english_words(plain, ["Песня Fanny Cartoons и YouTube.", "Песня Фанни Картунс Тэ вэ ютьюб.",
+                                               "Песня Паникартунц, ТВ, YouTube."]),
+                         ("песня фанни картунс тэ вэ YouTube", None))
+        self.assertTrue(sounds_alike("qr", "кьюар"))
+        self.assertFalse(sounds_alike("tv", "вэ"))
+        self.assertFalse(sounds_alike("wow", "лов"))
+
+    def test_a_web_address_drops_the_clip(self):
+        plain = "с помощью ресурса джаст делит точка ми вы можете попасть прямо на страницу"
+        self.assertEqual(label(plain, "С помощью ресурса jazDelit.me вы можете попасть прямо на страницу.",
+                               "С помощью ресурса jazDelit.me вы можете попасть прямо на страницу.",
+                               ultra="С помощью ресурса justdelete.me вы можете попасть прямо на страницу.",
+                               english="С помощью ресурса justdelete.me вы можете попасть прямо на страницу."),
+                         (None, None, "web address"))
+
+    def test_gigaams_sign_for_a_number_is_not_an_english_word(self):
+        self.assertEqual(label("дом номер пять", "Дом No 5.", "Дом No 5.")[0], "Дом номер 5.")
+
+    def test_sounds_alike(self):
+        for latin, cyrillic in (("iphone", "айфон"), ("whatsapp", "ватсап"), ("children", "чилдрин"), ("flight", "флайт"),
+                                ("google", "гугл"), ("youtube", "ютуб"), ("windows", "виндовс"), ("qr", "кьюар"),
+                                ("sms", "эсэмэс"), ("nft", "энэфти"), ("dvd", "дивиди"), ("ctrl", "контрол"),
+                                ("it", "айти"), ("c", "ц"), ("d", "д"), ("z", "зет"), ("contrul", "контрол"),
+                                ("linkidin", "линкедин"), ("webmoney", "вебмани")):
+            self.assertTrue(sounds_alike(latin, cyrillic), f"{latin} / {cyrillic}")
+        for latin, cyrillic in (("iphone", "телефон"), ("google", "яндекс"), ("it", "он"), ("windows", "окна"),
+                                ("chrome", "браузер"), ("c", "д")):
+            self.assertFalse(sounds_alike(latin, cyrillic), f"{latin} / {cyrillic}")
+        self.assertTrue(sounds_alike("ctrl", "contrul"))
+
+    def test_english_words_gives_rnnts_text_with_the_agreed_words(self):
+        self.assertEqual(english_words("пиши в ватсап", ["Пиши в WhatsApp.", "Пиши в WhatsApp."]), ("пиши в WhatsApp", None))
+        self.assertEqual(english_words("пиши в ватсап", ["Пиши в Ватсап.", None]), ("пиши в ватсап", None))
+        self.assertEqual(english_words("через вай фай", ["Через Wi-Fi.", "Через wifi.", "Через Wi-Fi."]), ("через Wi-Fi", None))
 
 
 if __name__ == "__main__":

@@ -46,7 +46,11 @@ import json, sys
 from pathlib import Path
 from common import CROWD, OUT, VOICE
 crowd = Path(sys.argv[1])
-frozen = {c["id"] for c in json.loads((VOICE / "scorecard-root/scorecard-inputs.json").read_text())["fleurs"]}
+# A model's clean transcripts are of the full FLEURS test, whose ids differ from the frozen 200's.
+# The same recording has the same file name in both, so that name carries a clean line over.
+scorecard = json.loads((VOICE / "scorecard-root/scorecard-inputs.json").read_text())
+by_file = {Path(c["path"]).name: c["id"] for c in scorecard["fleurs"]}
+frozen = {c["id"]: by_file[Path(c["path"]).name] for c in scorecard["fleurs_full"] if Path(c["path"]).name in by_file}
 for name in ("fluid-speech-pro", "fluid-speech-mini-onnx", "phone-apple-speechtranscriber",
              "thewhisper-large-v3-turbo", "whisper-large-v3-turbo"):
     folder = crowd / "out" / name
@@ -56,7 +60,8 @@ for name in ("fluid-speech-pro", "fluid-speech-mini-onnx", "phone-apple-speechtr
                  for line in (OUT / name / f"{condition}_{language}.jsonl").read_text().splitlines() if line.strip()]
         if lines:
             (folder / f"{condition}.jsonl").write_text("\n".join(lines) + "\n")
-    clean = [line for language in ("en", "ru") if (OUT / name / f"{language}_fleurs.jsonl").exists()
+    clean = [json.dumps({**json.loads(line), "id": frozen[json.loads(line)["id"]]}, ensure_ascii=False)
+             for language in ("en", "ru") if (OUT / name / f"{language}_fleurs.jsonl").exists()
              for line in (OUT / name / f"{language}_fleurs.jsonl").read_text().splitlines()
              if line.strip() and json.loads(line)["id"] in frozen]
     if clean:
@@ -64,7 +69,7 @@ for name in ("fluid-speech-pro", "fluid-speech-mini-onnx", "phone-apple-speechtr
 EOF
 
 cd "$here/../train"
-uv run --quiet --with jiwer==4.0.0 python ../boards/crowd_score.py \
+uv run --quiet --with jiwer==4.0.0 --with numpy python ../boards/crowd_score.py \
   "ultra=$crowd/out/ultra" "fluid-speech-pro=$crowd/out/fluid-speech-pro" \
   "fluid-speech-mini=$crowd/out/fluid-speech-mini-onnx" "apple=$crowd/out/phone-apple-speechtranscriber" \
   "thewhisper-turbo=$crowd/out/thewhisper-large-v3-turbo" "whisper-turbo=$crowd/out/whisper-large-v3-turbo" \

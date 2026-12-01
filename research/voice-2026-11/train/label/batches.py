@@ -18,7 +18,7 @@ For each source of the language, in order, and each batch of --batch-hours:
   6. append   the kept FLAC manifest is copied to $M/<language>-kept/<source>-batch-NNNN.jsonl
 
     ru  yodas-granary-ru                 GigaAM-v3 RNNT words in e2e's written form, e2e within 5%
-    en  yodas-granary-en, peoples-speech Qwen3-ASR words, TheStage's Whisper within 5%
+    en  yodas-granary-en, peoples-speech two of Qwen3-ASR, TheStage's Whisper and Cohere Transcribe within 5%
         ami, icsi                        human transcripts, not relabelled
     he  ivrit-knesset-plenums            ivrit.ai's Whisper words, the Hebrew Parakeet within 0.20 CER
 
@@ -90,7 +90,8 @@ def say(*parts) -> None:
 def gpu_speed(how: str) -> float:
     """Times real time on one H100 for a labeller, from cost.json: its teachers run one after the other."""
     cost = json.loads(COST.read_text())
-    teachers = {"ru": ["gigaam-v3-rnnt", "gigaam-v3-e2e-rnnt"], "en": ["qwen3-asr-1.7b", "thewhisper-large-v3-turbo"],
+    teachers = {"ru": ["gigaam-v3-rnnt", "gigaam-v3-e2e-rnnt"], "en": ["qwen3-asr-1.7b", "thewhisper-large-v3-turbo", "cohere-transcribe",
+                       "fluid-speech-pro"],     # the last stands for Ultra, the same network: label_en.py runs it for ultra_wer
                 "he": ["whisper-large-v3-turbo", "hebrew-parakeet"]}.get(how)
     if not teachers:
         return float("inf")

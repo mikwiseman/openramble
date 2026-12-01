@@ -5,9 +5,12 @@
                                   [--batch-seconds 300] [--limit N] [--dry-run] SET...
 
 A SET is FILE, a JSON list or JSON lines of clips with id, language, path (or audio) and
-reference (or text), or FILE:KEY, the list under KEY of a file in the scorecard's input format
+reference (or text; a set of sounds with no speech gives none, and its reference is empty), or FILE:KEY, the list under KEY of a file in the scorecard's input format
 (one list per set), such as ~/.openramble/voice/boards/ru/inputs.json:ruls. The set is named
-KEY, or FILE's name. The model is loaded once for all the sets.
+KEY, or FILE's name, or NAME when it is given as NAME=FILE or NAME=FILE:KEY, which two files
+with the same keys need (the crowd test and the crowd gate). The model is loaded once for all
+the sets. A row of the project's manifest (data/manifest.py: audio, offset, duration) is read
+through data/audio.py, from its offset, for its duration, at any sample rate.
 
 The way step 3 of the pilot proved equal to the engine on 200 of 200 clips: the encoder with
 kestrel's subsampler masks on --device, clips of similar length padded together up to
@@ -32,7 +35,10 @@ sys.path.insert(0, str(HERE.parent))
 
 
 def read_set(spec: str, limit: int) -> tuple[str, list[dict]]:
-    """(the set's name, its clips) from FILE or FILE:KEY."""
+    """(the set's name, its clips) from FILE, FILE:KEY, or either after NAME=."""
+    name = None
+    if "=" in spec and not Path(spec).exists():
+        name, spec = spec.split("=", 1)
     path, key = spec, None
     if not Path(spec).exists() and ":" in spec:
         path, key = spec.rsplit(":", 1)
@@ -43,12 +49,29 @@ def read_set(spec: str, limit: int) -> tuple[str, list[dict]]:
         clips = json.loads(text)
     else:
         clips = [json.loads(line) for line in text.splitlines() if line.strip()]
+    silent = 0
     for clip in clips:
         clip.setdefault("path", clip.get("audio") or clip.get("audio_filepath"))
+        if clip.get("reference") is None and clip.get("text") is None:
+            clip["reference"], silent = "", silent + 1          # a recorded sound with no speech has no words to write
         clip.setdefault("reference", clip.get("text"))
-        if not clip.get("id") or not clip.get("path") or clip.get("reference") is None:
-            raise ValueError(f"{spec}: every clip needs id, path and reference: {json.dumps(clip, ensure_ascii=False)[:200]}")
-    return key or Path(path).stem, clips[:limit] if limit else clips
+        clip.setdefault("language", "none")
+        if not clip.get("id") or not clip.get("path"):
+            raise ValueError(f"{spec}: every clip needs id and path: {json.dumps(clip, ensure_ascii=False)[:200]}")
+    if silent and silent != len(clips):
+        raise ValueError(f"{spec}: {silent} of {len(clips)} clips have no reference; a set has one for every clip or for none")
+    return name or key or Path(path).stem, clips[:limit] if limit else clips
+
+
+def load(clip: dict):
+    """A clip's samples at 16 kHz: a manifest row from its offset for its duration, any other clip whole."""
+    import ultra
+
+    if "offset" in clip and clip.get("duration"):
+        from data.audio import read_clip
+
+        return read_clip(str(clip["path"]), float(clip["offset"]), int(round(float(clip["duration"]) * 16000)))
+    return ultra.load_wav(clip["path"])
 
 
 def batches(clips: list[dict], seconds: list[float], budget: float) -> list[list[int]]:
@@ -128,7 +151,7 @@ def main() -> int:
             torch.cuda.reset_peak_memory_stats()
         with torch.no_grad():
             for batch in batches(clips, seconds, args.batch_seconds):
-                waves = [ultra.load_wav(clips[i]["path"]) for i in batch]
+                waves = [load(clips[i]) for i in batch]
                 feats, feat_len = ultra.features(model, waves, device)
                 t0 = time.perf_counter()
                 encoded, encoded_len = ultra.encode(model, feats, feat_len, masking="kestrel")

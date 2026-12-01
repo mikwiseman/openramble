@@ -19,6 +19,7 @@ Features come from mini_features.py (NeMo's v3 front end).
 from __future__ import annotations
 
 import json
+import os
 import resource
 import sys
 import time
@@ -34,11 +35,12 @@ CONFIG = json.loads((FOLDER / "config.json").read_text())
 BLANK = CONFIG["blank_token_id"]
 DURATIONS = CONFIG["durations"]
 MAX_SYMBOLS = CONFIG["max_symbols_per_step"]
+THREADS = int(os.environ.get("TRAIN_THREADS", "6"))
 
 
 def sessions():
     options = ort.SessionOptions()
-    options.intra_op_num_threads = 6
+    options.intra_op_num_threads = THREADS
     options.inter_op_num_threads = 1
     make = lambda name: ort.InferenceSession(str(FOLDER / name), options, providers=["CPUExecutionProvider"])
     return {name: make(f"{name}.onnx") for name in ("frontend", "encoder", "decoder", "joint")}
@@ -106,7 +108,7 @@ def main() -> int:
                           "hint": False, "wall_seconds": seconds, "compute_seconds": seconds, "audio_seconds": audio,
                           "seconds_per_audio_hour": seconds / audio * 3600,
                           "max_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                          "device": "cpu, 6 threads"}
+                          "device": f"cpu, {THREADS} threads"}
         runs_file.write_text(json.dumps(runs, indent=1) + "\n")
         print(f"{NAME} {set_name}: {len(rows)} clips, {seconds / audio * 3600:.0f} s per audio hour", flush=True)
     return 0

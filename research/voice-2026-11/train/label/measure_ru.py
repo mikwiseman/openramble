@@ -4,12 +4,15 @@
     uv run --quiet --with jiwer==4.0.0 python label/measure_ru.py --labels-root DIR --inputs inputs.json \
         [--out label/results/rule-ru.json] [--suites ruls golos_farfield golos_crowd sova_devices]
 
-DIR/<suite>/labels.jsonl, check.jsonl and ultra.jsonl are label_ru.py's outputs for each set and inputs.json
-holds the references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the
+DIR/<suite>/labels.jsonl, check.jsonl, ultra.jsonl and english.jsonl are label_ru.py's outputs for each set
+and inputs.json holds the references (~/.openramble/voice/boards/ru/inputs.json). For each set it reports the
 share of clips merge_ru's rule keeps (--check e2e or whisper, as merge_ru.py), how many kept
 labels are in the written form, the word errors of the kept labels against the references,
 and the word errors of the plain variant on the dropped clips, with the scorecard's own normalization and
-WER (score.py's, hence jiwer 4.0.0). Where most references carry punctuation, it also scores
+WER (score.py's, hence jiwer 4.0.0). It also counts the kept labels that hold an English word in Latin
+letters, and scores the kept labels a second time with those words left out on both sides
+(wer_kept_labels_numbers_read_without_english): the references of these sets spell such words in
+Cyrillic letters ("ютуб"), so the scorecard counts a correct "YouTube" as an error. Where most references carry punctuation, it also scores
 the kept labels' punctuation and capitals with the scorecard's measure.
 """
 from __future__ import annotations
@@ -17,9 +20,10 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 from pathlib import Path
 
-from merge_ru import keys, label
+from merge_ru import keys, label, sounds_alike
 
 HERE = Path(__file__).resolve().parent
 SUITES = ["ruls", "golos_farfield", "golos_crowd", "sova_devices"]
@@ -42,6 +46,25 @@ NOTE = ("The kept labels write every number both teachers agree on in digits, as
 def numbers_read(text: str) -> str:
     """The text with every number read into its digits, one word per number."""
     return " ".join(key.lstrip("#") for key in keys(text))
+
+
+def english(text: str) -> list[str]:
+    return re.findall(r"[A-Za-z]{2,}", text)
+
+
+def without_english(reference: str, hypothesis: str) -> tuple[str, str]:
+    """The pair with the label's English words taken out, and as many words taken out of the reference:
+    the ones that sound like them, or, where none does, nothing. A label without English words is
+    scored as it is."""
+    words = [word for word in english(hypothesis) if word.lower() != "no"]
+    if not words:
+        return reference, hypothesis
+    kept = reference.split()
+    for word in words:
+        twin = next((k for k, other in enumerate(kept) if sounds_alike(word.lower(), other.lower().strip(".,?!:;"))), None)
+        if twin is not None:
+            del kept[twin]
+    return " ".join(kept), " ".join(word for word in hypothesis.split() if not re.search("[A-Za-z]{2,}", word))
 
 
 def rate(entry) -> float | None:
@@ -69,13 +92,17 @@ def main() -> int:
         ultra_path = args.labels_root / suite / "ultra.jsonl"
         ultras = ({r["id"]: r.get("text") for r in map(json.loads, ultra_path.read_text().splitlines()) if not r.get("error")}
                   if ultra_path.exists() else {})
+        third_path = args.labels_root / suite / "english.jsonl"
+        thirds = ({r["id"]: r.get("text") for r in map(json.loads, third_path.read_text().splitlines()) if not r.get("error")}
+                  if third_path.exists() else {})
         kept, dropped, reasons, forms = [], [], {}, {}
         for row in rows:
             check = checks.get(row["id"], {"text": "", "error": "not checked"}) if args.check == "whisper" else {}
             if row.get("plain_error") or row.get("e2e_error") or check.get("error"):
                 text, form, reason = None, None, "error"
             elif args.check == "e2e":
-                text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff, ultras.get(row["id"]))
+                text, form, reason = label(row["plain"], row["e2e"], row["e2e"], args.max_diff, ultras.get(row["id"]),
+                                           thirds.get(row["id"]))
             else:
                 text, form, reason = label(row["plain"], row["e2e"], check["text"], args.max_wer, ultras.get(row["id"]))
             if text is None:
@@ -90,8 +117,11 @@ def main() -> int:
         entry = {"clips": len(rows), "kept": len(kept), "kept_share": round(len(kept) / len(rows), 4), "dropped": reasons,
                  "forms": forms,
                  "kept_with_digits": sum(any(c.isdigit() for c in label) for _, label in kept),
+                 "kept_with_english_words": sum(bool(english(label)) for _, label in kept),
                  "wer_kept_labels": card.wer_counts(kept),
                  "wer_kept_labels_numbers_read": card.wer_counts([(numbers_read(r), numbers_read(h)) for r, h in kept]),
+                 "wer_kept_labels_numbers_read_without_english": card.wer_counts(
+                     [without_english(numbers_read(r), numbers_read(h)) for r, h in kept]),
                  "wer_dropped_plain": card.wer_counts(dropped),
                  "wer_all_plain": card.wer_counts(all_plain), "wer_all_e2e": card.wer_counts(all_e2e),
                  "references_with_punctuation": round(punctuated, 3)}
@@ -108,6 +138,9 @@ def main() -> int:
     clips = len(pooled["all_plain"])
     result["pooled"] = {"clips": clips, "kept": len(pooled["kept"]), "kept_share": round(len(pooled["kept"]) / clips, 4),
                         "kept_with_digits": sum(any(c.isdigit() for c in label) for _, label in pooled["kept"]),
+                        "kept_with_english_words": sum(bool(english(label)) for _, label in pooled["kept"]),
+                        "wer_kept_labels_numbers_read_without_english": card.wer_counts(
+                            [without_english(numbers_read(r), numbers_read(h)) for r, h in pooled["kept"]]),
                         "wer_kept_labels": card.wer_counts(pooled["kept"]),
                         "wer_kept_labels_numbers_read": card.wer_counts([(numbers_read(r), numbers_read(h))
                                                                          for r, h in pooled["kept"]]),

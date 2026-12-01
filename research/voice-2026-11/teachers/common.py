@@ -56,6 +56,12 @@ for _language in ("en", "ru"):
     SETS.update({f"{c}_{_language}": ("crowd", c, _language) for c in CROWD})
     SETS_OF[f"crowd_{_language}"] = [f"{c}_{_language}" for c in CROWD]
 
+# The crowd gate (boards/crowd_conditions.py --gate): the same conditions on the 1,029 FLEURS clips
+# whose sentence is not in the test. The gate decides the trials, and the sets above stay the test.
+INPUTS["crowd_gate"] = VOICE / "boards/crowd-gate/inputs.json"
+for _language in ("en", "ru"):
+    SETS.update({f"gate_{c}_{_language}": ("crowd_gate", c, _language) for c in CROWD})
+
 # Google SVQ (boards/svq.py): a set is one language in one condition, e.g. svq_background_speech_en.
 INPUTS["svq"] = VOICE / "boards/svq/inputs.json"
 SVQ = ("clean", "background_speech", "media_noise", "traffic_noise")

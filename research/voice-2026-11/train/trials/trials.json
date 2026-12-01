@@ -1,5 +1,5 @@
 {
- "about": "The five paid trials of TRAINING.md, as data for run.py. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS, $BOARDS (research/voice-2026-11/boards) and $HOME are expanded. A trial with `versions` runs once for each: a version is the trial with the version's own keys laid over it, or over the version it names as `base`. A version with `only_if` runs with its trial only when the version it names has a failed check on the set it names.",
+ "about": "The six paid trials of TRAINING.md and EVAL.md, as data for run.py. Every check of a rule reads a margin (EVAL.md): `kind` says whether it asks for a gain or guards against a loss, and a guard's `margin_note` says what its gate set can tell apart. Shares are of trained hours; run.py turns them into the loader's row shares. Every mix sums to 1. $TRAIN_ROOT, $M (its manifests), $DATA_ROOT (default $TRAIN_ROOT/data), $SCORECARD_INPUTS, $BOARDS (research/voice-2026-11/boards) and $HOME are expanded. A trial with `versions` runs once for each: a version is the trial with the version's own keys laid over it, or over the version it names as `base`. A version with `only_if` runs with its trial only when the version it names has a failed check on the set it names.",
 
  "common": {
   "train": ["--optimizer", "adamw", "--freeze-subsampler", "--lr", "2e-5", "--warmup-steps", "300",
@@ -30,37 +30,119 @@
  },
 
  "sets": {
-  "fleurs_full":   {"spec": "$SCORECARD_INPUTS:fleurs_full", "part1": true},
-  "pink10":        {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink10", "part1": true},
-  "pink5":         {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink5", "part1": true},
-  "pink0":         {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink0", "part1": true},
-  "voice10":       {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice10", "part1": true},
-  "voice5":        {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice5", "part1": true},
-  "echo":          {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:echo", "part1": true},
-  "quiet30":       {"spec": "$HOME/.openramble/voice/boards/noise/inputs.json:quiet30", "part1": true},
-  "far1_5":        {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:far1_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "cross5":        {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:cross5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "babble4_10":    {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "babble4_5":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "babble4_0":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_0", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "babble8_5":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble8_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "only_far1":     {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_far1", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "only_babble4":  {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_babble4", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "after15":       {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "after10":       {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "before15":      {"spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:before15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
-  "ruls":          {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:ruls", "part1": true},
-  "golos_farfield": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_farfield", "part1": true},
-  "golos_crowd":   {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_crowd", "part1": true},
-  "sova_devices":  {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:sova_devices", "part1": true},
-  "fleurs-he":     {"spec": "$M/test/fleurs-he.jsonl", "measure": "hebrew", "hebrew": true,
-                    "build": ["-m", "data.build", "fleurs-he", "--use", "test", "--out", "$M/test"]},
-  "ivrit-eval-d1": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-d1.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-d1.jsonl",
+  "fleurs_full":   {"test": true, "spec": "$SCORECARD_INPUTS:fleurs_full", "part1": true},
+  "pink10":        {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink10", "part1": true},
+  "pink5":         {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink5", "part1": true},
+  "pink0":         {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:pink0", "part1": true},
+  "voice10":       {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice10", "part1": true},
+  "voice5":        {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:voice5", "part1": true},
+  "echo":          {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:echo", "part1": true},
+  "quiet30":       {"test": true, "spec": "$HOME/.openramble/voice/boards/noise/inputs.json:quiet30", "part1": true},
+  "far1_5":        {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:far1_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "cross5":        {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:cross5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_10":    {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_5":     {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble4_0":     {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble4_0", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "babble8_5":     {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:babble8_5", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "only_far1":     {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_far1", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "only_babble4":  {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:only_babble4", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "after15":       {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "after10":       {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:after10", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "before15":      {"test": true, "spec": "$HOME/.openramble/voice/boards/crowd/inputs.json:before15", "measure": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (trials/sets.py crowd), then server/send_sets.py"},
+  "gate_far1_5":      {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:far1_5", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_cross5":      {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:cross5", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_babble4_10":  {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:babble4_10", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_babble4_5":   {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:babble4_5", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_babble4_0":   {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:babble4_0", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_babble8_5":   {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:babble8_5", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_only_far1":   {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:only_far1", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_only_babble4":{"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:only_babble4", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_after15":     {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:after15", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_after10":     {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:after10", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "gate_before15":    {"spec": "$HOME/.openramble/voice/boards/crowd-gate/inputs.json:before15", "measure": "crowd", "gate": "crowd", "made_by": "boards/crowd_conditions.py on the Mac (the crowd gate: the 1,029 FLEURS clips whose sentences are not among the frozen 200), then server/send_sets.py"},
+  "en_clean_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:en_clean_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "en_background_speech_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:en_background_speech_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "en_media_noise_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:en_media_noise_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "en_traffic_noise_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:en_traffic_noise_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "ru_clean_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:ru_clean_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "ru_background_speech_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:ru_background_speech_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "ru_media_noise_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:ru_media_noise_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "ru_traffic_noise_gate": {"spec": "$HOME/.openramble/voice/boards/svq/inputs.json:ru_traffic_noise_gate", "made_by": "boards/svq.py on the Mac (Google's recorded questions, the part no rival was measured on), then server/send_sets.py"},
+  "librispeech-dev-other": {"manifest": "librispeech-dev-other", "made_by": "data.build librispeech-dev-other on the server, after fetch/fetch.py gets its files", "note": "LibriSpeech dev-other, read English. A gate set, never trained on."},
+  "ami-validation-sdm": {"manifest": "ami-validation-sdm", "made_by": "data.build ami-validation-sdm on the server, after fetch/fetch.py gets its files", "note": "AMI's validation part on the far microphone. A gate set, never trained on."},
+  "voxpopuli-en-validation": {"manifest": "voxpopuli-en-validation", "score": "english", "made_by": "data.build voxpopuli-en-validation on the server, after fetch/fetch.py gets its files", "note": "VoxPopuli's English validation part. A gate set, never trained on."},
+  "fleurs-dev-bg":  {"manifest": "fleurs-dev-bg", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs", "note": "FLEURS validation, a gate set. Scored with the scorecard's norm, as English and Russian are: NFC, lower case, runs of letters and digits, with no rule for numbers or spelling. The scorecard has no other rule for any language, so these numbers are for a gap against Ultra on the same clips and are not the leaderboard's."},
+  "fleurs-dev-cs":  {"manifest": "fleurs-dev-cs", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-da":  {"manifest": "fleurs-dev-da", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-de":  {"manifest": "fleurs-dev-de", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-el":  {"manifest": "fleurs-dev-el", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-en":  {"manifest": "fleurs-dev-en", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-es":  {"manifest": "fleurs-dev-es", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-et":  {"manifest": "fleurs-dev-et", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-fi":  {"manifest": "fleurs-dev-fi", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-fr":  {"manifest": "fleurs-dev-fr", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-hr":  {"manifest": "fleurs-dev-hr", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-hu":  {"manifest": "fleurs-dev-hu", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-it":  {"manifest": "fleurs-dev-it", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-lt":  {"manifest": "fleurs-dev-lt", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-lv":  {"manifest": "fleurs-dev-lv", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-mt":  {"manifest": "fleurs-dev-mt", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-nl":  {"manifest": "fleurs-dev-nl", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-pl":  {"manifest": "fleurs-dev-pl", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-pt":  {"manifest": "fleurs-dev-pt", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-ro":  {"manifest": "fleurs-dev-ro", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-ru":  {"manifest": "fleurs-dev-ru", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-sk":  {"manifest": "fleurs-dev-sk", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-sl":  {"manifest": "fleurs-dev-sl", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-sv":  {"manifest": "fleurs-dev-sv", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "fleurs-dev-uk":  {"manifest": "fleurs-dev-uk", "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "nospeech":        {"spec": "$TRAIN_ROOT/trials/sets/nospeech.json", "made_by": "trials/sets.py nospeech on the Mac, then server/send_sets.py", "note": "35 clips with no speech, 12 minutes: digital silence, and room tone and pink noise at -60, -40 and -20 dBFS, each 5 to 40 seconds long. The right text is none."},
+  "fleurs_gate":   {"spec": "$TRAIN_ROOT/trials/sets/fleurs_gate.json", "made_by": "trials/sets.py fleurs_gate on the Mac, then server/send_sets.py", "note": "FLEURS test in English and Russian without any reading of a sentence of the frozen 200 clips: 1,029 clips, the clips the crowd gate is made from. The clean guard of every trial."},
+  "ruls_gate": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:ruls_gate", "made_by": "boards/fetch_ru.py on the Mac (the second 600 clips of the set), then server/send_sets.py"},
+  "golos_farfield_gate": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_farfield_gate", "made_by": "boards/fetch_ru.py on the Mac (the second 600 clips of the set), then server/send_sets.py"},
+  "golos_crowd_gate": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_crowd_gate", "made_by": "boards/fetch_ru.py on the Mac (the second 600 clips of the set), then server/send_sets.py"},
+  "sova_devices_gate": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:sova_devices_gate", "made_by": "boards/fetch_ru.py on the Mac (the second 600 clips of the set), then server/send_sets.py"},
+  "ru-mixed-gate": {"manifest": "ru-mixed-gate", "made_by": "the data agent's builder: Russian speech with English words in it", "note": "The measure is the share of the reference's Latin-letter words that the text keeps in Latin letters."},
+  "ami-validation-ihm": {"manifest": "ami-validation-ihm", "score": "english", "made_by": "data.build ami on the server", "note": "AMI's validation part on the headset microphones, as the leaderboard and ESB use AMI. Scored with the leaderboard's English normalizer too."},
+  "fleurs-dev-he":  {"manifest": "fleurs-dev-he", "measure": "hebrew", "hebrew": true, "made_by": "data.build fleurs-dev on the server, after fetch/fetch.py get fleurs"},
+  "ivrit-eval-d1-gate": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-d1-gate.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-d1.jsonl", "part": "gate",
                     "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-d1/data/*.parquet", "--name", "ivrit-eval-d1",
                               "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
-  "ivrit-eval-whatsapp": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-whatsapp.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-whatsapp.jsonl",
+  "ivrit-eval-d1-test": {"test": true, "spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-d1-test.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-d1.jsonl", "part": "test",
+                    "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-d1/data/*.parquet", "--name", "ivrit-eval-d1",
+                              "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
+  "ivrit-eval-whatsapp-gate": {"spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-whatsapp-gate.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-whatsapp.jsonl", "part": "gate",
                     "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-whatsapp/data/*.parquet", "--name", "ivrit-eval-whatsapp",
                               "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
+  "ivrit-eval-whatsapp-test": {"test": true, "spec": "$TRAIN_ROOT/trials/sets/ivrit-eval-whatsapp-test.json", "measure": "pieces", "hebrew": true, "pieces_of": "$M/test/ivrit-eval-whatsapp.jsonl", "part": "test",
+                    "build": ["-m", "data.build", "ivrit", "--parquet", "$DATA_ROOT/ivrit/eval-whatsapp/data/*.parquet", "--name", "ivrit-eval-whatsapp",
+                              "--export-dir", "$TRAIN_ROOT/audio", "--text-column", "text", "--use", "test", "--out", "$M/test"]},
+  "commonvoice-mt-validation": {"optional": true, "manifest": "commonvoice-mt-validation", "made_by": "the data agent, where Common Voice validation can be pinned: Maltese has about 8 hours of replay, so FLEURS alone is a thin guard"},
+  "commonvoice-lv-validation": {"optional": true, "manifest": "commonvoice-lv-validation", "made_by": "the data agent, where Common Voice validation can be pinned: Latvian has under 10 hours of replay"},
+  "nospeech_recorded": {"spec": "$HOME/.openramble/voice/boards/nospeech/inputs.json:recorded", "draw_by": "source", "made_by": "the boards agent's set, then server/send_sets.py", "note": "2,000 recorded sounds with no speech, 2.8 hours, from files the training does not use. Clips cut from one file are drawn together."},
+  "openstt_youtube": {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:openstt_youtube", "made_by": "boards/fetch_ru.py on the Mac, then server/send_sets.py", "note": "Russian speech from YouTube that neither Ultra's family nor our training has seen."},
+  "openstt_calls":   {"spec": "$HOME/.openramble/voice/boards/ru/inputs.json:openstt_calls", "made_by": "boards/fetch_ru.py on the Mac, then server/send_sets.py", "note": "Russian phone calls that neither Ultra's family nor our training has seen."},
+  "voxpopuli-cs-validation": {"optional": true, "manifest": "voxpopuli-cs-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-de-validation": {"optional": true, "manifest": "voxpopuli-de-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-es-validation": {"optional": true, "manifest": "voxpopuli-es-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-et-validation": {"optional": true, "manifest": "voxpopuli-et-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-fi-validation": {"optional": true, "manifest": "voxpopuli-fi-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-fr-validation": {"optional": true, "manifest": "voxpopuli-fr-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-hr-validation": {"optional": true, "manifest": "voxpopuli-hr-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-hu-validation": {"optional": true, "manifest": "voxpopuli-hu-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-it-validation": {"optional": true, "manifest": "voxpopuli-it-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-lt-validation": {"optional": true, "manifest": "voxpopuli-lt-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-nl-validation": {"optional": true, "manifest": "voxpopuli-nl-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-pl-validation": {"optional": true, "manifest": "voxpopuli-pl-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-ro-validation": {"optional": true, "manifest": "voxpopuli-ro-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-sk-validation": {"optional": true, "manifest": "voxpopuli-sk-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "voxpopuli-sl-validation": {"optional": true, "manifest": "voxpopuli-sl-validation", "made_by": "data.build voxpopuli-parquet on the server: a validation set that is not FLEURS"},
+  "ruls":          {"test": true, "spec": "$HOME/.openramble/voice/boards/ru/inputs.json:ruls", "part1": true},
+  "golos_farfield": {"test": true, "spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_farfield", "part1": true},
+  "golos_crowd":   {"test": true, "spec": "$HOME/.openramble/voice/boards/ru/inputs.json:golos_crowd", "part1": true},
+  "sova_devices":  {"test": true, "spec": "$HOME/.openramble/voice/boards/ru/inputs.json:sova_devices", "part1": true},
+  "fleurs-he":     {"test": true, "spec": "$M/test/fleurs-he.jsonl", "measure": "hebrew", "hebrew": true,
+                    "build": ["-m", "data.build", "fleurs-he", "--use", "test", "--out", "$M/test"]},
   "step9":         {"spec": "$TRAIN_ROOT/trials/sets/step9.json", "measure": "kept", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
   "step9_levels":  {"spec": "$TRAIN_ROOT/trials/sets/step9_levels.json", "measure": "kept", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
   "cut":           {"spec": "$TRAIN_ROOT/trials/sets/cut.json", "measure": "edges", "made_by": "trials/sets.py on the Mac, then server/send_sets.py"},
@@ -86,7 +168,7 @@
     {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
     {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
     {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
-    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ],
    "loader": {"corrupt": {"room": 0.5, "voice": 0.3, "voice_snr": [0, 15], "noise": 0.8, "noise_snr": [-5, 20],
                           "band": 0.15, "clip": 0.05, "level": 0.8,
@@ -104,30 +186,33 @@
     "T1d": {"name": "T1d-crowd-silent", "base": "T1c",
             "what": "T1c, and the transducer loss of writing nothing on the items without a speaker, at a weight of 0.01, through the fixed prediction network and joint.",
             "train": ["--mode", "distill", "--teacher", "live", "--empty-loss-weight", "0.01"],
-            "only_if": {"version": "T1c", "fails": "only_babble4"}}
+            "only_if": {"version": "T1c", "fails": "gate_only_babble4"}},
+    "T1b2": {"name": "T1b-crowd-seed1", "base": "T1b",
+            "what": "T1b a second time with another seed: the same mix, so the gap between the two runs is the noise from one run to the next.",
+            "train": ["--mode", "distill", "--teacher", "live", "--seed", "1"],
+            "second_run_of": "T1b"},
+    "T1b3": {"name": "T1b-crowd-seed2", "base": "T1b",
+            "what": "T1b a third time, with a third seed: three runs give a first measure of the noise from one run to the next.",
+            "train": ["--mode", "distill", "--teacher", "live", "--seed", "2"],
+            "second_run_of": "T1b"}
    },
    "also": ["ami"],
-   "rule_about": "The limits of the three crowd_limits checks are the worst of Fluid Speech Pro's numbers on after15, after10 and before15 in boards/results/crowd.json on 30 November 2026: 13% bad takes (after10, Russian) and 3.19 of the other person's words per 100 (after10, Russian), the second rounded up to 3.5. Halving Ultra's bad takes would leave 26% to 46%.",
-   "measure": ["fleurs_full", "pink10", "pink5", "pink0", "voice10", "voice5", "echo", "quiet30",
-               "far1_5", "cross5", "babble4_10", "babble4_5", "babble4_0", "babble8_5", "only_far1", "only_babble4",
-               "after15", "after10", "before15"],
+   "rule_about": "A trial is 1% to 5% of the training, so it asks for a gain over Ultra that is shown, and for guards that hold. The goal's own numbers stand beside each check as its target, and they are asked of the full run and of the file we ship. Every check is judged on gate sets: the crowd gate (the eleven conditions on the 1,029 FLEURS clips whose sentences are not among the frozen 200), the gate part of Google's recorded questions, FLEURS outside the frozen 200 and FLEURS validation. The crowd test of 200 clips, the noise sets and full FLEURS are test sets and are read once, at the final stage. Quiet speech 30 dB down has no gate set yet (quiet30 is made from the frozen 200), so that guard waits for one.",
+   "measure": ["fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru", "gate_far1_5", "gate_cross5", "gate_babble4_10", "gate_babble4_5", "gate_babble4_0", "gate_babble8_5", "gate_only_far1", "gate_only_babble4", "gate_after15", "gate_after10", "gate_before15", "en_background_speech_gate", "ru_background_speech_gate", "en_clean_gate", "ru_clean_gate", "step9"],
    "rule": [
-    {"check": "crowd_limits", "what": "a far voice 15 dB under goes on after you", "set": "after15", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
-    {"check": "crowd_limits", "what": "a far voice 10 dB under goes on after you", "set": "after10", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
-    {"check": "crowd_limits", "what": "a far voice 15 dB under talks before you", "set": "before15", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5},
-    {"check": "words_per_minute", "what": "words a minute, you say nothing and four people talk", "set": "only_babble4", "below": 5.0},
-    {"check": "below_reference", "what": "one far voice 5 dB under, against FluidVoice", "set": "far1_5", "languages": ["en", "ru"],
-     "file": "$BOARDS/results/crowd.json", "models": ["fluid-speech-pro", "fluid-speech-mini"],
-     "otherwise": {"en": 0.069}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Pro, one far voice 5 dB under, English"},
-    {"check": "below_reference", "what": "one near voice in another language, against FluidVoice", "set": "cross5", "languages": ["en", "ru"],
-     "file": "$BOARDS/results/crowd.json", "models": ["fluid-speech-pro", "fluid-speech-mini"],
-     "otherwise": {"en": 0.103}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Mini, one near voice in another language, English"},
-    {"check": "pooled_ratio", "what": "four far voices 5 dB under", "sets": ["babble4_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
-    {"check": "pooled_ratio", "what": "four far voices as loud as you", "sets": ["babble4_0"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
-    {"check": "pooled_ratio", "what": "eight far voices 5 dB under", "sets": ["babble8_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true},
-    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
-    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1},
-    {"check": "delta", "what": "quiet speech, English and Russian pooled", "set": "quiet30", "languages": ["en", "ru"], "max_points": 0.25}
+    {"check": "gap", "kind": "gain", "decides": true, "what": "a far voice before or after you: fewer bad takes than Ultra, three conditions and both languages pooled", "sets": ["gate_after15", "gate_after10", "gate_before15"], "languages": ["en", "ru"], "top": "bad", "bottom": "clip", "unit": "points of takes", "sized": "The gate can show a gain of about 3 points of takes: on the 200-clip test the margin of a gap in bad takes is 4.8 points on each side, and the gate has 512 sentences against 182 (trials/gate_margins.py). Ultra has 51% to 91% bad takes here.", "target": {"check": "crowd_limits", "languages": ["en", "ru"], "max_bad_takes": 0.13, "max_intruded": 3.5, "file": "$BOARDS/results/crowd-gate.json", "models": ["fluid-speech-pro"], "conditions": ["after15", "after10", "before15"], "note": "The goal: at most the worst of Fluid Speech Pro's bad takes and intruded words on these three conditions. Asked of the full run and of the file we ship.", "sets": ["gate_after15", "gate_after10", "gate_before15"]}},
+    {"check": "gap", "kind": "gain", "what": "you say nothing and four people talk: fewer words a minute than Ultra", "sets": ["gate_only_babble4"], "top": "written", "bottom": "seconds", "scale": 60.0, "unit": "words a minute", "target": {"check": "words_per_minute", "set": "gate_only_babble4", "below": 5.0, "note": "The goal: under 5 words a minute in each language."}, "decides": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "one far voice 5 dB under (watched)", "sets": ["gate_far1_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true, "target": {"check": "below_reference", "set": "gate_far1_5", "condition": "far1_5", "languages": ["en", "ru"], "file": "$BOARDS/results/crowd-gate.json", "models": ["fluid-speech-pro", "fluid-speech-mini"], "otherwise": {"en": 0.069}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Pro, English, on the 200-clip test", "note": "The goal: below the better of FluidVoice's two models in each language."}, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "one near voice in another language (watched)", "sets": ["gate_cross5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true, "target": {"check": "below_reference", "set": "gate_cross5", "condition": "cross5", "languages": ["en", "ru"], "file": "$BOARDS/results/crowd-gate.json", "models": ["fluid-speech-pro", "fluid-speech-mini"], "otherwise": {"en": 0.103}, "otherwise_from": "CROWD.md of 30 November 2026, FluidVoice Mini, English, on the 200-clip test", "note": "The goal: below the better of FluidVoice's two models in each language."}, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "four far voices 5 dB under (watched)", "sets": ["gate_babble4_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "four far voices as loud as you (watched)", "sets": ["gate_babble4_0"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "eight far voices 5 dB under (watched)", "sets": ["gate_babble8_5"], "languages": ["en", "ru"], "max_ratio": 1.0, "strict": true, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "recorded speech with people talking behind, English (watched)", "sets": ["en_background_speech_gate"], "languages": ["en"], "max_ratio": 1.0, "strict": true, "watch": true},
+    {"check": "pooled_ratio", "kind": "gain", "what": "recorded speech with people talking behind, Russian (watched)", "sets": ["ru_background_speech_gate"], "languages": ["ru"], "max_ratio": 1.0, "strict": true, "watch": true},
+    {"check": "delta", "kind": "guard", "what": "clean English: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-en"], "languages": ["en"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 459 clips of 256 sentences, half the margin's width is 0.18 points between Ultra in 4 bits and in 5 bits (62 clips differ), and 0.32 between Ultra and Parakeet v3 (131 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.67 times too small for one far from it. FLEURS validation adds about 394 clips, 1.9 times the set. A model that changed nothing passes 100% of runs on the first pair and 86% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "delta", "kind": "guard", "what": "clean Russian: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 570 clips of 256 sentences, half the margin's width is 0.23 points between Ultra in 4 bits and in 5 bits (82 clips differ), and 0.33 between Ultra and Parakeet v3 (147 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.73 times too small for one far from it. FLEURS validation adds about 356 clips, 1.6 times the set. A model that changed nothing passes 99% of runs on the first pair and 85% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "delta", "kind": "guard", "watch": true, "what": "recorded speech in quiet, English and Russian (watched)", "sets": ["en_clean_gate", "ru_clean_gate"], "languages": null, "max_points": 2.0, "refuse": "2 points, reported and in no rule: these recordings have 15 English and 6 Russian speakers in the gate part, so nothing is sized on them.", "margin_note": "Not sized. On the 1,500-clip English sample with people talking behind, 4 bits against full precision gave a margin 2.4 points wide by speaker."},
+    {"check": "gap", "kind": "guard", "what": "the two-language trial's gate: words kept on joined clips", "sets": ["step9"], "top": "found", "bottom": "total", "good": "above", "limit": -2.0, "unit": "points of words", "strict": false, "refuse": "2 points of the words: the crowd trial teaches that a quieter voice is another person, and the joined clips have a quieter stretch that is the speaker.", "margin_note": "Not measured. The set is 120 clips of 40 pairs of sentences, and is likely too small for 2 points: part 1 measures it (report.py --margins)."}
    ]
   },
 
@@ -141,13 +226,31 @@
     {"group": "Russian, GigaAM labels (replay Russian included)", "share": 0.525, "sources": ["yodas-granary-ru"], "max_passes": 2.0},
     {"group": "Russian, human (30% of Russian)", "share": 0.225, "sources": "russian_human"},
     {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
-    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ],
-   "measure": ["fleurs_full", "ruls", "golos_farfield", "golos_crowd", "sova_devices"],
+   "rule_about": "The gain is asked of Golos alone, because the trial trains on the training parts of Russian LibriSpeech and SOVA and a gain there can be the labelling habits of those sets. Their gate parts (ruls_gate, sova_devices_gate) are measured and reported apart, and are in no rule. The gain is also asked of Russian that no model has seen, which is YouTube speech and phone calls from OpenSTT (the boards agent added the two sets on 1 December, 600 clips each; they have no separate test part yet). The second arm, T2h, is the same human hours and the same replay without the teacher's labels, so the two side by side show what the labels add.",
+   "measure": ["golos_farfield_gate", "golos_crowd_gate", "openstt_youtube", "openstt_calls", "ruls_gate", "sova_devices_gate", "ru-mixed-gate", "fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru"],
    "rule": [
-    {"check": "pooled_ratio", "what": "Russian board, four sets pooled", "sets": ["ruls", "golos_farfield", "golos_crowd", "sova_devices"], "languages": ["ru"], "max_ratio": 0.85},
-    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
-    {"check": "punctuation", "what": "fleurs_full Russian punctuation and capitals", "set": "fleurs_full", "language": "ru"}
+    {"check": "pooled_ratio", "kind": "gain", "decides": true, "what": "Russian that nothing trains on: Golos, YouTube and phone calls, four sets pooled", "sets": ["golos_farfield_gate", "golos_crowd_gate", "openstt_youtube", "openstt_calls"], "languages": ["ru"], "max_ratio": 1.0, "strict": true, "sized": "Not measured: these sets have one transcript on this Mac. 2,400 clips with no speaker names, so sentences are drawn; part 1 measures what gain they can show (report.py --margins).", "target": {"check": "pooled_ratio", "sets": ["golos_farfield_gate", "golos_crowd_gate", "openstt_youtube", "openstt_calls"], "languages": ["ru"], "max_ratio": 0.75, "note": "The goal: at least 25% fewer Russian errors."}},
+    {"check": "pooled_ratio", "kind": "gain", "watch": true, "what": "Golos alone (watched)", "sets": ["golos_farfield_gate", "golos_crowd_gate"], "languages": ["ru"], "max_ratio": 1.0, "strict": true},
+    {"check": "pooled_ratio", "kind": "gain", "watch": true, "what": "YouTube and phone calls alone (watched)", "sets": ["openstt_youtube", "openstt_calls"], "languages": ["ru"], "max_ratio": 1.0, "strict": true},
+    {"check": "pooled_ratio", "kind": "gain", "watch": true, "what": "Russian LibriSpeech and SOVA, whose training parts the trial trains on alone (watched)", "sets": ["ruls_gate", "sova_devices_gate"], "languages": ["ru"], "max_ratio": 1.0, "strict": true},
+    {"check": "gap", "kind": "guard", "what": "Russian mixed with English: English words kept in Latin letters", "sets": ["ru-mixed-gate"], "top": "latin_kept", "bottom": "latin_words", "good": "above", "limit": -2.0, "unit": "points of the English words", "strict": false, "refuse": "2 points of the English words: the Russian teacher writes no Latin letter, and a model that learned that would be worse than Ultra where people mix the two.", "margin_note": "Not measured: the set comes from the data agent. Part 1 measures its margin (report.py --margins)."},
+    {"check": "delta", "kind": "guard", "what": "clean English: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-en"], "languages": ["en"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 459 clips of 256 sentences, half the margin's width is 0.18 points between Ultra in 4 bits and in 5 bits (62 clips differ), and 0.32 between Ultra and Parakeet v3 (131 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.67 times too small for one far from it. FLEURS validation adds about 394 clips, 1.9 times the set. A model that changed nothing passes 100% of runs on the first pair and 86% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "punctuation", "kind": "guard", "what": "Russian punctuation and capitals: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "language": "ru", "max_drop_points": 1.5, "refuse": "1.5 points of F1, three marks or capitals in two hundred. One point would be the product's number, and no set we hold can show it.", "margin_note": "On fleurs_gate alone, 570 clips: half the margin's width is 0.48 points for punctuation and 0.62 for capitals between Ultra in 4 bits and in 5 bits, and 0.83 and 0.98 between Ultra and Parakeet v3. The refused loss needs 0.75 or less: large enough for a model close to Ultra, and FLEURS validation adds 1.6 times the clips for one far from it (trials/gate_margins.py, 1 December 2026)."}
+   ]
+  },
+
+  "T2h": {
+   "base": "T2", "arm_of": "T2",
+   "name": "T2h-russian-human",
+   "what": "The Russian trial without the teacher's labels: the same human Russian hours and the same replay, and nothing else. Beside T2 it shows what the labels add.",
+   "hours": 285,
+   "label": null,
+   "mix": [
+    {"group": "Russian, human", "share": 0.47368, "sources": "russian_human"},
+    {"group": "replay English", "share": 0.21053, "sources": ["yodas-granary-en"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.31579, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ]
   },
 
@@ -164,15 +267,15 @@
     {"group": "Hebrew, Knesset labelled by ivrit.ai Whisper", "share": 0.15, "sources": ["ivrit-knesset-plenums"]},
     {"group": "replay English", "share": 0.16667, "sources": ["yodas-granary-en"], "replay": true},
     {"group": "replay Russian", "share": 0.08333, "sources": ["yodas-granary-ru"], "replay": true},
-    {"group": "replay 23 languages", "share": 0.25, "sources": "replay_others", "replay": true, "max_passes": null}
+    {"group": "replay 23 languages", "share": 0.25, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ],
-   "measure": ["fleurs_full", "fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"],
-   "every_checkpoint": ["fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"],
+   "rule_about": "Hebrew FLEURS test has 108 clips, and its margin is 16.6% to 24.8% against a target of 10%, so it decides nothing and is read only at the final stage. The trial is judged on the same clips at every checkpoint: Hebrew FLEURS validation, and the gate half of the recordings of ivrit.ai's two sets (the other half is the test part).",
+   "measure": ["fleurs-dev-he", "ivrit-eval-d1-gate", "ivrit-eval-whatsapp-gate", "fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru"],
+   "every_checkpoint": ["fleurs-dev-he", "ivrit-eval-d1-gate", "ivrit-eval-whatsapp-gate"],
    "rule": [
-    {"check": "falling", "what": "Hebrew errors fall across checkpoints (all Hebrew sets pooled)", "sets": ["fleurs-he", "ivrit-eval-d1", "ivrit-eval-whatsapp"]},
-    {"check": "hebrew_reference", "what": "Hebrew FLEURS against the separate Hebrew Parakeet", "set": "fleurs-he", "max_ratio": 1.25},
-    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.15},
-    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.15}
+    {"check": "falling", "kind": "gain", "what": "Hebrew errors fall across checkpoints: FLEURS validation and the gate parts of ivrit.ai's sets, pooled, the same clips at every checkpoint", "sets": ["fleurs-dev-he", "ivrit-eval-d1-gate", "ivrit-eval-whatsapp-gate"], "target": {"note": "The goal: within 1.25 times the separate Hebrew model's errors, then within 10%, on the test parts of ivrit.ai's sets. Read once, at the final stage."}, "decides": true},
+    {"check": "delta", "kind": "guard", "what": "clean English: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-en"], "languages": ["en"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 459 clips of 256 sentences, half the margin's width is 0.18 points between Ultra in 4 bits and in 5 bits (62 clips differ), and 0.32 between Ultra and Parakeet v3 (131 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.67 times too small for one far from it. FLEURS validation adds about 394 clips, 1.9 times the set. A model that changed nothing passes 100% of runs on the first pair and 86% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "delta", "kind": "guard", "what": "clean Russian: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 570 clips of 256 sentences, half the margin's width is 0.23 points between Ultra in 4 bits and in 5 bits (82 clips differ), and 0.33 between Ultra and Parakeet v3 (147 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.73 times too small for one far from it. FLEURS validation adds about 356 clips, 1.6 times the set. A model that changed nothing passes 99% of runs on the first pair and 85% on the second (trials/gate_margins.py, 1 December 2026)."}
    ]
   },
 
@@ -186,14 +289,16 @@
     {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
     {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
     {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
-    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ],
    "loader": {"joined": 0.5},
-   "measure": ["fleurs_full", "step9", "step9_levels"],
+   "rule_about": "The joined clips must be at most 10 dB apart, which is where the app's own levelling stops; data/compose.py still joins them 0 to 25 dB apart (LEVEL_GAP_DB), and the loader has no setting for it yet. step9 is made from the frozen 200 FLEURS clips and needs a rebuild from gate clips.",
+   "measure": ["step9", "step9_levels", "fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru", "gate_after15", "gate_after10", "gate_before15"],
    "rule": [
-    {"check": "kept", "what": "step-9 joined clips, words kept per language", "set": "step9", "min_kept": 0.95},
-    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
-    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+    {"check": "gap", "kind": "gain", "what": "joined clips: more words kept than Ultra keeps, both languages pooled", "sets": ["step9"], "top": "found", "bottom": "total", "good": "above", "unit": "points of words", "target": {"check": "kept", "set": "step9", "min_kept": 0.95, "note": "The goal: 95% of each language's words kept."}, "decides": true},
+    {"check": "delta", "kind": "guard", "what": "clean English: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-en"], "languages": ["en"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 459 clips of 256 sentences, half the margin's width is 0.18 points between Ultra in 4 bits and in 5 bits (62 clips differ), and 0.32 between Ultra and Parakeet v3 (131 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.67 times too small for one far from it. FLEURS validation adds about 394 clips, 1.9 times the set. A model that changed nothing passes 100% of runs on the first pair and 86% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "delta", "kind": "guard", "what": "clean Russian: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 570 clips of 256 sentences, half the margin's width is 0.23 points between Ultra in 4 bits and in 5 bits (82 clips differ), and 0.33 between Ultra and Parakeet v3 (147 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.73 times too small for one far from it. FLEURS validation adds about 356 clips, 1.6 times the set. A model that changed nothing passes 99% of runs on the first pair and 85% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "gap", "kind": "guard", "what": "the crowd trial's gate: bad takes with a voice in the pauses", "sets": ["gate_after15", "gate_after10", "gate_before15"], "languages": ["en", "ru"], "top": "bad", "bottom": "clip", "limit": 3.0, "unit": "points of takes", "strict": false, "refuse": "3 points of takes: joined clips teach that a quieter stretch is the speaker, and that must not bring another person's voice in.", "margin_note": "Not measured: the crowd gate has no second transcript on this Mac. Part 1 measures it (report.py --margins)."}
    ]
   },
 
@@ -208,17 +313,58 @@
     {"group": "Russian", "share": 0.35, "sources": ["yodas-granary-ru", "commonvoice-ru", "sova-rudevices", "sova-ruaudiobooksdevices", "ruls"]},
     {"group": "replay English", "share": 0.10, "sources": ["yodas-granary-en"], "replay": true},
     {"group": "replay Russian", "share": 0.05, "sources": ["yodas-granary-ru"], "replay": true},
-    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null}
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
    ],
    "loader": {"cut": 0.5},
-   "measure": ["fleurs_full", "cut", "pieces20", "pieces130"],
+   "rule_about": "cut is made from the frozen 200 FLEURS clips and needs a rebuild from gate clips. The penalty of the short pieces is watched and cannot decide, because it rests on four files.",
+   "measure": ["cut", "pieces20", "pieces130", "fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru"],
    "rule": [
-    {"check": "edges", "what": "words lost at the cut ends, cut FLEURS clips", "set": "cut", "max_ratio": 0.5},
-    {"check": "pieces", "what": "Russian penalty of 20 s pieces against 130 s pieces", "short": "pieces20", "long": "pieces130", "language": "ru", "max_points": 0.5},
-    {"check": "delta", "what": "fleurs_full English", "set": "fleurs_full", "language": "en", "max_points": 0.1},
-    {"check": "delta", "what": "fleurs_full Russian", "set": "fleurs_full", "language": "ru", "max_points": 0.1}
+    {"check": "edges", "kind": "gain", "what": "cut clips: fewer words lost at the cut ends than Ultra loses", "set": "cut", "max_ratio": 1.0, "strict": true, "target": {"check": "edges", "set": "cut", "max_ratio": 0.5, "note": "The goal: half the words Ultra loses at the cut ends."}, "decides": true},
+    {"check": "pieces", "kind": "guard", "watch": true, "what": "Russian penalty of 20 s pieces against 130 s pieces (watched)", "short": "pieces20", "long": "pieces130", "language": "ru", "max_points": 0.5, "refuse": "0.5 points, and only a shown loss counts: the sets hold four files.", "margin_note": "Not measurable as the sets stand: four files are drawn again, so the margin is too wide to read."},
+    {"check": "delta", "kind": "guard", "what": "clean English: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-en"], "languages": ["en"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 459 clips of 256 sentences, half the margin's width is 0.18 points between Ultra in 4 bits and in 5 bits (62 clips differ), and 0.32 between Ultra and Parakeet v3 (131 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.67 times too small for one far from it. FLEURS validation adds about 394 clips, 1.9 times the set. A model that changed nothing passes 100% of runs on the first pair and 86% on the second (trials/gate_margins.py, 1 December 2026)."},
+    {"check": "delta", "kind": "guard", "what": "clean Russian: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 570 clips of 256 sentences, half the margin's width is 0.23 points between Ultra in 4 bits and in 5 bits (82 clips differ), and 0.33 between Ultra and Parakeet v3 (147 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.73 times too small for one far from it. FLEURS validation adds about 356 clips, 1.6 times the set. A model that changed nothing passes 99% of runs on the first pair and 85% on the second (trials/gate_margins.py, 1 December 2026)."}
+   ]
+  },
+
+  "T6": {
+   "name": "T6-english",
+   "what": "Better English: spontaneous English from People's Speech and YODAS-Granary, labelled by Qwen3-ASR and kept when TheStage's Whisper agrees within 5%, with LibriSpeech's own transcripts.",
+   "hours": 450,
+   "train": ["--mode", "full"],
+   "label": [{"teacher": "en", "source": "peoples-speech", "kept_hours": 150, "seed": 0, "from": "$TRAIN_ROOT/unlabelled/peoples-speech"},
+             {"teacher": "en", "source": "yodas-granary-en", "kept_hours": 150, "seed": 0}],
+   "draw_more": {"field": "ultra_wer", "per": 0.05, "max": 4,
+                 "about": "A labelled row is written into the mix once, and once more for every 5% of its words that Ultra gets wrong against the label, up to 4 times. On the rows the old rule kept, Ultra already agreed with 97.5% of the words, so most rows teach little."},
+   "mix": [
+    {"group": "English, Qwen3-ASR labels (replay English included)", "share": 0.525, "sources": ["peoples-speech", "yodas-granary-en"], "split": "equal", "max_passes": 2.0},
+    {"group": "English, human (read)", "share": 0.225, "sources": ["librispeech"]},
+    {"group": "replay Russian", "share": 0.10, "sources": ["yodas-granary-ru"], "replay": true},
+    {"group": "replay 23 languages", "share": 0.15, "sources": "replay_others", "replay": true, "max_passes": null, "cap_passes": 3.0}
+   ],
+   "rule_about": "The measure is the share of clips with no error at all, because that is what the dictation line counts: on the Dictation Bench the teacher makes more word errors than Ultra (10.9% against 9.1%) and still has 12 points more drafts that need no edit. Word errors are watched beside it. The gate sets are the validation parts of the leaderboard's own public sources that we hold, scored with the leaderboard's English normalizer: AMI on the headset microphone and VoxPopuli. AMI on the far microphone is not among them, because the crowd trial teaches the model to leave far voices out and that set is made of them. GigaSpeech, SPGISpeech and Earnings22 join when their validation parts are pinned.",
+   "measure": ["ami-validation-ihm", "voxpopuli-en-validation", "librispeech-dev-other", "fleurs_gate", "fleurs-dev-ru"],
+   "rule": [
+    {"check": "gap", "kind": "gain", "what": "spontaneous English: more clips with no error than Ultra, after the leaderboard's normalizer", "sets": ["ami-validation-ihm", "voxpopuli-en-validation"], "languages": ["en"], "top": "clean", "bottom": "clip", "good": "above", "unit": "points of clips", "table": "english", "target": {"note": "The goal: FluidVoice's level on the Open ASR Leaderboard's seven public sets, 5.43% (Ultra has 6.05%). They are test sets, read once at the final stage."}, "decides": true},
+    {"check": "pooled_ratio", "kind": "gain", "watch": true, "what": "spontaneous English: word errors after the leaderboard's normalizer (watched)", "sets": ["ami-validation-ihm", "voxpopuli-en-validation"], "languages": ["en"], "max_ratio": 1.0, "strict": true, "table": "english"},
+    {"check": "delta", "kind": "guard", "what": "read English, LibriSpeech dev-other", "set": "librispeech-dev-other", "language": "en", "max_points": 0.5, "refuse": "0.5 points: read speech is not what the trial trains for, and it must not pay for the gain.", "margin_note": "Not measured: the set is not on this Mac. Part 1 measures its margin (report.py --margins)."},
+    {"check": "delta", "kind": "guard", "what": "clean Russian: FLEURS outside the frozen 200, and FLEURS validation", "sets": ["fleurs_gate", "fleurs-dev-ru"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points is one more wrong word in 200, a tenth more than Ultra makes on this speech: under that a person does not see it.", "margin_note": "On fleurs_gate alone, 570 clips of 256 sentences, half the margin's width is 0.23 points between Ultra in 4 bits and in 5 bits (82 clips differ), and 0.33 between Ultra and Parakeet v3 (147 clips differ); a trained model lies between. The refused loss needs 0.25 or less, so this set alone is large enough for a model close to Ultra and 1.73 times too small for one far from it. FLEURS validation adds about 356 clips, 1.6 times the set. A model that changed nothing passes 99% of runs on the first pair and 85% on the second (trials/gate_margins.py, 1 December 2026)."}
    ]
   }
+ },
+
+ "not_shown": {
+  "about": "What a verdict of not shown leads to, decided before any run and printed with every result.",
+  "gain": "The deciding gain is not shown: the same run is made larger once, with double the hours (--hours-scale 2), and judged again by the same rule. If it is still not shown, the model does not ship.",
+  "guard": "A guard is not shown: its gate set is pooled with a second set and the guard is judged again."
+ },
+
+ "nothing_worse": {
+  "about": "EVAL.md, \"Nothing worse\": the guard that every trial's final measure and every checkpoint of the combined run carries. run.py adds its sets to what a run measures and its checks to the run's rule. Each check names the loss we refuse and is read as every guard is: it passes when the worse end of the margin is inside that loss, fails when the better end is beyond it, and is not shown in between. English and Russian have their own guards in every trial, so the languages here are the 23 others.",
+  "rule": [
+   {"check": "languages", "kind": "guard", "what": "word errors in the 23 other languages, validation sets", "max_points": 0.5, "max_points_each": 2.0, "sets": {"bg": ["fleurs-dev-bg"], "cs": ["fleurs-dev-cs", "voxpopuli-cs-validation"], "da": ["fleurs-dev-da"], "de": ["fleurs-dev-de", "voxpopuli-de-validation"], "el": ["fleurs-dev-el"], "es": ["fleurs-dev-es", "voxpopuli-es-validation"], "et": ["fleurs-dev-et", "voxpopuli-et-validation"], "fi": ["fleurs-dev-fi", "voxpopuli-fi-validation"], "fr": ["fleurs-dev-fr", "voxpopuli-fr-validation"], "hr": ["fleurs-dev-hr", "voxpopuli-hr-validation"], "hu": ["fleurs-dev-hu", "voxpopuli-hu-validation"], "it": ["fleurs-dev-it", "voxpopuli-it-validation"], "lt": ["fleurs-dev-lt", "voxpopuli-lt-validation"], "lv": ["fleurs-dev-lv", "commonvoice-lv-validation"], "mt": ["fleurs-dev-mt", "commonvoice-mt-validation"], "nl": ["fleurs-dev-nl", "voxpopuli-nl-validation"], "pl": ["fleurs-dev-pl", "voxpopuli-pl-validation"], "pt": ["fleurs-dev-pt"], "ro": ["fleurs-dev-ro", "voxpopuli-ro-validation"], "sk": ["fleurs-dev-sk", "voxpopuli-sk-validation"], "sl": ["fleurs-dev-sl", "voxpopuli-sl-validation"], "sv": ["fleurs-dev-sv"], "uk": ["fleurs-dev-uk"]}, "refuse": "0.5 points over all 23 languages pooled, which their sets together can show. Each language alone is watched, and fails at a shown loss of 2 points, because one language's set is a few hundred clips.", "margin_note": "Not measured: the sets are built on the server. Part 1 measures the pooled margin (report.py --margins)."},
+   {"check": "silence", "kind": "guard", "what": "words a minute where nobody speaks to the microphone", "sets": ["nospeech", "nospeech_recorded", "gate_only_far1", "gate_only_babble4"], "max_more": 1.0, "refuse": "1 word a minute: a take is a few seconds long, so this is a wrong word in about one silent take in ten.", "margin_note": "Not measured: no model has a second transcript of these sets on this Mac. The recorded sounds are 2,000 clips of 2.8 hours; the made clips (nospeech) are 35 and can show only a large change."},
+   {"check": "alphabet", "kind": "guard", "what": "clips written in the wrong alphabet, English and Russian", "sets": {"fleurs_gate": ["en", "ru"], "en_clean_gate": ["en"], "ru_clean_gate": ["ru"]}, "max_points": 0.5, "refuse": "0.5 points of the clips, one take in 200: a take in the wrong alphabet is lost whole.", "margin_note": "Not measured on the gate sets. Ultra writes almost no clip in the wrong alphabet on full FLEURS, so the margin is narrow."}
+  ]
  },
 
  "labelling": {
@@ -276,11 +422,17 @@
   "joined": 0.1,
   "cut": 0.1,
   "timed_share": 0.12,
-  "replay_fleurs": ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"],
+  "replay_fleurs": ["bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv", "uk"],
+  "replay_share": 0.15,
+  "replay_about": "The 23 other languages are 15% of the trained hours, shared equally by language, as in every trial. Drawn by their hours they would fall to about 9%, and Maltese to 0.1%. No language is drawn for more than 3 passes over its own hours (cap_passes): Maltese and Latvian hold 7 to 10 hours each, and what they cannot take goes to the other languages.",
+  "replay_cap_passes": 3.0,
+  "small": {"name": "combined-small", "hours": 1000,
+            "about": "Stage 2b, `run.py combined --trial-data --hours 1000`: the full recipe on the trials' own data, before the labels of part 3 are paid for. Every passed trial's rule is judged again on it."},
+  "replay_fleurs_about": "FLEURS train in the 23 languages besides English and Russian. FLEURS test in English and Russian is the main clean guard and the base of the noise and crowd sets, so its train part stays out of the run. English and Russian have their own sources.",
   "gate": [
-   {"what": "FLEURS English and Russian pooled", "sets": ["fleurs_full"], "languages": ["en", "ru"], "max_points": 0.1},
-   {"what": "Russian board, four sets pooled", "sets": ["ruls", "golos_farfield", "golos_crowd", "sova_devices"], "languages": ["ru"], "max_points": 0.1},
-   {"what": "noise sets, English and Russian pooled", "sets": ["pink10", "pink5", "pink0", "voice10", "voice5", "echo"], "languages": ["en", "ru"], "max_points": 0.1}
+   {"what": "clean English and Russian pooled", "sets": ["fleurs_gate", "fleurs-dev-en", "fleurs-dev-ru"], "languages": null, "max_points": 0.3, "refuse": "0.3 points over both languages: the full run must not pay for its gains with clean speech.", "margin_of": "clean English and Russian pooled"},
+   {"what": "Russian gate sets pooled", "sets": ["ruls_gate", "golos_farfield_gate", "golos_crowd_gate", "sova_devices_gate"], "languages": ["ru"], "max_points": 0.5, "refuse": "0.5 points.", "margin_of": null},
+   {"what": "the crowd gate, nine conditions where the speaker talks, pooled", "sets": ["gate_far1_5", "gate_cross5", "gate_babble4_10", "gate_babble4_5", "gate_babble4_0", "gate_babble8_5", "gate_after15", "gate_after10", "gate_before15"], "languages": ["en", "ru"], "max_points": 0.5, "refuse": "0.5 points.", "margin_of": null}
   ]
  },
 
@@ -289,11 +441,12 @@
   "name": "final",
   "last": 5,
   "alphas": [0.3, 0.4, 0.5, 0.6, 0.7],
-  "limit": 50
+  "limit": 50,
+  "engine_clips": 200
  },
 
  "scaled": {
-  "about": "Only with --hours-scale below 1 and no NVIDIA card: the whole chain on this Mac's processor, mechanics only.",
+  "about": "Only with --hours-scale below 1: the whole chain, mechanics only. With no NVIDIA card it runs on this Mac's processor with the settings below. On a card it keeps the card's own settings (cuda, bfloat16, the probe's batch), and takes from here only the number of checkpoints, the clips per language of each measured set (gpu_eval_clips_per_language), and the combined and final sizes.",
   "train": ["--device", "cpu", "--freeze-encoder-below", "22"],
   "distill_freeze_encoder_below": 23,
   "combined_freeze_encoder_below": 23,
@@ -301,8 +454,18 @@
   "checkpoints": 3,
   "loader": {"max_seconds": 12, "joint_gb": 0.3, "workers": 1, "num_buckets": 6, "buffer_size": 400, "bins_estimate": 400},
   "eval_clips_per_language": 6,
+  "gpu_eval_clips_per_language": 50,
   "combined": {"checkpoints_per_pass": 2, "heldout_per_language": 6},
-  "final": {"last": 3, "limit": 6},
+  "final": {"last": 3, "limit": 6, "engine_clips": 20},
+  "set_standins": {
+   "about": "A run at reduced scale tests the mechanics. When a measured set is not on the machine, the first of these whose prefix its name starts with stands in, if that file is there; {key} is the set's own key. The crowd test stands in for the crowd gate, and FLEURS for the sets the server builds. Such numbers say nothing, and the run's notes name every stand-in.",
+   "by_prefix": [["gate_", "$HOME/.openramble/voice/boards/crowd/inputs.json:{key}"],
+                 ["fleurs-dev-ru", "$M/fleurs/fleurs-ru.jsonl"],
+                 ["fleurs-dev-", "$M/fleurs/fleurs-en.jsonl"],
+                 ["librispeech-dev-other", "$M/fleurs/fleurs-en.jsonl"],
+                 ["ami-validation-sdm", "$M/fleurs/fleurs-en.jsonl"],
+                 ["voxpopuli-en-validation", "$M/fleurs/fleurs-en.jsonl"]]
+  },
   "far_pool": "$M/fleurs/fleurs-en.jsonl",
   "standins": {"en": ["$M/fleurs/fleurs-en.jsonl"],
                "ru": ["$M/yodas-granary-sample/yodas-granary-ru000.jsonl", "$M/fleurs/fleurs-ru.jsonl"],

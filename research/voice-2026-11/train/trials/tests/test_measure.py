@@ -101,3 +101,127 @@ def test_crowd_gives_the_numbers_the_board_itself_gives():
                     assert round(ours[language][key], digits) == pytest.approx(theirs[key], abs=1e-9), (name, language, key)
                     compared += 1
     assert compared >= 30
+
+
+# ----- the counts of every clip, which run.py draws again for a margin -----
+
+def each(result, kind):
+    table = result["each"][kind]
+    return table["columns"], table["rows"]
+
+
+def test_every_row_names_what_is_drawn_with_it():
+    clips = [{"id": "a", "language": "en", "reference": "One two three.", "speaker": "speaker_7"},
+             {"id": "b", "language": "en", "reference": "One  two three."},        # the same sentence, read again
+             {"id": "c", "language": "en", "reference": "one two three."},
+             {"id": "d", "language": "en", "reference": "four", "recording": "ami:TS3006b", "group": "a kind of sound, which is no group to draw"},
+             {"id": "e", "language": "en", "reference": "", "source": "file-9"}]
+    groups = measure.words(clips, {c["id"]: "" for c in clips})["each"]["words"]["groups"]["en"]
+    assert groups[0] == "p:speaker_7" and groups[1] == groups[2] and groups[1].startswith("s:")
+    assert groups[3] == "m:ami:TS3006b" and groups[4] == "c:e"
+    measure.DRAW_BY = "source"                       # a set that says what its clips are drawn by: the file a sound was cut from
+    try:
+        assert measure.words(clips, {c["id"]: "" for c in clips})["each"]["words"]["groups"]["en"][4] == "g:file-9"
+    finally:
+        measure.DRAW_BY = None
+    joined = [{"id": "x", "reference": "раз two", "parts": [{"language": "ru", "reference": "раз"}, {"language": "en", "reference": "two"}]}]
+    table = measure.kept(joined, {"x": "раз two"})["each"]["kept"]
+    assert table["groups"]["ru"] == table["groups"]["en"] and table["groups"]["en"][0].startswith("s:")
+    files = [{"id": "f-0", "file": "f", "index": 0, "file_language": "ru", "file_reference": "раз два"}]
+    assert measure.pieces(files, {"f-0": "раз"})["each"]["pieces"]["groups"] == {"ru": ["c:f"]}
+
+
+def test_words_gives_every_clip_its_counts_in_any_language():
+    clips = [{"id": "a", "language": "en", "reference": "One two, three four.", "seconds": 4.0},
+             {"id": "b", "language": "bg", "reference": "Едно две три", "duration": 3.0},
+             {"id": "c", "language": "ru", "reference": "раз два", "duration_seconds": 2.0},
+             {"id": "d", "language": "none", "reference": "", "seconds": 10.0},
+             {"id": "not recognized", "language": "en", "reference": "x"}]
+    texts = {"a": "one two three", "b": "едно две три четири", "c": "one two", "d": "hello there"}
+    columns, rows = each(measure.words(clips, texts), "words")
+    assert columns == ["errors", "words", "written", "wrong_script", "clip", "seconds", "clean", "latin_kept", "latin_words"]
+    assert rows["en"] == [["a", 1, 4, 3, 0, 1, 4.0, 0, 3, 4]]
+    assert rows["bg"] == [["b", 1, 3, 4, 0, 1, 3.0, 0, 0, 0]]         # the scorecard's norm, as for English and Russian
+    assert rows["ru"] == [["c", 2, 2, 2, 1, 1, 2.0, 0, 0, 0]]         # Latin letters for a Russian clip
+    assert rows["none"] == [["d", 2, 0, 2, 0, 1, 10.0, 0, 0, 0]]      # no reference: every word written is an error
+
+
+def test_a_clip_with_no_error_is_clean_and_english_words_in_russian_speech_are_counted():
+    clips = [{"id": "a", "language": "ru", "reference": "Открой Slack и напиши в Notion."},
+             {"id": "b", "language": "ru", "reference": "Открой Slack и напиши в Notion."},
+             {"id": "c", "language": "ru", "reference": "Просто текст."}]
+    texts = {"a": "открой slack и напиши в notion", "b": "Открой слэк и напиши в Notion", "c": "просто текст"}
+    _, rows = each(measure.words(clips, texts), "words")
+    assert [(row[0], row[7], row[8], row[9]) for row in rows["ru"]] == [("a", 1, 2, 2), ("b", 0, 1, 2), ("c", 1, 0, 0)]
+
+
+def test_the_counts_of_the_clips_add_up_to_the_set():
+    clips = [{"id": str(i), "language": "en", "reference": reference} for i, reference in
+             enumerate(["the cat sat on the mat", "a dog barked", "it rained all day long"])]
+    texts = {"0": "the cat sat on a mat", "1": "dog barked loudly today", "2": ""}
+    _, rows = each(measure.words(clips, texts), "words")
+    whole = measure.CARD.wer_counts([(c["reference"], texts[c["id"]]) for c in clips])
+    assert sum(r[1] for r in rows["en"]) == whole["substitutions"] + whole["deletions"] + whole["insertions"]
+    assert sum(r[2] for r in rows["en"]) == whole["reference_words"]
+
+
+def test_every_kind_writes_the_counts_of_its_clips():
+    joined = [{"id": "x", "parts": [{"language": "ru", "reference": "Мы строим дома."}, {"language": "en", "reference": "As knowledge declined."}]}]
+    assert each(measure.kept(joined, {"x": "мы строим дома as knowledge"}), "kept") == (["found", "total"], {"ru": [["x", 3, 3]], "en": [["x", 2, 3]]})
+    cut = [{"id": "a", "language": "en", "reference": "one two three four five", "cut_start": True, "cut_end": False},
+           {"id": "b", "language": "ru", "reference": "раз два три", "cut_start": False, "cut_end": True}]
+    assert each(measure.edges(cut, {"a": "three four five", "b": "раз два три"}), "edges") == (["lost", "words"], {"en": [["a", 2, 5]], "ru": [["b", 0, 3]]})
+    files = [{"id": "f-0", "file": "f", "index": 0, "file_language": "ru", "file_reference": "раз два три четыре"},
+             {"id": "f-1", "file": "f", "index": 1, "file_language": "ru"}]
+    assert each(measure.pieces(files, {"f-0": "раз два", "f-1": "три"}), "pieces") == (["errors", "words"], {"ru": [["f", 1, 4]]})
+    assert each(measure.hebrew([{"id": "h", "reference": "היה כאן"}], {"h": "היה"}), "hebrew") == (["errors", "words"], {"he": [["h", 1, 2]]})
+    marked = [{"id": "p", "language": "ru", "reference": "Привет, мир. Как дела?"}]
+    columns, rows = each(measure.punctuation(marked, {"p": "Привет мир. как дела?"}), "punctuation")
+    assert columns == ["p_tp", "p_fp", "p_fn", "c_tp", "c_fp", "c_fn"] and rows["ru"] == [["p", 2, 0, 1, 1, 0, 1]]
+
+
+def test_crowd_writes_the_counts_behind_each_share():
+    behind = [{"language": "en", "text": "The committee postponed tomorrow's meeting."}]
+    clips = [{"id": "a", "language": "en", "reference": "one two three four five six seven eight", "background": behind, "seconds": 6.0},
+             {"id": "b", "language": "en", "reference": "one two three four", "background": behind, "seconds": 4.0}]
+    columns, rows = each(measure.crowd(clips, {"a": "one two three four five six seven eight committee", "b": "one two meeting postponed"}, "gate_far1_5"), "crowd")
+    assert columns == ["errors", "words", "bad", "background_words", "wrong_script", "clip", "seconds"]
+    assert rows["en"] == [["a", 1, 8, 0, 1, 0, 1, 6.0], ["b", 2, 4, 1, 2, 0, 1, 4.0]]
+    quiet = [{"id": "q", "language": "ru", "reference": "", "background": behind, "seconds": 30.0}]
+    result = measure.crowd(quiet, {"q": "and then"}, "gate_only_far1")          # no reference anywhere: the speaker says nothing
+    assert result["crowd"]["ru"]["words_per_minute"] == 4.0
+    assert each(result, "crowd") == (["written", "seconds", "clip"], {"ru": [["q", 2, 30.0, 1]]})
+
+
+def test_the_leaderboards_normalizer_counts_numbers_and_spellings_as_the_same():
+    pytest.importorskip("whisper_normalizer")
+    from whisper_normalizer.english import EnglishTextNormalizer
+
+    import measure_en
+
+    clips = [{"id": "a", "language": "en", "reference": "It cost twenty five dollars, um, at the centre.", "speaker": "s1"},
+             {"id": "b", "language": "en", "reference": "We met on Friday."},
+             {"id": "c", "language": "en", "reference": "(laughs)"},                 # nothing left after the rules: left out
+             {"id": "d", "language": "ru", "reference": "Привет"}]
+    texts = {"a": "It cost $25 at the center", "b": "We met on a Friday", "c": "", "d": "привет"}
+    result = measure_en.english(clips, texts, EnglishTextNormalizer())
+    table = result["each"]["english"]
+    assert table["columns"] == ["errors", "words", "clip", "clean"]
+    assert [row[0] for row in table["rows"]["en"]] == ["a", "b"] and table["rows"]["en"][0][1:] == [0, table["rows"]["en"][0][2], 1, 1]
+    assert table["rows"]["en"][1][1] == 1 and table["rows"]["en"][1][4] == 0 and table["groups"]["en"][0] == "p:s1"
+    assert measure.CARD.norm(clips[0]["reference"]) != measure.CARD.norm(texts["a"])   # the scorecard's norm calls the same clip wrong
+
+
+def test_a_set_of_sounds_with_no_speech_needs_no_reference(tmp_path):
+    sys.path.insert(0, str(HERE.parent.parent / "server"))
+    import recognize
+
+    sounds = tmp_path / "sounds.json"
+    sounds.write_text(json.dumps({"recorded": [{"id": "a", "path": "/x/a.wav", "seconds": 5.0, "source": "100032"}, {"id": "b", "path": "/x/b.wav"}]}))
+    name, clips = recognize.read_set(f"nospeech_recorded={sounds}:recorded", 0)
+    assert name == "nospeech_recorded" and [(c["reference"], c["language"]) for c in clips] == [("", "none"), ("", "none")]
+    assert recognize.read_set(f"{sounds}:recorded", 1)[0] == "recorded"            # without a name, the key names the set
+    mixed = tmp_path / "mixed.json"
+    mixed.write_text(json.dumps([{"id": "a", "path": "/x/a.wav", "reference": "words"}, {"id": "b", "path": "/x/b.wav"}]))
+    with pytest.raises(ValueError, match="1 of 2 clips have no reference"):
+        recognize.read_set(str(mixed), 0)                                            # a speech set that lost a reference is a fault

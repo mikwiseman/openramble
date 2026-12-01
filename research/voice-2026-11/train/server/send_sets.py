@@ -11,10 +11,19 @@ What goes, and nothing else:
   the noise conditions             boards/noise/inputs.json and its 1,600 clips
   the crowd test                   boards/crowd/inputs.json and its 2,200 clips: the 200 frozen FLEURS clips with other
                                    FLEURS clips as far talkers, eleven conditions (boards/crowd_conditions.py)
+  the crowd gate                   boards/crowd-gate/inputs.json: the same eleven conditions on the 1,029 FLEURS clips
+                                   whose sentences are not among the frozen 200. The crowd trial's rule is judged on it
+  Google's recorded questions      boards/svq/inputs.json, only its eight lists that end in _gate: the clips no rival was
+                                   measured on. The 1,500-clip samples are the test sets and stay on this Mac
   Hebrew FLEURS                    hebrew/fleurs/refs.json and its 108 clips
   the trials' sets                 train/trials/sets/ (trials/sets.py): the step-9 joined clips (step9, step9_levels,
                                    the pilot's own clips in train/out/step9), the cut FLEURS clips (cut) and the
-                                   Russian takes and hour in pieces (pieces20, pieces130), all made from public FLEURS
+                                   Russian takes and hour in pieces (pieces20, pieces130), all made from public FLEURS,
+                                   the clips without speech (nospeech), which are made noise and silence, and the list
+                                   of FLEURS clips whose sentences are not among the frozen 200 (fleurs_gate)
+  recorded sounds with no speech   boards/nospeech/inputs.json, when the boards agent has built it
+  our engine's text                train/out/step4/asr-bench-roundtrip-f32.jsonl: what our engine wrote on the 200 frozen
+                                   FLEURS clips with the full-precision file, for eval.sh --same (ids and public text only)
 
 Every audio file must lie under one of ALLOWED, or the script stops before anything is sent.
 The scorecard's private English clips (its langbug suite), ~/Library/Application Support/OpenRamble
@@ -39,9 +48,13 @@ VOICE = HOME / ".openramble/voice"
 ALLOWED = (".openramble/voice/scorecard-root/corpus/en_us/", ".openramble/voice/scorecard-root/corpus/ru_ru/",
            ".openramble/voice/boards/ru/", ".openramble/voice/boards/noise/", ".openramble/hebrew/fleurs/clips/")
 ALLOWED += (".openramble/voice/boards/crowd/",)           # the crowd test, all public FLEURS (boards/crowd_conditions.py)
+ALLOWED += (".openramble/voice/boards/crowd-gate/",)      # the crowd gate, all public FLEURS (boards/crowd_conditions.py)
+ALLOWED += (".openramble/voice/boards/svq/audio/",)       # Google's Simple Voice Questions, public (boards/svq.py)
 ALLOWED += (".openramble/voice/train/out/step9/clips/", ".openramble/voice/train/out/step9/clips-levels/",
             ".openramble/voice/train/trials/sets/")      # the trials' sets, all public FLEURS (trials/sets.py)
-TRIAL_SETS = ("step9", "step9_levels", "cut", "pieces20", "pieces130")
+ALLOWED += (".openramble/voice/boards/nospeech/",)        # recorded sounds with no speech (the boards agent's set), public sources
+TRIAL_SETS = ("step9", "step9_levels", "cut", "pieces20", "pieces130", "nospeech", "fleurs_gate")
+ENGINE_TEXT = ".openramble/voice/train/out/step4/asr-bench-roundtrip-f32.jsonl"   # for eval.sh --same
 NEVER = ("Library/Application Support/OpenRamble", ".openramble/lang-bug")
 STAGE = VOICE / "server-sets"
 
@@ -79,11 +92,18 @@ def main() -> int:
     scorecard = json.loads((VOICE / "scorecard-root/scorecard-inputs.json").read_text())
     manifests[".openramble/voice/scorecard-root/scorecard-inputs.json"] = {
         suite: moved(scorecard[suite]) for suite in ("fleurs", "fleurs_full")}
-    for folder in ("boards/ru", "boards/noise", "boards/crowd"):
+    for folder in ("boards/ru", "boards/noise", "boards/crowd", "boards/crowd-gate", "boards/svq", "boards/nospeech"):
         if not (VOICE / folder / "inputs.json").exists():
-            print(f"not sent: {VOICE / folder / 'inputs.json'} is missing (trials/sets.py crowd builds it; T1 measures it)", file=sys.stderr)
+            print(f"not sent: {VOICE / folder / 'inputs.json'} is missing (the boards scripts build it; the trials measure it)", file=sys.stderr)
             continue
         sets = json.loads((VOICE / folder / "inputs.json").read_text())
+        if folder == "boards/nospeech":
+            sets = {name: clips for name, clips in sets.items() if name == "recorded"}     # the made clips are the scorecard's own
+        if folder == "boards/svq":
+            sets = {name: clips for name, clips in sets.items() if name.endswith("_gate")}     # the samples are test sets
+            if not sets:
+                print(f"not sent: {VOICE / folder / 'inputs.json'} has no list that ends in _gate yet", file=sys.stderr)
+                continue
         manifests[f".openramble/voice/{folder}/inputs.json"] = {name: moved(clips) for name, clips in sets.items()}
     hebrew = HOME / ".openramble/hebrew/fleurs"
     references = json.loads((hebrew / "refs.json").read_text())
@@ -103,6 +123,13 @@ def main() -> int:
         target = STAGE / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n")
+    if (HOME / ENGINE_TEXT).exists():
+        # ids and texts only: no path, and nothing but public FLEURS
+        rows = [json.loads(line) for line in (HOME / ENGINE_TEXT).read_text().splitlines() if line.strip()]
+        (STAGE / ENGINE_TEXT).parent.mkdir(parents=True, exist_ok=True)
+        (STAGE / ENGINE_TEXT).write_text("".join(json.dumps({"id": r["id"], "text": r.get("text", "")}, ensure_ascii=False) + "\n" for r in rows))
+    else:
+        print(f"not sent: {HOME / ENGINE_TEXT} is missing, and eval.sh --same needs it", file=sys.stderr)
     listing = STAGE / "files.txt"
     listing.write_text("".join(f"{relative}\n" for relative in sorted(files)))
     size = sum((HOME / relative).stat().st_size for relative in files)

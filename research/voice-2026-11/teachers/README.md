@@ -395,7 +395,8 @@ Measured in PyTorch with the pilot's environment (`fluid_pro.py`), from
 ## Files
 
 - `common.py` sets, paths and the memory check, with the crowd board's sets (`crowd_en`,
-  `crowd_ru`) and Google SVQ's (`svq_<condition>_<language>`). `make_he_inputs.py` the Hebrew
+  `crowd_ru`), the crowd gate's (`gate_<condition>_<language>`, the same conditions on the 1,029
+  FLEURS clips whose sentence is not in the test) and Google SVQ's (`svq_<condition>_<language>`). `make_he_inputs.py` the Hebrew
   inputs file.
 - `fetch.py` pinned downloads with SHA-256 checks. `ledger.py` rebuilds `results/downloads.json`.
 - `bakeoff.py` runs the GGUF models one after another; `run.py` runs one model on the sets;

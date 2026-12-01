@@ -1,6 +1,6 @@
-"""`run.py prepare <T1..T5|part2|combined>`: the glue between downloading and training.
+"""`run.py prepare <T1..T6|part2|combined>`: the glue between downloading and training.
 
-For the trials named (part2 is all five), prepare works out the hours each source's mix draws
+For the trials named (part2 is all six), prepare works out the hours each source's mix draws
 (its share of the trained hours, with the lock's hours standing in for what is on disk, times
 trials.json's margin; a source the trial labels first draws the hours its labelling needs), and
 runs `fetch/fetch.py get <source> --hours H` for exactly those sources, or the whole source
@@ -138,11 +138,11 @@ def needs(config: dict, keys: list[str], scale: float, lock: dict) -> dict[str, 
         shares = run.hour_shares(trial["mix"], catalog, hours)
         for name in names:
             want = shares.get(name, 0.0) * trial["hours"] * scale * margin
-            label = trial.get("label")
-            if label and label["source"] == name:
-                share, _ = run.measured_yield(run.CODE / config["labelling"]["yield_files"][label["teacher"]],
-                                              config["labelling"]["rule"], config["labelling"]["default"])
-                want = max(want, label["kept_hours"] / share * scale * margin)
+            for label in run.label_specs(trial):
+                if label["source"] == name:
+                    share, _ = run.measured_yield(run.CODE / config["labelling"]["yield_files"][label["teacher"]],
+                                                  config["labelling"]["rule"], config["labelling"]["default"])
+                    want = max(want, label["kept_hours"] / share * scale * margin)
             if name in out and out[name] is None:
                 continue
             out[name] = max(out.get(name) or 0.0, want)
@@ -152,8 +152,8 @@ def needs(config: dict, keys: list[str], scale: float, lock: dict) -> dict[str, 
 
 
 def combined_sources(config: dict) -> dict[str, None]:
-    """Every source the combined run trains as it is, whole: the five trials' human sets and replay, and
-    FLEURS train in 25 languages. The sources the teachers label arrive batch by batch through the labelling
+    """Every source the combined run trains as it is, whole: the six trials' human sets and replay, and
+    FLEURS train in the 23 languages besides English and Russian. The sources the teachers label arrive batch by batch through the labelling
     loop and fetch.py prune (fetch/README.md), which keeps the disk at 2 TB, so they are left out here."""
     names = {n for t in config["trials"].values() for g in t["mix"] for n in run.group_sources(g, config["sources"])}
     names |= {f"fleurs-train-{lang}" for lang in config["combined"]["replay_fleurs"]}
@@ -244,7 +244,7 @@ def build(step: dict, dry: bool, log: Path) -> str:
 
 def prepare(config: dict, target: str, scale: float, dry: bool, max_gb: float | None) -> int:
     lock = lock_sources()
-    trials = ["T1", "T2", "T3", "T4", "T5"]
+    trials = run.TRIALS
     if target in trials:
         wanted = needs(config, [target], scale, lock)
     elif target == "part2":

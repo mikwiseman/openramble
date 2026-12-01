@@ -11,28 +11,36 @@ combined: the trials that passed, read from $TRAIN_ROOT/server/trials/<trial>.js
     T4  joined items, share 0.1
     T5  cut items, share 0.1: Ultra's word times on a seeded 12% of every source's rows, whose
         rows the loader then cuts at 0.1 / 0.12, so a tenth of the items are cut
+    T6  the English teacher labels (Qwen3-ASR's words that TheStage's Whisper agrees with)
+
+A trial whose verdict is "not shown" has not passed, and goes in only when --passed names it.
 
 The data is everything labelled and kept: every label output under $TRAIN_ROOT/labels
 (train.flac.jsonl, the clips fetch.py prune kept, or train.jsonl where a batch is not pruned),
-merged by source with each clip once; Russian labels only with T2 and Hebrew only with T3. Then
-LibriSpeech, and the replay: FLEURS train in 25 languages and YODAS-Granary with Granary's own
-labels for the 21 languages besides English and Russian, and for English or Russian too when no
-teacher labels for it are in. There is no builder for Granary-v2's labels of English read
+merged by source with each clip once; Russian labels only with T2, Hebrew only with T3 and English
+only with T6. Then LibriSpeech, and the replay: FLEURS train in the 23 languages besides English
+and Russian (FLEURS test in those two is our clean guard and the base of the noise and crowd sets,
+so its train part stays out) and YODAS-Granary with Granary's own labels for the 21 languages
+besides English and Russian, and for English or Russian too when no teacher labels for it are in. There is no builder for Granary-v2's labels of English read
 speech, so LibriSpeech keeps its own transcripts. Every source is drawn in proportion to its
 hours, for 1.5 passes. Before training, 50 clips of every language are held out of the mix;
 `final` tunes on them, and they are not a leaderboard test set.
 
-Checkpoints fall at tenths of a pass, and each one is measured on the union of the five trials'
-sets (the Hebrew ones only with T3). The run stops at the checkpoint closest to one pass and
-judges TRAINING.md's rule, "We stop if the first pass is not better than Ultra": pooled FLEURS
-English and Russian, the Russian board pooled and the noise sets pooled, against Ultra. It goes
-on only if it is better on average (mean relative change below 0) and worse on none by more than
-its tolerance (0.1 points); otherwise it stops with a message. A run at reduced scale records
-the verdict and goes on, so the chain can be tested.
+Checkpoints fall at tenths of a pass, and each one is measured on the union of the six trials'
+sets (the Hebrew ones only with T3) and on the sets of the guard every stage carries (trials.json
+nothing_worse: 25 languages, clips without speech, the wrong alphabet). The run stops at the
+checkpoint closest to one pass and judges TRAINING.md's rule, "We stop if the first pass is not
+better than Ultra", as EVAL.md reads it: pooled FLEURS English and Russian, the Russian board
+pooled and the noise sets pooled, against Ultra. It goes on only if it is shown better on average
+(the whole margin of the mean relative change below 0), no group is shown worse than its
+tolerance, and no check of the guard is shown worse; otherwise it stops with a message. A run at
+reduced scale records the verdict and goes on, so the chain can be tested.
 
 final: average.py over the combined run's last 5 checkpoints, its blend with the starting model
 swept over alpha 0.3 to 0.7 on the held-out clips, the chosen blend written as an engine file and
 as weights (blend.py), and measured on every set against Ultra and against each trial's rule.
+Then the engine file itself is run by the engine (engine_run.py cli) on the first frozen FLEURS
+clips, and the result says on how many it wrote text: the chain ends in a file our engine runs.
 """
 from __future__ import annotations
 
@@ -46,19 +54,22 @@ from types import SimpleNamespace
 
 import run
 
-TRIALS = ("T1", "T2", "T3", "T4", "T5")
+def main_trials(config: dict) -> list[str]:
+    """The trials the combined run can take: every trial but the second arm of another (T2h)."""
+    return [key for key in run.TRIALS if not config["trials"][key].get("arm_of")]
 
 
 def suffix(scale: float) -> str:
     return "" if scale == 1 else f"-x{scale:g}"
 
 
-def crowd_standing(result: dict) -> tuple[float, float]:
-    """How a version did on the crowd test, lower is better: (the share of bad takes over the conditions
-    where the speaker talks, the words written a minute over those where the speaker says nothing)."""
+def crowd_standing(result: dict, gate: set[str]) -> tuple[float, float]:
+    """How a version did on the crowd gate, lower is better: (the share of bad takes over the conditions
+    where the speaker talks, the words written a minute over those where the speaker says nothing). The
+    crowd test of 200 clips is the test set, so it has no say in which version goes on."""
     bad = clips = words = minutes = 0.0
-    for entry in result.get("scores", {}).get("trained", {}).values():
-        for row in (entry.get("crowd") or {}).values():
+    for name, entry in result.get("scores", {}).get("trained", {}).items():
+        for row in (entry.get("crowd") or {}).values() if name in gate else ():
             if "bad" in row:
                 bad, clips = bad + row["bad"], clips + row["clips"]
             else:
@@ -69,23 +80,26 @@ def crowd_standing(result: dict) -> tuple[float, float]:
 def passed_trials(config: dict, scale: float, override: str | None) -> tuple[list[str], dict]:
     """The trials that passed, from their results; --passed T1b,T3 names them instead. A trial with
     versions passes when one of them does, and is listed as its best version that passed (T1b, not T1);
-    --passed T1 takes that version too."""
+    --passed T1 takes that version too. A trial that is "not shown" has not passed (EVAL.md): it goes in
+    only when --passed names it. A second run of a version (T1b2) measures the noise between runs and is
+    no candidate."""
     verdicts, best = {}, {}
-    for key in TRIALS:
+    gate = {name for name, entry in config["sets"].items() if entry.get("gate") == "crowd"}
+    for key in main_trials(config):
         standing = {}
         for version in run.versions_of(config, key):
             path = run.RESULTS / f"{run.trial_of(config, version)['name']}{suffix(scale)}.json"
             result = json.loads(path.read_text()) if path.exists() else {}
             verdicts[version] = result.get("verdict", "not run")
-            if verdicts[version] == "pass":
-                standing[version] = crowd_standing(result)
+            if verdicts[version] == "pass" and not run.trial_of(config, version).get("second_run_of"):
+                standing[version] = crowd_standing(result, gate)
         if standing:
             best[key] = min(standing, key=standing.get)        # the first of equals
     if override is None:
-        return [best[key] for key in TRIALS if key in best], verdicts
+        return [best[key] for key in main_trials(config) if key in best], verdicts
     named = override.split(",")
     passed = []
-    for key in TRIALS:
+    for key in main_trials(config):
         versions = run.versions_of(config, key)
         chosen = [version for version in versions if version in named]
         if len(chosen) > 1:
@@ -135,6 +149,9 @@ def assemble(config: dict, passed: list[str], labelled: dict[str, list[Path]], l
         if language == "he" and "T3" not in passed:
             notes.append(f"{source}: Hebrew labels, left out because T3 did not pass")
             continue
+        if language == "en" and "T6" not in passed:
+            notes.append(f"{source}: English teacher labels, left out because T6 did not pass")
+            continue
         names.append(source)
         files[source] = manifests
     in_labels = {labelled_language[s] for s in names}
@@ -162,15 +179,20 @@ def assemble(config: dict, passed: list[str], labelled: dict[str, list[Path]], l
         loader["joined"] = c["joined"]
     if "T5" in passed:
         loader["cut"] = min(c["cut"] / c["timed_share"], 1.0 - loader.get("joined", 0.0))
-    union = list(dict.fromkeys(n for key in TRIALS for n in config["trials"][key]["measure"]))
+    union = list(dict.fromkeys(n for key in main_trials(config) for n in config["trials"][key]["measure"]))
+    union = list(dict.fromkeys(union + [n for group in c["gate"] for n in group["sets"]]))
     if "T3" not in passed:
         union = [n for n in union if not config["sets"][n].get("hebrew")]
+    # the 23 other languages are a fixed share of the trained hours, equal by language; the rest by its hours
+    replay = {n for part in catalog["replay_others"].values() for n in part}
     return {"name": c["name"], "what": "money part 3: the trials that passed, combined", "hours": None,
             "passes": c["passes"], "checkpoints_per_pass": c["checkpoints_per_pass"], "heldout_per_language": c["heldout_per_language"],
             "train": train, "eval": ["--extend-vocab"] if "T3" in passed else [], "loader": loader,
             "word_times": c["timed_share"] if "T5" in passed else False,
-            "mix": [{"group": "everything kept, in proportion to its hours", "share": 1.0, "sources": names,
-                     "max_passes": c["passes"]}],
+            "mix": [{"group": "everything kept, in proportion to its hours", "share": 1.0 - c["replay_share"],
+                     "sources": [n for n in names if n not in replay], "max_passes": c["passes"]},
+                    {"group": "replay 23 languages, equal by language", "share": c["replay_share"], "sources": "replay_others",
+                     "replay": True, "max_passes": None, "cap_passes": c["replay_cap_passes"]}],
             "files": files, "measure": union, "every_checkpoint": union,
             "rule": [{"check": "gate", "what": "part 3 rule: the first pass better than Ultra", "groups": c["gate"]}],
             "passed_trials": passed, "notes": notes}
@@ -197,20 +219,37 @@ def hold_out(plan: run.Plan, per_language: int, folder: Path) -> dict[str, set[s
     return exclude
 
 
-def run_combined(config: dict, scale: float, dry: bool, help_flags: set[str], nvidia: bool, override: str | None) -> str:
+def small(config: dict, trial: dict, passed: list[str], hours: float | None) -> dict:
+    """Stage 2b: the combined run's recipe on the trials' own data, for `hours` (1,000), with every passed trial's
+    rule judged again at its end. The labels on disk are then the trials' own, so the data needs no other choice.
+    Three checkpoints a pass, so the guard is read along the way without measuring every set fifteen times."""
+    c = config["combined"]["small"]
+    rules = [rule for key in passed for rule in run.trial_of(config, key)["rule"]]
+    return {**trial, "name": c["name"], "what": "stage 2b: the full recipe on the trials' own data, every passed trial's rule judged again",
+            "hours": hours or c["hours"], "fixed_hours": True, "checkpoints_per_pass": 3,
+            "rule": trial["rule"] + [rule for index, rule in enumerate(rules) if rule not in rules[:index]]}
+
+
+def run_combined(config: dict, scale: float, dry: bool, help_flags: set[str], nvidia: bool, override: str | None,
+                 trial_data: bool = False, hours: float | None = None) -> str:
     passed, verdicts = passed_trials(config, scale, override)
     labelled, labelled_language, notes = label_outputs(scale)
     trial = assemble(config, passed, labelled, labelled_language, scale < 1)
     trial["notes"] = notes + trial["notes"]
     print(json.dumps({"trial_verdicts": verdicts, "passed": passed, "override": override,
                       "labelled_sources": {k: [str(p) for p in v] for k, v in labelled.items()}}, indent=1), flush=True)
-    # The hours: `passes` over everything the sources hold. A first plan measures them.
-    trial["hours"] = 1.0
-    sizing = run.Plan(config, "combined", scale, True, help_flags, nvidia, trial=trial)
-    kept = sum(e["hours"] for e in sizing.stats.values())
-    trial["hours"] = trial["passes"] * kept            # run.Plan trains --hours-scale of it
-    trial["kept_hours"] = kept
-    print(f"combined: {kept:.2f} h on disk ({len(sizing.stats)} sources); {trial['passes']} passes", flush=True)
+    if trial_data or hours:
+        trial = small(config, trial, passed, hours)
+        print(f"{trial['name']}: {trial['hours']:g} h of the trials' own data, {len(trial['rule'])} checks judged at its end", flush=True)
+    else:
+        # The hours: `passes` over everything the sources hold besides the replay, which is a fixed share. A first plan measures them.
+        trial["hours"] = 1.0
+        sizing = run.Plan(config, "combined", scale, True, help_flags, nvidia, trial=trial)
+        kept = sum(sizing.stats[name]["hours"] for name in trial["mix"][0]["sources"] if name in sizing.stats)
+        trial["hours"] = trial["passes"] * kept / trial["mix"][0]["share"]            # run.Plan trains --hours-scale of it
+        trial["kept_hours"] = kept
+        print(f"combined: {kept:.2f} h on disk besides the replay; {trial['passes']} passes of them, and "
+              f"{(1 - trial['mix'][0]['share']) * 100:g}% replay on top", flush=True)
     return run.run_trial(config, "combined", scale, dry, help_flags, nvidia, trial=trial,
                          prepare_mix=lambda plan: hold_out(plan, trial["heldout_per_language"], heldout_folder(scale)))
 
@@ -263,17 +302,34 @@ def run_final(config: dict, scale: float, dry: bool, nvidia: bool) -> str:
         definition = record_combined["definition"]
         passed = record_combined.get("passed_trials") or []
         rules = [r for key in passed for r in run.trial_of(config, key)["rule"] if r["check"] != "falling"] + definition["rule"]
+        trial = run.with_guard(config, {"measure": definition["measure"], "every_checkpoint": [], "rule": rules})
         sets = {}
-        for set_name in definition["measure"]:
-            spec = run.expand(config["sets"][set_name]["spec"])
-            if run.set_spec(spec)[0].exists():
+        for set_name in trial["measure"]:
+            spec = run.spec_of(config["sets"][set_name])
+            path, key = run.set_spec(spec)
+            if path.exists() and (not key or key in json.loads(path.read_text())):
                 sets[set_name] = run.subset(set_name, spec, config["scaled"]["eval_clips_per_language"]) if cpu else spec
-        # measured as a run is measured, on every set, with the chosen blend's weights.pt in its folder
+        # measured as a run is measured, on every set, with the chosen blend's weights.pt in its folder. On a card the
+        # sets are whole at any scale: a blend from a short run is nearly the starting model, so its gaps to Ultra
+        # show the margin of every gate set (report.py --margins).
         plan = SimpleNamespace(config=config, cpu=cpu, sets=sets, ultra_name="ultra-subset" if cpu else "ultra", name=name,
-                               trial={"measure": list(sets), "every_checkpoint": [], "rule": rules}, run_dir=out,
+                               trial={**trial, "measure": list(sets)}, run_dir=out,
                                eval_args=definition.get("eval", []), device=record["device"], gate_step=None)
         with run.Timer(seconds, "measure"):
             run.measure(plan, record, log)
+        # the file itself, through the engine: the chain ends in a file our engine runs
+        files = record["average"]["files"]
+        engine_file, engine_out = files.get("q4km") or files["f32"], out / "engine-fleurs.jsonl"
+        with run.Timer(seconds, "engine"):
+            command = [run.TRAIN_PY, "engine_run.py", "cli", "--model", engine_file, "--backend", "cuda" if nvidia else "cpu",
+                       "--suite", "fleurs", "--limit", str(f["engine_clips"]), "--out", engine_out]
+            if run.run_logged(command, log) != 0:
+                raise RuntimeError(f"the engine did not run {engine_file}: see {log}")
+        texts = [json.loads(line).get("text", "") for line in engine_out.read_text().splitlines() if line.strip()]
+        record["engine"] = {"file": str(engine_file), "clips": len(texts), "with_text": sum(bool(text.strip()) for text in texts)}
+        print(f"the engine ran {Path(engine_file).name}: text on {record['engine']['with_text']} of {len(texts)} clips", flush=True)
+        if record["engine"]["with_text"] < len(texts):
+            raise RuntimeError(f"the engine wrote no text on {len(texts) - record['engine']['with_text']} of {len(texts)} clips with {engine_file}")
     except RuntimeError as error:
         record["error"] = str(error)
         print(f"\n{name}: stopped: {error}", flush=True)
