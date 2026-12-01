@@ -655,11 +655,9 @@ def main() -> int:
         return 2
     if args.init_weights:
         init_w = torch.load(args.init_weights, map_location="cpu", weights_only=True)
-        with torch.no_grad():
-            for key, value in init_w.items():
-                model.get_parameter(key).copy_(value)
+        res = model.load_state_dict(init_w, strict=False)
         summary["init_weights"] = str(args.init_weights)
-        print(f"initialized {len(init_w)} tensors from {args.init_weights}", flush=True)
+        print(f"initialized from {args.init_weights} ({len(init_w)} tensors, missing={len(res.missing_keys)}, unexpected={len(res.unexpected_keys)})", flush=True)
         del init_w
     if args.resume:
         state = torch.load(args.resume / "state.pt", map_location="cpu", weights_only=False)
