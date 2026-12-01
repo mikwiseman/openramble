@@ -4,20 +4,12 @@ import LocalASR
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Five panes behind a sidebar.
-///
-/// A sidebar rather than a tab strip, because on macOS a sidebar is genuinely
-/// translucent: the system gives `NavigationSplitView` real vibrancy that
-/// samples the desktop behind the window. No bridge, no override, nothing to
-/// fight — which is exactly why the tab strip could not be made to do it. Its
-/// chrome keeps an opaque background whatever is placed behind it, and the
-/// attempt left a hard band across the top of the window.
-///
-/// So the glass here is the system's own, on the surface the system already
-/// treats as floating chrome, and the detail pane stays content.
+/// Four focused panes on a serene architectural canvas, navigated by macOS
+/// Tahoe's Liquid Glass segmented toolbar pill.
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @State private var pane: Pane
+    @Environment(\.colorScheme) private var colorScheme
 
     init(state: AppState, pane: Pane = .general) {
         self.state = state
@@ -49,14 +41,9 @@ struct SettingsView: View {
 
     var body: some View {
         detail
-            .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 640)
-            // A page, not a panel: the same white as a document, so the few
-            // things on it float.
-            .background(Color(nsColor: .textBackgroundColor))
+            .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 650)
+            .background(SurfacePalette.canvas(for: colorScheme))
             .toolbar {
-                // Where to go is the window's one control, so it floats: a
-                // segmented control in the toolbar is Liquid Glass on macOS
-                // 26, and the page scrolls beneath it.
                 ToolbarItem(placement: .principal) {
                     Picker(L10n.tr("Settings"), selection: $pane) {
                         ForEach(Pane.allCases) { candidate in
@@ -83,7 +70,7 @@ struct SettingsView: View {
                 updater: state.updater,
                 revealSupportFolder: state.revealSupportFolder,
                 detailedLogging: $state.detailedLogging,
-            diagnostics: state.diagnostics
+                diagnostics: state.diagnostics
             )
         }
     }
@@ -91,17 +78,15 @@ struct SettingsView: View {
 
 // MARK: - General
 
-/// What changes how dictation behaves. Everything done once to make it work
-/// lives in Setup.
-/// The few big decisions as blocks, everything else as rows.
-///
-/// A block's size comes from what it holds. The dictation key and the
-/// microphone are the two things a person actually chooses here, so each gets
-/// a block and its answer in large type. The rest are switches, and stay rows.
+/// Two tactile hardware instrument cards at the top (the dictation key and the
+/// active microphone), followed by calm elevated grouped sections.
 private struct GeneralSettings: View {
     @ObservedObject var state: AppState
     let showSetup: () -> Void
     @State private var showClearConfirmation = false
+    @State private var isMicHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         BlockPage {
@@ -109,7 +94,7 @@ private struct GeneralSettings: View {
                 SetupBlock(reason: waiting, action: showSetup)
             }
 
-            HStack(alignment: .top, spacing: GlassTokens.Space.stack) {
+            HStack(alignment: .top, spacing: 14) {
                 keyBlock
                 microphoneBlock
             }
@@ -121,6 +106,7 @@ private struct GeneralSettings: View {
             ) {
                 BlockRow(
                     title: L10n.tr("Paste last take"),
+                    symbol: "doc.on.clipboard",
                     isChanged: state.lastTakeShortcut != SettingsDefaults.lastTakeShortcut,
                     revert: { state.lastTakeShortcut = SettingsDefaults.lastTakeShortcut }
                 ) {
@@ -130,9 +116,10 @@ private struct GeneralSettings: View {
                     )
                 }
                 .accessibilityHint(L10n.tr("Press this shortcut to paste the last take into the app in front"))
-                BlockDivider()
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Record"),
+                    symbol: "record.circle",
                     isChanged: state.recordingShortcut != SettingsDefaults.recordingShortcut,
                     revert: { state.recordingShortcut = SettingsDefaults.recordingShortcut }
                 ) {
@@ -142,9 +129,10 @@ private struct GeneralSettings: View {
                     )
                 }
                 .accessibilityHint(L10n.tr("Press this shortcut to start or stop a recording"))
-                BlockDivider()
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Record screen"),
+                    symbol: "rectangle.inset.filled",
                     isChanged: state.screenRecordingShortcut != SettingsDefaults.screenRecordingShortcut,
                     revert: { state.screenRecordingShortcut = SettingsDefaults.screenRecordingShortcut }
                 ) {
@@ -159,27 +147,31 @@ private struct GeneralSettings: View {
             BlockSection(L10n.tr("Dictation")) {
                 toggleRow(
                     L10n.tr("Add a space after each dictation"),
+                    symbol: "space",
                     hint: L10n.tr("For dictating in runs, so the next phrase does not arrive welded to the last word."),
                     isOn: $state.appendsTrailingSpace,
                     default: SettingsDefaults.appendsTrailingSpace
                 )
-                BlockDivider()
+                BlockDivider(inset: 54)
                 toggleRow(
                     L10n.tr("Finish hands-free dictation on silence"),
+                    symbol: "waveform.badge.mic",
                     hint: L10n.tr("Only in hands-free mode. While you hold the key, a pause is never treated as the end."),
                     isOn: $state.stopsOnSilence,
                     default: SettingsDefaults.stopsOnSilence
                 )
-                BlockDivider()
+                BlockDivider(inset: 54)
                 toggleRow(
                     L10n.tr("Play a sound when something needs you"),
+                    symbol: "speaker.wave.2",
                     hint: L10n.tr("A quiet tone when the text didn't reach the field or nothing was recognized. A dictation that works stays silent."),
                     isOn: $state.soundsEnabled,
                     default: SettingsDefaults.soundsEnabled
                 )
-                BlockDivider()
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Dictation panel"),
+                    symbol: "macwindow",
                     isChanged: state.overlayPlacement != SettingsDefaults.overlayPlacement,
                     revert: { state.overlayPlacement = SettingsDefaults.overlayPlacement }
                 ) {
@@ -198,7 +190,10 @@ private struct GeneralSettings: View {
                 L10n.tr("History"),
                 footer: L10n.tr("Your dictations live in the Library, next to your recordings. Starred ones stay past the limit.")
             ) {
-                BlockRow(title: L10n.tr("History keeps")) {
+                BlockRow(
+                    title: L10n.tr("History keeps"),
+                    symbol: "clock.arrow.circlepath"
+                ) {
                     Picker(L10n.tr("Keep"), selection: $state.historyLimit) {
                         ForEach([5, 10, 20, 50], id: \.self) { count in
                             Text(L10n.tr("Last %@", String(describing: count))).tag(count)
@@ -208,13 +203,20 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("History keeps"))
                     .accessibilityHint(L10n.tr("How many dictations to keep, with their audio"))
                 }
-                BlockDivider()
-                BlockRow(title: L10n.tr("Dictations and their audio")) {
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Dictations and their audio"),
+                    symbol: "folder"
+                ) {
                     HStack(spacing: 8) {
                         Button(L10n.tr("Show in Finder")) { state.revealHistoryAudio() }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
                             .disabled(state.history.isEmpty)
                             .accessibilityHint(L10n.tr("Opens the folder holding the audio kept with these dictations"))
                         Button(L10n.tr("Delete All"), role: .destructive) { showClearConfirmation = true }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
                             .disabled(state.history.isEmpty)
                     }
                 }
@@ -231,12 +233,16 @@ private struct GeneralSettings: View {
             }
 
             BlockSection("OpenRamble", footer: PrivacySentence.text) {
-                BlockRow(title: L10n.tr("Interface language")) {
+                BlockRow(
+                    title: L10n.tr("Interface language"),
+                    symbol: "globe"
+                ) {
                     LanguagePicker().labelsHidden()
                 }
-                BlockDivider()
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Show OpenRamble in"),
+                    symbol: "dock.rectangle",
                     isChanged: state.presence != SettingsDefaults.presence,
                     revert: { state.presence = SettingsDefaults.presence }
                 ) {
@@ -249,9 +255,10 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("Show OpenRamble in"))
                     .accessibilityHint(L10n.tr("There is no option to hide it entirely — an app you cannot see is one you cannot open again."))
                 }
-                BlockDivider()
+                BlockDivider(inset: 54)
                 toggleRow(
                     L10n.tr("Launch at login"),
+                    symbol: "power",
                     hint: L10n.tr("Starts OpenRamble automatically when you log in"),
                     isOn: $state.launchAtLogin,
                     default: SettingsDefaults.launchAtLogin
@@ -260,30 +267,27 @@ private struct GeneralSettings: View {
         }
     }
 
-    // MARK: The two blocks
+    // MARK: The two hardware instrument cards
 
     private var isKeyHeld: Bool {
         (state.dictationState == .preparing || state.dictationState == .listening)
             && !state.isHandsFreeActive
     }
 
-    /// The key, as an object: the one thing on this page a hand knows.
     private var keyBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                BlockLabel(L10n.tr("Dictation key"))
+                BlockLabel(L10n.tr("Dictation key"), symbol: "keyboard")
                 Spacer()
                 RevertToDefault(
                     isChanged: state.hotkey != SettingsDefaults.hotkey,
                     revert: { state.hotkey = SettingsDefaults.hotkey }
                 )
             }
-            Spacer(minLength: 20)
-            // The cap goes down when the real key does: hold it here and the
-            // setting answers the hand.
+            Spacer(minLength: 16)
             DictationKeyMenu(hotkey: $state.hotkey, isPressed: isKeyHeld)
                 .frame(maxWidth: .infinity)
-            Spacer(minLength: 20)
+            Spacer(minLength: 16)
             if let warning = state.hotkeyWarning {
                 attention(warning)
                     .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
@@ -294,22 +298,21 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 168, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock()
+        .frame(maxWidth: .infinity, minHeight: 166, maxHeight: .infinity, alignment: .topLeading)
+        .contentBlock(padding: 20)
     }
 
-    /// The microphone, by the name of the one a take would use right now.
     private var microphoneBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                BlockLabel(L10n.tr("Microphone"))
+                BlockLabel(L10n.tr("Microphone"), symbol: "mic")
                 Spacer()
                 RevertToDefault(
                     isChanged: state.inputDeviceUID != nil,
                     revert: { state.inputDeviceUID = nil }
                 )
             }
-            Spacer(minLength: 20)
+            Spacer(minLength: 16)
             Menu {
                 Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
                     Text(L10n.tr("System default")).tag(String?.none)
@@ -320,26 +323,44 @@ private struct GeneralSettings: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                // The chevron is part of the line, so it follows the last
-                // word wherever a long name wraps.
-                (Text(microphoneName)
-                    + Text("\u{00A0}")
-                    + Text(Image(systemName: "chevron.up.chevron.down"))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                        .baselineOffset(4))
-                    .font(.system(size: 24, weight: .regular))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .contentShape(Rectangle())
+                HStack(alignment: .center, spacing: 10) {
+                    Text(microphoneName)
+                        .font(.system(size: 19, weight: .medium))
+                        .tracking(-0.3)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(isMicHovered ? .primary : .secondary)
+                        .frame(width: 24, height: 24)
+                        .background(
+                            isMicHovered
+                                ? SurfacePalette.hoverFill(for: colorScheme)
+                                : SurfacePalette.recessed(for: colorScheme),
+                            in: Circle()
+                        )
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    isMicHovered ? SurfacePalette.recessed(for: colorScheme) : .clear,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
+            .padding(.horizontal, -12)
+            .onHover { isMicHovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isMicHovered)
             .accessibilityLabel(L10n.tr("Microphone"))
             .accessibilityValue(microphoneName)
             .accessibilityHint(L10n.tr("Which input to record through. The system default follows whatever your Mac is using."))
-            Spacer(minLength: 20)
+
+            Spacer(minLength: 16)
             if let notice = state.inputDeviceNotice {
                 attention(notice)
             } else {
@@ -349,11 +370,10 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 168, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock()
+        .frame(maxWidth: .infinity, minHeight: 166, maxHeight: .infinity, alignment: .topLeading)
+        .contentBlock(padding: 20)
     }
 
-    /// The microphone a take would use right now, by name.
     private var microphoneName: String {
         AudioInputDevices.recordingName(of: state.preferredInputDeviceID)
             ?? L10n.tr("System default")
@@ -373,7 +393,6 @@ private struct GeneralSettings: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The other shortcuts, by the name to blame when one is asked for twice.
     private func reservedShortcuts(
         except own: KeyPath<AppState, KeyCombination?>
     ) -> [KeyCombination: String] {
@@ -391,12 +410,14 @@ private struct GeneralSettings: View {
 
     private func toggleRow(
         _ title: String,
+        symbol: String,
         hint: String,
         isOn: Binding<Bool>,
         default defaultValue: Bool
     ) -> some View {
         BlockRow(
             title: title,
+            symbol: symbol,
             isChanged: isOn.wrappedValue != defaultValue,
             revert: { isOn.wrappedValue = defaultValue }
         ) {
@@ -409,9 +430,7 @@ private struct GeneralSettings: View {
     }
 }
 
-/// The window's name stays for the Window menu and for VoiceOver; in the
-/// toolbar the switcher says where you are, and a title beside it only
-/// repeats the window.
+/// Removes the redundant toolbar title when the segmented switcher identifies the window.
 struct WithoutToolbarTitle: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 15.0, *) {
@@ -429,18 +448,20 @@ enum PrivacySentence {
     }
 }
 
-/// A block that appears only while setup is unfinished, and says the one
-/// thing that is missing. A complete setup costs zero pixels.
+/// A warm amber banner card that appears only while setup is incomplete.
 struct SetupBlock: View {
     let reason: String
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                BlockLabel(L10n.tr("Almost ready"))
+        HStack(spacing: 14) {
+            SetupStateBadge(glyph: .attention)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L10n.tr("Almost ready"))
+                    .font(.small.weight(.semibold))
+                    .foregroundStyle(StatusColorRole.attention.color)
                 Text(reason)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 14.5, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
@@ -448,12 +469,10 @@ struct SetupBlock: View {
                 .buttonStyle(InkButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention)
+        .contentBlock(.attention, padding: 18)
         .accessibilityElement(children: .contain)
     }
 
-    /// What is missing, in the order a person has to fix it, or `nil` when
-    /// nothing waits on them.
     @MainActor
     static func reason(for state: AppState) -> String? {
         reason(
@@ -480,11 +499,12 @@ struct SetupBlock: View {
         case .repairRequired, .failed:
             return L10n.tr("The speech model needs a repair.")
         case .downloading, .verifying, .deleting, .ready:
-            // Work in progress is the app's job, not the person's.
             return nil
         }
     }
 }
+
+// MARK: - Setup
 
 private struct SetupSettings: View {
     @ObservedObject var state: AppState
@@ -508,17 +528,16 @@ private struct SetupSettings: View {
                         isPreparingEngine: state.isPreparingEngine,
                         hasMirror: state.modelHasMirror
                     ),
+                    symbol: "waveform.circle",
                     install: state.installModel,
                     cancel: state.cancelModelInstall,
-                    // Delete sits beside ordinary buttons and used to act
-                    // on the first click: a miss cost half a gigabyte and
-                    // a new download. Nothing undoes it, so it asks.
                     delete: { showDeleteConfirmation = true }
                 )
                 if let upgrade = state.upgradeState {
-                    BlockDivider()
+                    BlockDivider(inset: 56)
                     ModelStatusView(
                         status: ModelStatus.upgrade(state: upgrade, downloadMegabytes: state.remainingDownloadMegabytes),
+                        symbol: "arrow.down.circle",
                         install: state.installModel,
                         cancel: state.cancelModelInstall,
                         delete: {}
@@ -546,8 +565,6 @@ private struct SetupSettings: View {
                 Text(L10n.tr("Dictation in other languages keeps working. Getting Hebrew back is another %@ MB over the network.", String(describing: state.hebrewModelMegabytes)))
             }
 
-            // For everyone, and in one quiet row: a person who wants Hebrew
-            // looks here. See `HebrewModelRule`.
             if state.isHebrewModelAvailable {
                 BlockSection(
                     L10n.tr("More languages"),
@@ -560,10 +577,9 @@ private struct SetupSettings: View {
                             downloadMegabytes: state.hebrewModelMegabytes,
                             hasKeyboard: state.hasHebrewKeyboard
                         ),
+                        symbol: "globe",
                         install: state.installHebrewModel,
                         cancel: state.cancelHebrewModelInstall,
-                        // Asks first, as the main model's button does:
-                        // a slip costs the whole download again.
                         delete: { showHebrewRemovalConfirmation = true },
                         openKeyboardSettings: state.openKeyboardSettings
                     )
@@ -577,12 +593,13 @@ private struct SetupSettings: View {
                 PermissionRow(
                     status: PermissionStatus.accessibility(
                         state: state.accessibilityState,
-                        detail: L10n.tr("Notices your dictation key and types the finished text at your cursor."),
+                        detail: L10n.tr("Notices your dictation key and types the finished text at your cursor.")
                     ),
+                    symbol: "accessibility",
                     action: performAccessibilityAction
                 ) {
                     if needsAccessibilityRepair {
-                        HStack {
+                        HStack(spacing: 8) {
                             Button(L10n.tr("Show in Finder")) {
                                 state.revealApplicationForAccessibility()
                             }
@@ -603,18 +620,20 @@ private struct SetupSettings: View {
                         .padding(.top, 4)
                     }
                 }
-                BlockDivider()
+                BlockDivider(inset: 56)
                 PermissionRow(
                     status: PermissionStatus(
                         title: L10n.tr("Microphone"),
                         detail: L10n.tr("Hears your voice during dictation and recordings you start."),
                         granted: state.microphoneGranted
                     ),
+                    symbol: "mic.fill",
                     action: state.requestMicrophone
                 )
-                BlockDivider()
+                BlockDivider(inset: 56)
                 PermissionRow(
                     status: PermissionStatus.systemAudio(mode: state.systemAudioPermission),
+                    symbol: "speaker.wave.2.fill",
                     action: state.performSystemAudioAction
                 )
             }
@@ -622,8 +641,6 @@ private struct SetupSettings: View {
             CommandLineToolSettings()
         }
         .task { await state.refreshModelState() }
-        // Permissions are granted in System Settings, and a person coming
-        // back here should see the fresh state, not the one they left.
         .task { state.refreshPermissions() }
         .confirmationDialog(
             L10n.tr("Repair Accessibility access?"),
@@ -658,9 +675,6 @@ private struct SetupSettings: View {
     }
 }
 
-/// The secondary way out beside the Accessibility row; see
-/// `AccessibilityRepairLink`. A link, not a button: the primary action is
-/// still to turn the switch on in System Settings.
 struct AccessibilityRepairLinkButton: View {
     let modelState: ModelState
     let action: () -> Void
@@ -680,19 +694,21 @@ struct AccessibilityRepairLinkButton: View {
     }
 }
 
-/// A permission in Settings: the same row the first run draws, so the list a
-/// person granted from and the list they come back to are one list.
+/// A permission row inside Setup, unified with onboarding's checklist rows.
 private struct PermissionRow<Secondary: View>: View {
     let status: PermissionStatus
+    let symbol: String
     let action: () -> Void
     @ViewBuilder var secondary: () -> Secondary
 
     init(
         status: PermissionStatus,
+        symbol: String,
         action: @escaping () -> Void,
         @ViewBuilder secondary: @escaping () -> Secondary = { EmptyView() }
     ) {
         self.status = status
+        self.symbol = symbol
         self.action = action
         self.secondary = secondary
     }
@@ -702,11 +718,17 @@ private struct PermissionRow<Secondary: View>: View {
             glyph: status.glyph,
             title: status.title,
             detail: status.detail,
+            symbol: symbol,
             spoken: (status.accessibilityLabel, status.accessibilityValue),
             action: {
                 if let title = status.actionTitle {
                     Button(title, action: action)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                         .accessibilityLabel(status.actionAccessibilityLabel ?? title)
+                } else if status.glyph == .pasted {
+                    StatusPill(title: L10n.tr("Allowed"), role: .success)
+                        .accessibilityHidden(true)
                 }
             },
             below: secondary
@@ -723,20 +745,24 @@ private struct DictionarySettings: View {
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var exportDocument: DictionaryTransferFile?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         BlockPage {
             if let problem = state.dictionaryProblem {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(L10n.tr("Dictionary can't be edited"), systemImage: "lock.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text(problem.message)
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 12) {
+                    SetupStateBadge(glyph: .attention)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(L10n.tr("Dictionary can't be edited"))
+                            .font(.system(size: 14, weight: .semibold))
+                        Text(problem.message)
+                            .font(.detail)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentBlock(.attention)
+                .contentBlock(.attention, padding: 16)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(L10n.tr("Dictionary can't be edited. %@", String(describing: problem.message)))
             }
@@ -746,60 +772,37 @@ private struct DictionarySettings: View {
                 footer: L10n.tr("Common technical terms are handled automatically. Add personal names or phrases the model hears differently.")
             ) {
                 if state.replacements.isEmpty {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "character.book.closed")
+                            .font(.system(size: 24, weight: .light))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                         Text(L10n.tr("No personal replacements yet"))
-                            .font(.headline)
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(.secondary)
                         Text(L10n.tr("Add a pair below: what the model hears on the left, what should be written on the right."))
                             .font(.detail)
                             .foregroundStyle(.tertiary)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: 380)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 28)
+                    .padding(.horizontal, 20)
                     .accessibilityElement(children: .combine)
                 } else {
                     ForEach(Array(state.replacements.enumerated()), id: \.element.id) { index, replacement in
-                        if index > 0 { BlockDivider() }
-                        HStack {
-                            Text(replacement.spoken)
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "arrow.right")
-                                .font(.small)
-                                .foregroundStyle(.tertiary)
-                            Text(replacement.written)
-                            if replacement.noAcousticBoost {
-                                Spacer(minLength: 8)
-                                Text(L10n.tr("text only"))
-                                    .font(.small)
-                                    .foregroundStyle(.tertiary)
-                            } else {
-                                Spacer(minLength: 8)
-                            }
-                            Button {
-                                removeReplacement(replacement)
-                            } label: {
-                                Image(systemName: "minus.circle")
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(!state.isDictionaryEditable)
-                            .accessibilityLabel(
-                                L10n.tr("Delete replacement “%@” to “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
-                            )
-                        }
-                        .frame(minHeight: GlassTokens.Block.unit)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(
-                            replacement.noAcousticBoost
-                                ? L10n.tr("Heard as “%@”, written as “%@”, text only — not used to help recognition", String(describing: replacement.spoken), String(describing: replacement.written))
-                                : L10n.tr("Heard as “%@”, written as “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
+                        if index > 0 { BlockDivider(inset: 16) }
+                        DictionaryReplacementRow(
+                            replacement: replacement,
+                            isEditable: state.isDictionaryEditable,
+                            onDelete: { removeReplacement(replacement) }
                         )
                     }
                 }
-                BlockDivider()
-                // Adding a pair lives in the same block as the pairs: the
-                // list ends where the next one starts.
+                BlockDivider(inset: 0)
+                // Add bar embedded cleanly inside the bottom of the replacements card.
                 HStack(spacing: 8) {
                     TextField(L10n.tr("Heard as"), text: $spoken, prompt: Text(L10n.tr("Spoken phrase")))
                         .textFieldStyle(.roundedBorder)
@@ -807,7 +810,7 @@ private struct DictionarySettings: View {
                         .accessibilityLabel(L10n.tr("Heard as"))
                         .onSubmit(addReplacement)
                     Image(systemName: "arrow.right")
-                        .font(.small)
+                        .font(.small.weight(.semibold))
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
                     TextField(L10n.tr("Write as"), text: $written, prompt: Text(L10n.tr("Final spelling")))
@@ -816,33 +819,51 @@ private struct DictionarySettings: View {
                         .accessibilityLabel(L10n.tr("Write as"))
                         .onSubmit(addReplacement)
                     Button(L10n.tr("Add"), action: addReplacement)
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
                         .disabled(!canAddReplacement)
                         .accessibilityLabel(L10n.tr("Add replacement"))
                         .accessibilityHint(addReplacementHint)
                 }
-                .frame(minHeight: GlassTokens.Block.row)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(SurfacePalette.recessed(for: colorScheme).opacity(0.6))
             } accessory: {
-                HStack(spacing: 12) {
-                    Button(L10n.tr("Import…")) { showImporter = true }
-                        .disabled(!state.isDictionaryEditable)
-                        .accessibilityHint(L10n.tr("Adds phrases from an OpenRamble dictionary file"))
-                    Button(L10n.tr("Export…")) {
+                HStack(spacing: 6) {
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label(L10n.tr("Import…"), systemImage: "square.and.arrow.down")
+                            .font(.detail.weight(.medium))
+                    }
+                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
+                    .foregroundStyle(.secondary)
+                    .disabled(!state.isDictionaryEditable)
+                    .accessibilityHint(L10n.tr("Adds phrases from an OpenRamble dictionary file"))
+
+                    Button {
                         guard let data = try? state.exportedDictionary() else { return }
                         exportDocument = DictionaryTransferFile(data: data)
                         showExporter = true
+                    } label: {
+                        Label(L10n.tr("Export…"), systemImage: "square.and.arrow.up")
+                            .font(.detail.weight(.medium))
                     }
+                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
+                    .foregroundStyle(.secondary)
                     .disabled(state.replacements.isEmpty)
                     .accessibilityHint(L10n.tr("Saves all phrases to a file"))
                 }
-                .buttonStyle(.borderless)
-                .font(.detail)
             }
 
             BlockSection(
                 L10n.tr("Personalization"),
                 footer: L10n.tr("Off by default. After a paste, OpenRamble can re-read only that field at 8 and 25 seconds to learn a correction. The content stays on this Mac.")
             ) {
-                BlockRow(title: L10n.tr("Learn from your edits")) {
+                BlockRow(
+                    title: L10n.tr("Learn from your edits"),
+                    symbol: "pencil.and.outline"
+                ) {
                     Toggle("", isOn: $state.learnFromEdits)
                         .labelsHidden()
                         .toggleStyle(.switch)
@@ -859,9 +880,6 @@ private struct DictionarySettings: View {
             case let .success(url):
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                // Path-based read on purpose: URL-loading APIs can reach the
-                // network, and the shipping network surface must stay exactly
-                // two places. The picker only ever hands over local files.
                 if url.isFileURL, let data = FileManager.default.contents(atPath: url.path) {
                     state.importDictionary(from: data)
                 } else {
@@ -879,8 +897,6 @@ private struct DictionarySettings: View {
             contentType: .json,
             defaultFilename: L10n.tr("OpenRamble Dictionary")
         ) { result in
-            // The file appearing where the person chose is the success signal;
-            // only a failure needs words.
             if case let .failure(error) = result {
                 state.reportDictionaryFileProblem(
                     L10n.tr("The dictionary couldn't be exported: %@", String(describing: error.localizedDescription))
@@ -917,15 +933,67 @@ private struct DictionarySettings: View {
     }
 }
 
-/// The dictionary file as the save panel sees it.
+private struct DictionaryReplacementRow: View {
+    let replacement: DictionaryReplacement
+    let isEditable: Bool
+    let onDelete: () -> Void
+
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(replacement.spoken)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(SurfacePalette.recessed(for: colorScheme), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            Image(systemName: "arrow.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text(replacement.written)
+                .font(.system(size: 13.5, weight: .medium))
+            Spacer(minLength: 8)
+            if replacement.noAcousticBoost {
+                Text(L10n.tr("text only"))
+                    .font(.small)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
+                    .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+            }
+            Button(action: onDelete) {
+                Image(systemName: "minus.circle.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(isHovered ? Color.secondary : Color.secondary.opacity(0.45))
+            }
+            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 26, isCircular: true))
+            .disabled(!isEditable)
+            .accessibilityLabel(
+                L10n.tr("Delete replacement “%@” to “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
+            )
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .frame(minHeight: 44)
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(
+            replacement.noAcousticBoost
+                ? L10n.tr("Heard as “%@”, written as “%@”, text only — not used to help recognition", String(describing: replacement.spoken), String(describing: replacement.written))
+                : L10n.tr("Heard as “%@”, written as “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
+        )
+    }
+}
+
 private struct DictionaryTransferFile: FileDocument {
     static let readableContentTypes: [UTType] = [.json]
 
     var data: Data
 
-    init(data: Data) {
-        self.data = data
-    }
+    init(data: Data) { self.data = data }
 
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()
@@ -936,19 +1004,20 @@ private struct DictionaryTransferFile: FileDocument {
     }
 }
 
-// MARK: - About the program
+// MARK: - About
 
 private struct AboutView: View {
-    // Sparkle reports its changes itself; they would not have reached through AppState.
     @ObservedObject var updater: SparkleUpdater
     let revealSupportFolder: () -> Void
     @Binding var detailedLogging: Bool
     let diagnostics: DictationLogFile
     @State private var isSavingReport = false
     @State private var reportSaveFailed = false
+    @State private var showsCredits = false
+    @State private var versionCopied = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The one link in this window. An app whose whole claim is that speech
-    /// never leaves the machine should be readable by anyone who doubts it.
     static let sourceURL = URL(string: "https://github.com/mikwiseman/openramble")!
 
     private func saveErrorReport() {
@@ -972,9 +1041,6 @@ private struct AboutView: View {
         }
     }
 
-    /// Version and build number. The first thing asked in any bug report is
-    /// and the only place where this could be read is not in the application
-    /// it was completely: there is no icon in the Dock, “About” from the main menu is unreachable.
     private var version: String {
         let info = Bundle.main.infoDictionary
         let marketing = info?["CFBundleShortVersionString"] as? String ?? "—"
@@ -982,49 +1048,89 @@ private struct AboutView: View {
         return L10n.tr("Version %@ (%@)", String(describing: marketing), String(describing: build))
     }
 
-    @State private var showsCredits = false
+    private func copyVersion() {
+        try? HostOnlyPasteboard().copyHostOnly(version)
+        versionCopied = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1500))
+            versionCopied = false
+        }
+    }
 
     var body: some View {
         BlockPage {
-            HStack(spacing: 16) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable()
-                    .frame(width: 64, height: 64)
+            // Hero identity card with real OpenRamble icon and tactile version badge.
+            HStack(spacing: 18) {
+                BrandMarkGlyph(size: 40)
+                    .foregroundStyle(Color(white: 0.08))
+                    .frame(width: 68, height: 68)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
+                    }
+                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.10), radius: 8, y: 3)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
+
+                VStack(alignment: .leading, spacing: 5) {
                     Text("OpenRamble")
-                        .font(.display(26))
+                        .displayHeading(28)
                         .accessibilityAddTraits(.isHeader)
                     Text(L10n.tr("Private dictation and recording for your Mac"))
+                        .font(.system(size: 13.5))
                         .foregroundStyle(.secondary)
-                    Text(version)
-                        .font(.small.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                    Button(action: copyVersion) {
+                        HStack(spacing: 5) {
+                            Image(systemName: versionCopied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                                .contentTransition(.symbolEffect(.replace))
+                            Text(versionCopied ? L10n.tr("Version copied") : version)
+                                .font(.small.weight(.medium).monospacedDigit())
+                                .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(
+                            versionCopied
+                                ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10)
+                                : SurfacePalette.recessed(for: colorScheme),
+                            in: Capsule(style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.tr("Copy version"))
+                    .padding(.top, 2)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: versionCopied)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentBlock()
+            .contentBlock(padding: 22)
 
             BlockSection(
                 L10n.tr("Updates"),
                 footer: L10n.tr("On by default so security fixes can reach you. Once a day, the app reads a small version list. The request contains the app version and your IP address, but no device profile or dictated content. Turn this off to stop scheduled network access.")
             ) {
-                BlockRow(title: L10n.tr("Check for updates automatically")) {
-                    // Disabled together with the updater: a switch that
-                    // promises daily checks beside "updates are not working"
-                    // would be a quiet lie.
-                    Toggle("", isOn: $updater.automaticChecksEnabled)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .accessibilityLabel(L10n.tr("Check for updates automatically"))
-                        .accessibilityHint(L10n.tr("The only switch that changes the app's network behavior"))
-                        .disabled(updater.startupFailure != nil)
+                BlockRow(
+                    title: L10n.tr("Check for updates automatically"),
+                    symbol: "arrow.triangle.2.circlepath"
+                ) {
+                    HStack(spacing: 10) {
+                        Button(L10n.tr("Check Now"), action: updater.checkForUpdates)
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                            .disabled(!updater.canCheckForUpdates)
+                        Toggle("", isOn: $updater.automaticChecksEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .accessibilityLabel(L10n.tr("Check for updates automatically"))
+                            .accessibilityHint(L10n.tr("The only switch that changes the app's network behavior"))
+                            .disabled(updater.startupFailure != nil)
+                    }
                 }
                 if let failure = updater.startupFailure {
-                    BlockDivider()
-                    // The same row a failed model wears: the glyph says
-                    // attention, the name stays in ink.
+                    BlockDivider(inset: 54)
                     SetupRow(
                         glyph: .attention,
                         title: L10n.tr("Updates are not working"),
@@ -1034,14 +1140,6 @@ private struct AboutView: View {
                         below: { EmptyView() }
                     )
                 }
-            } accessory: {
-                // Beside the heading, as the dictionary's own actions are: a
-                // lone button on a row of its own read as a row with its
-                // name missing.
-                Button(L10n.tr("Check Now"), action: updater.checkForUpdates)
-                    .disabled(!updater.canCheckForUpdates)
-                    .buttonStyle(.borderless)
-                    .font(.detail)
             }
 
             BlockSection(
@@ -1049,14 +1147,18 @@ private struct AboutView: View {
                 footer: L10n.tr("No account, analytics, or cloud transcription. Reports contain technical events and available crash details, never your speech. Nothing is sent automatically. Network access is limited to model downloads and update checks. Models and any recordings kept after a failure live in the support folder.")
             ) {
                 BlockCell {
-                    Text(PrivacySentence.text)
-                        .font(.system(size: 15))
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 12) {
+                        RowIconBadge(symbol: "checkmark.shield.fill", tint: StatusColorRole.success.color)
+                        Text(PrivacySentence.text)
+                            .font(.system(size: 13.5))
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                BlockDivider()
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Keep local diagnostics"),
+                    symbol: "doc.text.magnifyingglass",
                     isChanged: detailedLogging != SettingsDefaults.detailedLogging,
                     revert: { detailedLogging = SettingsDefaults.detailedLogging }
                 ) {
@@ -1068,15 +1170,27 @@ private struct AboutView: View {
                             L10n.tr("Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal.")
                         )
                 }
-                BlockDivider()
+                BlockDivider(inset: 16)
                 BlockCell {
-                    HStack(spacing: 12) {
-                        Button(isSavingReport ? L10n.tr("Saving Report…") : L10n.tr("Save Error Report…"), action: saveErrorReport)
-                            .disabled(isSavingReport)
-                            .accessibilityHint(L10n.tr("Saves a ZIP with local technical events and available crash reports. Nothing is sent automatically."))
-                        Button(L10n.tr("Reveal Support Folder"), action: revealSupportFolder)
-                            .accessibilityLabel(L10n.tr("Reveal Support Folder"))
-                            .accessibilityHint(L10n.tr("Opens the folder with downloaded models and any recordings kept after a failure"))
+                    HStack(spacing: 10) {
+                        Button(action: saveErrorReport) {
+                            Label(
+                                isSavingReport ? L10n.tr("Saving Report…") : L10n.tr("Save Error Report…"),
+                                systemImage: "doc.zipper"
+                            )
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .disabled(isSavingReport)
+                        .accessibilityHint(L10n.tr("Saves a ZIP with local technical events and available crash reports. Nothing is sent automatically."))
+
+                        Button(action: revealSupportFolder) {
+                            Label(L10n.tr("Reveal Support Folder"), systemImage: "folder")
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityLabel(L10n.tr("Reveal Support Folder"))
+                        .accessibilityHint(L10n.tr("Opens the folder with downloaded models and any recordings kept after a failure"))
                     }
                 }
             }
@@ -1084,16 +1198,33 @@ private struct AboutView: View {
             BlockSection(L10n.tr("Credits")) {
                 BlockCell {
                     DisclosureGroup(L10n.tr("Model and library credits"), isExpanded: $showsCredits) {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 7) {
                             Text(L10n.tr("Speech recognition runs on transcribe.cpp by CJ Pais and the Handy team, licensed under MIT. Sparkle is licensed under MIT."))
                             Text(L10n.tr("Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0. GGUF conversions by handy-computer."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
                         }
                         .font(.detail)
                         .foregroundStyle(.secondary)
-                        .padding(.top, 6)
+                        .lineSpacing(2)
+                        .padding(.top, 8)
                     }
-                    Link(L10n.tr("View source on GitHub"), destination: URL(string: "https://github.com/mikwiseman/openramble")!)
+                    .font(.system(size: 13.5, weight: .medium))
+                }
+                BlockDivider(inset: 16)
+                BlockRow(
+                    title: L10n.tr("View source on GitHub"),
+                    symbol: "chevron.left.forwardslash.chevron.right"
+                ) {
+                    Link(destination: Self.sourceURL) {
+                        HStack(spacing: 4) {
+                            Text("github.com/mikwiseman/openramble")
+                                .font(.detail)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
                 }
             }
         }

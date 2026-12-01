@@ -755,6 +755,9 @@ final class OverlayModel: ObservableObject {
 
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let content = model.visibleContent {
@@ -768,11 +771,12 @@ struct OverlayView: View {
         }
     }
 
-    /// One piece of Liquid Glass. A line of it is a capsule, because a panel
-    /// one unit tall has nothing left but its corners; holding the person's
-    /// words, the same shape is a soft panel.
+    /// One piece of Liquid Glass. Single-line takes and brief outcomes wear a
+    /// true capsule for crisp curved optical lensing; waiting words grow into a
+    /// generous soft panel.
     private func block(_ content: OverlayContent) -> some View {
-        Group {
+        let isWaiting = content.waiting != nil
+        return Group {
             if let waiting = content.waiting {
                 waitingWords(waiting)
             } else if content.tone != nil || content.outcome != nil {
@@ -782,30 +786,35 @@ struct OverlayView: View {
             }
         }
         .frame(width: content.panelWidth, alignment: .leading)
-        .glassBlock(.panel)
-        .accessibilityElement(children: content.waiting == nil ? .ignore : .contain)
+        .glassBlock(isWaiting ? .panel : .capsule)
+        .accessibilityElement(children: isWaiting ? .contain : .ignore)
         .accessibilityLabel(model.accessibilityLabel)
     }
 
     // MARK: A take
 
-    /// Glyph, meter, clock: one shape from key-down to text.
+    /// Glyph, meter, clock: one poised capsule from key-down to text.
     ///
     /// Static on purpose, in every state: this block is visible while the
     /// recognition result waits for the main actor, and an iterative effect
     /// drove a RenderBox/CA commit on every display refresh through the glass.
     private func take(_ content: OverlayContent) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 11) {
             if let glyph = content.glyph {
-                StateGlyphView(glyph: glyph, size: 12)
+                ZStack {
+                    if glyph == .listening || glyph == .handsFree {
+                        Circle()
+                            .fill(StatusColorRole.recording.color.opacity(0.22))
+                            .frame(width: 20, height: 20)
+                    }
+                    StateGlyphView(glyph: glyph, size: 12)
+                }
+                .frame(width: 20, height: 20)
             }
             if let title = content.title {
-                // Takes the place of the meter and the clock, so the block
-                // keeps its size and nothing beside it moves. Set like the
-                // clock: a state that lingers is said, not announced.
                 Text(title)
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(.primary.opacity(0.82))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
@@ -817,92 +826,103 @@ struct OverlayView: View {
                 )
                 .frame(maxWidth: .infinity)
                 Text(elapsedText)
-                    .font(.system(size: 14).monospacedDigit())
+                    .font(.system(size: 13, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.leading, 14)
+        .padding(.trailing, 16)
         .frame(height: GlassTokens.Block.unit)
     }
 
     // MARK: A sentence
 
-    /// A notice, or how a waiting take ended: one glyph and about eight words.
+    /// A notice, or how a waiting take ended: one glyph and a clear phrase.
     private func line(_ content: OverlayContent) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             if let glyph = content.glyph {
-                StateGlyphView(glyph: glyph, size: 12)
+                StateGlyphView(glyph: glyph, size: 12.5)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
             }
             Text(content.outcome?.message ?? content.title ?? "")
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
         .frame(minHeight: GlassTokens.Block.unit)
     }
 
     // MARK: Words that wait
 
-    /// The words first, set as written text: they are what the person is
-    /// afraid of losing. Then why, then the one thing to do.
+    /// The words first, set as literary serif text; a delicate hairline
+    /// separates them from the status explanation and the decisive action bar.
     private func waitingWords(_ waiting: WaitingWords) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(waiting.words)
-                .font(.words(19))
-                .lineSpacing(3)
-                .lineLimit(6)
-                .fixedSize(horizontal: false, vertical: true)
-                // Read aloud only on request: the label names the state, and
-                // the words belong to the person, not to the room.
-                .accessibilityLabel(L10n.tr("Your words"))
-                .accessibilityValue(waiting.words)
-
-            if let note = waiting.note {
-                Text(note)
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(waiting.words)
+                    .font(.words(19))
+                    .lineSpacing(4)
+                    .lineLimit(6)
                     .fixedSize(horizontal: false, vertical: true)
-            }
+                    // Read aloud only on request: the label names the state, and
+                    // the words belong to the person, not to the room.
+                    .accessibilityLabel(L10n.tr("Your words"))
+                    .accessibilityValue(waiting.words)
 
-            if waiting.isCopied {
-                // The words are on the clipboard: nothing is left to press
-                // but the way out, so it shares the line.
-                HStack(spacing: 8) {
-                    reasonLine(waiting)
-                    Spacer(minLength: 8)
-                    laterButton
+                if let note = waiting.note {
+                    Text(note)
+                        .font(.detail)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } else {
-                reasonLine(waiting)
-                HStack(spacing: 4) {
-                    Button {
-                        model.onWaitingAction?()
-                    } label: {
-                        HStack(spacing: 8) {
-                            KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
-                            Text(waiting.actionVerb)
-                        }
-                    }
-                    .buttonStyle(InkButtonStyle())
-                    .accessibilityLabel(
-                        waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
-                    )
-                    Spacer(minLength: 0)
-                    laterButton
-                }
-                .padding(.top, 2)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 14)
+
+            Rectangle()
+                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                .frame(height: GlassTokens.Stroke.hairline)
+                .padding(.horizontal, 20)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 12) {
+                if waiting.isCopied {
+                    HStack(spacing: 8) {
+                        reasonLine(waiting)
+                        Spacer(minLength: 8)
+                        laterButton
+                    }
+                } else {
+                    reasonLine(waiting)
+                    HStack(spacing: 6) {
+                        Button {
+                            model.onWaitingAction?()
+                        } label: {
+                            HStack(spacing: 8) {
+                                KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                                Text(waiting.actionVerb)
+                            }
+                        }
+                        .buttonStyle(InkButtonStyle())
+                        .accessibilityLabel(
+                            waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
+                        )
+                        Spacer(minLength: 0)
+                        laterButton
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
-        .padding(.leading, 22)
-        .padding(.trailing, 14)
-        .padding(.top, 20)
-        .padding(.bottom, 14)
     }
 
     private func reasonLine(_ waiting: WaitingWords) -> some View {
@@ -910,7 +930,7 @@ struct OverlayView: View {
             StateGlyphView(glyph: waiting.glyph, size: 12)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
             Text(waiting.reason(key: model.key.shortTitle))
-                .font(.system(size: 13))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

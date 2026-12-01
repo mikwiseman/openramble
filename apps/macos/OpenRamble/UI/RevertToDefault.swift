@@ -2,25 +2,32 @@ import SwiftUI
 
 /// The small arrow that puts one setting back the way it came.
 ///
-/// Per setting rather than one "reset everything" button, because those are
-/// different promises. A person who wants the dictation key back does not want
-/// their dictionary emptied, and a single button that does both is a button
-/// nobody dares press. This one is also its own answer to "what did I change
-/// here?" — the arrow is only live where the value differs from the default.
+/// Per setting rather than one "reset everything" button, keeping layout
+/// positions rock-solid while adding crisp hover acknowledgement.
 struct RevertToDefault: View {
     let isChanged: Bool
     let revert: () -> Void
 
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Button(action: revert) {
             Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(isHovered && isChanged ? .primary : .secondary)
+                .frame(width: 24, height: 24)
+                .background(
+                    isHovered && isChanged ? SurfacePalette.hoverFill(for: colorScheme) : .clear,
+                    in: Circle()
+                )
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .disabled(!isChanged)
-        // Kept in the layout rather than removed when inactive: a control that
-        // appears and disappears makes every row jump as settings change.
         .opacity(isChanged ? 1 : 0)
+        .onHover { isHovered = $0 }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
         .accessibilityLabel(L10n.tr("Reset to default"))
         .accessibilityHidden(!isChanged)
         .help(L10n.tr("Reset to default"))

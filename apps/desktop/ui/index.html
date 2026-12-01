@@ -7,77 +7,66 @@
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <style>
-      /* Liquid Glass, following Apple's rules rather than an impression of them.
-       *
-       * The window itself carries the material — real vibrancy, sampled live
-       * from the desktop behind it. That is the glass. Everything here sits in
-       * the content layer on top of it, which is what the guidance asks for:
-       * the material belongs to the surface that floats above content, not to
-       * every box inside it.
-       *
-       * Three rules this follows deliberately, having broken all three first:
-       *
-       *   "Always avoid glass on glass."  So sections are not panes. They are
-       *   content, separated by space and a hairline.
-       *
-       *   "Avoid tinting all your elements. When every element is tinted,
-       *   nothing stands out."  Exactly one control is tinted: the primary
-       *   action.
-       *
-       *   Controls on the material use "fills, transparency, and vibrancy ... a
-       *   thin overlay that is part of the material" — not their own blur.
-       *
-       * Colour is almost absent on purpose. Real glass is colourless and takes
-       * its tone from what is behind it, so the fills below are neutral greys at
-       * low alpha and the text is the system's own label hierarchy.
+      /* Precision Editorial Instrument — shared visual grammar with macOS and iOS.
+       * Uses native platform surfaces (Mica / solid) rather than imitating Liquid
+       * Glass: calm layered canvas, crisp elevated grouped cards, optical serif
+       * for spoken words, and tactile hardware keycaps.
        */
       :root {
         color-scheme: light dark;
-        /* Label hierarchy, the system's own values. */
-        --label: rgba(0, 0, 0, 0.85);
-        --label-2: rgba(0, 0, 0, 0.5);
-        --label-3: rgba(0, 0, 0, 0.28);
+        --canvas: #f5f5f7;
+        --card: #ffffff;
+        --card-stroke: rgba(0, 0, 0, 0.08);
+        --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.045);
+        --recessed: rgba(0, 0, 0, 0.038);
+        --label: rgba(0, 0, 0, 0.88);
+        --label-2: rgba(0, 0, 0, 0.54);
+        --label-3: rgba(0, 0, 0, 0.34);
 
-        /* Neutral fills. Grey, not blue: a tinted fill on glass reads as plastic. */
         --fill: rgba(116, 116, 128, 0.10);
-        --fill-strong: rgba(116, 116, 128, 0.16);
-        --hairline: rgba(0, 0, 0, 0.10);
-        --sheen: rgba(255, 255, 255, 0.7);
+        --fill-strong: rgba(116, 116, 128, 0.17);
+        --hairline: rgba(0, 0, 0, 0.075);
+        --sheen: rgba(255, 255, 255, 0.85);
 
-        --accent: #0a84ff;
-        --bad: #d70015;
+        --accent: #007aff;
+        --good: #34c759;
+        --bad: #ff9500;
+        --sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --serif: ui-serif, Georgia, Cambria, "Noto Serif", "DejaVu Serif", "Liberation Serif", serif;
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
+          --canvas: #161618;
+          --card: #222225;
+          --card-stroke: rgba(255, 255, 255, 0.10);
+          --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+          --recessed: rgba(255, 255, 255, 0.055);
           --label: rgba(255, 255, 255, 0.92);
-          --label-2: rgba(255, 255, 255, 0.55);
-          --label-3: rgba(255, 255, 255, 0.3);
+          --label-2: rgba(255, 255, 255, 0.58);
+          --label-3: rgba(255, 255, 255, 0.34);
           --fill: rgba(118, 118, 128, 0.24);
           --fill-strong: rgba(118, 118, 128, 0.36);
-          --hairline: rgba(255, 255, 255, 0.12);
+          --hairline: rgba(255, 255, 255, 0.09);
           --sheen: rgba(255, 255, 255, 0.16);
           --accent: #0a84ff;
-          --bad: #ff453a;
+          --good: #30d158;
+          --bad: #ff9f0a;
         }
       }
 
-      /* "Reduced Transparency makes Liquid Glass frostier and obscures more of
-         the content behind it." Honour it: the page gets its own backing.
-         Same treatment where no material exists at all. */
+      @media (prefers-contrast: more) {
+        :root {
+          --card-stroke: var(--label-2);
+          --hairline: var(--label-2);
+        }
+      }
+
       @media (prefers-reduced-transparency: reduce) {
         body { background: Canvas; }
       }
-      /* Its own translucent backing plus a blur, which is as close to the
-         material as a page can get without the compositor's help — and still
-         legible on a compositor that offers no blur at all. */
       :root.no-material body {
-        background: rgba(246, 246, 248, 0.92);
-        -webkit-backdrop-filter: blur(24px) saturate(160%);
-        backdrop-filter: blur(24px) saturate(160%);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root.no-material body { background: rgba(28, 28, 32, 0.92); }
+        background: var(--canvas);
       }
 
       * { box-sizing: border-box; }
@@ -85,27 +74,27 @@
 
       body {
         margin: 0;
-        /* Transparent, so the window's own material is what shows. */
         background: transparent;
         color: var(--label);
-        font: 13.5px/1.55 -apple-system, "SF Pro Text", "Segoe UI Variable Text",
-              "Segoe UI", system-ui, sans-serif;
+        font: 13.5px/1.55 var(--sans);
         -webkit-font-smoothing: antialiased;
         overflow-y: auto;
         overscroll-behavior: contain;
-        /* Nothing lands under the drag strip when jumped to by keyboard. */
         scroll-padding-top: 2.6rem;
-        padding: var(--top-inset) 1.8rem 2rem;
+        padding: var(--top-inset) 2rem 2.5rem;
       }
 
-      /* macOS overlays the traffic lights on the content, so the first line has
-         to clear them. Every other platform draws its own title bar and the
-         same inset would just be a gap. */
-      :root { --top-inset: 1.4rem; }
+      :root { --top-inset: 1.5rem; }
       :root.is-macos { --top-inset: 2.6rem; }
 
-      /* A scrollbar that belongs to the material rather than to the browser. */
-      ::-webkit-scrollbar { width: 11px; }
+      .page {
+        max-width: var(--block-column);
+        margin: 0 auto;
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      ::-webkit-scrollbar { width: 10px; }
       ::-webkit-scrollbar-track { background: transparent; }
       ::-webkit-scrollbar-thumb {
         background: var(--fill-strong);
@@ -120,134 +109,146 @@
         -webkit-app-region: drag; z-index: 10;
       }
 
-      /* The specular edge. Real glass catches light along its top rim, and this
-         one line is most of what separates "material" from "grey rectangle". */
-      body::before {
-        content: "";
-        position: fixed; inset: 0 0 auto 0; height: 1px;
-        background: linear-gradient(
-          90deg,
-          transparent,
-          rgba(255, 255, 255, 0.55) 18%,
-          rgba(255, 255, 255, 0.55) 82%,
-          transparent
-        );
-        pointer-events: none; z-index: 20;
+      header {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.25rem 0 0.25rem;
       }
-
+      .brand {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: var(--stroke-hairline) solid rgba(0, 0, 0, 0.08);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
       h1 {
-        font-size: 1.35rem; font-weight: 640; letter-spacing: -0.02em;
+        font: 400 1.65rem/1.15 var(--serif);
+        letter-spacing: -0.025em;
         margin: 0 0 0.15rem;
       }
-      .tagline { color: var(--label-2); margin: 0 0 1.9rem; }
+      .tagline { color: var(--label-2); margin: 0; font-size: 0.92rem; }
 
-      /* Content, not glass. Separated by space and one hairline. */
-      section { padding: 1.4rem 0; border-top: 1px solid var(--hairline); }
-      section:first-of-type { border-top: none; padding-top: 0.4rem; }
+      section { display: grid; gap: 0.5rem; }
 
       h2 {
-        font-size: 0.72rem; font-weight: 620; text-transform: uppercase;
-        letter-spacing: 0.06em; color: var(--label-2);
-        margin: 0 0 0.7rem;
+        font-size: 0.78rem; font-weight: 600;
+        color: var(--label-2);
+        margin: 0;
+        padding: 0 0.25rem;
       }
 
-      p { margin: 0.3rem 0; max-width: 42rem; color: var(--label-2); }
-      p.plain { color: var(--label); font-size: 0.95rem; }
+      .card {
+        background: var(--card);
+        border: var(--stroke-hairline) solid var(--card-stroke);
+        border-radius: var(--radius-card);
+        box-shadow: var(--card-shadow);
+        padding: 1rem 1.15rem;
+      }
 
-      .row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.9rem; flex-wrap: wrap; }
+      p { margin: 0; max-width: 42rem; color: var(--label-2); }
+      p.plain { color: var(--label); font-size: 0.95rem; line-height: 1.6; }
+
+      .row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.85rem; flex-wrap: wrap; }
       [hidden] { display: none !important; }
 
-      /* A thin overlay that is part of the material: a fill and a top sheen,
-         no second blur. */
       button, input {
         font: inherit;
         color: var(--label);
-        border: var(--stroke-hairline) solid var(--hairline);
+        border: var(--stroke-hairline) solid var(--card-stroke);
         border-radius: var(--radius-control);
-        background: var(--fill);
-        box-shadow: inset 0 0.5px 0 var(--sheen);
-        transition: background 0.15s ease, transform 0.1s ease;
+        background: var(--recessed);
+        transition: background var(--motion-control) ease-out, transform 110ms ease-out, border-color var(--motion-control) ease-out;
       }
 
-      button { padding: 0.38rem 0.9rem; cursor: pointer; }
+      button {
+        padding: 0.42rem 0.95rem;
+        border-radius: 999px;
+        font-weight: 500;
+        cursor: pointer;
+      }
       button:hover { background: var(--fill-strong); }
       button:active { transform: scale(0.97); }
       button:disabled { opacity: 0.4; cursor: default; transform: none; }
 
-      /* The one tinted element in the interface. */
       button.primary {
         background: var(--accent);
         border-color: transparent;
         color: #fff;
-        font-weight: 560;
-        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
+        font-weight: 600;
+        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
       }
       button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
 
-      input { padding: 0.38rem 0.65rem; min-width: 9.5rem; }
+      input { padding: 0.42rem 0.7rem; min-width: 9.5rem; }
       input::placeholder { color: var(--label-3); }
       input[type="checkbox"] { min-width: 0; accent-color: var(--accent); }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-      label { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--label); }
+      label { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--label); font-weight: 500; }
 
       kbd {
-        font: inherit; font-weight: 580; font-size: 0.9em;
-        padding: 0.1rem 0.42rem; border-radius: var(--radius-chip);
-        background: var(--fill-strong);
-        box-shadow: inset 0 0.5px 0 var(--sheen);
+        font: inherit; font-weight: 600; font-size: 0.88em;
+        padding: 0.16rem 0.52rem; border-radius: var(--radius-chip);
+        background: var(--card);
+        border: var(--stroke-hairline) solid var(--card-stroke);
+        box-shadow: 0 2px 0 var(--hairline), inset 0 0.5px 0 var(--sheen);
       }
 
       progress {
-        width: 100%; max-width: 20rem; height: 0.4rem;
+        width: 100%; max-width: 20rem; height: 0.42rem;
         border: none; border-radius: 999px; background: var(--fill);
       }
       progress::-webkit-progress-bar { background: var(--fill); border-radius: 999px; }
       progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
 
-      .bad { color: var(--bad); }
-      .muted-note { color: var(--label-3); font-size: 0.85rem; }
+      .bad { color: var(--bad); font-weight: 500; }
+      .good { color: var(--good); font-weight: 500; }
+      .muted-note { color: var(--label-3); font-size: 0.84rem; }
 
-      .limits { margin: 0.3rem 0 0; padding-left: 1.05rem; }
+      .limits { margin: 0; padding-left: 1.15rem; }
       .limits li { color: var(--label); margin: 0.3rem 0; max-width: 38rem; }
 
-      .terms { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+      .terms { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
       .terms th {
-        text-align: left; font-size: 0.7rem; font-weight: 620;
-        text-transform: uppercase; letter-spacing: 0.05em;
-        color: var(--label-3); padding-bottom: 0.4rem;
+        text-align: left; font-size: 0.74rem; font-weight: 600;
+        color: var(--label-3); padding-bottom: 0.45rem;
       }
-      .terms td { border-top: var(--stroke-hairline) solid var(--hairline); padding: 0.45rem 0.5rem 0.45rem 0; }
+      .terms td { border-top: var(--stroke-hairline) solid var(--hairline); padding: 0.5rem 0.5rem 0.5rem 0; }
+      .terms td:first-child { color: var(--label-2); }
+      .terms td:nth-child(2) { font-weight: 500; }
       .terms td:last-child { text-align: right; }
 
-      .history { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+      .history { list-style: none; margin: 0; padding: 0; }
       .history li {
-        border-top: var(--stroke-hairline) solid var(--hairline); padding: 0.7rem 0;
+        border-top: var(--stroke-hairline) solid var(--hairline); padding: 0.8rem 0;
         display: grid;
         grid-template-columns: auto 1fr auto;
-        gap: 0.85rem; align-items: baseline;
+        gap: 0.9rem; align-items: baseline;
       }
-      /* Narrow windows stack rather than squeezing the transcript to a column
-         two words wide. */
       @media (max-width: 560px) {
         .history li { grid-template-columns: 1fr; gap: 0.35rem; }
         .history .actions { justify-self: start; }
       }
-      .history li:first-child { border-top: none; }
+      .history li:first-child { border-top: none; padding-top: 0.15rem; }
+      .history li:last-child { padding-bottom: 0.15rem; }
       .history .when {
         color: var(--label-3); font-size: 0.78rem; white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
-      .history .said { flex: 1; overflow-wrap: anywhere; color: var(--label); }
+      .history .said {
+        flex: 1; overflow-wrap: anywhere; color: var(--label);
+        font: 400 1rem/1.5 var(--serif);
+      }
       .history .actions { display: flex; gap: 0.35rem; }
-      .history button { padding: 0.2rem 0.55rem; font-size: 0.82rem; }
+      .history button { padding: 0.24rem 0.65rem; font-size: 0.8rem; }
 
-      /* An empty state that says what will fill it, rather than a blank area
-         that reads as something failing to load. */
-      .empty { color: var(--label-3); font-style: normal; }
+      .empty { color: var(--label-3); font-style: normal; padding: 0.3rem 0; }
 
-      /* "Reduced Motion decreases the intensity of some effects and disables
-         any elastic properties for the material." */
       @media (prefers-reduced-motion: reduce) {
         button, input { transition: none; }
         button:active { transform: none; }
@@ -256,61 +257,94 @@
   </head>
   <body>
     <div class="drag"></div>
-    <h1>OpenRamble</h1>
-    <p class="tagline">Local dictation. Nothing you say leaves this machine.</p>
+    <main class="page">
+      <header>
+        <div class="brand" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
+            <mask id="bars">
+              <rect width="100" height="100" fill="white" />
+              <rect x="20" y="70" width="4.4" height="15" rx="2.2" fill="black" />
+              <rect x="27" y="57" width="4.4" height="28" rx="2.2" fill="black" />
+              <rect x="34" y="48" width="4.4" height="37" rx="2.2" fill="black" />
+              <rect x="41" y="56" width="4.4" height="29" rx="2.2" fill="black" />
+              <rect x="48" y="64" width="4.4" height="21" rx="2.2" fill="black" />
+              <rect x="55" y="45" width="4.4" height="40" rx="2.2" fill="black" />
+              <rect x="62" y="36" width="4.4" height="49" rx="2.2" fill="black" />
+              <rect x="69" y="44" width="4.4" height="41" rx="2.2" fill="black" />
+              <rect x="76" y="68" width="4.4" height="17" rx="2.2" fill="black" />
+            </mask>
+            <polygon points="50,8 94,90 6,90" fill="#141414" mask="url(#bars)" />
+          </svg>
+        </div>
+        <div>
+          <h1>OpenRamble</h1>
+          <p class="tagline">Local dictation. Nothing you say leaves this machine.</p>
+        </div>
+      </header>
 
-    <section>
-      <h2>Dictating</h2>
-      <p class="plain">Hold <kbd id="hotkey">Right Ctrl</kbd>, speak, and release it.
-        The text appears in whatever you were typing in.</p>
-      <div class="row">
-        <label><input type="checkbox" id="start-at-login" /> Start when I log in</label>
-      </div>
-    </section>
+      <section>
+        <h2>Dictating</h2>
+        <div class="card">
+          <p class="plain">Hold <kbd id="hotkey">Right Ctrl</kbd>, speak, and release it.
+            The text appears in whatever you were typing in.</p>
+          <div class="row">
+            <label><input type="checkbox" id="start-at-login" /> Start when I log in</label>
+          </div>
+        </div>
+      </section>
 
-    <section id="limits-section" hidden>
-      <h2>This desktop</h2>
-      <ul id="limits" class="limits"></ul>
-    </section>
+      <section id="limits-section" hidden>
+        <h2>This desktop</h2>
+        <div class="card">
+          <ul id="limits" class="limits"></ul>
+        </div>
+      </section>
 
-    <section>
-      <h2>Speech model</h2>
-      <p id="model-detail">Checking…</p>
-      <div class="row" id="model-actions" hidden>
-        <button class="primary" id="install">Download</button>
-        <button id="cancel" hidden>Stop</button>
-        <span id="size"></span>
-      </div>
-      <div class="row" id="progress-row" hidden>
-        <progress id="progress" max="100" value="0"></progress>
-        <span id="progress-text"></span>
-      </div>
-    </section>
+      <section>
+        <h2>Speech model</h2>
+        <div class="card">
+          <p id="model-detail">Checking…</p>
+          <div class="row" id="model-actions" hidden>
+            <button class="primary" id="install">Download</button>
+            <button id="cancel" hidden>Stop</button>
+            <span id="size" class="muted-note"></span>
+          </div>
+          <div class="row" id="progress-row" hidden>
+            <progress id="progress" max="100" value="0"></progress>
+            <span id="progress-text" class="muted-note"></span>
+          </div>
+        </div>
+      </section>
 
-    <section>
-      <h2>Your terms</h2>
-      <p>Words the recogniser writes differently from how you mean them.
-        The supplied developer terms are already active; these are yours.</p>
-      <table class="terms">
-        <thead><tr><th>Heard as</th><th>Written as</th><th></th></tr></thead>
-        <tbody id="terms"></tbody>
-      </table>
-      <div class="row">
-        <input id="term-spoken" placeholder="сентри" aria-label="Heard as" />
-        <input id="term-written" placeholder="Sentry" aria-label="Written as" />
-        <button id="add-term">Add</button>
-      </div>
-    </section>
+      <section>
+        <h2>Your terms</h2>
+        <div class="card">
+          <p>Words the recogniser writes differently from how you mean them.
+            The supplied developer terms are already active; these are yours.</p>
+          <table class="terms">
+            <thead><tr><th>Heard as</th><th>Written as</th><th></th></tr></thead>
+            <tbody id="terms"></tbody>
+          </table>
+          <div class="row">
+            <input id="term-spoken" placeholder="сентри" aria-label="Heard as" />
+            <input id="term-written" placeholder="Sentry" aria-label="Written as" />
+            <button id="add-term" class="primary">Add</button>
+          </div>
+        </div>
+      </section>
 
-    <section>
-      <h2>Recent dictations</h2>
-      <p id="history-empty" class="empty">Finished dictations appear here, with the audio that produced them.</p>
-      <ul id="history" class="history"></ul>
-      <div class="row" id="history-actions" hidden>
-        <button id="clear-history">Delete all</button>
-        <span class="muted-note">Kept on this machine only.</span>
-      </div>
-    </section>
+      <section>
+        <h2>Recent dictations</h2>
+        <div class="card">
+          <p id="history-empty" class="empty">Finished dictations appear here, with the audio that produced them.</p>
+          <ul id="history" class="history"></ul>
+          <div class="row" id="history-actions" hidden>
+            <button id="clear-history">Delete all</button>
+            <span class="muted-note">Kept on this machine only.</span>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <script type="module">
       const invoke = window.__TAURI__.core.invoke;
@@ -318,14 +352,10 @@
 
       const el = (id) => document.getElementById(id);
 
-      // macOS overlays its window controls on the content; the others do not.
       const agent = navigator.userAgent;
       if (agent.includes("Macintosh")) {
         document.documentElement.classList.add("is-macos");
       }
-      // Linux has no portable window material, so the window is transparent with
-      // nothing behind it — text would float on the desktop and be unreadable.
-      // The page paints its own backing there instead.
       if (agent.includes("Linux") && !agent.includes("Android")) {
         document.documentElement.classList.add("no-material");
       }
@@ -337,6 +367,7 @@
           ? "Installed and ready."
           : report.detail ?? "";
         el("model-detail").classList.toggle("bad", report.problem);
+        el("model-detail").classList.toggle("good", report.ready);
         el("model-actions").hidden = report.ready;
         el("size").textContent = report.ready ? "" : gigabytes(report.downloadBytes) + " to download";
       }
@@ -370,8 +401,6 @@
         el("cancel").hidden = true;
         el("progress-row").hidden = true;
         await refresh();
-        // A failure replaces the status line rather than appearing beside it:
-        // two contradictory sentences is worse than one clear one.
         if (payload) {
           el("model-detail").textContent = payload;
           el("model-detail").classList.add("bad");
@@ -385,15 +414,11 @@
         try {
           await invoke("set_start_at_login", { enabled: event.target.checked });
         } catch (error) {
-          // Put the box back to the truth rather than leaving it showing a
-          // setting that did not take.
           event.target.checked = await invoke("start_at_login");
           el("model-detail").textContent = String(error);
         }
       });
 
-      // Only shown when there is something to say. A section that appears when
-      // nothing is wrong stops being read.
       async function refreshTerms() {
         const rows = await invoke("dictionary");
         const body = el("terms");
@@ -444,20 +469,22 @@
 
           const said = document.createElement("span");
           said.className = "said";
-          // textContent, never innerHTML: this is dictated text, and it must
-          // never be interpreted as markup.
           said.textContent = row.text;
 
           const copy = document.createElement("button");
           copy.textContent = "Copy";
-          copy.addEventListener("click", () => navigator.clipboard.writeText(row.text));
+          copy.addEventListener("click", () => {
+            navigator.clipboard.writeText(row.text);
+            copy.textContent = "Copied";
+            setTimeout(() => { copy.textContent = "Copy"; }, 1200);
+          });
 
           const remove = document.createElement("button");
           remove.textContent = "Delete";
           remove.addEventListener("click", async () => {
             await invoke("delete_history_entry", { id: row.id });
             refreshHistory();
-      refreshTerms();
+            refreshTerms();
           });
 
           const actions = document.createElement("span");
@@ -471,7 +498,7 @@
       el("clear-history").addEventListener("click", async () => {
         await invoke("clear_history");
         refreshHistory();
-      refreshTerms();
+        refreshTerms();
       });
 
       invoke("session_notices").then((notices) => {

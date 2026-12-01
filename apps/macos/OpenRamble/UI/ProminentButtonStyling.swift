@@ -1,18 +1,10 @@
 import SwiftUI
 
-/// The screen's primary button: Liquid Glass on macOS 26, the regular
-/// prominent style before it.
-///
-/// Liquid Glass belongs exactly to the most important controls — one primary
-/// button per window. Step content stays glass-free: it is the control layer,
-/// not decoration.
+/// The screen's one decisive primary action: high-contrast architectural ink
+/// capsule that stays crisp and unmistakable in Light, Dark, active, and
+/// unfocused windows.
 extension View {
-    @ViewBuilder
     func prominentActionButtonStyle() -> some View {
-        if #available(macOS 26.0, *) {
-            buttonStyle(.glassProminent)
-        } else {
-            buttonStyle(.borderedProminent)
-        }
+        buttonStyle(InkButtonStyle(prominent: true))
     }
 }

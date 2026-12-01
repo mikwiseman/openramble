@@ -1,8 +1,8 @@
 import AVFoundation
 import SwiftUI
 
-/// One take on its own page: the words, to read, fix and send on; the
-/// recording, to hear what was really said.
+/// One take on its own page: editorial serif words to read and refine,
+/// paired with crisp playback, instant copy confirmation, and sharing.
 struct TakeView: View {
     let id: Take.ID
     @Environment(TakeStore.self) private var store
@@ -12,6 +12,7 @@ struct TakeView: View {
     @State private var loaded = false
     @State private var player = AudioPlayer()
     @State private var confirmsDelete = false
+    @State private var copied = false
 
     var body: some View {
         if let take = store.take(id) {
@@ -31,11 +32,9 @@ struct TakeView: View {
                 loaded = true
             }
             .onChange(of: take.text) { _, written in
-                // The words arrived while this page was open.
                 if text.isEmpty { text = written }
             }
             .task(id: text) {
-                // Edits are kept a moment after typing stops.
                 guard loaded, text != take.text, take.state == .written else { return }
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled, var edited = store.take(id) else { return }
@@ -47,7 +46,7 @@ struct TakeView: View {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 1) {
                         Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()))
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.medium))
                         Text(details(take))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -55,16 +54,34 @@ struct TakeView: View {
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     if let audio = store.audioURL(for: take) {
-                        Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
+                        Button {
                             player.toggle(audio)
+                        } label: {
+                            Label(
+                                player.isPlaying ? "Pause" : "Play",
+                                systemImage: player.isPlaying ? "pause.fill" : "play.fill"
+                            )
+                            .contentTransition(.symbolEffect(.replace))
                         }
                     }
                     Spacer()
                     if take.hasWords {
-                        Button("Copy", systemImage: "doc.on.doc") {
+                        Button {
                             var current = take
                             current.text = text
                             dictation.copy(current)
+                            copied = true
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(1200))
+                                copied = false
+                            }
+                        } label: {
+                            Label(
+                                copied ? "Copied" : "Copy",
+                                systemImage: copied ? "checkmark" : "doc.on.doc"
+                            )
+                            .foregroundStyle(copied ? Theme.success : .primary)
+                            .contentTransition(.symbolEffect(.replace))
                         }
                         ShareLink(item: text)
                     }
@@ -92,10 +109,10 @@ struct TakeView: View {
         case .written:
             TextEditor(text: $text)
                 .font(Theme.page)
-                .lineSpacing(Theme.leading)
+                .lineSpacing(Theme.leading + 1)
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, Theme.margin - 5)
-                .padding(.top, 8)
+                .padding(.top, 12)
         case .writing:
             status { WritingLine() }
         case .silent:
@@ -123,12 +140,16 @@ struct TakeView: View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, Theme.margin)
-            .padding(.top, 16)
+            .padding(.top, 18)
     }
 
     private func details(_ take: Take) -> String {
         var parts: [String] = []
         if take.duration > 0 { parts.append(Take.clock(take.duration)) }
+        if take.hasWords {
+            let count = take.wordCount
+            parts.append(count == 1 ? "1 word" : "\(count) words")
+        }
         if take.source == .file { parts.append("from a file") }
         if let seconds = take.writtenIn, take.state == .written {
             parts.append("written in \(seconds.formatted(.number.precision(.fractionLength(1)))) s")

@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The record button: one piece of Liquid Glass with a red mark in it. While
-/// recording it becomes Stop, and two smaller pieces flow out of it: Discard on
-/// the left, the running time on the right.
+/// The Liquid Glass record control: one sculptural red mark in glass. While
+/// recording it morphs into Stop as Discard and elapsed time emerge beside it.
 struct RecordControls: View {
     @Environment(Dictation.self) private var dictation
     @Namespace private var glass
@@ -43,9 +42,7 @@ struct RecordControls: View {
 
                 if case let .recording(since) = dictation.phase {
                     Text(timerInterval: since...since.addingTimeInterval(24 * 3600), countsDown: false)
-                        .font(.subheadline.monospacedDigit())
-                        // It lives inside a 56-point circle; past this size
-                        // the time is read from the Dynamic Island instead.
+                        .font(.subheadline.weight(.medium).monospacedDigit())
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(.secondary)
@@ -56,23 +53,35 @@ struct RecordControls: View {
                 }
             }
         }
-        .animation(.spring(duration: 0.45, bounce: 0.25), value: dictation.isRecording)
+        .animation(.spring(duration: 0.42, bounce: 0.22), value: dictation.isRecording)
     }
 }
 
-/// Red dot to record, red square to stop: the one red thing in the app.
+/// Red disc to record, rounded red square to stop: the one red mark in the app.
 struct RecordMark: View {
     let recording: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: recording ? 7 : 15, style: .continuous)
-            .fill(Theme.recording)
-            .frame(width: recording ? 24 : 30, height: recording ? 24 : 30)
-            .animation(.spring(duration: 0.35, bounce: 0.3), value: recording)
+        RoundedRectangle(cornerRadius: recording ? 8 : 16, style: .continuous)
+            .fill(Theme.recording.gradient)
+            .overlay {
+                RoundedRectangle(cornerRadius: recording ? 8 : 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.28), Color.clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.75
+                    )
+            }
+            .shadow(color: Theme.recording.opacity(0.28), radius: recording ? 8 : 6, y: 2)
+            .frame(width: recording ? 26 : 32, height: recording ? 26 : 32)
+            .animation(.spring(duration: 0.34, bounce: 0.28), value: recording)
     }
 }
 
-/// The voice while it speaks: thin bars, newest on the right, older ones fading.
+/// The voice while it speaks: organic edge-tapered bars matching macOS craft.
 struct VoiceView: View {
     let levels: [Float]
 
@@ -80,10 +89,11 @@ struct VoiceView: View {
         Canvas { context, size in
             let count = levels.count
             guard count > 0 else { return }
-            let gap: CGFloat = 3
-            let width = max(1, (size.width - gap * CGFloat(count - 1)) / CGFloat(count))
+            let gap: CGFloat = 3.5
+            let width = max(2, (size.width - gap * CGFloat(count - 1)) / CGFloat(count))
             for (index, level) in levels.enumerated() {
-                let height = max(width, CGFloat(level) * size.height)
+                let window = edgeWindow(index: index, count: count)
+                let height = max(width, CGFloat(level) * size.height * window)
                 let rect = CGRect(
                     x: CGFloat(index) * (width + gap),
                     y: (size.height - height) / 2,
@@ -91,18 +101,30 @@ struct VoiceView: View {
                     height: height
                 )
                 let age = Double(index + 1) / Double(count)
+                let energy = level > 0.03 ? 1.0 : 0.65
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: width / 2),
-                    with: .color(.primary.opacity(0.18 + 0.82 * age))
+                    with: .color(.primary.opacity((0.20 + 0.80 * age) * energy))
                 )
             }
         }
         .accessibilityElement()
         .accessibilityLabel("Listening")
     }
+
+    private func edgeWindow(index: Int, count: Int) -> CGFloat {
+        guard count >= 8 else { return 1 }
+        let dist = min(index, count - 1 - index)
+        switch dist {
+        case 0: return 0.52
+        case 1: return 0.74
+        case 2: return 0.90
+        default: return 1.0
+        }
+    }
 }
 
-/// A short word above the button: "Copied", or what went wrong.
+/// A short Liquid Glass pill above the button: "Copied", or what went wrong.
 struct NoticeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.openURL) private var openURL
@@ -111,22 +133,23 @@ struct NoticeView: View {
         ZStack {
             if let notice = dictation.notice {
                 content(notice)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 11)
                     .glassEffect(.regular, in: .capsule)
                     .transition(.blurReplace.combined(with: .offset(y: 8)))
                     .id(notice)
             }
         }
         .padding(.horizontal, Theme.margin)
-        .animation(.smooth(duration: 0.35), value: dictation.notice)
+        .animation(.smooth(duration: 0.32), value: dictation.notice)
     }
 
     @ViewBuilder private func content(_ notice: Dictation.Notice) -> some View {
         switch notice {
         case .copied:
             Label("Copied", systemImage: "checkmark")
+                .foregroundStyle(Theme.success)
         case .microphoneDenied:
             HStack(spacing: 14) {
                 Text("OpenRamble can't hear you.")
@@ -134,7 +157,7 @@ struct NoticeView: View {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     dictation.dismissNotice()
                 }
-                .fontWeight(.medium)
+                .fontWeight(.semibold)
             }
         case let .message(text):
             Text(text)
@@ -142,4 +165,3 @@ struct NoticeView: View {
         }
     }
 }
-

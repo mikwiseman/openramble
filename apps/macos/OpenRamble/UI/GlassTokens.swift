@@ -12,6 +12,7 @@ enum GlassTokens {
     /// their curves stay parallel rather than fighting.
     enum Radius {
         static let surface: CGFloat = 24
+        static let card: CGFloat = 16
         static let control: CGFloat = 10
         static let chip: CGFloat = 7
     }

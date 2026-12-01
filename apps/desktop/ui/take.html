@@ -186,30 +186,32 @@
          the person is afraid of losing. Then why, then the one thing to do. */
       .waiting {
         display: grid;
-        gap: calc(2 * var(--space-tight));
-        padding: var(--block-padding) var(--space-stack) var(--space-stack) var(--block-padding);
+        gap: 0;
+        padding: 0;
       }
-      /* The same margin on both sides of the words, though the buttons
-         below sit closer to the edge. */
-      .words, .note { margin: 0 calc(var(--block-padding) - var(--space-stack)) 0 0; }
       .words {
-        font: 400 19px/1.4 var(--serif);
+        font: 400 19px/1.42 var(--serif);
         overflow-wrap: anywhere;
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 6;
         overflow: hidden;
+        margin: 0;
+        padding: 20px 20px 14px;
       }
-      .note { font-size: 12px; font-weight: 400; color: var(--text-2); }
+      .note { font-size: 12px; font-weight: 400; color: var(--text-2); margin: 0; padding: 0 20px 12px; }
 
-      .foot { display: grid; gap: calc(2 * var(--space-tight)); }
-      /* Copied words have nothing left to press but the way out, so the
-         reason and Later share the line. */
+      .foot {
+        display: grid;
+        gap: 12px;
+        padding: 12px 20px 16px;
+        border-top: var(--stroke-hairline) solid var(--edge);
+      }
       .foot[data-copied] { grid-template-columns: 1fr auto; align-items: center; }
       .foot .sentence {
         gap: var(--block-gap);
-        font-size: 13px;
-        font-weight: 400;
+        font-size: 12.5px;
+        font-weight: 500;
         color: var(--text-2);
       }
       .actions { display: flex; align-items: center; justify-content: space-between; }
@@ -232,8 +234,9 @@
         background: var(--ink);
         color: var(--on-ink);
         font-weight: 600;
-        transition: transform var(--motion-control) ease-out;
+        transition: opacity var(--motion-control) ease-out, transform var(--motion-control) ease-out;
       }
+      .ink:hover { opacity: 0.91; }
       .ink:active { opacity: 0.82; transform: scale(0.97); }
 
       /* The way out: words alone. */
@@ -242,8 +245,9 @@
         background: transparent;
         color: var(--text-2);
         font-weight: 500;
+        transition: background var(--motion-control) ease-out, color var(--motion-control) ease-out;
       }
-      .quiet:hover, .quiet:active { background: var(--press); }
+      .quiet:hover, .quiet:active { background: var(--press); color: var(--text); }
 
       /* The dictation key, drawn. It goes down when the real one does. */
       kbd {

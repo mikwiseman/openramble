@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The one page: everything you have said, newest at the bottom by your thumb,
-/// and the button that records the next thing.
+/// and the Liquid Glass record control floating effortlessly above your words.
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
@@ -13,22 +13,34 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                // While listening, the page clears for the voice alone.
                 TakeList()
                     .opacity(dictation.isRecording ? 0 : 1)
                     .allowsHitTesting(!dictation.isRecording)
                     .accessibilityHidden(dictation.isRecording)
 
                 if dictation.isRecording {
-                    VoiceView(levels: dictation.levels)
-                        .frame(height: 140)
-                        .padding(.horizontal, Theme.margin)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    VStack(spacing: 24) {
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(Theme.recording)
+                                .frame(width: 8, height: 8)
+                            Text("Listening")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .glassEffect(.regular, in: .capsule)
+
+                        VoiceView(levels: dictation.levels)
+                            .frame(height: 140)
+                            .padding(.horizontal, Theme.margin)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
-            // The glass floats over the words, which scroll beneath it.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 18) {
+                VStack(spacing: 16) {
                     NoticeView()
                     RecordControls()
                 }
@@ -41,6 +53,22 @@ struct HomeView: View {
                 TakeView(id: id)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(spacing: 7) {
+                        BrandMarkGlyph(size: 16)
+                            .foregroundStyle(.primary)
+                        Text("OpenRamble")
+                            .font(.system(.headline, design: .serif))
+                            .tracking(-0.3)
+                            .lineLimit(1)
+                    }
+                    .fixedSize()
+                    .opacity(dictation.isRecording ? 0.35 : 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("OpenRamble")
+                }
+                .sharedBackgroundVisibility(.hidden)
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Open Audio File", systemImage: "waveform") { choosesFile = true }
@@ -66,10 +94,12 @@ struct HomeView: View {
     }
 }
 
-/// Takes grouped by day, in the person's own words.
+/// Takes grouped by day, in the person's own serif words.
 struct TakeList: View {
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var shown: [Take] {
         store.takes.filter { $0.id != dictation.recordingID }
@@ -81,14 +111,20 @@ struct TakeList: View {
             EmptyPage()
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.takeSpacing * 1.5) {
+                LazyVStack(alignment: .leading, spacing: 34) {
                     ForEach(Self.days(takes), id: \.day) { group in
-                        VStack(alignment: .leading, spacing: Theme.takeSpacing) {
-                            Text(Self.title(for: group.day))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .padding(.bottom, -Theme.takeSpacing / 2)
-                                .accessibilityAddTraits(.isHeader)
+                        VStack(alignment: .leading, spacing: 22) {
+                            HStack(spacing: 10) {
+                                Text(Self.title(for: group.day))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityAddTraits(.isHeader)
+                                Rectangle()
+                                    .fill(Theme.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                                    .frame(height: GlassTokens.Stroke.hairline)
+                                    .accessibilityHidden(true)
+                            }
+
                             ForEach(group.takes) { take in
                                 NavigationLink(value: take.id) {
                                     TakeRow(take: take)
@@ -100,10 +136,9 @@ struct TakeList: View {
                     }
                 }
                 .padding(.horizontal, Theme.margin)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 28)
             }
-            // Opens at the newest take, and stays there as new words arrive.
             .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
         }
@@ -137,19 +172,31 @@ struct TakeList: View {
     }
 }
 
-/// Before the first take.
+/// Before the first take: serene typographic invitation.
 struct EmptyPage: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        // Centred when it fits; scrolls at the largest text sizes.
         GeometryReader { geometry in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 26, weight: .light))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 56, height: 56)
+                        .background(Theme.recessed(for: colorScheme), in: Circle())
+                        .padding(.bottom, 4)
+                        .accessibilityHidden(true)
+
                     Text("Say anything.")
                         .font(Theme.display)
+                        .tracking(-0.7)
                         .fixedSize(horizontal: false, vertical: true)
+
                     Text("Tap the button and talk. Your words appear here, written on this iPhone, and are copied, ready to paste.")
                         .font(.body)
                         .foregroundStyle(.secondary)
+                        .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, Theme.margin)
@@ -160,22 +207,54 @@ struct EmptyPage: View {
     }
 }
 
-/// One take in the list.
+/// One take in the list: caption with one-tap Copy pill and editorial serif body.
 struct TakeRow: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(\.colorScheme) private var colorScheme
     let take: Take
+    @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(take.caption)
-                .font(Theme.caption)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(take.caption)
+                    .font(Theme.caption)
+                    .foregroundStyle(.secondary)
+
+                Spacer(minLength: 8)
+
+                if take.hasWords {
+                    Button {
+                        dictation.copy(take)
+                        copied = true
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(1200))
+                            copied = false
+                        }
+                    } label: {
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(copied ? Theme.success : .secondary)
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(width: 28, height: 28)
+                            .background(
+                                copied
+                                    ? Theme.success.opacity(colorScheme == .dark ? 0.20 : 0.12)
+                                    : Theme.recessed(for: colorScheme),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Copy")
+                }
+            }
+
             content
                 .transition(.blurReplace)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-        .animation(.smooth(duration: 0.5), value: take.state)
+        .animation(.smooth(duration: 0.45), value: take.state)
         .contextMenu {
             if take.hasWords {
                 Button("Copy", systemImage: "doc.on.doc") { dictation.copy(take) }
@@ -204,7 +283,7 @@ struct TakeRow: View {
                     .font(Theme.words.italic())
                     .foregroundStyle(.secondary)
                 Button("Try again") { Task { await dictation.write(take.id) } }
-                    .font(.callout)
+                    .font(.callout.weight(.medium))
             }
         }
     }

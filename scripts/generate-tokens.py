@@ -44,6 +44,7 @@ enum GlassTokens {{
     /// their curves stay parallel rather than fighting.
     enum Radius {{
         static let surface: CGFloat = {number(r["surface"])}
+        static let card: CGFloat = {number(r["card"])}
         static let control: CGFloat = {number(r["control"])}
         static let chip: CGFloat = {number(r["chip"])}
     }}
@@ -111,6 +112,7 @@ def css(tokens: dict) -> str:
  */
 :root {{
   --radius-surface: {number(r["surface"])}px;
+  --radius-card: {number(r["card"])}px;
   --radius-control: {number(r["control"])}px;
   --radius-chip: {number(r["chip"])}px;
 

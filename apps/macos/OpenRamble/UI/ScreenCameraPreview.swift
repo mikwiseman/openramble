@@ -3,14 +3,14 @@ import AppKit
 import DictationCore
 import SwiftUI
 
-/// A small live stage for the setup sheet. The person adjusts the bubble by
-/// looking at it, rather than translating a camera size into a percentage.
+/// A dark studio preview stage for positioning the live camera bubble directly.
 struct ScreenCameraPreview: View {
     let cameraAvailable: Bool
     let bubbleScale: Double
     let bubblePosition: NormalizedPoint
     let onPositionChanged: (NormalizedPoint) -> Void
     @State private var dragStartPosition: NormalizedPoint?
+    @State private var isDragging = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -21,17 +21,38 @@ struct ScreenCameraPreview: View {
             let y = position.y * size.height
 
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.black)
+                RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(red: 0.08, green: 0.09, blue: 0.11), Color(red: 0.04, green: 0.04, blue: 0.055)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
                     .overlay {
-                        VStack(spacing: 5) {
-                            Image(systemName: "rectangle.inset.filled")
-                                .font(.title3)
-                                .foregroundStyle(.white.opacity(0.36))
+                        RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
+                            .strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
+                    }
+                    .overlay {
+                        VStack(spacing: 6) {
+                            Image(systemName: "display")
+                                .font(.system(size: 20, weight: .light))
+                                .foregroundStyle(.white.opacity(0.28))
                             Text(L10n.tr("Your display"))
-                                .font(.small)
-                                .foregroundStyle(.white.opacity(0.42))
+                                .font(.small.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.38))
                         }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        Text(L10n.tr("Drag to position"))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.62))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(.white.opacity(0.08), in: Capsule(style: .continuous))
+                            .padding(10)
+                            .opacity(isDragging ? 0 : 1)
+                            .animation(.easeOut(duration: 0.15), value: isDragging)
                     }
 
                 Group {
@@ -40,20 +61,22 @@ struct ScreenCameraPreview: View {
                             .clipShape(Circle())
                     } else {
                         Circle()
-                            .fill(Color.white.opacity(0.12))
+                            .fill(Color.white.opacity(0.14))
                             .overlay {
                                 Image(systemName: "video.slash")
-                                    .foregroundStyle(.white.opacity(0.66))
+                                    .foregroundStyle(.white.opacity(0.68))
                             }
                     }
                 }
                 .frame(width: diameter, height: diameter)
-                .overlay(Circle().stroke(.white.opacity(0.82), lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+                .overlay(Circle().stroke(.white.opacity(isDragging ? 0.98 : 0.82), lineWidth: isDragging ? 2 : 1.5))
+                .shadow(color: .black.opacity(0.42), radius: isDragging ? 12 : 8, y: isDragging ? 5 : 3)
+                .scaleEffect(isDragging ? 1.04 : 1)
                 .contentShape(Circle())
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .named("screen-preview"))
                         .onChanged { value in
+                            if !isDragging { isDragging = true }
                             let start = dragStartPosition ?? position
                             if dragStartPosition == nil { dragStartPosition = start }
                             let next = ScreenBubbleGeometry.clampedPosition(
@@ -66,10 +89,14 @@ struct ScreenCameraPreview: View {
                             )
                             onPositionChanged(next)
                         }
-                        .onEnded { _ in dragStartPosition = nil }
+                        .onEnded { _ in
+                            dragStartPosition = nil
+                            isDragging = false
+                        }
                 )
                 .position(x: x, y: y)
                 .animation(.easeOut(duration: 0.12), value: diameter)
+                .animation(.spring(duration: 0.18, bounce: 0.2), value: isDragging)
             }
         }
         .frame(maxWidth: .infinity)
@@ -81,9 +108,6 @@ struct ScreenCameraPreview: View {
     }
 }
 
-/// Owns a short-lived camera session for the setup sheet. The recording
-/// creates its own session after the sheet closes, so the preview cannot leak
-/// into the saved movie or hold the camera while the person is not configuring.
 private struct CameraPreviewSurface: NSViewRepresentable {
     func makeNSView(context: Context) -> CameraPreviewNSView { CameraPreviewNSView() }
 
@@ -107,7 +131,6 @@ private final class CameraPreviewNSView: NSView {
         }
         return layer
     }()
-    private var configured = false
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -119,13 +142,8 @@ private final class CameraPreviewNSView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    func startIfNeeded() {
-        sessionBox.start()
-    }
-
-    func stop() {
-        sessionBox.stop()
-    }
+    func startIfNeeded() { sessionBox.start() }
+    func stop() { sessionBox.stop() }
 
     override func layout() {
         super.layout()
@@ -137,9 +155,6 @@ private final class CameraPreviewNSView: NSView {
     }
 }
 
-/// AVCaptureSession is an Objective-C reference object whose lifecycle is
-/// deliberately confined to this serial queue. The box keeps that boundary
-/// explicit so the AppKit view can remain main-actor isolated under Swift 6.
 private final class CameraPreviewSessionBox: @unchecked Sendable {
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "is.waiwai.openramble.camera-preview", qos: .userInitiated)

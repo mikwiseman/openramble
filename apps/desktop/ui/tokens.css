@@ -7,6 +7,7 @@
  */
 :root {
   --radius-surface: 24px;
+  --radius-card: 16px;
   --radius-control: 10px;
   --radius-chip: 7px;
 

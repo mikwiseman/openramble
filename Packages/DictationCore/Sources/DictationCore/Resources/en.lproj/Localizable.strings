@@ -780,3 +780,13 @@
 "Record screen" = "Record screen";
 "These work from any app. The same shortcut stops a recording." = "These work from any app. The same shortcut stops a recording.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Press this shortcut to open the screen recording choices, or to stop a recording";
+"Allowed" = "Allowed";
+"Ready" = "Ready";
+"Copied" = "Copied";
+"Dictate anywhere" = "Dictate anywhere";
+"Record audio or screen" = "Record audio or screen";
+"Drop audio or video" = "Drop audio or video";
+"Drag to position" = "Drag to position";
+"Version copied" = "Version copied";
+"Copy version" = "Copy version";
+"Playback speed" = "Playback speed";

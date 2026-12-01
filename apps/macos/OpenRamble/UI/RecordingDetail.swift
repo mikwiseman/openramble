@@ -4,11 +4,8 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One finished recording: its name, what it is, and its audio.
-///
-/// Leading-aligned like every other screen in the app. The transcript will
-/// be the content here; until it exists the pane says so rather than leaving
-/// a blank that reads as a bug.
+/// One finished recording: borderless editorial header, clean video/transcript
+/// reading flow, and an integrated precision audio playback deck.
 struct RecordingDetail: View {
     @ObservedObject var state: AppState
     let recording: MeetingRecordingMetadata
@@ -16,22 +13,26 @@ struct RecordingDetail: View {
 
     @State private var showsInfo = false
     @State private var isRenaming = false
+    @State private var isTitleHovered = false
     @State private var draftTitle = ""
     @FocusState private var titleIsFocused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-                .padding(.horizontal, GlassTokens.Space.page)
-                .padding(.top, GlassTokens.Space.section)
-                .padding(.bottom, GlassTokens.Space.stack)
-            Divider()
+                .padding(.horizontal, 36)
+                .padding(.top, 28)
+                .padding(.bottom, 16)
+
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
+
             RecordingTransport(player: player)
-                .padding(.horizontal, GlassTokens.Space.page)
-                .padding(.vertical, GlassTokens.Space.stack)
+                .padding(.horizontal, 28)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
         }
         .onAppear(perform: load)
         .onChange(of: recording.id) { _, _ in load() }
@@ -47,43 +48,59 @@ struct RecordingDetail: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button(L10n.tr("Rename…"), action: beginRenaming)
-                    Button(L10n.tr("Save Transcript…")) { saveTranscript() }
-                        .disabled(state.transcript(for: recording.id).isEmpty)
-                    Button(L10n.tr("Save Audio…")) { saveAudio() }
-                        .disabled(state.recordingAudioURL(recording.id) == nil || state.audioExportProgress != nil)
+                    Button { beginRenaming() } label: {
+                        Label(L10n.tr("Rename…"), systemImage: "pencil")
+                    }
+                    Button { saveTranscript() } label: {
+                        Label(L10n.tr("Save Transcript…"), systemImage: "doc.text")
+                    }
+                    .disabled(state.transcript(for: recording.id).isEmpty)
+                    Button { saveAudio() } label: {
+                        Label(L10n.tr("Save Audio…"), systemImage: "waveform")
+                    }
+                    .disabled(state.recordingAudioURL(recording.id) == nil || state.audioExportProgress != nil)
                     if recording.captureKind == .screen {
-                        Button(L10n.tr("Save Video…")) { saveVideo() }
-                            .disabled(state.recordingVideoURL(recording.id) == nil)
+                        Button { saveVideo() } label: {
+                            Label(L10n.tr("Save Video…"), systemImage: "film")
+                        }
+                        .disabled(state.recordingVideoURL(recording.id) == nil)
                     }
                     Divider()
-                    Button(L10n.tr("Show in Finder")) { state.revealRecording(recording.id) }
-                    Button(L10n.tr("Recording Details…")) { showsInfo = true }
+                    Button { state.revealRecording(recording.id) } label: {
+                        Label(L10n.tr("Show in Finder"), systemImage: "folder")
+                    }
+                    Button { showsInfo = true } label: {
+                        Label(L10n.tr("Recording Details…"), systemImage: "info.circle")
+                    }
                     Divider()
-                    Button(L10n.tr("Move to Trash"), role: .destructive) { state.trashRecording(recording.id) }
+                    Button(role: .destructive) { state.trashRecording(recording.id) } label: {
+                        Label(L10n.tr("Move to Trash"), systemImage: "trash")
+                    }
+                } label: {
+                    Label(L10n.tr("More recording actions"), systemImage: "ellipsis.circle")
                 }
-                label: {
-                    Image(systemName: "ellipsis")
-                        .frame(width: 28, height: 28)
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
                 .help(L10n.tr("Recording details and actions"))
                 .accessibilityLabel(L10n.tr("More recording actions"))
                 .popover(isPresented: $showsInfo) {
-                    VStack(alignment: .leading, spacing: GlassTokens.Space.inline) {
-                        Text(L10n.tr("Recording Details")).font(.headline)
-                        Text(metadataLine).font(.callout).textSelection(.enabled)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L10n.tr("Recording Details"))
+                            .font(.system(size: 14, weight: .semibold))
+                        Text(metadataLine)
+                            .font(.detail)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(3)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(GlassTokens.Space.section)
-                    .frame(width: 320)
+                    .padding(18)
+                    .frame(width: 300, alignment: .leading)
                 }
             }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: GlassTokens.Space.tight) {
+        VStack(alignment: .leading, spacing: 8) {
             if isRenaming {
                 TextField(
                     L10n.tr("Recording name"),
@@ -91,29 +108,51 @@ struct RecordingDetail: View {
                     prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
                 )
                 .textFieldStyle(.plain)
-                .font(.display(24))
+                .displayHeading(26)
                 .focused($titleIsFocused)
                 .onSubmit(commitRename)
                 .onExitCommand(perform: cancelRename)
                 .accessibilityLabel(L10n.tr("Recording name"))
                 .task { titleIsFocused = true }
             } else {
-                Text(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
-                    .font(.display(24))
-                    .lineLimit(2)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2, perform: beginRenaming)
-                    .help(L10n.tr("Double-click to rename"))
-                    .accessibilityIdentifier("rename-recording")
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
+                        .displayHeading(26)
+                        .lineLimit(2)
+                    if isTitleHovered {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.tertiary)
+                            .transition(.opacity)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onHover { isTitleHovered = $0 }
+                .onTapGesture(count: 2, perform: beginRenaming)
+                .help(L10n.tr("Double-click to rename"))
+                .accessibilityIdentifier("rename-recording")
             }
 
-            Text(recording.title == nil
-                 ? RecordingTime.brief(recording.duration)
-                 : recording.startedAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: L10n.shared.language.locale))
-                    + " · " + RecordingTime.brief(recording.duration))
-                .font(.detail)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text(RecordingsPlaceholder.kind(of: recording))
+                    .font(.small.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2.5)
+                    .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+
+                Text(recording.title == nil
+                     ? RecordingTime.brief(recording.duration)
+                     : recording.startedAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: L10n.shared.language.locale))
+                        + " · " + RecordingTime.brief(recording.duration))
+                    .font(.detail)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
+        .frame(maxWidth: 748, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var metadataLine: String {
@@ -133,7 +172,7 @@ struct RecordingDetail: View {
 
     @ViewBuilder
     private var content: some View {
-        VStack(alignment: .leading, spacing: GlassTokens.Space.stack) {
+        VStack(alignment: .leading, spacing: 12) {
             if recording.captureKind == .screen {
                 if let videoPlayer = player.videoPlayer {
                     ZStack {
@@ -149,57 +188,81 @@ struct RecordingDetail: View {
                                     .fill(Color(nsColor: .windowBackgroundColor))
                                     .overlay { ProgressView() }
                             }
+                            Button { player.toggle() } label: {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .offset(x: 1.5)
+                                    .frame(width: 56, height: 56)
+                                    .background(.black.opacity(0.48), in: Circle())
+                                    .overlay {
+                                        Circle().strokeBorder(.white.opacity(0.32), lineWidth: 1)
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.tr("Play"))
                         }
                     }
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(16 / 9, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: GlassTokens.Radius.surface, style: .continuous))
-                        .padding(.horizontal, GlassTokens.Space.page)
-                        .padding(.top, GlassTokens.Space.section)
-                        .accessibilityLabel(L10n.tr("Screen recording video"))
+                    .frame(maxWidth: 748)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
+                            .strokeBorder(
+                                SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
+                                lineWidth: 0.75
+                            )
+                    }
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 10, y: 3)
+                    .padding(.horizontal, 36)
+                    .accessibilityLabel(L10n.tr("Screen recording video"))
                 } else if player.videoFailedToLoad {
                     LocalRecordingVideoPlaceholder(
                         title: L10n.tr("Video unavailable"),
                         detail: L10n.tr("The audio and transcript are still available.")
                     )
-                    .padding(.horizontal, GlassTokens.Space.page)
-                    .padding(.top, GlassTokens.Space.section)
+                    .padding(.horizontal, 36)
                 }
             }
+
             if let progress = state.audioExportProgress {
                 HStack(spacing: GlassTokens.Space.inline) {
                     ProgressView(value: progress)
                         .progressViewStyle(.linear)
-                        .frame(maxWidth: 220)
+                        .tint(StatusColorRole.processing.color)
+                        .frame(maxWidth: 200)
                     Text(L10n.tr("Preparing the audio…"))
-                        .font(.callout)
+                        .font(.detail.weight(.medium))
                         .foregroundStyle(.secondary)
                     Spacer(minLength: GlassTokens.Space.inline)
                     Button(L10n.tr("Cancel")) { state.cancelAudioExport() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
                 }
-                .padding(GlassTokens.Space.stack)
-                .contentSurface(RoundedRectangle(cornerRadius: GlassTokens.Radius.control, style: .continuous))
-                .padding(.horizontal, GlassTokens.Space.page)
-                .padding(.top, GlassTokens.Space.section)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .groupedCardSurface(cornerRadius: 12)
+                .padding(.horizontal, 36)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(L10n.tr("Preparing the audio"))
                 .accessibilityValue(L10n.tr("%@ percent", String(describing: Int(progress * 100))))
             }
+
             if let note = RecordingsPlaceholder.endNote(for: recording.endReason)
                 ?? RecordingsPlaceholder.degradedNote(for: recording) {
-                HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Space.inline) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(StatusColorRole.attention.color)
-                        .accessibilityHidden(true)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    StateGlyphView(glyph: .attention, size: 12)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
                     Text(note)
-                        .font(.callout)
+                        .font(.detail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(GlassTokens.Space.stack)
-                .contentSurface(RoundedRectangle(cornerRadius: GlassTokens.Radius.control, style: .continuous))
-                .padding(.horizontal, GlassTokens.Space.page)
-                .padding(.top, GlassTokens.Space.section)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentBlock(.attention, padding: 14)
+                .padding(.horizontal, 36)
             }
+
             let utterances = state.transcript(for: recording.id)
             if !utterances.isEmpty {
                 TranscriptView(
@@ -220,9 +283,9 @@ struct RecordingDetail: View {
                             ? .stillTranscribing
                             : .transcript(for: recording.transcriptionState))
                 )
-                // Fills the pane, so a line under it sits at the bottom.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+
             if state.transcribingRecordingID == recording.id {
                 TranscriptStatusLine(state: state)
             } else if state.importActivity.transcribing == recording.id || !utterances.isEmpty,
@@ -231,7 +294,6 @@ struct RecordingDetail: View {
                           activity: state.importActivity,
                           isDictating: state.dictationState != .idle
                       ) {
-                // A file that only waits says so where its words will be.
                 ImportStatusLine(
                     text: line,
                     fraction: state.importActivity.transcribing == recording.id ? state.importActivity.fraction : nil
@@ -291,20 +353,26 @@ struct RecordingDetail: View {
     }
 }
 
-/// The live document. The shared transport remains visible outside this pane.
+/// The live recording document: quiet centered listening prompt that yields
+/// seamlessly to live utterances as you speak.
 struct LiveRecordingDetail: View {
     @ObservedObject var state: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if state.liveTranscript.isEmpty {
-                Text(RecordingsPlaceholder.listening.detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(GlassTokens.Space.page)
-                    .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
-                    .accessibilityValue(RecordingsPlaceholder.listening.detail)
-                Spacer(minLength: 0)
+                VStack(spacing: 10) {
+                    StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 12)
+                    Text(RecordingsPlaceholder.listening.detail)
+                        .font(.words(20))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(GlassTokens.Space.page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
+                .accessibilityValue(RecordingsPlaceholder.listening.detail)
             } else {
                 TranscriptView(utterances: state.liveTranscript, followsLive: true)
             }
