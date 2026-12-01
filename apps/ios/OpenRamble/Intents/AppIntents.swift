@@ -31,7 +31,7 @@ enum IntentBridge {
 struct TranscribeAudioIntent: AppIntent {
     static let title: LocalizedStringResource = "Write Audio as Text"
     static let description = IntentDescription(
-        "Writes the words spoken in an audio file, on this iPhone. The file is kept as a take in OpenRamble."
+        "Writes the words spoken in an audio file, on this device. The file is kept as a take in OpenRamble."
     )
 
     @Parameter(title: "Audio", supportedContentTypes: [.audio])

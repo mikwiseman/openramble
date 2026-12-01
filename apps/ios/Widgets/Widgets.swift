@@ -22,7 +22,7 @@ struct DictateControl: ControlWidget {
             }
         }
         .displayName("Dictate")
-        .description("Record a take. The words are written on this iPhone and copied.")
+        .description("Record a take. The words are written on this device and copied.")
     }
 }
 
