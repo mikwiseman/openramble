@@ -26,7 +26,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ "$(uname)" = Linux ]; then export TRAIN_THREADS="${TRAIN_THREADS:-$(nproc)}"; fi
+# Four processor threads, not every core: with 28 threads beside 8 data workers the threads fought, the card
+# sat idle, and steps took 30 to 90 s in place of 1 s (the first paid run, 1 December 2026).
+if [ "$(uname)" = Linux ]; then export TRAIN_THREADS="${TRAIN_THREADS:-4}" OMP_WAIT_POLICY="${OMP_WAIT_POLICY:-passive}"; fi
 source "$here/../env.sh"
 dry=0
 [ "${1:-}" = "--dry-run" ] && dry=1

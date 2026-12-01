@@ -51,6 +51,8 @@ step() {  # step NAME COMMAND...: run once, record the result and the minutes
 }
 
 [ -r ~/.cache/huggingface/token ] && export HF_TOKEN="$(cat ~/.cache/huggingface/token)"
+# Four processor threads for every step: more made the threads fight and left the card idle (probe.sh says more).
+export TRAIN_THREADS="${TRAIN_THREADS:-4}" OMP_WAIT_POLICY="${OMP_WAIT_POLICY:-passive}"
 export PATH="$HOME/.local/bin:$PATH"
 train=~/Documents/Code/openramble/research/voice-2026-11/train
 
