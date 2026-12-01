@@ -65,6 +65,9 @@ class Settings:
     crowd_pool: float = 0.3               # share of talkers taken from the far pool, when one is given
     crowd_extend: float = 0.3             # probability that background runs before the speaker and after
     crowd_seconds: tuple = (0.0, 5.0)     # how long before, and how long after, each drawn on its own
+    empty_crowd_talkers: tuple | None = None  # optional talker count range for empty items (e.g. (3, 8) so solo speech isn't muted)
+    empty_crowd_drr: tuple | None = None      # optional stricter far-field DRR range for empty items (e.g. (-30.0, -10.0))
+    empty_band: bool = True                   # whether telephone bandpass can be applied to empty items
     voice_dir: str | None = None          # the far pool as a folder of audio (MUSAN speech on the server)
     voice_manifest: str | tuple | None = None   # the far pool as manifests (the AMI far microphone): a file,
                                           # a folder, a pattern such as .../ami-sdm*, or a list of them
@@ -123,14 +126,19 @@ def voice_pool(settings: Settings) -> list[dict]:
     return pool
 
 
-def plan_crowd(rng: np.random.Generator, settings: Settings, rir_files: list[str], scene: Scene) -> dict | None:
+def plan_crowd(rng: np.random.Generator, settings: Settings, rir_files: list[str], scene: Scene,
+               empty: bool = False) -> dict | None:
     """The talkers behind one item, or None when no other clip is at hand."""
     near, pool = scene.near or [], scene.pool or []
     same = [row for row in near if row["language"] in scene.languages]
     other = [row for row in near if row["language"] not in scene.languages]
     if not (same or other or pool):
         return None
-    count = int(rng.integers(settings.crowd_talkers[0], settings.crowd_talkers[1] + 1))
+    talker_bounds = (settings.empty_crowd_talkers if (empty and settings.empty_crowd_talkers)
+                     else settings.crowd_talkers)
+    drr_bounds = (settings.empty_crowd_drr if (empty and settings.empty_crowd_drr)
+                  else settings.crowd_drr)
+    count = int(rng.integers(talker_bounds[0], talker_bounds[1] + 1))
     lead = trail = 0
     if scene.spare > 0 and rng.random() < settings.crowd_extend:
         lead, trail = (int(rng.uniform(*settings.crowd_seconds) * RATE) for _ in range(2))
@@ -164,7 +172,7 @@ def plan_crowd(rng: np.random.Generator, settings: Settings, rir_files: list[str
         skip = float(rng.uniform(0.0, source["duration"] - seconds)) if window else 0.0
         room = ({"file": rir_files[int(rng.integers(len(rir_files)))]} if rir_files
                 else {"rt60": float(rng.uniform(*settings.room_rt60)), "seed": int(rng.integers(2**62))})
-        room["drr"] = float(rng.uniform(*settings.crowd_drr))
+        room["drr"] = float(rng.uniform(*drr_bounds))
         talkers.append({"audio": source["audio"], "offset": source["offset"] + skip,
                         "duration": seconds if window else source["duration"], "phase": 0.0 if window else float(rng.random()),
                         "at": start, "samples": stop - start, "db": float(rng.uniform(*settings.crowd_level)),
@@ -195,7 +203,7 @@ def plan(rng: np.random.Generator, settings: Settings, noise_files: list[str], r
     if empty:
         recipe["mute"] = True
         holds = ("crowd", "noise", "both")[int(rng.integers(3))]
-        crowd = plan_crowd(rng, settings, rir_files, scene) if holds != "noise" and scene is not None else None
+        crowd = plan_crowd(rng, settings, rir_files, scene, empty=True) if holds != "noise" and scene is not None else None
         if crowd:
             recipe["crowd"] = crowd
         if holds != "crowd" or not crowd:
@@ -214,7 +222,7 @@ def plan(rng: np.random.Generator, settings: Settings, noise_files: list[str], r
                 recipe["crowd"] = crowd
         if rng.random() < settings.noise:
             recipe["noise"] = noise()
-    if rng.random() < settings.band:
+    if (not empty or settings.empty_band) and rng.random() < settings.band:
         recipe["band"] = {"low": draw(settings.band_low), "high": draw(settings.band_high)}
     if rng.random() < settings.clip:
         recipe["clip"] = {"fraction": draw(settings.clip_fraction)}

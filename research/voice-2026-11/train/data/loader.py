@@ -66,6 +66,7 @@ LOOKAHEAD = 64           # rows a joined item may look ahead for other languages
 class Config:
     shares: dict | None = None
     joined: float = 0.1
+    joined_level_gap_db: float = compose.LEVEL_GAP_DB
     cut: float = 0.1
     empty: float = 0.0                 # share of items without a speaker: far talkers, place noise or both, an empty label
     max_seconds: float = 30.0
@@ -252,7 +253,8 @@ class Stream:
         if len(parts) < 2:
             self.stats["joined fell back to plain: no other language near"] += 1
             return None
-        return compose.join([parts[i] for i in rng.permutation(len(parts))], rng)
+        return compose.join([parts[i] for i in rng.permutation(len(parts))], rng,
+                            level_gap_db=self.config.joined_level_gap_db)
 
 
 # ----- 4: the bound and the batches -----

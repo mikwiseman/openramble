@@ -92,10 +92,10 @@ def empty(row: dict) -> Item:
     return Item(id=f"empty:{row['id']}", kind="empty", parts=[part], samples=part["samples"], text="")
 
 
-def join(rows: list[dict], rng: np.random.Generator) -> Item:
+def join(rows: list[dict], rng: np.random.Generator, level_gap_db: float = LEVEL_GAP_DB) -> Item:
     """Rows in the order given, with silences and level gaps drawn from `rng`."""
     assert len({r["language"] for r in rows}) == len(rows) >= 2, "a joined clip needs parts in different languages"
-    lowered = rng.uniform(0.0, LEVEL_GAP_DB, size=len(rows))
+    lowered = rng.uniform(0.0, level_gap_db, size=len(rows))
     lowered -= lowered.min()                       # the loudest part sits at PART_LEVEL_DB
     parts, at = [], 0
     for index, row in enumerate(rows):
