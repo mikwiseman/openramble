@@ -186,16 +186,28 @@ PY
 }
 step build_raw do_build_raw || { say "stopped: build_raw failed"; touch ~/ship2.done; exit 1; }
 
-# 4. Teacher-label Russian (GigaAM-v3 plain + e2e + Ultra + Whisper on Latin disagreements) -> merge_ru.py
+# 4. Teacher-label Russian with batched CUDA GigaAM-v4 (raw+e2e) + vectorized Ultra + parallel Whisper -> merge_ru.py
 do_label_ru() {
   cd "$train" && source env.sh
   local M="$TRAIN_ROOT/manifests"
   local LOUT="$TRAIN_ROOT/labels/yodas-granary-ru"
+  local GENV="$TRAIN_ROOT/gigaam-env"
   mkdir -p "$LOUT"
-  "$TRAIN_PY" label/label_ru.py \
+
+  if [ ! -x "$GENV/bin/python" ]; then
+    uv venv --python 3.12 "$GENV"
+    uv pip install --python "$GENV/bin/python" --index-url https://download.pytorch.org/whl/cu128 torch torchaudio
+    uv pip install --python "$GENV/bin/python" "transformers==4.52.4" "huggingface-hub<1" sentencepiece soundfile scipy hydra-core omegaconf
+  fi
+
+  "$GENV/bin/python" -u label/label_ru_v4.py gigaam \
     --manifest "$M/yodas-granary-ru-all.jsonl" \
-    --out "$LOUT" \
-    --backend cuda --batch-size 16 --chunk 4000 --max-diff 0.05
+    --out "$LOUT" --batch-seconds 900
+  "$TRAIN_PY" -u label/label_ru_v4.py ultra \
+    --out "$LOUT" --batch-seconds 600
+  "$TRAIN_PY" -u label/label_ru_v4.py english \
+    --out "$LOUT" --workers 10
+
   "$TRAIN_PY" label/merge_ru.py --dir "$LOUT" --max-diff 0.05
   cat "$LOUT/merge-summary.json"
   # Verify kept hours >= 150h
@@ -204,7 +216,7 @@ import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 hrs = sum(float(r["duration"]) for r in rows) / 3600.0
 eng = sum(1 for r in rows if r.get("english"))
-print(f"Kept Russian teacher labels: {len(rows)} clips, {hrs:.1f} h, {eng} clips with Latin English words")
+print(f"Kept Russian GigaAM-v4 teacher labels: {len(rows)} clips, {hrs:.1f} h, {eng} clips with Latin English words")
 assert hrs >= 150.0, f"too few Russian hours kept: {hrs:.1f}"
 PY
 }
@@ -359,7 +371,7 @@ do_eval_p1() {
   local SVQ="$HOME/.openramble/voice/boards/svq/inputs.json"
   local CG="$HOME/.openramble/voice/boards/crowd-gate/inputs.json"
   local SETS=(
-    "$RU:ruls" "$RU:golos_farfield" "$RU:golos_crowd" "$RU:sova_devices"
+    "$RU:ruls_gate" "$RU:golos_farfield_gate" "$RU:golos_crowd_gate" "$RU:sova_devices_gate"
     "$RU:openstt_youtube" "$RU:openstt_calls"
     "$TRAIN_ROOT/trials/sets/fleurs_gate.json"
     "$TRAIN_ROOT/manifests/fleurs-dev/fleurs-dev-en.jsonl"
