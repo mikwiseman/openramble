@@ -66,4 +66,30 @@ final class TakeStoreTests: XCTestCase {
         store.insert(silent)
         XCTAssertEqual(store.latestWritten?.id, written.id)
     }
+
+    func testWordTimesAreKeptBesideATakeAndGoWithIt() throws {
+        let store = TakeStore(root: root)
+        let take = Take(duration: 2, text: "Hello there.", state: .written)
+        store.insert(take)
+        let words = [TimedWord(text: "hello", start: 0.2, end: 0.6), TimedWord(text: "there", start: 0.7, end: 1.1)]
+
+        store.setTimes(words, for: take.id)
+
+        XCTAssertEqual(TakeStore(root: root).times(for: take.id), words, "they survive a relaunch")
+        XCTAssertEqual(store.times(for: UUID()), [], "a take without times has none")
+
+        store.delete(take.id)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.timesFolder.path), [])
+    }
+
+    func testWritingATakeAgainWithoutTimesForgetsTheOldOnes() {
+        let store = TakeStore(root: root)
+        let take = Take(duration: 2, text: "Hello.", state: .written)
+        store.insert(take)
+        store.setTimes([TimedWord(text: "hello", start: 0, end: 1)], for: take.id)
+
+        store.setTimes([], for: take.id)
+
+        XCTAssertEqual(store.times(for: take.id), [])
+    }
 }

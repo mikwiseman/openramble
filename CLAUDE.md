@@ -52,7 +52,8 @@ the public privacy description in `README.md` if this boundary ever changes.
   (DictationCore's pure logic, not DictationAudio, whose capture is Core Audio
   HAL), recognizing with `OreAdapter`, because iOS forbids GPU work in the
   background and the transcribe.cpp binary has no iOS slice. Takes are kept by
-  `TakeStore`, documented in README's privacy section. Intents that a widget
+  `TakeStore` and the person's dictionary by `WordBook`, both documented in
+  README's privacy section. Intents that a widget
   button or control runs live in the `OpenRambleKit` package so the app,
   not the extension, performs them. `./scripts/test-ios.sh` builds and tests it.
 - The recorder (`MeetingCapture`, `MeetingStore`, the Recordings window) is

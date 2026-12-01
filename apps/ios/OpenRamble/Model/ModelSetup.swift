@@ -30,18 +30,22 @@ final class ModelSetup {
     /// Whether a download the person started is still with the system, or
     /// has finished, and only needs installing.
     private let pendingDownload: @Sendable () async -> Bool
+    /// Deletes a downloaded copy that is waiting to be installed.
+    private let discardArrived: @Sendable () async -> Void
     private var observation: Task<Void, Never>?
     private var install: Task<Void, Never>?
 
     init(
         store: ModelStore?, byteCount: Int64, engineDirectory: URL? = nil,
-        pendingDownload: @escaping @Sendable () async -> Bool = { false }
+        pendingDownload: @escaping @Sendable () async -> Bool = { false },
+        discardArrived: @escaping @Sendable () async -> Void = {}
     ) {
         self.store = store
         self.pendingDownload = pendingDownload
+        self.discardArrived = discardArrived
         self.byteCount = byteCount
         self.engineDirectory = engineDirectory
-        if store == nil { phase = .failed("The app's model description is missing.") }
+        if store == nil { phase = .failed("The app’s model description is missing.") }
     }
 
     /// The app's setup: the bundled manifest, Application Support/Models,
@@ -66,7 +70,8 @@ final class ModelSetup {
             store: store,
             byteCount: manifest.files.reduce(0) { $0 + $1.byteCount },
             engineDirectory: layout.engineDirectory,
-            pendingDownload: { await BackgroundModelDownloader.shared.reconnect() }
+            pendingDownload: { await BackgroundModelDownloader.shared.reconnect() },
+            discardArrived: { BackgroundModelDownloader.shared.discardArrived() }
         )
     }
 
@@ -126,9 +131,13 @@ final class ModelSetup {
         Task { await store.cancelInstall() }
     }
 
+    /// Deletes the model, and any downloaded copy still waiting to be
+    /// installed: the person removes it to have the space back, and a copy
+    /// left in Caches would keep the space and install itself at next launch.
     func remove() async {
         guard let store else { return }
         await store.delete()
+        await discardArrived()
     }
 
     /// The store's states, in the words the person reads.
@@ -156,9 +165,9 @@ final class ModelSetup {
         switch error {
         case .notEnoughDiskSpace(let required, let available):
             let format = ByteCountFormatStyle(style: .file)
-            return "There isn't enough free space. The model needs \(required.formatted(format)); this iPhone has \(available.formatted(format)) free."
+            return "There isn’t enough free space. The model needs \(required.formatted(format)); this iPhone has \(available.formatted(format)) free."
         case .download(let reason):
-            return "The download stopped: \(reason). Try again when you're online."
+            return "The download stopped: \(reason). Try again when you’re online."
         case .verification:
             return "The download arrived damaged and was discarded. Try again."
         case .manifest, .install, .repairRequired, .importSource:

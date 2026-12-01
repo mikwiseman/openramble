@@ -178,4 +178,115 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(take.state, .failed("The voice model is not open yet."))
         XCTAssertNotNil(rig.store.audioURL(for: take))
     }
+
+    // MARK: - The page while speaking
+
+    func testWordsAreOnThePageBeforeTheTakeStops() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        rig.dictation.hasReader = true
+        rig.recorder.heard = [speech(seconds: 3), quiet(seconds: 0.5)]
+        await rig.engine.say("so this is the first part")
+
+        await rig.dictation.start()
+        for _ in 0..<200 where rig.dictation.live?.text.isEmpty != false {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertEqual(rig.dictation.live?.tentative, "So this is the first part")
+        XCTAssertTrue(rig.dictation.isRecording, "and the person is still speaking")
+
+        await rig.dictation.finish()
+        XCTAssertNil(rig.dictation.live)
+        XCTAssertEqual(rig.store.takes.last?.text, "So this is the first part")
+        XCTAssertTrue(rig.dictation.drafts.isEmpty, "the draft is gone once the words are final")
+    }
+
+    func testALockedPhoneIsNotShownWords() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        rig.recorder.heard = [speech(seconds: 3), quiet(seconds: 1)]
+
+        await rig.dictation.start()
+        try await Task.sleep(for: .milliseconds(100))
+        let looks = await rig.engine.runs
+        await rig.dictation.finish()
+
+        XCTAssertEqual(looks, 0, "nothing is recognized just to be shown to nobody")
+        XCTAssertEqual(rig.store.takes.last?.state, .written)
+    }
+
+    func testTheTimeOfEachWordIsKeptWithTheTake() async throws {
+        let rig = await Rig(engine: TimedFakeEngine())
+        defer { rig.clean() }
+
+        await rig.dictation.start()
+        await rig.dictation.finish()
+
+        let take = try XCTUnwrap(rig.store.takes.last)
+        XCTAssertEqual(take.text, "Hello there, world")
+        XCTAssertEqual(rig.store.times(for: take.id).map(\.text), ["hello", "there,", "world"], "as the engine heard them")
+        XCTAssertEqual(rig.store.times(for: take.id).map(\.start), [0, 0.5, 1])
+    }
+
+    // MARK: - The person's own words
+
+    func testATaughtWordIsWrittenItsWayAndGivenToTheEngine() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("we deploy with century on monday")
+
+        rig.dictation.learn([
+            DictionaryReplacement(spoken: "century", written: "Sentry"),
+            DictionaryReplacement(spoken: "kube", written: "Kubernetes", noAcousticBoost: true),
+        ])
+        await rig.dictation.start()
+        await rig.dictation.finish()
+
+        let replacements = [DictionaryReplacement(spoken: "century", written: "Sentry")]
+        let text = try XCTUnwrap(rig.store.takes.last?.text)
+        XCTAssertEqual(text, TextPipeline(replacements: replacements, mode: .prose)
+            .run("we deploy with century on monday").output.text, "the Mac's pipeline, with the person's dictionary")
+        XCTAssertTrue(text.contains("Sentry"), text)
+        XCTAssertFalse(text.contains("century"), text)
+        for _ in 0..<100 {
+            if await rig.engine.vocabulary == ["Sentry"] { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let vocabulary = await rig.engine.vocabulary
+        XCTAssertEqual(vocabulary, ["Sentry"], "the engine leans toward the taught spelling; text-only entries stay out")
+    }
+
+    func testWritingATakeAgainUsesWhatWasLearnedSinceAndLeavesTheClipboardAlone() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("we deploy with century")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+        XCTAssertTrue(take.text.contains("century"), take.text)
+        Clipboard.copy("something else")
+
+        rig.dictation.learn([DictionaryReplacement(spoken: "century", written: "Sentry")])
+        await rig.dictation.writeAgain(take.id)
+
+        let again = try XCTUnwrap(rig.store.take(take.id)?.text)
+        XCTAssertTrue(again.contains("Sentry"), again)
+        XCTAssertFalse(again.contains("century"), again)
+        XCTAssertEqual(UIPasteboard.general.string, "something else", "what the person copied since is theirs")
+    }
+
+    func testATakeThatCannotBeWrittenAgainKeepsItsWords() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+
+        await rig.engine.fail(.inferenceFailed("boom"))
+        await rig.dictation.writeAgain(take.id)
+
+        XCTAssertEqual(rig.store.take(take.id), take, "nothing the person had is lost")
+        XCTAssertEqual(rig.dictation.notice, .message("The take could not be written again. Its words are as they were."))
+    }
 }

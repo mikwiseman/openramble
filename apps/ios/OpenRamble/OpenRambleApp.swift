@@ -5,6 +5,7 @@ import UIKit
 struct OpenRambleApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,11 @@ struct OpenRambleApp: App {
                 .environment(app.setup)
                 .environment(app.dictation)
                 .environment(app.dictation.store)
+                .environment(app.words)
+                // Words are shown as they are spoken only while someone can read them.
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    app.dictation.hasReader = phase == .active
+                }
                 // An audio file opened in OpenRamble from Files or a share sheet.
                 .onOpenURL { url in
                     guard url.isFileURL else { return }
@@ -29,10 +35,14 @@ final class AppModel {
 
     let setup: ModelSetup
     let dictation: Dictation
+    let words: WordBook
 
     private init() {
         setup = ModelSetup.standard()
         dictation = Dictation(store: TakeStore.standard(), writer: Writer(), recorder: Self.recorder())
+        words = WordBook.standard()
+        dictation.learn(words.entries)
+        words.onChange = { [dictation] in dictation.learn($0) }
         // Not tied to a view: an intent can launch the app with no window.
         setup.start { [dictation] phase in
             await Self.follow(phase, dictation: dictation)

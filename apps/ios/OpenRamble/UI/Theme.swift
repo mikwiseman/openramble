@@ -5,8 +5,12 @@ import SwiftUI
 /// The person's words are set in New York, the system serif, at regular
 /// weight; the app's own words stay in SF. One colour has one meaning across
 /// OpenRamble: red is recording and nothing else.
+///
+/// Ink has a meaning too. Words in full ink are settled: written, or already
+/// played. Words in light ink are not yet: still being heard, not yet reached
+/// by the playback, or the text around what a search found.
 enum Theme {
-    /// A take's words in the list.
+    /// A take's words in the list, and on the page while they are spoken.
     static let words = Font.system(.title3, design: .serif)
     /// A take's words on its own page.
     static let page = Font.system(.title2, design: .serif)
@@ -24,6 +28,10 @@ enum Theme {
     static let takeSpacing: CGFloat = 36
     /// Line spacing for words, so a paragraph reads like a page and not a form.
     static let leading: CGFloat = 5
+
+    /// The record button, and the two smaller pieces of glass beside it.
+    static let recordSize: CGFloat = 84
+    static let sideSize: CGFloat = 54
 }
 
 extension Take {
@@ -39,5 +47,13 @@ extension Take {
         return hours > 0
             ? String(format: "%d:%02d:%02d", hours, minutes, rest)
             : String(format: "%d:%02d", minutes, rest)
+    }
+}
+
+extension AnyTransition {
+    /// Words arriving: out of a blur, or a plain fade when the person has
+    /// asked for less motion.
+    static func arriving(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace)
     }
 }

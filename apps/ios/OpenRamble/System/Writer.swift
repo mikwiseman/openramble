@@ -2,23 +2,41 @@ import DictationCore
 import Foundation
 import LocalASR
 
-/// Turns a recording into the words a person reads.
+/// The Mac's cleanup, with the person's own words, as one value any task can use.
+///
+/// The words pass through the same `TextPipeline` the Mac applies before it
+/// types: the dictionary, hesitations and stutters removed, spoken corrections
+/// honoured, a spoken address written as one, punctuation and capitals
+/// settled, a long pause after a sentence made a paragraph. Prose mode, because
+/// the words are going into notes and messages, where a paragraph is welcome.
+/// "New line" said at the end becomes one; "send it" stays words, because
+/// there is nothing here to press Return in.
+struct Polish: Sendable, Equatable {
+    var replacements: [DictionaryReplacement] = []
+
+    func callAsFunction(_ heard: String, words: [ASRResult.Word] = []) -> String {
+        TextPipeline(replacements: replacements, mode: .prose)
+            .run(ParagraphBreaks.mark(heard, words: words))
+            .output.text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// Turns audio into the words the engine heard.
 ///
 /// The recognizer is the same `LocalTranscriber` the Mac uses, which on the
-/// iPhone runs our own engine (`OreAdapter`), and the words then pass through
-/// the same `TextPipeline` the Mac applies before it types: hesitations and
-/// stutters removed, spoken corrections honoured, punctuation and capitals
-/// settled, a long pause after a sentence made a paragraph. Recordings longer
-/// than 30 seconds are cut at pauses by the planner the Mac and the server
-/// share.
+/// iPhone runs our own engine (`OreAdapter`). Every answer comes with the time
+/// of each word, so the page can show which word is being played. Recordings
+/// longer than 30 seconds are cut at pauses by the planner the Mac and the
+/// server share.
 actor Writer {
     struct Words: Sendable, Equatable {
         /// What the person reads.
         let text: String
+        /// What the engine heard, word by word, with times.
+        let heard: [TimedWord]
         /// Seconds of audio, as the recognizer counted them.
         let audioDuration: TimeInterval
-        /// Seconds the recognizer spent.
-        let recognitionDuration: TimeInterval
     }
 
     enum Failure: Error, Equatable {
@@ -51,24 +69,34 @@ actor Writer {
         await transcriber.unload()
     }
 
-    func write(fileURL: URL) async throws -> Words {
-        guard isReady else { throw Failure.notReady }
-        let heard = try await transcriber.transcribe(fileURL: fileURL)
-        return Words(
-            text: Self.polish(heard),
-            audioDuration: heard.audioDuration,
-            recognitionDuration: heard.processingDuration
-        )
+    /// The written forms of the person's dictionary, which the engine leans
+    /// toward while it decodes.
+    func know(_ terms: [String]) async {
+        await transcriber.setVocabulary(terms)
     }
 
-    /// The Mac's own post-processing, in prose mode: the words are going into
-    /// notes and messages, where a paragraph is welcome. "New line" said at the
-    /// end becomes one; "send it" stays words, because there is nothing here to
-    /// press Return in.
-    static func polish(_ heard: ASRResult) -> String {
-        TextPipeline(mode: .prose)
-            .run(ParagraphBreaks.mark(heard.text, words: heard.words))
-            .output.text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    /// One stretch of a take that is still being spoken. Gives way, with
+    /// `ASREngineError.cancelled`, as soon as `shouldYield` answers true.
+    func hear(_ samples: [Float], shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult {
+        guard isReady else { throw Failure.notReady }
+        return try await transcriber.transcribeTimed(samples: samples, shouldYield: shouldYield)
+    }
+
+    /// A whole recording: a file the person opened, a take whose writing was
+    /// interrupted, or a take written again.
+    func write(fileURL: URL, polish: Polish) async throws -> Words {
+        guard isReady else { throw Failure.notReady }
+        let heard = try await transcriber.transcribeTimed(fileURL: fileURL)
+        return Words(
+            text: polish(heard.text, words: heard.words),
+            heard: heard.words.map(TimedWord.init),
+            audioDuration: heard.audioDuration
+        )
+    }
+}
+
+extension TimedWord {
+    init(_ word: ASRResult.Word) {
+        self.init(text: word.text, start: word.start, end: word.end)
     }
 }

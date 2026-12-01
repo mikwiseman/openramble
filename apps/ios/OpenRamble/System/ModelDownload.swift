@@ -66,6 +66,12 @@ final class BackgroundModelDownloader: NSObject, ModelDownloading, @unchecked Se
             && ((try? FileManager.default.contentsOfDirectory(atPath: arrivedFolder.path))?.isEmpty == false)
     }
 
+    /// Deletes a file that finished with nobody waiting: the person removed
+    /// the model, and the copy must go with it.
+    func discardArrived() {
+        try? FileManager.default.removeItem(at: arrivedFolder)
+    }
+
     /// Called by the app delegate when the system wakes the app for this
     /// session's events.
     func handleEvents(completion: @escaping @Sendable () -> Void) {

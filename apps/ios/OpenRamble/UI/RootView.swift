@@ -116,6 +116,9 @@ struct SetupView: View {
     private func wide(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
+                // The fill is the app's ink, near black in light and near
+                // white in dark, so the label takes the page's colour.
+                .foregroundStyle(Color(.systemBackground))
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)

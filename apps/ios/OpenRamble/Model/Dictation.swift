@@ -10,6 +10,10 @@ import UIKit
 /// another. A take is in the store from the moment recording starts, so the
 /// app being ended mid-sentence leaves its audio behind to be written on the
 /// next launch rather than losing it.
+///
+/// While a take records, `LiveWriting` hears the same audio and puts the words
+/// on the page as they are spoken, so when the take stops most of it is
+/// already written.
 @MainActor
 @Observable
 final class Dictation {
@@ -34,6 +38,16 @@ final class Dictation {
     /// Changes each time a take's words arrive, for the haptic.
     private(set) var wordsArrived = 0
     private(set) var isModelOpen = false
+    /// The page being written while the person speaks.
+    private(set) var live: LiveWriting?
+    /// What the page showed when a take stopped, for the moment before its
+    /// final words arrive.
+    private(set) var drafts: [Take.ID: String] = [:]
+    /// Whether the person can see the page. Without a reader a running take
+    /// is still written piece by piece, and nothing is recognized just to be shown.
+    var hasReader = false {
+        didSet { live?.hasReader = hasReader }
+    }
 
     /// Copy each take's words when they arrive, so they are ready to paste.
     var copiesEachTake: Bool {
@@ -46,6 +60,8 @@ final class Dictation {
     private let liveActivity: LiveActivityController?
     private let defaults: UserDefaults
     private var current: Take?
+    private var listening: Task<Void, Never>?
+    private var polish = Polish()
     private var metering: Task<Void, Never>?
     private var noticeToken = 0
 
@@ -100,6 +116,24 @@ final class Dictation {
         await writer.unload()
     }
 
+    /// The person's own words changed: the cleanup writes them their way from
+    /// now on, and the engine leans toward them while it decodes.
+    func learn(_ replacements: [DictionaryReplacement]) {
+        polish = Polish(replacements: replacements)
+        let terms = Self.vocabulary(from: replacements)
+        Task { await writer.know(terms) }
+    }
+
+    /// The written forms the engine is told about: what the person taught,
+    /// each once, without the entries marked as text-only. The Mac's rule.
+    static func vocabulary(from replacements: [DictionaryReplacement]) -> [String] {
+        var seen = Set<String>()
+        return replacements
+            .filter { !$0.noAcousticBoost }
+            .map(\.written)
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
     // MARK: - Recording
 
     func toggle() async {
@@ -115,8 +149,9 @@ final class Dictation {
         phase = .starting
         let draft = Take(duration: 0, state: .writing)
         let url = store.newAudioURL(for: draft.id)
+        let heard: AsyncStream<[Float]>
         do {
-            try await recorder.start(to: url)
+            heard = try await recorder.start(to: url)
         } catch RecordingError.microphoneDenied {
             phase = .idle
             show(.microphoneDenied, for: nil)
@@ -136,6 +171,15 @@ final class Dictation {
         liveActivity?.listening(since: since)
         startMetering()
         Task { await writer.warmUp() }
+        let live = LiveWriting(
+            listen: { [writer] samples, shouldYield in try await writer.hear(samples, shouldYield: shouldYield) },
+            polish: polish
+        )
+        live.hasReader = hasReader
+        self.live = live
+        listening = Task {
+            for await samples in heard { live.hear(samples) }
+        }
     }
 
     func finish() async {
@@ -143,9 +187,14 @@ final class Dictation {
         stopMetering()
         take.duration = recorder.stop()
         let stoppedAt = ContinuousClock.now
+        let live = live
+        let listening = listening
+        self.live = nil
+        self.listening = nil
         current = nil
         phase = .idle
         guard take.duration >= Self.shortestTake else {
+            live?.cancel()
             store.delete(take.id)
             liveActivity?.cancel()
             show(.message("Too short to hear anything."))
@@ -153,7 +202,12 @@ final class Dictation {
         }
         store.update(take)
         liveActivity?.writing(duration: take.duration)
-        await write(take.id, since: stoppedAt)
+        // The recorder has stopped, so its stream ends: wait until the page
+        // has heard all of it, then ask for the last words.
+        await listening?.value
+        if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+        let heard = await live?.finish()
+        await write(take.id, since: stoppedAt, heard: heard)
     }
 
     /// Stops recording and throws the take away.
@@ -161,6 +215,9 @@ final class Dictation {
         guard isRecording, let take = current else { return }
         stopMetering()
         recorder.discard()
+        live?.cancel()
+        live = nil
+        listening = nil
         store.delete(take.id)
         current = nil
         phase = .idle
@@ -169,8 +226,14 @@ final class Dictation {
 
     // MARK: - Writing
 
-    /// Writes a take's words: after recording, for a file, or again after a failure.
-    func write(_ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now) async {
+    /// Writes a take's words: after recording, for a file, or after a
+    /// failure. `heard` is what the page heard while the take was spoken;
+    /// without it the take's file is recognized whole.
+    func write(
+        _ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now, heard: LiveWriting.Heard? = nil,
+        copies: Bool = true
+    ) async {
+        defer { drafts[id] = nil }
         guard var take = store.take(id), !writing.contains(id) else { return }
         guard let audio = store.audioURL(for: take) else {
             take.state = .failed("The recording is missing.")
@@ -188,13 +251,24 @@ final class Dictation {
         defer { UIApplication.shared.endBackgroundTask(background) }
 
         do {
-            let words = try await writer.write(fileURL: audio)
+            let words: Writer.Words
+            if let heard {
+                let polish = polish
+                words = Writer.Words(
+                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
+                    heard: heard.words.map(TimedWord.init),
+                    audioDuration: take.duration
+                )
+            } else {
+                words = try await writer.write(fileURL: audio, polish: polish)
+            }
             take.text = words.text
             take.state = words.text.isEmpty ? .silent : .written
             if take.duration == 0 { take.duration = words.audioDuration }
             take.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(take)
-            let copied = take.hasWords && copiesEachTake && take.source == .microphone
+            store.setTimes(words.heard, for: take.id)
+            let copied = copies && take.hasWords && copiesEachTake && take.source == .microphone
             if copied {
                 Clipboard.copy(take.text)
                 show(.copied)
@@ -206,6 +280,18 @@ final class Dictation {
             store.update(take)
             liveActivity?.failed(duration: take.duration)
         }
+    }
+
+    /// Recognizes a take's recording once more: its words came out wrong, or
+    /// the person has taught the app a word since. The new words replace the
+    /// old ones, edits included, which is why the page asks first. The
+    /// clipboard is left alone. If it fails, the take keeps the words it had.
+    func writeAgain(_ id: Take.ID) async {
+        guard let before = store.take(id), before.state != .writing else { return }
+        await write(id, copies: false)
+        guard before.state == .written, case .failed = store.take(id)?.state else { return }
+        store.update(before)
+        show(.message("The take could not be written again. Its words are as they were."), for: 3)
     }
 
     /// Opens an audio file the person chose and writes it like a take.

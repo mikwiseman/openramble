@@ -4,30 +4,52 @@ import Foundation
 import LocalASR
 @testable import OpenRamble
 
-/// Records a take by writing a WAV of a tone, so the real file reader runs.
+/// Records a take by writing a WAV of a tone, so the real file reader runs,
+/// and hands the app whatever the test says the microphone heard.
 @MainActor
 final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
     var isAllowed = true
     var seconds: TimeInterval = 2
     var failure: (any Error)?
+    /// What the app hears while recording. Without it: a tone as long as the take.
+    var heard: [[Float]]?
     private(set) var url: URL?
     private(set) var discarded = false
+    private var continuation: AsyncStream<[Float]>.Continuation?
 
-    func start(to url: URL) async throws {
+    func start(to url: URL) async throws -> AsyncStream<[Float]> {
         if let failure { throw failure }
         self.url = url
         try writeTone(to: url, seconds: seconds)
+        let (stream, continuation) = AsyncStream<[Float]>.makeStream()
+        self.continuation = continuation
+        for samples in heard ?? [speech(seconds: seconds)] { continuation.yield(samples) }
+        return stream
     }
 
-    func stop() -> TimeInterval { seconds }
+    func stop() -> TimeInterval {
+        continuation?.finish()
+        return seconds
+    }
 
     func discard() {
         discarded = true
+        continuation?.finish()
         if let url { try? FileManager.default.removeItem(at: url) }
     }
 
     func level() -> Float { 0.5 }
+}
+
+/// Audio loud enough to be speech to the pause rule.
+func speech(seconds: TimeInterval) -> [Float] {
+    (0..<Int(seconds * 16_000)).map { 0.3 * sin(Float($0) * 0.06) }
+}
+
+/// Audio quiet enough to be a pause.
+func quiet(seconds: TimeInterval) -> [Float] {
+    [Float](repeating: 0, count: Int(seconds * 16_000))
 }
 
 func writeTone(to url: URL, seconds: TimeInterval) throws {
@@ -47,17 +69,47 @@ actor FakeEngine: ASREngineAdapting {
     var heard = "um so this is uh the first take"
     var failure: ASREngineError?
     private(set) var runs = 0
+    private(set) var vocabulary: [String] = []
 
     func say(_ text: String) { heard = text }
     func fail(_ error: ASREngineError?) { failure = error }
 
     func loadModels(from directory: URL) async throws {}
     func unload() async {}
+    func setVocabulary(_ terms: [String]) async { vocabulary = terms }
 
     func transcribe(samples: [Float]) async throws -> ASRResult {
+        // The warm-up's second of silence is not a take.
+        guard samples.contains(where: { $0 != 0 }) else {
+            return ASRResult(text: "", audioDuration: 1, processingDuration: 0)
+        }
         runs += 1
         if let failure { throw failure }
         return ASRResult(text: heard, audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
+    }
+}
+
+/// An engine that also says when each word was spoken, as the shipping one does.
+actor TimedFakeEngine: BatchASREngineAdapting {
+    func loadModels(from directory: URL) async throws {}
+    func unload() async {}
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        ASRResult(text: "hello there world", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
+    }
+
+    func transcribe(
+        batch: [[Float]], timestamps: Bool, shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> [Result<ASRResult, ASREngineError>] {
+        batch.map { samples in
+            let words = ["hello", "there,", "world"].enumerated().map { index, word in
+                ASRResult.Word(text: word, start: Double(index) * 0.5, end: Double(index) * 0.5 + 0.4)
+            }
+            return .success(ASRResult(
+                text: "hello there, world", words: timestamps ? words : [],
+                audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01
+            ))
+        }
     }
 }
 
@@ -70,7 +122,7 @@ struct Rig {
     let dictation: Dictation
     let defaults: UserDefaults
 
-    init(modelReady: Bool = true) async {
+    init(modelReady: Bool = true, engine other: (any ASREngineAdapting)? = nil) async {
         root = URL.temporaryDirectory.appending(path: "rig-\(UUID().uuidString)", directoryHint: .isDirectory)
         store = TakeStore(root: root)
         engine = FakeEngine()
@@ -78,7 +130,7 @@ struct Rig {
         defaults = UserDefaults(suiteName: "rig-\(UUID().uuidString)")!
         dictation = Dictation(
             store: store,
-            writer: Writer(transcriber: LocalTranscriber(engine: engine)),
+            writer: Writer(transcriber: LocalTranscriber(engine: other ?? engine)),
             recorder: recorder,
             liveActivity: nil,
             defaults: defaults
