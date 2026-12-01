@@ -537,11 +537,14 @@ def ami(parquets: list[Path], export_dir: Path) -> dict[str, list[dict]]:
         columns = ["audio_id", "text", "begin_time", "end_time", "meeting_id", "speaker_id"]
         for record, path in parquet_clips(parquet, columns,
                                           lambda r, i, s: export_dir / "ami" / mic / split / f"{r['audio_id']}{s}"):
+            dur = seconds_of(str(path))
+            if dur <= 0:
+                continue
             text = record["text"] or ""
             if text.isupper():
                 text = text.lower()
             out.setdefault(source, []).append(row(f"ami-{mic}-{record['audio_id']}", path, text, "en", source,
-                                                  "CC-BY-4.0", use, speaker=f"ami:{record['speaker_id']}",
+                                                  "CC-BY-4.0", use, duration=dur, speaker=f"ami:{record['speaker_id']}",
                                                   recording=f"ami:{record['meeting_id']}"))
     return out
 

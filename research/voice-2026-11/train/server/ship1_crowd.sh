@@ -108,20 +108,45 @@ do_build() {
   M="$TRAIN_ROOT/manifests"
   mkdir -p "$M" "$TRAIN_ROOT/unlabelled/ami" "$TRAIN_ROOT/audio"
 
-  "$TRAIN_PY" -m data.build librispeech --root "$DATA_ROOT/librispeech" --split train-clean-100 \
-    --pc-manifest "$DATA_ROOT/librispeech/LibriSpeech-PC/train-clean-100.json" --out "$M/librispeech"
-  "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/en[0-9][0-9][0-9]/*/*.parquet \
-    --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-en"
-  "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/ru[0-9][0-9][0-9]/*/*.parquet \
-    --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-ru"
+  [ -d "$M/librispeech" ] && ls "$M/librispeech"/*.jsonl >/dev/null 2>&1 || \
+    "$TRAIN_PY" -m data.build librispeech --root "$DATA_ROOT/librispeech" --split train-clean-100 \
+      --pc-manifest "$DATA_ROOT/librispeech/LibriSpeech-PC/train-clean-100.json" --out "$M/librispeech"
+  [ -d "$M/yodas-granary-en" ] && ls "$M/yodas-granary-en"/*.jsonl >/dev/null 2>&1 || \
+    "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/en[0-9][0-9][0-9]/*/*.parquet \
+      --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-en"
+  [ -d "$M/yodas-granary-ru" ] && ls "$M/yodas-granary-ru"/*.jsonl >/dev/null 2>&1 || \
+    "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/ru[0-9][0-9][0-9]/*/*.parquet \
+      --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-ru"
+
+  # Fetch google/fleurs dev.tsv for all 25 langs (needed for fleurs-train leak check) + en_us/ru_ru dev audio
+  EU_LANGS="bg_bg cs_cz da_dk de_de el_gr es_419 et_ee fi_fi fr_fr hr_hr hu_hu it_it lt_lt lv_lv mt_mt nl_nl pl_pl pt_br ro_ro sk_sk sl_si sv_se uk_ua"
+  "$TRAIN_PY" - "$DATA_ROOT/fleurs" $EU_LANGS en_us ru_ru <<'PY'
+import sys, tarfile
+from pathlib import Path
+from huggingface_hub import hf_hub_download
+
+root = Path(sys.argv[1])
+langs = sys.argv[2:]
+for lang in langs:
+    dest = root / "data" / lang / "dev.tsv"
+    if not dest.exists():
+        p = hf_hub_download("google/fleurs", f"data/{lang}/dev.tsv", repo_type="dataset", local_dir=str(root))
+        print("fetched", p)
+for lang in ("en_us", "ru_ru"):
+    dev_dir = root / "data" / lang / "audio" / "dev"
+    if not dev_dir.exists() or not any(dev_dir.glob("*.wav")):
+        tgz = hf_hub_download("google/fleurs", f"data/{lang}/audio/dev.tar.gz", repo_type="dataset", local_dir=str(root))
+        with tarfile.open(tgz, "r:gz") as tf:
+            tf.extractall(root / "data" / lang / "audio")
+        print("unpacked", tgz)
+PY
 
   # 23 EU replay languages from FLEURS train (en_us and ru_ru excluded — dedicated sources above)
-  EU_LANGS="bg_bg cs_cz da_dk de_de el_gr es_419 et_ee fi_fi fr_fr hr_hr hu_hu it_it lt_lt lv_lv mt_mt nl_nl pl_pl pt_br ro_ro sk_sk sl_si sv_se uk_ua"
   "$TRAIN_PY" -m data.build fleurs-train --root "$DATA_ROOT/fleurs/data" --languages $EU_LANGS --out "$M/fleurs-train"
-  "$TRAIN_PY" -m data.build fleurs-dev --root "$DATA_ROOT/fleurs/data" --out "$M/fleurs-dev"
+  "$TRAIN_PY" -m data.build fleurs-dev --root "$DATA_ROOT/fleurs/data" --languages en_us ru_ru --out "$M/fleurs-dev"
 
-  # AMI SDM far-talker background pool
-  "$TRAIN_PY" -m data.build ami --parquet "$DATA_ROOT"/ami/*/train-*.parquet \
+  # AMI SDM far-talker background pool (single distant mic only)
+  "$TRAIN_PY" -m data.build ami --parquet "$DATA_ROOT"/ami/sdm/train-*.parquet \
     --export-dir "$TRAIN_ROOT/audio" --out "$TRAIN_ROOT/unlabelled/ami"
 
   # Assemble $M/ship1-crowd with exact hour->row shares and crowd+silence loader.json
