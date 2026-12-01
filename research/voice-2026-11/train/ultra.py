@@ -415,6 +415,75 @@ def greedy_tdt(model, frames: torch.Tensor, budget: str = "per_frame", reset_at:
     return tokens
 
 
+@torch.no_grad()
+def greedy_tdt_batch(model, encoded: torch.Tensor, encoded_len: torch.Tensor, budget: str = "global") -> list[list[int]]:
+    """Batched greedy TDT decoding on `encoded`'s device, exact match to `greedy_tdt(..., 'global')`.
+
+    `encoded` is [B, T, D] float32, `encoded_len` is [B] integer frame counts.
+    Runs the joint projection once for the batch and steps only active clips in lockstep.
+    """
+    if budget != "global":
+        return [greedy_tdt(model, encoded[i, : int(encoded_len[i])], budget) for i in range(encoded.shape[0])]
+    bsz = encoded.shape[0]
+    if bsz == 0:
+        return []
+    device = encoded.device
+    decoder, joint = model.decoder, model.joint
+    blank = decoder.blank_idx
+    n_durations = len(DURATIONS)
+    durations_t = torch.tensor(DURATIONS, dtype=torch.long, device=device)
+
+    projected = joint.enc(encoded)  # [B, T, H]
+    lengths = encoded_len.to(device=device, dtype=torch.long)
+    t = torch.zeros(bsz, dtype=torch.long, device=device)
+    remaining = MAX_SYMBOLS * lengths
+    active = (lengths > 0) & (remaining > 0)
+    out_tokens: list[list[int]] = [[] for _ in range(bsz)]
+
+    if not bool(active.any()):
+        return out_tokens
+
+    g0, st0 = decoder.predict(None, None, add_sos=False, batch_size=1)
+    p0 = joint.pred(g0)[:, 0, :]  # [1, H]
+    pred_proj = p0.expand(bsz, -1).clone()
+    pending_h = st0[0].expand(-1, bsz, -1).clone()
+    pending_c = st0[1].expand(-1, bsz, -1).clone()
+
+    while bool(active.any()):
+        act_idx = active.nonzero(as_tuple=False).squeeze(1)
+        cur_enc = projected[act_idx, t[act_idx]]  # [A, H]
+        cur_pred = pred_proj[act_idx]             # [A, H]
+        logits = joint.joint_net((cur_enc + cur_pred).unsqueeze(1).unsqueeze(2))[:, 0, 0, :]
+        tokens = logits[:, :-n_durations].argmax(dim=-1)
+        skips = durations_t[logits[:, -n_durations:].argmax(dim=-1)]
+        is_blank = tokens == blank
+        step_t = torch.where(is_blank & (skips == 0), torch.ones_like(skips), skips)
+
+        t[act_idx] = t[act_idx] + step_t
+        remaining[act_idx] = remaining[act_idx] - 1
+        still_active = (t[act_idx] < lengths[act_idx]) & (remaining[act_idx] > 0)
+        active[act_idx] = still_active
+
+        emitted_mask = ~is_blank
+        if bool(emitted_mask.any()):
+            emit_pos = emitted_mask.nonzero(as_tuple=False).squeeze(1)
+            emit_batch = act_idx[emit_pos]
+            emit_toks = tokens[emit_pos]
+            for b_id, tok_id in zip(emit_batch.tolist(), emit_toks.tolist()):
+                out_tokens[b_id].append(tok_id)
+            keep_mask = still_active[emit_pos]
+            if bool(keep_mask.any()):
+                upd_batch = emit_batch[keep_mask]
+                upd_toks = emit_toks[keep_mask].unsqueeze(1)
+                cur_state = (pending_h[:, upd_batch, :].contiguous(), pending_c[:, upd_batch, :].contiguous())
+                g, next_st = decoder.predict(upd_toks, cur_state, add_sos=False, batch_size=upd_batch.shape[0])
+                pred_proj[upd_batch] = joint.pred(g)[:, 0, :]
+                pending_h[:, upd_batch, :] = next_st[0]
+                pending_c[:, upd_batch, :] = next_st[1]
+
+    return out_tokens
+
+
 def text_of(model, tokens: list[int], drop_unknown: bool = True) -> str:
     """Token ids to text. The engine leaves the unknown token out of its text, where
     NeMo's tokenizer prints it as " \u2047 "; dropping it here makes the two texts equal."""

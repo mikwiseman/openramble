@@ -138,6 +138,10 @@ def main() -> int:
         del state
     model.eval()
     model.encoder.to(device)
+    # On Apple Silicon, MPS host-sync overhead makes batched CPU TDT decode 3.4x faster than MPS (1.4s vs 4.8s / 200 clips).
+    decode_device = torch.device("cpu") if device.type == "mps" else device
+    model.decoder.to(decode_device)
+    model.joint.to(decode_device)
     load_seconds = time.perf_counter() - started
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -155,10 +159,15 @@ def main() -> int:
                 feats, feat_len = ultra.features(model, waves, device)
                 t0 = time.perf_counter()
                 encoded, encoded_len = ultra.encode(model, feats, feat_len, masking="kestrel")
-                encoded, encoded_len = encoded.to("cpu"), encoded_len.to("cpu")
+                if device.type == "cuda":
+                    torch.cuda.synchronize()
+                if decode_device != device:
+                    encoded, encoded_len = encoded.to(decode_device), encoded_len.to(decode_device)
                 t1 = time.perf_counter()
-                for row, index in enumerate(batch):
-                    tokens = ultra.greedy_tdt(model, encoded[row, : int(encoded_len[row])], "global")
+                token_lists = ultra.greedy_tdt_batch(model, encoded, encoded_len, "global")
+                if decode_device.type == "cuda":
+                    torch.cuda.synchronize()
+                for index, tokens in zip(batch, token_lists):
                     texts[index] = ultra.text_of(model, tokens)
                 encoder_seconds += t1 - t0
                 decode_seconds += time.perf_counter() - t1

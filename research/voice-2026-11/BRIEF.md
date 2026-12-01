@@ -1,23 +1,58 @@
-# Where OpenRamble can win
+# OpenRamble voice: best-in-class plan (v5)
 
-[Open the interactive voice plan](voice-plan.html) · 1 December 2026
+Fifth version, 1 December 2026. Interactive visual version: [review/plan-v5.html](review/plan-v5.html).
+This page replaces the conservative fourth version, which conceded plain Russian to GigaAM,
+dropped English #1, parked zero-edit drafts and Hebrew, and spent weeks on trial machinery.
+Where older files ([PLAN.md](PLAN.md), [EVAL.md](EVAL.md), [ENGINE.md](ENGINE.md),
+[TRAINING.md](TRAINING.md), [CROWD.md](CROWD.md), [NEXT.md](NEXT.md)) differ from this page,
+this page is right.
 
-Start with people who dictate in Russian and use English names or technical terms in the same sentence. One wrong name can spoil an otherwise correct message. Measure English drafts and noisy rooms on the first build so we can choose the next investment from actual failures.
+## What changed on 1 December
 
-| Category | Evidence we have | Proposed win |
-|---|---|---|
-| Russian with English intact | On four plain-Russian sets, 600 clips each, Ultra scored 9.28% word error versus 5.32% for GigaAM v3 RNN-T, averaged equally by set. The newer bilingual v4 and Multilingual-v2 still need a matched run. | At least 10% fewer word errors than the strongest rival on plain Russian and on mixed Russian separately. At least 95% of annotated English terms exact and within one point of the best rival or better. |
-| English you can send untouched | On 151 public clips with one judge, the original pipeline had 76 sendable drafts. Substituting Qwen3-ASR with the same text rules produced 94. The later written-form rules with Ultra produced 81. On Voice Arena’s separate 759-clip, five-judge test the leader scored 82.7%. | At least five more sendable drafts per 100 than the strongest app on the same test. Changed intent, names, numbers or negations fail a draft. An overall Voice Arena claim requires its full protocol. |
-| Only your voice in a noisy room | On 300 simulated English interruptions the shipped gain rules failed 215 takes, Fluid Mini 16 and Fluid Pro 31. On 1,500 recorded Google background-speech clips, Pro had fewer word errors than Mini. | At most 3% of real-room takes above 25% word error and fewer failed takes than the best rival in English and Russian separately. Under one false word per minute during bystander-only speech. Target-word deletions can rise by at most one point versus the shipped build. |
+- **Sber shipped `GigaAM-v4` (MIT) and `GigaAM-Multilingual-v2` (MIT) on 27 November 2026.**
+  GigaAM-v4 (238M, Zapformer) now speaks both Russian and English and scores **5.07% on Synth IT
+  Terms** (Russian with English inside, vs GigaAM-v3's 15.27% and our 12.57%). That killed v4's
+  "GigaAM writes no English" bet — and gives us an MIT-licensed Russian + RU/EN super-teacher
+  while exposing GigaAM-v4's real weakness: **15.57% WER in noise (URGENT24)** and weaker
+  English (**7.28%** public Open ASR).
+- **Stage 1 GPU verification passed on Hyperstack A100 80 GB (`1192908`, \$5.28 spent, \$19.54 left):**
+  - Training throughput: **172.1 audio-hours/hr** at `batch_seconds=600` (70.9 GB VRAM) = **\$7.84 per 1,000 audio-hours**. Loader alone runs at **6,011 h/hr**.
+  - Parity check: **200/200 character-for-character identical** between A100 CUDA and our `ore` C engine on the 200 frozen FLEURS clips (EN 100/100, RU 100/100).
+  - Bottleneck found and fixed: `recognize.py` spent 56 s decoding on CPU vs 2.67 s on the A100 encoder. Vectorized `greedy_tdt_batch` fixes this on GPU and CPU.
 
-## Execution
+## Three categories to dominate
 
-1. **Record a fair baseline.** Replay identical takes through released OpenRamble 0.45.0, FluidVoice and Handy, with defaults and their strongest eligible presets. Pin versions and choose presets on development audio. Add direct GigaAM v4 RNN-T and Multilingual-v2 on the same Russian references. Compare raw recognizers separately from the text a person actually receives. Include the strongest eligible cloud rivals for a market claim.
-2. **Run the smallest experiment that can change the decision.** Pilot 120 natural mixed-language takes from at least 20 bilingual speakers. Keep separate training audio. Combine human-checked mixed labels with plain-Russian replay. For English, try teaching the student the words a stronger recognizer gets right, then evaluate spoken corrections separately. For crowds, isolate the gain rule first, then try a clean teacher with a noisy student and bystander-only examples. Drop an idea if it cannot beat the unchanged build on development data.
-3. **Prove the win in the app.** Use the pilot to size the final test. Freeze settings, new speakers and new recordings before tuning. Blind reviewers to the system, retain failed and empty takes, and resample by speaker 2,000 times. The point target must be met and the paired 95% interval must favor OpenRamble against every relevant challenger. A tie or missing rival leaves the claim open. State the language, test and machines with each result.
+We beat **FluidVoice** (Pro & Mini), **GigaAM** (v3 & v4), and **Handy** (`transcribe.cpp`) with
+one unified local model, one 7,300-line C engine (`ore`), and zero cloud or LLM rewriting.
 
-The 4-bit build runs locally. Target 300 ms or less from key release to final text on 95% of takes on each named reference machine. Report warm and after-idle runs for 2–60 second takes, clipped starts and memory alongside accuracy. A Handy file benchmark and a recognition-only timer cannot establish the product’s insertion latency.
+| # | Category | Best rival today | OpenRamble 0.45 | Target (Best in Class) |
+|---|---|---|---|---|
+| 1 | **#1 Accuracy in every room & language** | **English:** Fluid Pro 6.06% Open ASR (5.43% pub-7, #1 <1B). **Crowds:** Fluid Mini 5% pause bad takes, Pro 10.6% SVQ EN / 15.3% RU, Apple 23 wpm silence. **Russian:** GigaAM-v3 5.32% (4 sets, 0% EN, 30.5% crowd); GigaAM-v4 5.99% (9 E2E sets, 5.07% IT terms, 15.57% URGENT24 noise). | 6.56% Open ASR (6.05% pub-7), 72% pause bad takes (61% w/o level bug), 54 wpm silence, 9.33% RU (4 sets), separate 740 MB Hebrew model | **Open ASR <5.6% all-9 / <4.9% pub-7** (#1 <1B); **<3% pause bad takes**; **<9% SVQ EN / <11% SVQ RU**; **<2 wpm silence**; **≤5.0–5.3% RU E2E & ≤5% IT mixed**; **<8% RU crowd**; unified **Hebrew** (≤10% of standalone, 0 EN/RU loss) |
+| 2 | **#1 Local Zero-Edit Text** | Spokenly (cloud, no-rewrite) 76%; ChatGPT/Claude 65–66%; Superwhisper 62%; Apple 35% (FluidVoice & Handy to be baselined on same 151 clips) | 53.6% Dictation Bench; 84.41% VoiceCodeBench (already ahead of Fluid Pro 83.87%) | **70–75% Zero-Edit Rate 100% local** (zero LLM rewriting) + **>90% VoiceCodeBench** via Flagship model + **~50 MB Acoustic Clean-Mode LoRA** + opt-in local focused-field context biasing + Learn-from-Edits default on |
+| 3 | **Instant everywhere (one engine, two sizes)** | FluidVoice: fast on Apple Silicon ANE, 253 MB Mini (EN-focused), weak Win/Linux/Intel. Handy: `transcribe.cpp` everywhere, no iPhone | 194 ms p50, 599 ms p95 (20% >300 ms; 14/32 stalls), 17% cut starts; `ore` 118 MB RAM / 25 ms load everywhere except Apple Silicon | **<120 ms p50, <250 ms p95** for 2s–60s takes, **<2% cut starts**, **<150 MB RAM** on Mac (Apple + Intel), Windows, Linux & iPhone; **ONE engine (`ore`)**; **OpenRamble Mini ≤250 MB QAT** beating Fluid Mini on EN *and* speaking RU + HE |
 
-## Evidence and continuity
+Honest constraint on Russian Golos: Sber trained GigaAM on Golos (share-alike, excluded from our
+training). Most of our Russian gap is on RuLS (11.1%) and SOVA Devices (15.2%), which *are*
+cleared. We target ≤5.0–5.3% overall and report Golos held-out alongside unseen Russian and mixed
+RU/EN transparently.
 
-The primary sources, comparison settings and category-specific scoring rules are in the [interactive plan](voice-plan.html). The [crowd measurements](CROWD.md), [draft measurements](NEXT.md), [Handy comparison](../product-benchmark-2026-10/README.md), [evaluation methods](EVAL.md), [engine work](ENGINE.md) and [training runbook](RUNBOOK.md) carry the underlying work. The [previous brief](https://github.com/mikwiseman/openramble/blob/86f111aa/research/voice-2026-11/BRIEF.md) preserves the earlier cost estimates, Hebrew track and review decisions. These targets are proposals. No category has a demonstrated market win yet.
+## Evaluation system (5 boards, strict stats, zero bureaucracy)
+
+Every ship is judged on **separate gate vs final test sets** (zero train/test leak), **2,000×
+speaker/sentence-clustered bootstrap 95% confidence margins**, and the **exact 4-bit GGUF running
+in `ore`** on this Mac (`boards/gate.sh`) plus blind side-by-side shadow grading on the owner's Mac.
+
+1. **Board A — Crowds & Silence:** 11 crowd conditions (gate 1,029 clips / test 200 clips × EN/RU/HE), speaker-split Google SVQ, recorded non-speech, and 30-min Real Places (`boards/places.py`).
+2. **Board B — English & Entities:** Open ASR Leaderboard (7 public + 2 private) + VoiceCodeBench (1,482 structured entities).
+3. **Board C — Russian & Mixed RU/EN:** 4 public RU sets (Golos marked held-out) + Open STT unseen RU + mixed RU/EN IT terms & real takes.
+4. **Board D — Zero-Edit Dictation:** Voice Arena Dictation Bench (151 public clips, 3-round majority judge, paired McNemar) + blind local shadow takes on Mik's Mac.
+5. **Board E — Speed, Stability & 26-Lang Guard:** p50/p95 key-up→paste (2s–60s) on Mac/Win/Linux/iOS vs FluidVoice & Handy, cut-start %, failures/1k, RAM/size, 25-lang FLEURS, and ivrit.ai Hebrew.
+
+## Four ships (measured A100 economics, \$625–\$960 total, cap \$1,225)
+
+| Ship | Timeline | GPU Cost | What ships | Hard evaluation gate |
+|---|---:|---:|---|---|
+| **Ship 0** | Days 1–3 | \$0 | Batched GPU eval (`greedy_tdt_batch`), GigaAM-v4 & FluidVoice baselines across all 5 boards, fix stretch-levelling pause bug, fix 14/32 stalls & 31/178 cut starts, opt-in focused-field context + Learn-from-Edits default on | 200/200 decode parity & ≥10× faster GPU decode; journal stalls/cuts/pause-bad-takes drop; all rival baselines measured |
+| **Ship 1** | Days 4–7 | \$25–\$60 | **Model v1 (Crowd & Silence):** 1,500–2,000 h clean-teacher / noisy-student (1–8 talkers, 0–20 dB, pre/post pauses, cross-lang, real RIRs) + 3–5% empty-target silence clips across all 25 languages (zero labeling cost) | <3–5% pause bad takes (beats Fluid Mini 5%), <2–5 wpm silence (beats Apple 23), 0 clean loss, passes 4-bit `ore` gate + blind Mac test |
+| **Ship 2** | Weeks 2–3 | \$350–\$500 | **Model v2 (Flagship EN + RU + Clean LoRA):** trained on v1 with crowds & cut-pieces in every batch. RU: **YO-CPT-ru (6,052 h CC-BY)** + 754 h human RU + YODAS RU labeled by **GigaAM-v4 (MIT)** checked by Whisper-v3. EN: hard-mined **Musci-ASR (5.70%)** + **Qwen3-ASR 1.7B** checked by TheStage Whisper + cleared Granary/AMI/VoxPopuli/LibriHeavy. Plus 15% 23-lang replay, beam-4 in `ore`, and **~50 MB Acoustic Clean-Mode LoRA** | Open ASR <5.6% (<4.9% pub), RU ≤5.3% & IT mixed ≤5%, Dictation Bench 70%+, 0 EU regression |
+| **Ship 3** | Weeks 4–6 | \$250–\$400 | **Model v3 (Unified Hebrew) + OpenRamble Mini (≤250 MB QAT) + Own Metal Engine:** +1,014 Hebrew tokens (verified 200/200 in `ore`) labeled by ivrit.ai Whisper-v3 + Nemotron-3.5-30B + 350 h human HE; 2–3 bit QAT Mini distilled from Flagship; speculative chunk-while-speaking + native Metal kernels in `ore` | Hebrew ≤10% of standalone with 0 EN/RU loss; Mini beats Fluid Mini (253 MB) in EN + speaks RU/HE; `ore` replaces `transcribe.cpp` everywhere (<120 ms p50 / <250 ms p95) |

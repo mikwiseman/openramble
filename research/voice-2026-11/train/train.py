@@ -581,8 +581,8 @@ def main() -> int:
                 total += float(loss) * count
                 weight += count
                 frames = encoded.to("cpu").float()       # bfloat16 under --autocast; greedy decoding runs in float32
-                for row, clip in enumerate(batch):
-                    tokens = ultra.greedy_tdt(model_on_cpu(), frames[row, : int(encoded_len[row])], "global")
+                token_lists = ultra.greedy_tdt_batch(model_on_cpu(), frames, encoded_len.to("cpu"), "global")
+                for clip, tokens in zip(batch, token_lists):
                     rows.append({"id": clip["id"], "language": clip["language"], "text": ultra.text_of(model, tokens)})
                 del loss, encoded
                 if device.type == "mps":
