@@ -267,7 +267,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Реагирует на клавишу диктовки и вставляет готовый текст у курсора.";
 "OK" = "ОК";
 "Off" = "Выкл.";
-"Off by default. After a paste, OpenRamble can re-read only that field at 8 and 25 seconds to learn a correction. The content stays on this Mac." = "По умолчанию выключено. После вставки OpenRamble может перечитать только это поле через 8 и 25 секунд, чтобы запомнить исправление. Текст остаётся на этом Mac.";
+"Off by default. OpenRamble reads only the active field on this Mac: at dictation start to recognize names and code for that take, or at 8 and 25 seconds after paste to learn corrections." = "По умолчанию выключено. OpenRamble читает только активное поле на этом Mac: в начале диктовки, чтобы точнее распознавать имена и код в этой фразе, или через 8 и 25 секунд после вставки для обучения на исправлениях.";
 "On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На внешней клавиатуре без клавиши 🌐 диктовка не запустится.";
 "On by default so security fixes can reach you. Once a day, the app reads a small version list. The request contains the app version and your IP address, but no device profile or dictated content. Turn this off to stop scheduled network access." = "По умолчанию включено, чтобы вы получали исправления безопасности. Раз в день приложение читает небольшой список версий. Запрос содержит версию приложения и ваш IP-адрес, но не сведения об устройстве или диктовках. Отключите, чтобы остановить проверки по расписанию.";
@@ -328,6 +328,7 @@
 "Private dictation and recording for your Mac" = "Личная диктовка и запись для вашего Mac";
 "Quit OpenRamble" = "Выйти из OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную";
+"Reads the active text field at dictation start to bias names and code terms for that take only" = "Читает активное поле в начале диктовки, чтобы точнее распознавать имена и код только в этой диктовке";
 "Ready to dictate" = "Можно диктовать";
 "Ready to record" = "Можно начинать запись";
 "Ready — hold %@ and speak" = "Готово — удерживайте %@ и говорите";
@@ -537,6 +538,7 @@
 "Updates" = "Обновления";
 "Updates are not working" = "Обновления не работают";
 "Updates are not working. %@" = "Обновления не работают. %@";
+"Use focused field context" = "Учитывать контекст поля ввода";
 "Used once to download the model, plus a small daily update check you can turn off." = "Нужен для загрузки модели и короткой ежедневной проверки обновлений. Проверку можно отключить.";
 "Verifying download" = "Проверка загрузки";
 "Verifying download…" = "Проверка загрузки…";

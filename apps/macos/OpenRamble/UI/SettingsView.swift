@@ -840,7 +840,7 @@ private struct DictionarySettings: View {
 
             BlockSection(
                 L10n.tr("Personalization"),
-                footer: L10n.tr("Off by default. After a paste, OpenRamble can re-read only that field at 8 and 25 seconds to learn a correction. The content stays on this Mac.")
+                footer: L10n.tr("Off by default. OpenRamble reads only the active field on this Mac: at dictation start to recognize names and code for that take, or at 8 and 25 seconds after paste to learn corrections.")
             ) {
                 BlockRow(title: L10n.tr("Learn from your edits")) {
                     Toggle("", isOn: $state.learnFromEdits)
@@ -848,6 +848,13 @@ private struct DictionarySettings: View {
                         .toggleStyle(.switch)
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
                         .accessibilityHint(L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"))
+                }
+                BlockRow(title: L10n.tr("Use focused field context")) {
+                    Toggle("", isOn: $state.useFieldContext)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .accessibilityLabel(L10n.tr("Use focused field context"))
+                        .accessibilityHint(L10n.tr("Reads the active text field at dictation start to bias names and code terms for that take only"))
                 }
             }
         }

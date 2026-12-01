@@ -79,9 +79,9 @@ public actor LocalTranscriber {
     }
 
     /// Idle longer than this, and a take pages the weights back in while the
-    /// person is still speaking. Below the three-minute keep-alive, so no take
-    /// that may have lost its weights goes without.
-    public static let idleWarmupThreshold: Duration = .seconds(150)
+    /// person is still speaking. Real logs showed macOS compressing weights and
+    /// stalling takes from 41 s idle onward, well before Metal's 3-minute timer.
+    public static let idleWarmupThreshold: Duration = .seconds(35)
 
     /// Whether a take starting now should run the warm-up under the voice.
     public static func shouldWarmUnderVoice(afterIdle idle: Duration?) -> Bool {

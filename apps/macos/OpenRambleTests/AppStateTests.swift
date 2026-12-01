@@ -1527,6 +1527,67 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.focusedField.captured, 1)
     }
 
+    func testUseFieldContextDefaultsOffPersistsAndBiasesOnlyActiveTake() async throws {
+        try installModelMarker()
+        let recognizer = ScriptedImportRecognizer()
+        harness.recognizer = recognizer
+        let initial = makeState()
+        XCTAssertFalse(initial.useFieldContext, "field context must be opt-in")
+
+        initial.useFieldContext = true
+        XCTAssertTrue(harness.defaults.bool(forKey: AppState.useFieldContextKey))
+
+        // "Restart": new AppState with the same defaults (owns `monitor.onPress`).
+        let state = makeState()
+        XCTAssertTrue(state.useFieldContext, "A person's informed choice should not be reset")
+
+        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
+        harness.focusedField.value = "Fix `LocalTranscriber` in AppState.swift for GigaAM-v4"
+        await state.refreshModelState()
+
+        // Wait for engine warmup so dictation is ready
+        for _ in 0..<100 where !state.isEngineReady {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        monitor.onPress?()
+        for _ in 0..<40 where state.dictationState != .listening {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .listening)
+        // Wait for vocabulary push carrying field context
+        for _ in 0..<40 {
+            if let last = await recognizer.vocabularies.last, last.contains("LocalTranscriber") { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let duringTake = await recognizer.vocabularies.last ?? []
+        XCTAssertEqual(duringTake.first, "OpenRamble", "user dictionary keeps priority")
+        XCTAssertTrue(duringTake.contains("LocalTranscriber"), "\(duringTake)")
+        XCTAssertTrue(duringTake.contains("AppState.swift"), "\(duringTake)")
+        XCTAssertTrue(duringTake.contains("GigaAM-v4"), "\(duringTake)")
+        XCTAssertEqual(harness.focusedField.captured, 1)
+
+        // Import recognizer must never receive transient field context
+        let importVocab = await harness.importEngine.vocabularies.last ?? []
+        XCTAssertEqual(importVocab, ["OpenRamble"])
+
+        monitor.onRelease?()
+        for _ in 0..<200 where state.dictationState != .idle {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        for _ in 0..<40 {
+            if await recognizer.vocabularies.last == ["OpenRamble"] { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let afterTake = await recognizer.vocabularies.last ?? []
+        XCTAssertEqual(afterTake, ["OpenRamble"], "field context must clear when the take finishes")
+    }
+
     /// One complete dictation: pressed, waited for recording, released, waited for insertion.
     private func dictateOnce(_ state: AppState) async throws {
         monitor.onPress?()

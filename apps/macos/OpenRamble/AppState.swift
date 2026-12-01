@@ -1019,14 +1019,33 @@ public final class AppState: ObservableObject {
             .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// Dictation and file transcription share the dictionary, so both
-    /// recognizers get the list.
+    /// Dictation and file transcription share the dictionary; dictation also
+    /// receives take-scoped terms extracted from the active field when opt-in
+    /// field context is enabled.
     private func publishVocabulary() {
-        let terms = Self.vocabularyTerms(from: replacements)
+        let base = Self.vocabularyTerms(from: replacements)
+        let dictationTerms = activeFieldContextTerms.isEmpty
+            ? base
+            : FieldContextTerms.merge(dictionary: base, fieldContext: activeFieldContextTerms)
         Task { [transcriber, importRecognizer] in
-            await transcriber?.setVocabulary(terms)
-            await importRecognizer?.setVocabulary(terms)
+            await transcriber?.setVocabulary(dictationTerms)
+            await importRecognizer?.setVocabulary(base)
         }
+    }
+
+    private func captureFieldContextIfEnabled() {
+        guard useFieldContext else { return }
+        let value = focusedFieldReader.captureFocusedField()?.value()
+        let terms = value.map { FieldContextTerms.extract(from: $0) } ?? []
+        guard terms != activeFieldContextTerms else { return }
+        activeFieldContextTerms = terms
+        publishVocabulary()
+    }
+
+    private func clearFieldContext() {
+        guard !activeFieldContextTerms.isEmpty else { return }
+        activeFieldContextTerms = []
+        publishVocabulary()
     }
 
     private enum Keys {
@@ -1161,6 +1180,8 @@ public final class AppState: ObservableObject {
 
     /// Observer of edits of inserted text - learns the dictionary automatically.
     private let editWatcher: EditLearningWatcher
+    private let focusedFieldReader: any FocusedFieldReading
+    private var activeFieldContextTerms: [String] = []
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
@@ -1179,6 +1200,20 @@ public final class AppState: ObservableObject {
         }
     }
     nonisolated static let learnFromEditsKey = "learnFromEdits"
+
+    /// Whether to read uncommon names and code identifiers from the currently
+    /// focused text field at dictation start to bias that single take in RAM.
+    ///
+    /// **Disabled by default.** Like `learnFromEdits`, requires explicit opt-in;
+    /// extracted terms are never persisted and are cleared when the take ends.
+    @Published public var useFieldContext: Bool {
+        didSet {
+            guard oldValue != useFieldContext else { return }
+            defaults.set(useFieldContext, forKey: Self.useFieldContextKey)
+            if !useFieldContext { clearFieldContext() }
+        }
+    }
+    nonisolated static let useFieldContextKey = "useFieldContext"
 
 
     /// Last speed measurement. Only in memory, only numbers.
@@ -1234,6 +1269,7 @@ public final class AppState: ObservableObject {
             enabled: environment.defaults.object(forKey: Keys.detailedLogging) as? Bool
                 ?? SettingsDefaults.detailedLogging
         )
+        focusedFieldReader = environment.focusedFieldReader
         editWatcher = EditLearningWatcher(reader: environment.focusedFieldReader)
         // No key = disabled: `bool(forKey:)` returns false. This
         // reads someone else's window and therefore requires an explicit opt-in.
@@ -1245,6 +1281,7 @@ public final class AppState: ObservableObject {
             screenRecordingOptions = ScreenRecordingOptions()
         }
         learnFromEdits = environment.defaults.bool(forKey: Self.learnFromEditsKey)
+        useFieldContext = environment.defaults.bool(forKey: Self.useFieldContextKey)
         launchAtLogin = SMAppService.mainApp.status == .enabled
         paths = environment.paths
         dictationPriority = Result { try DictationPriority(url: environment.paths.dictationPriorityLock()) }
@@ -1571,8 +1608,11 @@ public final class AppState: ObservableObject {
                     self?.takeNotKept = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
-                if state == .idle, self?.modelSwitchPending == true {
-                    Task { await self?.refreshModelState() }
+                if state == .idle {
+                    self?.clearFieldContext()
+                    if self?.modelSwitchPending == true {
+                        Task { await self?.refreshModelState() }
+                    }
                 }
                 do {
                     try self?.dictationPriority.get().setActive(state != .idle)
@@ -1593,7 +1633,10 @@ public final class AppState: ObservableObject {
                 // model load beside it can only compete (one run here: p90
                 // 291 → 378 ms; a second run, no change). The load has the
                 // whole take to finish.
-                if state == .listening { self?.warmEngineUnderVoice() }
+                if state == .listening {
+                    self?.captureFieldContextIfEnabled()
+                    self?.warmEngineUnderVoice()
+                }
                 // The moment the person stopped speaking, before any of the
                 // remaining work has run. A diagnostics build samples the
                 // machine here so the closing sample has something to be
@@ -2643,9 +2686,9 @@ public final class AppState: ObservableObject {
         // while the person is still speaking, and the take waits behind it
         // only for whatever is left. Its cost is logged, because the last
         // warm-up here hid its cost.
-        Task { [weak self] in
+        Task.detached(priority: .utility) { [weak self, transcriber] in
             let idle = await transcriber.idleDuration
-            self?.takePaging?.engineIdle = idle
+            await MainActor.run { self?.takePaging?.engineIdle = idle }
             guard LocalTranscriber.shouldWarmUnderVoice(afterIdle: idle), let idle else { return }
             let started = ContinuousClock.now
             do {

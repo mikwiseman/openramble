@@ -267,7 +267,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Notices your dictation key and types the finished text at your cursor.";
 "OK" = "OK";
 "Off" = "Off";
-"Off by default. After a paste, OpenRamble can re-read only that field at 8 and 25 seconds to learn a correction. The content stays on this Mac." = "Off by default. After a paste, OpenRamble can re-read only that field at 8 and 25 seconds to learn a correction. The content stays on this Mac.";
+"Off by default. OpenRamble reads only the active field on this Mac: at dictation start to recognize names and code for that take, or at 8 and 25 seconds after paste to learn corrections." = "Off by default. OpenRamble reads only the active field on this Mac: at dictation start to recognize names and code for that take, or at 8 and 25 seconds after paste to learn corrections.";
 "On" = "On";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "On an external keyboard without a 🌐 key, dictation won't start at all.";
 "On by default so security fixes can reach you. Once a day, the app reads a small version list. The request contains the app version and your IP address, but no device profile or dictated content. Turn this off to stop scheduled network access." = "On by default so security fixes can reach you. Once a day, the app reads a small version list. The request contains the app version and your IP address, but no device profile or dictated content. Turn this off to stop scheduled network access.";
@@ -328,6 +328,7 @@
 "Private dictation and recording for your Mac" = "Private dictation and recording for your Mac";
 "Quit OpenRamble" = "Quit OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Reads back the field it pasted into, to learn words you fix by hand";
+"Reads the active text field at dictation start to bias names and code terms for that take only" = "Reads the active text field at dictation start to bias names and code terms for that take only";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
 "Ready — hold %@ and speak" = "Ready — hold %@ and speak";
@@ -537,6 +538,7 @@
 "Updates" = "Updates";
 "Updates are not working" = "Updates are not working";
 "Updates are not working. %@" = "Updates are not working. %@";
+"Use focused field context" = "Use focused field context";
 "Used once to download the model, plus a small daily update check you can turn off." = "Used once to download the model, plus a small daily update check you can turn off.";
 "Verifying download" = "Verifying download";
 "Verifying download…" = "Verifying download…";

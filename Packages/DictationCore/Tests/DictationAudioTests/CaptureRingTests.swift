@@ -144,6 +144,30 @@ final class CaptureRingTests: XCTestCase {
         XCTAssertEqual(received.all.map(\.first), (0..<25).map(Float.init))
     }
 
+    /// Installing a handler after startup cycles already landed in the ring
+    /// wakes the worker immediately instead of stalling until the next HAL cycle.
+    func testWakingAfterHandlerInstallDeliversHeldCyclesImmediately() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        let received = Received()
+        let slot = worker(ring, into: received, installed: false)
+        for index in 0..<5 {
+            Cycle(value: Float(index), sampleTime: Double(index * 512)).write(into: ring)
+        }
+        Thread.sleep(forTimeInterval: 0.03)
+        XCTAssertTrue(received.all.isEmpty)
+
+        slot.set { received.add($0, $1) }
+        ring.wake()
+
+        let deadline = Date().addingTimeInterval(0.5)
+        while received.all.count < 5, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.005)
+        }
+        XCTAssertEqual(received.all.map(\.first), (0..<5).map(Float.init),
+                       "held cycles must flush as soon as the handler is installed")
+        ring.finish()
+    }
+
     /// A start that fails before its handler arrives still lets the ring go.
     func testFinishingWithoutAHandlerReturns() throws {
         let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
