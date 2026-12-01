@@ -52,7 +52,9 @@ extension Take {
 
 extension AnyTransition {
     /// Words arriving: out of a blur, or a plain fade when the person has
-    /// asked for less motion.
+    /// asked for less motion. Main actor, as the iOS 26 SDK makes the
+    /// transitions it is built from.
+    @MainActor
     static func arriving(reduceMotion: Bool) -> AnyTransition {
         reduceMotion ? .opacity : AnyTransition(.blurReplace)
     }
