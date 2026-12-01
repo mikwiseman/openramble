@@ -324,6 +324,8 @@ def main() -> int:
     parser.add_argument("--autocast", default=None, choices=["bf16"], help="bfloat16 mixed precision, CUDA only")
     parser.add_argument("--checkpoint-every", type=int, default=0, help="save a checkpoint every N steps (0: only at --max-minutes)")
     parser.add_argument("--resume", type=Path, default=None, help="a checkpoint folder (<out>/checkpoints/step-NNNNNN) to continue from")
+    parser.add_argument("--init-weights", type=Path, default=None,
+                        help="start the student from these saved weights.pt (fresh optimizer & schedule; distill teacher stays original Ultra)")
     parser.add_argument("--max-minutes", type=float, default=None,
                         help="stop the training loop cleanly after this many minutes and save a checkpoint")
     parser.add_argument("--keep-checkpoints", type=int, default=2,
@@ -648,6 +650,17 @@ def main() -> int:
                   "no_spec_augment", "batch_seconds", "max_clip_seconds", "seed", "data_manifest", "autocast", "extend_vocab",
                   "warmup_steps", "schedule", "lr_floor", "head_lr_mult", "empty_loss_weight", "empty_loss_trains_head"
                   ) + (() if args.schedule == "constant" else ("steps",))
+    if args.init_weights and args.resume:
+        print("pass either --init-weights or --resume, not both")
+        return 2
+    if args.init_weights:
+        init_w = torch.load(args.init_weights, map_location="cpu", weights_only=True)
+        with torch.no_grad():
+            for key, value in init_w.items():
+                model.get_parameter(key).copy_(value)
+        summary["init_weights"] = str(args.init_weights)
+        print(f"initialized {len(init_w)} tensors from {args.init_weights}", flush=True)
+        del init_w
     if args.resume:
         state = torch.load(args.resume / "state.pt", map_location="cpu", weights_only=False)
         weights = torch.load(args.resume / "weights.pt", map_location="cpu", weights_only=True)
