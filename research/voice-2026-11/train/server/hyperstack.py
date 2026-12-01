@@ -5,8 +5,10 @@
     python3 server/hyperstack.py stock                  where the cards we use are free now
     python3 server/hyperstack.py up [--flavor n3-H100x1] [--region REGION] [--max-hours 4]
     python3 server/hyperstack.py status                 the machine this Mac started, its address and its cost so far
-    python3 server/hyperstack.py down                   delete it, wait until it is gone, print what it cost
-    python3 server/hyperstack.py guard                  wait until --max-hours after `up`, then `down` (run in the background)
+    python3 server/hyperstack.py copy                   bring the results and logs back to this Mac
+    python3 server/hyperstack.py down [--force]         copy, then delete it, wait until it is gone, print what it cost
+    python3 server/hyperstack.py guard                  wait until --max-hours after `up`, then copy and delete
+                                                        (run it in the background under `caffeinate -i`, so the Mac stays awake)
 
 The API key is read from the environment (HYPERSTACK_API_KEY) or from the file
 ~/.openramble/hyperstack.key. It is sent only to Hyperstack's API, and it is never printed or
@@ -17,6 +19,9 @@ written anywhere else. `--dry-run` prints each request without sending it.
 CUDA 12, opens only port 22, waits until it is ACTIVE with a public address, and writes
 $TRAIN_ROOT/server/hyperstack-vm.json. Billing starts when the machine is ACTIVE and ends when it
 is deleted, so every session ends with `down`. A machine this Mac did not start is never touched.
+Deleting wipes the machine's disks, so `down` first copies $TRAIN_ROOT/server (results, not
+checkpoints), the trial records and the logs to ~/.openramble/voice/server-results/<date>-<id>/.
+If the copy fails, `down` stops unless --force is given; the guard deletes in any case.
 
 The endpoints are Hyperstack's public API, as its reference documents them on 1 December 2026:
 https://docs.hyperstack.cloud/docs/api-reference/quickstart/
@@ -181,11 +186,37 @@ def status(args) -> int:
     return 0
 
 
+def copy(args) -> int:
+    """The results and logs, to this Mac. Checkpoints stay: they are large, and a run that needs them copies them itself."""
+    record = state()
+    if not record.get("host"):
+        print("no machine with an address is recorded")
+        return 1
+    target = Path.home() / ".openramble/voice/server-results" / f"{time.strftime('%Y-%m-%d')}-{record['id']}"
+    target.mkdir(parents=True, exist_ok=True)
+    shell = f"ssh -i {SSH_KEY} -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new"
+    host, failed = record["host"], 0
+    jobs = [([f"{host}:.openramble/voice/train/server/"], target / "server", ["--exclude", "*.pt", "--exclude", "*.gguf", "--exclude", "*.safetensors"]),
+            ([f"{host}:stage1.status", f"{host}:stage1.log", f"{host}:setup.log", f"{host}:stage1-*.log"], target / "logs", []),
+            ([f"{host}:Documents/Code/openramble/research/voice-2026-11/train/results/"], target / "train-results", [])]
+    for sources, where, options in jobs:
+        where.mkdir(parents=True, exist_ok=True)
+        done = subprocess.run(["rsync", "-a", "-e", shell, *options, *sources, f"{where}/"], capture_output=True, text=True)
+        if done.returncode not in (0, 23):      # 23: a source that is not there yet, such as a log of a step not reached
+            failed += 1
+            print(f"copy of {where.name} failed: {done.stderr.strip()[-200:]}", file=sys.stderr)
+    print(f"copied to {target}" + (f" ({failed} parts failed)" if failed else ""))
+    return 1 if failed else 0
+
+
 def down(args) -> int:
     record = state()
     if not record.get("id"):
         print("no machine is recorded")
         return 0
+    if record.get("host") and not DRY and not getattr(args, "no_copy", False):
+        if copy(args) != 0 and not getattr(args, "force", False):
+            raise SystemExit("the copy failed, so the machine is NOT deleted: fix it, or run `down --force`")
     hours, usd = cost(record)
     call("DELETE", f"/core/virtual-machines/{record['id']}")
     deadline = time.time() + 15 * 60
@@ -215,18 +246,21 @@ def guard(args) -> int:
         time.sleep(60)
         if not state().get("id"):
             return 0
-    print(f"{record['max_hours']} hours are over: deleting the machine", flush=True)
+    print(f"{record['max_hours']} hours are over: copying the results and deleting the machine", flush=True)
+    args.force = True
     return down(args)
 
 
 def main() -> int:
     global DRY
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["credit", "stock", "up", "status", "down", "guard"])
+    parser.add_argument("command", choices=["credit", "stock", "up", "status", "copy", "down", "guard"])
     parser.add_argument("--flavor", default="n3-H100x1")
     parser.add_argument("--region")
     parser.add_argument("--max-hours", type=float, default=4.0)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force", action="store_true", help="down: delete even when the copy failed")
+    parser.add_argument("--no-copy", action="store_true", help="down: delete without copying")
     args = parser.parse_args()
     DRY = args.dry_run
     if args.command == "credit":
@@ -238,7 +272,7 @@ def main() -> int:
                 print(f"{flavor['name']:12s} {flavor.get('region_name'):10s} free: {flavor.get('stock_available')}  "
                       f"disk {flavor.get('disk')} GB, ephemeral {flavor.get('ephemeral')} GB, ram {flavor.get('ram')} GB, cpu {flavor.get('cpu')}")
         return 0
-    return {"up": up, "status": status, "down": down, "guard": guard}[args.command](args)
+    return {"up": up, "status": status, "copy": copy, "down": down, "guard": guard}[args.command](args)
 
 
 if __name__ == "__main__":
