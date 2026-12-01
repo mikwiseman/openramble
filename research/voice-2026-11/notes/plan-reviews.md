@@ -64,3 +64,31 @@ Not taken:
   teacher is stated in the brief.
 - **"Move the kernels on the graphics chip behind everything."** They stay in the plan,
   after a probe, because the owner asked for one engine of our own on every Mac.
+
+## Round 2, late: the evaluation reviewer
+
+| Finding | Change |
+|---|---|
+| A guard that passes only when the whole margin lies under a limit taken from that margin lets an unchanged model pass one run in two. The ship gate's "shown worse on none" errs the other way: 151 clips show no loss under 8 points. | A guard names the loss we refuse and passes when the worst end of the margin is inside it. |
+| 151 clips cannot show a gain of 6 points. The teacher itself wins 24 drafts and loses 6. And it makes more word errors than our model, so word errors do not predict a clean draft. | The technical measure for a clean draft is the share of clips with no error. English waits for a larger judged set. |
+| Six of Google's speakers carry 86% of our gap to FluidVoice, and the same speakers were in the gate and test parts. | The parts are split by speaker, and no rule is sized on that set. |
+| Hebrew was read on its 108 test clips at every checkpoint, with a margin of 16.6% to 24.8% against a 10% target. | Hebrew is judged on ivrit.ai's sets, split into a gate and a test part. |
+| Checking a draft by ear keeps its errors and favours the model that wrote it. | The owner judges the takes where two models differ, without knowing which is which. |
+
+## Round 3, 1 December 2026: how it fails, the owner's principles, and the fixes
+
+Three reviewers. Two of them reached the same main finding on their own.
+
+| Finding | From | Change |
+|---|---|---|
+| Nothing reached a user for about seven weeks, and the first week was all measuring. | Failure, principles | The plan is now small steps that each ship. Three faults from the journal come first, and they need no server. |
+| The crowd trial needs no labels, costs about 4 USD a run and aims at the widest gap to the rival. | Failure, principles | It is the first model, and it ships by itself when it passes. |
+| Six trials, a combined rehearsal and one full run made every gain wait for the slowest one. Trials 4 and 5 are judged on 40 clips and on a guard that mostly reads "not shown". | Principles | One model at a time: crowd, Russian, English. Each is trained on top of the last, and its trial is the small version of exactly what would ship. The combined rehearsal is gone. |
+| Hebrew's target is parity with a model that already ships. It is the largest trial, the only change to the vocabulary, and a third of the labels. | Failure, principles | It is put to the owner as "later". |
+| Taking turns cannot judge a model: a week gives 52 takes an arm, and 20% against 10% of slow takes is 10 takes against 5. | Failure, principles | The new model runs on every take after the shipped one has pasted, and the owner judges only the takes that differ. That is also how his private test grows. |
+| The 4-bit file was first scored at the last stage, and 4 bits cost 1.5 points on recorded crowd speech. | Failure | The 4-bit file goes through the ship gate after every trial that passes. |
+| The full run's stop rule read sets that no longer decide anything. | Failure | A model is judged by the gain checks of its own trial. |
+| The fix for the two-language trial was not enough, and the loss it trains against came from recordings 16 dB apart, which one microphone does not produce. | Failure | The trial waits until real takes show the loss. |
+| Every measure was to be built before anything ran. | Principles | A measure is built when its step needs it. |
+
+The round ended here at the owner's word: no further confirming round.

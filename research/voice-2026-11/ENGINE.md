@@ -1,5 +1,7 @@
 # The engine: pushing the limits
 
+> [BRIEF.md](BRIEF.md) is the current plan, after three rounds of review on 1 December 2026. Where this page differs from it, the brief is right.
+
 Written on 1 December 2026. The engine's own design note and every experiment behind it
 are in [../own-engine-2026-11/DESIGN.md](../own-engine-2026-11/DESIGN.md) and
 [LEDGER.md](../own-engine-2026-11/LEDGER.md). The earlier speed research on the Mac is in

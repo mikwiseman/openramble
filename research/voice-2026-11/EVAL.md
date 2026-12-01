@@ -1,5 +1,7 @@
 # How we measure
 
+> [BRIEF.md](BRIEF.md) is the current plan, after three rounds of review on 1 December 2026. Where this page differs from it, the brief is right.
+
 Written on 1 December 2026, after an audit of every stage in [PLAN.md](PLAN.md) and
 [RUNBOOK.md](RUNBOOK.md). The measurement decides every step of this project, so this
 page comes before the training. It says what a measure must do, what the audit found

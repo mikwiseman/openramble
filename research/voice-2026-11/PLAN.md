@@ -1,5 +1,7 @@
 # OpenRamble voice: the plan
 
+> [BRIEF.md](BRIEF.md) is the current plan, after three rounds of review on 1 December 2026. Where this page differs from it, the brief is right.
+
 Revised on 1 December 2026, after an audit of how we measure. The audit and the
 rules for every measure are in [EVAL.md](EVAL.md), and it comes first: no stage is
 paid for before the stage under it has shown its result. The method and every

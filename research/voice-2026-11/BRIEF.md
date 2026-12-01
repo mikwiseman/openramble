@@ -1,11 +1,12 @@
 # OpenRamble voice: the goal, the evaluation and the plan
 
-A brief of 1 December 2026, third version, written to be checked by someone who has not
-seen the project. It is revised in rounds, and
+The brief of 1 December 2026, fourth version, after three rounds of review. It is
+written to be checked by someone who has not seen the project.
 [notes/plan-reviews.md](notes/plan-reviews.md) records what each round found and
-changed. The details are in [PLAN.md](PLAN.md), [EVAL.md](EVAL.md),
-[ENGINE.md](ENGINE.md), [TRAINING.md](TRAINING.md), [CROWD.md](CROWD.md),
-[NEXT.md](NEXT.md) and [notes/evaluation-practice.md](notes/evaluation-practice.md).
+changed. The details are in [EVAL.md](EVAL.md), [ENGINE.md](ENGINE.md),
+[TRAINING.md](TRAINING.md), [CROWD.md](CROWD.md), [NEXT.md](NEXT.md) and
+[notes/evaluation-practice.md](notes/evaluation-practice.md). Where one of them
+differs from this page, this page is right.
 
 ## What OpenRamble is
 
@@ -17,143 +18,106 @@ rival is FluidVoice, which is also local and open source.
 ## The goal
 
 A person dictates and does not have to fix the text or wait for it, wherever they are,
-in English, Russian and Hebrew, with nothing leaving the device. We get there by two
-means together: a better model and a faster engine.
-
-What a person feels is the goal. Each line has one measure.
+with nothing leaving the device. We get there by a better model and a faster engine,
+in small steps that each ship.
 
 | What a person feels | How we measure it | Today | Target |
 |---|---|---|---|
-| The text is right the first time | Drafts that need no edit on the public Dictation Bench in English, counted as the drafts only one of two builds got right. The same on the owner's own takes in Russian and English | 54% in English. Cloud leaders 83%, Apple 35%. No set of our own yet | A gain that is shown on the same clips. 60% is the aim, and the teacher model scores 62% |
-| Names, addresses and links come out exact | A test of our own: the field the person writes in is filled, empty, or filled with other names | No test yet | Built before the feature, so the feature is judged by it |
-| It is right in a crowd | Bad takes when another person talks in the speaker's pauses, and word errors on Google's recordings with background speech | 51% to 91% bad takes, FluidVoice 7% to 13%. Recorded: 16.6%, FluidVoice 10.6% | Better than every on-device rival, and no text when the speaker is silent |
-| It is right in my language | Russian: word errors on Golos, which nothing trains on, and on a set no model has seen. Russian mixed with English: the English words kept. Hebrew: ivrit.ai's sets, in one model | Russian 9.28% on four sets. The Russian teacher has 5.32% and writes no English word at all. Hebrew is a separate model | Russian at least 25% fewer errors, and ahead of the Russian teacher on mixed speech. Hebrew within 10% of the separate model |
-| The text is there at once | The time from key release to the paste, in real use, from the app's journal. The number is the share of takes over 300 ms | Half of takes in 194 ms. 42 of 206 takes are over 300 ms | Fewer than 1 take in 10 over 300 ms |
-| The start of my sentence is never cut | Takes whose first sound is lost, with built-in and Bluetooth microphones | 31 of 178 takes lost up to 0.2 s. Bluetooth is not measured | Measured, then under 1 take in 50 |
-| It never loses a take | Takes per 1,000 with no text, a stall over 2 seconds, the wrong alphabet, or text when nobody spoke, from the journal, which holds no speech or text | Not counted as one number yet | Counted before, and not worse after |
-| It is light | The file to download, memory in use, and the time on a slow computer | 486 MB. Our engine holds 118 MB, and it is 3 to 9 times faster than transcribe.cpp on Windows and Linux | No larger file. Under 150 MB on every computer |
-| It is private | A check on every change that fails the build when app code touches the network outside model downloads and updates | Holds | Holds |
+| It is right in a crowd | Bad takes when another person talks in the speaker's pauses | 51% to 91%. FluidVoice 7% to 13% | Better than every on-device rival, and no text when the speaker is silent |
+| The text is there at once, from the first sound | Takes over 300 ms from key release to paste, and takes whose start is cut, in real use | 42 of 206 takes over 300 ms. 31 of 178 with a cut start | Fewer than 1 in 10 over 300 ms. Fewer than 1 in 50 cut |
+| It is right in my language | Russian word errors on sets nothing trains on, and English words kept inside Russian speech | 9.28% on four sets. The best Russian model has 5.32% and writes no English word | At least 25% fewer errors, with no English word lost |
+| The text is right the first time | Drafts that need no edit, on the same clips for two builds: the public Dictation Bench and the owner's own takes | 54% in English. Cloud leaders 83%, Apple 35% | A gain that is shown. 60% is the aim |
+| It never loses a take | Takes per 1,000 with no text, a stall, the wrong alphabet, or text when nobody spoke | Not one number yet | Counted before, and not worse after |
+| It is light and private | File size, memory, and a check that fails the build if app code touches the network | 486 MB. Our engine holds 118 MB. The check holds | No larger. Under 150 MB on every computer. The check holds |
 
-One result other people can check without us: on the Open ASR Leaderboard's seven public
-sets, below FluidVoice's model with the plain decoding the app ships. Today the best
-open model under 1 billion parameters has 4.96% there, FluidVoice 5.43% and our model
-6.05%. First place is not the goal: it needs a search over candidates that the app does
-not ship, and our English teacher scores 6.15% on that board.
+One result others can check without us: on the Open ASR Leaderboard's seven public
+sets, below FluidVoice's model with the decoding the app ships. Today the best open
+model under 1 billion parameters has 4.96%, FluidVoice 5.43% and our model 6.05%.
 
 ## The evaluation
 
-There are two levels. The measures in the table above decide what ships. Technical
-measures, such as word errors on a named set, decide the trials, and each one is there
-because it predicts a line of the table.
+The table above decides what ships. Technical measures decide the trials, and each is
+there because it predicts a line of the table.
 
-Seven rules.
-
-1. Every goal has a measure before money is spent on it.
-2. Every stage ends with a result and a rule written before the run.
-3. Every number has a margin. We draw speakers again 2,000 times, or sentences where a
-   set has no speakers, because clips of one speaker are alike. A gap inside the margin
-   is "not shown", which is neither pass nor fail.
-4. The clips that decide the trials (gate sets) are not the clips we report (test
-   sets), and no speaker is in both. Nothing trains on either, and a check on names,
-   sentences and sound proves it before each run.
-5. Two builds are compared on the same clips, by what only one of them got right.
-6. A trial asks for a gain that is shown and guards that hold. The targets of the goal
-   are asked of the full run and of the file we ship.
-7. We measure what we ship: the 4-bit file, in the app's engine, on this Mac.
+1. **A measure before the money.** Every step has its measure built before it is paid
+   for, and no sooner.
+2. **A rule before the run.** Every step ends with a result judged by a rule written
+   first.
+3. **A margin on every number.** We draw speakers again 2,000 times, because clips of
+   one speaker are alike. A gain passes when its whole margin is beyond zero. A guard
+   names the loss we refuse, and passes when the worst end of its margin is inside it.
+   Anything else is "not shown".
+4. **Clean sets.** The clips that decide are not the clips we report, no speaker is in
+   both, and a check proves that nothing trains on either.
+5. **The same clips for both builds.** Two builds are compared by what only one of them
+   got right. In real use the new model runs on every take after the shipped one has
+   pasted, and the owner judges only the takes that differ, without knowing which is
+   which.
+6. **A trial is the small version of exactly what would ship.** It asks for a gain that
+   is shown and guards that hold. The targets are asked of what ships.
+7. **We measure what we ship.** The 4-bit file, in the app's engine, on this Mac, after
+   every trial that passes.
 
 What forced these rules, measured on our own data:
 
-- The same model with 5-bit in place of 4-bit rounding moves clean Russian by 0.11
-  points, and eleven checks allowed only 0.1.
-- The crowd limit of 13% bad takes came from 100 clips, where the margin is 7% to 20%.
-- Google's recordings have 30 English and 12 Russian speakers. By speaker their margin
-  is 2.5 to 6.6 times wider than by clip, so more clips cannot make them a fine test.
-- The dictation judge is stable: three rounds gave 50.3%, 49.0% and 49.0%. One score on
-  151 clips has a margin of 8 points.
-- The Russian trial trained on the same collections that two of its four test sets come
-  from. Only Golos is clean.
-
-What the measures still lack, and stage 0 builds:
-
-- The owner's own takes, with the text checked by ear on this Mac, as the test of
-  Russian mixed with English. They never leave the Mac, and only totals are reported.
-- The test for names, addresses and links.
-- A Russian set no model has seen, and 500 recorded sounds with no speech.
-- Label quality as word errors on clips that people have labelled.
-- 100 prompts read through the app in a cafe, an office and a street.
-- The failure count and the clipped starts from the journal.
+- Rounding the same model to 5 bits in place of 4 moves clean Russian by 0.11 points,
+  and eleven checks allowed only 0.1.
+- The crowd limit of 13% came from 100 clips, where 7% and 20% look the same.
+- Google's recorded test has 42 speakers, and six of them carry 86% of our gap to
+  FluidVoice.
+- On the dictation board the teacher model makes more word errors than ours and still
+  has 12 points more clean drafts. So the measure that predicts a clean draft is the
+  share of clips with no error, and word errors are not.
+- The dictation judge is stable: 50.3%, 49.0% and 49.0% in three rounds. One score on
+  151 clips still has a margin of 8 points.
+- Two of the four Russian test sets come from collections we train on.
 
 ## The plan
 
-The model, by stages. No stage is paid for before the one under it shows its result.
+Small steps in order. Each one ends in something that ships.
 
-| Stage | Cost | It must show |
-|---|---:|---|
-| 0. This Mac | 0 | Every gate and test set built, with our model and each rival measured, margins included. Labels listened to and their errors measured. Two faults in the labels fixed (below). |
-| 1. The card | about 5 USD | The rented card writes the same text as our engine on 198 of 200 clips. Every trial runs at 1/100 scale, from the first step to a file our engine runs. Labelled hours per paid hour, on real files. |
-| 2. Six trials | 60 to 130 USD | One verdict each: crowd and noise, Russian, Hebrew, two languages in one take, cut pieces, English. The cheapest trial runs three times, for the noise between runs. The Russian trial has a second arm without the teacher's labels. |
-| 2b. The full recipe, small | about 20 USD | Everything that passed, trained together on 1,000 hours of the trials' data, with every trial's rule judged again. |
-| 3. Labels and the full run | 260 to 450 USD | About 10,000 hours of labels. After one pass the model is shown better than the starting model, with no guard shown worse at any checkpoint. |
-| 4. Final | 15 to 25 USD | The test sets, measured once, next to the rivals. |
-| 5. The ship gate | 0 | The table of the goal, for the 4-bit file in the app's engine: shown better on at least one line, and shown worse on none. Punctuation and capitals are guards in each language. |
-| 6. In use | 0 | On the owner's Mac the new and old model take turns, take by take, for a week. Then two weeks as a choice anyone can turn on and off. Then it is the default. |
+| Step | Cost | What it is | It ships when |
+|---|---:|---|---|
+| Now | 0 | Three faults the journal shows: 14 of the 32 slowest takes are stalls, 31 of 178 starts are cut, and the levelling rule raises another person's voice. Also the switch that runs a second model on every take. | Each fix is shown on its own count |
+| Model 1: the crowd | 20 to 70 USD | A fixed copy hears the clean clip and the trained copy hears it in a crowd. It needs no labels. The rented card is checked first, then the trial runs three times. | Shown better on bad takes in a crowd, clean speech and silence not worse, as the 4-bit file, then on the owner's Mac |
+| Model 2: Russian | 100 to 200 USD | Labels from the best Russian model, with the English words kept and their errors measured on clips people labelled. A second arm trains without them. It is trained on top of model 1, with the crowd in every batch. | Shown better on clean Russian sets, no English word lost, model 1's gain kept |
+| Model 3: English | up to 200 USD | Labels kept when two of three models agree, drawn more often where our model is wrong. | It starts when 300 of the owner's takes are judged, or the board runs all 759 clips |
+| Later, each only when evidence asks | | Hebrew in the same model, two languages in one take, cut pieces, a smaller file, a model that reads in order | |
 
-The method: we fine-tune Parakeet Ultra and do not train from nothing. A fixed copy
-hears the clean clip and the trained copy hears it in noise and a crowd. A stronger
-model writes the labels for each language. Speech in the other 23 languages is replayed
-in every batch, 15% shared equally by language.
+The first three models stay under 500 USD together. Every model's file goes through the
+same path: the ship gate on this Mac, then beside the shipped model on the owner's Mac,
+then a choice anyone can turn on and off for two weeks, then the default.
 
-Two faults in the labels, found by review and fixed before any trial:
+The engine, in order, all free work on this Mac:
 
-- **Russian labels erased English words.** The Russian teacher never writes a Latin
-  letter, and our rule dropped almost every clip with an English word. A model trained
-  on them would lose English inside Russian speech. The rule now keeps and writes those
-  words, and the Russian trial is judged on mixed speech too.
-- **English labels taught almost nothing.** On the clips we kept, our model already
-  agreed with the label on 97.5% of words. The rule now keeps a clip when two of three
-  models agree, and training draws more often from clips where our model differs.
-
-The engine, in order. All of it is free work on this Mac except steps 6 and 7.
-
-0. Explain two things the journal shows. In real use the graphics chip takes 63 ms
-   plus 9.4 ms for each second of speech, about 60 ms more than on the bench. And 14 of
-   the 32 slowest takes are stalls.
-1. Try our own engine on Apple silicon in real use. For short takes it may already be
-   faster than the graphics chip. The two take turns for a week, and the faster one for
-   each length stays.
-2. The start of the take: measure it with built-in and Bluetooth microphones, then fix
-   it.
-3. Names from where the person writes, judged by its own test.
-4. Cut a long take with no pause while the person speaks, once the cut-pieces trial
-   shows that a cut loses nothing. A take with pauses is already recognized that way.
-5. Our own kernels on the Mac's graphics chip, after a probe shows they can win.
-6. A model file with fewer bits per weight, trained that way.
-7. A model that reads in order. It is a new encoder, so it is research, and it is
-   judged on the whole goal table.
+1. Explain the stalls, and the 60 ms that the graphics chip takes in real use beyond
+   what it takes on the bench.
+2. Run our own engine on the same takes as the graphics chip. For short takes it may
+   already be faster, and the faster one for each length stays.
+3. The start of the take, with built-in and Bluetooth microphones.
+4. Names from where the person writes, judged by a test built for it.
+5. Later: cut a long take with no pause, our own kernels on the graphics chip, fewer
+   bits, a model that reads in order.
 
 The engine stays in C. On the processor, 98.5% of the time is in matrix routines of a
 few hundred lines that are the same instructions in any language.
 
-Free work on the app that does not wait for the model:
+## Decisions that are the owner's
 
-- Hedges in the middle of a sentence, by something that judges each word and can only
-  delete.
-- A version of the levelling rule that leaves a far voice alone. The rule we ship
-  raises another person's voice in the speaker's pauses.
+1. **Keep the takes where two models differ, on this Mac only.** They become the
+   private test of rule 5.
+2. **Hebrew later.** It ships today as a separate model. Putting it into the main model
+   is the largest and riskiest run, for a result nobody would feel yet. Two reviewers
+   advised leaving it out of the first rounds.
+3. **The best Russian model as a choice in the app,** as Hebrew is. It sets what model 2
+   must beat.
+4. **Read the field for names.** It changes the privacy text.
 
-Decisions that are the owner's: keeping his takes as a private test, reading the field
-for names, shipping the Russian teacher itself as a model people can choose, and asking
-the Dictation Bench to list us.
+## What is still not known
 
-## What a reviewer should attack
-
-- **Mixed clips against real rooms.** The crowd trial trains on voices we mix in. The
-  only recorded check has 42 speakers.
-- **One trial teaches that a quieter voice is not you, and another that it is.** The
-  two-language trial now joins clips at most 10 dB apart, which is where the app's own
-  levelling stops.
-- **Labels from a teacher.** The Hebrew teacher is wrong on 16.8% of words itself.
-- **The dictation gain.** The English teacher is only a little better than our model on
-  most speech, so the model may gain less than half of the teacher's 12 points.
-- **One owner's takes as a test.** They are one voice and a few microphones.
-- **Nothing has run on a rented card yet.** The first run is in progress.
+- Whether a crowd gain on voices we mix in holds in real rooms. The owner's takes are
+  the check.
+- Whether 300 hours are enough for model 1. If the gain is shown and small, the same
+  run is made larger before model 2.
+- How much of the teacher's 12 points a student keeps on dictation.
+- Why some training steps on the rented card take a minute. The first run found it.
