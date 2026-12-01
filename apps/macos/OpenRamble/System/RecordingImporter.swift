@@ -2,6 +2,9 @@ import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
+import os
+
+private let importLog = Logger(subsystem: "is.waiwai.dictation", category: "import")
 
 /// Audio and video files brought into the Library, and their transcripts.
 ///
@@ -314,36 +317,56 @@ final class RecordingImporter {
         let scoped = file.startAccessingSecurityScopedResource()
         defer { if scoped { file.stopAccessingSecurityScopedResource() } }
 
-        let stream: AudioFileStream
-        do {
-            stream = try await AudioFileStream(url: file)
-        } catch AudioFileReader.Failure.emptyFile {
-            throw Failure.empty
-        } catch {
-            throw Failure.unreadable
-        }
-
         let id = UUID()
         // Copied under a name the store's crash recovery does not read. A
         // quit in the middle of a copy would otherwise come back at the next
         // launch as an untitled recording of half the file. The file itself
         // is untouched, so a half copy is simply dropped.
         let directory = copyDirectory(for: id, in: store)
+        var stagedSource: URL?
+        defer {
+            if let stagedSource { try? FileManager.default.removeItem(at: stagedSource) }
+        }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            // Coordinate reads so iCloud Drive and File Provider items (such as
+            // synced Voice Memos) are materialized before the decoder opens them.
+            let readableURL = try await Self.coordinateReadableURL(for: file, stagingDirectory: directory)
+            if readableURL.deletingLastPathComponent() == directory {
+                stagedSource = readableURL
+            }
+
+            let stream: AudioFileStream
+            do {
+                stream = try await AudioFileStream(url: readableURL)
+            } catch AudioFileReader.Failure.emptyFile {
+                importLog.error("import failed: empty audio ext=\(file.pathExtension.lowercased(), privacy: .public)")
+                throw Failure.empty
+            } catch {
+                let ns = error as NSError
+                importLog.error("import failed to open ext=\(file.pathExtension.lowercased(), privacy: .public) domain=\(ns.domain, privacy: .public) code=\(ns.code)")
+                throw Failure.unreadable
+            }
+
             let writer = MeetingWriter(directory: directory)
             try writer.open()
             while true {
                 let block: [Float]
                 do {
-                    block = try await stream.read(frames: MeetingWriter.sampleRate)
+                    block = try await stream.read(frames: MeetingWriter.sampleRate * 4)
                 } catch {
+                    let ns = error as NSError
+                    importLog.error("import failed mid-read ext=\(file.pathExtension.lowercased(), privacy: .public) frames=\(writer.frameCount) domain=\(ns.domain, privacy: .public) code=\(ns.code)")
                     throw Failure.unreadable
                 }
                 if block.isEmpty { break }
                 try writer.append(microphone: block, system: [Float](repeating: 0, count: block.count))
             }
             try writer.finish()
+            if let staged = stagedSource {
+                try? FileManager.default.removeItem(at: staged)
+                stagedSource = nil
+            }
             guard writer.frameCount > 0 else { throw Failure.empty }
 
             let name = file.deletingPathExtension().lastPathComponent
@@ -368,6 +391,37 @@ final class RecordingImporter {
             try? FileManager.default.removeItem(at: store.incompleteDirectory(for: id))
             throw (error as? Failure) ?? Failure.cannotStore
         }
+    }
+
+    /// Coordinates reading an external file URL off the main thread so iCloud
+    /// Drive and File Provider items are downloaded before decoding begins.
+    /// If the coordinator provides a temporary URL different from `file`, it is
+    /// copied inside the coordinated scope so it remains valid during streaming.
+    private nonisolated static func coordinateReadableURL(for file: URL, stagingDirectory: URL) async throws -> URL {
+        try await Task.detached(priority: .userInitiated) {
+            var coordinatorError: NSError?
+            var copyError: Error?
+            var resolved = file
+            let coordinator = NSFileCoordinator()
+            coordinator.coordinate(readingItemAt: file, options: [], error: &coordinatorError) { coordinated in
+                if coordinated.standardizedFileURL != file.standardizedFileURL {
+                    let ext = coordinated.pathExtension.isEmpty ? file.pathExtension : coordinated.pathExtension
+                    let staged = stagingDirectory.appending(path: ext.isEmpty ? "source" : "source.\(ext)")
+                    do {
+                        try FileManager.default.copyItem(at: coordinated, to: staged)
+                        resolved = staged
+                    } catch {
+                        copyError = error
+                    }
+                }
+            }
+            if let copyError { throw copyError }
+            if let coordinatorError {
+                importLog.error("import coordination failed ext=\(file.pathExtension.lowercased(), privacy: .public) domain=\(coordinatorError.domain, privacy: .public) code=\(coordinatorError.code)")
+                throw Failure.unreadable
+            }
+            return resolved
+        }.value
     }
 
     nonisolated static let copyPrefix = "import-"

@@ -1,3 +1,4 @@
+import OpenRambleKit
 import SwiftUI
 import UIKit
 
@@ -17,11 +18,17 @@ struct OpenRambleApp: App {
                 // Words are shown as they are spoken only while someone can read them.
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     app.dictation.hasReader = phase == .active
+                    if phase == .active {
+                        Task { await app.dictation.importPendingSharedFiles() }
+                    }
                 }
-                // An audio file opened in OpenRamble from Files or a share sheet.
+                // An audio or video file opened from Files, another app, or the Share Extension.
                 .onOpenURL { url in
-                    guard url.isFileURL else { return }
-                    Task { await app.dictation.open(file: url) }
+                    if url.isFileURL {
+                        Task { await app.dictation.open(file: url) }
+                    } else if url.scheme?.lowercased() == SharedImports.importURLScheme {
+                        Task { await app.dictation.importPendingSharedFiles() }
+                    }
                 }
         }
     }

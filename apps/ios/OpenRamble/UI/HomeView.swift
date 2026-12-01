@@ -62,9 +62,13 @@ struct HomeView: View {
             .sheet(isPresented: $showsSettings) {
                 SettingsView()
             }
-            .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio]) { result in
-                guard case let .success(url) = result else { return }
-                Task { await dictation.open(file: url) }
+            .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio, .movie, .audiovisualContent]) { result in
+                switch result {
+                case let .success(url):
+                    Task { await dictation.open(file: url) }
+                case let .failure(error):
+                    dictation.reportFilePickerFailure(error)
+                }
             }
         }
         .sensoryFeedback(trigger: dictation.isRecording) { _, recording in
@@ -301,6 +305,7 @@ struct EmptyPage: View {
 /// One take in the list.
 struct TakeRow: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let take: Take
 
@@ -318,7 +323,14 @@ struct TakeRow: View {
         .contextMenu {
             if take.hasWords {
                 Button("Copy", systemImage: "doc.on.doc") { dictation.copy(take) }
-                ShareLink(item: take.text)
+                ShareLink(item: take.text) {
+                    Label("Share Text", systemImage: "square.and.arrow.up")
+                }
+            }
+            if let audio = store.audioURL(for: take) {
+                ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
+                    Label("Share Audio", systemImage: "waveform")
+                }
             }
         }
     }
@@ -333,16 +345,21 @@ struct TakeRow: View {
                 .foregroundStyle(.primary)
         case .writing:
             if let draft = dictation.drafts[take.id] {
-                // What the page showed when the take stopped, in light ink
-                // until the last words settle it.
-                Text(draft)
-                    .font(Theme.words)
-                    .lineSpacing(Theme.leading)
-                    .lineLimit(8)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Writing. \(draft)")
+                // What the page showed when the take stopped, or arriving words
+                // from a long file, in light ink until the final words settle it.
+                VStack(alignment: .leading, spacing: 6) {
+                    if let progress = dictation.progress[take.id] {
+                        WritingLine(progress: progress)
+                    }
+                    Text(draft)
+                        .font(Theme.words)
+                        .lineSpacing(Theme.leading)
+                        .lineLimit(8)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Writing. \(draft)")
+                }
             } else {
-                WritingLine()
+                WritingLine(progress: dictation.progress[take.id])
             }
         case .silent:
             Text("No words heard.")
@@ -362,16 +379,24 @@ struct TakeRow: View {
 
 /// "Writing", breathing quietly while the engine works.
 struct WritingLine: View {
+    var progress: Double? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text("Writing…")
-            .font(Theme.words.italic())
+        let label = Self.label(for: progress)
+        Text(label)
+            .font(Theme.words.italic().monospacedDigit())
             .foregroundStyle(.secondary)
             .phaseAnimator([0.35, 0.9]) { view, opacity in
                 view.opacity(reduceMotion ? 0.6 : opacity)
             } animation: { _ in
                 .easeInOut(duration: 0.8)
             }
+    }
+
+    static func label(for progress: Double?) -> String {
+        guard let progress, progress > 0 else { return "Writing…" }
+        let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
+        return "Writing… \(percent)%"
     }
 }

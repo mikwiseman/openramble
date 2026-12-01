@@ -95,6 +95,15 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -25), 0.5, accuracy: 0.001)
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -.infinity), 0)
     }
+
+    @MainActor
+    func testWritingLineFormatsProgress() {
+        XCTAssertEqual(WritingLine.label(for: nil), "Writing…")
+        XCTAssertEqual(WritingLine.label(for: 0), "Writing…")
+        XCTAssertEqual(WritingLine.label(for: 0.004), "Writing… 1%")
+        XCTAssertEqual(WritingLine.label(for: 0.426), "Writing… 42%")
+        XCTAssertEqual(WritingLine.label(for: 1.0), "Writing… 99%")
+    }
 }
 
 /// Records what the store asked for and refuses, so nothing is fetched.

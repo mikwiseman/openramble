@@ -241,4 +241,18 @@ final class AppStateImportTests: XCTestCase {
         XCTAssertEqual(second.recordings.map(\.id), [id], "the same recording, not a second copy")
         XCTAssertFalse(second.transcript(for: id).isEmpty)
     }
+
+    func testOpenedFilesFromFinderAreQueuedAndDrainedOnce() throws {
+        let state = harness.makeState()
+        let first = try speech("VoiceMemo.wav")
+        let second = try speech("Call.wav")
+        let web = try XCTUnwrap(URL(string: "https://example.com/audio.m4a"))
+
+        state.receiveOpenedFiles([first, web, first, second])
+        XCTAssertEqual(state.pendingOpenedFiles, [first, second])
+
+        let taken = state.takePendingOpenedFiles()
+        XCTAssertEqual(taken, [first, second])
+        XCTAssertEqual(state.pendingOpenedFiles, [])
+    }
 }

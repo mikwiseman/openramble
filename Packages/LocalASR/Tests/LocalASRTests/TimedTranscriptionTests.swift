@@ -76,6 +76,30 @@ final class TimedTranscriptionTests: XCTestCase {
         } catch ASREngineError.modelsNotLoaded {}
     }
 
+    func testALongFileReportsMonotonicProgressAndPartialText() async throws {
+        let engine = TimedEngine()
+        let transcriber = try await prepared(engine)
+        let url = FileManager.default.temporaryDirectory.appending(path: "progress-\(UUID()).wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Self.write(Self.speech(seconds: 45), to: url)
+
+        let lock = NSLock()
+        let updates = ProgressCollector()
+        let result = try await transcriber.transcribeTimed(fileURL: url) { progress in
+            lock.withLock { updates.append(progress) }
+        }
+
+        let collected = lock.withLock { updates.items }
+        XCTAssertGreaterThanOrEqual(collected.count, 3, "initial duration update plus per-chunk updates")
+        XCTAssertEqual(collected.first?.fraction, 0)
+        XCTAssertEqual(collected.first?.audioDuration ?? 0, 45, accuracy: 0.1)
+        XCTAssertEqual(collected.last?.fraction ?? 0, 1, accuracy: 0.05)
+        XCTAssertEqual(collected.last?.text, result.text)
+        for pair in zip(collected, collected.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(pair.1.fraction, pair.0.fraction)
+        }
+    }
+
     private func prepared(_ engine: any ASREngineAdapting) async throws -> LocalTranscriber {
         let transcriber = LocalTranscriber(engine: engine)
         try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: "/unused"))
@@ -108,6 +132,11 @@ final class TimedTranscriptionTests: XCTestCase {
         buffer.frameLength = buffer.frameCapacity
         samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
         try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
+    }
+
+    private final class ProgressCollector: @unchecked Sendable {
+        var items: [FileTranscriptionProgress] = []
+        func append(_ item: FileTranscriptionProgress) { items.append(item) }
     }
 
     private actor TimedEngine: BatchASREngineAdapting {

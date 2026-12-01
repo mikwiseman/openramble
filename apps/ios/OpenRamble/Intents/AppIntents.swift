@@ -34,7 +34,7 @@ struct TranscribeAudioIntent: AppIntent {
         "Writes the words spoken in an audio file, on this phone. The file is kept as a take in OpenRamble."
     )
 
-    @Parameter(title: "Audio", supportedContentTypes: [.audio])
+    @Parameter(title: "Audio", supportedContentTypes: [.audio, .movie, .audiovisualContent])
     var audio: IntentFile
 
     @MainActor
@@ -43,11 +43,18 @@ struct TranscribeAudioIntent: AppIntent {
         guard await app.waitUntilReady() else {
             throw IntentFailure.modelMissing
         }
-        let name = audio.filename.isEmpty ? "audio.m4a" : audio.filename
-        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(name)")
-        try audio.data.write(to: file)
-        defer { try? FileManager.default.removeItem(at: file) }
-        guard let take = await app.dictation.open(file: file) else { throw IntentFailure.unreadable }
+        let take: Take?
+        if let sourceURL = audio.fileURL {
+            // Stream/copy from disk without loading a big audio file into memory.
+            take = await app.dictation.open(file: sourceURL)
+        } else {
+            let name = audio.filename.isEmpty ? "audio.m4a" : audio.filename
+            let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(name)")
+            try audio.data.write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            take = await app.dictation.open(file: file)
+        }
+        guard let take else { throw IntentFailure.unreadable }
         switch take.state {
         case .written, .silent:
             return .result(value: take.text)

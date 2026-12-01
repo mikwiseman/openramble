@@ -131,6 +131,13 @@ targets:
         # The application lives in the menu bar and is not shown in the Dock.
         LSUIElement: true
         CFBundleDevelopmentRegion: en
+        # Audio and video files can be opened in OpenRamble from Finder
+        # ("Open With") and are brought into the Library to be transcribed.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Audio and Video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
           OpenRamble needs the microphone to record your speech. The

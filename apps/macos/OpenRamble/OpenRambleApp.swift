@@ -26,6 +26,10 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
+    func application(_ sender: NSApplication, open urls: [URL]) {
+        state?.receiveOpenedFiles(urls)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()
@@ -115,6 +119,12 @@ struct OpenRambleApp: App {
                 // The same for the screen recording choices, which the
                 // Record Screen shortcut opens from any app.
                 guard presented else { return }
+                openWindow(id: RecordingsWindow.windowID)
+                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+            }
+            .onChange(of: state.pendingOpenedFiles) { _, files in
+                // Audio or video opened from Finder ("Open With") opens the Library.
+                guard !files.isEmpty else { return }
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             }

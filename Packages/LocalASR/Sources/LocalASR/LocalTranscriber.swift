@@ -193,17 +193,24 @@ public actor LocalTranscriber {
 
     /// Recognize the recorded file.
     public func transcribe(fileURL: URL) async throws -> ASRResult {
-        try await transcribe(fileURL: fileURL, timed: false)
+        try await transcribe(fileURL: fileURL, timed: false, onProgress: nil)
     }
 
     /// Recognize the recorded file and say when each word was spoken. A file
     /// longer than 30 seconds always comes back with its word times; this asks
     /// for them at every length.
-    public func transcribeTimed(fileURL: URL) async throws -> ASRResult {
-        try await transcribe(fileURL: fileURL, timed: true)
+    public func transcribeTimed(
+        fileURL: URL,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
+    ) async throws -> ASRResult {
+        try await transcribe(fileURL: fileURL, timed: true, onProgress: onProgress)
     }
 
-    private func transcribe(fileURL: URL, timed: Bool) async throws -> ASRResult {
+    private func transcribe(
+        fileURL: URL,
+        timed: Bool,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
+    ) async throws -> ASRResult {
         let arrived = ContinuousClock.now
         let supportsTimedChunks = engine is any BatchASREngineAdapting
         let reader = reader
@@ -213,14 +220,19 @@ public actor LocalTranscriber {
                 let chunks = supportsTimedChunks ? try await FileAudioChunks(url: fileURL) : nil
                 if let chunks, chunks.duration > 30 {
                     let transcript = try await FileTranscriber(transcriber: self)
-                        .transcribe(chunks: chunks, generation: generation)
+                        .transcribe(chunks: chunks, generation: generation, onUpdate: onProgress)
                     return Self.result(transcript, since: arrived)
+                }
+                if let chunks {
+                    onProgress?(FileTranscriptionProgress(
+                        fraction: 0, audioDuration: chunks.duration, text: "", words: []
+                    ))
                 }
                 let samples: [Float]
                 if let chunks {
                     samples = try await chunks.next()?.samples ?? []
                 } else {
-                    samples = try await Self.onDisk { try reader.samples(from: fileURL) }
+                    samples = try await reader.samplesOnDiskQueue(from: fileURL)
                 }
                 let decoded = Self.seconds(decodeStarted.duration(to: .now))
                 let result = timed

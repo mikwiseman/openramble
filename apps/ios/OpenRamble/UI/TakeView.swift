@@ -1,4 +1,5 @@
 import AVFoundation
+import LocalASR
 import SwiftUI
 
 /// One take on its own page: the words, to read, send on and fix; and the
@@ -16,6 +17,7 @@ struct TakeView: View {
     @State private var loaded = false
     @State private var editing = false
     @State private var player = AudioPlayer()
+    @State private var lines: [Reading.Line] = []
     @State private var timeline: WordTimeline?
     @State private var confirmsDelete = false
     @State private var confirmsWritingAgain = false
@@ -101,6 +103,11 @@ struct TakeView: View {
                 ShareLink(item: text)
             }
             Menu("More", systemImage: "ellipsis") {
+                if let audio = store.audioURL(for: take) {
+                    ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
+                        Label("Share Audio", systemImage: "waveform")
+                    }
+                }
                 if store.audioURL(for: take) != nil, take.state != .writing {
                     Button("Write Again", systemImage: "arrow.clockwise") { confirmsWritingAgain = true }
                 }
@@ -110,7 +117,7 @@ struct TakeView: View {
             .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
                 Button("Delete Take", role: .destructive) {
                     player.stop()
-                    store.delete(id)
+                    dictation.delete(id)
                     dismiss()
                 }
             } message: {
@@ -140,7 +147,7 @@ struct TakeView: View {
                     .padding(.top, 8)
             } else {
                 Reader(
-                    text: text,
+                    lines: lines,
                     // Before the take is played every word is in full ink.
                     spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                     tappable: timeline != nil && store.audioURL(for: take) != nil
@@ -150,7 +157,21 @@ struct TakeView: View {
                 }
             }
         case .writing:
-            status { WritingLine() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    WritingLine(progress: dictation.progress[take.id])
+                    if let draft = dictation.drafts[take.id], !draft.isEmpty {
+                        Text(draft)
+                            .font(Theme.page)
+                            .lineSpacing(Theme.leading)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
+            }
         case .silent:
             status {
                 Text("No words heard in this recording.")
@@ -200,6 +221,7 @@ struct TakeView: View {
 
     /// Finds when each word on the page was spoken.
     private func align() {
+        lines = Reading.lines(text)
         timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
     }
 
@@ -219,14 +241,13 @@ struct TakeView: View {
 /// `spoken` is how many words the playback has reached; those are in full ink
 /// and the rest are lighter. Without playback every word is in full ink.
 private struct Reader: View {
-    let text: String
+    let lines: [Reading.Line]
     let spoken: Int?
     let tappable: Bool
     let hear: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let lines = Reading.lines(text)
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -299,7 +320,7 @@ private struct ReaderLine: View, Equatable {
             var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
             run.foregroundColor = offset < inked ? .primary : .secondary
             if tappable { run.link = URL(string: "\(Self.scheme):\(line.first + offset)") }
-            result += run
+            result.append(run)
         }
         return result
     }
@@ -312,6 +333,10 @@ private struct ReaderLine: View, Equatable {
 }
 
 /// Plays a take's recording and says where in it the playback is.
+///
+/// Uses `AVAudioPlayer` first for instant seeking on common audio files and
+/// falls back to `AVPlayer` over `LocalAudioAsset` for containers like `.mov`
+/// that `AVAudioPlayer` refuses.
 @MainActor
 @Observable
 final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
@@ -319,7 +344,11 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     /// Seconds into the recording, while it plays or is paused part-way;
     /// `nil` before it is played and after it ends.
     private(set) var position: TimeInterval?
-    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var activeURL: URL?
+    @ObservationIgnored private var audioPlayer: AVAudioPlayer?
+    @ObservationIgnored private var mediaPlayer: AVPlayer?
+    @ObservationIgnored private var mediaDuration: TimeInterval?
+    @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var following: Task<Void, Never>?
 
     func toggle(_ url: URL) {
@@ -331,35 +360,99 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func play(_ url: URL, from start: TimeInterval) {
-        if player == nil {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-            try? AVAudioSession.sharedInstance().setActive(true)
-            guard let made = try? AVAudioPlayer(contentsOf: url) else { return }
-            made.delegate = self
-            player = made
+        if activeURL != url {
+            stop()
         }
-        guard let player else { return }
-        player.currentTime = min(max(start, 0), max(player.duration - 0.05, 0))
-        player.play()
-        isPlaying = true
-        position = player.currentTime
-        follow()
+        if audioPlayer == nil && mediaPlayer == nil {
+            Task.detached(priority: .userInitiated) {
+                try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                try? AVAudioSession.sharedInstance().setActive(true)
+            }
+            if let made = try? AVAudioPlayer(contentsOf: url) {
+                made.delegate = self
+                audioPlayer = made
+                activeURL = url
+            } else if let asset = try? LocalAudioAsset.make(url: url) {
+                let item = AVPlayerItem(asset: asset)
+                let made = AVPlayer(playerItem: item)
+                mediaPlayer = made
+                activeURL = url
+                endObserver = NotificationCenter.default.addObserver(
+                    forName: .AVPlayerItemDidPlayToEndTime,
+                    object: item,
+                    queue: .main
+                ) { [weak self] _ in
+                    Task { @MainActor [weak self] in self?.stop() }
+                }
+                Task { [weak self] in
+                    if let loaded = try? await asset.load(.duration) {
+                        let seconds = loaded.seconds
+                        if seconds.isFinite && seconds > 0 {
+                            self?.mediaDuration = seconds
+                        }
+                    }
+                }
+            } else {
+                return
+            }
+        }
+        if let audioPlayer {
+            audioPlayer.currentTime = min(max(start, 0), max(audioPlayer.duration - 0.05, 0))
+            audioPlayer.play()
+            isPlaying = true
+            position = audioPlayer.currentTime
+            follow()
+            return
+        }
+        if let mediaPlayer {
+            let duration = mediaDuration ?? mediaPlayer.currentItem?.duration.seconds
+            let clamped: TimeInterval
+            if let duration, duration.isFinite, duration > 0 {
+                clamped = min(max(start, 0), max(duration - 0.05, 0))
+            } else {
+                clamped = max(start, 0)
+            }
+            let target = CMTime(seconds: clamped, preferredTimescale: 600)
+            mediaPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+            mediaPlayer.play()
+            isPlaying = true
+            position = clamped
+            follow()
+        }
     }
 
     func pause() {
-        player?.pause()
+        audioPlayer?.pause()
+        mediaPlayer?.pause()
         isPlaying = false
         following?.cancel()
-        position = player?.currentTime
+        position = currentTime()
     }
 
     func stop() {
         following?.cancel()
         following = nil
-        player?.stop()
-        player = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        audioPlayer?.stop()
+        audioPlayer = nil
+        mediaPlayer?.pause()
+        mediaPlayer = nil
+        mediaDuration = nil
+        activeURL = nil
         isPlaying = false
         position = nil
+    }
+
+    private func currentTime() -> TimeInterval? {
+        if let audioPlayer { return audioPlayer.currentTime }
+        if let mediaPlayer {
+            let seconds = mediaPlayer.currentTime().seconds
+            if seconds.isFinite && seconds >= 0 { return seconds }
+        }
+        return position
     }
 
     /// Reads the player's place twenty times a second, which is finer than a word.
@@ -367,8 +460,8 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
         following?.cancel()
         following = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self, let player = self.player, self.isPlaying else { return }
-                self.position = player.currentTime
+                guard let self, self.isPlaying, (self.audioPlayer != nil || self.mediaPlayer != nil) else { return }
+                self.position = self.currentTime()
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }

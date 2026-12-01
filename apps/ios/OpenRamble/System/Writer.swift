@@ -84,9 +84,13 @@ actor Writer {
 
     /// A whole recording: a file the person opened, a take whose writing was
     /// interrupted, or a take written again.
-    func write(fileURL: URL, polish: Polish) async throws -> Words {
+    func write(
+        fileURL: URL,
+        polish: Polish,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
+    ) async throws -> Words {
         guard isReady else { throw Failure.notReady }
-        let heard = try await transcriber.transcribeTimed(fileURL: fileURL)
+        let heard = try await transcriber.transcribeTimed(fileURL: fileURL, onProgress: onProgress)
         return Words(
             text: polish(heard.text, words: heard.words),
             heard: heard.words.map(TimedWord.init),

@@ -1,4 +1,7 @@
+import AVFoundation
 import DictationCore
+import LocalASR
+import OpenRambleKit
 import UIKit
 import XCTest
 @testable import OpenRamble
@@ -288,5 +291,123 @@ final class DictationTests: XCTestCase {
 
         XCTAssertEqual(rig.store.take(take.id), take, "nothing the person had is lost")
         XCTAssertEqual(rig.dictation.notice, .message("The take could not be written again. Its words are as they were."))
+    }
+
+    // MARK: - Files, long imports, and sharing
+
+    func testAnOpenedFileBeforeTheModelIsReadyWaitsAndWritesAutomatically() async throws {
+        let rig = await Rig(modelReady: false)
+        defer { rig.clean() }
+        let file = rig.root.appending(path: "cold-launch.wav")
+        try writeTone(to: file, seconds: 2)
+
+        let queued = await rig.dictation.open(file: file)
+        XCTAssertEqual(queued?.state, .writing, "cold-launch shares wait for the model rather than failing")
+
+        await rig.dictation.modelBecameReady(at: rig.root)
+
+        let id = try XCTUnwrap(queued?.id)
+        XCTAssertEqual(rig.store.take(id)?.state, .written)
+    }
+
+    func testAnOpenedFileInInboxIsMovedWithoutLeavingACopy() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        let inbox = rig.root.appending(path: "Documents/Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let incoming = inbox.appending(path: "voice.wav")
+        try writeTone(to: incoming, seconds: 2)
+
+        let take = await rig.dictation.open(file: incoming)
+
+        XCTAssertEqual(take?.state, .written)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: incoming.path), "Inbox copy is moved instead of duplicated")
+    }
+
+    func testSharedPendingFilesAreStagedAtomicallyAndImported() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        let container = rig.root.appending(path: "AppGroup", directoryHint: .isDirectory)
+        // Extensionless WAV: SharedImports must sniff its header and infer `.wav`.
+        let wav = rig.root.appending(path: "source.wav")
+        try writeTone(to: wav, seconds: 2)
+        let bare = rig.root.appending(path: "voice-note")
+        try FileManager.default.copyItem(at: wav, to: bare)
+
+        let staged = try SharedImports.stage(from: bare, container: container)
+        XCTAssertEqual(staged.pathExtension, "wav")
+
+        // A `.part` copy still in flight must be ignored by `listPending`.
+        let pendingDir = try XCTUnwrap(SharedImports.pendingDirectory(container: container))
+        let partial = pendingDir.appending(path: "in-flight.part")
+        try Data("partial".utf8).write(to: partial)
+        XCTAssertEqual(SharedImports.listPending(container: container).map(\.lastPathComponent), [staged.lastPathComponent])
+
+        await rig.dictation.importPendingSharedFiles(container: container)
+
+        XCTAssertEqual(rig.store.takes.count, 1)
+        XCTAssertEqual(rig.store.takes.first?.state, .written)
+        XCTAssertEqual(SharedImports.listPending(container: container), [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: partial.path))
+    }
+
+    func testOpeningAMultiTrackMovieSucceedsAndPlaysOnIOS() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        let silentURL = rig.root.appending(path: "silent.m4a")
+        let toneURL = rig.root.appending(path: "tone.m4a")
+        let movURL = rig.root.appending(path: "clip.mov")
+
+        func writeAAC(to url: URL, loud: Bool) throws {
+            let aacSettings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 16_000,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: 32_000,
+            ]
+            let pcmFormat = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false))
+            let frames: AVAudioFrameCount = 32_000
+            let file = try AVAudioFile(forWriting: url, settings: aacSettings, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: pcmFormat, frameCapacity: frames))
+            buf.frameLength = frames
+            if loud {
+                for index in 0..<Int(frames) {
+                    buf.floatChannelData![0][index] = 0.25 * sin(Float(index) * 0.06)
+                }
+            }
+            try file.write(from: buf)
+        }
+
+        try writeAAC(to: silentURL, loud: false)
+        try writeAAC(to: toneURL, loud: true)
+
+        let composition = AVMutableComposition()
+        let a1 = try LocalAudioAsset.make(url: silentURL)
+        let a2 = try LocalAudioAsset.make(url: toneURL)
+        let tracks1 = try await a1.loadTracks(withMediaType: .audio)
+        let tracks2 = try await a2.loadTracks(withMediaType: .audio)
+        let t1 = try XCTUnwrap(tracks1.first)
+        let t2 = try XCTUnwrap(tracks2.first)
+        let d1 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let d2 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let range = CMTimeRange(start: .zero, duration: CMTime(seconds: 2, preferredTimescale: 16_000))
+        try d1.insertTimeRange(range, of: t1, at: .zero)
+        try d2.insertTimeRange(range, of: t2, at: .zero)
+
+        let exporter = try XCTUnwrap(AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough))
+        try await exporter.export(to: movURL, as: .mov)
+
+        let take = await rig.dictation.open(file: movURL)
+        XCTAssertEqual(take?.state, .written)
+        XCTAssertEqual(take?.duration ?? 0, 2, accuracy: 0.25)
+
+        let storedAudio = try XCTUnwrap(take.flatMap { rig.store.audioURL(for: $0) })
+        let player = AudioPlayer()
+        player.play(storedAudio, from: 0)
+        XCTAssertTrue(player.isPlaying, "AudioPlayer falls back to AVPlayer for .mov containers")
+        player.pause()
+        XCTAssertFalse(player.isPlaying)
+        player.stop()
+        XCTAssertNil(player.position)
     }
 }

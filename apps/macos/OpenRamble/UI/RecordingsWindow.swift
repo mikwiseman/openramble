@@ -172,10 +172,13 @@ struct RecordingsWindow: View {
         }
         .fileImporter(
             isPresented: $isChoosingFiles,
-            allowedContentTypes: [.audio, .movie],
+            allowedContentTypes: [.audio, .movie, .audiovisualContent],
             allowsMultipleSelection: true
         ) { result in
-            if case let .success(files) = result { receive(files) }
+            switch result {
+            case let .success(files): receive(files)
+            case .failure: state.reportFilePickerFailure()
+            }
         }
         // The whole window takes a file: nobody aims a drag at a button.
         .dropDestination(for: URL.self) { files, _ in
@@ -221,12 +224,18 @@ struct RecordingsWindow: View {
         }
         .onAppear {
             state.reloadRecordings()
+            let opened = state.takePendingOpenedFiles()
+            if !opened.isEmpty { receive(opened) }
             // What is happening now, before what merely came last: a
             // recording being made, then a file whose words are arriving.
             if selection.isEmpty,
                let id = state.liveRecording?.id ?? state.importActivity.transcribing ?? listedIDs.first {
                 selection = [id]
             }
+        }
+        .onChange(of: state.pendingOpenedFiles) { _, files in
+            guard !files.isEmpty else { return }
+            receive(state.takePendingOpenedFiles())
         }
         // A recording that just started or just finished is what the person
         // came to see.
