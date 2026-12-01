@@ -68,15 +68,30 @@ YODAS_MB_PER_HOUR = 113.7       # the sample ru000/asr_only/00000000.parquet: 46
 FLAC_MB_PER_HOUR = 63.8         # the same 393 clips written as 16-bit FLAC: 25.8 MB
 PCM_MB_PER_HOUR = 115.2         # 16 kHz, 16-bit, one channel, as WAV
 
-# OpenSLR's own mirrors. The last one sends LibriSpeech on to a copy on Hugging Face, which was
-# the only fast one from this Mac; every file is checked by size and sha256 whichever serves it.
+# OpenSLR's own mirrors. On 1 December they gave 0.2 to 1.4 MB/s, from this Mac and from the
+# rented card alike, so MUSAN took 2.1 hours of a 4 hour rental. Where Hugging Face holds the same
+# archive, that copy comes first: its size equals OpenSLR's, and its sha256 is checked. LibriSpeech's
+# sha256s are the ones torchaudio publishes for OpenSLR's files; MUSAN's and the room set's were
+# uploaded twice by different people with the same sha256.
 OPENSLR = ["https://www.openslr.org/resources", "https://openslr.elda.org/resources",
            "https://openslr.trmal.net/resources", "https://openslr.magicdatatech.com/resources"]
 
 
 def openslr(path: str) -> list[str]:
-    """The same OpenSLR file on three mirrors, tried in order."""
+    """The same OpenSLR file on four mirrors, tried in order."""
     return [f"{mirror}/{path}" for mirror in OPENSLR]
+
+
+def hf_copy(repo: str, revision: str, name: str) -> str:
+    """One file of a Hugging Face dataset at a fixed revision."""
+    return f"https://huggingface.co/datasets/{repo}/resolve/{revision}/{name}"
+
+
+LIBRISPEECH = "k2-fsa/LibriSpeech", "2dd4206a992cd7a475e1ce2e82b708b014319152"
+LIBRISPEECH_SHA256 = {
+    "train-clean-100": "d4ddd1d5a6ab303066f14971d768ee43278a5f2a0aa43dc716b0e64ecbbbf6e2",
+    "train-clean-360": "146a56496217e96c14334a160df97fffedd6e0a04e66b9c5af0d40be3c792ecf",
+    "train-other-500": "ddb22f27f96ec163645d53215559df6aa36515f26e01dd70798188350adcb6d2"}
 
 
 def shards(language: str, *numbers: str) -> list[str]:
@@ -154,7 +169,8 @@ for language, names in YODAS_SHARDS.items():
 # --- English ----------------------------------------------------------------------------------
 
 add("librispeech", "train", "CC-BY-4.0", "read English, OpenSLR 12", "url",
-    files=[{"name": f"{split}.tar.gz", "urls": openslr(f"12/{split}.tar.gz"), "hours": hours}
+    files=[{"name": f"{split}.tar.gz", "sha256": LIBRISPEECH_SHA256[split], "hours": hours,
+            "urls": [hf_copy(*LIBRISPEECH, f"{split}.tar.gz"), *openslr(f"12/{split}.tar.gz")]}
            for split, hours in (("train-clean-100", 100.6), ("train-clean-360", 363.6), ("train-other-500", 496.7))],
     folder="librispeech", unpack=True)
 add("librispeech-pc", "train", "CC-BY-4.0", "LibriSpeech-PC punctuated manifests, OpenSLR 145", "url",
@@ -228,10 +244,20 @@ add("ivrit-knesset-plenums", "train", "ivrit.ai license", "Knesset plenary sessi
 # --- Noise and rooms --------------------------------------------------------------------------
 
 add("musan", "noise", "CC-BY-4.0", "music, speech and noise, OpenSLR 17", "url",
-    files=[{"name": "musan.tar.gz", "urls": openslr("17/musan.tar.gz"), "hours": 109}],
+    files=[{"name": "musan.tar.gz", "hours": 109,
+            "sha256": "86d1061c7e15b5c9e906777685c519701df51bfde3001e1070dcc9ffac955ee1",
+            "urls": [hf_copy("EaseZh/musan", "b7c81ac875bd102de0e9104386412c5fa68cd23d", "musan.tar.gz"),
+                     hf_copy("huseinzol05/musan-mirror", "f52353cc256ad55582fd64674c2bb568e65d5f7e",
+                             "musan.tar.gz"),
+                     *openslr("17/musan.tar.gz")]}],
     folder="musan", unpack=True)
 add("rirs-noises", "noise", "Apache-2.0", "room responses and noises, OpenSLR 28", "url",
-    files=[{"name": "rirs_noises.zip", "urls": openslr("28/rirs_noises.zip")}],
+    files=[{"name": "rirs_noises.zip",
+            "sha256": "3b50cfde915b3984738169b4beb341e9f6b8062ae4c2076146c5db71c2c05dc7",
+            "urls": [hf_copy("EaseZh/rirs_noises", "db444a693a1d7eee01d7d70e05bb4b0327511700", "rirs_noises.zip"),
+                     hf_copy("dalietng/rirs_noises", "dabefc5e8f861da40f6ccc853bcf5174b290f4dd",
+                             "rirs_noises.zip"),
+                     *openslr("28/rirs_noises.zip")]}],
     folder="rirs-noises", unpack=True)
 # 108.3 hours in all; the license filter keeps 43,379 of 51,197 clips (metadata read 26 Nov).
 # The crowd classes. Every Crowd, Chatter, Cheering and Applause clip also carries their parent

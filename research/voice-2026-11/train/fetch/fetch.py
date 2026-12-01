@@ -208,7 +208,7 @@ def url_entries(source: dict) -> list[dict]:
                     errors.append(f"{url}: {error}")
             if not size:
                 raise RuntimeError(f"{f['name']}: no mirror answered with a size: {errors}")
-            entry.update(size=size, sha256=None, urls=f["urls"])
+            entry.update(size=size, sha256=f.get("sha256"), urls=f["urls"])
         for key in ("hours", "unpack_to"):
             if key in f:
                 entry[key] = f[key] if key == "hours" else f"{source['folder']}/{f[key]}"

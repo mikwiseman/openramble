@@ -148,6 +148,28 @@ def test_a_url_file_records_its_first_sha256(root):
     assert f["sha256"] == hashlib.sha256(data).hexdigest()
 
 
+
+def test_a_url_file_keeps_the_sha256_its_source_names(monkeypatch):
+    monkeypatch.setattr(F, "remote_size", lambda url: 5)
+    source = {"folder": "noise", "files": [{"name": "a.zip", "urls": ["http://first"], "sha256": "ab" * 32},
+                                           {"name": "b.zip", "urls": ["http://first"]}]}
+    a, b = F.url_entries(source)
+    assert a["sha256"] == "ab" * 32 and b["sha256"] is None
+
+
+def test_slow_openslr_archives_come_from_a_checked_copy_on_hugging_face_first():
+    """On 1 December MUSAN took 2.1 hours and the room set 26 minutes from OpenSLR on the rented
+    card, where Hugging Face gave 500 MB/s. These copies match OpenSLR's sizes and the sha256s."""
+    files = {f["name"]: f for s in F.S.SOURCES if s["name"] in ("musan", "rirs-noises", "librispeech")
+             for f in s["files"]}
+    assert set(files) == {"musan.tar.gz", "rirs_noises.zip", "train-clean-100.tar.gz",
+                          "train-clean-360.tar.gz", "train-other-500.tar.gz"}
+    for f in files.values():
+        assert f["urls"][0].startswith("https://huggingface.co/datasets/"), f["name"]
+        assert "/resolve/main/" not in f["urls"][0], f"{f['name']}: pin a revision"
+        assert any("openslr" in url for url in f["urls"]), f"{f['name']}: keep OpenSLR behind the copy"
+        assert len(f["sha256"]) == 64, f["name"]
+
 # --- downloading from a local server with ranges -------------------------------------------------
 
 class Ranged(http.server.BaseHTTPRequestHandler):
