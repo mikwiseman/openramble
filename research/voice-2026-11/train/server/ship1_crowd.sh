@@ -225,9 +225,9 @@ loader_cfg = {
         "band": 0.15,
         "clip": 0.05,
         "level": 0.8,
-        "noise_dir": str(DATA_ROOT / "musan"),
+        "noise_dir": str(DATA_ROOT / "musan/musan/noise"),
         "rir_dir": str(DATA_ROOT / "rirs-noises/RIRS_NOISES/simulated_rirs"),
-        "voice_dir": str(DATA_ROOT / "musan/speech"),
+        "voice_dir": str(DATA_ROOT / "musan/musan/speech"),
         "voice_manifest": str(TRAIN_ROOT / "unlabelled/ami/ami-sdm*"),
     },
 }
