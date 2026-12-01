@@ -44,12 +44,13 @@ input:checked + span {{ color: var(--bad); }}
   padding: 14px 20px; text-align: center; font-size: 15px; }}
 </style></head><body><main>
 <h1>Listen to the labels: {language}</h1>
-<p class="note">Play a clip and read what the teacher wrote. Tick a clip when the text is not what was said.</p>
+<p class="note">Two models listen to every clip. The first one writes the text. The second one writes its own text. When the two agree, the clip is kept, and the first text is what our model learns from. When they disagree, the clip is dropped.</p>
+<p class="note">You are the check on both. It takes about ten minutes.</p>
 <h2>Kept for training</h2>
-<p class="note">{kept_count} clips the label rule kept. Their text is what the model would learn.</p>
+<p class="note">{kept_count} clips the two models agreed on. Play a clip and read its label. Tick it when a word is wrong, missing or added. Commas and capital letters do not count.</p>
 {kept}
 <h2>Dropped</h2>
-<p class="note">{dropped_count} clips the rule dropped, because the two teachers disagreed. Tick one when the first text was right after all.</p>
+<p class="note">{dropped_count} clips the two models disagreed on, so they are not used. Play a clip and compare the first text with what you hear. Tick it only when the first text is exactly what was said. A tick means we threw away a good clip.</p>
 {dropped}
 </main><div id="tally"></div>
 <script>
@@ -57,7 +58,7 @@ const boxes = [...document.querySelectorAll("input[type=checkbox]")];
 function tally() {{
   const count = kind => boxes.filter(b => b.dataset.kind === kind && b.checked).length;
   document.getElementById("tally").textContent =
-    `Kept clips with a wrong label: ${{count("kept")}} of {kept_count}.  Dropped clips that were right: ${{count("dropped")}} of {dropped_count}.`;
+    `Kept clips with a wrong label: ${{count("kept")}} of {kept_count}.  Dropped clips whose first text was right: ${{count("dropped")}} of {dropped_count}.  These two numbers are the result.`;
 }}
 boxes.forEach(b => {{
   try {{ b.checked = localStorage.getItem("review-" + b.id) === "1"; }} catch (e) {{}}
@@ -117,10 +118,10 @@ def main() -> int:
     dropped = rng.sample(dropped, min(args.dropped, len(dropped)))
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        kept_html = "".join(card(i, "kept", r, [("the label", r["text"])], "The label is wrong", folder) for i, r in enumerate(kept))
+        kept_html = "".join(card(i, "kept", r, [("the label", r["text"])], "A word is wrong, missing or added", folder) for i, r in enumerate(kept))
         dropped_html = "".join(card(i, "dropped", r, [
-            ("the teacher that writes the label", r.get("plain") or r.get("qwen") or ""),
-            ("the check", r.get("e2e") or r.get("check") or "")], "The first text was right", folder) for i, r in enumerate(dropped))
+            ("the first model, whose text would be the label", r.get("plain") or r.get("qwen") or ""),
+            ("the second model, the check", r.get("e2e") or r.get("check") or "")], "The first text is exactly what was said", folder) for i, r in enumerate(dropped))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(PAGE.format(language=html.escape(args.language), kept=kept_html, dropped=dropped_html,
                                     kept_count=len(kept), dropped_count=len(dropped)))

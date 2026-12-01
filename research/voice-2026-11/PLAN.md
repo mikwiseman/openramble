@@ -1,9 +1,11 @@
 # OpenRamble voice: the plan
 
-Revised on 30 November 2026, after everything below was checked again. The method
-and every measurement are in [TRAINING.md](TRAINING.md). The server commands are in
+Revised on 1 December 2026, after an audit of how we measure. The audit and the
+rules for every measure are in [EVAL.md](EVAL.md), and it comes first: no stage is
+paid for before the stage under it has shown its result. The method and every
+measurement are in [TRAINING.md](TRAINING.md). The server commands are in
 [RUNBOOK.md](RUNBOOK.md). How we measure and train for crowded, noisy places is in
-[CROWD.md](CROWD.md).
+[CROWD.md](CROWD.md). The next build of the app is in [NEXT.md](NEXT.md).
 
 ## The goal
 
@@ -23,13 +25,14 @@ model, in English, Russian and Hebrew. Other people can check these five results
 
 ## Where we stand
 
-| Area | State on 30 November |
+| Area | State on 1 December |
 |---|---|
-| Shipped | Mac 0.43.0 and Windows and Linux 0.43.0, on 23 November. The site and the update feed show 0.43.0, and the checks on `main` pass. |
-| Built, not shipped | Two level rules in pull request 123, held as a draft. Raising very quiet speech takes quiet English from 13.5% to 9.0% errors, with no clean clip changed. Levelling the stretches of a take takes ten minutes of alternating Russian and English from 17.6% to 7.5%, and it makes a crowd worse, so it waits for Mik's decision. |
-| The crowd test | Built: 2,200 clips in 11 conditions, with our model, FluidVoice's two models and Apple's measured on it. |
-| Training | Every stage is written and rehearsed on this Mac at small scale: downloads (27,807 hours pinned file by file), labelling, the five trials, the combined run and the final stage. All 159 tests pass. Nothing has run on a graphics card yet. |
-| Accounts | The Hugging Face token works. The Mozilla account exists. Hyperstack was open with a balance of 0 USD on 25 November, and its billing profile was not finished. |
+| Shipped | 0.45.0 on Mac, Windows and Linux, on 30 November. It has both level rules from 0.44.0, the cleanup of hedges and repeated starts, written e-mail addresses and links, and the microphone read at every take. |
+| The dictation board | 54% of our drafts need no edit on the board's 151 public clips. The best open English model with our rules scores 62%, and the cloud leaders 83%. |
+| The crowd test | Built: 2,200 clips in 11 conditions, and Google's recorded questions, with our model, FluidVoice's two models, TheStage's Whisper and Apple's measured. |
+| Training | Every stage is written and rehearsed on this Mac at small scale. Nothing has run on a graphics card yet. |
+| How we measure | Not ready. The audit of 1 December found that several pass rules could not be judged, that English had no trial, and that nothing checked the file we ship. [EVAL.md](EVAL.md) lists what is being built. |
+| Accounts | Hyperstack has 25 USD since 1 December, and Mik approved the first run. The Hugging Face token reads every set but one, which needs one setting on the token. |
 
 ## What the measurements changed
 
@@ -52,21 +55,21 @@ model, in English, Russian and Hebrew. Other people can check these five results
 
 ## The next big step
 
-1. **Ship 0.44.0.** The pull request is open and its checks pass. Mik decides
-   whether it ships with both level rules or with the quiet rule alone.
-2. **Finish the crowd test for free.** Measure every model on Google's recorded
-   set, and record 100 prompts through the app in a cafe, an office and a street.
-3. **Rent the server for the first two days.** Part 1 measures the card in one hour.
-   Part 2 runs the five trials, and each ends with pass or fail against its own
-   rule. The crowd trial runs first, in three versions. Both parts run back to back
-   on one machine and cost 40 to 105 USD.
+1. **Finish stage 0 on this Mac, for free.** Margins on every measure, the English
+   trial, the larger crowd test, the guard for the other languages, the gate for the
+   file we ship, and four data sets read from real files.
+2. **Stage 1 on the card, about 5 USD.** The card must write the same text as our
+   engine. Then every trial runs at 1/100 scale, from the first step to a file our
+   engine runs. This is the first paid result.
+3. **Stage 2, the six trials.** Each ends with pass, fail or not shown against its own
+   rule, and the crowd trial runs twice to show the noise between two runs.
 
 ## The order after that
 
 | # | Step | Cost | Time | Done when |
 |---|---|---:|---|---|
-| 1 | Ship 0.44.0, and finish the crowd test | 0 | this week | 0.44.0 is released, and every model has its numbers on recorded crowd speech |
-| 2 | Parts 1 and 2: the card and five trials, the crowd trial first | 40 to 105 USD | 2 days | Each trial has pass or fail |
+| 1 | Stage 0: finish how we measure, on this Mac | 0 | this week | Every item of [EVAL.md](EVAL.md)'s last table is built |
+| 2 | Stages 1 and 2: the card, then six trials, the crowd trial first | 50 to 120 USD | 2 days | The card matches our engine, the whole chain ran at small scale, and each trial has its verdict |
 | 3 | Part 3: label the audio and train the combined run | 260 to 450 USD | 2 weeks | Better than our model after one pass, then 1.5 passes |
 | 4 | Part 4: final stage, publish the model, ship it in the app | 15 to 25 USD | 3 days | The four results hold |
 | 5 | Recognize while speaking | 0 | Mac work | The words arrive within 150 ms at the median for a take of any length. It starts when trial 5 shows that cut pieces lose nothing. |
@@ -79,31 +82,32 @@ hard limit.
 
 ## What Mik does
 
-1. **0.44.0.** Choose: the quiet rule alone, which I recommend, or both rules.
-2. **Thirty minutes of recordings.** Read 100 prompts through the app in a cafe, an
-   open office and a street. I prepare the prompts and the scoring.
-3. **Hyperstack.** Finish the billing profile and add 25 USD.
-4. **One Hugging Face page.** Accept the terms of
-   `ivrit-ai/crowd-recital-whisper-training`. It still answers 403.
-5. **Say yes to part 1.** Nothing is rented before that.
-6. **Decide one app change.** Long recordings treat speech quieter than about
+1. **One setting on the Hugging Face token.** Tick "Read access to contents of all
+   public gated repos you can access". The terms of the Hebrew set are accepted, and
+   the token still cannot read it.
+2. **A Hyperstack API key,** saved to `~/.openramble/hyperstack.key`. With it the
+   machine is rented and deleted from this Mac by `train/server/hyperstack.py`.
+3. **Listen to the two label pages** and give the two counts from each.
+4. **Thirty minutes of recordings.** Read 100 prompts through the app in a cafe, an
+   open office and a street, with `boards/places.py`.
+5. **Decide one app change.** Long recordings treat speech quieter than about
    −74 dBFS as silence. Lowering that floor fixes them, from 80% to 4.6% English
    errors, and it changes the planner that the server shares. I recommend yes.
-7. **Before part 3.** Download the Common Voice archives from the Mozilla Data
+6. **Before part 3.** Download the Common Voice archives from the Mozilla Data
    Collective. `fetch.py manual` lists them.
-8. **Later.** A name for the model and the account that publishes it.
+7. **Later.** A name for the model and the account that publishes it.
 
 ## What is not proven yet
 
-- **Speed and memory on the card.** Part 1 measures them in the first paid hour.
+[EVAL.md](EVAL.md) has the full list. In short:
+
+- **How we measure.** Margins, the English trial, the larger crowd test and the gate
+  for the file we ship are being built.
+- **Speed and memory on the card.** Stage 1 measures them in the first paid hour.
 - **Four data sets have never been read from real files.** They are AMI, People's
-  Speech, Russian LibriSpeech and the Knesset recordings. Their first run on the
-  server is their first test.
-- **Labels nobody has listened to.** The label rules are measured on test sets.
-  The pages made by `train/label/review.py` let a person hear real training clips
-  next to their labels. Listening found that 38% of the kept Russian hours had no
-  punctuation, and the label rule now carries punctuation and capitals over to
-  every kept label.
+  Speech, Russian LibriSpeech and the Knesset recordings.
+- **Labels nobody has listened to.** The pages made by `train/label/review.py` let a
+  person hear real training clips next to their labels.
 
 ## What we will not build
 
