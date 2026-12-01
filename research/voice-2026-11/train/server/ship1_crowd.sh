@@ -86,7 +86,7 @@ fi
 
 in_train() { cd "$train" && source env.sh && "$@"; }
 
-# 2. Fetch ONLY Ship 1 sources (~155 GB)
+# 2. Fetch ONLY fast Hugging Face Ship 1 sources (~155 GB, zero slow openslr.org waits)
 do_fetch() {
   cd "$train" && source env.sh
   "$TRAIN_PY" fetch/fetch.py get musan --workers 8
@@ -94,9 +94,8 @@ do_fetch() {
   "$TRAIN_PY" fetch/fetch.py get ami --workers 8
   "$TRAIN_PY" fetch/fetch.py get librispeech --hours 100 --workers 8
   "$TRAIN_PY" fetch/fetch.py get librispeech-pc --workers 4
-  "$TRAIN_PY" fetch/fetch.py get ruls --workers 8
   "$TRAIN_PY" fetch/fetch.py get yodas-granary-en --hours 250 --workers 8
-  "$TRAIN_PY" fetch/fetch.py get yodas-granary-ru --hours 250 --workers 8
+  "$TRAIN_PY" fetch/fetch.py get yodas-granary-ru --hours 350 --workers 8
   "$TRAIN_PY" fetch/fetch.py get fleurs --workers 8
   "$TRAIN_PY" fetch/fetch.py get fleurs-train --workers 8
 }
@@ -111,7 +110,6 @@ do_build() {
 
   "$TRAIN_PY" -m data.build librispeech --root "$DATA_ROOT/librispeech" --split train-clean-100 \
     --pc-manifest "$DATA_ROOT/librispeech/LibriSpeech-PC/train-clean-100.json" --out "$M/librispeech"
-  "$TRAIN_PY" -m data.build ruls --root "$DATA_ROOT/ruls" --split train --out "$M/ruls"
   "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/en[0-9][0-9][0-9]/*/*.parquet \
     --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-en"
   "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/ru[0-9][0-9][0-9]/*/*.parquet \
@@ -139,7 +137,7 @@ if mix_dir.exists():
         p.unlink()
 mix_dir.mkdir(parents=True, exist_ok=True)
 
-sources_dirs = [M / "librispeech", M / "ruls", M / "yodas-granary-en", M / "yodas-granary-ru", M / "fleurs-train"]
+sources_dirs = [d for d in (M / "librispeech", M / "ruls", M / "yodas-granary-en", M / "yodas-granary-ru", M / "fleurs-train") if d.exists()]
 stats = {}  # source -> (hours, rows)
 linked = 0
 for d in sources_dirs:
