@@ -74,3 +74,4 @@ if ! xcodebuild -exportArchive -archivePath "$out/OpenRamble.xcarchive" \
 fi
 touch "$out/uploaded"
 echo "Uploaded OpenRamble $version ($build). App Store Connect processes it for a few minutes before TestFlight offers it."
+echo "Processing can still refuse it (an intent's words naming \"iPhone\" did, for build 1); the reason is in its build upload and in Apple's email."

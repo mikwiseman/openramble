@@ -30,8 +30,10 @@ public enum IntentActions {
 /// extension that draws the control.
 public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     public static let title: LocalizedStringResource = "Dictate"
+    /// App Store Connect refuses an intent whose words name the device
+    /// ("iPhone"), so they say "phone".
     public static let description = IntentDescription(
-        "Starts recording a take, or stops the one being recorded. The words are written on this iPhone and copied."
+        "Starts recording a take, or stops the one being recorded. The words are written on this phone and copied."
     )
 
     public init() {}
