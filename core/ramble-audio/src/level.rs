@@ -5,16 +5,10 @@
 //! pin the same numbers. The measurements behind every constant are in
 //! `research/level-2026-11`.
 //!
-//! Two rules, applied in this order to each run the engine is given:
-//!
-//! 1. The stretches between pauses are brought to one level. A quieter
-//!    recording joined to a louder one in another language is dropped by the
-//!    model; brought to the louder one's level, it mostly is not.
-//! 2. Quiet speech is raised. Under −70 dBFS the model loses words, so speech
-//!    that quiet is raised to −50 dBFS.
-//!
-//! Ordinary speech passes through untouched, and audio with no speech in it is
-//! never raised.
+//! Quiet speech under −70 dBFS is raised to −50 dBFS. Ordinary speech passes
+//! through untouched, audio with no speech in it is never raised, and stretches
+//! between pauses are intentionally not levelled so background talkers in pauses
+//! are never amplified.
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -118,105 +112,14 @@ pub fn quiet_speech_gain(samples: &[f32]) -> f32 {
     (QUIET_TARGET / level).min(LARGEST_GAIN)
 }
 
-/// 0.3 s of unvoiced frames separate two stretches.
-const PAUSE_FRAMES: usize = 15;
-/// 1 s of voiced frames make a stretch; anything shorter, a breath or a cough,
-/// only rides the gain around it.
-const LEAST_VOICED_STRETCH: usize = 50;
-/// 10 dB: a stretch closer than this to the loudest one is left alone.
-pub const STRETCH_SPREAD: f32 = 3.162_277_7;
-
-/// A stretch: its frames and its level.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Stretch {
-    pub frames: Range<usize>,
-    pub level: f32,
-}
-
-/// The stretches of a piece, in order: speech that no pause of 0.3 s or more
-/// interrupts, holding at least a second of voiced frames.
-pub fn stretches(samples: &[f32]) -> Vec<Stretch> {
-    let voicing = Voicing::new(samples);
-    let mut runs: Vec<Range<usize>> = Vec::new();
-    for (frame, &loudness) in voicing.envelope.iter().enumerate() {
-        if loudness <= voicing.threshold {
-            continue;
-        }
-        match runs.last_mut() {
-            Some(last) if frame - last.end < PAUSE_FRAMES => last.end = frame + 1,
-            _ => runs.push(frame..frame + 1),
-        }
-    }
-    runs.into_iter()
-        .filter_map(|run| {
-            let (level, voiced) = voicing.level(run.clone());
-            (voiced >= LEAST_VOICED_STRETCH).then_some(Stretch { frames: run, level })
-        })
-        .collect()
-}
-
-/// The gain of each stretch: the loudest one's level over its own when that is
-/// more than [`STRETCH_SPREAD`], at most [`LARGEST_GAIN`], otherwise 1.
-pub fn stretch_gains(stretches: &[Stretch]) -> Vec<f32> {
-    let loudest = stretches.iter().map(|s| s.level).fold(0.0f32, f32::max);
-    stretches
-        .iter()
-        .map(|stretch| {
-            let ratio = loudest / stretch.level;
-            if ratio > STRETCH_SPREAD {
-                ratio.min(LARGEST_GAIN)
-            } else {
-                1.0
-            }
-        })
-        .collect()
-}
-
-/// The piece with its stretches brought to one level. The gain holds over each
-/// stretch and slides across each pause, so the engine hears no step.
-pub fn level_stretches(samples: &[f32]) -> Cow<'_, [f32]> {
-    let found = stretches(samples);
-    let gain = stretch_gains(&found);
-    if gain.iter().all(|&g| g == 1.0) {
+/// What the engine hears of a piece: quiet speech raised; ordinary speech is
+/// returned as it came without copying.
+pub fn levelled(samples: &[f32]) -> Cow<'_, [f32]> {
+    let gain = quiet_speech_gain(samples);
+    if gain == 1.0 {
         return Cow::Borrowed(samples);
     }
-    let mut out = samples.to_vec();
-    let at = |frame: usize| (frame * FRAME).min(samples.len());
-    for (index, stretch) in found.iter().enumerate() {
-        // From the end of the previous stretch, or the start of the piece, to
-        // the end of this one: a slide across the pause, then a hold.
-        let from = if index == 0 {
-            0
-        } else {
-            at(found[index - 1].frames.end)
-        };
-        let start = at(stretch.frames.start);
-        let end = if index == found.len() - 1 {
-            samples.len()
-        } else {
-            at(stretch.frames.end)
-        };
-        let previous = gain[index.saturating_sub(1)];
-        for (step, value) in out[from..start].iter_mut().enumerate() {
-            let through = (step + 1) as f32 / (start - from + 1) as f32;
-            *value *= previous + (gain[index] - previous) * through;
-        }
-        for value in &mut out[start..end] {
-            *value *= gain[index];
-        }
-    }
-    Cow::Owned(out)
-}
-
-/// What the engine hears of a piece: its stretches brought to one level, then
-/// quiet speech raised. Ordinary speech is returned as it came.
-pub fn levelled(samples: &[f32]) -> Cow<'_, [f32]> {
-    let stretched = level_stretches(samples);
-    let gain = quiet_speech_gain(&stretched);
-    if gain == 1.0 {
-        return stretched;
-    }
-    Cow::Owned(stretched.iter().map(|sample| sample * gain).collect())
+    Cow::Owned(samples.iter().map(|sample| sample * gain).collect())
 }
 
 #[cfg(test)]
@@ -319,25 +222,21 @@ mod tests {
         }
     }
 
+    /// The number the Swift suite pins for the same audio, so the two ports
+    /// cannot drift apart unnoticed.
     #[test]
-    fn one_voice_at_one_level_is_left_alone() {
-        let piece = join(&[
-            silence(2.0),
-            speech(6.0, -40.0, 1, 0.4),
-            silence(0.5),
-            speech(6.0, -46.0, 2, 0.4),
-            silence(1.0),
-        ]);
-        assert!(matches!(level_stretches(&piece), Cow::Borrowed(_)));
+    fn the_numbers_match_the_mac() {
+        let quiet = join(&[silence(1.0), speech(8.0, -80.0, 1, 0.4), silence(1.0)]);
+        assert!((quiet_speech_gain(&quiet) - PINNED_QUIET_GAIN).abs() < 1e-3 * PINNED_QUIET_GAIN);
     }
 
     #[test]
-    fn a_quieter_stretch_after_a_pause_is_brought_to_the_louder_ones_level() {
-        let loud = speech(6.0, -37.0, 1, 0.4);
-        let quiet = speech(6.0, -53.0, 2, 0.4);
+    fn quieter_voice_in_a_pause_is_not_amplified() {
+        let speaker = speech(6.0, -37.0, 1, 0.4);
+        let background = speech(6.0, -53.0, 2, 0.4);
         for (first, second, name) in [
-            (&loud, &quiet, "quiet second"),
-            (&quiet, &loud, "quiet first"),
+            (&speaker, &background, "after"),
+            (&background, &speaker, "before"),
         ] {
             let piece = join(&[
                 silence(2.0),
@@ -346,121 +245,12 @@ mod tests {
                 second.clone(),
                 silence(1.0),
             ]);
-            let levelled = level_stretches(&piece);
-            assert_eq!(levelled.len(), piece.len(), "{name}");
             assert!(
-                (rms(&levelled[seconds(2.0, 8.0)]) + 37.0).abs() < 0.5,
-                "{name}"
-            );
-            assert!(
-                (rms(&levelled[seconds(8.5, 14.5)]) + 37.0).abs() < 0.5,
-                "{name}"
-            );
-            let louder = if first == &loud {
-                seconds(2.0, 8.0)
-            } else {
-                seconds(8.5, 14.5)
-            };
-            assert_eq!(
-                levelled[louder.clone()],
-                piece[louder],
-                "the louder stretch is untouched: {name}"
+                matches!(levelled(&piece), Cow::Borrowed(_)),
+                "pause voice must stay untouched: {name}"
             );
         }
     }
 
-    #[test]
-    fn a_short_quiet_sound_is_not_a_stretch() {
-        let piece = join(&[
-            silence(2.0),
-            speech(6.0, -37.0, 1, 0.4),
-            silence(0.5),
-            speech(0.6, -60.0, 2, 0.4),
-            silence(2.0),
-        ]);
-        assert!(matches!(level_stretches(&piece), Cow::Borrowed(_)));
-    }
-
-    #[test]
-    fn a_pause_shorter_than_a_third_of_a_second_does_not_separate() {
-        let piece = join(&[
-            silence(2.0),
-            speech(6.0, -37.0, 1, 0.4),
-            silence(0.2),
-            speech(6.0, -53.0, 2, 0.4),
-            silence(1.0),
-        ]);
-        assert!(matches!(level_stretches(&piece), Cow::Borrowed(_)));
-    }
-
-    #[test]
-    fn a_stretch_is_raised_by_at_most_forty_decibels() {
-        let piece = join(&[
-            silence(2.0),
-            speech(6.0, -20.0, 1, 0.4),
-            silence(0.5),
-            speech(6.0, -75.0, 2, 0.4),
-            silence(1.0),
-        ]);
-        let levelled = level_stretches(&piece);
-        let raised = rms(&levelled[seconds(8.5, 14.5)]) - rms(&piece[seconds(8.5, 14.5)]);
-        assert!((raised - 40.0).abs() < 0.01, "{raised}");
-    }
-
-    #[test]
-    fn the_gain_slides_across_the_pause() {
-        let hum = speech(14.5, -90.0, 9, 0.02);
-        let piece: Vec<f32> = join(&[
-            silence(2.0),
-            speech(6.0, -37.0, 1, 0.4),
-            silence(0.5),
-            speech(6.0, -53.0, 2, 0.4),
-        ])
-        .iter()
-        .zip(&hum)
-        .map(|(a, b)| a + b)
-        .collect();
-        let levelled = level_stretches(&piece);
-        let gains: Vec<f32> = levelled
-            .iter()
-            .zip(&piece)
-            .map(|(out, given)| if *given == 0.0 { 1.0 } else { out / given })
-            .collect();
-        let pause = seconds(8.0, 8.5);
-        assert!((gains[pause.start - 1] - 1.0).abs() < 0.01);
-        assert!((dbfs(gains[pause.end + 16_000]) - 16.0).abs() < 0.6);
-        let steps = gains[pause.clone()].windows(2).map(|w| (w[1] - w[0]).abs());
-        assert!(steps.fold(0.0, f32::max) < 0.01, "no step inside the pause");
-        assert!(
-            gains[pause].windows(2).all(|w| w[1] >= w[0] - 1e-4),
-            "the gain only climbs"
-        );
-    }
-
-    /// The numbers the Swift suite pins for the same audio, so the two ports
-    /// cannot drift apart unnoticed.
-    #[test]
-    fn the_numbers_match_the_mac() {
-        let quiet = join(&[silence(1.0), speech(8.0, -80.0, 1, 0.4), silence(1.0)]);
-        assert!((quiet_speech_gain(&quiet) - PINNED_QUIET_GAIN).abs() < 1e-3 * PINNED_QUIET_GAIN);
-        let piece = join(&[
-            silence(2.0),
-            speech(6.0, -37.0, 1, 0.4),
-            silence(0.5),
-            speech(6.0, -53.0, 2, 0.4),
-            silence(1.0),
-        ]);
-        let found = stretches(&piece);
-        assert_eq!(
-            found.iter().map(|s| s.frames.clone()).collect::<Vec<_>>(),
-            PINNED_STRETCH_FRAMES
-        );
-        let gains = stretch_gains(&found);
-        assert_eq!(gains[0], 1.0);
-        assert!((gains[1] - PINNED_STRETCH_GAIN).abs() < 1e-3 * PINNED_STRETCH_GAIN);
-    }
-
     const PINNED_QUIET_GAIN: f32 = 31.126_837;
-    const PINNED_STRETCH_FRAMES: [Range<usize>; 2] = [100..401, 425..726];
-    const PINNED_STRETCH_GAIN: f32 = 6.348_821_6;
 }
