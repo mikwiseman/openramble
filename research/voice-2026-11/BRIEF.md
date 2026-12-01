@@ -9,16 +9,14 @@ this page is right.
 
 ## What changed on 1 December
 
-- **Sber shipped `GigaAM-v4` (MIT) and `GigaAM-Multilingual-v2` (MIT) on 27 November 2026.**
-  GigaAM-v4 (238M, Zapformer) now speaks both Russian and English and scores **5.07% on Synth IT
-  Terms** (Russian with English inside, vs GigaAM-v3's 15.27% and our 12.57%). That killed v4's
-  "GigaAM writes no English" bet — and gives us an MIT-licensed Russian + RU/EN super-teacher
-  while exposing GigaAM-v4's real weakness: **15.57% WER in noise (URGENT24)** and weaker
-  English (**7.28%** public Open ASR).
+- **Sber shipped `GigaAM-v4` (MIT) and `GigaAM-Multilingual-v2` (MIT) on 27 November 2026 — now directly measured on all 32 of our sets:**
+  - `gigaam-v4-rnnt-e2e` hits **3.51% RU FLEURS** (punct F1 `0.92`, vs Ultra `4.91%` / Fluid Pro `4.68%`), **5.69% RU pink noise** (2× better than Ultra `12.22%`), and **5.80% EN FLEURS** (punct F1 `0.77`, vs Ultra `4.84%`). `gigaam-v4-rnnt-raw` hits **5.60% on our Russian 4-set average** (RuLS `4.26%`, Golos Far `3.47%`, Golos Crowd `4.07%`, SOVA `10.60%`) — confirming GigaAM-v4 as our MIT Russian + RU/EN super-teacher.
+  - **Measured GigaAM-v4 failures:** **45.0% RU pause bad takes** (`35/44/56%`, vs EN `7.7%`), **25.44% WER & 17% wrong script** when a Russian talker speaks behind an English speaker (`cross5_en`, worst on the board), **25.0% EN / 21.7% RU** on 2nd voice (`voice5`), and **33.4 EN / 54.5 RU wpm** in babble silence (`124.5 / 98.9 wpm` on `only_far1`).
+- **FluidVoice Pro directly measured on Dictation Bench (151 clips, same cleaner & judge):** **49.7% no-edit** (`1.56%` chars to change) — dead level with OpenRamble 0.44/0.45 (`50.3%` single / `49.0%` 3-round majority, `1.52%` chars), with OpenRamble ahead on `code` (`50.0%` vs `46.2%`) and `long_form` (`10.0%` vs `0.0%`).
 - **Stage 1 GPU verification passed on Hyperstack A100 80 GB (`1192908`, \$5.28 spent, \$19.54 left):**
   - Training throughput: **172.1 audio-hours/hr** at `batch_seconds=600` (70.9 GB VRAM) = **\$7.84 per 1,000 audio-hours**. Loader alone runs at **6,011 h/hr**.
   - Parity check: **200/200 character-for-character identical** between A100 CUDA and our `ore` C engine on the 200 frozen FLEURS clips (EN 100/100, RU 100/100).
-  - Bottleneck found and fixed: `recognize.py` spent 56 s decoding on CPU vs 2.67 s on the A100 encoder. Vectorized `greedy_tdt_batch` fixes this on GPU and CPU.
+  - Vectorized `greedy_tdt_batch` landed (`1d64e6e4`): **4.23× faster** CPU decode (`6.02s → 1.42s` on 200 clips, `13s` total on MPS) with **200/200 character-for-character parity** to `ore` (`136/136` tests green).
 
 ## Three categories to dominate
 
@@ -28,7 +26,7 @@ one unified local model, one 7,300-line C engine (`ore`), and zero cloud or LLM 
 | # | Category | Best rival today | OpenRamble 0.45 | Target (Best in Class) |
 |---|---|---|---|---|
 | 1 | **#1 Accuracy in every room & language** | **English:** Fluid Pro 6.06% Open ASR (5.43% pub-7, #1 <1B). **Crowds:** Fluid Mini 5% pause bad takes, Pro 10.6% SVQ EN / 15.3% RU, Apple 23 wpm silence. **Russian:** GigaAM-v3 5.32% (4 sets, 0% EN, 30.5% crowd); GigaAM-v4 5.99% (9 E2E sets, 5.07% IT terms, 15.57% URGENT24 noise). | 6.56% Open ASR (6.05% pub-7), 72% pause bad takes (61% w/o level bug), 54 wpm silence, 9.33% RU (4 sets), separate 740 MB Hebrew model | **Open ASR <5.6% all-9 / <4.9% pub-7** (#1 <1B); **<3% pause bad takes**; **<9% SVQ EN / <11% SVQ RU**; **<2 wpm silence**; **≤5.0–5.3% RU E2E & ≤5% IT mixed**; **<8% RU crowd**; unified **Hebrew** (≤10% of standalone, 0 EN/RU loss) |
-| 2 | **#1 Local Zero-Edit Text** | Spokenly (cloud, no-rewrite) 76%; ChatGPT/Claude 65–66%; Superwhisper 62%; Apple 35% (FluidVoice & Handy to be baselined on same 151 clips) | 53.6% Dictation Bench; 84.41% VoiceCodeBench (already ahead of Fluid Pro 83.87%) | **70–75% Zero-Edit Rate 100% local** (zero LLM rewriting) + **>90% VoiceCodeBench** via Flagship model + **~50 MB Acoustic Clean-Mode LoRA** + opt-in local focused-field context biasing + Learn-from-Edits default on |
+| 2 | **#1 Local Zero-Edit Text** | Spokenly (cloud, no-rewrite) 76%; ChatGPT/Claude 65–66%; Superwhisper 62%; FluidVoice Pro **49.7%** (directly measured on 151 clips); Apple 35% | 50.3% (49.0% 3-round maj) Dictation Bench; 84.41% VoiceCodeBench (already ahead of Fluid Pro 83.87%) | **70–75% Zero-Edit Rate 100% local** (zero LLM rewriting) + **>90% VoiceCodeBench** via Flagship model + **~50 MB Acoustic Clean-Mode LoRA** + opt-in local focused-field context biasing + Learn-from-Edits |
 | 3 | **Instant everywhere (one engine, two sizes)** | FluidVoice: fast on Apple Silicon ANE, 253 MB Mini (EN-focused), weak Win/Linux/Intel. Handy: `transcribe.cpp` everywhere, no iPhone | 194 ms p50, 599 ms p95 (20% >300 ms; 14/32 stalls), 17% cut starts; `ore` 118 MB RAM / 25 ms load everywhere except Apple Silicon | **<120 ms p50, <250 ms p95** for 2s–60s takes, **<2% cut starts**, **<150 MB RAM** on Mac (Apple + Intel), Windows, Linux & iPhone; **ONE engine (`ore`)**; **OpenRamble Mini ≤250 MB QAT** beating Fluid Mini on EN *and* speaking RU + HE |
 
 Honest constraint on Russian Golos: Sber trained GigaAM on Golos (share-alike, excluded from our
