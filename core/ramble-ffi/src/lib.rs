@@ -23,6 +23,7 @@ use std::time::Duration;
 use ramble_core::session;
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::snippets::VoiceSnippet;
 use ramble_text::span::SpanKind;
 use ramble_text::PromptMode;
 
@@ -382,6 +383,24 @@ pub struct FfiTextResult {
     pub spans: Vec<FfiSpan>,
 }
 
+/// One voice snippet. Mirrors [`VoiceSnippet`].
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiSnippet {
+    pub id: String,
+    pub trigger: String,
+    pub expansion: String,
+}
+
+impl From<FfiSnippet> for VoiceSnippet {
+    fn from(value: FfiSnippet) -> Self {
+        VoiceSnippet {
+            id: value.id,
+            trigger: value.trigger,
+            expansion: value.expansion,
+        }
+    }
+}
+
 /// Run the text pipeline.
 #[uniffi::export]
 pub fn process_text(
@@ -392,8 +411,31 @@ pub fn process_text(
     spoken_corrections: bool,
     mode: FfiPromptMode,
 ) -> FfiTextResult {
+    process_text_with_snippets(
+        recognized,
+        replacements,
+        Vec::new(),
+        allow_press_return_command,
+        phonetic_matching,
+        spoken_corrections,
+        mode,
+    )
+}
+
+/// Run the text pipeline with voice snippets.
+#[uniffi::export]
+pub fn process_text_with_snippets(
+    recognized: String,
+    replacements: Vec<FfiReplacement>,
+    snippets: Vec<FfiSnippet>,
+    allow_press_return_command: bool,
+    phonetic_matching: bool,
+    spoken_corrections: bool,
+    mode: FfiPromptMode,
+) -> FfiTextResult {
     let pipeline = TextPipeline {
         replacements: replacements.into_iter().map(Into::into).collect(),
+        snippets: snippets.into_iter().map(Into::into).collect(),
         allow_press_return_command,
         phonetic_matching,
         spoken_corrections,

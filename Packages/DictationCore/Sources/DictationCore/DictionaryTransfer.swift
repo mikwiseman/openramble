@@ -31,6 +31,39 @@ public enum DictionaryTransfer {
     private struct Envelope: Codable {
         var openRambleDictionary: Int
         var replacements: [Entry]
+        var snippets: [SnippetEntry]?
+    }
+
+    private struct SnippetEntry: Codable {
+        var trigger: String
+        var expansion: String
+
+        init(_ snippet: VoiceSnippet) {
+            trigger = snippet.trigger
+            expansion = snippet.expansion
+        }
+
+        var snippet: VoiceSnippet? {
+            let trigger = trigger.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trigger.isEmpty, !expansion.isEmpty else { return nil }
+            return VoiceSnippet(trigger: trigger, expansion: expansion)
+        }
+    }
+
+    public struct BundleContent: Equatable {
+        public let replacements: [DictionaryReplacement]
+        public let snippets: [VoiceSnippet]
+
+        public init(replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
+            self.replacements = replacements
+            self.snippets = snippets
+        }
+    }
+
+    public struct SnippetsMergeResult: Equatable {
+        public let snippets: [VoiceSnippet]
+        public let added: Int
+        public let updated: Int
     }
 
     /// A portable entry: flags appear only when they differ from defaults,
@@ -64,13 +97,17 @@ public enum DictionaryTransfer {
         }
     }
 
-    public static func export(_ replacements: [DictionaryReplacement]) throws -> Data {
+    public static func export(
+        _ replacements: [DictionaryReplacement],
+        snippets: [VoiceSnippet] = []
+    ) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(
             Envelope(
                 openRambleDictionary: currentVersion,
-                replacements: replacements.map(Entry.init)
+                replacements: replacements.map(Entry.init),
+                snippets: snippets.isEmpty ? nil : snippets.map(SnippetEntry.init)
             )
         )
     }
@@ -78,6 +115,11 @@ public enum DictionaryTransfer {
     /// Parses a file into fresh replacements. Entries that are empty after
     /// trimming are dropped silently — they carry no phrase to import.
     public static func read(_ data: Data) throws -> [DictionaryReplacement] {
+        try readBundle(data).replacements
+    }
+
+    /// Parses both dictionary replacements and optional voice snippets from a file.
+    public static func readBundle(_ data: Data) throws -> BundleContent {
         let envelope: Envelope
         do {
             envelope = try JSONDecoder().decode(Envelope.self, from: data)
@@ -91,13 +133,55 @@ public enum DictionaryTransfer {
         guard envelope.openRambleDictionary <= currentVersion else {
             throw TransferError.newerFormat(envelope.openRambleDictionary)
         }
-        return envelope.replacements.compactMap(\.replacement)
+        return BundleContent(
+            replacements: envelope.replacements.compactMap(\.replacement),
+            snippets: (envelope.snippets ?? []).compactMap(\.snippet)
+        )
+    }
+
+    public static func mergeSnippets(
+        existing: [VoiceSnippet],
+        imported: [VoiceSnippet]
+    ) -> SnippetsMergeResult {
+        var result = existing
+        var indexByTrigger: [String: Int] = [:]
+        for (index, snippet) in existing.enumerated() {
+            indexByTrigger[key(snippet.trigger)] = index
+        }
+
+        var added = 0
+        var updated = 0
+        for incoming in imported {
+            let triggerKey = key(incoming.trigger)
+            if let index = indexByTrigger[triggerKey] {
+                let current = result[index]
+                let replaced = VoiceSnippet(
+                    id: current.id,
+                    trigger: incoming.trigger,
+                    expansion: incoming.expansion
+                )
+                guard replaced != current else { continue }
+                result[index] = replaced
+                updated += 1
+            } else {
+                result.append(incoming)
+                indexByTrigger[triggerKey] = result.count - 1
+                added += 1
+            }
+        }
+        return SnippetsMergeResult(snippets: result, added: added, updated: updated)
     }
 
     public struct MergeResult: Equatable {
         public let replacements: [DictionaryReplacement]
         public let added: Int
         public let updated: Int
+
+        public init(replacements: [DictionaryReplacement], added: Int, updated: Int) {
+            self.replacements = replacements
+            self.added = added
+            self.updated = updated
+        }
     }
 
     /// Imports never destroy: existing entries keep their place and identity,

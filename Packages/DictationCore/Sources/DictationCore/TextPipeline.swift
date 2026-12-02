@@ -146,6 +146,7 @@ public struct TextPipeline: Sendable, TextProcessing {
     }
 
     private let replacements: [DictionaryReplacement]
+    private let snippets: [VoiceSnippet]
     private let allowPressReturnCommand: Bool
     /// Phonetic selection switch - exists for the purpose of measuring “is it necessary
     /// it’s generally on top of the acoustic prompt” (WAI_EVAL_PIPELINE=exact).
@@ -160,12 +161,14 @@ public struct TextPipeline: Sendable, TextProcessing {
 
     public init(
         replacements: [DictionaryReplacement] = [],
+        snippets: [VoiceSnippet] = [],
         allowPressReturnCommand: Bool = false,
         phoneticMatching: Bool = true,
         spokenCorrections: Bool = true,
         mode: PromptMode = .verbatim
     ) {
         self.replacements = replacements
+        self.snippets = snippets
         self.allowPressReturnCommand = allowPressReturnCommand
         self.phoneticMatching = phoneticMatching
         self.spokenCorrections = spokenCorrections
@@ -203,13 +206,28 @@ public struct TextPipeline: Sendable, TextProcessing {
         // rewrites only the words of the form it matches.
         let written = WrittenForms.write(cleaned)
 
-        // Stage 7: collapsing typography outside of spans.
-        let folded = TypographyFold.fold(
+        // Stage 6.5: explicit spoken bullets in prose mode only.
+        let listed = SpokenLists.format(
             written,
+            mode: mode,
             protecting: ProtectedSpanDetector.detect(in: written)
         )
+
+        // Stage 7: collapsing typography outside of spans.
+        let folded = TypographyFold.fold(
+            listed,
+            protecting: ProtectedSpanDetector.detect(in: listed)
+        )
         // Stage 8: polisher (recalculates spans itself).
-        return (afterDictionary, TranscriptPolisher.polish(folded))
+        let polished = TranscriptPolisher.polish(folded)
+        // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
+        // e-mail addresses, templates, and exact casing survive untouched.
+        let expanded = VoiceSnippets.apply(
+            snippets,
+            to: polished,
+            protecting: ProtectedSpanDetector.detect(in: polished)
+        )
+        return (afterDictionary, expanded)
     }
 
     public func process(_ recognized: String) -> Output {

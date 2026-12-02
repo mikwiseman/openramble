@@ -792,3 +792,15 @@
 "Version copied" = "Версия скопирована";
 "Copy version" = "Скопировать версию";
 "Playback speed" = "Скорость воспроизведения";
+"Voice snippets" = "Голосовые сниппеты";
+"Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline." = "Скажите короткую фразу вроде «мой календарь», чтобы вставить ссылку, адрес или шаблон без изменений. Работает полностью локально.";
+"No voice snippets yet" = "Голосовых сниппетов пока нет";
+"Add a trigger phrase on the left and the exact text or link to insert on the right." = "Укажите фразу-триггер слева и точный текст или ссылку для вставки справа.";
+"When I say" = "Когда я говорю";
+"Trigger phrase" = "Фраза-триггер";
+"Insert text" = "Вставить текст";
+"Exact text, link, or template" = "Точный текст, ссылка или шаблон";
+"Add voice snippet" = "Добавить голосовой сниппет";
+"Delete snippet “%@”" = "Удалить сниппет «%@»";
+"Voice snippets weren't saved: %@" = "Не удалось сохранить сниппеты: %@";
+"Saves all phrases and snippets to a file" = "Сохраняет все фразы и сниппеты в файл";

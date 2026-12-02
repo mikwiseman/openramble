@@ -14,6 +14,7 @@ import RambleCore
 /// the fixtures would be recordings of the thing they are meant to check.
 struct SharedCorePipeline: TextProcessing {
     let replacements: [DictionaryReplacement]
+    let snippets: [VoiceSnippet]
     let allowPressReturnCommand: Bool
     /// "Scratch that" removes a sentence when dictating; a meeting transcript
     /// keeps what was said.
@@ -24,18 +25,20 @@ struct SharedCorePipeline: TextProcessing {
 
     init(
         replacements: [DictionaryReplacement],
+        snippets: [VoiceSnippet] = [],
         allowPressReturnCommand: Bool = false,
         spokenCorrections: Bool = true,
         mode: PromptMode = .verbatim
     ) {
         self.replacements = replacements
+        self.snippets = snippets
         self.allowPressReturnCommand = allowPressReturnCommand
         self.spokenCorrections = spokenCorrections
         self.mode = mode
     }
 
     func run(_ recognized: String) -> TextPipeline.Run {
-        let result = processText(
+        let result = processTextWithSnippets(
             recognized: recognized,
             replacements: replacements.map {
                 FfiReplacement(
@@ -45,6 +48,13 @@ struct SharedCorePipeline: TextProcessing {
                     inflects: $0.inflects,
                     noAcousticBoost: $0.noAcousticBoost,
                     allowsPhoneticMatching: $0.allowsPhoneticMatching
+                )
+            },
+            snippets: snippets.map {
+                FfiSnippet(
+                    id: $0.id.uuidString,
+                    trigger: $0.trigger,
+                    expansion: $0.expansion
                 )
             },
             allowPressReturnCommand: allowPressReturnCommand,

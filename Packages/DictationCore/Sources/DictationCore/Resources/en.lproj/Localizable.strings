@@ -792,3 +792,15 @@
 "Version copied" = "Version copied";
 "Copy version" = "Copy version";
 "Playback speed" = "Playback speed";
+"Voice snippets" = "Voice snippets";
+"Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline." = "Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline.";
+"No voice snippets yet" = "No voice snippets yet";
+"Add a trigger phrase on the left and the exact text or link to insert on the right." = "Add a trigger phrase on the left and the exact text or link to insert on the right.";
+"When I say" = "When I say";
+"Trigger phrase" = "Trigger phrase";
+"Insert text" = "Insert text";
+"Exact text, link, or template" = "Exact text, link, or template";
+"Add voice snippet" = "Add voice snippet";
+"Delete snippet “%@”" = "Delete snippet “%@”";
+"Voice snippets weren't saved: %@" = "Voice snippets weren't saved: %@";
+"Saves all phrases and snippets to a file" = "Saves all phrases and snippets to a file";

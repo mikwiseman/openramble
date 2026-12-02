@@ -48,8 +48,8 @@ final class AppModel {
         setup = ModelSetup.standard()
         dictation = Dictation(store: TakeStore.standard(), writer: Writer(), recorder: Self.recorder())
         words = WordBook.standard()
-        dictation.learn(words.entries)
-        words.onChange = { [dictation] in dictation.learn($0) }
+        dictation.learn(words.entries, snippets: words.snippets)
+        words.onChange = { [dictation] in dictation.learn($0, snippets: $1) }
         // Not tied to a view: an intent can launch the app with no window.
         setup.start { [dictation] phase in
             await Self.follow(phase, dictation: dictation)

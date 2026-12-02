@@ -118,13 +118,26 @@ final class WordBookTests: XCTestCase {
     func testRemovingAWordAndHearingAboutEveryChange() {
         let book = WordBook(fileURL: file)
         var heard: [[String]] = []
-        book.onChange = { heard.append($0.map(\.written)) }
+        book.onChange = { replacements, _ in heard.append(replacements.map(\.written)) }
         book.add(spoken: "a", written: "Alpha")
         book.add(spoken: "b", written: "Beta")
         book.remove(book.entries[0].id)
 
         XCTAssertEqual(heard, [["Alpha"], ["Alpha", "Beta"], ["Beta"]])
         XCTAssertEqual(WordBook(fileURL: file).entries.map(\.written), ["Beta"])
+    }
+
+    func testVoiceSnippetsRoundTripAndExport() throws {
+        let book = WordBook(fileURL: file)
+        XCTAssertTrue(book.addSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"))
+        XCTAssertEqual(WordBook(fileURL: file).snippets.map(\.expansion), ["https://cal.com/mik"])
+
+        let exported = try book.exported()
+        let secondFile = folder.appending(path: "words-2.json")
+        let second = WordBook(fileURL: secondFile)
+        let merged = try second.merge(file: exported)
+        XCTAssertEqual(merged.added, 1)
+        XCTAssertEqual(second.snippets.map(\.trigger), ["my calendar"])
     }
 
     func testABookThatCannotBeReadIsSetAsideNotOverwritten() throws {

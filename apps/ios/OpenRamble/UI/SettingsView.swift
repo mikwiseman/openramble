@@ -60,10 +60,11 @@ struct SettingsView: View {
                                     WordsView()
                                 } label: {
                                     HStack(spacing: 10) {
-                                        Label("Your words", systemImage: "text.book.closed")
+                                        Label("Words & Snippets", systemImage: "text.book.closed")
                                             .font(.body.weight(.medium))
                                         Spacer()
-                                        Text(words.entries.isEmpty ? "None yet" : "\(words.entries.count)")
+                                        let totalCount = words.entries.count + words.snippets.count
+                                        Text(totalCount == 0 ? "None yet" : "\(totalCount)")
                                             .font(.subheadline.monospacedDigit())
                                             .foregroundStyle(.secondary)
                                         Image(systemName: "chevron.right")
@@ -74,7 +75,7 @@ struct SettingsView: View {
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                SettingsNote("Names and terms OpenRamble should write your way. The Mac app reads the same list.")
+                                SettingsNote("Custom spellings and spoken triggers that expand into links or templates. Moves with the Mac app as one file.")
                             }
                         }
                     }

@@ -600,9 +600,22 @@ const SUBJECT_DETERMINERS: &[&str] = &[
 /// Date-format tokens: "dd, mmm, yyyy" is not a hesitation.
 const DATE_TOKENS: &[&str] = &["d", "dd", "m", "mm", "y", "yy", "yyyy", "hh", "ss"];
 
-/// Words after which "scratch that" is quoted, not said: "If I say, scratch that".
+/// Words after which "scratch that" or Russian corrections are quoted, not said: "If I say, scratch that".
 const SPEECH_VERBS: &[&str] = &[
-    "say", "says", "said", "saying", "type", "types", "typed", "typing",
+    "say",
+    "says",
+    "said",
+    "saying",
+    "type",
+    "types",
+    "typed",
+    "typing",
+    "скажу",
+    "сказал",
+    "сказала",
+    "говорю",
+    "говоришь",
+    "напишу",
 ];
 
 /// Hesitations that also end a sentence or a take: "…for you, um."
@@ -878,13 +891,37 @@ const RESTART_OPENERS: &[&str] = &[
 /// should". Not after "and" ("you and I, I think" is two words).
 const RESTART_PRONOUNS: &[&str] = &["i", "we", "they", "he", "she"];
 
-/// Spoken corrections, as consecutive words.
-const CORRECTIONS: &[&[&str]] = &[&["scratch", "that"]];
+/// Spoken corrections, as consecutive words, in English and Russian.
+const CORRECTIONS: &[&[&str]] = &[
+    &["scratch", "that"],
+    &["отмени", "последнее"],
+    &["удали", "последнее"],
+    &["сотри", "последнее"],
+    &["забудь", "это"],
+];
 
-/// Words people lead a correction with: "Sorry, scratch that". "no" counts
-/// too, except right after a question, where it is the answer being corrected.
+/// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
+/// "no" / "нет" counts too, except right after a question, where it is the answer being corrected.
 const CORRECTION_LEAD_INS: &[&str] = &[
-    "ah", "oh", "okay", "ok", "so", "well", "sorry", "no", "actually", "wait", "oops",
+    "ah",
+    "oh",
+    "okay",
+    "ok",
+    "so",
+    "well",
+    "sorry",
+    "no",
+    "actually",
+    "wait",
+    "oops",
+    "ой",
+    "нет",
+    "сорри",
+    "прости",
+    "извини",
+    "подожди",
+    "стоп",
+    "ладно",
 ];
 
 /// Spoken paragraph breaks, as consecutive words.
@@ -1982,7 +2019,7 @@ impl<'a> Tokens<'a> {
                             });
                     let opens = spoken[..offset].iter().all(|word| {
                         CORRECTION_LEAD_INS.contains(&word.as_str())
-                            && !(word == "no" && after_question)
+                            && !((word == "no" || word == "нет") && after_question)
                     });
                     let closes = offset + command.len() == spoken.len();
                     let pause_before = first > start && self.comma_before(first, start);

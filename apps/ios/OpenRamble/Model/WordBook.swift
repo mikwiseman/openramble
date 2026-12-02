@@ -2,21 +2,21 @@ import DictationCore
 import Foundation
 import Observation
 
-/// The person's own words: how each is heard, and how it should be written.
+/// The person's own words and voice snippets.
 ///
-/// The same entries as the Mac's dictionary, applied by the same
-/// `TextPipeline`, and kept in the file format the Mac exports
-/// (`DictionaryTransfer`), so a dictionary moves between the two as a file:
-/// AirDrop it, or save it to Files. It is kept in Application Support on this
-/// iPhone, outside iCloud Backup like everything else the app keeps.
+/// Kept in the same portable JSON envelope as the Mac's dictionary
+/// (`DictionaryTransfer`), so both words and snippets move between Mac and
+/// iPhone as one file via AirDrop or Files. Stored in Application Support
+/// outside iCloud Backup.
 @MainActor
 @Observable
 final class WordBook {
     private(set) var entries: [DictionaryReplacement] = []
+    private(set) var snippets: [VoiceSnippet] = []
     /// The last failure to read or save, shown rather than swallowed.
     private(set) var failure: String?
-    /// Told about every change, so recognition uses the new words at once.
-    @ObservationIgnored var onChange: (([DictionaryReplacement]) -> Void)?
+    /// Told about every change, so recognition and cleanup use the new entries at once.
+    @ObservationIgnored var onChange: (([DictionaryReplacement], [VoiceSnippet]) -> Void)?
 
     let fileURL: URL
 
@@ -51,43 +51,72 @@ final class WordBook {
             existing: entries, imported: [DictionaryReplacement(spoken: spoken, written: written)]
         )
         guard merged.added + merged.updated > 0 else { return false }
-        commit(merged.replacements)
+        commit(merged.replacements, snippets: snippets)
         return true
     }
 
     func remove(_ id: DictionaryReplacement.ID) {
         guard entries.contains(where: { $0.id == id }) else { return }
-        commit(entries.filter { $0.id != id })
+        commit(entries.filter { $0.id != id }, snippets: snippets)
+    }
+
+    /// Adds or updates a voice snippet (spoken trigger → exact expansion).
+    @discardableResult
+    func addSnippet(trigger: String, expansion: String) -> Bool {
+        let trigger = trigger.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trigger.isEmpty, !expansion.isEmpty else { return false }
+        let merged = DictionaryTransfer.mergeSnippets(
+            existing: snippets, imported: [VoiceSnippet(trigger: trigger, expansion: expansion)]
+        )
+        guard merged.added + merged.updated > 0 else { return false }
+        commit(entries, snippets: merged.snippets)
+        return true
+    }
+
+    func removeSnippet(_ id: VoiceSnippet.ID) {
+        guard snippets.contains(where: { $0.id == id }) else { return }
+        commit(entries, snippets: snippets.filter { $0.id != id })
     }
 
     /// Reads a dictionary file from the Mac, or from another iPhone, into the
-    /// book. Nothing is removed: a word in both takes the file's spelling.
+    /// book. Nothing is removed: entries in both take the file's version.
     func merge(file data: Data) throws -> DictionaryTransfer.MergeResult {
-        let merged = DictionaryTransfer.merge(existing: entries, imported: try DictionaryTransfer.read(data))
-        if merged.added + merged.updated > 0 { commit(merged.replacements) }
-        return merged
+        let bundle = try DictionaryTransfer.readBundle(data)
+        let mergedWords = DictionaryTransfer.merge(existing: entries, imported: bundle.replacements)
+        let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
+        if mergedWords.added + mergedWords.updated + mergedSnippets.added + mergedSnippets.updated > 0 {
+            commit(mergedWords.replacements, snippets: mergedSnippets.snippets)
+        }
+        return DictionaryTransfer.MergeResult(
+            replacements: mergedWords.replacements,
+            added: mergedWords.added + mergedSnippets.added,
+            updated: mergedWords.updated + mergedSnippets.updated
+        )
     }
 
-    /// The book as a file the Mac's Settings can import.
+    /// The book (words and snippets) as a file the Mac's Settings can import.
     func exported() throws -> Data {
-        try DictionaryTransfer.export(entries)
+        try DictionaryTransfer.export(entries, snippets: snippets)
     }
 
-    private func commit(_ replacements: [DictionaryReplacement]) {
+    private func commit(_ replacements: [DictionaryReplacement], snippets updatedSnippets: [VoiceSnippet]) {
         entries = replacements
+        snippets = updatedSnippets
         do {
             try exported().write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             failure = nil
         } catch {
             failure = "Your words could not be saved: \(error.localizedDescription)"
         }
-        onChange?(replacements)
+        onChange?(replacements, updatedSnippets)
     }
 
     private func load() {
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return }
         do {
-            entries = try DictionaryTransfer.read(data)
+            let bundle = try DictionaryTransfer.readBundle(data)
+            entries = bundle.replacements
+            snippets = bundle.snippets
         } catch {
             // A book that cannot be read is moved aside, never overwritten.
             let aside = fileURL.deletingLastPathComponent()

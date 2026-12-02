@@ -13,9 +13,10 @@ import LocalASR
 /// there is nothing here to press Return in.
 struct Polish: Sendable, Equatable {
     var replacements: [DictionaryReplacement] = []
+    var snippets: [VoiceSnippet] = []
 
     func callAsFunction(_ heard: String, words: [ASRResult.Word] = []) -> String {
-        TextPipeline(replacements: replacements, mode: .prose)
+        TextPipeline(replacements: replacements, snippets: snippets, mode: .prose)
             .run(ParagraphBreaks.mark(heard, words: words))
             .output.text
             .trimmingCharacters(in: .whitespacesAndNewlines)

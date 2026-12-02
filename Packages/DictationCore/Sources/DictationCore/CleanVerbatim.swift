@@ -341,8 +341,11 @@ enum CleanVerbatim {
     /// Date-format tokens: "dd, mmm, yyyy" is not a hesitation.
     static let dateTokens: Set<String> = ["d", "dd", "m", "mm", "y", "yy", "yyyy", "hh", "ss"]
 
-    /// Words after which "scratch that" is quoted, not said: "If I say, scratch that".
-    static let speechVerbs: Set<String> = ["say", "says", "said", "saying", "type", "types", "typed", "typing"]
+    /// Words after which "scratch that" or Russian corrections are quoted, not said: "If I say, scratch that".
+    static let speechVerbs: Set<String> = [
+        "say", "says", "said", "saying", "type", "types", "typed", "typing",
+        "скажу", "сказал", "сказала", "говорю", "говоришь", "напишу",
+    ]
 
     /// Short function words whose doubles are never grammatical. Words that do
     /// double for a reason — "is is", "it it", "you you", "in in", "on on",
@@ -473,16 +476,23 @@ enum CleanVerbatim {
     /// we should". Not after "and" ("you and I, I think" is two words).
     static let restartPronouns: Set<String> = ["i", "we", "they", "he", "she"]
 
-    /// Spoken corrections, as consecutive words.
-    static let corrections: [[String]] = [["scratch", "that"]]
+    /// Spoken corrections, as consecutive words, in English and Russian.
+    static let corrections: [[String]] = [
+        ["scratch", "that"],
+        ["отмени", "последнее"],
+        ["удали", "последнее"],
+        ["сотри", "последнее"],
+        ["забудь", "это"],
+    ]
 
-    /// Words people lead a correction with: "Sorry, scratch that". Before the
-    /// command they do not stop it from opening the sentence. "ah" is here
+    /// Words people lead a correction with: "Sorry, scratch that" or "Ой, отмени последнее".
+    /// Before the command they do not stop it from opening the sentence. "ah" is here
     /// because the model writes a spoken "uh" that way.
-    /// "no" counts too, except right after a question, where it is the
+    /// "no" / "нет" counts too, except right after a question, where it is the
     /// answer being corrected: "Is it ready? No, scratch that, yes."
     static let correctionLeadIns: Set<String> = [
         "ah", "oh", "okay", "ok", "so", "well", "sorry", "no", "actually", "wait", "oops",
+        "ой", "нет", "сорри", "прости", "извини", "подожди", "стоп", "ладно",
     ]
 
     /// Spoken paragraph breaks, as consecutive words.
@@ -1171,7 +1181,7 @@ extension CleanVerbatim {
                         let afterQuestion = previousSentence(before: position, in: sentences)
                             .map { items[sentences[$0].upperBound].endsWithQuestion } ?? false
                         let opens = spoken[..<offset].allSatisfy {
-                            CleanVerbatim.correctionLeadIns.contains($0) && !($0 == "no" && afterQuestion)
+                            CleanVerbatim.correctionLeadIns.contains($0) && !(($0 == "no" || $0 == "нет") && afterQuestion)
                         }
                         let closes = offset + command.count == spoken.count
                         let pauseBefore = first > sentence.lowerBound && commaBefore(first, from: sentence.lowerBound)

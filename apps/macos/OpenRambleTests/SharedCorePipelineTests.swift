@@ -90,6 +90,30 @@ final class SharedCorePipelineTests: XCTestCase {
         compare("     ")
     }
 
+    func testBothAgreeOnSnippetsRussianCorrectionsAndSpokenBullets() {
+        let snippets = [
+            VoiceSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"),
+            VoiceSnippet(trigger: "my calendar link", expansion: "https://cal.com/mik/30min"),
+            VoiceSnippet(trigger: "my email", expansion: "hi@example.com"),
+        ]
+        let inputs: [(String, PromptMode)] = [
+            ("Um, my calendar.", .prose),
+            ("Book time on my calendar link tomorrow.", .prose),
+            ("Rename `my calendar` to calendarURL.", .verbatim),
+            ("Релиз сегодня. Ой, отмени последнее. Релиз завтра.", .prose),
+            ("Если я скажу, отмени последнее, система удалит фразу.", .prose),
+            ("Agenda: bullet point ship mac app. Bullet point test iOS keyboard.", .prose),
+            ("План: новый пункт проверить диктовку. Новый пункт собрать релиз.", .prose),
+            ("Bullet point ship mac app.", .verbatim),
+        ]
+        for (input, mode) in inputs {
+            let swift = TextPipeline(snippets: snippets, mode: mode).run(input)
+            let shared = SharedCorePipeline(replacements: [], snippets: snippets, mode: mode).run(input)
+            XCTAssertEqual(shared.output.text, swift.output.text, "text for \(input)")
+            XCTAssertEqual(shared.output.command, swift.output.command, "command for \(input)")
+        }
+    }
+
     // MARK: - The corpus file
 
     private struct Case: Decodable {

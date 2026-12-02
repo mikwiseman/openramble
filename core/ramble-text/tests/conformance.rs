@@ -110,6 +110,7 @@ fn the_rust_pipeline_matches_what_macos_produced() {
 
         let pipeline = TextPipeline {
             replacements,
+            snippets: Vec::new(),
             allow_press_return_command: fixture.allow_press_return_command,
             phonetic_matching: fixture.phonetic_matching,
             spoken_corrections: fixture.spoken_corrections.unwrap_or(true),

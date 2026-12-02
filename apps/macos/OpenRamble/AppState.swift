@@ -823,6 +823,10 @@ public final class AppState: ObservableObject {
     /// What's wrong with the dictionary. Until `nil`, the dictionary is write-locked.
     @Published public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
+    /// Voice snippets: spoken triggers that expand into exact links, addresses, or templates.
+    @Published public private(set) var snippets: [VoiceSnippet] = []
+    @Published public private(set) var snippetsProblem: ReplacementsStore.Problem?
+
     // Settings.
     @Published public var hotkey: DictationHotkey {
         didSet {
@@ -1063,6 +1067,7 @@ public final class AppState: ObservableObject {
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
         static let replacements = "replacements"
+        static let snippets = "voiceSnippets"
         /// macOS global setup: what pressing 🌐 does.
         static let fnUsage = "AppleFnUsageType"
     }
@@ -1105,6 +1110,7 @@ public final class AppState: ObservableObject {
     private let workspaceNotifications: NotificationCenter
     private let notifications: NotificationCenter
     private let replacementsStore: ReplacementsStore
+    private let snippetsStore: SnippetsStore
     private let cleanupLegacyAgentStaging: @Sendable () throws -> Void
     private let makeMeetingCapture: AppEnvironment.MeetingCaptureFactory
     private let makeScreenMeetingCapture: AppEnvironment.ScreenMeetingCaptureFactory
@@ -1323,6 +1329,10 @@ public final class AppState: ObservableObject {
             defaults: environment.defaults,
             key: Keys.replacements
         )
+        snippetsStore = SnippetsStore(
+            defaults: environment.defaults,
+            key: Keys.snippets
+        )
         cleanupLegacyAgentStaging = environment.cleanupLegacyAgentStaging
         makeMeetingCapture = environment.makeMeetingCapture
         makeScreenMeetingCapture = environment.makeScreenMeetingCapture
@@ -1380,6 +1390,9 @@ public final class AppState: ObservableObject {
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
+        let loadedSnippets = snippetsStore.load()
+        snippets = loadedSnippets.snippets
+        snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
 
@@ -5412,6 +5425,7 @@ public final class AppState: ObservableObject {
         TrailingSpacePipeline(
             wrapped: SharedCorePipeline(
                 replacements: StarterDictionary.missing(from: replacements) + replacements,
+                snippets: snippets,
                 allowPressReturnCommand: category == .terminal,
                 spokenCorrections: spokenCorrections,
                 mode: category.defaultMode
@@ -5498,28 +5512,63 @@ public final class AppState: ObservableObject {
         updateReplacements(replacements + [DictionaryReplacement(spoken: spoken, written: written)])
     }
 
-    /// The dictionary as a portable file — personal terms are the one piece
-    /// of dictation state worth carrying to another Mac.
+    /// The dictionary and voice snippets as a portable file — personal terms
+    /// and triggers move cleanly between Macs and iPhones.
     public func exportedDictionary() throws -> Data {
-        try DictionaryTransfer.export(replacements)
+        try DictionaryTransfer.export(replacements, snippets: snippets)
     }
 
-    /// Merge a dictionary file into the current replacements.
+    public var areSnippetsEditable: Bool { snippetsProblem == nil }
+
+    public func addSnippet(trigger: String, expansion: String) {
+        let cleanTrigger = trigger.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTrigger.isEmpty, !expansion.isEmpty else { return }
+        let merged = DictionaryTransfer.mergeSnippets(
+            existing: snippets,
+            imported: [VoiceSnippet(trigger: cleanTrigger, expansion: expansion)]
+        )
+        updateSnippets(merged.snippets)
+    }
+
+    public func removeSnippets(at offsets: IndexSet) {
+        var updated = snippets
+        updated.remove(atOffsets: offsets)
+        updateSnippets(updated)
+    }
+
+    private func updateSnippets(_ updated: [VoiceSnippet]) {
+        guard let problem = snippetsProblem else {
+            do {
+                try snippetsStore.save(updated)
+            } catch {
+                notify(
+                    DictationNotice(
+                        kind: .failure,
+                        message: L10n.tr("Voice snippets weren't saved: %@", String(describing: error.localizedDescription)),
+                        reason: .dictionary
+                    )
+                )
+                return
+            }
+            snippets = updated
+            return
+        }
+        notify(DictationNotice(kind: .warning, message: problem.message))
+    }
+
+    /// Merge a dictionary file (replacements and optional voice snippets).
     ///
     /// Imports never destroy: existing entries are edited in place when the
-    /// file knows the same spoken phrase, everything else is appended. The
-    /// outcome is always named — including "nothing changed".
+    /// file knows the same phrase, everything else is appended. The outcome is
+    /// always named — including "nothing changed".
     public func importDictionary(from data: Data) {
         guard dictionaryProblem == nil else {
             notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
             return
         }
-        let merged: DictionaryTransfer.MergeResult
+        let bundle: DictionaryTransfer.BundleContent
         do {
-            merged = DictionaryTransfer.merge(
-                existing: replacements,
-                imported: try DictionaryTransfer.read(data)
-            )
+            bundle = try DictionaryTransfer.readBundle(data)
         } catch {
             notify(
                 DictationNotice(
@@ -5531,7 +5580,11 @@ public final class AppState: ObservableObject {
             )
             return
         }
-        guard merged.added > 0 || merged.updated > 0 else {
+        let mergedWords = DictionaryTransfer.merge(existing: replacements, imported: bundle.replacements)
+        let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
+        let totalAdded = mergedWords.added + mergedSnippets.added
+        let totalUpdated = mergedWords.updated + mergedSnippets.updated
+        guard totalAdded > 0 || totalUpdated > 0 else {
             notify(
                 DictationNotice(
                     kind: .info,
@@ -5540,14 +5593,17 @@ public final class AppState: ObservableObject {
             )
             return
         }
-        updateReplacements(merged.replacements)
-        // updateReplacements reports its own save failure and leaves the list
-        // untouched; announce success only when the merge actually landed.
-        guard replacements == merged.replacements else { return }
+        if mergedWords.added > 0 || mergedWords.updated > 0 {
+            updateReplacements(mergedWords.replacements)
+            guard replacements == mergedWords.replacements else { return }
+        }
+        if (mergedSnippets.added > 0 || mergedSnippets.updated > 0), snippetsProblem == nil {
+            updateSnippets(mergedSnippets.snippets)
+        }
         notify(
             DictationNotice(
                 kind: .info,
-                message: importSummary(added: merged.added, updated: merged.updated)
+                message: importSummary(added: totalAdded, updated: totalUpdated)
             )
         )
     }

@@ -131,10 +131,10 @@ final class Dictation {
         await writer.unload()
     }
 
-    /// The person's own words changed: the cleanup writes them their way from
-    /// now on, and the engine leans toward them while it decodes.
-    func learn(_ replacements: [DictionaryReplacement]) {
-        polish = Polish(replacements: replacements)
+    /// The person's own words and voice snippets changed: the cleanup applies
+    /// them from now on, and the engine leans toward dictionary spellings.
+    func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
+        polish = Polish(replacements: replacements, snippets: snippets)
         let terms = Self.vocabulary(from: replacements)
         Task { await writer.know(terms) }
     }

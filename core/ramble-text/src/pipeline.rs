@@ -30,8 +30,10 @@ use std::collections::HashSet;
 
 use crate::clean;
 use crate::dictionary::{self, DictionaryReplacement};
+use crate::lists;
 use crate::phonetic;
 use crate::polish;
+use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
 use crate::typography;
 use crate::written;
@@ -244,6 +246,8 @@ pub struct Run {
 /// The pipeline's configuration.
 pub struct TextPipeline {
     pub replacements: Vec<DictionaryReplacement>,
+    /// Voice snippets expanded verbatim outside protected spans.
+    pub snippets: Vec<VoiceSnippet>,
     /// In safe beta the spoken Send/Return command is off: one false trigger
     /// irreversibly submits the message or the form. The parser stays separately
     /// testable for an explicit mode later.
@@ -263,6 +267,7 @@ impl Default for TextPipeline {
     fn default() -> Self {
         Self {
             replacements: Vec::new(),
+            snippets: Vec::new(),
             allow_press_return_command: false,
             phonetic_matching: true,
             spoken_corrections: true,
@@ -310,11 +315,16 @@ impl TextPipeline {
         // rewrites only the words of the form it matches.
         let written = written::write(&cleaned);
 
+        // Stage 6.5: explicit spoken bullets in prose mode only.
+        let listed = lists::format(&written, self.mode, &span::detect(&written));
+
         // Stage 7: folding typography outside spans.
-        let folded = typography::fold(&written, &span::detect(&written));
+        let folded = typography::fold(&listed, &span::detect(&listed));
         // Stage 8: the polisher, which recomputes spans itself.
         let polished = polish::polish(&folded);
-        (after_dictionary, polished)
+        // Stage 8.5: voice snippets expand verbatim outside spans.
+        let expanded = snippets::apply(&self.snippets, &polished, &span::detect(&polished));
+        (after_dictionary, expanded)
     }
 
     pub fn process(&self, recognized: &str) -> Output {

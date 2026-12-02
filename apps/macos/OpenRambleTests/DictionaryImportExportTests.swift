@@ -106,4 +106,29 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(fresh.replacements.map(\.spoken), ["центр"])
         XCTAssertEqual(fresh.replacements.map(\.written), ["Sentry"])
     }
+
+    func testVoiceSnippetsPersistAndRoundTripInDictionaryExport() async throws {
+        let state = harness.makeState()
+        state.addSnippet(trigger: "my calendar", expansion: "https://cal.com/mik")
+        state.addReplacement(spoken: "центр", written: "Sentry")
+        XCTAssertEqual(state.snippets.map(\.trigger), ["my calendar"])
+
+        let relaunched = harness.makeState()
+        XCTAssertEqual(relaunched.snippets.map(\.expansion), ["https://cal.com/mik"])
+
+        let data = try state.exportedDictionary()
+        harness.defaults.removeObject(forKey: "replacements")
+        harness.defaults.removeObject(forKey: "voiceSnippets")
+        let fresh = harness.makeState()
+        XCTAssertTrue(fresh.snippets.isEmpty)
+
+        fresh.importDictionary(from: data)
+
+        XCTAssertEqual(fresh.replacements.map(\.written), ["Sentry"])
+        XCTAssertEqual(fresh.snippets.map(\.trigger), ["my calendar"])
+        XCTAssertEqual(fresh.snippets.map(\.expansion), ["https://cal.com/mik"])
+
+        fresh.removeSnippets(at: IndexSet(integer: 0))
+        XCTAssertTrue(fresh.snippets.isEmpty)
+    }
 }

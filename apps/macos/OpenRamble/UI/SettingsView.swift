@@ -742,6 +742,8 @@ private struct DictionarySettings: View {
     @ObservedObject var state: AppState
     @State private var spoken = ""
     @State private var written = ""
+    @State private var snippetTrigger = ""
+    @State private var snippetExpansion = ""
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var exportDocument: DictionaryTransferFile?
@@ -851,9 +853,71 @@ private struct DictionarySettings: View {
                     }
                     .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
                     .foregroundStyle(.secondary)
-                    .disabled(state.replacements.isEmpty)
-                    .accessibilityHint(L10n.tr("Saves all phrases to a file"))
+                    .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
+                    .accessibilityHint(L10n.tr("Saves all phrases and snippets to a file"))
                 }
+            }
+
+            BlockSection(
+                L10n.tr("Voice snippets"),
+                footer: L10n.tr("Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline.")
+            ) {
+                if state.snippets.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "text.badge.plus")
+                            .font(.system(size: 24, weight: .light))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                        Text(L10n.tr("No voice snippets yet"))
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Text(L10n.tr("Add a trigger phrase on the left and the exact text or link to insert on the right."))
+                            .font(.detail)
+                            .foregroundStyle(.tertiary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 380)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+                    .padding(.horizontal, 20)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    ForEach(Array(state.snippets.enumerated()), id: \.element.id) { index, snippet in
+                        if index > 0 { BlockDivider(inset: 16) }
+                        VoiceSnippetRow(
+                            snippet: snippet,
+                            isEditable: state.areSnippetsEditable,
+                            onDelete: { removeSnippet(snippet) }
+                        )
+                    }
+                }
+                BlockDivider(inset: 0)
+                HStack(spacing: 8) {
+                    TextField(L10n.tr("When I say"), text: $snippetTrigger, prompt: Text(L10n.tr("Trigger phrase")))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .frame(maxWidth: 180)
+                        .accessibilityLabel(L10n.tr("When I say"))
+                        .onSubmit(addSnippet)
+                    Image(systemName: "arrow.right")
+                        .font(.small.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                    TextField(L10n.tr("Insert text"), text: $snippetExpansion, prompt: Text(L10n.tr("Exact text, link, or template")))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .accessibilityLabel(L10n.tr("Insert text"))
+                        .onSubmit(addSnippet)
+                    Button(L10n.tr("Add"), action: addSnippet)
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .disabled(!canAddSnippet)
+                        .accessibilityLabel(L10n.tr("Add voice snippet"))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(SurfacePalette.recessed(for: colorScheme).opacity(0.6))
             }
 
             BlockSection(
@@ -940,6 +1004,66 @@ private struct DictionarySettings: View {
         state.addReplacement(spoken: spoken, written: written)
         spoken = ""
         written = ""
+    }
+
+    private var canAddSnippet: Bool {
+        !snippetTrigger.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !snippetExpansion.isEmpty
+            && state.areSnippetsEditable
+    }
+
+    private func addSnippet() {
+        guard canAddSnippet else { return }
+        state.addSnippet(trigger: snippetTrigger, expansion: snippetExpansion)
+        snippetTrigger = ""
+        snippetExpansion = ""
+    }
+
+    private func removeSnippet(_ snippet: VoiceSnippet) {
+        guard let index = state.snippets.firstIndex(of: snippet) else { return }
+        state.removeSnippets(at: IndexSet(integer: index))
+    }
+}
+
+private struct VoiceSnippetRow: View {
+    let snippet: VoiceSnippet
+    let isEditable: Bool
+    let onDelete: () -> Void
+
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(snippet.trigger)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(SurfacePalette.recessed(for: colorScheme), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            Image(systemName: "arrow.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text(snippet.expansion)
+                .font(.system(size: 13).monospaced())
+                .lineLimit(2)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            Button(action: onDelete) {
+                Image(systemName: "minus.circle.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(isHovered ? Color.secondary : Color.secondary.opacity(0.45))
+            }
+            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 26, isCircular: true))
+            .disabled(!isEditable)
+            .accessibilityLabel(L10n.tr("Delete snippet “%@”", String(describing: snippet.trigger)))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .frame(minHeight: 44)
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: .contain)
     }
 }
 

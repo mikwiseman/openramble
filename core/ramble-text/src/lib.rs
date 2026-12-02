@@ -7,9 +7,11 @@
 
 pub mod clean;
 pub mod dictionary;
+pub mod lists;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;
+pub mod snippets;
 pub mod span;
 pub mod starter;
 pub mod typography;
@@ -17,4 +19,5 @@ pub mod written;
 
 pub use clean::PromptMode;
 pub use pipeline::{Output, Provenance, Run, TextPipeline, TrailingCommand};
+pub use snippets::VoiceSnippet;
 pub use span::{detect, ProtectedSpan, SpanKind};
