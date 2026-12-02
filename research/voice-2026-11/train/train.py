@@ -381,6 +381,16 @@ def main() -> int:
 
     model, _ = ultra.load_ultra()
     assert all(p == 0.0 for p in model.encoder.layer_drop_probs), "layer dropping must be off"
+    init_weights_loaded = None
+    if args.init_weights:
+        if args.resume:
+            print("pass either --init-weights or --resume, not both")
+            return 2
+        init_w = torch.load(args.init_weights, map_location="cpu", weights_only=True)
+        res = model.load_state_dict(init_w, strict=False)
+        init_weights_loaded = str(args.init_weights)
+        print(f"initialized from {args.init_weights} ({len(init_w)} tensors, missing={len(res.missing_keys)}, unexpected={len(res.unexpected_keys)})", flush=True)
+        del init_w
     if args.extend_vocab:
         import extend_vocab
 
@@ -650,15 +660,8 @@ def main() -> int:
                   "no_spec_augment", "batch_seconds", "max_clip_seconds", "seed", "data_manifest", "autocast", "extend_vocab",
                   "warmup_steps", "schedule", "lr_floor", "head_lr_mult", "empty_loss_weight", "empty_loss_trains_head"
                   ) + (() if args.schedule == "constant" else ("steps",))
-    if args.init_weights and args.resume:
-        print("pass either --init-weights or --resume, not both")
-        return 2
-    if args.init_weights:
-        init_w = torch.load(args.init_weights, map_location="cpu", weights_only=True)
-        res = model.load_state_dict(init_w, strict=False)
-        summary["init_weights"] = str(args.init_weights)
-        print(f"initialized from {args.init_weights} ({len(init_w)} tensors, missing={len(res.missing_keys)}, unexpected={len(res.unexpected_keys)})", flush=True)
-        del init_w
+    if init_weights_loaded:
+        summary["init_weights"] = init_weights_loaded
     if args.resume:
         state = torch.load(args.resume / "state.pt", map_location="cpu", weights_only=False)
         weights = torch.load(args.resume / "weights.pt", map_location="cpu", weights_only=True)
