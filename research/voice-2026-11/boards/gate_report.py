@@ -377,7 +377,7 @@ def dictation_row(name: str, baseline: str) -> dict:
         path = GATE / who / "dictation-score.json"
         if not path.exists():
             return None
-        return {row["id"]: (row["edits"] == 0, 1) for row in json.loads(path.read_text())["clips"]}
+        return {row["id"]: (int(row["edits"] == 0), 1, row["id"]) for row in json.loads(path.read_text())["clips"]}
 
     mine, theirs = read(name), read(baseline)
     candidate = number(mine, 100.0) if mine else None
@@ -386,7 +386,7 @@ def dictation_row(name: str, baseline: str) -> dict:
         low, high = candidate["margin"]
         verdict = "pass" if low >= 62.0 else "fail" if high < 62.0 else "not shown"
     return {"measure": "Dictation Bench, 151 clips: drafts that need no edit", "unit": "%", "digits": 1,
-            "candidate": candidate, "shipped": number(theirs, 100.0) if theirs else None,
+            "drawn_by": "clips", "candidate": candidate, "shipped": number(theirs, 100.0) if theirs else None,
             "gap": paired(theirs, mine, 100.0) if mine and theirs else None, "rivals": {},
             "goal": "at least 62%, one judge", "verdict": verdict}
 
