@@ -178,12 +178,22 @@ def extend(model) -> dict:
     out = torch.nn.Linear(old_out.in_features, NEW_PIECES + 1 + joint.num_extra_outputs)
     with torch.no_grad():
         embed.weight[:OLD_PIECES] = old_embed.weight[:OLD_PIECES]
-        embed.weight[OLD_PIECES:NEW_PIECES] = rows["embed"][OLD_PIECES:NEW_PIECES]
+        src_e = rows["embed"][OLD_PIECES:NEW_PIECES]
+        tgt_em, tgt_es = old_embed.weight[:OLD_PIECES].mean(0, keepdim=True), old_embed.weight[:OLD_PIECES].std(0, keepdim=True).clamp(min=1e-4)
+        src_em, src_es = src_e.mean(0, keepdim=True), src_e.std(0, keepdim=True).clamp(min=1e-4)
+        embed.weight[OLD_PIECES:NEW_PIECES] = (src_e - src_em) / src_es * tgt_es + tgt_em
         embed.weight[NEW_PIECES] = old_embed.weight[old_blank]
-        for new, old, hebrew in ((out.weight, old_out.weight, rows["joint_weight"]), (out.bias, old_out.bias, rows["joint_bias"])):
-            new[:OLD_PIECES] = old[:OLD_PIECES]
-            new[OLD_PIECES:NEW_PIECES] = hebrew[OLD_PIECES:NEW_PIECES]
-            new[NEW_PIECES:] = old[old_blank:]                     # blank, then the five durations
+
+        out.weight[:OLD_PIECES] = old_out.weight[:OLD_PIECES]
+        src_w = rows["joint_weight"][OLD_PIECES:NEW_PIECES]
+        tgt_wm, tgt_ws = old_out.weight[:OLD_PIECES].mean(0, keepdim=True), old_out.weight[:OLD_PIECES].std(0, keepdim=True).clamp(min=1e-4)
+        src_wm, src_ws = src_w.mean(0, keepdim=True), src_w.std(0, keepdim=True).clamp(min=1e-4)
+        out.weight[OLD_PIECES:NEW_PIECES] = (src_w - src_wm) / src_ws * tgt_ws + tgt_wm
+        out.weight[NEW_PIECES:] = old_out.weight[old_blank:]       # blank, then the five durations
+
+        out.bias[:OLD_PIECES] = old_out.bias[:OLD_PIECES]
+        out.bias[OLD_PIECES:NEW_PIECES] = old_out.bias[:OLD_PIECES].mean()
+        out.bias[NEW_PIECES:] = old_out.bias[old_blank:]
     embed.to(old_embed.weight.device), out.to(old_out.weight.device)
     decoder.prediction["embed"] = embed
     joint.joint_net[-1] = out

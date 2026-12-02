@@ -16,10 +16,11 @@
 #     across HE + EN + RU + 23 EU so Hebrew inherits <5% pauses and <2 wpm babble silence too!
 set -uo pipefail
 
-HOURS_A3="${SHIP3_A3_HOURS:-1000}"
+HOURS_A3="${SHIP3_A3_HOURS:-1200}"
 BATCH_A3="${SHIP3_A3_BATCH_SECONDS:-480}"
 LR_A3="${SHIP3_A3_LR:-1.5e-5}"
-P1_MINUTES="${SHIP3_P1_MINUTES:-35}"
+HEAD_LR_MULT_A3="${SHIP3_A3_HEAD_LR_MULT:-30}"
+P1_MINUTES="${SHIP3_P1_MINUTES:-25}"
 RUN_A3="${SHIP3_A3_NAME:-ship3-he-a3}"
 
 STEPS_B3="${SHIP3_B3_STEPS:-9000}"
@@ -328,7 +329,7 @@ say "Stage A3 plan: run=$RUN_A3 hours=$HOURS_A3 batch=$BATCH_A3 steps=$STEPS_A3 
 
 A3_ARGS=(
   --mode full
-  --extend-vocab --head-lr-mult 10
+  --extend-vocab --head-lr-mult "$HEAD_LR_MULT_A3"
   --data-manifest "$HOME/.openramble/voice/train/manifests/ship3-he-a3"
   --device cuda --autocast bf16
   --optimizer adamw --freeze-subsampler
