@@ -387,11 +387,23 @@ def main() -> int:
             print("pass either --init-weights or --resume, not both")
             return 2
         init_w = torch.load(args.init_weights, map_location="cpu", weights_only=True)
-        res = model.load_state_dict(init_w, strict=False)
+        embed_rows = init_w["decoder.prediction.embed.weight"].shape[0] if "decoder.prediction.embed.weight" in init_w else 0
+        already_extended = args.extend_vocab and embed_rows > 8193
+        if args.extend_vocab and already_extended:
+            import extend_vocab
+
+            print(f"vocabulary extended: {json.dumps(extend_vocab.extend(model))}", flush=True)
+            res = model.load_state_dict(init_w, strict=False)
+        else:
+            res = model.load_state_dict(init_w, strict=False)
+            if args.extend_vocab:
+                import extend_vocab
+
+                print(f"vocabulary extended: {json.dumps(extend_vocab.extend(model))}", flush=True)
         init_weights_loaded = str(args.init_weights)
-        print(f"initialized from {args.init_weights} ({len(init_w)} tensors, missing={len(res.missing_keys)}, unexpected={len(res.unexpected_keys)})", flush=True)
+        print(f"initialized from {args.init_weights} ({len(init_w)} tensors, extended={already_extended}, missing={len(res.missing_keys)}, unexpected={len(res.unexpected_keys)})", flush=True)
         del init_w
-    if args.extend_vocab:
+    elif args.extend_vocab:
         import extend_vocab
 
         print(f"vocabulary extended: {json.dumps(extend_vocab.extend(model))}", flush=True)
