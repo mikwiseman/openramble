@@ -521,21 +521,675 @@ static void job_proj(void * v, int b, int e, int thread) {
 
 // One vector through a large matrix, the rows shared among the threads. Each
 // row is summed by one thread exactly as it would be alone.
+static void quantize_vec_q80(const float * x, int cols, int8_t * xq, float * xd) {
+    const int nb = cols / ORE_Q80_BLOCK;
+    for (int b = 0; b < nb; ++b) {
+        const float * xb   = x + (size_t) b * 32;
+        float         amax = 0.0f;
+        for (int k = 0; k < 32; ++k) {
+            const float a = fabsf(xb[k]);
+            if (a > amax) amax = a;
+        }
+        const float d  = amax / 127.0f;
+        const float id = d != 0.0f ? 1.0f / d : 0.0f;
+        xd[b]          = d;
+        int8_t * dst   = xq + (size_t) b * 32;
+        for (int k = 0; k < 32; ++k) {
+            int v = (int) nearbyintf(xb[k] * id);
+            if (v > 127) v = 127;
+            if (v < -127) v = -127;
+            dst[k] = (int8_t) v;
+        }
+    }
+}
+
 typedef struct {
     const ore_kernels * k;
-    const float *       w;
+    const ore_dec_mat * w;
     const float *       x;
+    const int8_t *      xq;
+    const float *       xd;
     float *             y;
     int                 cols;
 } gemv_ctx;
 static void job_gemv(void * v, int b, int e, int thread) {
     gemv_ctx * c = (gemv_ctx *) v;
     (void) thread;
-    c->k->gemv_f32(c->w + (size_t) b * c->cols, e - b, c->cols, c->x, c->y + b);
+    if (c->w->q80) {
+        const size_t rstride = (size_t) (c->cols / ORE_Q80_BLOCK) * ORE_Q80_BYTES;
+        c->k->gemv_q80(c->w->q80 + (size_t) b * rstride, e - b, c->cols, c->xq, c->xd, c->y + b);
+    } else {
+        c->k->gemv_f32(c->w->f32 + (size_t) b * c->cols, e - b, c->cols, c->x, c->y + b);
+    }
 }
-static void gemv(struct ore_session * s, const float * w, int rows, int cols, const float * x, float * y) {
-    gemv_ctx c = { s->k, w, x, y, cols };
-    ore_parallel_for(s->pool, rows, 256, job_gemv, &c);
+static void gemv_mat(struct ore_session * s, const ore_dec_mat * w, int rows, int cols, const float * x, float * y) {
+    int8_t stack_xq[2048];
+    float  stack_xd[64];
+    int8_t * xq = NULL;
+    float *  xd = NULL;
+    if (w->q80) {
+        xq = cols <= 2048 ? stack_xq : (int8_t *) malloc((size_t) cols);
+        xd = cols <= 2048 ? stack_xd : (float *) malloc((size_t) (cols / 32) * sizeof(float));
+        if (!xq || !xd) {
+            if (xq != stack_xq) free(xq);
+            if (xd != stack_xd) free(xd);
+            return;
+        }
+        quantize_vec_q80(x, cols, xq, xd);
+    }
+    gemv_ctx c = { s->k, w, x, xq, xd, y, cols };
+    // Avoid thread-pool wakeup overhead for tiny matrices; parallelize large ones.
+    if (rows >= 1024 && s->n_threads > 1) {
+        ore_parallel_for(s->pool, rows, 512, job_gemv, &c);
+    } else {
+        job_gemv(&c, 0, rows, 0);
+    }
+    if (w->q80) {
+        if (xq != stack_xq) free(xq);
+        if (xd != stack_xd) free(xd);
+    }
+}
+
+static void embed_row(const ore_dec_mat * embed, int token, int H, float * dst) {
+    if (embed->q80) {
+        const int       nb  = H / ORE_Q80_BLOCK;
+        const uint8_t * row = embed->q80 + (size_t) token * (size_t) nb * ORE_Q80_BYTES;
+        for (int b = 0; b < nb; ++b) {
+            const uint8_t * blk = row + (size_t) b * ORE_Q80_BYTES;
+            const float     d   = ore_f16_to_f32(ore_rd16(blk));
+            const int8_t *  qs  = (const int8_t *) (blk + 2);
+            for (int j = 0; j < 32; ++j) dst[b * 32 + j] = (float) qs[j] * d;
+        }
+    } else {
+        memcpy(dst, embed->f32 + (size_t) token * H, sizeof(float) * (size_t) H);
+    }
+}
+
+static void predictor_step(struct ore_session * s, const float * prev_hc, int token, float * next_hc, float * pred_p,
+                           float * xin, float * ga, float * re) {
+    const struct ore_model * m = s->m;
+    const int                H = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
+    if (token < 0) {
+        memset(xin, 0, sizeof(float) * (size_t) H);
+    } else {
+        embed_row(&m->embed, token, H, xin);
+    }
+    const float * in = xin;
+    for (int l = 0; l < L; ++l) {
+        const float * hp = prev_hc + (size_t) (2 * l) * H;
+        const float * cp = prev_hc + (size_t) (2 * l + 1) * H;
+        float *       hn = next_hc + (size_t) (2 * l) * H;
+        float *       cn = next_hc + (size_t) (2 * l + 1) * H;
+        const float * b  = m->lstm_b + (size_t) l * 4 * H;
+        gemv_mat(s, &m->lstm_wx[l], 4 * H, H, in, ga);
+        gemv_mat(s, &m->lstm_wh[l], 4 * H, H, hp, re);
+        for (int i = 0; i < 4 * H; ++i) ga[i] = (ga[i] + re[i]) + b[i];
+        // exp is the engine's own and tanh is double-precision rounded once,
+        // so the result does not depend on C library single-precision rounding.
+        for (int i = 0; i < H; ++i) {
+            const float ig = 1.f / (1.f + ore_expf(-ga[i]));
+            const float fg = 1.f / (1.f + ore_expf(-ga[H + i]));
+            const float gg = (float) tanh((double) ga[2 * H + i]);
+            const float og = 1.f / (1.f + ore_expf(-ga[3 * H + i]));
+            const float c_ = fg * cp[i] + ig * gg;
+            cn[i]          = c_;
+            hn[i]          = og * (float) tanh((double) c_);
+        }
+        in = hn;
+    }
+    const float * dec_out = next_hc + (size_t) (2 * (L - 1)) * H;
+    gemv_mat(s, &m->pred_w, JH, H, dec_out, pred_p);
+    for (int i = 0; i < JH; ++i) pred_p[i] = pred_p[i] + m->pred_b[i];
+}
+
+// ---- frame-synchronous TDT beam search -----------------------------------------
+
+typedef struct {
+    int   parent;
+    int   id;
+    float conf;
+    int   step;
+    int   duration;
+} beam_tok_node;
+
+typedef struct {
+    float    score;
+    uint64_t seq_hash;
+    int      tail;
+    int      n_toks;
+    int      pred_slot;
+    int      bstate;
+    int      same_frame;
+} beam_hyp;
+
+typedef struct {
+    float * hc;       // [cap][hc_dim]
+    float * proj;     // [cap][jh_dim]
+    int *   ref;
+    int     cap;
+    size_t  hc_dim;
+    size_t  jh_dim;
+} beam_pred_pool;
+
+static int pred_pool_alloc(beam_pred_pool * p) {
+    for (int i = 0; i < p->cap; ++i) {
+        if (p->ref[i] == 0) {
+            p->ref[i] = 1;
+            return i;
+        }
+    }
+    const int ncap = p->cap ? p->cap * 2 : 32;
+    float *   nhc  = (float *) realloc(p->hc, sizeof(float) * (size_t) ncap * p->hc_dim);
+    float *   npr  = (float *) realloc(p->proj, sizeof(float) * (size_t) ncap * p->jh_dim);
+    int *     nrf  = (int *) realloc(p->ref, sizeof(int) * (size_t) ncap);
+    if (!nhc || !npr || !nrf) {
+        if (nhc) p->hc = nhc;
+        if (npr) p->proj = npr;
+        if (nrf) p->ref = nrf;
+        return -1;
+    }
+    p->hc   = nhc;
+    p->proj = npr;
+    p->ref  = nrf;
+    for (int i = p->cap; i < ncap; ++i) p->ref[i] = 0;
+    const int idx = p->cap;
+    p->cap        = ncap;
+    p->ref[idx]   = 1;
+    return idx;
+}
+
+static void pred_pool_retain(beam_pred_pool * p, int idx) {
+    if (idx >= 0) ++p->ref[idx];
+}
+
+static void pred_pool_release(beam_pred_pool * p, int idx) {
+    if (idx >= 0 && p->ref[idx] > 0) --p->ref[idx];
+}
+
+static void pred_pool_free(beam_pred_pool * p) {
+    free(p->hc);
+    free(p->proj);
+    free(p->ref);
+}
+
+typedef struct {
+    beam_hyp * a;
+    int        n, cap;
+} beam_list;
+
+static int beam_list_push(beam_list * bl, const beam_hyp * h) {
+    if (bl->n == bl->cap) {
+        const int  ncap = bl->cap ? bl->cap * 2 : 16;
+        beam_hyp * na   = (beam_hyp *) realloc(bl->a, sizeof(beam_hyp) * (size_t) ncap);
+        if (!na) return 0;
+        bl->a   = na;
+        bl->cap = ncap;
+    }
+    bl->a[bl->n++] = *h;
+    return 1;
+}
+
+static void beam_list_clear(beam_list * bl, beam_pred_pool * pp) {
+    for (int i = 0; i < bl->n; ++i) pred_pool_release(pp, bl->a[i].pred_slot);
+    bl->n = 0;
+}
+
+static float log_add_exp_f(float a, float b) {
+    if (a < b) {
+        float t = a;
+        a       = b;
+        b       = t;
+    }
+    const float d = b - a;
+    if (d < -30.0f) return a;
+    return a + logf(1.0f + ore_expf(d));
+}
+
+static int tok_seq_equal(const beam_tok_node * nodes, int a, int b) {
+    while (a >= 0 && b >= 0) {
+        if (a == b) return 1;
+        if (nodes[a].id != nodes[b].id) return 0;
+        a = nodes[a].parent;
+        b = nodes[b].parent;
+    }
+    return a == b;
+}
+
+// Sort descending by score, merge identical token sequences via logaddexp,
+// and prune to top `beam_width` within `prune_margin` of the leader.
+static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_pool * pp, int beam_width,
+                       float prune_margin) {
+    if (bl->n <= 1) return;
+    // Insertion sort descending by score (lists are small: <= ~40 items).
+    for (int i = 1; i < bl->n; ++i) {
+        const beam_hyp key = bl->a[i];
+        int            j   = i - 1;
+        while (j >= 0 && bl->a[j].score < key.score) {
+            bl->a[j + 1] = bl->a[j];
+            --j;
+        }
+        bl->a[j + 1] = key;
+    }
+    // Merge identical emitted sequences (exact alignment marginalization).
+    int out = 0;
+    for (int i = 0; i < bl->n; ++i) {
+        int merged = 0;
+        for (int j = 0; j < out; ++j) {
+            if (bl->a[j].n_toks == bl->a[i].n_toks && bl->a[j].seq_hash == bl->a[i].seq_hash &&
+                bl->a[j].bstate == bl->a[i].bstate && tok_seq_equal(nodes, bl->a[j].tail, bl->a[i].tail)) {
+                bl->a[j].score = log_add_exp_f(bl->a[j].score, bl->a[i].score);
+                pred_pool_release(pp, bl->a[i].pred_slot);
+                merged = 1;
+                break;
+            }
+        }
+        if (!merged) bl->a[out++] = bl->a[i];
+    }
+    bl->n = out;
+    // Re-sort after merging (a merged runner-up can overtake the leader).
+    for (int i = 1; i < bl->n; ++i) {
+        const beam_hyp key = bl->a[i];
+        int            j   = i - 1;
+        while (j >= 0 && bl->a[j].score < key.score) {
+            bl->a[j + 1] = bl->a[j];
+            --j;
+        }
+        bl->a[j + 1] = key;
+    }
+    const float cutoff = bl->a[0].score - prune_margin;
+    int         keep   = 0;
+    while (keep < bl->n && keep < beam_width && bl->a[keep].score >= cutoff) ++keep;
+    if (keep < 1) keep = 1;
+    for (int i = keep; i < bl->n; ++i) pred_pool_release(pp, bl->a[i].pred_slot);
+    bl->n = keep;
+}
+
+static float log_sum_exp(const float * v, int n) {
+    float mx = v[0];
+    for (int i = 1; i < n; ++i) {
+        if (v[i] > mx) mx = v[i];
+    }
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) {
+        const float d = v[i] - mx;
+        if (d > -14.0f) sum += (double) ore_expf(d);
+    }
+    return mx + (float) log(sum);
+}
+
+typedef struct {
+    const ore_kernels * k;
+    const ore_dec_mat * w;
+    const float *       x[8];
+    const int8_t *      xq[8];
+    const float *       xd[8];
+    float *             y[8];
+    int                 n_vec;
+    int                 cols;
+} gemv_batch_ctx;
+
+static void job_gemv_batch(void * v, int b, int e, int thread) {
+    gemv_batch_ctx * c = (gemv_batch_ctx *) v;
+    (void) thread;
+    const size_t rstride = c->w->q80 ? (size_t) (c->cols / ORE_Q80_BLOCK) * ORE_Q80_BYTES : (size_t) c->cols;
+    // Tile 32 rows at a time (~22 KB for Q8_0 cols=640) so all vectors hit L1 cache.
+    for (int r = b; r < e; r += 32) {
+        const int nr = ORE_MIN(32, e - r);
+        for (int vi = 0; vi < c->n_vec; ++vi) {
+            if (c->w->q80) {
+                c->k->gemv_q80(c->w->q80 + (size_t) r * rstride, nr, c->cols, c->xq[vi], c->xd[vi], c->y[vi] + r);
+            } else {
+                c->k->gemv_f32(c->w->f32 + (size_t) r * rstride, nr, c->cols, c->x[vi], c->y[vi] + r);
+            }
+        }
+    }
+}
+
+static void gemv_mat_batch(struct ore_session * s, const ore_dec_mat * w, int rows, int cols, int n_vec,
+                           const float * const * xs, float * const * ys) {
+    if (n_vec <= 1) {
+        if (n_vec == 1) gemv_mat(s, w, rows, cols, xs[0], ys[0]);
+        return;
+    }
+    int8_t  stack_xq[8][2048];
+    float   stack_xd[8][64];
+    gemv_batch_ctx c = { s->k, w, { 0 }, { 0 }, { 0 }, { 0 }, n_vec, cols };
+    int     use_heap = w->q80 && cols > 2048;
+    int8_t * hxq     = use_heap ? (int8_t *) malloc((size_t) n_vec * (size_t) cols) : NULL;
+    float *  hxd     = use_heap ? (float *) malloc((size_t) n_vec * (size_t) (cols / 32) * sizeof(float)) : NULL;
+    if (use_heap && (!hxq || !hxd)) {
+        free(hxq);
+        free(hxd);
+        for (int vi = 0; vi < n_vec; ++vi) gemv_mat(s, w, rows, cols, xs[vi], ys[vi]);
+        return;
+    }
+    for (int vi = 0; vi < n_vec; ++vi) {
+        c.x[vi] = xs[vi];
+        c.y[vi] = ys[vi];
+        if (w->q80) {
+            int8_t * xq = use_heap ? hxq + (size_t) vi * (size_t) cols : stack_xq[vi];
+            float *  xd = use_heap ? hxd + (size_t) vi * (size_t) (cols / 32) : stack_xd[vi];
+            quantize_vec_q80(xs[vi], cols, xq, xd);
+            c.xq[vi] = xq;
+            c.xd[vi] = xd;
+        }
+    }
+    if (rows >= 1024 && s->n_threads > 1) {
+        ore_parallel_for(s->pool, rows, 512, job_gemv_batch, &c);
+    } else {
+        job_gemv_batch(&c, 0, rows, 0);
+    }
+    free(hxq);
+    free(hxd);
+}
+
+static int ore_decode_beam(struct ore_session * s, const float * proj, int T, int beam_width) {
+    const struct ore_model * m     = s->m;
+    ore_dec *                d     = &s->dec;
+    const int                H     = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
+    const int                NT    = m->n_token_cls, blank = m->blank_id, ND = m->n_dur;
+    const struct ore_boost * bo     = d->boost;
+    float *                  boost  = d->boosted.p;
+    float *                  ga     = d->gates.p;
+    float *                  re     = d->recur.p;
+    float *                  xin    = d->x.p;
+
+    int max_dur = 1;
+    for (int i = 0; i < ND; ++i) {
+        if (m->durations[i] > max_dur) max_dur = m->durations[i];
+    }
+    const int ring = max_dur + 1;
+
+    beam_pred_pool pp = { 0 };
+    pp.hc_dim         = (size_t) 2 * L * H;
+    pp.jh_dim         = (size_t) JH;
+
+    beam_list * buckets = (beam_list *) calloc((size_t) ring, sizeof(beam_list));
+    beam_list   active  = { 0 };
+    beam_list   nxt_sf  = { 0 };
+    beam_list   done    = { 0 };
+    int         tn_n = 0, tn_cap = 256;
+    beam_tok_node * nodes = (beam_tok_node *) malloc(sizeof(beam_tok_node) * (size_t) tn_cap);
+    float *         z_hc  = (float *) calloc(pp.hc_dim, sizeof(float));
+    float *         b_act = (float *) malloc(sizeof(float) * (size_t) beam_width * (size_t) JH);
+    float *         b_log = (float *) malloc(sizeof(float) * (size_t) beam_width * (size_t) m->joint_n);
+    int             ok    = buckets != NULL && nodes != NULL && z_hc != NULL && b_act != NULL && b_log != NULL;
+
+    int root_slot = ok ? pred_pool_alloc(&pp) : -1;
+    if (root_slot < 0) ok = 0;
+    if (ok) {
+        predictor_step(s, z_hc, -1, pp.hc + (size_t) root_slot * pp.hc_dim,
+                       pp.proj + (size_t) root_slot * pp.jh_dim, xin, ga, re);
+        beam_hyp h0 = { 0.0f, 14695981039346656037ULL, -1, 0, root_slot, 0, 0 };
+        if (!beam_list_push(&buckets[0], &h0)) {
+            pred_pool_release(&pp, root_slot);
+            ok = 0;
+        }
+    }
+
+    const int   max_sym      = m->max_symbols > 0 ? m->max_symbols : 10;
+    const float beam_prune_m = 6.5f;
+    const float tok_prune_m  = 5.5f;
+    const float dur_prune_m  = 1.8f;
+
+    for (int step = 0; ok && step < T; ++step) {
+        if ((step & 7) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) {
+            ok = 0;
+            break;
+        }
+        const int bidx = step % ring;
+        // Transfer bucket[bidx] into active.
+        beam_list tmp = active;
+        active        = buckets[bidx];
+        buckets[bidx] = tmp;
+        buckets[bidx].n = 0;
+
+        const float * ep = proj + (size_t) step * JH;
+
+        for (int round = 0; ok && active.n > 0 && round <= max_sym; ++round) {
+            beam_prune(&active, nodes, &pp, beam_width, beam_prune_m);
+            nxt_sf.n = 0;
+
+            // Batch out_w over unique pred_slots in active (1 L1-tiled pass).
+            int           uniq_slot[8];
+            int           hyp_to_uniq[8];
+            const float * act_ptrs[8];
+            float *       log_ptrs[8];
+            int           n_uniq = 0;
+            for (int hi = 0; hi < active.n; ++hi) {
+                const int ps = active.a[hi].pred_slot;
+                int       ui = -1;
+                for (int u = 0; u < n_uniq; ++u) {
+                    if (uniq_slot[u] == ps) {
+                        ui = u;
+                        break;
+                    }
+                }
+                if (ui < 0) {
+                    ui               = n_uniq++;
+                    uniq_slot[ui]    = ps;
+                    float *       ap = b_act + (size_t) ui * JH;
+                    const float * ppj = pp.proj + (size_t) ps * pp.jh_dim;
+                    for (int i = 0; i < JH; ++i) {
+                        const float summed = ep[i] + ppj[i];
+                        ap[i]              = summed > 0.f ? summed : 0.f;
+                    }
+                    act_ptrs[ui] = ap;
+                    log_ptrs[ui] = b_log + (size_t) ui * m->joint_n;
+                }
+                hyp_to_uniq[hi] = ui;
+            }
+            gemv_mat_batch(s, &m->out_w, m->joint_n, JH, n_uniq, act_ptrs, log_ptrs);
+            for (int ui = 0; ui < n_uniq; ++ui) {
+                float * lg = log_ptrs[ui];
+                for (int i = 0; i < m->joint_n; ++i) lg[i] = lg[i] + m->out_b[i];
+            }
+
+            for (int hi = 0; ok && hi < active.n; ++hi) {
+                const beam_hyp h     = active.a[hi];
+                const float *  hlog  = log_ptrs[hyp_to_uniq[hi]];
+
+                const float lse_tok = log_sum_exp(hlog, NT);
+                const float lse_dur = log_sum_exp(hlog + NT, ND);
+
+                // Find top-2 durations (and max duration logit).
+                int   d_idx[2] = { 0, -1 };
+                float d_val[2] = { hlog[NT], -1e30f };
+                for (int di = 1; di < ND; ++di) {
+                    const float v = hlog[NT + di];
+                    if (v > d_val[0]) {
+                        d_val[1] = d_val[0];
+                        d_idx[1] = d_idx[0];
+                        d_val[0] = v;
+                        d_idx[0] = di;
+                    } else if (v > d_val[1]) {
+                        d_val[1] = v;
+                        d_idx[1] = di;
+                    }
+                }
+                const int n_dkeep = (d_idx[1] >= 0 && (d_val[0] - d_val[1]) <= dur_prune_m) ? 2 : 1;
+
+                // 1. Blank transitions (advance at least 1 frame, reuse pred_slot).
+                const float blank_lp = hlog[blank] - lse_tok;
+                for (int di_k = 0; di_k < n_dkeep; ++di_k) {
+                    const int   di  = d_idx[di_k];
+                    const int   dur = m->durations[di] == 0 ? 1 : m->durations[di];
+                    const float sc  = h.score + blank_lp + (d_val[di_k] - lse_dur);
+                    beam_hyp    nh  = h;
+                    nh.score        = sc;
+                    nh.same_frame   = 0;
+                    if (step + dur >= T) {
+                        nh.pred_slot = -1;
+                        if (!beam_list_push(&done, &nh)) ok = 0;
+                    } else {
+                        pred_pool_retain(&pp, nh.pred_slot);
+                        if (!beam_list_push(&buckets[(step + dur) % ring], &nh)) {
+                            pred_pool_release(&pp, nh.pred_slot);
+                            ok = 0;
+                        }
+                    }
+                }
+
+                // 2. Non-blank top-K token transitions (only if acoustically plausible).
+                if (!ok || h.same_frame >= max_sym) continue;
+                float best_raw    = hlog[0];
+                float best_nb_raw = -1e30f;
+                for (int k = 0; k < NT; ++k) {
+                    if (hlog[k] > best_raw) best_raw = hlog[k];
+                    if (k != blank && hlog[k] > best_nb_raw) best_nb_raw = hlog[k];
+                }
+                const float raw_floor = best_raw - tok_prune_m;
+
+                // Only let vocabulary boosting steer non-blank tokens when the
+                // model is already willing to emit a token (never override blank
+                // during silence or steady frames).
+                const int     apply_boost = (bo != NULL && best_nb_raw >= hlog[blank] - 0.5f);
+                const float * rank_logits = hlog;
+                if (apply_boost) {
+                    memcpy(boost, hlog, sizeof(float) * (size_t) NT);
+                    boost_apply(bo, h.bstate, boost, NT, blank);
+                    rank_logits = boost;
+                }
+
+                int   top_id[8];
+                float top_sc[8];
+                int   n_top = 0;
+                for (int k = 0; k < NT; ++k) {
+                    if (k == blank || hlog[k] < raw_floor) continue;
+                    const float v = rank_logits[k];
+                    if (n_top < beam_width || v > top_sc[n_top - 1]) {
+                        int pos = n_top < beam_width ? n_top++ : beam_width - 1;
+                        while (pos > 0 && top_sc[pos - 1] < v) {
+                            top_sc[pos] = top_sc[pos - 1];
+                            top_id[pos] = top_id[pos - 1];
+                            --pos;
+                        }
+                        top_sc[pos] = v;
+                        top_id[pos] = k;
+                    }
+                }
+
+                for (int ti = 0; ok && ti < n_top; ++ti) {
+                    const int   tok      = top_id[ti];
+                    const float tok_lp   = top_sc[ti] - lse_tok;
+                    const float raw_conf = ore_expf(hlog[tok] - lse_tok);
+                    const int   nbstate  = bo ? boost_next(bo, h.bstate, tok) : 0;
+                    const uint64_t nhash = (h.seq_hash ^ (uint64_t) (tok + 1)) * 1099511628211ULL;
+
+                    // Only advance LSTM once for this (h, tok), and only if any duration stays < T.
+                    int need_pred = 0;
+                    for (int di_k = 0; di_k < n_dkeep; ++di_k) {
+                        const int dur = m->durations[d_idx[di_k]];
+                        if (dur == 0 || step + dur < T) need_pred = 1;
+                    }
+                    int nslot = -1;
+                    if (need_pred) {
+                        nslot = pred_pool_alloc(&pp);
+                        if (nslot < 0) {
+                            ok = 0;
+                            break;
+                        }
+                        predictor_step(s, pp.hc + (size_t) h.pred_slot * pp.hc_dim, tok,
+                                       pp.hc + (size_t) nslot * pp.hc_dim,
+                                       pp.proj + (size_t) nslot * pp.jh_dim, xin, ga, re);
+                    }
+
+                    for (int di_k = 0; ok && di_k < n_dkeep; ++di_k) {
+                        const int   di  = d_idx[di_k];
+                        const int   dur = m->durations[di];
+                        const float sc  = h.score + tok_lp + (d_val[di_k] - lse_dur);
+
+                        if (tn_n == tn_cap) {
+                            const int       ncap = tn_cap * 2;
+                            beam_tok_node * nn   = (beam_tok_node *) realloc(nodes, sizeof(beam_tok_node) * (size_t) ncap);
+                            if (!nn) {
+                                ok = 0;
+                                break;
+                            }
+                            nodes  = nn;
+                            tn_cap = ncap;
+                        }
+                        const int nid       = tn_n++;
+                        nodes[nid].parent   = h.tail;
+                        nodes[nid].id       = tok;
+                        nodes[nid].conf     = raw_conf;
+                        nodes[nid].step     = step;
+                        nodes[nid].duration = dur;
+
+                        beam_hyp nh = { sc, nhash, nid, h.n_toks + 1, -1, nbstate, 0 };
+                        if (dur == 0) {
+                            nh.same_frame = h.same_frame + 1;
+                            nh.pred_slot  = nslot;
+                            pred_pool_retain(&pp, nslot);
+                            if (!beam_list_push(&nxt_sf, &nh)) {
+                                pred_pool_release(&pp, nslot);
+                                ok = 0;
+                            }
+                        } else if (step + dur >= T) {
+                            nh.pred_slot = -1;
+                            if (!beam_list_push(&done, &nh)) ok = 0;
+                        } else {
+                            nh.pred_slot = nslot;
+                            pred_pool_retain(&pp, nslot);
+                            if (!beam_list_push(&buckets[(step + dur) % ring], &nh)) {
+                                pred_pool_release(&pp, nslot);
+                                ok = 0;
+                            }
+                        }
+                    }
+                    pred_pool_release(&pp, nslot);
+                }
+            }
+            beam_list_clear(&active, &pp);
+            beam_list sw = active;
+            active       = nxt_sf;
+            nxt_sf       = sw;
+        }
+        beam_list_clear(&active, &pp);
+    }
+
+    if (ok) {
+        // Any remaining hypotheses in future ring slots (none should remain for step < T,
+        // except T itself if mapped) are already in `done`. Pick the best finished path.
+        beam_prune(&done, nodes, &pp, beam_width, 1e30f);
+        if (done.n > 0) {
+            const beam_hyp best = done.a[0];
+            if (best.n_toks > 0) {
+                int * seq = (int *) malloc(sizeof(int) * (size_t) best.n_toks);
+                if (!seq) {
+                    ok = 0;
+                } else {
+                    int k = best.n_toks - 1;
+                    for (int cur = best.tail; cur >= 0 && k >= 0; cur = nodes[cur].parent) seq[k--] = cur;
+                    for (int i = 0; ok && i < best.n_toks; ++i) {
+                        const beam_tok_node * tn = &nodes[seq[i]];
+                        if (!push_token(d, tn->id, tn->conf, tn->step, tn->duration)) ok = 0;
+                    }
+                    free(seq);
+                }
+            }
+        }
+    }
+
+    if (buckets) {
+        for (int i = 0; i < ring; ++i) {
+            beam_list_clear(&buckets[i], &pp);
+            free(buckets[i].a);
+        }
+        free(buckets);
+    }
+    beam_list_clear(&active, &pp);
+    beam_list_clear(&nxt_sf, &pp);
+    beam_list_clear(&done, &pp);
+    free(active.a);
+    free(nxt_sf.a);
+    free(done.a);
+    pred_pool_free(&pp);
+    free(nodes);
+    free(z_hc);
+    free(b_act);
+    free(b_log);
+    return ok;
 }
 
 int ore_decode(struct ore_session * s, const float * enc, int T) {
@@ -545,7 +1199,7 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
     const int                NT = m->n_token_cls, blank = m->blank_id;
     d->n_raw                    = 0;
 
-    float * proj   = ore_buf_need(&d->enc_proj, (size_t) T * JH);
+    float * pred_p = ore_buf_need(&d->pred_proj, (size_t) JH);
     float * st     = ore_buf_need(&d->state, (size_t) 4 * L * H);
     float * logits = ore_buf_need(&d->logits, (size_t) m->joint_n);
     float * probs  = ore_buf_need(&d->probs, (size_t) NT);
@@ -554,19 +1208,29 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
     float * re     = ore_buf_need(&d->recur, (size_t) 4 * H);
     float * act    = ore_buf_need(&d->act, (size_t) JH);
     float * xin    = ore_buf_need(&d->x, (size_t) H);
-    const int ntb  = ore_frame_blocks(T);
-    float *   xp   = ore_buf_need(&s->in_a.xp, (size_t) ntb * m->d_model * ORE_FB);
-    if (!proj || !st || !logits || !probs || !boost || !ga || !re || !act || !xin || !xp) return 0;
+    if (!pred_p || !st || !logits || !probs || !boost || !ga || !re || !act || !xin) return 0;
 
-    // The encoder's side of the joint network, for every frame at once.
-    ore_pack16(enc, (size_t) m->d_model, T, m->d_model, 0, ntb, xp);
-    {
-        proj_ctx c = { s, xp, T, proj };
-        ore_parallel_for(s->pool, JH, 48, job_proj, &c);
+    const float * proj = d->ext_enc_proj;
+    if (!proj) {
+        float *   pbuf = ore_buf_need(&d->enc_proj, (size_t) T * JH);
+        const int ntb  = ore_frame_blocks(T);
+        float *   xp   = ore_buf_need(&s->in_a.xp, (size_t) ntb * m->d_model * ORE_FB);
+        if (!pbuf || !xp) return 0;
+        // The encoder's side of the joint network, for every frame at once.
+        ore_pack16(enc, (size_t) m->d_model, T, m->d_model, 0, ntb, xp);
+        {
+            proj_ctx c = { s, xp, T, pbuf };
+            ore_parallel_for(s->pool, JH, 48, job_proj, &c);
+        }
+        for (int t = 0; t < T; ++t) {
+            float * row = pbuf + (size_t) t * JH;
+            for (int i = 0; i < JH; ++i) row[i] = row[i] + m->enc_b[i];
+        }
+        proj = pbuf;
     }
-    for (int t = 0; t < T; ++t) {
-        float * row = proj + (size_t) t * JH;
-        for (int i = 0; i < JH; ++i) row[i] = row[i] + m->enc_b[i];
+
+    if (s->beam_width > 1) {
+        return ore_decode_beam(s, proj, T, s->beam_width);
     }
 
     // Committed state, and the state the predictor writes: [h, c] per layer.
@@ -582,55 +1246,19 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
     while (step < T && iter < max_iters && (!m->global_budget || remaining > 0)) {
         ++iter;
         if ((iter & 63) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) return 0;
-        // The predictor moves only after a token was written.
+        // The predictor and its joint projection move only after a token is written.
         if (dirty) {
-            if (last_token < 0) {
-                memset(xin, 0, sizeof(float) * (size_t) H);
-            } else {
-                memcpy(xin, m->embed + (size_t) last_token * H, sizeof(float) * (size_t) H);
-            }
-            const float * in = xin;
-            for (int l = 0; l < L; ++l) {
-                const float * hp = cur + (size_t) (2 * l) * H;
-                const float * cp = cur + (size_t) (2 * l + 1) * H;
-                float *       hn = nxt + (size_t) (2 * l) * H;
-                float *       cn = nxt + (size_t) (2 * l + 1) * H;
-                const float * b  = m->lstm_b + (size_t) l * 4 * H;
-                gemv(s, m->lstm_wx + (size_t) l * 4 * H * H, 4 * H, H, in, ga);
-                gemv(s, m->lstm_wh + (size_t) l * 4 * H * H, 4 * H, H, hp, re);
-                for (int i = 0; i < 4 * H; ++i) {
-                    const float sum = ga[i] + re[i];
-                    ga[i]           = sum + b[i];
-                }
-                // exp is the engine's own and tanh is the double-precision one
-                // rounded once, so the result does not depend on how a C
-                // library rounds its single-precision functions.
-                for (int i = 0; i < H; ++i) {
-                    const float ig = 1.f / (1.f + ore_expf(-ga[i]));
-                    const float fg = 1.f / (1.f + ore_expf(-ga[H + i]));
-                    const float gg = (float) tanh((double) ga[2 * H + i]);
-                    const float og = 1.f / (1.f + ore_expf(-ga[3 * H + i]));
-                    const float fc = fg * cp[i];
-                    const float ii = ig * gg;
-                    const float c_ = fc + ii;
-                    cn[i]          = c_;
-                    hn[i]          = og * (float) tanh((double) c_);
-                }
-                in = hn;
-            }
+            predictor_step(s, cur, last_token, nxt, pred_p, xin, ga, re);
             dirty = 0;
         }
-        const float * dec_out = nxt + (size_t) (2 * (L - 1)) * H;
 
-        // Joint network.
+        // Joint network: combine cached pred_proj with this frame's enc_proj.
         const float * ep = proj + (size_t) step * JH;
-        gemv(s, m->pred_w, JH, H, dec_out, act);
         for (int i = 0; i < JH; ++i) {
-            const float pp     = act[i] + m->pred_b[i];
-            const float summed = ep[i] + pp;
+            const float summed = ep[i] + pred_p[i];
             act[i]             = summed > 0.f ? summed : 0.f;
         }
-        gemv(s, m->out_w, m->joint_n, JH, act, logits);
+        gemv_mat(s, &m->out_w, m->joint_n, JH, act, logits);
         for (int i = 0; i < m->joint_n; ++i) logits[i] = logits[i] + m->out_b[i];
 
         // The model alone decides whether to write; taught words only choose

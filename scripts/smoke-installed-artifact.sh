@@ -187,17 +187,13 @@ MCP_HELPER="$APP/Contents/MacOS/openramble-mcp"
 [[ ! -e "$MCP_HELPER" ]] || { echo "Unexpected MCP helper: $MCP_HELPER" >&2; exit 1; }
 RETIRED_WORKER="$APP/Contents/MacOS/openramble-asr-worker"
 [[ ! -e "$RETIRED_WORKER" ]] || { echo "Unexpected retired ASR worker: $RETIRED_WORKER" >&2; exit 1; }
-RUNTIME="$APP/Contents/Frameworks/CTranscribe.framework"
-[[ -d "$RUNTIME" ]] || { echo "No inference runtime: $RUNTIME" >&2; exit 1; }
-RUNTIME_BINARY="$RUNTIME/Versions/A/CTranscribe"
-[[ -f "$RUNTIME_BINARY" ]] || RUNTIME_BINARY="$RUNTIME/CTranscribe"
-[[ -f "$RUNTIME_BINARY" ]] || { echo "No inference runtime binary in $RUNTIME" >&2; exit 1; }
+RETIRED_RUNTIME="$APP/Contents/Frameworks/CTranscribe.framework"
+[[ ! -e "$RETIRED_RUNTIME" ]] || { echo "Unexpected retired runtime: $RETIRED_RUNTIME" >&2; exit 1; }
 
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 SPARKLE_VERSION="$SPARKLE/Versions/B"
 NESTED_CODE_COMPONENTS=(
   "$CLI"
-  "$RUNTIME"
   "$SPARKLE_VERSION/XPCServices/Installer.xpc"
   "$SPARKLE_VERSION/XPCServices/Downloader.xpc"
   "$SPARKLE_VERSION/Autoupdate"
@@ -289,47 +285,11 @@ for architecture in arm64 x86_64; do
       exit 1
     }
   done
-  # A dependency's OS floor may be lower than the application's.
-  runtime_minos=$(vtool -arch "$architecture" -show-build "$RUNTIME_BINARY" | awk '/minos/{print $2; exit}')
-  runtime_major=${runtime_minos%%.*}
-  expected_major=${EXPECTED_MIN_OS%%.*}
-  [[ -n "$runtime_minos" && "$runtime_major" -le "$expected_major" ]] || {
-    echo "The $architecture inference runtime needs macOS $runtime_minos, above our $EXPECTED_MIN_OS floor." >&2
-    exit 1
-  }
 done
-
-# The inference runtime is a third-party binary inside a notarized app. What it
-# links and what it imports is verified here, on the artifact, rather than
-# trusted from its source — which is a stronger check than the engine it
-# replaced ever had.
-RUNTIME_DEPENDENCIES=$(otool -L "$RUNTIME_BINARY") || {
-  echo "Could not inspect the inference runtime's dynamic-library dependencies." >&2
-  exit 1
-}
-if printf '%s\n' "$RUNTIME_DEPENDENCIES" \
-  | grep -Eq '/(Network|NetworkExtension|CFNetwork|Security|WebKit)\.framework/|libcurl'; then
-  echo "The inference runtime links a forbidden network framework." >&2
-  exit 1
-fi
-RUNTIME_UNDEFINED_SYMBOLS=$(nm -u "$RUNTIME_BINARY" 2>/dev/null) || {
-  echo "Could not inspect undefined symbols in the inference runtime." >&2
-  exit 1
-}
-if printf '%s\n' "$RUNTIME_UNDEFINED_SYMBOLS" \
-  | grep -Eq '[[:space:]]_(accept|accept4|bind|connect|connectx|getaddrinfo|gethostbyname|getnameinfo|listen|recv|recvfrom|recvmsg|send|sendmsg|sendto|socket|socketpair)(\$[^[:space:]]+)?$'; then
-  echo "The inference runtime directly imports a socket/DNS primitive." >&2
-  exit 1
-fi
-if printf '%s\n' "$RUNTIME_UNDEFINED_SYMBOLS" | grep -Eq 'NSURLSession|CFNetwork|curl_easy'; then
-  echo "The inference runtime references a networking API." >&2
-  exit 1
-fi
 
 for resource in \
   LICENSE NOTICE THIRD_PARTY_LICENSES.md model-manifest.json \
-  Sparkle-LICENSE.txt Parakeet-CC-BY-4.0.txt \
-  transcribe-cpp-MIT.txt ggml-MIT.txt miniz-MIT.txt silero-vad-MIT.txt
+  Sparkle-LICENSE.txt Parakeet-CC-BY-4.0.txt ore-NOTICE.txt
 do
   [[ -s "$APP/Contents/Resources/$resource" ]] || {
     echo "No required resource: $resource" >&2

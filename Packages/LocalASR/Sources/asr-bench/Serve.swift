@@ -33,7 +33,7 @@ func serve(directory: URL) async throws {
         "event": "ready",
         "loadSeconds": loadSeconds,
         "warmupSeconds": seconds(warmupStarted.duration(to: .now)),
-        "runtime": TranscribeCppAdapter.runtimeVersion,
+        "runtime": "ore \(OreAdapter.engineVersion)",
         "peakMemoryBytes": peakMemoryBytes(),
         "footprintBytes": footprintBytes().current,
         "peakFootprintBytes": footprintBytes().peak,

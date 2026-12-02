@@ -403,4 +403,5 @@ int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int
     return (int) kv->arr_n;
 }
 
-size_t ore_gguf_file_bytes(const ore_gguf * g) { return g->size; }
+size_t          ore_gguf_file_bytes(const ore_gguf * g) { return g->size; }
+const uint8_t * ore_gguf_base(const ore_gguf * g) { return g->base; }

@@ -44,7 +44,8 @@ fn main() {
             // Always optimized: a debug build of the app must not wait ten
             // times as long for its words, and the tests time recognition.
             .opt_level(3)
-            .warnings(false);
+            .warnings(false)
+            .define("ORE_NO_METAL", None);
         if build.get_compiler().is_like_msvc() {
             build.flag("/fp:precise");
         } else {

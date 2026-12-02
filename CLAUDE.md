@@ -91,13 +91,14 @@ No package depends on the application layer.
   module and the gate checks it by filename.
 - `scripts/build-ffi.sh` produces `Packages/RambleCoreFFI`, a Swift package whose
   implementation is Rust. Its output is generated, never committed.
-- Two recognizers, each where it is faster. Apple silicon runs the
-  CTranscribe framework LocalASR pins, our transcribe.cpp fork, on Metal.
-  Every processor path runs our own engine in `engine/`, plain C with no
-  dependencies: Intel Macs through `OreAdapter.swift`, and Windows, Linux and
-  the Linux server through `ramble-engine`, whose `build.rs` compiles it.
-  `LocalTranscriber.shippingEngine()` is the one place a Mac chooses. The engine
-  chooses its kernels for the processor it finds when a model is opened, so every file
+- One recognizer everywhere: OpenRamble's own engine in `engine/`. Apple
+  silicon Macs run its native Metal backend (`engine/src/ore_metal.m`, zero-copy
+  mmap weights, fused simdgroup_matrix FastConformer encoder, GPU joint.enc);
+  Intel Macs and iPhone run its pure-C SIMD kernels through `OreAdapter.swift`;
+  Windows, Linux and the Linux server compile the pure-C sources (`ORE_NO_METAL`)
+  through `ramble-engine`, whose `build.rs` builds it.
+  `LocalTranscriber.shippingEngine()` returns `OreAdapter()` on every Apple
+  platform. The engine chooses its kernels when a session opens, so every file
   outside `engine/src/ore_kernels_*.c` is compiled for the first x86-64
   processors and `scripts/check-desktop-portability.sh` reads the build to
   prove it. The engine follows transcribe.cpp's arithmetic where it must give

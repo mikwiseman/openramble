@@ -66,29 +66,18 @@ installation.
 
 | Component | Version | License | Purpose |
 |---|---|---|---|
-| [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) by CJ Pais and the Handy team | 0.4.1 with three changes, from [our fork](https://github.com/mikwiseman/transcribe.cpp/releases/tag/v0.4.1-dacdba09) | MIT | GGUF speech-recognition runtime on Metal |
 | [Sparkle](https://sparkle-project.org) | 2.9.4 | MIT | Application updates |
 
-The dependencies are pinned immutably:
+The dependency is pinned immutably:
 
-- transcribe.cpp: the `TranscribeCpp.xcframework.zip` asset of our fork's release
-  `v0.4.1-dacdba09`, SHA-256
-  `f181b34da5aa9896bced3d9d0da4ad3a2b7d3b8028f0174abeb9c74449bf7d3d`
 - Sparkle: `b6496a74a087257ef5e6da1c5b29a447a60f5bd7`
 
-transcribe.cpp vendors three libraries, whose notices ship with it:
+All platforms (Apple silicon Macs on Metal, Intel Macs, iPhone, Windows, Linux
+and the Linux server) recognize speech with OpenRamble's own engine in
+`engine/`. It follows transcribe.cpp and ggml closely in the places
+`engine/NOTICE.md` lists, and that file carries both MIT notices.
 
-- ggml, MIT License — the tensor library the runtime is built on;
-- miniz, MIT License — used for reading model archives;
-- Silero VAD, MIT License — the runtime's voice-activity segmentation is
-  translated from it.
-
-Intel Macs, Windows, Linux and the Linux server recognize speech with
-OpenRamble's own engine in `engine/`. It follows transcribe.cpp and ggml closely in the places
-`engine/NOTICE.md` lists, and that file carries both notices.
-
-The DMG includes the complete license texts as `transcribe-cpp-MIT.txt`,
-`ggml-MIT.txt`, `miniz-MIT.txt`, `silero-vad-MIT.txt` and
+The DMG includes the complete license texts as `ore-NOTICE.txt` and
 `Sparkle-LICENSE.txt`.
 
 The CC BY 4.0 text for the model weights is included as

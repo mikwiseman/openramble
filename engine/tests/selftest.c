@@ -187,6 +187,15 @@ static void test_kernels(const ore_kernels * k) {
         kk->gemv_f32(x, 11, 77, x + 3 * N, out + 4 * N);       // a ragged shape
         kk->gemv_f32(x, 9, 96, x + 4 * N, out + 4 * N + 32);   // whole sixteens
         kk->gemv_f32(x, 1, 640, x + 5 * N, out + 4 * N + 64);  // one row
+        {
+            int8_t xq[NIN];
+            float  xd[NIN / 32];
+            for (int b = 0; b < NIN / 32; ++b) {
+                xd[b] = 0.01f * (float) (b + 1);
+                for (int j = 0; j < 32; ++j) xq[b * 32 + j] = (int8_t) (((b * 7 + j * 13) & 255) - 128);
+            }
+            kk->gemv_q80(q8, NOUT, NIN, xq, xd, out + 4 * N + 80);
+        }
     }
     CHECK(same(k, r, o, (size_t) N * 5), "%s: an element-wise step differs from the reference", k->name);
     float sum = 0;

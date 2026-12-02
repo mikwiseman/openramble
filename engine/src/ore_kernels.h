@@ -91,6 +91,9 @@ typedef struct ore_kernels {
     // y[r] = sum_k w[r * cols + k] * x[k] for one vector, fused, in the 16
     // lanes above.
     void (*gemv_f32)(const float * w, int rows, int cols, const float * x, float * y);
+    // Same for Q8_0 weights (cols a multiple of 32) against an activation
+    // vector already quantized to Q8_0 (xq[cols], xd[cols/32]).
+    void (*gemv_q80)(const uint8_t * w, int rows, int cols, const int8_t * xq, const float * xd, float * y);
 } ore_kernels;
 
 // xp[(tb * n + k) * 16 + f] = x[(tb * 16 + f) * xstride + k], zero past `rows`.

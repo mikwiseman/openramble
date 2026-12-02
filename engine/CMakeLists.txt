@@ -27,8 +27,26 @@ set(ORE_SOURCES
     src/ore_model.c
     src/ore_threads.c)
 
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+    option(ORE_METAL "Enable Apple Silicon Metal backend" ON)
+else()
+    option(ORE_METAL "Enable Apple Silicon Metal backend" OFF)
+endif()
+
+if(ORE_METAL)
+    enable_language(OBJC)
+    list(APPEND ORE_SOURCES src/ore_metal.m)
+    set_source_files_properties(src/ore_metal.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
 add_library(ore STATIC ${ORE_SOURCES})
 target_include_directories(ore PUBLIC include)
+if(NOT ORE_METAL)
+    target_compile_definitions(ore PRIVATE ORE_NO_METAL)
+endif()
+if(ORE_METAL)
+    target_link_libraries(ore PUBLIC "-framework Metal" "-framework Foundation")
+endif()
 if(MSVC)
     target_compile_options(ore PRIVATE /W3 /fp:precise)
     # Every other compiler takes the instruction set from a function

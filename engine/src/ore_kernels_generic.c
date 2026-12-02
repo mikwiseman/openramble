@@ -336,8 +336,26 @@ static void gemv_f32_generic(const float * w, int rows, int cols, const float * 
     }
 }
 
+static void gemv_q80_generic(const uint8_t * w, int rows, int cols, const int8_t * xq, const float * xd, float * y) {
+    const int nb = cols / ORE_Q80_BLOCK;
+    for (int r = 0; r < rows; ++r) {
+        const uint8_t * wr  = w + (size_t) r * (size_t) nb * ORE_Q80_BYTES;
+        float           acc = 0.0f;
+        for (int b = 0; b < nb; ++b) {
+            const uint8_t * blk  = wr + (size_t) b * ORE_Q80_BYTES;
+            const float     d    = ore_f16_to_f32(ore_rd16(blk)) * xd[b];
+            const int8_t *  qs   = (const int8_t *) (blk + 2);
+            const int8_t *  xb   = xq + (size_t) b * 32;
+            int32_t         isum = 0;
+            for (int k = 0; k < 32; ++k) isum += (int32_t) qs[k] * (int32_t) xb[k];
+            acc = fmaf(d, (float) isum, acc);
+        }
+        y[r] = acc;
+    }
+}
+
 const ore_kernels ore_kernels_generic = {
     "generic",          quantize_q8k_generic, quantize_q80_generic, gemm_q4k_generic, gemm_q80_generic,
     gemm_f32_generic,   layer_norm_generic,   silu_generic,         glu_generic,      softmax_generic,
-    dwconv_bn_silu_generic, dwconv_bias_generic, gemv_f32_generic,
+    dwconv_bn_silu_generic, dwconv_bias_generic, gemv_f32_generic, gemv_q80_generic,
 };

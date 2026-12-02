@@ -893,10 +893,47 @@ static void gemv_f32_neon(const float * w, int rows, int cols, const float * x, 
     }
 }
 
+ORE_DOTPROD
+static void gemv_q80_neon(const uint8_t * w, int rows, int cols, const int8_t * xq, const float * xd, float * y) {
+    const int    nb      = cols / ORE_Q80_BLOCK;
+    const size_t rstride = (size_t) nb * ORE_Q80_BYTES;
+    for (int r = 0; r < rows; r += 4) {
+        const int       nr   = ORE_MIN(4, rows - r);
+        const uint8_t * w0   = w + (size_t) r * rstride;
+        const uint8_t * w1   = w + (size_t) (r + ORE_MIN(1, nr - 1)) * rstride;
+        const uint8_t * w2   = w + (size_t) (r + ORE_MIN(2, nr - 1)) * rstride;
+        const uint8_t * w3   = w + (size_t) (r + ORE_MIN(3, nr - 1)) * rstride;
+        float           acc0 = 0.0f, acc1 = 0.0f, acc2 = 0.0f, acc3 = 0.0f;
+        for (int b = 0; b < nb; ++b) {
+            const int8x16_t x0 = vld1q_s8(xq + (size_t) b * 32);
+            const int8x16_t x1 = vld1q_s8(xq + (size_t) b * 32 + 16);
+            const float     dx = xd[b];
+            const size_t    bo = (size_t) b * ORE_Q80_BYTES;
+#define ORE_SDOT_ROW(W, ACC)                                                              \
+    do {                                                                                  \
+        const uint8_t * blk = (W) + bo;                                                   \
+        const float     d   = ore_f16_to_f32(ore_rd16(blk)) * dx;                         \
+        int32x4_t       s   = vdotq_s32(vdupq_n_s32(0), vld1q_s8((const int8_t *) (blk + 2)), x0); \
+        s                   = vdotq_s32(s, vld1q_s8((const int8_t *) (blk + 18)), x1);    \
+        (ACC)               = fmaf(d, (float) vaddvq_s32(s), (ACC));                      \
+    } while (0)
+            ORE_SDOT_ROW(w0, acc0);
+            ORE_SDOT_ROW(w1, acc1);
+            ORE_SDOT_ROW(w2, acc2);
+            ORE_SDOT_ROW(w3, acc3);
+#undef ORE_SDOT_ROW
+        }
+        y[r] = acc0;
+        if (nr > 1) y[r + 1] = acc1;
+        if (nr > 2) y[r + 2] = acc2;
+        if (nr > 3) y[r + 3] = acc3;
+    }
+}
+
 const ore_kernels ore_kernels_neon = {
     "neon",        quantize_q8k_neon, quantize_q80_neon, gemm_q4k_neon, gemm_q80_neon, gemm_f32_neon,
     layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  dwconv_bn_silu_neon, dwconv_bias_neon,
-    gemv_f32_neon,
+    gemv_f32_neon, gemv_q80_neon,
 };
 
 #endif  // ORE_ARM64

@@ -225,56 +225,10 @@ if [[ -e "$APP_PATH/Contents/MacOS/openramble-asr-worker" ]]; then
   echo "The build embedded the retired ASR worker" >&2
   exit 1
 fi
-# The inference runtime is a third-party binary embedded in a notarized app, so
-# what it links is verified on the artifact rather than trusted from its source.
-RUNTIME_FRAMEWORK="$APP_PATH/Contents/Frameworks/CTranscribe.framework"
-RUNTIME_BINARY="$RUNTIME_FRAMEWORK/Versions/A/CTranscribe"
-[[ -f "$RUNTIME_BINARY" ]] || RUNTIME_BINARY="$RUNTIME_FRAMEWORK/CTranscribe"
-if [[ ! -f "$RUNTIME_BINARY" ]]; then
-  echo "The build did not embed the inference runtime" >&2
+if [[ -e "$APP_PATH/Contents/Frameworks/CTranscribe.framework" ]]; then
+  echo "The build still embedded the retired CTranscribe.framework" >&2
   exit 1
 fi
-if otool -L "$RUNTIME_BINARY" | grep -qE '/(Network|CFNetwork|Security)\.framework/|libcurl'; then
-  echo "The inference runtime unexpectedly links a networking framework" >&2
-  exit 1
-fi
-if nm -u "$RUNTIME_BINARY" | grep -qE 'curl_easy|NSURLSession|CFNetwork|_socket$|_getaddrinfo$'; then
-  echo "The inference runtime unexpectedly references a network API" >&2
-  exit 1
-fi
-
-# SwiftPM extracts an XCFramework's macOS slice with its symlinks flattened:
-# the binary, Headers, Modules and Resources end up as real copies both at the
-# framework root and under Versions/A, and Versions/Current becomes a real
-# directory. codesign cannot classify the result — "bundle format is ambiguous
-# (could be app or framework)" — and refuses to verify the app that contains it.
-# Restore the layout Apple's framework format actually specifies before anything
-# signs it.
-echo "→ Restoring the inference runtime's framework layout"
-/usr/bin/python3 - "$APP_PATH/Contents/Frameworks/CTranscribe.framework" <<'NORMALIZE'
-import os, shutil, sys
-
-framework = sys.argv[1]
-versions = os.path.join(framework, "Versions")
-current = os.path.join(versions, "Current")
-if not os.path.isdir(os.path.join(versions, "A")):
-    sys.exit(0)
-if os.path.isdir(current) and not os.path.islink(current):
-    shutil.rmtree(current)
-if not os.path.islink(current):
-    os.symlink("A", current)
-for item in os.listdir(os.path.join(versions, "A")):
-    if item == "_CodeSignature":
-        continue
-    top = os.path.join(framework, item)
-    if os.path.islink(top):
-        continue
-    if os.path.isdir(top):
-        shutil.rmtree(top)
-    elif os.path.exists(top):
-        os.remove(top)
-    os.symlink(os.path.join("Versions", "Current", item), top)
-NORMALIZE
 
 # The full texts of the licenses should be in the artifact itself, and not just
 # links in README. Sources are taken from the same immutable package revisions,
@@ -282,36 +236,13 @@ NORMALIZE
 echo "→ Adding full third-party licenses"
 RESOURCES="$APP_PATH/Contents/Resources"
 SPARKLE_LICENSES="$PACKAGE_CACHE/checkouts/Sparkle"
-# The runtime ships its licences inside the XCFramework it publishes: its own,
-# plus the vendored ggml and miniz. They travel with the binary, so they are
-# taken from the artifact actually linked rather than from a checkout.
-# Where the artifact lands depends on who resolved it: xcodebuild puts binary
-# targets under the cloned-packages directory, `swift build` under the package's
-# own .build. Look in both rather than assume the one that happened to be used.
-RUNTIME_LICENSES=""
-for artifact_root in "$PACKAGE_CACHE" "$PWD/Packages/LocalASR/.build"; do
-  [[ -d "$artifact_root" ]] || continue
-  RUNTIME_LICENSES=$(find "$artifact_root" -type d -name "TranscribeCpp.xcframework" -print -quit 2>/dev/null || true)
-  [[ -n "$RUNTIME_LICENSES" ]] && break
-done
-[[ -n "$RUNTIME_LICENSES" ]] || {
-  echo "The inference runtime artifact was not resolved; cannot collect its licences." >&2
-  exit 1
-}
-echo "  runtime licences from ${RUNTIME_LICENSES#$PWD/}"
 for source in \
-  "$RUNTIME_LICENSES/LICENSE" \
-  "$RUNTIME_LICENSES/LICENSE.ggml" \
-  "$RUNTIME_LICENSES/LICENSE.miniz" \
-  "$RUNTIME_LICENSES/LICENSE.silero_vad" \
+  "engine/NOTICE.md" \
   "$SPARKLE_LICENSES/LICENSE"
 do
   [[ -s "$source" ]] || { echo "No license in resolved dependency: $source" >&2; exit 1; }
 done
-cp "$RUNTIME_LICENSES/LICENSE" "$RESOURCES/transcribe-cpp-MIT.txt"
-cp "$RUNTIME_LICENSES/LICENSE.ggml" "$RESOURCES/ggml-MIT.txt"
-cp "$RUNTIME_LICENSES/LICENSE.miniz" "$RESOURCES/miniz-MIT.txt"
-cp "$RUNTIME_LICENSES/LICENSE.silero_vad" "$RESOURCES/silero-vad-MIT.txt"
+cp "engine/NOTICE.md" "$RESOURCES/ore-NOTICE.txt"
 cp "$SPARKLE_LICENSES/LICENSE" "$RESOURCES/Sparkle-LICENSE.txt"
 
 # CC BY 4.0 text has been submitted to the repository: the build should not require a network.
@@ -344,13 +275,6 @@ for architecture in arm64 x86_64; do
   echo "  $architecture minos $MIN_OS"
   if [[ "$MIN_OS" != "$EXPECTED_MIN_OS" ]]; then
     echo "Expected minOS $EXPECTED_MIN_OS, got $MIN_OS" >&2
-    exit 1
-  fi
-  # A dependency's OS floor may be lower than the application's.
-  RUNTIME_MIN_OS=$(vtool -arch "$architecture" -show-build "$RUNTIME_BINARY" 2>/dev/null | awk '/minos/{print $2; exit}')
-  echo "  $architecture inference runtime minos $RUNTIME_MIN_OS"
-  if [[ -z "$RUNTIME_MIN_OS" || "${RUNTIME_MIN_OS%%.*}" -gt "${EXPECTED_MIN_OS%%.*}" ]]; then
-    echo "The inference runtime needs macOS $RUNTIME_MIN_OS, above our $EXPECTED_MIN_OS floor" >&2
     exit 1
   fi
 done
@@ -440,10 +364,6 @@ if [[ -n "$DEVELOPER_ID" ]]; then
       --options runtime --timestamp --sign "$DEVELOPER_ID" "$@"
   }
 
-  # The inference runtime is nested code too, and thinning it above invalidated
-  # whatever signature it arrived with. Same inside-out rule as Sparkle: sign it
-  # before the app that contains it.
-  sign "$APP_PATH/Contents/Frameworks/CTranscribe.framework"
   # A bare executable has no Info.plist, so without an explicit identifier
   # codesign derives one from the file name.
   sign --identifier "$CLI_IDENTIFIER" "$CLI"
@@ -496,7 +416,6 @@ else
   else
     echo "→ Applying verifiable ad-hoc signatures to the Debug probe"
   fi
-  codesign --force --sign - "$APP_PATH/Contents/Frameworks/CTranscribe.framework" >/dev/null 2>&1 || true
   codesign --force --sign - --identifier "$CLI_IDENTIFIER" "$CLI"
   codesign --force --sign - "$SPARKLE_VERSION/XPCServices/Installer.xpc"
   codesign --force --sign - --preserve-metadata=entitlements \
@@ -511,11 +430,6 @@ else
     codesign --verify --strict --verbose=2 "$component"
   done
 fi
-
-# The runtime carries the app's own signature after the inside-out pass above;
-# it has no separate bundle identity to check, being a framework rather than a
-# helper executable.
-codesign --verify --strict "$APP_PATH/Contents/Frameworks/CTranscribe.framework"
 
 echo "→ Assembling the image"
 STAGING="$DMG_DIR/staging"

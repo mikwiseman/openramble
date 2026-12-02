@@ -14,13 +14,46 @@ import XCTest
 ///   swift test --package-path Packages/LocalASR --filter OreAdapterTests
 /// ```
 final class OreAdapterTests: XCTestCase {
-    func testEachMacShipsTheRecognizerThatIsFasterOnIt() {
+    func testEveryPlatformShipsOpenRambleOwnEngine() {
         let engine = LocalTranscriber.shippingEngine()
-        #if arch(x86_64)
         XCTAssertTrue(engine is OreAdapter)
-        #else
-        XCTAssertTrue(engine is TranscribeCppAdapter)
-        #endif
+    }
+
+    func testTheSingleModelFileIsFound() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ore-find-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("x".utf8).write(to: directory.appendingPathComponent("parakeet-ultra-Q4_K_M.gguf"))
+        try Data("x".utf8).write(to: directory.appendingPathComponent("README.md"))
+        let found = try ParakeetInput.modelFile(in: directory)
+        XCTAssertEqual(found.lastPathComponent, "parakeet-ultra-Q4_K_M.gguf")
+    }
+
+    func testEmptyAndDuplicateModelDirectoriesFailClosed() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ore-dup-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("x".utf8).write(to: directory.appendingPathComponent("README.md"))
+        XCTAssertThrowsError(try ParakeetInput.modelFile(in: directory)) { error in
+            guard case ASREngineError.modelsUnavailable = error else {
+                return XCTFail("expected modelsUnavailable, got \(error)")
+            }
+        }
+        try Data("x".utf8).write(to: directory.appendingPathComponent("a.gguf"))
+        try Data("x".utf8).write(to: directory.appendingPathComponent("b.gguf"))
+        XCTAssertThrowsError(try ParakeetInput.modelFile(in: directory)) { error in
+            guard case let ASREngineError.modelsUnavailable(message) = error else {
+                return XCTFail("expected modelsUnavailable, got \(error)")
+            }
+            XCTAssertTrue(message.contains("2"), message)
+        }
+    }
+
+    func testMinimumEngineSamplesMatchesRustPort() {
+        XCTAssertEqual(OreAdapter.minimumEngineSamples, 16_000 * 5 / 4)
+        XCTAssertEqual(OreAdapter.minimumEngineSamples, 20_000)
     }
 
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {
@@ -32,6 +65,28 @@ final class OreAdapterTests: XCTestCase {
         } catch {
             XCTFail("unexpected error: \(error)")
         }
+    }
+
+    func testWarmUpAndEmptyBufferAndUnloadFailSafeWithoutModel() async {
+        let adapter = OreAdapter()
+        do {
+            try await adapter.warmUpInference()
+            XCTFail("warm-up without model succeeded")
+        } catch ASREngineError.modelsNotLoaded {
+        } catch {
+            XCTFail("unexpected error: \(error)")
+        }
+        do {
+            _ = try await adapter.transcribe(samples: [])
+            XCTFail("empty buffer succeeded")
+        } catch ASREngineError.modelsNotLoaded {
+        } catch ASREngineError.unsupportedAudioFormat {
+        } catch {
+            XCTFail("unexpected error: \(error)")
+        }
+        await adapter.unload()
+        let loaded = await adapter.isLoaded
+        XCTAssertFalse(loaded)
     }
 
     func testAFileThatIsNotAModelFailsToLoadWithAReason() async throws {
@@ -52,27 +107,26 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertFalse(loaded)
     }
 
-    /// The same clip through both engines on the processor. The engine
-    /// follows transcribe.cpp's arithmetic, so a clear take gives the same
-    /// text; the ledger holds the comparison over 1,422 clips.
-    func testItGivesTheWordsTranscribeCppGivesOnTheProcessor() async throws {
+    /// Runs real audio through OreAdapter and checks the active backend
+    /// ("metal" on Apple silicon macOS, CPU kernels elsewhere), determinism,
+    /// and word timestamp contract.
+    func testLiveRecognitionUsesExpectedBackendAndIsDeterministic() async throws {
         let directory = try modelDirectory()
         let samples = Array(try audioSamples().prefix(15 * 16_000))
 
-        let reference = TranscribeCppAdapter(backend: .cpu, threadCount: 4)
-        try await reference.loadModels(from: directory)
-        let expected = try await reference.transcribe(samples: samples)
-        await reference.unload()
-
         let adapter = OreAdapter()
         try await adapter.loadModels(from: directory)
+        try await adapter.warmUpInference()
         let kernels = await adapter.kernels
-        let heard = try await adapter.transcribe(samples: samples)
-        print("[ore] kernels=\(kernels ?? "?") engine=\(heard.processingDuration) transcribe.cpp=\(expected.processingDuration)")
-        XCTAssertFalse(heard.text.isEmpty)
-        XCTAssertEqual(heard.text, expected.text)
-        XCTAssertTrue(heard.words.isEmpty, "ordinary dictation must not ask for timestamps")
-        XCTAssertEqual(heard.audioDuration, expected.audioDuration)
+        #if os(macOS) && arch(arm64)
+        XCTAssertEqual(kernels, "metal")
+        #endif
+        let first = try await adapter.transcribe(samples: samples)
+        let second = try await adapter.transcribe(samples: samples)
+        print("[ore] kernels=\(kernels ?? "?") first=\(first.processingDuration) second=\(second.processingDuration)")
+        XCTAssertFalse(first.text.isEmpty)
+        XCTAssertEqual(first.text, second.text)
+        XCTAssertTrue(first.words.isEmpty, "ordinary dictation must not ask for timestamps")
         await adapter.unload()
     }
 

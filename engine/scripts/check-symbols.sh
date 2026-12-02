@@ -9,10 +9,15 @@
 # read-only, a clock, threads, and the compiler's own helpers (stack checks,
 # and on Linux arm64 the atomic operations GCC keeps out of line).
 #
-#   check-symbols.sh path/to/libore.a
+#   check-symbols.sh [--allow-metal] path/to/libore.a
 set -euo pipefail
 
-lib="${1:?usage: check-symbols.sh path/to/libore.a}"
+allow_metal=0
+if [ "${1:-}" = "--allow-metal" ]; then
+  allow_metal=1
+  shift
+fi
+lib="${1:?usage: check-symbols.sh [--allow-metal] path/to/libore.a}"
 
 # Names as nm prints them, with the leading underscore macOS adds removed.
 allowed='^(
@@ -29,13 +34,26 @@ ore_[a-z0-9_]+
 )$'
 allowed="$(printf '%s' "$allowed" | tr -d '\n')"
 
+metal_allowed='^(
+MTLCreateSystemDefaultDevice|getpagesize|__isPlatformVersionAtLeast
+|OBJC_CLASS_\$_(MTLCompileOptions|MTLFunctionConstantValues|NSObject|NSString)
+|OBJC_METACLASS_\$_NSObject|_objc_empty_cache
+|objc_(alloc_init|autoreleasePool(Pop|Push)|autoreleaseReturnValue|claimAutoreleasedReturnValue|msgSend(Super2|\$[A-Za-z0-9_:]+)?|release|retain|retainAutorelease|retainAutoreleasedReturnValue|storeStrong|unsafeClaimAutoreleasedReturnValue)
+|CFBridging(Retain|Release)
+)$'
+metal_allowed="$(printf '%s' "$metal_allowed" | tr -d '\n')"
+
 status=0
 while IFS= read -r sym; do
   name="${sym#_}"
-  if ! [[ "$name" =~ $allowed || "$sym" =~ $allowed ]]; then
-    echo "not allowed: $sym"
-    status=1
+  if [[ "$name" =~ $allowed || "$sym" =~ $allowed ]]; then
+    continue
   fi
+  if [ "$allow_metal" -eq 1 ] && [[ "$name" =~ $metal_allowed || "$sym" =~ $metal_allowed ]]; then
+    continue
+  fi
+  echo "not allowed: $sym"
+  status=1
 done < <(nm -u "$lib" 2>/dev/null | awk 'NF == 2 && $1 == "U" { print $2 } NF == 1 && $1 !~ /:$/ { print $1 }' | sed 's/@.*//' | sort -u)
 
 if [ "$status" -eq 0 ]; then

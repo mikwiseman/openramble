@@ -5,6 +5,7 @@
 #include "ore_gguf.h"
 #include "ore_kernels.h"
 #include "ore_mel.h"
+#include "ore_metal.h"
 #include "ore_threads.h"
 
 #include <stdlib.h>
@@ -34,6 +35,13 @@ typedef struct {
     int *        sorted;
 } ore_vocab;
 
+// A decoder matrix: zero-copy Q8_0 in the mapped model file when available
+// (4x smaller, fits in cache, zero load copy), else expanded FP32.
+typedef struct {
+    const uint8_t * q80;
+    float *         f32;
+} ore_dec_mat;
+
 struct ore_model {
     ore_gguf * g;
     // encoder
@@ -45,20 +53,22 @@ struct ore_model {
     float *     c2_t;  // depthwise 3x3 kernels, [tap][channel]
     float *     c5_t;
     ore_block * blocks;
-    // decoder, all single precision
-    int     pred_hidden, pred_layers, joint_hidden, joint_n, n_token_cls, blank_id;
-    int     n_dur, durations[ORE_MAX_DURATIONS], max_symbols, global_budget;
-    float * embed;    // [n_token_cls][pred_hidden]
-    float * lstm_wx;  // [layers][4H][H]
-    float * lstm_wh;
-    float * lstm_b;   // [layers][4H]
-    float * enc_w;    // [joint_hidden][d_model]
-    float * enc_b;
-    float * pred_w;   // [joint_hidden][pred_hidden]
-    float * pred_b;
-    float * out_w;    // [joint_n][joint_hidden]
-    float * out_b;
-    ore_vocab vocab;
+    // decoder
+    int         pred_hidden, pred_layers, joint_hidden, joint_n, n_token_cls, blank_id;
+    int         n_dur, durations[ORE_MAX_DURATIONS], max_symbols, global_budget;
+    ore_dec_mat embed;          // [n_token_cls][pred_hidden]
+    ore_dec_mat lstm_wx[8];     // [layers][4H][H]
+    ore_dec_mat lstm_wh[8];
+    float *     lstm_b;         // [layers][4H]
+    ore_tensor  enc_w_tensor;   // mapped joint.enc.weight (used directly by Metal)
+    ore_tensor  enc_b_tensor;
+    float *     enc_w;          // [joint_hidden][d_model] (CPU fallback)
+    float *     enc_b;
+    ore_dec_mat pred_w;         // [joint_hidden][pred_hidden]
+    float *     pred_b;
+    ore_dec_mat out_w;          // [joint_n][joint_hidden]
+    float *     out_b;
+    ore_vocab   vocab;
     // The speech-detection head and the long-audio settings (Parakeet Ultra).
     int     has_vad, vad_hidden, vad_kernel;
     const float * vad_proj_w;  // [H][d_model], in the model file
@@ -70,6 +80,10 @@ struct ore_model {
     float   vad_threshold;
     double  vad_min_speech, vad_min_gap;          // seconds
     double  seg_max, seg_min, seg_min_pause, seg_scan_block;
+#if ORE_HAS_METAL
+    ore_metal_model * metal;
+    int               metal_failed;
+#endif
 };
 
 // A growable, 64-byte aligned buffer of floats.
@@ -114,10 +128,11 @@ typedef struct {
 struct ore_boost;
 
 typedef struct {
-    ore_buf         enc_proj, state, logits, probs, boosted, gates, recur, act, x;
+    ore_buf         enc_proj, pred_proj, state, logits, probs, boosted, gates, recur, act, x;
     ore_raw_token * raw;
     int             n_raw, cap_raw;
     struct ore_boost * boost;  // NULL when no vocabulary is set
+    const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
 } ore_dec;
 
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
@@ -129,13 +144,16 @@ struct ore_session {
     int                      n_threads;
     // encoder state
     ore_buf            mel, flat, x, xn, h, y, q, kk, v, vt, p, qu, qv, o, gl, cv, pos;
-    int                pos_T;  // frames the positional table was built for
+    int                pos_T;          // frames the positional table was built for
+    uint16_t *         pos_proj;       // CPU lazy FP16 cache: [n_layers][2*pos_proj_cap-1][d_model]
+    int                pos_proj_cap;   // max T covered by pos_proj
     ore_lin_in         in_a, in_pos;
     ore_thread_scratch ts[ORE_MAX_THREADS];
     int                oom;
     // abort
     int (*abort_fn)(void * user);
     void * abort_user;
+    int    beam_width;  // 1 = greedy (default), 2..8 = TDT beam search
     // timings of the last run, milliseconds
     double t_mel, t_encode, t_decode;
     // debugging
@@ -143,6 +161,9 @@ struct ore_session {
     void *      dump_user;
     ore_dec dec;
     void *  res;  // the public result, see ore.c
+#if ORE_HAS_METAL
+    ore_metal_session * metal;
+#endif
 };
 
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.

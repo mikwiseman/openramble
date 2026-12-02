@@ -2,22 +2,23 @@ import DictationCore
 import Foundation
 import ORE
 
-/// The recognizer for Intel Macs and the iPhone: OpenRamble's own engine in
+/// The recognizer every platform ships with: OpenRamble's own engine in
 /// `engine/`.
 ///
-/// One of the two files that may talk to a recognition engine; the other is
-/// `TranscribeCppAdapter`, which runs Apple silicon Macs on Metal. An Intel Mac
-/// has no Metal path in either engine, so recognition runs on the processor,
-/// and there this engine is about twice as fast as transcribe.cpp on the same
-/// four threads (research/own-engine-2026-11, the ledger's speed tables). The
-/// iPhone runs it because iOS forbids GPU work in the background and because
-/// the engine maps the model instead of copying it (research/ios-2026-11).
+/// The only file in the project that talks to the recognition engine.
+/// On Apple silicon Macs it runs the FastConformer encoder on Metal with
+/// zero-copy memory-mapped weights (`~47 MB` RSS, `150x+` real time); on Intel
+/// Macs it runs AVX2/SSE on the processor; on iPhone it runs NEON CPU with
+/// zero-copy mapped weights (iOS forbids GPU work in the background).
 ///
-/// It gives the same words: the engine follows transcribe.cpp's arithmetic,
-/// its long-audio cutting and its treatment of taught words, and the ledger
-/// records the comparison clip by clip.
+/// It follows the same Parakeet TDT arithmetic, long-audio cutting, and
+/// Aho-Corasick taught-word boosting across every platform; the ledger in
+/// `research/own-engine-2026-11/LEDGER.md` records the full parity and speed
+/// measurements.
 public actor OreAdapter: BatchASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
+    public static let requiredSampleRate = ParakeetInput.sampleRate
+    public static let minimumEngineSamples = ParakeetInput.minimumSamples
 
     /// Owns the two C pointers and frees them in order: the session before
     /// the model it reads.
@@ -91,11 +92,18 @@ public actor OreAdapter: BatchASREngineAdapting {
 
     public var isLoaded: Bool { engine != nil }
 
-    /// The kernel set the engine chose for this processor: "avx2" on every
-    /// Intel Mac this app runs on, "sse" under Rosetta.
+    /// The kernel set the engine chose for this machine: "metal" on Apple
+    /// silicon Macs, "avx2" or "sse" on Intel Macs, "neon" on iPhone.
     public var kernels: String? {
         guard let engine else { return nil }
         return String(cString: ore_session_kernels(engine.session))
+    }
+
+    /// Runs a short silent pass to compile pipelines and warm mapped weight
+    /// pages and relative-position caches before the first real dictation.
+    public func warmUpInference() async throws {
+        guard engine != nil else { throw ASREngineError.modelsNotLoaded }
+        _ = try await transcribe(samples: [Float](repeating: 0, count: Self.requiredSampleRate))
     }
 
     // MARK: - Recognition

@@ -1533,7 +1533,7 @@ private struct AboutView: View {
                 BlockCell {
                     DisclosureGroup(L10n.tr("Model and library credits"), isExpanded: $showsCredits) {
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(L10n.tr("Speech recognition runs on transcribe.cpp by CJ Pais and the Handy team, licensed under MIT. Sparkle is licensed under MIT."))
+                            Text(L10n.tr("Speech recognition runs on OpenRamble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
                             Text(L10n.tr("Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0. GGUF conversions by handy-computer."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
                             Text(L10n.tr("Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))

@@ -257,7 +257,7 @@ Yes, OpenRamble works offline once the model is installed, because it turns spee
 
 ### How is OpenRamble different from Handy?
 
-Both are free and MIT licensed, and OpenRamble runs on transcribe.cpp, the speech engine that CJ Pais and the Handy team make. Handy runs on Windows, macOS and Linux and lets you choose Whisper or Parakeet models. OpenRamble is a native Mac app with one Parakeet model. The Mac app also has "scratch that" to remove what you just said, a spoken "Send it." that presses Return in a terminal only on the takes where you say it, a meeting and screen recorder, and a command-line tool that writes SRT, VTT and JSON. If Handy works well for you, keep using it.
+Both are free and MIT licensed. OpenRamble runs on its own speech engine in [`engine`](engine) (Metal on Apple silicon, CPU on Intel, Windows, Linux and iPhone), which uses the Parakeet GGUF conversions that CJ Pais and the Handy team publish. Handy runs on Windows, macOS and Linux and lets you choose Whisper or Parakeet models. OpenRamble is a native Mac app with one Parakeet model. The Mac app also has "scratch that" to remove what you just said, a spoken "Send it." that presses Return in a terminal only on the takes where you say it, a meeting and screen recorder, and a command-line tool that writes SRT, VTT and JSON. If Handy works well for you, keep using it.
 
 ### Why not use the built-in macOS dictation?
 
@@ -269,7 +269,7 @@ Yes. OpenRamble is a free, open-source dictation app for Mac and iPhone, and it 
 
 ### Does OpenRamble use Whisper or Parakeet?
 
-OpenRamble uses Parakeet Ultra, a version of NVIDIA's Parakeet TDT 0.6B v3 that Moondream trained further, and transcribe.cpp runs it on your Mac. It does not use Whisper. In [OpenRamble's tests](research/scorecard/BASELINE.md), Parakeet invented no words on recordings of silence and noise, where Whisper Large v3 Turbo invented 19. On 200 short read sentences, Whisper Turbo made fewer errors than Parakeet v3, and compared with [Parakeet Ultra's 8-bit file](research/model-upgrade-2026-10/README.md) it made fewer errors in Russian and slightly more in English.
+OpenRamble uses Parakeet Ultra, a version of NVIDIA's Parakeet TDT 0.6B v3 that Moondream trained further, run by OpenRamble's own engine on your Mac. It does not use Whisper. In [OpenRamble's tests](research/scorecard/BASELINE.md), Parakeet invented no words on recordings of silence and noise, where Whisper Large v3 Turbo invented 19. On 200 short read sentences, Whisper Turbo made fewer errors than Parakeet v3, and compared with [Parakeet Ultra's 8-bit file](research/model-upgrade-2026-10/README.md) it made fewer errors in Russian and slightly more in English.
 
 ### Which languages does OpenRamble support?
 
@@ -385,8 +385,7 @@ Run `./scripts/check.sh` before you commit, because it runs every test and check
 
 ## Credits and licenses
 
-- On Apple silicon, speech recognition runs on [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) 0.4.1 by CJ Pais and the [Handy](https://handy.computer) team, with one fix of ours from [our fork](https://github.com/mikwiseman/transcribe.cpp), under the MIT License. It includes ggml, miniz and code translated from Silero VAD, all under the MIT License.
-- On Intel Macs, Windows, Linux and the Linux server, builds made from this version recognize speech with OpenRamble's own engine in [`engine`](engine), written in C for the Parakeet models. It follows transcribe.cpp and ggml closely where it has to give the same words, and their notices are in [`engine/NOTICE.md`](engine/NOTICE.md).
+- Speech recognition on every platform (Apple silicon Macs on Metal, Intel Macs, iPhone, Windows, Linux and the Linux server) runs on OpenRamble's own engine in [`engine`](engine), built for the Parakeet models. It follows transcribe.cpp and ggml closely where it has to give the same words, and their MIT notices are in [`engine/NOTICE.md`](engine/NOTICE.md).
 - The speech model is [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream, a version of NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) trained further. Both are licensed CC BY 4.0. OpenRamble uses handy-computer's [GGUF conversion](https://huggingface.co/handy-computer/parakeet-ultra-gguf), quantized to Q4_K_M for the Mac. Windows and Linux builds made from this version use Q8_0.
 - Macs that have not upgraded yet, and the desktop-v0.21.2 release for Windows and Linux, use NVIDIA's Parakeet TDT 0.6B v3 in handy-computer's [GGUF conversion](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf), quantized to Q8_0.
 - The optional Hebrew model is [Parakeet TDT 0.6B v3 Hebrew](https://huggingface.co/thewh1teagle/parakeet-tdt-0.6b-v3-he) by Yakov Kolani, a version of NVIDIA's Parakeet TDT 0.6B v3 trained further on [ivrit.ai](https://www.ivrit.ai) audio, licensed CC BY 4.0. OpenRamble uses vladkens's [GGUF conversion](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), quantized to Q8_0.

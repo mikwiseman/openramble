@@ -16,7 +16,11 @@ let package = Package(
             exclude: ["CMakeLists.txt", "tools", "tests", "scripts", "README.md", "NOTICE.md"],
             sources: ["src"],
             publicHeadersPath: "include",
-            cSettings: [.unsafeFlags(["-O3"])]
+            cSettings: [.unsafeFlags(["-O3"])],
+            linkerSettings: [
+                .linkedFramework("Metal", .when(platforms: [.macOS])),
+                .linkedFramework("Foundation", .when(platforms: [.macOS])),
+            ]
         ),
     ]
 )

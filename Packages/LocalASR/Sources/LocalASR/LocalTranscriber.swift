@@ -39,17 +39,11 @@ public actor LocalTranscriber {
     /// When the engine last finished running inference.
     private var lastRunEnded: ContinuousClock.Instant?
 
-    /// The recognizer this device ships with: transcribe.cpp on Metal on an
-    /// Apple silicon Mac, and our own engine on Intel, where both run on the
-    /// processor and ours is the faster of the two, and on the iPhone, which
-    /// may not use its GPU while the app is in the background and gets no Metal
-    /// runtime binary at all (research/ios-2026-11).
+    /// The recognizer every platform ships with: OpenRamble's own engine in
+    /// `engine/` — Metal on Apple silicon Macs, AVX2/SSE on Intel Macs, and
+    /// NEON CPU on iPhone (iOS forbids background GPU work).
     public static func shippingEngine() -> any ASREngineAdapting {
-        #if os(macOS) && arch(arm64)
-        TranscribeCppAdapter()
-        #else
         OreAdapter()
-        #endif
     }
 
     public init(
@@ -68,11 +62,11 @@ public actor LocalTranscriber {
     /// How long the engine has gone without running inference: `nil` before
     /// its first run, zero while one is running or waiting to.
     ///
-    /// The weights live in anonymous memory, not a mapped file. The Metal
-    /// runtime keeps them resident for three minutes after its last graph
-    /// (ggml's residency keep-alive) and then lets macOS reclaim them. On a
-    /// Mac short of memory they go to swap, and the next run reads them back:
-    /// 365–819 MB and 1.4–7.1 s for a take whose engine normally needs 0.24 s.
+    /// The weights are mapped read-only from the model file (`mmap`, zero-copy
+    /// Metal buffers on Apple silicon), so macOS never swaps anonymous weight
+    /// copies. Under memory pressure macOS can still evict clean file pages
+    /// from the page cache, so warming under the voice keeps pages and Metal
+    /// pipelines hot before key release.
     public var idleDuration: Duration? {
         guard activeOperations == 0 else { return .zero }
         return lastRunEnded?.duration(to: .now)

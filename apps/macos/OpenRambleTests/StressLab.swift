@@ -123,7 +123,7 @@ final class Lab {
         harness = try AppHarness()
         harness.defaults.set(true, forKey: "onboardingCompleted")
         try harness.installModel(cloningFrom: config.engineDirectory)
-        harness.recognizer = LocalTranscriber(engine: TranscribeCppAdapter())
+        harness.recognizer = LocalTranscriber(engine: OreAdapter())
 
         let board = "is.waiwai.dictation.stress-lab.\(UUID().uuidString)"
         reader = try PasteReader(board: board)

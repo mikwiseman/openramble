@@ -224,6 +224,8 @@ static void add_into(struct ore_session * s, float * x, const float * y, int T, 
 typedef struct {
     struct ore_session * s;
     int                  T;
+    const void *         p_data;
+    int                  p_is_f16;
 } att_ctx;
 
 // One head: scores against keys and against relative positions, softmax,
@@ -244,7 +246,9 @@ static void job_heads(void * v, int h0, int h1, int thread) {
         k->gemm_f32(s->kk.p + h * hd, 0, (size_t) d, hd, 0, T, ts->pk.p, T, ac, (size_t) T, ts->f.p);
         // position scores: bd[tq][j] = q_v[tq] . p[j], j = tk - tq + T - 1
         ore_pack16(s->qv.p + h * hd, (size_t) d, T, hd, 0, ntb, ts->pk.p);
-        k->gemm_f32(s->p.p + h * hd, 0, (size_t) d, hd, 0, P, ts->pk.p, T, bd, (size_t) P, ts->f.p);
+        const void * pw = c->p_is_f16 ? (const void *) ((const uint16_t *) c->p_data + (size_t) h * hd)
+                                      : (const void *) ((const float *) c->p_data + (size_t) h * hd);
+        k->gemm_f32(pw, c->p_is_f16, (size_t) d, hd, 0, P, ts->pk.p, T, bd, (size_t) P, ts->f.p);
         const int band = s->m->att_band;
         for (int tq = 0; tq < T; ++tq) {
             float *       row = ac + (size_t) tq * T;
@@ -278,6 +282,12 @@ static void job_transpose(void * vc, int c0, int c1, int thread) {
     }
 }
 
+#if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#define ORE_CPU_POS_CACHE_MAX 192
+#else
+#define ORE_CPU_POS_CACHE_MAX 384
+#endif
+
 // Sinusoidal table for relative offsets T-1 .. -(T-1), as NeMo builds it.
 static int build_positions(struct ore_session * s, int T) {
     const int d = s->m->d_model, P = 2 * T - 1;
@@ -300,6 +310,42 @@ static int build_positions(struct ore_session * s, int T) {
     }
     s->pos_T = T;
     lin_in_set(&s->in_pos, pos, (size_t) d, P, d);
+    return 1;
+}
+
+// Lazily caches att_pos(sinusoid) for all layers as FP16 up to ORE_CPU_POS_CACHE_MAX
+// frames so subsequent utterances skip the [2*T-1, d] x [d, d] GEMM in every block.
+static int ensure_cpu_pos_cache(struct ore_session * s, int T) {
+    if (T > ORE_CPU_POS_CACHE_MAX) return 0;
+    if (T <= s->pos_proj_cap && s->pos_proj) return 1;
+    const struct ore_model * m   = s->m;
+    const int                d   = m->d_model;
+    int                      cap = ((T + 63) / 64) * 64;
+    if (cap < 128) cap = 128;
+    if (cap > ORE_CPU_POS_CACHE_MAX) cap = ORE_CPU_POS_CACHE_MAX;
+    const int    P          = 2 * cap - 1;
+    const size_t layer_elem = (size_t) P * (size_t) d;
+    if (!build_positions(s, cap)) return 0;
+    float * tmp = need(s, &s->p, layer_elem);
+    if (!tmp) return 0;
+    uint16_t * cache = (uint16_t *) malloc((size_t) m->n_layers * layer_elem * sizeof(uint16_t));
+    if (!cache) return 0;  // non-fatal: fall back to on-the-fly att_pos
+    for (int l = 0; l < m->n_layers; ++l) {
+        if (s->abort_fn && s->abort_fn(s->abort_user)) {
+            free(cache);
+            return 0;
+        }
+        linear(s, &m->blocks[l].att_pos, &s->in_pos, tmp, (size_t) d);
+        if (s->oom) {
+            free(cache);
+            return 0;
+        }
+        uint16_t * dst = cache + (size_t) l * layer_elem;
+        for (size_t i = 0; i < layer_elem; ++i) dst[i] = ore_f32_to_f16(tmp[i]);
+    }
+    free(s->pos_proj);
+    s->pos_proj     = cache;
+    s->pos_proj_cap = cap;
     return 1;
 }
 
@@ -445,7 +491,7 @@ static int pre_encode(struct ore_session * s, const float * pcm, int n_samples, 
     const int T_mel = ore_mel_frames(&m->mel, n_samples);
     if (T_mel < 3) return 0;
     float * mel = need(s, &s->mel, (size_t) m->n_mels * T_mel);
-    if (!mel || !ore_mel_compute(&m->mel, pcm, n_samples, mel)) return 0;
+    if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
     if (!all_frames) dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
     s->t_mel += ore_now_ms() - t0;
 
@@ -587,6 +633,23 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     const struct ore_model * m = s->m;
     const int                d = m->d_model, dff = m->d_ff;
     s->oom                     = 0;
+    s->dec.ext_enc_proj        = NULL;
+#if ORE_HAS_METAL
+    if (s->metal) {
+        const double t_m0 = ore_now_ms();
+        const int    T_mel = ore_mel_frames(&m->mel, n_samples);
+        if (T_mel < 3) return 0;
+        float * mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
+        if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
+        dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
+        s->t_mel += ore_now_ms() - t_m0;
+        const double t_e0 = ore_now_ms();
+        if (!ore_metal_encode(s, mel, T_mel, n_samples, enc, T_out)) return 0;
+        s->t_encode += ore_now_ms() - t_e0;
+        dump(s, "enc.final", *enc, *T_out, d);
+        return 1;
+    }
+#endif
     int T = 0, valid = 0;
     const double mel_before = s->t_mel;
     double       t0         = ore_now_ms();
@@ -614,7 +677,12 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         need(s, &s->ts[i].pk, (size_t) ntb * hd * ORE_FB);
         need(s, &s->ts[i].pk2, (size_t) ntb * T * ORE_FB);
     }
-    if (s->oom || !build_positions(s, T)) return 0;
+    if (s->oom) return 0;
+    const int use_pos_cache = ensure_cpu_pos_cache(s, T);
+    if (aborted(s)) return 0;
+    if (!use_pos_cache && !build_positions(s, T)) return 0;
+    const size_t pos_layer_elem = use_pos_cache ? (size_t) (2 * s->pos_proj_cap - 1) * (size_t) d : 0;
+    const size_t pos_slice_elem = use_pos_cache ? (size_t) (s->pos_proj_cap - T) * (size_t) d : 0;
     dump(s, "enc.pre_encode.out", x, T, d);
 
     for (int l = 0; l < m->n_layers && !s->oom; ++l) {
@@ -648,7 +716,12 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         linear(s, &b->att_q, &s->in_a, q, (size_t) d);
         linear(s, &b->att_k, &s->in_a, kk, (size_t) d);
         linear(s, &b->att_v, &s->in_a, vv, (size_t) d);
-        linear(s, &b->att_pos, &s->in_pos, p, (size_t) d);
+        const void * p_data = p;
+        if (use_pos_cache) {
+            p_data = s->pos_proj + (size_t) l * pos_layer_elem + pos_slice_elem;
+        } else {
+            linear(s, &b->att_pos, &s->in_pos, p, (size_t) d);
+        }
         {
             frame_ctx c = { 0 };
             c.op        = OP_ADD_VEC2;
@@ -664,7 +737,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
             frames(s, &c);
             tr_ctx tc = { vv, vt, T, d };
             ore_parallel_for(s->pool, d, 64, job_transpose, &tc);
-            att_ctx ac = { s, T };
+            att_ctx ac = { s, T, p_data, use_pos_cache };
             ore_parallel_for(s->pool, m->n_heads, 1, job_heads, &ac);
         }
         lin_in_set(&s->in_a, o, (size_t) d, T, d);

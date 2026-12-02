@@ -76,6 +76,8 @@ int main(int argc, char ** argv) {
     }
     const char * dd = getenv("ORE_DUMP_DIR");
     if (dd && *dd) ore_session_set_dump(s, dump_tensor, (void *) dd);
+    const char * bw = getenv("ORE_BEAM");
+    if (bw && *bw) ore_session_set_beam_width(s, atoi(bw));
 
     if (strcmp(mode, "dump") == 0) {
         FILE * list = fopen(argv[3], "r");

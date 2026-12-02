@@ -1034,20 +1034,109 @@ more than Metal, in 29,586 words. English leans slightly worse (8 clips
 better, 18 worse) and Russian slightly better (25 better, 17 worse), as in
 E1, and the half-precision convolutions in 8 bits cost nothing visible.
 
+## M4. Apple silicon Metal backend, parallel mel, zero-copy Q8_0 decoder, CPU pos cache, and TDT beam search (December 2026)
+
+Mik asked to replace `transcribe.cpp` on Apple silicon with our own engine
+(`ore`), improve CPU speed on all other platforms, and evaluate quality
+upgrades rigorously across our full benchmark suites.
+
+### Changes landed
+
+1. **Native Apple silicon Metal backend** (`engine/src/ore_metal.m`,
+   `engine/src/ore_metal_shaders.h`, macOS `arm64` only, ARC-compatible,
+   `ORE_NO_METAL` keeps Rust/Windows/Linux/iOS 100% pure C):
+   - Zero-copy `mmap` weights via `newBufferWithBytesNoCopy` (no anonymous
+     weight copy; zero weight duplication).
+   - `BM=32, BN=64, BK=32` 128-thread `simdgroup_half8x8 -> simdgroup_float8x8`
+     GEMMs for `Q4_K`, `Q8_0`, `F16`, and `F32` with 8 function-constant
+     epilogues (plain half, SiLU, residual add, half-weighted residual add,
+     FP32 bias, ReLU+bias, subsampling flatten, plain FP32) and fused QKV.
+   - Fused `layer_norm_chain` (`norm_out` + next block `norm_ff1`), online-softmax
+     FlashAttention-style `rel_pos_attn_hd128` (zero O(T²) buffer), GPU-side
+     `joint.enc` projection, and lazy private-memory `pos_proj` cache sized to
+     384 frames (30.7 s, pre-populated during launch warmup so no first-long-take
+     key-up rebuild occurs).
+   - Chunked command buffers (8 layers per buffer) when an abort callback is
+     installed so key-up preemption finishes in ~10–15 ms.
+2. **Parallel mel** (`ore_mel_compute_pool` in `engine/src/ore_mel.c`):
+   bit-identical across threads; 30 s mel drops from 13.8 ms to 3.6 ms (4t)
+   and 1.9 ms (8t).
+3. **Zero-copy Q8_0 decoder + SDOT `gemv_q80` + cached `pred_proj`**
+   (`engine/src/ore_decoder.c`, `ore_kernels_{neon,avx2,sse,generic}.c`):
+   keeps `embed`, `lstm_wx`, `lstm_wh`, `pred_w`, and `out_w` memory-mapped in
+   `Q8_0` instead of unpacking ~65 MB of FP32 at load; uses `vdotq_s32` (NEON)
+   and `maddubs` (AVX2/SSE). Model load drops to 2 ms (CPU) / 37 ms (Metal);
+   30 s decode drops from ~45 ms to 24–27 ms; Metal max RSS drops to 47.1 MB
+   (vs 298.6 MB for `transcribe.cpp`).
+4. **CPU lazy FP16 `pos_proj` cache** (`engine/src/ore_encoder.c`, up to 384
+   frames on desktop, 192 frames on iOS): eliminates the `[2T-1, d] x [d, d]`
+   `att_pos` GEMM in every layer on Intel Macs, Windows, Linux, and iOS.
+5. **Frame-synchronous TDT beam search** (`ore_session_set_beam_width` in
+   `engine/src/ore_decoder.c`): L1-tiled batched `out_w` GEMV, refcounted
+   predictor-state sharing across blank transitions, `logaddexp` alignment
+   merging, and Aho-Corasick vocabulary boost integration.
+
+### Negative results kept in the record
+
+- **LayerNorm shared-memory WAR race (fixed):** early Metal prototype reused
+  one `s_buf[8]` across mean and variance reductions, causing non-deterministic
+  hallucinations (32% EN / 23.8% RU WER). Fixed by separate `s_sum`/`s_var`/
+  `s_mean`/`s_inv` buffers; verified 0 diff lines across back-to-back 100-clip
+  runs.
+- **Q4_K `float d1[8], m1[8]` unrolling:** increased register pressure and
+  regressed 8 s encode from 40 ms to 44.6 ms and 30 s from 112 ms to 151.8 ms.
+  Reverted.
+- **256-thread `BM=64, BN=64` GEMM with per-simdgroup staged stores:** extra
+  barriers and smaller grid regressed 8 s encode from 39.2 ms to 47.2 ms and
+  30 s from 111.9 ms to 147.0 ms. Reverted to 128-thread `BM=32, BN=64` with
+  coalesced `float4`/`half4` epilogue.
+- **TDT beam=4 as default (rejected; kept opt-in):** across 9 real voice boards
+  (1,551 clips, 33,916 words), `beam=4` improved WER by -0.08 pp overall
+  (10.42% -> 10.34%, -27 errors; strongest on `noise_pink5` -0.50 pp and
+  `ru_farfield` -0.54 pp), cut `nospeech` hallucinations from 3 to 1 on 100
+  clips, and raised `dictation-bench` vocabulary term recall from 95.7% to
+  96.8% (-14 errors vs greedy+vocab), but added +40 to +114 ms of decode
+  latency on 8–30 s clips. Greedy (`beam_width = 1`) stays the fast default;
+  beam search is exposed via `ore_session_set_beam_width`.
+
+### Measured results (Apple M4 Pro, Parakeet Ultra Q4_K_M)
+
+**Single-utterance latency (median wall ms, real EN speech, `asr-bench` 20 runs on idle Mac):**
+
+| Engine | 2 s | 4 s | 8 s | 16 s | 30 s | Peak RSS |
+|---|---|---|---|---|---|---|
+| `transcribe.cpp` Metal (shipping baseline, idle Mac) | 35.3 | 54.3 | 82.1 | 145.8 | 271.0 | 298.6 MB |
+| `ore` Metal 4t (idle Mac, `asr-bench` 20 runs) | 21.4 | 29.0 | 45.3 | 74.4 | 133.1 | 60.0 MB |
+| `ore` Metal 4t (during live Zoom video call) | 27.1 | 35.8 | 55.0 | 98.2 | 178.3 | 47.1 MB |
+| `ore` Metal 4t under 100% 14-core CPU saturation | — | 54.4 | 93.6 | 154.2 | 225.9 | — |
+| `ore` CPU NEON 4t (before Step 2–3) | 60.3 | 122.7 | 216.1 | 423.8 | 835.5 | — |
+| `ore` CPU NEON 4t (after parallel mel + SDOT + pos cache) | 54.5 | 103.0 | 184.7 | 369.6 | 732.4 | — |
+| `ore` CPU NEON 8t (before -> after) | 41.9 -> 37.0 | 78.6 -> 71.5 | 148.7 -> 133.7 | 291.9 -> 262.9 | 579.4 -> 473.9 | — |
+
+**Streamed dictation (`asr-bench stream`, idle Mac, character-identical transcripts):**
+
+| Engine | Model load | 30 s total / tail wait | 60 s total / tail wait | Peak RSS |
+|---|---|---|---|---|
+| `transcribe.cpp` Metal | 7.28 s | 0.40 s / 200 ms | 0.91 s / 220 ms | 282.3 MB |
+| `ore` Metal | 0.03 s | 0.20 s / 80 ms | 0.28 s / 60 ms | 61.2 MB |
+
+**Full 1,422-clip FLEURS parity (29,586 words, 4.27 hours of real speech):**
+
+| Engine | EN 647 (14,481 w) | RU 775 (15,105 w) | Combined (29,586 w) | Throughput |
+|---|---|---|---|---|
+| `transcribe.cpp` CPU | 727 (5.02%) | 746 (4.94%) | 1,473 (4.979%) | — |
+| `ore` CPU NEON | 723 (4.99%) | 749 (4.96%) | 1,472 (4.975%) | — |
+| `ore` Metal + SDOT Q8_0 | 732 (5.05%) | 738 (4.89%) | 1,470 (4.969%) | 150.5x RT (102.2 s for 4.27 h) |
+
 ## Not done
 
-- **Apple silicon.** The Mac app on Apple silicon still runs transcribe.cpp
-  on Metal, and Mik asked on 23 November for our engine there too. K8 is the
-  first measurement. Intel Macs are pull request 118. Two things the Swift
-  adapter uses have no counterpart in the engine yet: a call that recognizes
-  several clips at once, and the detected language.
 - **The kernel choice on Windows on an AMD Zen 4 processor.** The `avx512`
   set was 10% slower there than `avx2`. The change for it is in the code, and
   the engine picks the new table on that processor under Linux. It has not
   been timed under Windows (K7).
-- **A fixed cost of 20 to 60 ms per recognition.** The engine decodes the
-  headers of about 2 million weight blocks every time. It shows on short
-  clips: 206 against 184 ms for 2 s on the EPYC 9V45. Keeping the decoded
+- **A fixed cost of 20 to 60 ms per recognition on CPU.** The CPU engine
+  decodes the headers of about 2 million weight blocks every time. It shows on
+  short clips: 206 against 184 ms for 2 s on the EPYC 9V45. Keeping the decoded
   headers would cost about 47 MB of memory.
 - **4-bit weights for the two 1x1 convolutions.** They are stored in half
   precision and multiplied in single precision, at 15 to 49 billion
@@ -1056,18 +1145,8 @@ E1, and the half-precision convolutions in 8 bits cost nothing visible.
   converted model file and a word-error gate.
 - **Arm's 8-bit matrix extension** on Neoverse-N2 and Snapdragon X. On
   Apple silicon it gave nothing (K8).
-- **A cache of the position projections.** They depend only on the clip's
-  length and are 8% of the arithmetic.
-- **Smaller costs left as they are.** The mel step runs on one thread (14 ms
-  of a 30 s clip), and the decoder's output layer is still single precision.
-- **Recognizing closed stretches of a take while the person still speaks.**
-  On a slow computer the wait after key-up is the engine's time per second of
-  audio times the length of what is left to recognize. Faster kernels shrink
-  the first factor, and cutting at pauses while speaking shrinks the second.
-  That is a change to the app's segmenter, not to the engine, and it was not
-  measured here.
-- **A graphics path.** Not built. On Windows and Linux a graphics processor
-  would likely beat any CPU kernel on machines that have a working driver,
-  and no such machine can be measured from here.
+- **A graphics path for Windows and Linux.** Not built. On Windows and Linux a
+  graphics processor would likely beat any CPU kernel on machines that have a
+  working driver, and no such machine can be measured from here.
 - **Windows on Arm.** The code has the paths for it. It was not built or run.
 - **Why calling ggml's routine directly fails on Linux and Windows** (K3).

@@ -24,9 +24,13 @@ void ore_mel_free(ore_mel * m);
 // Frames for n samples: n / hop + 1.
 int ore_mel_frames(const ore_mel * m, int n_samples);
 
+struct ore_pool;
+
 // out[m * n_frames + t], n_mels rows. The last frame is zero (it is padding);
 // the statistics cover the frames before it. Returns 0 on bad input (fewer
 // than two frames) or when memory runs out.
 int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float * out);
+// Same computation, parallelized across `pool` when non-NULL (bit-identical).
+int ore_mel_compute_pool(const ore_mel * m, const float * pcm, int n_samples, float * out, struct ore_pool * pool);
 
 #endif  // ORE_MEL_H

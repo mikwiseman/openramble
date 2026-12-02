@@ -179,7 +179,13 @@ void ore_model_close(ore_model * model) { ore_model_close_internal(model); }
 // For the tools and tests: a session on a named kernel table.
 ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels) {
     if (!model) return NULL;
+#if ORE_HAS_METAL
+    const int want_metal = (kernels == NULL) || (strcmp(kernels, "metal") == 0);
+    const int must_metal = (kernels != NULL && strcmp(kernels, "metal") == 0);
+    const ore_kernels * k = must_metal ? ore_kernels_pick() : (kernels ? ore_kernels_named(kernels) : ore_kernels_pick());
+#else
     const ore_kernels * k = kernels ? ore_kernels_named(kernels) : ore_kernels_pick();
+#endif
     if (!k) return NULL;
     ore_session * s = (ore_session *) calloc(1, sizeof(*s));
     if (!s) return NULL;
@@ -192,6 +198,16 @@ ore_session * ore_session_open_kernels(const ore_model * model, int threads, con
         return NULL;
     }
     s->n_threads = ore_pool_threads(s->pool);
+#if ORE_HAS_METAL
+    if (want_metal) {
+        ore_metal_model * mm = ore_metal_model_get(model);
+        if (mm) s->metal = ore_metal_session_create(model, mm);
+        if (must_metal && !s->metal) {
+            ore_session_close(s);
+            return NULL;
+        }
+    }
+#endif
     result_clear((ore_result *) s->res);
     return s;
 }
@@ -202,10 +218,14 @@ ore_session * ore_session_open(const ore_model * model, int threads) {
 
 void ore_session_close(ore_session * s) {
     if (!s) return;
+#if ORE_HAS_METAL
+    ore_metal_session_destroy(s->metal);
+#endif
     ore_pool_free(s->pool);
     ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,  &s->xn, &s->h,  &s->y,  &s->q,  &s->kk, &s->v,
                          &s->vt,  &s->p,    &s->qu, &s->qv, &s->o,  &s->gl, &s->cv, &s->pos };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
+    free(s->pos_proj);
     ore_qact_free(&s->in_a.q8k);
     ore_qact_free(&s->in_a.q80);
     ore_free(s->in_a.xp.p);
@@ -222,7 +242,8 @@ void ore_session_close(ore_session * s) {
         for (int j = 0; j < 8; ++j) ore_free(t->pre[j].p);
     }
     ore_dec * d      = &s->dec;
-    ore_buf * dbuf[] = { &d->enc_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates, &d->recur, &d->act, &d->x };
+    ore_buf * dbuf[] = { &d->enc_proj, &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates,
+                         &d->recur,    &d->act,       &d->x };
     for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
     free(d->raw);
     ore_boost_free(d->boost);
@@ -240,6 +261,13 @@ void ore_session_close(ore_session * s) {
 ore_status ore_session_set_vocabulary(ore_session * s, const char * const * terms, int n_terms) {
     if (!s) return ORE_ERR_INVALID;
     return ore_boost_set(s, terms, n_terms) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+void ore_session_set_beam_width(ore_session * s, int width) {
+    if (!s) return;
+    if (width < 1) width = 1;
+    if (width > 8) width = 8;
+    s->beam_width = width;
 }
 
 void ore_session_set_abort(ore_session * s, int (*callback)(void * user), void * user) {
@@ -348,6 +376,12 @@ void ore_last_timings(const ore_session * s, ore_timings * out) {
     out->decode_ms = s->t_decode;
 }
 
-const char * ore_session_kernels(const ore_session * s) { return s ? s->k->name : ""; }
+const char * ore_session_kernels(const ore_session * s) {
+    if (!s) return "";
+#if ORE_HAS_METAL
+    if (s->metal) return "metal";
+#endif
+    return s->k->name;
+}
 const char * ore_processor_kernels(void) { return ore_kernels_pick()->name; }
 int          ore_session_threads(const ore_session * s) { return s ? s->n_threads : 0; }

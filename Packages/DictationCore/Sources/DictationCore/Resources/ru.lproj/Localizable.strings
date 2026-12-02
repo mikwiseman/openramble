@@ -159,7 +159,7 @@
 "Finish the current recording first — relaunching now would end it." = "Сначала завершите текущую запись — перезапуск остановит её.";
 "Finished text is pasted through the clipboard; its previous contents are restored shortly afterward." = "Готовый текст вставляется через буфер обмена. Его прежнее содержимое вскоре восстанавливается.";
 "Removes OpenRamble's old Accessibility entry and relaunches the app." = "Удаляет старую запись OpenRamble в Универсальном доступе и перезапускает приложение.";
-"Speech recognition runs on transcribe.cpp by CJ Pais and the Handy team, licensed under MIT. Sparkle is licensed under MIT." = "Распознавание речи работает на transcribe.cpp от CJ Pais и команды Handy, лицензия MIT. Sparkle распространяется по лицензии MIT.";
+"Speech recognition runs on OpenRamble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Распознавание речи работает на собственном локальном движке OpenRamble (Metal на Apple silicon, процессор на Intel). Sparkle распространяется по лицензии MIT.";
 "For dictating in runs, so the next phrase does not arrive welded to the last word." = "При диктовке по частям следующая фраза не будет склеиваться с предыдущей.";
 "Frees up disk space. Dictation stops working until the model is downloaded again." = "Освобождает место на диске. Диктовка не будет работать, пока модель не будет скачана снова.";
 "General" = "Основные";

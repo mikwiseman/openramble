@@ -1,16 +1,17 @@
 import LocalASR
+import MachO
 import XCTest
 
-/// The app runs exactly one copy of the inference runtime: the CTranscribe
-/// framework LocalASR pins.
-///
-/// This bundle links the way the app does, so a second copy linked in
-/// statically, as the shared core did until 0.34, answers here too. Then the
-/// code that runs is neither the audited binary nor the measured one, and its
-/// version is whatever the Rust crates happen to pin.
+/// The app recognizes speech with OpenRamble's own statically linked engine
+/// (`ore`) and embeds no third-party inference framework.
 final class RuntimeBindingTests: XCTestCase {
-    func testTheRuntimeComesFromThePinnedFramework() throws {
-        let image = try XCTUnwrap(TranscribeCppAdapter.runtimeImagePath)
-        XCTAssertTrue(image.contains("/CTranscribe.framework/"), image)
+    func testTheAppShipsOwnEngineWithoutThirdPartyRuntimeFramework() {
+        XCTAssertTrue(LocalTranscriber.shippingEngine() is OreAdapter)
+        let count = _dyld_image_count()
+        for index in 0..<count {
+            guard let name = _dyld_get_image_name(index) else { continue }
+            let path = String(cString: name)
+            XCTAssertFalse(path.contains("CTranscribe"), "retired runtime framework still loaded: \(path)")
+        }
     }
 }

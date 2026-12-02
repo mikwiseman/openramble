@@ -672,10 +672,53 @@ static void gemv_f32_avx2(const float * w, int rows, int cols, const float * x, 
     }
 }
 
+ORE_AVX2
+static void gemv_q80_avx2(const uint8_t * w, int rows, int cols, const int8_t * xq, const float * xd, float * y) {
+    const int     nb      = cols / ORE_Q80_BLOCK;
+    const size_t  rstride = (size_t) nb * ORE_Q80_BYTES;
+    const __m256i ones    = _mm256_set1_epi16(1);
+    for (int r = 0; r < rows; r += 4) {
+        const int       nr   = ORE_MIN(4, rows - r);
+        const uint8_t * w0   = w + (size_t) r * rstride;
+        const uint8_t * w1   = w + (size_t) (r + ORE_MIN(1, nr - 1)) * rstride;
+        const uint8_t * w2   = w + (size_t) (r + ORE_MIN(2, nr - 1)) * rstride;
+        const uint8_t * w3   = w + (size_t) (r + ORE_MIN(3, nr - 1)) * rstride;
+        float           acc0 = 0.0f, acc1 = 0.0f, acc2 = 0.0f, acc3 = 0.0f;
+        for (int b = 0; b < nb; ++b) {
+            const __m256i xv = _mm256_loadu_si256((const __m256i *) (xq + (size_t) b * 32));
+            const float   dx = xd[b];
+            const size_t  bo = (size_t) b * ORE_Q80_BYTES;
+#define ORE_AVX2_Q80_ROW(W, ACC)                                                                        \
+    do {                                                                                                \
+        const uint8_t * blk = (W) + bo;                                                                 \
+        const float     d   = ore_f16_to_f32(ore_rd16(blk)) * dx;                                       \
+        const __m256i   wv  = _mm256_loadu_si256((const __m256i *) (blk + 2));                          \
+        const __m256i   aw  = _mm256_sign_epi8(wv, wv);                                                 \
+        const __m256i   sx  = _mm256_sign_epi8(xv, wv);                                                 \
+        const __m256i   p16 = _mm256_maddubs_epi16(aw, sx);                                             \
+        const __m256i   p32 = _mm256_madd_epi16(p16, ones);                                             \
+        const __m128i   s4  = _mm_add_epi32(_mm256_castsi256_si128(p32), _mm256_extracti128_si256(p32, 1)); \
+        const __m128i   s2  = _mm_add_epi32(s4, _mm_srli_si128(s4, 8));                                 \
+        const __m128i   s1  = _mm_add_epi32(s2, _mm_srli_si128(s2, 4));                                 \
+        (ACC)               = fmaf(d, (float) _mm_cvtsi128_si32(s1), (ACC));                            \
+    } while (0)
+            ORE_AVX2_Q80_ROW(w0, acc0);
+            ORE_AVX2_Q80_ROW(w1, acc1);
+            ORE_AVX2_Q80_ROW(w2, acc2);
+            ORE_AVX2_Q80_ROW(w3, acc3);
+#undef ORE_AVX2_Q80_ROW
+        }
+        y[r] = acc0;
+        if (nr > 1) y[r + 1] = acc1;
+        if (nr > 2) y[r + 2] = acc2;
+        if (nr > 3) y[r + 3] = acc3;
+    }
+}
+
 const ore_kernels ore_kernels_avx2 = {
     "avx2",          quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx2, gemm_q80_avx2, gemm_f32_avx2,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,  dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,
 };
 
 // ---- AVX-512 with VNNI ------------------------------------------------------
@@ -963,7 +1006,7 @@ static void gemm_f32_avx512(const void * w, int w_is_f16, size_t wstride, int n_
 const ore_kernels ore_kernels_avx512 = {
     "avx512",        quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx512,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,
 };
 
 // The same table with the 256-bit float product, for processors that run a
@@ -973,7 +1016,7 @@ const ore_kernels ore_kernels_avx512 = {
 const ore_kernels ore_kernels_avx512_f256 = {
     "avx512+avx2",   quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx2,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,
 };
 
 #endif  // ORE_X86

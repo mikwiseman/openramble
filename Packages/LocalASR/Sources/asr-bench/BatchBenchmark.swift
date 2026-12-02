@@ -17,7 +17,7 @@ func benchmarkBatch(_ args: [String], directory: URL) async throws {
         let start = (index * frames) % max(1, samples.count - frames + 1)
         return Array(samples[start..<(start + frames)])
     }
-    let engines = (0..<copies).map { _ in TranscribeCppAdapter() }
+    let engines = (0..<copies).map { _ in OreAdapter() }
     for engine in engines { try await engine.loadModels(from: directory) }
     do {
         _ = try await runBatch(inputs, engines: engines, size: batchSize)
@@ -39,7 +39,7 @@ func benchmarkBatch(_ args: [String], directory: URL) async throws {
                 "batchSeconds": batched.1, "normalizedTextParity": parity,
                 "exactTextParity": serial.0.map(\.text) == batched.0.map(\.text),
                 "peakMemoryBytes": peakMemoryBytes(),
-                "runtime": TranscribeCppAdapter.runtimeVersion,
+                "runtime": "ore \(OreAdapter.engineVersion)",
                 "textSHA256": digest(serial.0.map(\.text).map(normalize).joined(separator: "\n")),
             ]
             let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
@@ -55,7 +55,7 @@ func benchmarkBatch(_ args: [String], directory: URL) async throws {
 
 func benchmarkLatency(_ paths: [String], directory: URL) async throws {
     let inputs = try paths.map { try AudioFileReader().samples(from: URL(fileURLWithPath: $0), maximumDuration: 60) }
-    let engine = TranscribeCppAdapter()
+    let engine = OreAdapter()
     try await engine.loadModels(from: directory)
     do {
         for input in inputs { _ = try await engine.transcribe(samples: input) }
@@ -65,7 +65,7 @@ func benchmarkLatency(_ paths: [String], directory: URL) async throws {
                 let result = try await engine.transcribe(samples: input)
                 let duration = start.duration(to: .now)
                 let row: [String: Any] = [
-                    "round": round, "input": index, "runtime": TranscribeCppAdapter.runtimeVersion,
+                    "round": round, "input": index, "runtime": "ore \(OreAdapter.engineVersion)",
                     "audioSeconds": result.audioDuration, "engineSeconds": result.processingDuration,
                     "wallSeconds": Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18,
                     "textSHA256": digest(normalize(result.text)), "peakMemoryBytes": peakMemoryBytes(),
@@ -94,7 +94,7 @@ func benchmarkFiles(_ args: [String], directory: URL) async throws {
             do {
                 let result = try outcome.get()
                 let row: [String: Any] = [
-                    "input": index, "runtime": TranscribeCppAdapter.runtimeVersion,
+                    "input": index, "runtime": "ore \(OreAdapter.engineVersion)",
                     "chunkSeconds": length, "batchSize": 1, "models": 1,
                     "audioSeconds": result.duration, "wordCount": result.words.count,
                     "textSHA256": digest(normalize(result.text)),
@@ -126,14 +126,14 @@ private func normalize(_ text: String) -> String {
     text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ")
 }
 
-private func timedBatch(_ inputs: [[Float]], engines: [TranscribeCppAdapter], size: Int) async throws -> ([ASRResult], Double) {
+private func timedBatch(_ inputs: [[Float]], engines: [OreAdapter], size: Int) async throws -> ([ASRResult], Double) {
     let start = ContinuousClock.now
     let results = try await runBatch(inputs, engines: engines, size: size)
     let duration = start.duration(to: .now)
     return (results, Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18)
 }
 
-private func runBatch(_ inputs: [[Float]], engines: [TranscribeCppAdapter], size: Int) async throws -> [ASRResult] {
+private func runBatch(_ inputs: [[Float]], engines: [OreAdapter], size: Int) async throws -> [ASRResult] {
     var results: [ASRResult] = []
     for wave in stride(from: 0, to: inputs.count, by: size * engines.count) {
         let pieces = try await withThrowingTaskGroup(of: (Int, [ASRResult]).self) { group in

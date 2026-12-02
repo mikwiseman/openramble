@@ -51,6 +51,10 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// Sets the transducer decoder beam width: 1 selects greedy decoding (default),
+// values 2..8 run frame-synchronous TDT beam search with alignment merging.
+void ore_session_set_beam_width(ore_session * session, int width);
+
 // `callback` is asked between steps of a recognition; a nonzero answer stops
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.
 void ore_session_set_abort(ore_session * session, int (*callback)(void * user), void * user);

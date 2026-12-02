@@ -40,6 +40,7 @@ int ore_gguf_str_array_item(const ore_gguf * g, const char * key, uint64_t i, co
 // Array of u32/i32 values copied out (up to cap). Returns the count or -1.
 int ore_gguf_u32_array(const ore_gguf * g, const char * key, uint32_t * out, int cap);
 
-size_t ore_gguf_file_bytes(const ore_gguf * g);
+size_t          ore_gguf_file_bytes(const ore_gguf * g);
+const uint8_t * ore_gguf_base(const ore_gguf * g);
 
 #endif  // ORE_GGUF_H

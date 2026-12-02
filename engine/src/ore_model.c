@@ -122,6 +122,9 @@ static int load_vocab(struct ore_model * m) {
 
 void ore_model_close_internal(struct ore_model * m) {
     if (!m) return;
+#if ORE_HAS_METAL
+    ore_metal_model_destroy(m->metal);
+#endif
     if (m->blocks) {
         for (int i = 0; i < m->n_layers; ++i) {
             ore_free(m->blocks[i].bn_scale);
@@ -132,15 +135,17 @@ void ore_model_close_internal(struct ore_model * m) {
     }
     ore_free(m->c2_t);
     ore_free(m->c5_t);
-    ore_free(m->embed);
-    ore_free(m->lstm_wx);
-    ore_free(m->lstm_wh);
+    ore_free(m->embed.f32);
+    for (int l = 0; l < 8; ++l) {
+        ore_free(m->lstm_wx[l].f32);
+        ore_free(m->lstm_wh[l].f32);
+    }
     ore_free(m->lstm_b);
     ore_free(m->enc_w);
     ore_free(m->enc_b);
-    ore_free(m->pred_w);
+    ore_free(m->pred_w.f32);
     ore_free(m->pred_b);
-    ore_free(m->out_w);
+    ore_free(m->out_w.f32);
     ore_free(m->out_b);
     free((void *) m->vocab.piece);
     free(m->vocab.piece_len);
@@ -162,6 +167,17 @@ static float * transpose_taps(const ore_tensor * t, int taps, int channels) {
         for (int j = 0; j < taps; ++j) out[(size_t) j * channels + c] = w[(size_t) c * taps + j];
     }
     return out;
+}
+
+static int load_dec_mat(const ore_tensor * t, int cols, ore_dec_mat * out) {
+    out->q80 = NULL;
+    out->f32 = NULL;
+    if (t->type == ORE_T_Q8_0 && cols % ORE_Q80_BLOCK == 0) {
+        out->q80 = t->data;
+        return 1;
+    }
+    out->f32 = to_f32(t);
+    return out->f32 != NULL;
 }
 
 struct ore_model * ore_model_open_internal(const char * path, const char ** err) {
@@ -328,18 +344,16 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         }
     }
 
-    // ---- decoder: small, and stepped one vector at a time, so its weights
-    // are expanded to single precision once ----
+    // ---- decoder: keep Q8_0 matrices mapped in place (zero copy, 4x smaller
+    // than FP32, fits in L2 cache); expand non-Q8_0 matrices to FP32 ----
     {
         ore_tensor t, tb;
         bind(g, "pred.embed.weight", &t, (uint64_t) H, (uint64_t) pred_vocab, 0, &bad);
         if (bad) goto fail;
-        m->embed   = to_f32(&t);
-        m->lstm_wx = (float *) ore_alloc((size_t) m->pred_layers * 4 * H * H * sizeof(float));
-        m->lstm_wh = (float *) ore_alloc((size_t) m->pred_layers * 4 * H * H * sizeof(float));
-        m->lstm_b  = (float *) ore_alloc((size_t) m->pred_layers * 4 * H * sizeof(float));
-        e          = "out of memory";
-        if (!m->embed || !m->lstm_wx || !m->lstm_wh || !m->lstm_b) goto fail;
+        e = "out of memory";
+        if (!load_dec_mat(&t, H, &m->embed)) goto fail;
+        m->lstm_b = (float *) ore_alloc((size_t) m->pred_layers * 4 * H * sizeof(float));
+        if (!m->lstm_b) goto fail;
         e = "a tensor is missing or has an unexpected shape";
         for (int l = 0; l < m->pred_layers; ++l) {
             char n[64];
@@ -347,13 +361,10 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
                 snprintf(n, sizeof n, "pred.lstm.%d.%s", l, which ? "Wh" : "Wx");
                 bind(g, n, &t, (uint64_t) H, (uint64_t) (4 * H), 0, &bad);
                 if (bad) goto fail;
-                float * f = to_f32(&t);
-                if (!f) {
+                if (!load_dec_mat(&t, H, which ? &m->lstm_wh[l] : &m->lstm_wx[l])) {
                     e = "out of memory";
                     goto fail;
                 }
-                memcpy((which ? m->lstm_wh : m->lstm_wx) + (size_t) l * 4 * H * H, f, (size_t) 4 * H * H * sizeof(float));
-                ore_free(f);
             }
             snprintf(n, sizeof n, "pred.lstm.%d.bias", l);
             bind_f32(g, n, &tb, (uint64_t) (4 * H), 0, 0, &bad);
@@ -361,20 +372,22 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
             memcpy(m->lstm_b + (size_t) l * 4 * H, tb.data, (size_t) 4 * H * sizeof(float));
         }
         const uint64_t jh = (uint64_t) m->joint_hidden;
-        bind(g, "joint.enc.weight", &t, ud, jh, 0, &bad);
-        if (!bad) m->enc_w = to_f32(&t);
-        bind_f32(g, "joint.enc.bias", &tb, jh, 0, 0, &bad);
-        if (!bad) m->enc_b = to_f32(&tb);
+        bind(g, "joint.enc.weight", &m->enc_w_tensor, ud, jh, 0, &bad);
+        if (!bad) m->enc_w = to_f32(&m->enc_w_tensor);
+        bind_f32(g, "joint.enc.bias", &m->enc_b_tensor, jh, 0, 0, &bad);
+        if (!bad) m->enc_b = to_f32(&m->enc_b_tensor);
         bind(g, "joint.pred.weight", &t, (uint64_t) H, jh, 0, &bad);
-        if (!bad) m->pred_w = to_f32(&t);
+        if (bad) goto fail;
+        if (!load_dec_mat(&t, H, &m->pred_w)) { e = "out of memory"; goto fail; }
         bind_f32(g, "joint.pred.bias", &tb, jh, 0, 0, &bad);
         if (!bad) m->pred_b = to_f32(&tb);
         bind(g, "joint.out.weight", &t, jh, (uint64_t) m->joint_n, 0, &bad);
-        if (!bad) m->out_w = to_f32(&t);
+        if (bad) goto fail;
+        if (!load_dec_mat(&t, (int) jh, &m->out_w)) { e = "out of memory"; goto fail; }
         bind_f32(g, "joint.out.bias", &tb, (uint64_t) m->joint_n, 0, 0, &bad);
         if (!bad) m->out_b = to_f32(&tb);
         if (bad) goto fail;
-        if (!m->enc_w || !m->enc_b || !m->pred_w || !m->pred_b || !m->out_w || !m->out_b) {
+        if (!m->enc_w || !m->enc_b || !m->pred_b || !m->out_b) {
             e = "out of memory";
             goto fail;
         }

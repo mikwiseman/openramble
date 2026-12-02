@@ -44,7 +44,7 @@ final class DictationLatencyTests: EndToEndScenario {
         }
         samples.sort()
         let median = (samples[9] + samples[10]) / 2
-        print("[stop-to-insertion] runtime=\(TranscribeCppAdapter.runtimeVersion) n=\(samples.count) p50=\(median) p95=\(samples[18]) max=\(samples[19])")
+        print("[stop-to-insertion] runtime=ore-\(OreAdapter.engineVersion) n=\(samples.count) p50=\(median) p95=\(samples[18]) max=\(samples[19])")
         XCTAssertLessThan(samples[18], 1)
         await assertNoRecordingsLeft()
         await assertNoFailureNotices()

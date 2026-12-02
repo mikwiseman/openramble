@@ -8,7 +8,7 @@ final class NativeBatchTests: XCTestCase {
               let audio = ProcessInfo.processInfo.environment["OPENRAMBLE_TEST_AUDIO"] else {
             throw XCTSkip("set model and audio paths for the native batch gate")
         }
-        let adapter = TranscribeCppAdapter()
+        let adapter = OreAdapter()
         try await adapter.loadModels(from: URL(fileURLWithPath: model))
         let audioSamples = try AudioFileReader().samples(from: URL(fileURLWithPath: audio))
         let samples = [Array(audioSamples.prefix(15 * 16_000)), Array(audioSamples.prefix(9 * 16_000))]

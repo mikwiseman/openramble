@@ -2,6 +2,7 @@
 // power-of-two FFT sizes (its non-BLAS path: double-precision FFT and
 // filterbank sums), which in turn follows NeMo.
 #include "ore_mel.h"
+#include "ore_threads.h"
 
 #include <stdlib.h>
 
@@ -131,31 +132,32 @@ static void fft_radix2(double * data, int n) {
     }
 }
 
-int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float * out) {
-    const int n_fft = m->n_fft, hop = m->hop_length, n_mels = m->n_mels, nf = m->n_freq, pad = n_fft / 2;
-    const int n_frames = ore_mel_frames(m, n_samples);
-    if (!pcm || n_frames < 3) return 0;  // the statistics need two real frames
+typedef struct {
+    const ore_mel * m;
+    const double *  padded;
+    float *         out;
+    int             n_frames;
+    int             oom;
+} mel_job_ctx;
 
-    double * padded = (double *) calloc((size_t) n_samples + 2 * (size_t) pad, sizeof(double));
-    double * frame  = (double *) malloc(sizeof(double) * 2 * (size_t) n_fft);
-    float *  power  = (float *) malloc(sizeof(float) * (size_t) nf);
-    if (!padded || !frame || !power) {
-        free(padded);
-        free(frame);
-        free(power);
-        return 0;
+static void job_mel_frames(void * v, int t0, int t1, int thread) {
+    mel_job_ctx *   c      = (mel_job_ctx *) v;
+    const ore_mel * m      = c->m;
+    const int       n_fft  = m->n_fft, hop = m->hop_length, n_mels = m->n_mels, nf = m->n_freq;
+    const int       nf_out = c->n_frames;
+    (void) thread;
+    double   stack_frame[1024];
+    float    stack_power[513];
+    double * frame = n_fft <= 512 ? stack_frame : (double *) malloc(sizeof(double) * 2 * (size_t) n_fft);
+    float *  power = nf <= 513 ? stack_power : (float *) malloc(sizeof(float) * (size_t) nf);
+    if (!frame || !power) {
+        if (frame != stack_frame) free(frame);
+        if (power != stack_power) free(power);
+        c->oom = 1;
+        return;
     }
-    // Pre-emphasis into the middle of a zero-padded buffer.
-    if (m->pre_emphasis != 0.0f) {
-        const double alpha = (double) m->pre_emphasis;
-        padded[pad]        = (double) pcm[0];
-        for (int i = 1; i < n_samples; ++i) padded[pad + i] = (double) pcm[i] - alpha * (double) pcm[i - 1];
-    } else {
-        for (int i = 0; i < n_samples; ++i) padded[pad + i] = (double) pcm[i];
-    }
-
-    for (int t = 0; t < n_frames; ++t) {
-        const double * src = padded + (size_t) t * hop;
+    for (int t = t0; t < t1; ++t) {
+        const double * src = c->padded + (size_t) t * hop;
         for (int k = 0; k < n_fft; ++k) {
             frame[2 * k]     = src[k] * m->window[k];
             frame[2 * k + 1] = 0.0;
@@ -175,18 +177,20 @@ int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float *
                        (double) fb[k + 2] * (double) power[k + 2] + (double) fb[k + 3] * (double) power[k + 3];
             }
             for (; k < khi; ++k) sum += (double) fb[k] * (double) power[k];
-            out[(size_t) i * n_frames + t] = (float) log(sum + k_log_eps);
+            c->out[(size_t) i * nf_out + t] = (float) log(sum + k_log_eps);
         }
     }
-    free(padded);
-    free(frame);
-    free(power);
+    if (frame != stack_frame) free(frame);
+    if (power != stack_power) free(power);
+}
 
-    // Per-feature normalization over every frame but the last, which is
-    // padding and becomes zero.
-    const int n_norm = n_frames - 1;
-    for (int i = 0; i < n_mels; ++i) {
-        float * row = out + (size_t) i * n_frames;
+static void job_mel_norm(void * v, int i0, int i1, int thread) {
+    mel_job_ctx * c        = (mel_job_ctx *) v;
+    const int     n_frames = c->n_frames;
+    const int     n_norm   = n_frames - 1;
+    (void) thread;
+    for (int i = i0; i < i1; ++i) {
+        float * row = c->out + (size_t) i * n_frames;
         double  sum = 0.0;
         for (int t = 0; t < n_norm; ++t) sum += (double) row[t];
         const double mean  = sum / (double) n_norm;
@@ -199,5 +203,41 @@ int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float *
         for (int t = 0; t < n_norm; ++t) row[t] = (float) (((double) row[t] - mean) * inv);
         row[n_norm] = 0.0f;
     }
+}
+
+int ore_mel_compute_pool(const ore_mel * m, const float * pcm, int n_samples, float * out, struct ore_pool * pool) {
+    const int n_fft = m->n_fft, pad = n_fft / 2;
+    const int n_frames = ore_mel_frames(m, n_samples);
+    if (!pcm || n_frames < 3) return 0;  // the statistics need two real frames
+
+    double * padded = (double *) calloc((size_t) n_samples + 2 * (size_t) pad, sizeof(double));
+    if (!padded) return 0;
+    // Pre-emphasis into the middle of a zero-padded buffer.
+    if (m->pre_emphasis != 0.0f) {
+        const double alpha = (double) m->pre_emphasis;
+        padded[pad]        = (double) pcm[0];
+        for (int i = 1; i < n_samples; ++i) padded[pad + i] = (double) pcm[i] - alpha * (double) pcm[i - 1];
+    } else {
+        for (int i = 0; i < n_samples; ++i) padded[pad + i] = (double) pcm[i];
+    }
+
+    mel_job_ctx ctx = { m, padded, out, n_frames, 0 };
+    if (pool && n_frames >= 64) {
+        ore_parallel_for(pool, n_frames, 32, job_mel_frames, &ctx);
+    } else {
+        job_mel_frames(&ctx, 0, n_frames, 0);
+    }
+    free(padded);
+    if (ctx.oom) return 0;
+
+    if (pool && n_frames >= 256) {
+        ore_parallel_for(pool, m->n_mels, 16, job_mel_norm, &ctx);
+    } else {
+        job_mel_norm(&ctx, 0, m->n_mels, 0);
+    }
     return 1;
+}
+
+int ore_mel_compute(const ore_mel * m, const float * pcm, int n_samples, float * out) {
+    return ore_mel_compute_pool(m, pcm, n_samples, out, NULL);
 }
