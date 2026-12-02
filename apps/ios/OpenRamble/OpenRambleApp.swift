@@ -62,9 +62,9 @@ final class AppModel {
     let words: WordBook
 
     private init() {
-        setup = ModelSetup.standard()
         diarization = DiarizationSetup.standard()
         diarization.start()
+        setup = ModelSetup.standard(companion: diarization)
         dictation = Dictation(store: TakeStore.standard(), writer: Writer(), recorder: Self.recorder())
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)

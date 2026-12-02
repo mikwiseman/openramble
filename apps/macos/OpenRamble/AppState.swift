@@ -451,7 +451,9 @@ public final class AppState: ObservableObject {
         didSet {
             guard oldValue != dictationState else { return }
             switch dictationState {
-            case .idle: diagnostics.record(.dictationIdle)
+            case .idle:
+                diagnostics.record(.dictationIdle)
+                evaluateVoiceUpgradeOffer()
             case .preparing: diagnostics.record(.dictationPreparing)
             case .listening: diagnostics.record(.dictationListening)
             case .transcribing: diagnostics.record(.dictationTranscribing)
@@ -554,6 +556,12 @@ public final class AppState: ObservableObject {
     @Published public private(set) var diarizationModelState: ModelState = .notInstalled
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
+    @Published public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v2-gguf"
+    @Published public private(set) var activeModelName = ""
+    @Published public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v2"
+    @Published public private(set) var isUsingPreviousModel = false
+    @Published public private(set) var isVoiceUpgradeOfferPresented = false
+    @Published var requestedSettingsPane: SettingsView.Pane?
     /// Recording currently being diarized on-device, if any.
     @Published public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
@@ -573,7 +581,7 @@ public final class AppState: ObservableObject {
     /// so it needs no fallback: a run that could not read them has no store,
     /// and therefore no model to offer for deletion.
     public var fullModelDownloadMegabytes: Int {
-        Int((mainModelBytes + 500_000) / 1_000_000)
+        Int((mainModelBytes + diarizationModelBytes + 500_000) / 1_000_000)
     }
     /// Text of unsuccessful insertion. Never written to disk by this slot;
     /// the take's words also reach History, and when that entry is deleted
@@ -683,7 +691,10 @@ public final class AppState: ObservableObject {
             case .stopping: diagnostics.record(.recordingStopping)
             }
             // A model switch that waited for the recording happens now.
-            if meetingState == .idle { applyPendingModelSwitch() }
+            if meetingState == .idle {
+                applyPendingModelSwitch()
+                evaluateVoiceUpgradeOffer()
+            }
         }
     }
     /// Every finished recording, newest first.
@@ -1175,6 +1186,7 @@ public final class AppState: ObservableObject {
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
+        static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
         /// macOS global setup: what pressing 🌐 does.
         static let fnUsage = "AppleFnUsageType"
     }
@@ -1253,6 +1265,11 @@ public final class AppState: ObservableObject {
     private var isHebrewStoreBusy = false
     private var diarizationStore: ModelStore?
     private var diarizationModelDirectory: URL?
+    private var diarizationModelBytes: Int64 = 0
+    private var diarizationModelFileCount = 0
+    private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v2"
+    private var previousModelName = ""
+    private var installCancelRequested = false
     private var isDiarizationStoreBusy = false
     private var voiceprintStore: VoiceprintStore?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
@@ -1656,6 +1673,9 @@ public final class AppState: ObservableObject {
             self.recordingRecovery = recordingRecovery
 
             let manifest = try ModelManifest.bundled()
+            currentModelID = manifest.modelID
+            currentModelName = manifest.displayName
+            availableUpgradeName = manifest.displayName
             let layout = try ModelInstallLayout(manifest: manifest, root: try paths.models())
             let store = ModelStore(manifest: manifest, layout: layout, downloader: modelDownloader)
             self.store = store
@@ -1663,6 +1683,7 @@ public final class AppState: ObservableObject {
             mainModelFileCount = manifest.files.count
             modelHasMirror = manifest.mirror != nil
             if let previousManifest = try ModelManifest.bundledPrevious() {
+                previousModelName = previousManifest.displayName
                 let previousLayout = try ModelInstallLayout(manifest: previousManifest, root: try paths.models())
                 previousStore = ModelStore(manifest: previousManifest, layout: previousLayout, downloader: modelDownloader)
                 previousEngineDirectory = previousLayout.engineDirectory
@@ -1677,6 +1698,8 @@ public final class AppState: ObservableObject {
                let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
                 diarizationStore = ModelStore(manifest: diarizationManifest, layout: diarizationLayout, downloader: modelDownloader)
                 diarizationModelDirectory = diarizationLayout.engineDirectory
+                diarizationModelBytes = diarizationManifest.totalByteCount
+                diarizationModelFileCount = diarizationManifest.files.count
                 diarizationModelMegabytes = max(1, Int((diarizationManifest.totalByteCount + 500_000) / 1_000_000))
             }
             let vpStore = VoiceprintStore(
@@ -1685,7 +1708,7 @@ public final class AppState: ObservableObject {
             voiceprintStore = vpStore
             voiceprints = vpStore.load()
 
-            publishRemainingDownload(main: modelState)
+            publishRemainingDownload(main: modelState, speaker: diarizationModelState)
 
             let historyStore = DictationHistoryStore(
                 directory: try paths.support()
@@ -4691,6 +4714,7 @@ public final class AppState: ObservableObject {
             self.transcribingRecordingID = nil
             self.isTranscriptionPaused = false
             self.transcriptBacklogSeconds = 0
+            self.evaluateVoiceUpgradeOffer()
             self.reloadRecordings()
             self.indexRecordingInSpotlight(id)
             if !paused {
@@ -5119,7 +5143,7 @@ public final class AppState: ObservableObject {
         guard !isInstalling else { return }
         let mainState = await store.refreshState()
         let previousState = await previousStore?.refreshState() ?? .notInstalled
-        var refreshed = applyLineup(current: mainState, previous: previousState)
+        var refreshed = await applyLineup(current: mainState, previous: previousState)
         // Inspection of the disk does not see a Core ML failure: the files are intact, but the model has not risen.
         // Until the person explicitly requests restoration, the refusal remains on the screen -
         // otherwise the recovery button disappears and dictation still doesn't work.
@@ -5131,7 +5155,7 @@ public final class AppState: ObservableObject {
             refreshed = .repairRequired(engineLoadFailure)
         }
         modelState = refreshed
-        publishRemainingDownload(main: mainState)
+        publishRemainingDownload(main: mainState, speaker: diarizationModelState)
         if transcriber == nil {
             isEngineReady = modelState.isReady
         } else if !modelState.isReady {
@@ -5139,6 +5163,7 @@ public final class AppState: ObservableObject {
         }
         // An imported file may have been waiting for exactly this model.
         importer?.modelsChanged()
+        evaluateVoiceUpgradeOffer()
     }
 
     /// Point recognition at the model the lineup chooses and publish both states.
@@ -5146,7 +5171,7 @@ public final class AppState: ObservableObject {
     /// Returns the state of the model in use, which is what readiness, the
     /// menu and onboarding describe. The newer model's own state goes to
     /// `upgradeState` while the previous one still serves.
-    private func applyLineup(current: ModelState, previous: ModelState) -> ModelState {
+    private func applyLineup(current: ModelState, previous: ModelState) async -> ModelState {
         let lineup = ModelLineup(current: current, previous: previous)
         let lineupFolder = lineup.recognizer == .previous ? previousEngineDirectory : currentEngineDirectory
         mainEngineDirectory = lineup.recognizer == .none ? nil : lineupFolder
@@ -5160,30 +5185,117 @@ public final class AppState: ObservableObject {
             // switches keyboards, and the call must not change models halfway.
             guard !isRecognitionInProgress else {
                 modelSwitchPending = true
-                upgradeState = lineup.recognizer == .current ? nil : current
-                return activeModel.current == previousEngineDirectory ? previous : current
+                let servingPrevious = activeModel.current == previousEngineDirectory
+                activeModelName = servingPrevious ? previousModelName : currentModelName
+                isUsingPreviousModel = servingPrevious
+                upgradeState = lineup.recognizer == .current ? nil : combinedUpgradeState(current: current, speaker: diarizationModelState)
+                return servingPrevious ? previous : current
             }
             activeModel.set(folder)
             modelSwitchPending = false
-            // The engine still holds the other model; the next preparation
-            // loads this one.
+            // The engine still holds the other model; unload it before
+            // publishing readiness so the next preparation never races unload.
             isEngineReady = false
-            Task { [transcriber] in await transcriber?.unload() }
+            await transcriber?.unload()
         }
         switch lineup.recognizer {
         case .previous:
-            upgradeState = current
+            activeModelName = previousModelName
+            isUsingPreviousModel = true
+            upgradeState = combinedUpgradeState(current: current, speaker: diarizationModelState)
             return previous
-        case .current, .none:
+        case .current:
+            activeModelName = currentModelName
+            isUsingPreviousModel = false
             upgradeState = nil
-            if lineup.removesPrevious, lineup.recognizer == .none { removePreviousModel() }
             return current
+        case .none:
+            activeModelName = ""
+            isUsingPreviousModel = false
+            upgradeState = nil
+            if lineup.removesPrevious { removePreviousModel() }
+            return current
+        }
+    }
+
+    private func combinedUpgradeState(current: ModelState, speaker: ModelState) -> ModelState {
+        ModelPairState.combine(
+            main: current,
+            speaker: speaker,
+            mainTotalBytes: mainModelBytes,
+            speakerTotalBytes: diarizationModelBytes,
+            mainFileCount: mainModelFileCount,
+            speakerFileCount: diarizationModelFileCount
+        )
+    }
+
+    private func publishCombinedInstallProgress(main: ModelState, speaker: ModelState, upgrading: Bool) {
+        let combined = ModelPairState.combine(
+            main: main,
+            speaker: speaker,
+            mainTotalBytes: mainModelBytes,
+            speakerTotalBytes: diarizationModelBytes,
+            mainFileCount: mainModelFileCount,
+            speakerFileCount: diarizationModelFileCount
+        )
+        if upgrading {
+            upgradeState = combined
+        } else {
+            modelState = combined
         }
     }
 
     /// A take or a recording is being recognized, or is about to be.
     private var isRecognitionInProgress: Bool {
         dictationState != .idle || meetingState != .idle || transcribingRecordingID != nil
+    }
+
+    func evaluateVoiceUpgradeOffer() {
+        let lastSeen = defaults.string(forKey: Keys.seenVoiceUpgradeModelID)
+        let shouldPresent = VoiceUpgradePolicy.shouldPresentLaunchOffer(
+            onboardingCompleted: hasCompletedOnboarding,
+            upgradeState: upgradeState,
+            availableModelID: currentModelID,
+            lastSeenModelID: lastSeen,
+            isRecognitionInProgress: isRecognitionInProgress || isInstalling,
+            isAlreadyPresented: isVoiceUpgradeOfferPresented
+        )
+        if shouldPresent {
+            if !isVoiceUpgradeOfferPresented {
+                defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
+                isVoiceUpgradeOfferPresented = true
+            }
+        } else if isVoiceUpgradeOfferPresented, upgradeState != .notInstalled {
+            isVoiceUpgradeOfferPresented = false
+        }
+    }
+
+    func presentVoiceUpgradeOffer() {
+        guard upgradeState == .notInstalled else {
+            openSetupSettings()
+            return
+        }
+        defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
+        isVoiceUpgradeOfferPresented = true
+    }
+
+    func dismissVoiceUpgradeOffer() {
+        defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
+        isVoiceUpgradeOfferPresented = false
+    }
+
+    func startVoiceUpgradeFromOffer() {
+        defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
+        isVoiceUpgradeOfferPresented = false
+        installModel()
+    }
+
+    func openSetupSettings() {
+        requestedSettingsPane = .setup
+    }
+
+    var voiceUpgradeMenuCue: VoiceUpgradeMenuCue? {
+        VoiceUpgradeMenuCue.make(upgradeState: upgradeState, upgradeName: availableUpgradeName)
     }
 
     /// Carry out a model switch that waited for recognition to finish.
@@ -5215,13 +5327,14 @@ public final class AppState: ObservableObject {
     /// Recomputed wherever the answer can have changed, and from one place, so
     /// the two facts it depends on — what the disk holds and whether the engine
     /// has rejected an intact copy — cannot be consulted by half the screens.
-    private func publishRemainingDownload(main: ModelState) {
-        // Anything but a ready model on disk means the whole model is still to
-        // fetch; an engine that rejected verified files means fetching it
-        // again. There used to be a second model here, and a type whose only
-        // job was to reconcile the two into one progress bar.
-        let outstanding = !main.isReady || engineLoadFailure != nil
-        let bytes = outstanding ? mainModelBytes : 0
+    private func publishRemainingDownload(main: ModelState, speaker: ModelState) {
+        let bytes = ModelPairState.remainingBytes(
+            main: main,
+            speaker: speaker,
+            mainTotalBytes: mainModelBytes,
+            speakerTotalBytes: diarizationModelBytes,
+            engineRejectedMainModel: engineLoadFailure != nil
+        )
         remainingDownloadMegabytes = Int((bytes + 500_000) / 1_000_000)
     }
 
@@ -5231,10 +5344,10 @@ public final class AppState: ObservableObject {
         // twice as simple as it seems.
         guard let store, !isInstalling else { return }
         isInstalling = true
+        installCancelRequested = false
         // An upgrade downloads beside a working model: dictation keeps using
         // the previous one and only the upgrade card shows progress.
         let upgrading = upgradeState != nil
-        if !upgrading { isEngineReady = false }
         // Core ML failure leaves files on disk “intact” - both storages
         // they will say “ready”. Explicit restoration is required to keep the promise of
         // messages and re-download, rather than silently repeat the warm-up.
@@ -5244,17 +5357,48 @@ public final class AppState: ObservableObject {
         engineLoadFailure = nil
 
         Task {
-            // Both models are placed sequentially, and the progress on the screen is common:
-            // each event of any of the repositories reassembles the combined one
-            // state. The finished model is not touched - so add it after
-            // only the missing prompter downloads updates.
             let mainLatest = await store.refreshState()
+            let speakerLatest = await diarizationStore?.refreshState() ?? .notInstalled
+
+            // Existing Voice v2 without speaker ID keeps dictation active while fetching the 14 MB bundle.
+            if mainLatest.isReady,
+               !engineRejectedModels,
+               !upgrading,
+               let diarizationStore,
+               !speakerLatest.isReady {
+                await installMissingSpeakerID(
+                    diarizationStore: diarizationStore,
+                    mainLatest: mainLatest,
+                    speakerLatest: speakerLatest
+                )
+                if modelState.isReady {
+                    if !isEngineReady { await warmUpEngine() }
+                    prepareEngineIfIdleAndCold()
+                }
+                return
+            }
+
+            if !upgrading { isEngineReady = false }
+            let needsSpeaker = !speakerLatest.isReady && diarizationStore != nil
 
             if !mainLatest.isReady || engineRejectedModels {
                 let states = await store.states()
                 let monitor = Task { @MainActor in
                     for await state in states {
-                        if upgrading { upgradeState = state } else { modelState = state }
+                        if state.isReady && needsSpeaker {
+                            // Hold progress cleanly at the boundary into speaker ID rather than flashing Ready.
+                            let boundary = ModelState.downloading(
+                                receivedBytes: self.mainModelBytes,
+                                totalBytes: self.mainModelBytes + self.diarizationModelBytes
+                            )
+                            if upgrading { self.upgradeState = boundary } else { self.modelState = boundary }
+                        } else {
+                            self.publishCombinedInstallProgress(
+                                main: state,
+                                speaker: speakerLatest,
+                                upgrading: upgrading
+                            )
+                        }
                     }
                 }
                 if mainLatest.isReady || mainLatest.requiresRepair {
@@ -5265,42 +5409,105 @@ public final class AppState: ObservableObject {
                 monitor.cancel()
             }
 
-            // Preserve the stores' terminal states. Scanning the install directory after
-            // a failure finds no ready marker and used to erase the detailed error with
-            // `.notInstalled` before the user could read it or press Retry.
             let finalMain = await store.currentState()
-            isInstalling = false
-            if upgrading {
-                // The lineup decides whether the new model now serves; a
-                // failed upgrade leaves the previous model in charge and the
-                // card offering a retry.
-                await refreshModelState()
-            } else {
-                modelState = finalMain
-                publishRemainingDownload(main: finalMain)
+            var latestSpeaker = speakerLatest
+
+            if finalMain.isReady, !installCancelRequested, needsSpeaker, let diarizationStore {
+                isDiarizationStoreBusy = true
+                let speakerStates = await diarizationStore.states()
+                let monitor = Task { @MainActor in
+                    for await state in speakerStates {
+                        self.diarizationModelState = state
+                        self.publishCombinedInstallProgress(
+                            main: finalMain,
+                            speaker: state,
+                            upgrading: upgrading
+                        )
+                    }
+                }
+                if speakerLatest.requiresRepair {
+                    await diarizationStore.repair()
+                } else {
+                    await diarizationStore.install()
+                }
+                monitor.cancel()
+                isDiarizationStoreBusy = false
+                latestSpeaker = await diarizationStore.currentState()
+                diarizationModelState = latestSpeaker
             }
 
-            // The first load compiles the model for this Mac and takes tens of
-            // seconds. It starts here so that nobody pays for it under their
-            // first dictation.
-            //
-            // Launch gave up its explicit warm-up because readiness alone starts
-            // one; an install cannot, because the standing rule stands down
-            // while `isInstalling` holds — the readiness published a few lines
-            // above therefore started nothing. `isInstalling` has just been
-            // cleared, so this is the first instant the rule can speak, and it
-            // speaks in both forms: the load itself, and then the rule, for the
-            // case where that load only joined an attempt already in flight and
-            // so scheduled no retry ladder of its own.
+            isInstalling = false
+            if upgrading {
+                if finalMain.isReady {
+                    let previousState = await previousStore?.refreshState() ?? .notInstalled
+                    let refreshed = await applyLineup(current: finalMain, previous: previousState)
+                    modelState = refreshed
+                    diarizationModelState = latestSpeaker
+                    publishRemainingDownload(main: finalMain, speaker: latestSpeaker)
+                    if transcriber == nil {
+                        isEngineReady = modelState.isReady
+                    } else if !modelState.isReady {
+                        isEngineReady = false
+                    }
+                    importer?.modelsChanged()
+                    evaluateVoiceUpgradeOffer()
+                } else {
+                    upgradeState = finalMain
+                    diarizationModelState = latestSpeaker
+                    publishRemainingDownload(main: finalMain, speaker: latestSpeaker)
+                    evaluateVoiceUpgradeOffer()
+                }
+            } else {
+                modelState = finalMain
+                activeModelName = finalMain.isReady ? currentModelName : ""
+                isUsingPreviousModel = false
+                diarizationModelState = latestSpeaker
+                publishRemainingDownload(main: finalMain, speaker: latestSpeaker)
+                if transcriber == nil {
+                    isEngineReady = modelState.isReady
+                } else if !modelState.isReady {
+                    isEngineReady = false
+                }
+                importer?.modelsChanged()
+            }
+
             if modelState.isReady { await warmUpEngine() }
             prepareEngineIfIdleAndCold()
         }
     }
 
+    private func installMissingSpeakerID(
+        diarizationStore: ModelStore,
+        mainLatest: ModelState,
+        speakerLatest: ModelState
+    ) async {
+        isDiarizationStoreBusy = true
+        let states = await diarizationStore.states()
+        let monitor = Task { @MainActor in
+            for await state in states { diarizationModelState = state }
+        }
+        if speakerLatest.requiresRepair {
+            await diarizationStore.repair()
+        } else {
+            await diarizationStore.install()
+        }
+        monitor.cancel()
+        let finalSpeaker = await diarizationStore.currentState()
+        diarizationModelState = finalSpeaker
+        isDiarizationStoreBusy = false
+        isInstalling = false
+        if finalSpeaker.isReady {
+            await speakerDiarizer.unload()
+        }
+        publishRemainingDownload(main: mainLatest, speaker: finalSpeaker)
+    }
+
     public func cancelModelInstall() {
         guard isInstalling else { return }
+        installCancelRequested = true
         Task {
             await store?.cancelInstall()
+            await diarizationStore?.cancelInstall()
         }
     }
 
@@ -5446,7 +5653,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Download the optional 14 MB speaker model in Settings → Setup first.")
+                message: L10n.tr("Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle).")
             ))
             return
         }
@@ -5591,10 +5798,16 @@ public final class AppState: ObservableObject {
         // is where the revoking happens, so deletion is where it is undone.
         isPreparingEngine = false
         endPreparationCountdown()
-        Task { [previousStore] in
+        installCancelRequested = true
+        diarizationModelState = .deleting
+        Task { [previousStore, diarizationStore] in
+            await store.cancelInstall()
+            await diarizationStore?.cancelInstall()
             await transcriber?.unload()
+            await speakerDiarizer.unload()
             await store.delete()
             await previousStore?.delete()
+            await diarizationStore?.delete()
             await refreshModelState()
         }
     }
@@ -5749,7 +5962,7 @@ public final class AppState: ObservableObject {
                 let filesOnDisk = modelState
                 engineLoadFailure = detail
                 modelState = .repairRequired(detail)
-                publishRemainingDownload(main: filesOnDisk)
+                publishRemainingDownload(main: filesOnDisk, speaker: diarizationModelState)
                 engineWarmupRetryRevision &+= 1
                 engineWarmupRetryTask?.cancel()
                 engineWarmupRetryTask = nil

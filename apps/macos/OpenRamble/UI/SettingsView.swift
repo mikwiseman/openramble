@@ -57,6 +57,11 @@ struct SettingsView: View {
             }
             .navigationTitle(L10n.tr("Settings"))
             .modifier(WithoutToolbarTitle())
+            .onChange(of: state.requestedSettingsPane, initial: true) { _, requested in
+                guard let requested else { return }
+                pane = requested
+                state.requestedSettingsPane = nil
+            }
     }
 
     @ViewBuilder
@@ -645,14 +650,13 @@ private struct SetupSettings: View {
     @ObservedObject var state: AppState
     @State private var showDeleteConfirmation = false
     @State private var showHebrewRemovalConfirmation = false
-    @State private var showDiarizationRemovalConfirmation = false
     @State private var showAccessibilityRepairConfirmation = false
 
     var body: some View {
         BlockPage {
             BlockSection(
-                L10n.tr("Speech model"),
-                footer: L10n.tr("The speech model runs entirely on this Mac. Once downloaded and verified, recognition works offline — audio is never uploaded. History keeps your recent dictations with their audio, as many as you choose to keep. Other dictation audio is retained only after a disclosed technical failure or interrupted process, then pruned within seven days. Interrupted dictations appear in History, with the rest of your recordings.")
+                L10n.tr("OpenRamble Voice"),
+                footer: L10n.tr("OpenRamble Voice runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer.")
             ) {
                 ModelStatusView(
                     status: ModelStatus.make(
@@ -662,7 +666,11 @@ private struct SetupSettings: View {
                         downloadMegabytes: state.remainingDownloadMegabytes,
                         isEngineReady: state.isEngineReady,
                         isPreparingEngine: state.isPreparingEngine,
-                        hasMirror: state.modelHasMirror
+                        hasMirror: state.modelHasMirror,
+                        modelName: state.activeModelName.isEmpty ? state.availableUpgradeName : state.activeModelName,
+                        isUsingPrevious: state.isUsingPreviousModel,
+                        speakerState: state.diarizationModelState,
+                        speakerMegabytes: state.diarizationModelMegabytes
                     ),
                     symbol: "waveform.circle",
                     install: state.installModel,
@@ -672,8 +680,12 @@ private struct SetupSettings: View {
                 if let upgrade = state.upgradeState {
                     BlockDivider(inset: 56)
                     ModelStatusView(
-                        status: ModelStatus.upgrade(state: upgrade, downloadMegabytes: state.remainingDownloadMegabytes),
-                        symbol: "arrow.down.circle",
+                        status: ModelStatus.upgrade(
+                            state: upgrade,
+                            downloadMegabytes: state.remainingDownloadMegabytes,
+                            modelName: state.availableUpgradeName
+                        ),
+                        symbol: "sparkles",
                         install: state.installModel,
                         cancel: state.cancelModelInstall,
                         delete: {}
@@ -681,14 +693,14 @@ private struct SetupSettings: View {
                 }
             }
             .confirmationDialog(
-                L10n.tr("Delete the recognition model?"),
+                L10n.tr("Delete OpenRamble Voice?"),
                 isPresented: $showDeleteConfirmation,
                 titleVisibility: .visible
             ) {
                 Button(L10n.tr("Delete Model"), role: .destructive) { state.deleteModel() }
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
-                Text(L10n.tr("Dictation stops working until you download the model again — that's another %@ MB over the network.", String(describing: state.fullModelDownloadMegabytes)))
+                Text(L10n.tr("Dictation and speaker identification stop working until you download the %@ MB model again.", String(describing: state.fullModelDownloadMegabytes)))
             }
             .confirmationDialog(
                 L10n.tr("Remove Hebrew?"),
@@ -700,48 +712,25 @@ private struct SetupSettings: View {
             } message: {
                 Text(L10n.tr("Dictation in other languages keeps working. Getting Hebrew back is another %@ MB over the network.", String(describing: state.hebrewModelMegabytes)))
             }
-            .confirmationDialog(
-                L10n.tr("Remove speaker model?"),
-                isPresented: $showDiarizationRemovalConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.tr("Remove"), role: .destructive) { state.deleteDiarizationModel() }
-                Button(L10n.tr("Cancel"), role: .cancel) {}
-            } message: {
-                Text(L10n.tr("Your saved recordings and transcripts stay intact. Downloading it again is %@ MB.", String(describing: state.diarizationModelMegabytes)))
-            }
 
-            if state.isDiarizationModelAvailable {
+            if !state.voiceprints.isEmpty {
                 BlockSection(
-                    L10n.tr("Speaker identification"),
-                    footer: L10n.tr("Separates multiple speakers in meetings and imported audio files completely on this Mac. Saved Voiceprints stay strictly on this device.")
+                    L10n.tr("Saved speakers"),
+                    footer: L10n.tr("Recognized voices stored on this Mac for meeting and audio transcripts.")
                 ) {
-                    ModelStatusView(
-                        status: ModelStatus.diarization(
-                            state: state.diarizationModelState,
-                            downloadMegabytes: state.diarizationModelMegabytes
-                        ),
-                        symbol: "person.2.wave.2",
-                        install: state.installDiarizationModel,
-                        cancel: state.cancelDiarizationModelInstall,
-                        delete: { showDiarizationRemovalConfirmation = true }
-                    )
-
-                    if !state.voiceprints.isEmpty {
-                        ForEach(state.voiceprints) { vp in
-                            BlockDivider(inset: 54)
-                            BlockRow(title: vp.name, symbol: "person.crop.circle") {
-                                Button(role: .destructive) {
-                                    state.deleteVoiceprint(vp.id)
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 12))
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundStyle(.secondary)
-                                .help(L10n.tr("Remove saved Voiceprint"))
-                                .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                    ForEach(Array(state.voiceprints.enumerated()), id: \.element.id) { index, vp in
+                        if index > 0 { BlockDivider(inset: 54) }
+                        BlockRow(title: vp.name, symbol: "person.crop.circle") {
+                            Button(role: .destructive) {
+                                state.deleteVoiceprint(vp.id)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12))
                             }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.secondary)
+                            .help(L10n.tr("Remove saved Voiceprint"))
+                            .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
                         }
                     }
                 }
@@ -1536,7 +1525,7 @@ private struct AboutView: View {
                             Text(L10n.tr("Speech recognition runs on OpenRamble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
                             Text(L10n.tr("OpenRamble Voice v2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
-                            Text(L10n.tr("Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))
+                            Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))
                         }
                         .font(.detail)
                         .foregroundStyle(.secondary)

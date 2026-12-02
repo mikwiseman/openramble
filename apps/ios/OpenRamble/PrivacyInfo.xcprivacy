@@ -6,7 +6,7 @@
   - UserDefaults: the app's own settings (CA92.1).
   - File timestamps: the model installer reads the dates of its own staging
     folders to clear stale ones, inside the app's container (C617.1).
-  - Disk space: the installer checks for room before it writes the 486 MB
+  - Disk space: the installer checks for room before it writes the 500 MB
     model (E174.1).
 -->
 <plist version="1.0">

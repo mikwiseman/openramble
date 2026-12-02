@@ -4,6 +4,7 @@ import DictationCore
 /// view; as policy it is one unit that appears and disappears whole.
 enum MenuRow: Hashable {
     case statusLine
+    case voiceUpgrade
     case stopAndInsert
     case cancelDictation
     case setupHints
@@ -56,9 +57,13 @@ enum MenuSections {
         wordsAreWaiting: Bool,
         recoveryStorageFaulted: Bool,
         takes: Int,
-        recordingState: AppState.MeetingState = .idle
+        recordingState: AppState.MeetingState = .idle,
+        hasVoiceUpgrade: Bool = false
     ) -> [[MenuRow]] {
         var sections: [[MenuRow]] = []
+        if state == .idle, hasVoiceUpgrade {
+            sections.append([.voiceUpgrade])
+        }
         if state != .idle || recordingState == .idle || wordsAreWaiting {
             sections.append([.statusLine])
         }

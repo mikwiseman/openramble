@@ -21,12 +21,17 @@ final class ModelSetup {
     }
 
     private(set) var phase: Phase = .checking
-    /// The model's size in bytes, from the manifest the app ships with.
+    /// Human-readable model name from the bundled manifest.
+    let modelName: String
+    /// The speech model's size in bytes, from the manifest the app ships with.
     let byteCount: Int64
+    /// Combined size including the companion speaker identification bundle.
+    var totalByteCount: Int64 { byteCount + (companion?.byteCount ?? 0) }
     /// The folder the engine opens: the installed revision's model folder, as
     /// on the Mac (`ModelInstallLayout.engineDirectory`).
     let engineDirectory: URL?
     private let store: ModelStore?
+    private weak var companion: DiarizationSetup?
     /// Whether a download the person started is still with the system, or
     /// has finished, and only needs installing.
     private let pendingDownload: @Sendable () async -> Bool
@@ -34,13 +39,20 @@ final class ModelSetup {
     private let discardArrived: @Sendable () async -> Void
     private var observation: Task<Void, Never>?
     private var install: Task<Void, Never>?
+    private var cancelRequested = false
 
     init(
-        store: ModelStore?, byteCount: Int64, engineDirectory: URL? = nil,
+        store: ModelStore?,
+        modelName: String = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice",
+        byteCount: Int64,
+        engineDirectory: URL? = nil,
+        companion: DiarizationSetup? = nil,
         pendingDownload: @escaping @Sendable () async -> Bool = { false },
         discardArrived: @escaping @Sendable () async -> Void = {}
     ) {
         self.store = store
+        self.modelName = modelName
+        self.companion = companion
         self.pendingDownload = pendingDownload
         self.discardArrived = discardArrived
         self.byteCount = byteCount
@@ -50,9 +62,9 @@ final class ModelSetup {
 
     /// The app's setup: the bundled manifest, Application Support/Models,
     /// excluded from iCloud Backup, fetched by the background downloader.
-    static func standard() -> ModelSetup {
+    static func standard(companion: DiarizationSetup? = nil) -> ModelSetup {
         guard let manifest = try? ModelManifest.bundled() else {
-            return ModelSetup(store: nil, byteCount: 0)
+            return ModelSetup(store: nil, byteCount: 0, companion: companion)
         }
         let support = (try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
@@ -63,13 +75,15 @@ final class ModelSetup {
         values.isExcludedFromBackup = true
         try? root.setResourceValues(values)
         guard let layout = try? ModelInstallLayout(manifest: manifest, root: root) else {
-            return ModelSetup(store: nil, byteCount: 0)
+            return ModelSetup(store: nil, modelName: manifest.displayName, byteCount: 0, companion: companion)
         }
         let store = ModelStore(manifest: manifest, layout: layout, downloader: BackgroundModelDownloader.shared)
         return ModelSetup(
             store: store,
+            modelName: manifest.displayName,
             byteCount: manifest.files.reduce(0) { $0 + $1.byteCount },
             engineDirectory: layout.engineDirectory,
+            companion: companion,
             pendingDownload: { await BackgroundModelDownloader.shared.reconnect() },
             discardArrived: { BackgroundModelDownloader.shared.discardArrived() }
         )
@@ -104,9 +118,15 @@ final class ModelSetup {
 
     func download() {
         guard let store, install == nil else { return }
+        cancelRequested = false
         install = Task { [weak self] in
             await store.install()
-            self?.install = nil
+            guard let self else { return }
+            let state = await store.currentState()
+            if state.isReady, !self.cancelRequested, let companion = self.companion, !companion.isReady {
+                await companion.downloadAndAwait()
+            }
+            self.install = nil
         }
     }
 
@@ -128,7 +148,9 @@ final class ModelSetup {
 
     func cancel() {
         guard let store else { return }
+        cancelRequested = true
         Task { await store.cancelInstall() }
+        companion?.cancel()
     }
 
     /// Deletes the model, and any downloaded copy still waiting to be
@@ -138,6 +160,7 @@ final class ModelSetup {
         guard let store else { return }
         await store.delete()
         await discardArrived()
+        await companion?.remove()
     }
 
     /// The store's states, in the words the person reads.

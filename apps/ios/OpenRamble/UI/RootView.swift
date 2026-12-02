@@ -189,7 +189,7 @@ struct SetupView: View {
                     .font(.headline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Parakeet Ultra, \(setup.byteCount.formatted(.byteCount(style: .file))). Downloaded once; after that OpenRamble works offline.")
+            Text("\(setup.modelName), \(setup.totalByteCount.formatted(.byteCount(style: .file))). Downloaded once; after that OpenRamble works offline.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineSpacing(2)

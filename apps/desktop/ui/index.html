@@ -301,7 +301,7 @@
       </section>
 
       <section>
-        <h2>Speech model</h2>
+        <h2>OpenRamble Voice</h2>
         <div class="card">
           <p id="model-detail">Checking…</p>
           <div class="row" id="model-actions" hidden>
@@ -364,7 +364,7 @@
       async function refresh() {
         const report = await invoke("model_report");
         el("model-detail").textContent = report.ready
-          ? "Installed and ready."
+          ? "OpenRamble Voice v2 is ready."
           : report.detail ?? "";
         el("model-detail").classList.toggle("bad", report.problem);
         el("model-detail").classList.toggle("good", report.ready);

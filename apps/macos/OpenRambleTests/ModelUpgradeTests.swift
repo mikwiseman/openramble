@@ -27,7 +27,7 @@ final class ModelUpgradeTests: XCTestCase {
 
         XCTAssertTrue(state.modelState.isReady, "the model already on disk keeps dictation working")
         XCTAssertEqual(state.upgradeState, .notInstalled, "the new model is offered, not imposed")
-        XCTAssertEqual(state.remainingDownloadMegabytes, 486, "the offer names the new model's size")
+        XCTAssertEqual(state.remainingDownloadMegabytes, 500, "the offer names the unified Voice + Speaker ID download size")
     }
 
     func testAFreshMacIsAskedForUltraAndNoUpgradeIsShown() async throws {
@@ -81,6 +81,7 @@ final class ModelUpgradeTests: XCTestCase {
     func testDeletingTheModelRemovesBothCopies() async throws {
         try harness.installPreviousModelMarker()
         try harness.installModelMarker()
+        try harness.installDiarizationModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
 
@@ -91,14 +92,45 @@ final class ModelUpgradeTests: XCTestCase {
 
         XCTAssertEqual(state.modelState, .notInstalled)
         XCTAssertFalse(FileManager.default.fileExists(atPath: try harness.previousModelDirectory().path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try harness.diarizationModelDirectory().path))
+    }
+
+    func testAFreshInstallNamesTheUnified500MBVoiceBundle() async throws {
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 500)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 500)
+    }
+
+    func testExistingVoiceV2WithoutSpeakerIDKeepsDictationReadyAndOffers14MB() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        XCTAssertTrue(state.modelState.isReady)
+        XCTAssertFalse(state.diarizationModelState.isReady)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 14)
+
+        state.installModel()
+        for _ in 0..<500 where !harness.downloader.hasStarted {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        let url = try XCTUnwrap(harness.downloader.requestedURLs.first)
+        XCTAssertTrue(url.path.contains("speaker-diarization-coreml") || url.path.contains("pyannote"), "\(url)")
+        harness.downloader.release(throwing: .cancelled)
+        for _ in 0..<500 {
+            if case .downloading = state.diarizationModelState { try await Task.sleep(for: .milliseconds(2)) } else { break }
+        }
     }
 
     func testTheUpgradeCardSaysDictationKeepsWorking() {
-        let offer = ModelStatus.upgrade(state: .notInstalled, downloadMegabytes: 486)
-        XCTAssertEqual(offer.actions, [.install])
-        XCTAssertEqual(offer.title(for: .install), "Download Model — 486 MB")
+        let offer = ModelStatus.upgrade(state: .notInstalled, downloadMegabytes: 500)
+        XCTAssertEqual(offer.actions, [.upgrade])
+        XCTAssertEqual(offer.title(for: .upgrade), "Update Voice")
+        XCTAssertTrue(offer.detail?.contains("500 MB") == true)
 
-        let failed = ModelStatus.upgrade(state: .failed(.download("offline")), downloadMegabytes: 486)
+        let failed = ModelStatus.upgrade(state: .failed(.download("offline")), downloadMegabytes: 500)
         XCTAssertEqual(failed.actions, [.retry])
         XCTAssertEqual(failed.tone, .failure)
         XCTAssertTrue(failed.detail?.contains("current model") == true)

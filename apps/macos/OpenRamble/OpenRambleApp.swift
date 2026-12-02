@@ -151,6 +151,11 @@ struct OpenRambleApp: App {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             }
+            .onChange(of: state.isVoiceUpgradeOfferPresented, initial: true) { _, presented in
+                guard presented else { return }
+                openWindow(id: VoiceUpgradeView.windowID)
+                WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
+            }
         }
 
         // The content here is unconditional. While it was hiding behind
@@ -192,6 +197,13 @@ struct OpenRambleApp: App {
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 780, height: 580)
+
+        Window(L10n.tr("OpenRamble Voice"), id: VoiceUpgradeView.windowID) {
+            VoiceUpgradeView(state: state)
+                .environment(\.locale, L10n.shared.language.locale)
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button(L10n.tr("Settings…")) {

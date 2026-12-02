@@ -53,7 +53,7 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
         problem: matches!(state, ModelState::NeedsRepair(_)),
         detail: match &state {
             ModelState::Ready => None,
-            ModelState::NotInstalled => Some("The speech model is not installed yet.".into()),
+            ModelState::NotInstalled => Some("OpenRamble Voice is not installed yet.".into()),
             // Said plainly, including why, because "needs repair" alone tells a
             // person nothing about what to do next.
             ModelState::NeedsRepair(reason) => Some(format!(

@@ -842,6 +842,16 @@ final class AppHarness {
         try ModelInstallLayout(manifest: try ModelManifest.bundledHebrew(), root: try AppPaths(root: root).models()).modelDirectory
     }
 
+    /// The 14 MB CoreML speaker diarization bundle, verified and on disk.
+    func installDiarizationModelMarker() throws {
+        try installMarker(for: try ModelManifest.bundledDiarization())
+    }
+
+    /// Where the speaker diarization model would be installed under this harness.
+    func diarizationModelDirectory() throws -> URL {
+        try ModelInstallLayout(manifest: try ModelManifest.bundledDiarization(), root: try AppPaths(root: root).models()).modelDirectory
+    }
+
     /// Expand the test inventory and the label of the finished model.
     ///
     /// Sparse files: logical size matches manifest, but blocks on

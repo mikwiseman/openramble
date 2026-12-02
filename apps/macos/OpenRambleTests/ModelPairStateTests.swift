@@ -1,125 +1,106 @@
 import LocalASR
 import XCTest
 
-/// Combining the states of two models into one that a person can see.
-///
-/// For a person, recognition and suggestion of terms is one “model”: one
-/// button, one progress, one destiny. The rules of association are pure politics,
-/// and each of them is recorded here.
+/// Combines the speech model and companion speaker identification bundle into one Voice progress bar.
 final class ModelPairStateTests: XCTestCase {
     private let directory = URL(fileURLWithPath: "/tmp/engine")
 
-    private func combined(_ main: ModelState, _ vocabulary: ModelState) -> ModelState {
+    private func combined(_ main: ModelState, _ speaker: ModelState) -> ModelState {
         ModelPairState.combine(
             main: main,
-            vocabulary: vocabulary,
-            mainTotalBytes: 480,
-            vocabularyTotalBytes: 100,
-            mainFileCount: 21,
-            vocabularyFileCount: 16
+            speaker: speaker,
+            mainTotalBytes: 486,
+            speakerTotalBytes: 14,
+            mainFileCount: 1,
+            speakerFileCount: 10
         )
     }
 
-    func testScenario001() {
-        let state = combined(.ready(directory: directory), .ready(directory: URL(fileURLWithPath: "/tmp/ctc")))
-
+    func testBothReadyProducesReady() {
+        let state = combined(.ready(directory: directory), .ready(directory: URL(fileURLWithPath: "/tmp/speaker")))
         XCTAssertEqual(state, .ready(directory: directory))
     }
 
-    func testScenario002() {
-        // Adding after updating the application: the main one is already there, the hint
-        // not yet. For a person, this is “the model is not ready, download the rest.”
+    func testReadySpeechWithoutSpeakerKeepsDictationReady() {
         let state = combined(.ready(directory: directory), .notInstalled)
-
-        XCTAssertEqual(state, .notInstalled)
+        XCTAssertEqual(state, .ready(directory: directory))
     }
 
-    func testScenario003() {
-        let state = combined(.downloading(receivedBytes: 50, totalBytes: 480), .notInstalled)
-
-        XCTAssertEqual(state, .downloading(receivedBytes: 50, totalBytes: 580))
+    func testFreshDownloadAddsMissingSpeakerBytesToTotal() {
+        let state = combined(.downloading(receivedBytes: 50, totalBytes: 486), .notInstalled)
+        XCTAssertEqual(state, .downloading(receivedBytes: 50, totalBytes: 500))
     }
 
-    func testScenario004() {
-        // The main one has already been downloaded: progress has no right to jump back to zero.
+    func testDownloadContinuesSmoothlyFromSpeechIntoSpeakerBundle() {
         let state = combined(
             .ready(directory: directory),
-            .downloading(receivedBytes: 30, totalBytes: 100)
+            .downloading(receivedBytes: 6, totalBytes: 14)
         )
-
-        XCTAssertEqual(state, .downloading(receivedBytes: 510, totalBytes: 580))
+        XCTAssertEqual(state, .downloading(receivedBytes: 492, totalBytes: 500))
     }
 
-    func testScenario005() {
-        let state = combined(.verifying(checked: 3, total: 21), .notInstalled)
-
-        XCTAssertEqual(state, .verifying(checked: 3, total: 37))
+    func testVerifyingAddsFileCountsAcrossBothModels() {
+        let state = combined(.verifying(checked: 1, total: 1), .notInstalled)
+        XCTAssertEqual(state, .verifying(checked: 1, total: 11))
     }
 
-    func testScenario006() {
-        let state = combined(.ready(directory: directory), .verifying(checked: 3, total: 16))
-
-        XCTAssertEqual(state, .verifying(checked: 24, total: 37))
+    func testVerifyingSpeakerContinuesFromSpeechFileCount() {
+        let state = combined(.ready(directory: directory), .verifying(checked: 3, total: 10))
+        XCTAssertEqual(state, .verifying(checked: 4, total: 11))
     }
 
-    func testScenario007() {
+    func testSpeechFailureSurfacesDirectlyWhileSpeakerFailureLeavesDictationReady() {
         let failure = ModelStoreError.download("broken")
         XCTAssertEqual(combined(.failed(failure), .notInstalled), .failed(failure))
-        XCTAssertEqual(combined(.ready(directory: directory), .failed(failure)), .failed(failure))
+        XCTAssertEqual(combined(.ready(directory: directory), .failed(failure)), .ready(directory: directory))
+        XCTAssertEqual(combined(.ready(directory: directory), .repairRequired("checksum")), .ready(directory: directory))
     }
 
-    func testScenario008() {
-        let state = combined(.ready(directory: directory), .repairRequired("checksums didn't match"))
-
-        guard case let .repairRequired(detail) = state else {
-            return XCTFail("Expected repairRequired, received: \(state)")
-        }
-        XCTAssertTrue(detail.contains("vocabulary helper"), "The reason must name the culprit: \(detail)")
-        XCTAssertTrue(detail.contains("checksums didn't match"))
-    }
-
-    func testScenario009() {
+    func testDeletingEitherModelShowsDeleting() {
         XCTAssertEqual(combined(.deleting, .ready(directory: directory)), .deleting)
         XCTAssertEqual(combined(.ready(directory: directory), .deleting), .deleting)
     }
 
-    func testScenario010() {
-        // The button must name the real volume: full for a clean installation,
-        // only the remainder is for addition.
+    func testRemainingBytesAccountsForUnifiedAndPartialInstalls() {
         XCTAssertEqual(
             ModelPairState.remainingBytes(
-                main: .notInstalled, vocabulary: .notInstalled,
-                mainTotalBytes: 480, vocabularyTotalBytes: 100,
-                engineRejectedModels: false
+                main: .notInstalled,
+                speaker: .notInstalled,
+                mainTotalBytes: 486,
+                speakerTotalBytes: 14,
+                engineRejectedMainModel: false
             ),
-            580
+            500
         )
         XCTAssertEqual(
             ModelPairState.remainingBytes(
-                main: .ready(directory: directory), vocabulary: .notInstalled,
-                mainTotalBytes: 480, vocabularyTotalBytes: 100,
-                engineRejectedModels: false
+                main: .ready(directory: directory),
+                speaker: .notInstalled,
+                mainTotalBytes: 486,
+                speakerTotalBytes: 14,
+                engineRejectedMainModel: false
             ),
-            100
+            14
         )
         XCTAssertEqual(
             ModelPairState.remainingBytes(
-                main: .ready(directory: directory), vocabulary: .repairRequired("x"),
-                mainTotalBytes: 480, vocabularyTotalBytes: 100,
-                engineRejectedModels: false
+                main: .ready(directory: directory),
+                speaker: .repairRequired("x"),
+                mainTotalBytes: 486,
+                speakerTotalBytes: 14,
+                engineRejectedMainModel: false
             ),
-            100
+            14
         )
-        // Core ML refused an intact copy: nothing is missing from disk, and the
-        // repair still downloads both models. Asking what is missing gives 0,
-        // which is what the "Redownload Model — 0 MB" button was saying.
         XCTAssertEqual(
             ModelPairState.remainingBytes(
-                main: .ready(directory: directory), vocabulary: .ready(directory: directory),
-                mainTotalBytes: 480, vocabularyTotalBytes: 100,
-                engineRejectedModels: true
+                main: .ready(directory: directory),
+                speaker: .ready(directory: directory),
+                mainTotalBytes: 486,
+                speakerTotalBytes: 14,
+                engineRejectedMainModel: true
             ),
-            580
+            486
         )
     }
 }

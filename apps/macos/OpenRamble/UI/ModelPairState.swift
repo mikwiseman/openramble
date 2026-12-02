@@ -1,83 +1,74 @@
-import Foundation
 import LocalASR
 
-/// Combining the states of two models into one that a person can see.
-///
-/// For humans, recognition and acoustic prompting of terms is one
-/// “model”: one download button, one progress, one destiny. There are two inside
-/// independent repositories with their own manifests, and the union rule is pure
-/// politics with tests, not logic in the view model.
+/// Combines the main OpenRamble Voice model state and the companion speaker identification bundle
+/// into one download progress bar and byte counter.
 enum ModelPairState {
-    /// Priority order: breakdown loudest, removal and work next,
-    /// readiness - only when both are ready.
     static func combine(
         main: ModelState,
-        vocabulary: ModelState,
+        speaker: ModelState,
         mainTotalBytes: Int64,
-        vocabularyTotalBytes: Int64,
+        speakerTotalBytes: Int64,
         mainFileCount: Int,
-        vocabularyFileCount: Int
+        speakerFileCount: Int
     ) -> ModelState {
-        let totalBytes = mainTotalBytes + vocabularyTotalBytes
-        let totalFiles = mainFileCount + vocabularyFileCount
-
-        if case let .failed(error) = main { return .failed(error) }
-        if case let .failed(error) = vocabulary { return .failed(error) }
-
-        if case let .repairRequired(detail) = main {
-            return .repairRequired(L10n.tr("recognition model: %@", String(describing: detail)))
-        }
-        if case let .repairRequired(detail) = vocabulary {
-            return .repairRequired(L10n.tr("vocabulary helper: %@", String(describing: detail)))
-        }
-
         if case .deleting = main { return .deleting }
-        if case .deleting = vocabulary { return .deleting }
+        if case .deleting = speaker { return .deleting }
 
-        // Installation proceeds sequentially: first the main one, then the prompt.
-        // Progress is shared and does not jump back at the border between them.
-        if case let .downloading(received, _) = main {
-            return .downloading(receivedBytes: received, totalBytes: totalBytes)
-        }
-        if case let .verifying(checked, _) = main {
-            return .verifying(checked: checked, total: totalFiles)
-        }
-        if case let .downloading(received, _) = vocabulary {
-            return .downloading(receivedBytes: mainTotalBytes + received, totalBytes: totalBytes)
-        }
-        if case let .verifying(checked, _) = vocabulary {
-            return .verifying(checked: mainFileCount + checked, total: totalFiles)
-        }
+        let normalizedMainBytes = max(0, mainTotalBytes)
+        let normalizedSpeakerBytes = max(0, speakerTotalBytes)
+        let normalizedMainFiles = max(1, mainFileCount)
+        let normalizedSpeakerFiles = max(0, speakerFileCount)
 
-        if case let .ready(directory) = main, case .ready = vocabulary {
-            return .ready(directory: directory)
+        switch main {
+        case .downloading(let received, let reportedTotal):
+            let mainSize = reportedTotal > 0 ? reportedTotal : normalizedMainBytes
+            let total = mainSize + (speaker.isReady ? 0 : normalizedSpeakerBytes)
+            return .downloading(
+                receivedBytes: max(0, received),
+                totalBytes: max(max(0, received), total)
+            )
+        case .verifying(let checked, let reportedTotal):
+            let mainCount = reportedTotal > 0 ? reportedTotal : normalizedMainFiles
+            let total = mainCount + (speaker.isReady ? 0 : normalizedSpeakerFiles)
+            return .verifying(checked: max(0, checked), total: max(1, total))
+        case .ready(let directory):
+            switch speaker {
+            case .downloading(let received, let reportedTotal):
+                let speakerSize = reportedTotal > 0 ? reportedTotal : normalizedSpeakerBytes
+                let combinedReceived = normalizedMainBytes + max(0, received)
+                let combinedTotal = normalizedMainBytes + max(max(0, received), speakerSize)
+                return .downloading(receivedBytes: combinedReceived, totalBytes: combinedTotal)
+            case .verifying(let checked, let reportedTotal):
+                let speakerCount = reportedTotal > 0 ? reportedTotal : normalizedSpeakerFiles
+                let combinedTotal = max(1, normalizedMainFiles + speakerCount)
+                return .verifying(checked: normalizedMainFiles + max(0, checked), total: combinedTotal)
+            case .ready, .notInstalled, .repairRequired, .failed, .deleting:
+                // Dictation only depends on the speech model; missing or failed speaker ID stays
+                // surfaced inside the unified Voice card without blocking dictation readiness.
+                return .ready(directory: directory)
+            }
+        case .notInstalled, .repairRequired, .failed:
+            return main
+        case .deleting:
+            return .deleting
         }
-
-        return .notInstalled
     }
 
-    /// How many bytes the download button will actually fetch: the full amount
-    /// for a clean installation, only the remainder for collection after
-    /// updating the application.
-    ///
-    /// `engineRejectedModels` is asked for rather than defaulted, because
-    /// forgetting it is exactly how the screen came to offer "Redownload Model
-    /// — 0 MB". After Core ML refuses an intact copy, both stores still report
-    /// `.ready`, so nothing is missing from disk — and yet `installModel`
-    /// repairs both models, which is a full download. The number was patched at
-    /// its two call sites with `== 0 ? 586`, a default that hid a wrong answer
-    /// instead of computing the right one.
     static func remainingBytes(
         main: ModelState,
-        vocabulary: ModelState,
+        speaker: ModelState,
         mainTotalBytes: Int64,
-        vocabularyTotalBytes: Int64,
-        engineRejectedModels: Bool
+        speakerTotalBytes: Int64,
+        engineRejectedMainModel: Bool
     ) -> Int64 {
-        if engineRejectedModels { return mainTotalBytes + vocabularyTotalBytes }
-        var bytes: Int64 = 0
-        if !main.isReady { bytes += mainTotalBytes }
-        if !vocabulary.isReady { bytes += vocabularyTotalBytes }
-        return bytes
+        let normalizedMainBytes = max(0, mainTotalBytes)
+        let normalizedSpeakerBytes = max(0, speakerTotalBytes)
+        let speakerNeeded = speaker.isReady ? 0 : normalizedSpeakerBytes
+        let mainNeeded: Int64 = if !main.isReady || engineRejectedMainModel {
+            normalizedMainBytes
+        } else {
+            0
+        }
+        return mainNeeded + speakerNeeded
     }
 }

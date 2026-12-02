@@ -76,11 +76,16 @@ final class DiarizationSetup {
     }
 
     func download() {
-        guard let store, install == nil else { return }
+        guard store != nil, install == nil else { return }
         install = Task { [weak self] in
-            await store.install()
+            await self?.downloadAndAwait()
             self?.install = nil
         }
+    }
+
+    func downloadAndAwait() async {
+        guard let store else { return }
+        await store.install()
     }
 
     func cancel() {

@@ -27,6 +27,8 @@ final class BundledManifestTests: XCTestCase {
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
         XCTAssertEqual(previous.modelID, "parakeet-ultra-gguf")
         XCTAssertEqual(previous.revision, "a1539be1b849ea7463b88343e5277b373d0c4ea9")
+        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v2")
+        XCTAssertEqual(previous.displayName, "Parakeet Ultra")
     }
 
     /// One file, not a directory tree.

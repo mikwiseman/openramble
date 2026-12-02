@@ -40,6 +40,9 @@ struct MenuContent: View {
                 )
             )
 
+        case .voiceUpgrade:
+            voiceUpgradeRow
+
         case .stopAndInsert:
             Button { state.finishCurrentDictation() } label: {
                 Label(L10n.tr("Stop and Insert"), systemImage: "checkmark.circle")
@@ -255,10 +258,40 @@ struct MenuContent: View {
             ForEach(model.actions.filter { $0 != .delete }, id: \.self) { action in
                 Button(model.title(for: action)) {
                     switch action {
-                    case .install, .retry, .repair: state.installModel()
+                    case .install, .upgrade, .retry, .repair: state.installModel()
                     case .cancel: state.cancelModelInstall()
                     case .delete, .keyboardSettings: break
                     }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var voiceUpgradeRow: some View {
+        if let cue = state.voiceUpgradeMenuCue {
+            switch cue {
+            case .available(let title):
+                Button {
+                    state.presentVoiceUpgradeOffer()
+                    openWindow(id: VoiceUpgradeView.windowID)
+                    WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
+                } label: {
+                    Label(title, systemImage: "sparkles")
+                }
+            case .updating(let title, _):
+                Button {
+                    state.openSetupSettings()
+                    openWindow(id: "settings")
+                    WindowFronting.raiseOpenedWindow(id: "settings")
+                } label: {
+                    Label(title, systemImage: "arrow.down.circle")
+                }
+            case .failed(let title):
+                Button {
+                    state.installModel()
+                } label: {
+                    Label(title, systemImage: "exclamationmark.triangle")
                 }
             }
         }
@@ -305,7 +338,8 @@ extension MenuSections {
             wordsAreWaiting: state.waitingWords != nil,
             recoveryStorageFaulted: state.recordingRecoveryStorageFaulted,
             takes: state.menuTakes.count,
-            recordingState: state.meetingState
+            recordingState: state.meetingState,
+            hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil
         )
     }
 }

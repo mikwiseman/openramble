@@ -23,14 +23,14 @@ struct ModelStatusView: View {
             symbol: symbol,
             action: {
                 HStack(spacing: 8) {
-                    if status.tone == .success && status.actions.isEmpty {
+                    if let badge = status.badge, status.actions.isEmpty || status.actions.first == .delete {
+                        StatusPill(title: badge.title, role: pillRole(for: badge.role))
+                            .accessibilityHidden(true)
+                    } else if status.tone == .success && (status.actions.isEmpty || status.actions.first == .delete) {
                         StatusPill(title: L10n.tr("Ready"), role: .success)
                             .accessibilityHidden(true)
-                    } else if let first = status.actions.first {
-                        if status.tone == .success && first == .delete {
-                            StatusPill(title: L10n.tr("Ready"), role: .success)
-                                .accessibilityHidden(true)
-                        }
+                    }
+                    if let first = status.actions.first {
                         button(for: first)
                     }
                 }
@@ -62,6 +62,10 @@ struct ModelStatusView: View {
                     .controlSize(.small)
                     .padding(.top, 8)
                 }
+                if let supplement = status.supplement {
+                    supplementView(supplement)
+                        .padding(.top, 10)
+                }
             }
         )
         .onChange(of: status.announcement, initial: true) { _, announcement in
@@ -79,6 +83,61 @@ struct ModelStatusView: View {
         }
     }
 
+    private func pillRole(for role: ModelStatus.BadgeRole) -> StatusColorRole {
+        switch role {
+        case .active: return .success
+        case .previous: return .attention
+        }
+    }
+
+    @ViewBuilder
+    private func supplementView(_ supplement: ModelStatus.Supplement) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            BlockDivider()
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(supplement.title)
+                        .font(.small.weight(.medium))
+                    if let detail = supplement.detail {
+                        Text(detail)
+                            .font(.small)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                if let actionTitle = supplement.actionTitle, let actionRole = supplement.actionRole {
+                    switch actionRole {
+                    case .install:
+                        Button(actionTitle, action: install)
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                    case .cancel:
+                        Button(actionTitle, role: .cancel, action: cancel)
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                    }
+                }
+            }
+            .padding(.top, 2)
+            if let progress = supplement.progress {
+                HStack(spacing: 10) {
+                    ProgressView(value: progress)
+                        .tint(StatusColorRole.processing.color)
+                    if let label = supplement.progressLabel {
+                        Text(label)
+                            .font(.small.weight(.medium))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private func button(for action: ModelStatus.Action) -> some View {
         switch action {
@@ -87,12 +146,11 @@ struct ModelStatusView: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .accessibilityHint(status.hint(for: action))
-        case .install:
+        case .upgrade:
             Button(status.title(for: action), action: install)
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .prominentActionButtonStyle()
                 .accessibilityHint(status.hint(for: action))
-        case .retry, .repair:
+        case .install, .retry, .repair:
             Button(status.title(for: action), action: install)
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)

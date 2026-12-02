@@ -99,6 +99,19 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         self.mirror = mirror
     }
 
+    /// Human-readable model name shown in Settings and update prompts.
+    public var displayName: String {
+        Self.displayName(forModelID: modelID)
+    }
+
+    public static func displayName(forModelID modelID: String) -> String {
+        switch modelID {
+        case "openramble-voice-v2-gguf": return "OpenRamble Voice v2"
+        case "parakeet-ultra-gguf": return "Parakeet Ultra"
+        default: return modelID
+        }
+    }
+
     /// Total loading weight - shown to the user before pressing the button.
     public var totalByteCount: Int64 {
         files.reduce(0) { $0 + $1.byteCount }

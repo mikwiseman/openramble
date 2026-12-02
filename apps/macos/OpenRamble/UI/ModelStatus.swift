@@ -13,8 +13,33 @@ struct ModelStatus: Equatable {
         case failure
     }
 
+    enum BadgeRole: Equatable {
+        case active
+        case previous
+    }
+
+    struct Badge: Equatable {
+        let title: String
+        let role: BadgeRole
+    }
+
+    struct Supplement: Equatable {
+        enum ActionRole: Equatable {
+            case install
+            case cancel
+        }
+
+        let title: String
+        let detail: String?
+        let progress: Double?
+        let progressLabel: String?
+        let actionTitle: String?
+        let actionRole: ActionRole?
+    }
+
     enum Action: Hashable {
         case install
+        case upgrade
         case retry
         case repair
         case cancel
@@ -28,6 +53,7 @@ struct ModelStatus: Equatable {
         func title(downloadMegabytes: Int) -> String {
             switch self {
             case .install: return L10n.tr("Download Model — %@ MB", String(describing: downloadMegabytes))
+            case .upgrade: return L10n.tr("Update Voice")
             case .retry: return L10n.tr("Try Again")
             case .repair: return L10n.tr("Redownload Model — %@ MB", String(describing: downloadMegabytes))
             case .cancel: return L10n.tr("Cancel Download")
@@ -40,6 +66,7 @@ struct ModelStatus: Equatable {
         func hint(downloadMegabytes: Int) -> String {
             switch self {
             case .install: return L10n.tr("Downloads about %@ MB. This is the only download the app needs.", String(describing: downloadMegabytes))
+            case .upgrade: return L10n.tr("Downloads about %@ MB in the background. Dictation keeps working meanwhile.", String(describing: downloadMegabytes))
             case .retry: return L10n.tr("Restarts the model download from the beginning.")
             case .repair: return L10n.tr("Downloads and verifies a fresh copy of the model. The damaged copy is not used.")
             case .cancel: return L10n.tr("Stops the download and deletes the partially downloaded files.")
@@ -66,10 +93,14 @@ struct ModelStatus: Equatable {
     /// What to announce to VoiceOver when the state changes.
     var announcement: String
     /// How much the install/repair button will download - the full volume or the remainder.
-    var downloadMegabytes: Int = 586
+    var downloadMegabytes: Int = 500
     /// An optional model beside the one the app needs: its buttons are quiet,
     /// and they never say dictation depends on it.
     var isAddition = false
+    /// Optional status pill (`Active` or `Previous`) rendered in place of generic `Ready`.
+    var badge: Badge?
+    /// Optional inline completion row inside the main Voice card (e.g., 14 MB speaker bundle).
+    var supplement: Supplement?
 
     /// The whole card in one line, for the places that have room for one — the
     /// menu and the try-out step — or nothing at all.
@@ -96,7 +127,7 @@ struct ModelStatus: Equatable {
         case .install: return L10n.tr("Download — %@ MB", String(describing: downloadMegabytes))
         case .repair: return L10n.tr("Download Again — %@ MB", String(describing: downloadMegabytes))
         case .delete: return L10n.tr("Remove")
-        case .retry, .cancel, .keyboardSettings: return action.title(downloadMegabytes: downloadMegabytes)
+        case .upgrade, .retry, .cancel, .keyboardSettings: return action.title(downloadMegabytes: downloadMegabytes)
         }
     }
 
@@ -107,7 +138,7 @@ struct ModelStatus: Equatable {
             return L10n.tr("Downloads about %@ MB. Dictation keeps working meanwhile.", String(describing: downloadMegabytes))
         case .delete:
             return L10n.tr("Frees up disk space. Dictation in other languages is not affected.")
-        case .retry, .cancel, .keyboardSettings:
+        case .upgrade, .retry, .cancel, .keyboardSettings:
             return action.hint(downloadMegabytes: downloadMegabytes)
         }
     }
@@ -116,133 +147,56 @@ struct ModelStatus: Equatable {
     ///
     /// Only the newer model's own state is shown here; whether dictation works
     /// is the main card's business, and during an upgrade it always does.
-    static func upgrade(state: ModelState, downloadMegabytes: Int) -> ModelStatus {
+    static func upgrade(
+        state: ModelState,
+        downloadMegabytes: Int,
+        modelName: String = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v2"
+    ) -> ModelStatus {
         var status: ModelStatus
         switch state {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             status = ModelStatus(
-                title: L10n.tr("Downloading OpenRamble Voice v2…"),
-                detail: L10n.tr("Dictation keeps using the current model until the new one is ready."),
+                title: L10n.tr("Updating to %@…", modelName),
+                detail: L10n.tr("Dictation keeps using the current model until verification finishes."),
                 progress: total > 0 ? Double(received) / Double(total) : nil,
                 progressLabel: label,
                 actions: [.cancel],
                 tone: .neutral,
-                announcement: L10n.tr("Downloading OpenRamble Voice v2…")
+                announcement: L10n.tr("Updating to %@…", modelName)
             )
         case let .verifying(checked, total):
             status = ModelStatus(
-                title: L10n.tr("Checking OpenRamble Voice v2…"),
+                title: L10n.tr("Verifying %@…", modelName),
                 detail: nil,
                 progress: total > 0 ? Double(checked) / Double(total) : nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Checking OpenRamble Voice v2…")
+                announcement: L10n.tr("Verifying %@…", modelName)
             )
         case .failed, .repairRequired:
             status = ModelStatus(
-                title: L10n.tr("OpenRamble Voice v2 didn't download"),
+                title: L10n.tr("%@ update failed", modelName),
                 detail: L10n.tr("Dictation keeps using the current model. Nothing was changed."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.retry],
                 tone: .failure,
-                announcement: L10n.tr("OpenRamble Voice v2 didn't download")
+                announcement: L10n.tr("%@ update failed", modelName)
             )
         case .notInstalled, .ready, .deleting:
             status = ModelStatus(
-                title: L10n.tr("OpenRamble Voice v2 is available"),
-                detail: L10n.tr("A newer voice model with far fewer false words during pauses and background speech, better Russian accuracy, and cleaner mixed Russian and English files. Dictation keeps working while it downloads, and the current model is removed once the new one is ready."),
+                title: L10n.tr("%@ is available", modelName),
+                detail: L10n.tr("Cleaner noisy pauses, stronger Russian, and smoother mixed files (%@ MB). Downloads in the background while your current model keeps dictating.", String(describing: downloadMegabytes)),
                 progress: nil,
                 progressLabel: nil,
-                actions: [.install],
+                actions: [.upgrade],
                 tone: .neutral,
-                announcement: L10n.tr("OpenRamble Voice v2 is available")
+                announcement: L10n.tr("%@ is available", modelName)
             )
         }
         status.downloadMegabytes = downloadMegabytes
-        return status
-    }
-
-    /// The card for the optional 14 MB on-device speaker diarization bundle.
-    static func diarization(state: ModelState, downloadMegabytes: Int) -> ModelStatus {
-        var status: ModelStatus
-        switch state {
-        case let .downloading(received, total):
-            let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
-            status = ModelStatus(
-                title: L10n.tr("Downloading speaker model…"),
-                detail: L10n.tr("Dictation keeps working while it downloads."),
-                progress: total > 0 ? Double(received) / Double(total) : nil,
-                progressLabel: label,
-                actions: [.cancel],
-                tone: .neutral,
-                announcement: L10n.tr("Downloading speaker model…")
-            )
-        case let .verifying(checked, total):
-            status = ModelStatus(
-                title: L10n.tr("Checking speaker model…"),
-                detail: nil,
-                progress: total > 0 ? Double(checked) / Double(total) : nil,
-                progressLabel: nil,
-                actions: [],
-                tone: .neutral,
-                announcement: L10n.tr("Checking speaker model…")
-            )
-        case .ready:
-            status = ModelStatus(
-                title: L10n.tr("Speaker identification is ready"),
-                detail: L10n.tr("Identifies separate speakers in meetings, imported files, and CLI transcripts completely offline."),
-                progress: nil,
-                progressLabel: nil,
-                actions: [.delete],
-                tone: .success,
-                announcement: L10n.tr("Speaker identification is ready")
-            )
-        case .failed:
-            status = ModelStatus(
-                title: L10n.tr("Speaker model didn't download"),
-                detail: L10n.tr("Dictation and recording are not affected."),
-                progress: nil,
-                progressLabel: nil,
-                actions: [.retry],
-                tone: .failure,
-                announcement: L10n.tr("Speaker model didn't download")
-            )
-        case .repairRequired:
-            status = ModelStatus(
-                title: L10n.tr("Speaker model needs a repair"),
-                detail: L10n.tr("Dictation and recording are not affected."),
-                progress: nil,
-                progressLabel: nil,
-                actions: [.repair, .delete],
-                tone: .failure,
-                announcement: L10n.tr("Speaker model needs a repair")
-            )
-        case .deleting:
-            status = ModelStatus(
-                title: L10n.tr("Removing speaker model…"),
-                detail: nil,
-                progress: nil,
-                progressLabel: nil,
-                actions: [],
-                tone: .neutral,
-                announcement: L10n.tr("Removing speaker model…")
-            )
-        case .notInstalled:
-            status = ModelStatus(
-                title: L10n.tr("Speaker identification"),
-                detail: L10n.tr("Optional. Splits multi-person meetings and audio files into individual speakers on this Mac."),
-                progress: nil,
-                progressLabel: nil,
-                actions: [.install],
-                tone: .neutral,
-                announcement: L10n.tr("Speaker identification")
-            )
-        }
-        status.downloadMegabytes = max(1, downloadMegabytes)
-        status.isAddition = true
         return status
     }
 
@@ -356,10 +310,14 @@ struct ModelStatus: Equatable {
         state: ModelState,
         preparation: EnginePreparationState? = nil,
         place: Place,
-        downloadMegabytes: Int = 586,
+        downloadMegabytes: Int = 500,
         isEngineReady: Bool = true,
         isPreparingEngine: Bool = false,
-        hasMirror: Bool = true
+        hasMirror: Bool = true,
+        modelName: String? = nil,
+        isUsingPrevious: Bool = false,
+        speakerState: ModelState? = nil,
+        speakerMegabytes: Int = 14
     ) -> ModelStatus {
         var status = makeStatus(
             state: state,
@@ -368,7 +326,11 @@ struct ModelStatus: Equatable {
             downloadMegabytes: downloadMegabytes,
             isEngineReady: isEngineReady,
             isPreparingEngine: isPreparingEngine,
-            hasMirror: hasMirror
+            hasMirror: hasMirror,
+            modelName: modelName,
+            isUsingPrevious: isUsingPrevious,
+            speakerState: speakerState,
+            speakerMegabytes: speakerMegabytes
         )
         status.downloadMegabytes = downloadMegabytes
         return status
@@ -381,12 +343,17 @@ struct ModelStatus: Equatable {
         downloadMegabytes: Int,
         isEngineReady: Bool = true,
         isPreparingEngine: Bool = false,
-        hasMirror: Bool = true
+        hasMirror: Bool = true,
+        modelName: String? = nil,
+        isUsingPrevious: Bool = false,
+        speakerState: ModelState? = nil,
+        speakerMegabytes: Int = 14
     ) -> ModelStatus {
         switch state {
         case .notInstalled:
+            let normalizedName = modelName.flatMap { $0.isEmpty ? nil : $0 }
             return ModelStatus(
-                title: L10n.tr("Model not installed"),
+                title: normalizedName ?? L10n.tr("Model not installed"),
                 detail: hasMirror
                     // The button beside it names the size; the sentence says
                     // what happens once and what is true ever after.
@@ -453,25 +420,41 @@ struct ModelStatus: Equatable {
                     announcement: L10n.tr("Preparing the model, step %@ of %@", String(describing: step), String(describing: total))
                 )
             }
+            let supplement = place == .settings && !isUsingPrevious
+                ? speakerSupplement(for: speakerState, megabytes: max(1, speakerMegabytes))
+                : nil
+            let resolvedTitle = modelName.flatMap { $0.isEmpty ? nil : $0 } ?? L10n.tr("Model ready")
+            let resolvedBadge: Badge? = if place == .settings, let modelName, !modelName.isEmpty {
+                Badge(
+                    title: isUsingPrevious ? L10n.tr("Previous") : L10n.tr("Active"),
+                    role: isUsingPrevious ? .previous : .active
+                )
+            } else {
+                nil
+            }
             if !isEngineReady {
                 return ModelStatus(
-                    title: L10n.tr("Model ready"),
+                    title: resolvedTitle,
                     detail: L10n.tr("The model rests until your next dictation, then loads in a moment."),
                     progress: nil,
                     progressLabel: nil,
                     actions: place == .settings ? [.delete] : [],
                     tone: .success,
-                    announcement: L10n.tr("Model ready, resting")
+                    announcement: L10n.tr("Model ready, resting"),
+                    badge: resolvedBadge,
+                    supplement: supplement
                 )
             }
             return ModelStatus(
-                title: L10n.tr("Model ready"),
-                detail: nil,
+                title: resolvedTitle,
+                detail: place == .settings && resolvedBadge != nil ? L10n.tr("Ready for offline dictation.") : nil,
                 progress: nil,
                 progressLabel: nil,
                 actions: place == .settings ? [.delete] : [],
                 tone: .success,
-                announcement: L10n.tr("Model ready")
+                announcement: L10n.tr("Model ready"),
+                badge: resolvedBadge,
+                supplement: supplement
             )
 
         case let .repairRequired(detail):
@@ -542,6 +525,53 @@ struct ModelStatus: Equatable {
             return L10n.tr("That folder didn't work: %@", String(describing: detail))
         case .cancelled:
             return L10n.tr("Download cancelled.")
+        }
+    }
+
+    /// Inline completion row inside the main OpenRamble Voice card when speaker identification
+    /// is missing, downloading, or failed. Keeps Settings -> Setup down to a single Voice card.
+    private static func speakerSupplement(for speakerState: ModelState?, megabytes: Int) -> Supplement? {
+        guard let speakerState else { return nil }
+        switch speakerState {
+        case .ready, .deleting:
+            return nil
+        case .notInstalled:
+            return Supplement(
+                title: L10n.tr("Speaker identification is missing (%@ MB)", String(describing: megabytes)),
+                detail: L10n.tr("Identifies separate speakers in meetings and audio files."),
+                progress: nil,
+                progressLabel: nil,
+                actionTitle: L10n.tr("Download (%@ MB)", String(describing: megabytes)),
+                actionRole: .install
+            )
+        case let .downloading(received, total):
+            let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
+            return Supplement(
+                title: L10n.tr("Downloading speaker identification…"),
+                detail: nil,
+                progress: speakerState.progress,
+                progressLabel: label,
+                actionTitle: L10n.tr("Cancel"),
+                actionRole: .cancel
+            )
+        case .verifying:
+            return Supplement(
+                title: L10n.tr("Verifying speaker identification…"),
+                detail: nil,
+                progress: speakerState.progress,
+                progressLabel: nil,
+                actionTitle: nil,
+                actionRole: nil
+            )
+        case .failed, .repairRequired:
+            return Supplement(
+                title: L10n.tr("Speaker identification download failed"),
+                detail: L10n.tr("Dictation keeps working without it."),
+                progress: nil,
+                progressLabel: nil,
+                actionTitle: L10n.tr("Retry (%@ MB)", String(describing: megabytes)),
+                actionRole: .install
+            )
         }
     }
 

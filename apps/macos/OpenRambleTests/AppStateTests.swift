@@ -709,12 +709,13 @@ final class AppStateTests: XCTestCase {
     /// ever reach. It is read from the manifest instead.
     func testTheDeleteConfirmationNamesTheWholeDownloadItWillCost() async throws {
         try installModelMarker()
+        try harness.installDiarizationModelMarker()
         let state = makeState()
 
         await state.refreshModelState()
 
         XCTAssertEqual(state.remainingDownloadMegabytes, 0, "nothing is missing from disk")
-        XCTAssertEqual(state.fullModelDownloadMegabytes, 486)
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 500)
     }
 
     /// The download button is drawn before the disk has been read. Its first
@@ -723,7 +724,7 @@ final class AppStateTests: XCTestCase {
     func testTheFirstDownloadSizeShownIsTheManifests() {
         let state = makeState()
 
-        XCTAssertEqual(state.remainingDownloadMegabytes, 486)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 500)
     }
 
     // MARK: - Failure journal
