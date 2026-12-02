@@ -204,6 +204,19 @@ struct SettingsView: View {
 
                             Divider().padding(.vertical, 2)
 
+                            Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
+                                HStack {
+                                    Text("Privacy Policy")
+                                        .font(.subheadline.weight(.medium))
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+
+                            Divider().padding(.vertical, 2)
+
                             Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
                                 HStack {
                                     Text("View source on GitHub")

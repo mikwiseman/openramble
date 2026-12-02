@@ -58,10 +58,19 @@ struct SetupView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     // Quiet promise strip: private, offline, multilingual.
-                    HStack(spacing: 8) {
-                        promiseChip(icon: "lock.shield.fill", text: "100% on-device")
-                        promiseChip(icon: "airplane", text: "Works offline")
-                        promiseChip(icon: "globe", text: "25 languages")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            promiseChip(icon: "lock.shield.fill", text: "100% on-device")
+                            promiseChip(icon: "airplane", text: "Works offline")
+                            promiseChip(icon: "globe", text: "25 languages")
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                promiseChip(icon: "lock.shield.fill", text: "100% on-device")
+                                promiseChip(icon: "airplane", text: "Works offline")
+                            }
+                            promiseChip(icon: "globe", text: "25 languages")
+                        }
                     }
                     .padding(.top, 22)
                     .accessibilityHidden(true)
@@ -92,7 +101,7 @@ struct SetupView: View {
     }
 
     private func promiseChip(icon: String, text: String) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.secondary)
@@ -101,7 +110,8 @@ struct SetupView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 10)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 9)
         .padding(.vertical, 6)
         .background(Theme.recessed(for: colorScheme), in: Capsule(style: .continuous))
     }
