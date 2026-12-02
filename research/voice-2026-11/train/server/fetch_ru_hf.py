@@ -14,7 +14,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import pyarrow.parquet as pq
 import soundfile as sf
 
 
@@ -41,6 +40,7 @@ def export_dataset(repo: str, source: str, license_name: str, audio_root: Path, 
         print(f"{source}: already exists ({n} rows at {out_jsonl})", flush=True)
         return
 
+    import pyarrow.parquet as pq
     from huggingface_hub import snapshot_download
 
     t0 = time.perf_counter()
