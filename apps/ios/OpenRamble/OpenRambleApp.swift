@@ -27,7 +27,15 @@ struct OpenRambleApp: App {
                     if url.isFileURL {
                         Task { await app.dictation.open(file: url) }
                     } else if url.scheme?.lowercased() == SharedImports.importURLScheme {
-                        Task { await app.dictation.importPendingSharedFiles() }
+                        if url.host?.lowercased() == "keyboard-dictate" {
+                            Task {
+                                if await app.waitUntilReady() {
+                                    await app.dictation.startForKeyboard()
+                                }
+                            }
+                        } else {
+                            Task { await app.dictation.importPendingSharedFiles() }
+                        }
                     }
                 }
         }

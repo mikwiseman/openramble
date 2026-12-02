@@ -1,6 +1,7 @@
 import AVFoundation
 import DictationCore
 import LocalASR
+import OpenRambleKit
 import SwiftUI
 
 /// One take on its own page: editorial serif words to read, send on, and refine;
@@ -130,6 +131,11 @@ struct TakeView: View {
                 set: { if $0 == nil { activeSummary = nil } }
             )) { item in
                 TakeSummarySheet(summary: item.summary)
+            }
+            .userActivity(KeyboardBridge.handoffActivityType, isActive: take.hasWords) { activity in
+                activity.title = "OpenRamble Take"
+                activity.isEligibleForHandoff = true
+                activity.userInfo = ["text": text]
             }
     }
 

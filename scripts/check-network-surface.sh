@@ -45,6 +45,7 @@ SHIPPING_PATHS=(
   apps/ios/Kit/Sources
   apps/ios/Widgets
   apps/ios/Share
+  apps/ios/Keyboard
 )
 
 # Symbols that can go online.
@@ -93,7 +94,7 @@ while IFS= read -r hit; do
     status=1
   fi
   echo "  $hit"
-done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share 2>/dev/null \
+done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share apps/ios/Keyboard 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -E 'UIPasteboard|pasteboard\.' \
   | grep -v 'localOnly: true' \

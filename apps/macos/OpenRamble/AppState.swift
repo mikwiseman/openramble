@@ -4226,6 +4226,27 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Receives a dictated take handed off locally from OpenRamble for iPhone
+    /// over Apple Continuity Handoff (Bluetooth LE / peer-to-peer Wi-Fi, zero cloud).
+    public func receiveHandoffTake(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        recoveredText = trimmed
+        do {
+            try HostOnlyPasteboard().copyHostOnly(trimmed)
+            let chord = lastTakeShortcut?.displayString ?? KeyCombination.controlCommandV.displayString
+            notify(DictationNotice(
+                kind: .info,
+                message: L10n.tr("Take received from iPhone and copied. Press %@ to paste.", chord)
+            ))
+        } catch {
+            notify(DictationNotice(
+                kind: .info,
+                message: L10n.tr("Take received from iPhone.")
+            ))
+        }
+    }
+
     /// Starts or finishes an on-device voice edit of the currently selected text.
     public func handleEditSelectionShortcut() {
         if isEditingSelection, dictationState == .listening || dictationState == .preparing {

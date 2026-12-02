@@ -77,6 +77,8 @@ final class Dictation {
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
+    private var pendingKeyboardReturn = false
+    private var cachedSnippets: [VoiceSnippet] = []
 
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
@@ -118,6 +120,7 @@ final class Dictation {
         do {
             try await writer.prepare(modelDirectory: directory)
             isModelOpen = true
+            syncKeyboardSnapshot()
             await writeUnfinished()
         } catch {
             show(.message("The voice model could not be opened. Remove it in Settings and download it again."))
@@ -126,6 +129,7 @@ final class Dictation {
 
     func modelWasRemoved() async {
         isModelOpen = false
+        syncKeyboardSnapshot()
         for task in activeWrites.values { task.cancel() }
         activeWrites.removeAll()
         await writer.unload()
@@ -134,9 +138,35 @@ final class Dictation {
     /// The person's own words and voice snippets changed: the cleanup applies
     /// them from now on, and the engine leans toward dictionary spellings.
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
+        cachedSnippets = snippets
         polish = Polish(replacements: replacements, snippets: snippets)
         let terms = Self.vocabulary(from: replacements)
         Task { await writer.know(terms) }
+        syncKeyboardSnapshot()
+    }
+
+    /// Starts recording when invoked from the OpenRamble iOS Dictation Keyboard.
+    /// When the take finishes writing, its text is staged in the shared App Group
+    /// container so switching back inserts it at the active cursor.
+    func startForKeyboard() async {
+        pendingKeyboardReturn = true
+        if phase == .idle {
+            await start()
+        }
+    }
+
+    func syncKeyboardSnapshot() {
+        let recent = store.takes
+            .filter { $0.hasWords }
+            .suffix(6)
+            .reversed()
+            .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
+        let snippets = cachedSnippets.map {
+            KeyboardBridge.Snippet(id: $0.id, trigger: $0.trigger, expansion: $0.expansion)
+        }
+        KeyboardBridge.saveSnapshot(
+            KeyboardBridge.Snapshot(recentTakes: recent, snippets: snippets, isModelReady: isModelOpen)
+        )
     }
 
     /// The written forms the engine is told about: what the person taught,
@@ -342,10 +372,18 @@ final class Dictation {
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
             store.setTimes(words.heard, for: current.id)
+            syncKeyboardSnapshot()
+            let forKeyboard = pendingKeyboardReturn && current.hasWords
+            pendingKeyboardReturn = false
+            if forKeyboard {
+                KeyboardBridge.writePendingInsertion(current.text)
+            }
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
             if copied {
                 Clipboard.copy(current.text)
-                show(.copied)
+                show(forKeyboard ? .message("Ready for your keyboard. Return to your app to insert.") : .copied)
+            } else if forKeyboard {
+                show(.message("Ready for your keyboard. Return to your app to insert."))
             }
             wordsArrived += 1
             liveActivity?.written(wordCount: Self.wordCount(current.text), copied: copied, duration: current.duration)

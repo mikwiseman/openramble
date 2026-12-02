@@ -51,6 +51,10 @@
 	<string>OpenRamble needs the microphone to record your speech. The recording is processed on this Mac and is never sent anywhere.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>OpenRamble records the display you choose when you start a screen recording. The video stays on this Mac.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>is.waiwai.dictation.take</string>
+	</array>
 	<key>OpenRambleDiagnostics</key>
 	<string>$(OPENRAMBLE_DIAGNOSTICS_CONDITION)</string>
 	<key>SUAllowsAutomaticUpdates</key>

@@ -58,6 +58,10 @@
 	<string>OpenRamble listens while you record and turns your speech into text on this iPhone. The recording is never sent anywhere.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>is.waiwai.dictation.take</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

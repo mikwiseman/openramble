@@ -53,6 +53,8 @@ targets:
         embed: true
       - target: OpenRambleShare
         embed: true
+      - target: OpenRambleKeyboard
+        embed: true
       - package: DictationCore
         product: DictationCore
       - package: LocalASR
@@ -104,6 +106,40 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]
+        NSUserActivityTypes: [is.waiwai.dictation.take]
+
+  OpenRambleKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+    dependencies:
+      - package: OpenRambleKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.keyboard
+        PRODUCT_NAME: OpenRambleKeyboard
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: Keyboard/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Keyboard/OpenRambleKeyboard.entitlements
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev.keyboard
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: OpenRamble
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: mul
+            RequestsOpenAccess: true
 
   OpenRambleShare:
     type: app-extension

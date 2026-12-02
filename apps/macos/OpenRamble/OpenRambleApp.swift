@@ -30,6 +30,19 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
         state?.receiveOpenedFiles(urls)
     }
 
+    func application(
+        _ application: NSApplication,
+        continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        guard userActivity.activityType == "is.waiwai.dictation.take",
+              let text = userActivity.userInfo?["text"] as? String else {
+            return false
+        }
+        state?.receiveHandoffTake(text)
+        return true
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()

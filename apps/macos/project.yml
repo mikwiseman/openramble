@@ -138,6 +138,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
+        NSUserActivityTypes: [is.waiwai.dictation.take]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
           OpenRamble needs the microphone to record your speech. The

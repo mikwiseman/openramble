@@ -77,6 +77,32 @@ struct SettingsView: View {
                                 .buttonStyle(.plain)
                                 SettingsNote("Custom spellings and spoken triggers that expand into links or templates. Moves with the Mac app as one file.")
                             }
+
+                            Divider()
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Button {
+                                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                                        UIApplication.shared.open(url)
+                                    }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Label("Dictation Keyboard", systemImage: "keyboard")
+                                            .font(.body.weight(.medium))
+                                        Spacer()
+                                        Text("Set Up")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                        Image(systemName: "arrow.up.right")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.tertiary)
+                                            .accessibilityHidden(true)
+                                    }
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                SettingsNote("Enable OpenRamble in Settings → Keyboards with Allow Full Access to dictate and insert snippets from any app. The keyboard has zero network code.")
+                            }
                         }
                     }
 

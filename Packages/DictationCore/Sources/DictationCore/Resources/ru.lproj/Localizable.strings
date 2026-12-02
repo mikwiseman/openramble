@@ -845,3 +845,5 @@
 "Decisions" = "Решения";
 "Action Items" = "Задачи";
 "Open Questions" = "Открытые вопросы";
+"Take received from iPhone and copied. Press %@ to paste." = "Запись получена с iPhone и скопирована. Нажмите %@ для вставки.";
+"Take received from iPhone." = "Запись получена с iPhone.";

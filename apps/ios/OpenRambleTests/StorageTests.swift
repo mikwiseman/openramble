@@ -1,5 +1,6 @@
 import DictationCore
 import LocalASR
+import OpenRambleKit
 import XCTest
 @testable import OpenRamble
 
@@ -148,5 +149,39 @@ final class WordBookTests: XCTestCase {
         XCTAssertNotNil(book.failure)
         let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         XCTAssertEqual(kept.filter { $0.hasPrefix("words-unreadable-") }.count, 1)
+    }
+}
+
+final class KeyboardBridgeTests: XCTestCase {
+    private var container: URL!
+
+    override func setUpWithError() throws {
+        container = URL.temporaryDirectory.appending(path: "keyboard-bridge-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: container)
+    }
+
+    func testSnapshotAndOneShotPendingInsertionRoundTrip() {
+        let snapshot = KeyboardBridge.Snapshot(
+            recentTakes: [KeyboardBridge.RecentTake(id: UUID(), text: "Hello from iPhone", recordedAt: Date())],
+            snippets: [KeyboardBridge.Snippet(id: UUID(), trigger: "my calendar", expansion: "https://cal.com/mik")],
+            isModelReady: true
+        )
+        KeyboardBridge.saveSnapshot(snapshot, container: container)
+        let loaded = KeyboardBridge.loadSnapshot(container: container)
+        XCTAssertEqual(loaded.recentTakes.map(\.text), ["Hello from iPhone"])
+        XCTAssertEqual(loaded.snippets.map(\.expansion), ["https://cal.com/mik"])
+        XCTAssertTrue(loaded.isModelReady)
+
+        let now = Date()
+        KeyboardBridge.writePendingInsertion("Dictated sentence.", now: now, container: container)
+        XCTAssertEqual(KeyboardBridge.consumePendingInsertion(maxAge: 300, now: now.addingTimeInterval(10), container: container), "Dictated sentence.")
+        XCTAssertNil(KeyboardBridge.consumePendingInsertion(maxAge: 300, now: now.addingTimeInterval(11), container: container), "one-shot consumption clears pending text")
+
+        KeyboardBridge.writePendingInsertion("Stale text.", now: now, container: container)
+        XCTAssertNil(KeyboardBridge.consumePendingInsertion(maxAge: 30, now: now.addingTimeInterval(60), container: container), "expired text must not surprise the user later")
     }
 }

@@ -1,0 +1,128 @@
+import Foundation
+
+/// Local-only bridge between OpenRamble and its iOS Dictation Keyboard
+/// Extension via the shared App Group container (`group.is.waiwai.dictation`).
+///
+/// Nothing here touches the network or iCloud Backup. All files are excluded
+/// from backup and protected after first unlock.
+public enum KeyboardBridge {
+    public static let keyboardDictateURL = URL(string: "openramble://keyboard-dictate")!
+    public static let handoffActivityType = "is.waiwai.dictation.take"
+
+    private static let folderName = "KeyboardBridge"
+    private static let snapshotFileName = "snapshot.json"
+    private static let pendingFileName = "pending.json"
+
+    public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
+        public let id: UUID
+        public let text: String
+        public let recordedAt: Date
+
+        public init(id: UUID, text: String, recordedAt: Date) {
+            self.id = id
+            self.text = text
+            self.recordedAt = recordedAt
+        }
+    }
+
+    public struct Snippet: Codable, Sendable, Equatable, Identifiable {
+        public let id: UUID
+        public let trigger: String
+        public let expansion: String
+
+        public init(id: UUID, trigger: String, expansion: String) {
+            self.id = id
+            self.trigger = trigger
+            self.expansion = expansion
+        }
+    }
+
+    public struct Snapshot: Codable, Sendable, Equatable {
+        public var recentTakes: [RecentTake]
+        public var snippets: [Snippet]
+        public var isModelReady: Bool
+
+        public init(
+            recentTakes: [RecentTake] = [],
+            snippets: [Snippet] = [],
+            isModelReady: Bool = false
+        ) {
+            self.recentTakes = recentTakes
+            self.snippets = snippets
+            self.isModelReady = isModelReady
+        }
+    }
+
+    public struct PendingInsertion: Codable, Sendable, Equatable {
+        public let text: String
+        public let createdAt: Date
+
+        public init(text: String, createdAt: Date = Date()) {
+            self.text = text
+            self.createdAt = createdAt
+        }
+    }
+
+    public static func bridgeDirectory(container: URL? = nil) -> URL? {
+        guard let root = container ?? FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SharedImports.appGroupIdentifier
+        ) else { return nil }
+        var folder = root.appending(path: folderName, directoryHint: .isDirectory)
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: folder.path) {
+            try? manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
+                .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+            ])
+        }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        return folder
+    }
+
+    public static func saveSnapshot(_ snapshot: Snapshot, container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        let url = folder.appending(path: snapshotFileName)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(snapshot) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    public static func loadSnapshot(container: URL? = nil) -> Snapshot {
+        guard let folder = bridgeDirectory(container: container) else { return Snapshot() }
+        let url = folder.appending(path: snapshotFileName)
+        guard let data = FileManager.default.contents(atPath: url.path) else { return Snapshot() }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode(Snapshot.self, from: data)) ?? Snapshot()
+    }
+
+    public static func writePendingInsertion(_ text: String, now: Date = Date(), container: URL? = nil) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let folder = bridgeDirectory(container: container) else { return }
+        let url = folder.appending(path: pendingFileName)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(PendingInsertion(text: text, createdAt: now)) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Reads and clears any pending dictated text awaiting insertion into the
+    /// active app. Ignores stale entries older than `maxAge`.
+    public static func consumePendingInsertion(
+        maxAge: TimeInterval = 300,
+        now: Date = Date(),
+        container: URL? = nil
+    ) -> String? {
+        guard let folder = bridgeDirectory(container: container) else { return nil }
+        let url = folder.appending(path: pendingFileName)
+        guard let data = FileManager.default.contents(atPath: url.path) else { return nil }
+        try? FileManager.default.removeItem(at: url)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let pending = try? decoder.decode(PendingInsertion.self, from: data) else { return nil }
+        guard now.timeIntervalSince(pending.createdAt) <= maxAge else { return nil }
+        return pending.text
+    }
+}
