@@ -93,9 +93,7 @@ for mounted_artifact_gate in \
   'expect_plist SUPublicEDKey "$EXPECTED_PUBLIC_KEY"' \
   'expect_plist LSMinimumSystemVersion "$EXPECTED_MIN_OS"' \
   'app_signature_identifier' \
-  'The inference runtime links a forbidden network framework.' \
-  'The inference runtime references a networking API.' \
-  'getnameinfo' \
+  'Unexpected retired runtime:' \
   'sandbox-exec -f "$PROFILE" /usr/bin/arch -"$architecture" "$CLI"' \
   'cli_signature_identifier'
 do
@@ -120,8 +118,8 @@ grep -Fq '"Intel Mac"' scripts/release.sh \
 grep -Fq 'name: Intel Mac' .github/workflows/ci.yml \
   || fail_test "CI no longer runs the Intel half on an Intel Mac"
 
-grep -Fq 'Checking the inference runtime binary' "$NETWORK_SCRIPT" \
-  || fail_test "inference runtime binary network audit disappeared"
+grep -Fq 'Checking the recognition engine...' "$NETWORK_SCRIPT" \
+  || fail_test "recognition engine network audit disappeared"
 grep -Fq 'except PermissionError as error:' "$SMOKE_SCRIPT" \
   || fail_test "deny-network sandbox has no positive control"
 grep -Fq 'Developer ID artifact smoke requires' "$SMOKE_SCRIPT" \
