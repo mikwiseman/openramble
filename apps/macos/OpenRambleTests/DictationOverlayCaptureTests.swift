@@ -21,7 +21,7 @@ final class DictationOverlayCaptureTests: XCTestCase {
         await overlay.present(.listening, elapsed: 0)
 
         let panel = try XCTUnwrap(
-            NSApp.windows.first { $0 is NSPanel && $0.level == .statusBar },
+            overlay.activePanel,
             "the dictation panel should exist once presented"
         )
         XCTAssertEqual(
@@ -32,12 +32,14 @@ final class DictationOverlayCaptureTests: XCTestCase {
         // The moment live dictated words enter the panel, exclude it from
         // screen capture while keeping mouse clicks passing through.
         overlay.setLivePreview("Hello world")
-        XCTAssertEqual(panel.sharingType, .none)
-        XCTAssertTrue(panel.ignoresMouseEvents)
+        let hiddenPanel = try XCTUnwrap(overlay.activePanel)
+        XCTAssertEqual(hiddenPanel.sharingType, .none)
+        XCTAssertTrue(hiddenPanel.ignoresMouseEvents)
 
         // Clearing live words restores captureability.
         overlay.setLivePreview(nil)
-        XCTAssertEqual(panel.sharingType, .readOnly)
+        let restoredPanel = try XCTUnwrap(overlay.activePanel)
+        XCTAssertEqual(restoredPanel.sharingType, .readOnly)
 
         await overlay.dismiss()
     }

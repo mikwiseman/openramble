@@ -45,12 +45,18 @@ final class SoundPolicyTests: XCTestCase {
 
     private func runFullDictation(_ controller: DictationController) async {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<12 {
+        for _ in 0..<200 where controller.state != .listening {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
         for _ in 0..<200 where controller.state != .idle {
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        // Let the serialized sound dispatcher drain any queued attention sound
+        // before reading `sounds.plays` under heavy CI load.
+        for _ in 0..<10 {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(5))
         }

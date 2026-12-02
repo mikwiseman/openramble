@@ -83,6 +83,7 @@ protocol WaitingWordsPresenting: AnyObject {
 @MainActor
 public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting {
     private var panel: NSPanel?
+    var activePanel: NSPanel? { panel }
     private let model: OverlayModel
     var onWaitingAction: (() -> Void)? {
         get { model.onWaitingAction }
@@ -226,52 +227,65 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     private func showPanel() {
         if panel == nil {
-            let panel = NSPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 244, height: GlassTokens.Block.unit),
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            panel.isFloatingPanel = true
-            panel.level = .statusBar
-            // Capturable on purpose, and this was once the other way round.
-            //
-            // The panel was excluded from screen capture to keep dictated text
-            // out of recordings — but it never shows dictated text: there is no
-            // live preview, only the state and, when something fails, the
-            // message about it. What the exclusion actually did was make those
-            // failure messages unscreenshottable: a person hitting an error
-            // could not send a picture of it, and macOS answered their attempt
-            // with "Unable to capture window image". It also erased the panel
-            // from every demo and screen share of the app.
-            //
-            // If a live preview is ever added, this decision must be revisited
-            // in the same commit.
-            // Revisited, as promised: the block now shows dictated words
-            // while they wait, and for exactly that long it leaves captures.
-            // See `applyWordsMode`.
-            panel.sharingType = .readOnly
-            panel.backgroundColor = .clear
-            panel.isOpaque = false
-            panel.hasShadow = true
-            // The HUD is status feedback, not a control. It must never eat a click
-            // intended for the application underneath it.
-            panel.ignoresMouseEvents = true
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-            panel.contentView = Self.makeContentView(model: model)
-            // The window keeps the upper left corner in place when resizing. Width
-            // changes when the compact status turns into the recording waveform.
-            // Without recalculation, she moved 80 points to the right of the center of the screen -
-            // exactly at the moment when a person looks at her. We count by
-            // the fact of the size change, and not just a guess about it: the size itself
-            // sets SwiftUI, and it is not known here in advance.
-            resizeObserver = NotificationCenter.default.addObserver(
-                forName: NSWindow.didResizeNotification,
-                object: panel,
-                queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.position() }
-            }
+            createPanel(sharingType: .readOnly, ignoresMouseEvents: true)
+        }
+        applyWordsMode()
+        position()
+        panel?.orderFrontRegardless()
+    }
+
+    private func createPanel(sharingType: NSWindow.SharingType, ignoresMouseEvents: Bool) {
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 244, height: GlassTokens.Block.unit),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isReleasedWhenClosed = false
+        panel.isFloatingPanel = true
+        panel.level = .statusBar
+        // Capturable on purpose, and this was once the other way round.
+        //
+        // The panel was excluded from screen capture to keep dictated text
+        // out of recordings — but it never shows dictated text: there is no
+        // live preview, only the state and, when something fails, the
+        // message about it. What the exclusion actually did was make those
+        // failure messages unscreenshottable: a person hitting an error
+        // could not send a picture of it, and macOS answered their attempt
+        // with "Unable to capture window image". It also erased the panel
+        // from every demo and screen share of the app.
+        //
+        // If a live preview is ever added, this decision must be revisited
+        // in the same commit.
+        // Revisited, as promised: the block now shows dictated words
+        // while they wait or preview live, and for exactly that long it leaves captures.
+        // See `applyWordsMode`.
+        panel.sharingType = sharingType
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        // The HUD is status feedback, not a control. It must never eat a click
+        // intended for the application underneath it.
+        panel.ignoresMouseEvents = ignoresMouseEvents
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.contentView = Self.makeContentView(model: model)
+        // The window keeps the upper left corner in place when resizing. Width
+        // changes when the compact status turns into the recording waveform.
+        // Without recalculation, she moved 80 points to the right of the center of the screen -
+        // exactly at the moment when a person looks at her. We count by
+        // the fact of the size change, and not just a guess about it: the size itself
+        // sets SwiftUI, and it is not known here in advance.
+        if let resizeObserver {
+            NotificationCenter.default.removeObserver(resizeObserver)
+        }
+        resizeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification,
+            object: panel,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.position() }
+        }
+        if screenObserver == nil {
             // A Dock move, display reconnect or resolution change can alter
             // `visibleFrame` without resizing this panel.
             screenObserver = NotificationCenter.default.addObserver(
@@ -281,11 +295,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.position() }
             }
-            self.panel = panel
         }
-        applyWordsMode()
-        position()
-        panel?.orderFrontRegardless()
+        self.panel = panel
     }
 
     /// The block is status feedback and never eats a click, with one
@@ -296,10 +307,33 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// For the same stretch the block shows what the person said, so it is
     /// kept out of screenshots, recordings and screen shares.
     private func applyWordsMode() {
+        guard let panel else { return }
         let hasWaiting = model.waiting != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
-        panel?.ignoresMouseEvents = !hasWaiting
-        panel?.sharingType = showsWords ? .none : .readOnly
+        panel.ignoresMouseEvents = !hasWaiting
+        let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
+        guard panel.sharingType != desired else { return }
+        if desired == .readOnly {
+            let level = panel.level
+            panel.level = .normal
+            panel.sharingType = .readOnly
+            panel.level = level
+            if panel.sharingType != .readOnly {
+                // On macOS 26 WindowServer, once a panel's sharingType becomes
+                // `.none`, changing it back to `.readOnly` in place can be
+                // ignored. Recreate the panel so error notices stay capturable.
+                let wasVisible = panel.isVisible
+                panel.orderOut(nil)
+                panel.close()
+                createPanel(sharingType: .readOnly, ignoresMouseEvents: !hasWaiting)
+                position()
+                if wasVisible {
+                    self.panel?.orderFrontRegardless()
+                }
+            }
+        } else {
+            panel.sharingType = .none
+        }
     }
 
     /// The view the panel is sized by.
