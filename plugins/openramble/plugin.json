@@ -1,0 +1,18 @@
+{
+  "name": "openramble",
+  "displayName": "OpenRamble",
+  "version": "0.1.0",
+  "description": "Personalize OpenRamble's offline dictionary across Mac and iPhone from your work context, auto-publish finished recordings to Codex Sites, Claude/Antigravity Artifacts or offline pages, and transcribe audio locally.",
+  "author": {
+    "name": "Mik Wiseman",
+    "url": "https://github.com/mikwiseman"
+  },
+  "homepage": "https://github.com/mikwiseman/openramble",
+  "repository": "https://github.com/mikwiseman/openramble",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Learn my people, companies, and project terms and sync them to OpenRamble on my Mac and iPhone",
+    "Publish my latest OpenRamble recording as an interactive meeting artifact or Codex Site",
+    "Set up automatic post-meeting publishing so I get a link right after every OpenRamble recording"
+  ]
+}

@@ -1,7 +1,11 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Darwin
 import DictationCore
 import Foundation
+import ImageIO
 import LocalASR
+import UniformTypeIdentifiers
 
 func diagnostic(_ text: String) {
     FileHandle.standardError.write(Data((text + "\n").utf8))
@@ -10,13 +14,22 @@ func diagnostic(_ text: String) {
 let usage = """
 Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble AUDIO_FILE... --output-dir DIRECTORY [--format FORMAT]
-       openramble meetings list [--json] [--limit N]
+       openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings path <id|latest>
+       openramble dictionary list [--json]
+       openramble dictionary add <written> [--spoken <phrase>] [--no-inflect] [--no-phonetic] [--no-boost]
+       openramble dictionary snippet <trigger> <expansion>
+       openramble dictionary remove <spoken>
+       openramble dictionary remove-snippet <trigger>
+       openramble dictionary import <file.json | -> [--json]
+       openramble dictionary export [file.json]
+       openramble dictionary link [--qr] [--qr-png PATH]
        openramble --check-model
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
 With --hebrew it uses the optional Hebrew model from Settings → Setup.
-The `meetings` subcommand reads your local Library directly from disk, offline.
+The `meetings` and `dictionary` subcommands read and update local OpenRamble data offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
 Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
@@ -32,21 +45,37 @@ Options:
   -h, --help             show this help
 
 Environment:
-  WAI_MODELS_ROOT         model install root (Application Support by default)
-  OPENRAMBLE_SUPPORT_ROOT support folder override for `meetings` subcommand
+  WAI_MODELS_ROOT          model install root (Application Support by default)
+  OPENRAMBLE_SUPPORT_ROOT  support folder override for `meetings` subcommand
+  OPENRAMBLE_DEFAULTS_SUITE preferences suite override for `dictionary` subcommand (default: is.waiwai.dictation)
 """
 
 let meetingsUsage = """
-Usage: openramble meetings list [--json] [--limit N]
+Usage: openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings path <id|latest>
 
 Reads local OpenRamble recordings directly from Application Support, completely offline.
 """
 
+let dictionaryUsage = """
+Usage: openramble dictionary list [--json]
+       openramble dictionary add <written> [--spoken <phrase>] [--no-inflect] [--no-phonetic] [--no-boost]
+       openramble dictionary snippet <trigger> <expansion>
+       openramble dictionary remove <spoken>
+       openramble dictionary remove-snippet <trigger>
+       openramble dictionary import <file.json | -> [--json]
+       openramble dictionary export [file.json]
+       openramble dictionary link [--qr] [--qr-png PATH]
+
+Reads and updates your local OpenRamble dictionary and voice snippets offline, and notifies the running Mac app to reload immediately.
+"""
+
 enum MeetingsCommand: Sendable {
     case help
-    case list(json: Bool, limit: Int?)
+    case list(json: Bool, limit: Int?, completedOnly: Bool)
     case get(query: String, format: MeetingOutputFormat)
+    case path(query: String)
 }
 
 enum MeetingOutputFormat: String, Sendable {
@@ -64,10 +93,13 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
     case "list":
         var json = false
         var limit: Int?
+        var completedOnly = false
         while let arg = args.popFirst() {
             switch arg {
             case "--json":
                 json = true
+            case "--completed-only":
+                completedOnly = true
             case "--limit":
                 guard let raw = args.popFirst(), let parsed = Int(raw), parsed > 0 else {
                     throw CLIError(code: 64, message: "--limit requires a positive integer")
@@ -79,7 +111,7 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
                 throw CLIError(code: 64, message: "Unknown option for meetings list: \(arg)")
             }
         }
-        return .list(json: json, limit: limit)
+        return .list(json: json, limit: limit, completedOnly: completedOnly)
     case "get":
         var query: String?
         var format: MeetingOutputFormat = .markdown
@@ -106,6 +138,26 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
             throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
         }
         return .get(query: query, format: format)
+    case "path":
+        var query: String?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for meetings path: \(arg)")
+                }
+                guard query == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                query = arg
+            }
+        }
+        guard let query else {
+            throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
+        }
+        return .path(query: query)
     default:
         throw CLIError(code: 64, message: "Unknown meetings subcommand: \(sub)\n\n\(meetingsUsage)")
     }
@@ -158,13 +210,37 @@ struct CLIMeetingSummaryRow: Codable {
     let isMeeting: Bool
     let isImported: Bool
     let captureKind: RecordingCaptureKind
+    let transcriptionState: MeetingTranscriptionState
     let hasSummary: Bool
     let speakerNames: [String: String]
+    let directory: String
 }
 
 struct CLIMeetingExport: Codable {
     let metadata: MeetingRecordingMetadata
     let utterances: [MeetingUtterance]
+}
+
+func resolveMeeting(
+    query: String,
+    in meetings: [MeetingRecordingMetadata],
+    root: URL
+) throws -> MeetingRecordingMetadata {
+    if query.lowercased() == "latest" {
+        guard let newest = meetings.first else {
+            throw CLIError(code: 66, message: "No recordings found in \(root.path).")
+        }
+        return newest
+    }
+    let lowered = query.lowercased()
+    let matches = meetings.filter { $0.id.uuidString.lowercased().hasPrefix(lowered) }
+    guard let first = matches.first else {
+        throw CLIError(code: 66, message: "No recording matches '\(query)'.")
+    }
+    guard matches.count == 1 else {
+        throw CLIError(code: 64, message: "Prefix '\(query)' matches \(matches.count) recordings; pass more characters.")
+    }
+    return first
 }
 
 func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
@@ -178,8 +254,9 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
     switch command {
     case .help:
         return 0
-    case let .list(asJSON, limit):
-        let slice = limit.map { Array(meetings.prefix($0)) } ?? meetings
+    case let .list(asJSON, limit, completedOnly):
+        let filtered = completedOnly ? meetings.filter { $0.transcriptionState == .complete } : meetings
+        let slice = limit.map { Array(filtered.prefix($0)) } ?? filtered
         if asJSON {
             let rows = slice.map { meta in
                 CLIMeetingSummaryRow(
@@ -190,8 +267,10 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
                     isMeeting: meta.isMeeting,
                     isImported: meta.isImported,
                     captureKind: meta.captureKind,
+                    transcriptionState: meta.transcriptionState,
                     hasSummary: meta.summary != nil,
-                    speakerNames: meta.speakerNames
+                    speakerNames: meta.speakerNames,
+                    directory: root.appending(path: meta.id.uuidString, directoryHint: .isDirectory).path
                 )
             }
             let data = try MeetingRecordingCoding.encoder().encode(rows)
@@ -208,23 +287,7 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
         }
         return 0
     case let .get(query, format):
-        let target: MeetingRecordingMetadata
-        if query.lowercased() == "latest" {
-            guard let newest = meetings.first else {
-                throw CLIError(code: 66, message: "No recordings found in \(root.path).")
-            }
-            target = newest
-        } else {
-            let lowered = query.lowercased()
-            let matches = meetings.filter { $0.id.uuidString.lowercased().hasPrefix(lowered) }
-            guard let first = matches.first else {
-                throw CLIError(code: 66, message: "No recording matches '\(query)'.")
-            }
-            guard matches.count == 1 else {
-                throw CLIError(code: 64, message: "Prefix '\(query)' matches \(matches.count) recordings; pass more characters.")
-            }
-            target = first
-        }
+        let target = try resolveMeeting(query: query, in: meetings, root: root)
         let utterances = loadLocalTranscript(for: target.id, from: root)
         switch format {
         case .markdown:
@@ -244,6 +307,499 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
             try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
         }
         return 0
+    case let .path(query):
+        let target = try resolveMeeting(query: query, in: meetings, root: root)
+        let dir = root.appending(path: target.id.uuidString, directoryHint: .isDirectory).path
+        try FileHandle.standardOutput.write(contentsOf: Data((dir + "\n").utf8))
+        return 0
+    }
+}
+
+// MARK: - Dictionary CLI
+
+enum DictionaryCommand: Sendable {
+    case help
+    case list(json: Bool)
+    case add(spoken: String, written: String, inflects: Bool, noAcousticBoost: Bool, allowsPhoneticMatching: Bool)
+    case snippet(trigger: String, expansion: String)
+    case remove(spoken: String)
+    case removeSnippet(trigger: String)
+    case `import`(source: String, json: Bool)
+    case export(destination: String?)
+    case link(qr: Bool, qrPNG: String?)
+}
+
+func parseDictionaryCommand(_ arguments: [String]) throws -> DictionaryCommand {
+    var args = arguments[...]
+    guard let sub = args.popFirst() else { return .help }
+    switch sub {
+    case "-h", "--help", "help":
+        return .help
+    case "list":
+        var json = false
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--json": json = true
+            case "-h", "--help": return .help
+            default: throw CLIError(code: 64, message: "Unknown option for dictionary list: \(arg)")
+            }
+        }
+        return .list(json: json)
+    case "add":
+        var written: String?
+        var spoken: String?
+        var inflects = true
+        var noAcousticBoost = false
+        var allowsPhoneticMatching = true
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--spoken":
+                guard let value = args.popFirst(), !value.isEmpty else {
+                    throw CLIError(code: 64, message: "--spoken requires a value")
+                }
+                spoken = value
+            case "--no-inflect":
+                inflects = false
+            case "--no-boost":
+                noAcousticBoost = true
+            case "--no-phonetic":
+                allowsPhoneticMatching = false
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary add: \(arg)")
+                }
+                guard written == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                written = arg
+            }
+        }
+        guard let written = written?.trimmingCharacters(in: .whitespacesAndNewlines), !written.isEmpty else {
+            throw CLIError(code: 64, message: "Specify the written form to add.\n\n\(dictionaryUsage)")
+        }
+        let resolvedSpoken = (spoken ?? written).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !resolvedSpoken.isEmpty else {
+            throw CLIError(code: 64, message: "--spoken cannot be empty")
+        }
+        return .add(
+            spoken: resolvedSpoken,
+            written: written,
+            inflects: inflects,
+            noAcousticBoost: noAcousticBoost,
+            allowsPhoneticMatching: allowsPhoneticMatching
+        )
+    case "snippet":
+        var positional: [String] = []
+        while let arg = args.popFirst() {
+            switch arg {
+            case "-h", "--help": return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary snippet: \(arg)")
+                }
+                positional.append(arg)
+            }
+        }
+        guard positional.count == 2 else {
+            throw CLIError(code: 64, message: "Usage: openramble dictionary snippet <trigger> <expansion>")
+        }
+        let trigger = positional[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let expansion = positional[1]
+        guard !trigger.isEmpty, !expansion.isEmpty else {
+            throw CLIError(code: 64, message: "Both trigger and expansion must be non-empty.")
+        }
+        return .snippet(trigger: trigger, expansion: expansion)
+    case "remove":
+        var spoken: String?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "-h", "--help": return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary remove: \(arg)")
+                }
+                guard spoken == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                spoken = arg
+            }
+        }
+        guard let spoken = spoken?.trimmingCharacters(in: .whitespacesAndNewlines), !spoken.isEmpty else {
+            throw CLIError(code: 64, message: "Specify the spoken phrase to remove.")
+        }
+        return .remove(spoken: spoken)
+    case "remove-snippet":
+        var trigger: String?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "-h", "--help": return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary remove-snippet: \(arg)")
+                }
+                guard trigger == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                trigger = arg
+            }
+        }
+        guard let trigger = trigger?.trimmingCharacters(in: .whitespacesAndNewlines), !trigger.isEmpty else {
+            throw CLIError(code: 64, message: "Specify the snippet trigger to remove.")
+        }
+        return .removeSnippet(trigger: trigger)
+    case "import":
+        var source: String?
+        var json = false
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--json": json = true
+            case "-h", "--help": return .help
+            default:
+                if arg != "-", arg.hasPrefix("-") {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary import: \(arg)")
+                }
+                guard source == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                source = arg
+            }
+        }
+        guard let source else {
+            throw CLIError(code: 64, message: "Specify a JSON file path or '-' for stdin.")
+        }
+        return .import(source: source, json: json)
+    case "export":
+        var destination: String?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "-h", "--help": return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for dictionary export: \(arg)")
+                }
+                guard destination == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                destination = arg
+            }
+        }
+        return .export(destination: destination)
+    case "link":
+        var qr = false
+        var qrPNG: String?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--qr": qr = true
+            case "--qr-png":
+                guard let path = args.popFirst(), !path.isEmpty else {
+                    throw CLIError(code: 64, message: "--qr-png requires a file path")
+                }
+                qrPNG = path
+            case "-h", "--help": return .help
+            default: throw CLIError(code: 64, message: "Unknown option for dictionary link: \(arg)")
+            }
+        }
+        return .link(qr: qr, qrPNG: qrPNG)
+    default:
+        throw CLIError(code: 64, message: "Unknown dictionary subcommand: \(sub)\n\n\(dictionaryUsage)")
+    }
+}
+
+struct CLIDictionaryMutationSummary: Codable {
+    let addedWords: Int
+    let updatedWords: Int
+    let addedSnippets: Int
+    let updatedSnippets: Int
+    let totalWords: Int
+    let totalSnippets: Int
+}
+
+func resolveDictionaryDefaults() throws -> (suite: String, defaults: UserDefaults) {
+    let suite = ProcessInfo.processInfo.environment["OPENRAMBLE_DEFAULTS_SUITE"]
+        .flatMap { $0.isEmpty ? nil : $0 }
+        ?? "is.waiwai.dictation"
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        throw CLIError(code: 70, message: "Could not open preferences suite '\(suite)'.")
+    }
+    return (suite, defaults)
+}
+
+func notifyDictionaryChanged(suite: String) {
+    DistributedNotificationCenter.default().postNotificationName(
+        Notification.Name(DictionarySyncLink.changeNotificationName),
+        object: suite,
+        userInfo: nil,
+        deliverImmediately: true
+    )
+}
+
+func runDictionary(_ command: DictionaryCommand) throws -> Int32 {
+    if case .help = command {
+        print(dictionaryUsage)
+        return 0
+    }
+    let (suite, defaults) = try resolveDictionaryDefaults()
+    let replacementsStore = ReplacementsStore(defaults: defaults, key: "replacements")
+    let snippetsStore = SnippetsStore(defaults: defaults, key: "voiceSnippets")
+
+    let loadedWords = replacementsStore.load()
+    if let problem = loadedWords.problem {
+        throw CLIError(code: 65, message: problem.message)
+    }
+    let loadedSnippets = snippetsStore.load()
+    if let problem = loadedSnippets.problem {
+        throw CLIError(code: 65, message: problem.message)
+    }
+
+    switch command {
+    case .help:
+        return 0
+    case let .list(asJSON):
+        if asJSON {
+            let data = try DictionaryTransfer.export(loadedWords.replacements, snippets: loadedSnippets.snippets)
+            try FileHandle.standardOutput.write(contentsOf: data)
+            try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+        } else {
+            for item in loadedWords.replacements {
+                let line = "word\t\(item.spoken)\t\(item.written)\n"
+                try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
+            }
+            for snippet in loadedSnippets.snippets {
+                let escaped = snippet.expansion.replacingOccurrences(of: "\n", with: "\\n")
+                let line = "snippet\t\(snippet.trigger)\t\(escaped)\n"
+                try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
+            }
+        }
+        return 0
+    case let .add(spoken, written, inflects, noAcousticBoost, allowsPhoneticMatching):
+        let entry = DictionaryReplacement(
+            spoken: spoken,
+            written: written,
+            inflects: inflects,
+            noAcousticBoost: noAcousticBoost,
+            allowsPhoneticMatching: allowsPhoneticMatching
+        )
+        let merged = DictionaryTransfer.merge(existing: loadedWords.replacements, imported: [entry])
+        if merged.added + merged.updated > 0 {
+            try replacementsStore.save(merged.replacements)
+            notifyDictionaryChanged(suite: suite)
+        }
+        let status = merged.added > 0 ? "Added" : (merged.updated > 0 ? "Updated" : "Already present")
+        try FileHandle.standardOutput.write(contentsOf: Data("\(status): \(spoken) -> \(written)\n".utf8))
+        return 0
+    case let .snippet(trigger, expansion):
+        let merged = DictionaryTransfer.mergeSnippets(
+            existing: loadedSnippets.snippets,
+            imported: [VoiceSnippet(trigger: trigger, expansion: expansion)]
+        )
+        if merged.added + merged.updated > 0 {
+            try snippetsStore.save(merged.snippets)
+            notifyDictionaryChanged(suite: suite)
+        }
+        let status = merged.added > 0 ? "Added snippet" : (merged.updated > 0 ? "Updated snippet" : "Snippet already present")
+        try FileHandle.standardOutput.write(contentsOf: Data("\(status): \(trigger)\n".utf8))
+        return 0
+    case let .remove(spoken):
+        let lowered = spoken.lowercased()
+        let remaining = loadedWords.replacements.filter { $0.spoken.lowercased() != lowered }
+        let removed = loadedWords.replacements.count - remaining.count
+        if removed > 0 {
+            try replacementsStore.save(remaining)
+            notifyDictionaryChanged(suite: suite)
+            try FileHandle.standardOutput.write(contentsOf: Data("Removed \(removed) entry(s).\n".utf8))
+        } else {
+            try FileHandle.standardOutput.write(contentsOf: Data("No matching entry for '\(spoken)'.\n".utf8))
+        }
+        return 0
+    case let .removeSnippet(trigger):
+        let lowered = trigger.lowercased()
+        let remaining = loadedSnippets.snippets.filter { $0.trigger.lowercased() != lowered }
+        let removed = loadedSnippets.snippets.count - remaining.count
+        if removed > 0 {
+            try snippetsStore.save(remaining)
+            notifyDictionaryChanged(suite: suite)
+            try FileHandle.standardOutput.write(contentsOf: Data("Removed \(removed) snippet(s).\n".utf8))
+        } else {
+            try FileHandle.standardOutput.write(contentsOf: Data("No matching snippet for '\(trigger)'.\n".utf8))
+        }
+        return 0
+    case let .import(source, asJSON):
+        let rawData: Data
+        if source == "-" {
+            rawData = (try FileHandle.standardInput.readToEnd()) ?? Data()
+        } else {
+            do {
+                rawData = try LocalFile.read(URL(fileURLWithPath: source))
+            } catch {
+                throw CLIError(code: 66, message: "Could not read '\(source)': \(error.localizedDescription)")
+            }
+        }
+        let bundle: DictionaryTransfer.BundleContent
+        do {
+            bundle = try DictionaryTransfer.readBundle(rawData)
+        } catch {
+            throw CLIError(
+                code: 65,
+                message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            )
+        }
+        let mergedWords = DictionaryTransfer.merge(existing: loadedWords.replacements, imported: bundle.replacements)
+        let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: loadedSnippets.snippets, imported: bundle.snippets)
+        var changed = false
+        if mergedWords.added + mergedWords.updated > 0 {
+            try replacementsStore.save(mergedWords.replacements)
+            changed = true
+        }
+        if mergedSnippets.added + mergedSnippets.updated > 0 {
+            try snippetsStore.save(mergedSnippets.snippets)
+            changed = true
+        }
+        if changed {
+            notifyDictionaryChanged(suite: suite)
+        }
+        let summary = CLIDictionaryMutationSummary(
+            addedWords: mergedWords.added,
+            updatedWords: mergedWords.updated,
+            addedSnippets: mergedSnippets.added,
+            updatedSnippets: mergedSnippets.updated,
+            totalWords: mergedWords.replacements.count,
+            totalSnippets: mergedSnippets.snippets.count
+        )
+        if asJSON {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try FileHandle.standardOutput.write(contentsOf: encoder.encode(summary))
+            try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+        } else {
+            let line = "Imported: +\(summary.addedWords) words (\(summary.updatedWords) updated), +\(summary.addedSnippets) snippets (\(summary.updatedSnippets) updated). Total: \(summary.totalWords) words, \(summary.totalSnippets) snippets.\n"
+            try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
+        }
+        return 0
+    case let .export(destination):
+        let data = try DictionaryTransfer.export(loadedWords.replacements, snippets: loadedSnippets.snippets)
+        if let destination {
+            let url = URL(fileURLWithPath: destination)
+            try data.write(to: url, options: .atomic)
+            diagnostic("Exported \(loadedWords.replacements.count) words and \(loadedSnippets.snippets.count) snippets to \(url.path)")
+        } else {
+            try FileHandle.standardOutput.write(contentsOf: data)
+            try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+        }
+        return 0
+    case let .link(qr, qrPNG):
+        let url = try DictionarySyncLink.encode(loadedWords.replacements, snippets: loadedSnippets.snippets)
+        let text = url.absoluteString
+        if text.count > DictionarySyncLink.recommendedQRMaxLength {
+            diagnostic("Note: link is \(text.count) characters (large for a single QR code). Use AirDrop with `openramble dictionary export` if your camera cannot scan it.")
+        }
+        if let qrPNG {
+            try writeQRPNG(for: text, to: URL(fileURLWithPath: qrPNG))
+            diagnostic("Saved QR code: \(qrPNG)")
+        }
+        if qr {
+            let art = try renderTerminalQR(for: text)
+            try FileHandle.standardOutput.write(contentsOf: Data((art + "\n").utf8))
+        }
+        try FileHandle.standardOutput.write(contentsOf: Data((text + "\n").utf8))
+        return 0
+    }
+}
+
+func makeQRMatrix(for text: String) throws -> [[Bool]] {
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(text.utf8)
+    filter.correctionLevel = "M"
+    guard let output = filter.outputImage else {
+        throw CLIError(code: 70, message: "Could not generate QR code.")
+    }
+    let width = Int(output.extent.width.rounded())
+    let height = Int(output.extent.height.rounded())
+    guard width > 0, height > 0 else {
+        throw CLIError(code: 70, message: "Generated QR code is empty.")
+    }
+    var pixels = [UInt8](repeating: 255, count: width * height)
+    let context = CIContext()
+    context.render(
+        output,
+        toBitmap: &pixels,
+        rowBytes: width,
+        bounds: output.extent,
+        format: .L8,
+        colorSpace: CGColorSpaceCreateDeviceGray()
+    )
+    var matrix: [[Bool]] = []
+    matrix.reserveCapacity(height)
+    for y in 0..<height {
+        var row: [Bool] = []
+        row.reserveCapacity(width)
+        for x in 0..<width {
+            row.append(pixels[y * width + x] < 128)
+        }
+        matrix.append(row)
+    }
+    return matrix
+}
+
+func renderTerminalQR(for text: String) throws -> String {
+    let core = try makeQRMatrix(for: text)
+    let quiet = 2
+    let size = core.count + quiet * 2
+    let padded: [[Bool]] = (0..<size).map { y in
+        (0..<size).map { x in
+            let cy = y - quiet
+            let cx = x - quiet
+            guard cy >= 0, cy < core.count, cx >= 0, cx < core[cy].count else { return false }
+            return core[cy][cx]
+        }
+    }
+    // Render black modules on a white background using Unicode half-blocks so
+    // both dark and light terminals scan reliably with any phone camera.
+    let prefix = "\u{1B}[30;47m"
+    let suffix = "\u{1B}[0m"
+    var lines: [String] = []
+    var y = 0
+    while y < size {
+        var line = prefix
+        for x in 0..<size {
+            let topDark = padded[y][x]
+            let bottomDark = (y + 1 < size) ? padded[y + 1][x] : false
+            switch (topDark, bottomDark) {
+            case (true, true): line.append("█")
+            case (true, false): line.append("▀")
+            case (false, true): line.append("▄")
+            case (false, false): line.append(" ")
+            }
+        }
+        line.append(suffix)
+        lines.append(line)
+        y += 2
+    }
+    return lines.joined(separator: "\n")
+}
+
+func writeQRPNG(for text: String, to destination: URL) throws {
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(text.utf8)
+    filter.correctionLevel = "M"
+    guard let output = filter.outputImage else {
+        throw CLIError(code: 70, message: "Could not generate QR code.")
+    }
+    let quiet: CGFloat = 4
+    let scale: CGFloat = 10
+    let paddedExtent = output.extent.insetBy(dx: -quiet, dy: -quiet)
+    let white = CIImage(color: CIColor.white).cropped(to: paddedExtent)
+    let composited = output.composited(over: white)
+    let scaled = composited.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    let context = CIContext()
+    guard let cgImage = context.createCGImage(scaled, from: scaled.extent),
+          let sink = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+        throw CLIError(code: 70, message: "Could not write QR PNG to \(destination.path).")
+    }
+    CGImageDestinationAddImage(sink, cgImage, nil)
+    guard CGImageDestinationFinalize(sink) else {
+        throw CLIError(code: 70, message: "Could not finalize QR PNG at \(destination.path).")
     }
 }
 
@@ -455,6 +1011,11 @@ do {
     if rawArgs.first == "meetings" {
         let cmd = try parseMeetingsCommand(Array(rawArgs.dropFirst()))
         let code = try runMeetings(cmd)
+        exit(code)
+    }
+    if rawArgs.first == "dictionary" {
+        let cmd = try parseDictionaryCommand(Array(rawArgs.dropFirst()))
+        let code = try runDictionary(cmd)
         exit(code)
     }
     let options = try Options(rawArgs)

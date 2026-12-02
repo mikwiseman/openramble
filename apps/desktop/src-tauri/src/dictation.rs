@@ -250,11 +250,68 @@ impl Dictation {
     }
 
     /// The person's own replacements, as stored.
+    ///
+    /// Reads both the desktop array format and the portable Mac/iPhone
+    /// `DictionaryTransfer` v1 envelope (`{"openRambleDictionary": 1, "replacements": [...]}`),
+    /// so one exported dictionary file works across macOS, iPhone, Windows, and Linux.
     pub fn personal_terms(&self) -> Vec<ramble_text::dictionary::DictionaryReplacement> {
         let Ok(bytes) = std::fs::read(self.dictionary_path()) else {
             return Vec::new();
         };
-        serde_json::from_slice(&bytes).unwrap_or_default()
+        if let Ok(entries) =
+            serde_json::from_slice::<Vec<ramble_text::dictionary::DictionaryReplacement>>(&bytes)
+        {
+            return entries;
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct PortableEntry {
+            spoken: String,
+            written: String,
+            #[serde(default = "default_portable_true")]
+            inflects: bool,
+            #[serde(default)]
+            no_acoustic_boost: bool,
+            #[serde(default = "default_portable_true")]
+            allows_phonetic_matching: bool,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct PortableEnvelope {
+            open_ramble_dictionary: u32,
+            #[serde(default)]
+            replacements: Vec<PortableEntry>,
+        }
+        fn default_portable_true() -> bool {
+            true
+        }
+        let Ok(envelope) = serde_json::from_slice::<PortableEnvelope>(&bytes) else {
+            return Vec::new();
+        };
+        if envelope.open_ramble_dictionary > 1 {
+            return Vec::new();
+        }
+        envelope
+            .replacements
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, entry)| {
+                let spoken = entry.spoken.trim();
+                let written = entry.written.trim();
+                if spoken.is_empty() || written.is_empty() {
+                    return None;
+                }
+                let mut item = ramble_text::dictionary::DictionaryReplacement::new(
+                    format!("portable-{index}"),
+                    spoken,
+                    written,
+                );
+                item.inflects = entry.inflects;
+                item.no_acoustic_boost = entry.no_acoustic_boost;
+                item.allows_phonetic_matching = entry.allows_phonetic_matching;
+                Some(item)
+            })
+            .collect()
     }
 
     /// Store the person's replacements and put them into effect at once.
@@ -861,5 +918,35 @@ mod tests {
             "{}",
             root.display()
         );
+    }
+
+    #[test]
+    fn portable_dictionary_envelope_loads_personal_terms() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-portable-dict-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let json = r#"{
+            "openRambleDictionary": 1,
+            "replacements": [
+                {"spoken": "open ramble", "written": "OpenRamble"},
+                {"spoken": "wai", "written": "WaiWai", "inflects": false, "noAcousticBoost": true}
+            ]
+        }"#;
+        std::fs::write(root.join("dictionary.json"), json).unwrap();
+
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let terms = dictation.personal_terms();
+        assert_eq!(terms.len(), 2);
+        assert_eq!(terms[0].written, "OpenRamble");
+        assert!(terms[0].inflects);
+        assert_eq!(terms[1].written, "WaiWai");
+        assert!(!terms[1].inflects);
+        assert!(terms[1].no_acoustic_boost);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

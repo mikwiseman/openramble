@@ -135,14 +135,20 @@ openramble interview.m4a --diarize --format txt > speakers.txt
 openramble interview.m4a --format srt > subtitles.srt
 openramble *.m4a --format json --output-dir transcripts
 openramble lecture.m4a --hebrew > lecture.txt
-openramble meetings list --json
+openramble meetings list --json --completed-only
 openramble meetings get latest
+openramble meetings path latest
+openramble dictionary list --json
+openramble dictionary add "WaiWai" --spoken "вай вай"
+openramble dictionary import personal-terms.json
+openramble dictionary link --qr
 openramble --check-model
 ```
 
 - It writes plain text, JSON with word timestamps, SRT subtitles or VTT subtitles.
 - With `--diarize`, it labels separate speakers offline using the optional 14 MB speaker model from Settings → Setup and matches any local Voiceprints saved on this Mac.
-- `openramble meetings list` and `openramble meetings get <id|latest>` read your local Library directly from disk and output structured Markdown, JSON, or plain text for local scripts and AI agents without opening any socket or server.
+- `openramble meetings list`, `openramble meetings get <id|latest>`, and `openramble meetings path <id|latest>` read your local Library directly from disk and output structured Markdown, JSON, or plain text for local scripts and AI agents without opening any socket or server.
+- `openramble dictionary` reads, imports, exports, and updates your personal dictionary and voice snippets offline, reloading the running Mac app immediately without restarting. `openramble dictionary link --qr` generates a compact zero-cloud `openramble://dictionary` link and QR code that OpenRamble on iPhone (or another Mac) imports directly, alongside AirDrop `.json` files and Apple Continuity Handoff in Settings → Dictionary.
 - It uses the model the app installed and downloads nothing, and the app can stay closed.
 - With `--output-dir`, it never overwrites a file, and only you can read what it writes.
 - Dictation in the app comes first, so the tool pauses while you dictate and then continues.
@@ -151,7 +157,12 @@ openramble --check-model
 
 Run `openramble --help` for every option.
 
-**Claude Code and Codex.** The skill in [`skills/openramble-transcribe`](skills/openramble-transcribe/SKILL.md) lets an agent transcribe a local audio file with OpenRamble. Copy or link the folder to `~/.claude/skills/openramble-transcribe` for Claude Code or `~/.agents/skills/openramble-transcribe` for Codex, and then ask the agent to use `openramble-transcribe`.
+**AI plugin for Antigravity, Claude Code, and Codex.** The universal plugin in [`plugins/openramble`](plugins/openramble/README.md) keeps OpenRamble 100% offline while connecting it to your AI workspace:
+- `openramble-personalize` scans your local projects, docs, and any connected workspace tools for people names, companies, products, and domain terms, imports them live into OpenRamble on Mac, and outputs a QR code or AirDrop file so iPhone gets the same vocabulary in seconds.
+- `openramble-publish` publishes any finished recording to Codex Sites, ChatGPT Pages, Antigravity Artifacts, Claude Artifacts, or a local offline HTML page, and `openramble-bridge enable --target codex-sites` watches your local Recordings folder via macOS `launchd` so finishing a meeting automatically sends you a clickable notification with the published link.
+- `openramble-transcribe` transcribes local audio and video files offline.
+
+Install across Antigravity, Claude Code, and Codex with one command: `python3 plugins/openramble/scripts/openramble-bridge.py install-plugin --all`.
 
 **Meeting pages.** The skill in [`skills/openramble-meeting-page`](skills/openramble-meeting-page/SKILL.md) turns a meeting into one HTML page with the outcome, the decisions, the tasks by owner, the open questions and the full transcript. Every item links to the sentence it came from, so you can check it, and the page names a speaker only when a separate audio file, a recording channel or a label in the transcript shows who spoke. It works from Zoom's per-participant audio files, a single recording, an OpenRamble recording or a transcript with speaker labels. It transcribes with the `openramble` tool on your computer, or with your own OpenRamble server when you set `OPENRAMBLE_SERVER` and `OPENRAMBLE_SERVER_KEY`, and it sends audio nowhere else. The page makes no network requests and works offline. Install it the same way as `openramble-transcribe`. [The example page](skills/openramble-meeting-page/example/grosik-release.html) shows a synthetic meeting.
 

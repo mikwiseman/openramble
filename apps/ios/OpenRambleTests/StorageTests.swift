@@ -141,6 +141,25 @@ final class WordBookTests: XCTestCase {
         XCTAssertEqual(second.snippets.map(\.trigger), ["my calendar"])
     }
 
+    func testSyncLinkAndHandoffMergeIntoWordBook() throws {
+        let syncURL = try DictionarySyncLink.encode(
+            [DictionaryReplacement(spoken: "open ramble", written: "OpenRamble")],
+            snippets: [VoiceSnippet(trigger: "my link", expansion: "https://openramble.org")]
+        )
+        let book = WordBook(fileURL: file)
+        let decoded = try DictionarySyncLink.decode(syncURL)
+        let merged = book.merge(bundle: decoded)
+        XCTAssertEqual(merged.added, 2)
+        XCTAssertEqual(book.entries.map(\.written), ["OpenRamble"])
+        XCTAssertEqual(book.snippets.map(\.expansion), ["https://openramble.org"])
+
+        let handoff = try DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets)
+        let second = WordBook(fileURL: folder.appending(path: "words-handoff.json"))
+        let fromHandoff = second.merge(bundle: try DictionarySyncLink.decodeHandoffPayload(handoff))
+        XCTAssertEqual(fromHandoff.added, 2)
+        XCTAssertEqual(second.entries.map(\.written), ["OpenRamble"])
+    }
+
     func testABookThatCannotBeReadIsSetAsideNotOverwritten() throws {
         try Data("not json".utf8).write(to: file)
         let book = WordBook(fileURL: file)

@@ -1,4 +1,6 @@
+import AppKit
 import DictationCore
+import SwiftUI
 import XCTest
 
 /// Import and export of the personal dictionary through the app layer:
@@ -130,5 +132,96 @@ final class DictionaryImportExportTests: XCTestCase {
 
         fresh.removeSnippets(at: IndexSet(integer: 0))
         XCTAssertTrue(fresh.snippets.isEmpty)
+    }
+
+    func testSyncLinkAndHandoffImportThroughAppState() async throws {
+        let state = harness.makeState()
+        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
+        state.addSnippet(trigger: "my site", expansion: "https://openramble.org")
+
+        let syncURL = try state.dictionarySyncURL()
+        let handoffData = try DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets)
+
+        harness.defaults.removeObject(forKey: "replacements")
+        harness.defaults.removeObject(forKey: "voiceSnippets")
+        let fresh = harness.makeState()
+        XCTAssertTrue(fresh.replacements.isEmpty)
+
+        fresh.receiveOpenedFiles([syncURL])
+        XCTAssertEqual(fresh.replacements.map(\.written), ["OpenRamble"])
+        XCTAssertEqual(fresh.snippets.map(\.expansion), ["https://openramble.org"])
+        XCTAssertTrue(fresh.pendingOpenedFiles.isEmpty)
+
+        harness.defaults.removeObject(forKey: "replacements")
+        harness.defaults.removeObject(forKey: "voiceSnippets")
+        let handoffTarget = harness.makeState()
+        handoffTarget.receiveHandoffDictionary(handoffData)
+        XCTAssertEqual(handoffTarget.replacements.map(\.written), ["OpenRamble"])
+        XCTAssertEqual(handoffTarget.snippets.map(\.trigger), ["my site"])
+    }
+
+    func testOpenedDictionaryJSONMergesInsteadOfImportingAsAudio() async throws {
+        let state = harness.makeState()
+        let tempFile = FileManager.default.temporaryDirectory
+            .appending(path: "openramble-test-dict-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+        try file([("codex", "Codex")]).write(to: tempFile)
+
+        state.receiveOpenedFiles([tempFile])
+
+        XCTAssertEqual(state.replacements.map(\.written), ["Codex"])
+        XCTAssertTrue(state.pendingOpenedFiles.isEmpty)
+    }
+
+    func testExternalStoreChangeReloadsLiveOnNotification() async throws {
+        let state = harness.makeState()
+        XCTAssertTrue(state.replacements.isEmpty)
+
+        // Simulate `openramble dictionary import` writing directly to UserDefaults
+        let externalWords = ReplacementsStore(defaults: harness.defaults, key: "replacements")
+        try externalWords.save([DictionaryReplacement(spoken: "antigravity", written: "Antigravity")])
+        let externalSnippets = SnippetsStore(defaults: harness.defaults, key: "voiceSnippets")
+        try externalSnippets.save([VoiceSnippet(trigger: "my repo", expansion: "mikwiseman/openramble")])
+
+        state.reloadDictionaryFromStore()
+
+        XCTAssertEqual(state.replacements.map(\.written), ["Antigravity"])
+        XCTAssertEqual(state.snippets.map(\.expansion), ["mikwiseman/openramble"])
+    }
+
+    func testDictionarySyncPopoverRendersCleanly() async throws {
+        let state = harness.makeState()
+        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
+        state.addReplacement(spoken: "вай вай", written: "WaiWai")
+        state.addSnippet(trigger: "my repo", expansion: "https://github.com/mikwiseman/openramble")
+
+        let popover = DictionarySyncPopover(state: state, syncLinkCopied: .constant(false))
+        let popoverSize = NSHostingView(rootView: popover).fittingSize
+        XCTAssertGreaterThan(popoverSize.width, 250)
+        XCTAssertGreaterThan(popoverSize.height, 250)
+
+        let settings = SettingsView(state: state, pane: .dictionary).frame(width: 780, height: 580)
+        let settingsSize = NSHostingView(rootView: settings).fittingSize
+        XCTAssertEqual(settingsSize.width, 780, accuracy: 1)
+
+        if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_SYNC_SHOTS"]
+            ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_SYNC_SHOTS"] {
+            let dir = URL(fileURLWithPath: outDir, isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            for (name, view, size) in [
+                ("dictionary-settings.png", AnyView(settings.background(Color(nsColor: .windowBackgroundColor))), NSSize(width: 780, height: 580)),
+                ("sync-popover.png", AnyView(popover.background(Color(nsColor: .windowBackgroundColor))), popoverSize),
+            ] {
+                let host = NSHostingView(rootView: view)
+                host.frame = NSRect(origin: .zero, size: size)
+                host.layoutSubtreeIfNeeded()
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    if let png = rep.representation(using: .png, properties: [:]) {
+                        try png.write(to: dir.appending(path: name))
+                    }
+                }
+            }
+        }
     }
 }

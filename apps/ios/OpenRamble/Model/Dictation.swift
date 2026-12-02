@@ -597,6 +597,10 @@ final class Dictation {
         levels = Array(repeating: 0, count: Self.levelCount)
     }
 
+    func showMessage(_ text: String) {
+        show(.message(text), for: 2.6)
+    }
+
     private func show(_ notice: Notice, for seconds: Double? = 1.8) {
         self.notice = notice
         noticeToken += 1

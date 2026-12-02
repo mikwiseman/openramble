@@ -1,0 +1,28 @@
+{
+  "name": "openramble",
+  "version": "0.1.0",
+  "description": "Personalize OpenRamble across Mac and iPhone from your work context, auto-publish finished meetings to Codex Sites, Pages, Artifacts, or offline HTML, and transcribe local audio.",
+  "author": {
+    "name": "Mik Wiseman"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OpenRamble",
+    "shortDescription": "Zero-cloud dictation vocabulary sync & automatic meeting publishing.",
+    "longDescription": "Connects your offline OpenRamble Mac and iPhone apps to AI workflows. Scans your projects, contacts, and workspaces to teach OpenRamble your exact names, companies, and terms in seconds (with live Mac reload and QR/AirDrop/Handoff sync to iPhone), and automatically publishes finished recordings to Codex Sites, ChatGPT Pages, Artifacts, or local offline HTML pages.",
+    "developerName": "Mik Wiseman",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/mikwiseman/openramble",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "defaultPrompt": [
+      "Learn my names, companies, and project terms and sync them to OpenRamble on Mac and iPhone",
+      "Publish my latest OpenRamble recording to Codex Sites and give me the link",
+      "Turn on automatic publishing after every OpenRamble meeting recording"
+    ]
+  }
+}

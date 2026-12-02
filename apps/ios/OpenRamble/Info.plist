@@ -22,6 +22,18 @@
 				<string>public.movie</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>OpenRamble Dictionary</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.json</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
@@ -61,6 +73,7 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>is.waiwai.dictation.take</string>
+		<string>is.waiwai.dictation.dictionary</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

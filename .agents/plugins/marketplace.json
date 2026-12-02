@@ -1,0 +1,20 @@
+{
+  "name": "openramble",
+  "interface": {
+    "displayName": "OpenRamble"
+  },
+  "plugins": [
+    {
+      "name": "openramble",
+      "source": {
+        "source": "local",
+        "path": "./plugins/openramble"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "NONE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

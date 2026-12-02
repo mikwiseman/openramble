@@ -112,6 +112,16 @@ struct WordsView: View {
             guard case let .success(url) = result else { return }
             read(url)
         }
+        .userActivity(
+            DictionarySyncLink.handoffActivityType,
+            isActive: !book.entries.isEmpty || !book.snippets.isEmpty
+        ) { activity in
+            activity.title = "OpenRamble Dictionary"
+            activity.isEligibleForHandoff = true
+            if let payload = try? DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets) {
+                activity.userInfo = ["bundle": payload]
+            }
+        }
         .animation(.smooth(duration: 0.3), value: book.entries)
         .animation(.smooth(duration: 0.3), value: book.snippets)
     }

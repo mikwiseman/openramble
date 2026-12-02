@@ -102,11 +102,15 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
+          - CFBundleTypeName: OpenRamble Dictionary
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.json]
         LSSupportsOpeningDocumentsInPlace: true
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]
-        NSUserActivityTypes: [is.waiwai.dictation.take]
+        NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
 
   OpenRambleKeyboard:
     type: app-extension

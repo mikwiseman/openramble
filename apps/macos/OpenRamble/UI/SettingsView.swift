@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage.CIFilterBuiltins
 import DictationCore
 import LocalASR
 import SwiftUI
@@ -917,6 +918,8 @@ private struct DictionarySettings: View {
     @State private var snippetExpansion = ""
     @State private var showImporter = false
     @State private var showExporter = false
+    @State private var showPhoneSync = false
+    @State private var syncLinkCopied = false
     @State private var exportDocument: DictionaryTransferFile?
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1026,6 +1029,24 @@ private struct DictionarySettings: View {
                     .foregroundStyle(.secondary)
                     .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
                     .accessibilityHint(L10n.tr("Saves all phrases and snippets to a file"))
+
+                    Button {
+                        syncLinkCopied = false
+                        showPhoneSync.toggle()
+                    } label: {
+                        Label(L10n.tr("Sync to iPhone"), systemImage: "iphone.and.arrow.forward")
+                            .font(.detail.weight(.medium))
+                    }
+                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
+                    .foregroundStyle(.secondary)
+                    .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
+                    .accessibilityHint(L10n.tr("Sync your words and snippets to iPhone without cloud storage"))
+                    .popover(isPresented: $showPhoneSync, arrowEdge: .bottom) {
+                        DictionarySyncPopover(
+                            state: state,
+                            syncLinkCopied: $syncLinkCopied
+                        )
+                    }
                 }
             }
 
@@ -1146,6 +1167,16 @@ private struct DictionarySettings: View {
                 state.reportDictionaryFileProblem(
                     L10n.tr("The dictionary couldn't be exported: %@", String(describing: error.localizedDescription))
                 )
+            }
+        }
+        .userActivity(
+            DictionarySyncLink.handoffActivityType,
+            isActive: !state.replacements.isEmpty || !state.snippets.isEmpty
+        ) { activity in
+            activity.title = L10n.tr("OpenRamble Dictionary")
+            activity.isEligibleForHandoff = true
+            if let payload = try? DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets) {
+                activity.userInfo = ["bundle": payload]
             }
         }
     }
@@ -1293,7 +1324,7 @@ private struct DictionaryReplacementRow: View {
     }
 }
 
-private struct DictionaryTransferFile: FileDocument {
+private struct DictionaryTransferFile: FileDocument, Transferable {
     static let readableContentTypes: [UTType] = [.json]
 
     var data: Data
@@ -1306,6 +1337,110 @@ private struct DictionaryTransferFile: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .json) { $0.data }
+            .suggestedFileName("OpenRamble Dictionary.json")
+    }
+}
+
+/// Zero-cloud sync popover: QR code for instant iPhone camera scan, native
+/// AirDrop file sharing, and local Continuity Handoff hint.
+struct DictionarySyncPopover: View {
+    @ObservedObject var state: AppState
+    @Binding var syncLinkCopied: Bool
+
+    private var syncURL: URL? {
+        try? state.dictionarySyncURL()
+    }
+
+    private var qrImage: NSImage? {
+        guard let url = syncURL,
+              url.absoluteString.count <= DictionarySyncLink.recommendedQRMaxLength else {
+            return nil
+        }
+        return Self.makeQRCode(from: url.absoluteString)
+    }
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 14) {
+            Text(L10n.tr("Sync to iPhone or another Mac"))
+                .font(.system(size: 14, weight: .semibold))
+
+            if let qrImage {
+                Image(nsImage: qrImage)
+                    .interpolation(.none)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 176, height: 176)
+                    .padding(12)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
+
+                Text(L10n.tr("Scan with iPhone Camera to merge your words and snippets offline."))
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(L10n.tr("Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff."))
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 10) {
+                if let data = try? state.exportedDictionary() {
+                    ShareLink(
+                        item: DictionaryTransferFile(data: data),
+                        preview: SharePreview(L10n.tr("OpenRamble Dictionary"))
+                    ) {
+                        Label(L10n.tr("Share…"), systemImage: "square.and.arrow.up")
+                            .font(.detail.weight(.medium))
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                }
+
+                Button {
+                    if state.copyDictionarySyncLink() {
+                        syncLinkCopied = true
+                    }
+                } label: {
+                    Label(
+                        syncLinkCopied ? L10n.tr("Copied") : L10n.tr("Copy Link"),
+                        systemImage: syncLinkCopied ? "checkmark" : "link"
+                    )
+                    .font(.detail.weight(.medium))
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .disabled(syncURL == nil)
+            }
+
+            Text(L10n.tr("Nearby iPhones signed into the same Apple Account can also pick this up through Handoff."))
+                .font(.small)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .frame(width: 304)
+    }
+
+    private static func makeQRCode(from string: String) -> NSImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(string.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let context = CIContext()
+        guard let cgImage = context.createCGImage(scaled, from: scaled.extent) else { return nil }
+        return NSImage(cgImage: cgImage, size: NSSize(width: scaled.extent.width, height: scaled.extent.height))
     }
 }
 

@@ -81,7 +81,12 @@ final class WordBook {
     /// Reads a dictionary file from the Mac, or from another iPhone, into the
     /// book. Nothing is removed: entries in both take the file's version.
     func merge(file data: Data) throws -> DictionaryTransfer.MergeResult {
-        let bundle = try DictionaryTransfer.readBundle(data)
+        merge(bundle: try DictionaryTransfer.readBundle(data))
+    }
+
+    /// Merges an already-decoded dictionary + snippets bundle (from a file,
+    /// `openramble://dictionary` link, or Continuity Handoff).
+    func merge(bundle: DictionaryTransfer.BundleContent) -> DictionaryTransfer.MergeResult {
         let mergedWords = DictionaryTransfer.merge(existing: entries, imported: bundle.replacements)
         let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
         if mergedWords.added + mergedWords.updated + mergedSnippets.added + mergedSnippets.updated > 0 {

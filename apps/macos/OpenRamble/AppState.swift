@@ -2754,6 +2754,11 @@ public final class AppState: ObservableObject {
                 Task { await state.refreshModelState() }
             }
         }
+        // When `openramble dictionary` updates UserDefaults from a terminal or
+        // AI plugin, reload immediately so live dictation picks up new terms.
+        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.changeNotificationName)) { state in
+            state.reloadDictionaryFromStore()
+        }
     }
 
     private func handleApplicationBecameActive() {
@@ -4106,10 +4111,23 @@ public final class AppState: ObservableObject {
         importer.add(files, language: language)
     }
 
-    /// Files opened from Finder ("Open With") wait until the Library window takes them.
+    /// Files or `openramble://` links opened from Finder, AirDrop, or another app.
+    /// OpenRamble dictionary links and JSON bundles merge directly into the
+    /// dictionary; audio and video files wait until the Library window takes them.
     func receiveOpenedFiles(_ files: [URL]) {
         var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
-        for url in files where url.isFileURL {
+        for url in files {
+            if DictionarySyncLink.isDictionaryURL(url) {
+                importDictionaryURL(url)
+                continue
+            }
+            guard url.isFileURL else { continue }
+            if url.pathExtension.lowercased() == "json",
+               let data = try? LocalFile.read(url),
+               (try? DictionaryTransfer.readBundle(data)) != nil {
+                importDictionary(from: data)
+                continue
+            }
             if seen.insert(url.standardizedFileURL).inserted {
                 pendingOpenedFiles.append(url)
             }
@@ -4169,6 +4187,7 @@ public final class AppState: ObservableObject {
             self.reloadRecordings()
             self.indexRecordingInSpotlight(id)
             guard self.recordings.first(where: { $0.id == id })?.transcriptionState == .complete else { return }
+            self.notifyRecordingCompleted(id)
             Task { [weak self] in
                 await self?.compactAudioIfPossible(for: id, store: store)
                 self?.reloadRecordings()
@@ -4718,10 +4737,22 @@ public final class AppState: ObservableObject {
             self.reloadRecordings()
             self.indexRecordingInSpotlight(id)
             if !paused {
+                self.notifyRecordingCompleted(id)
                 await self.compactAudioIfPossible(for: id, store: meetingStore)
                 self.reloadRecordings()
             }
             self.rescheduleIdleUnload()
+        }
+    }
+
+    /// Announces a finished local recording on this Mac only (zero network),
+    /// so local AI bridges or automations can react immediately without polling.
+    private func notifyRecordingCompleted(_ id: UUID) {
+        let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
+        if let distributed = keyboardNotifications as? DistributedNotificationCenter {
+            distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
+        } else {
+            keyboardNotifications.post(name: name, object: id.uuidString, userInfo: nil)
         }
     }
 
@@ -6353,6 +6384,88 @@ public final class AppState: ObservableObject {
             )
             return
         }
+        applyDictionaryBundle(bundle)
+    }
+
+    /// Decodes and merges a compact `openramble://dictionary?...` sync link.
+    public func importDictionaryURL(_ url: URL) {
+        guard dictionaryProblem == nil else {
+            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
+            return
+        }
+        let bundle: DictionaryTransfer.BundleContent
+        do {
+            bundle = try DictionarySyncLink.decode(url)
+        } catch {
+            notify(
+                DictationNotice(
+                    kind: .failure,
+                    message: (error as? LocalizedError)?.errorDescription
+                        ?? L10n.tr("The dictionary sync link couldn't be read."),
+                    reason: .dictionary
+                )
+            )
+            return
+        }
+        applyDictionaryBundle(bundle)
+    }
+
+    /// Receives a dictionary + snippets bundle over Apple Continuity Handoff
+    /// (local Bluetooth LE / peer-to-peer Wi-Fi, zero cloud).
+    public func receiveHandoffDictionary(_ data: Data) {
+        guard dictionaryProblem == nil else {
+            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
+            return
+        }
+        let bundle: DictionaryTransfer.BundleContent
+        do {
+            bundle = try DictionarySyncLink.decodeHandoffPayload(data)
+        } catch {
+            notify(
+                DictationNotice(
+                    kind: .failure,
+                    message: (error as? LocalizedError)?.errorDescription
+                        ?? L10n.tr("The dictionary sync link couldn't be read."),
+                    reason: .dictionary
+                )
+            )
+            return
+        }
+        applyDictionaryBundle(bundle)
+    }
+
+    /// Reloads replacements and voice snippets from `UserDefaults` when an
+    /// external local tool (`openramble dictionary`) modifies them.
+    public func reloadDictionaryFromStore() {
+        let loadedWords = replacementsStore.load()
+        dictionaryProblem = loadedWords.problem
+        if loadedWords.problem == nil, loadedWords.replacements != replacements {
+            replacements = loadedWords.replacements
+        }
+        let loadedSnippets = snippetsStore.load()
+        snippetsProblem = loadedSnippets.problem
+        if loadedSnippets.problem == nil, loadedSnippets.snippets != snippets {
+            snippets = loadedSnippets.snippets
+        }
+    }
+
+    /// Produces a compact zero-cloud sync link for iPhone or another Mac.
+    public func dictionarySyncURL() throws -> URL {
+        try DictionarySyncLink.encode(replacements, snippets: snippets)
+    }
+
+    /// Copies a dictionary sync link to this Mac's clipboard only.
+    public func copyDictionarySyncLink() -> Bool {
+        guard let url = try? dictionarySyncURL() else { return false }
+        do {
+            try copyText(url.absoluteString)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func applyDictionaryBundle(_ bundle: DictionaryTransfer.BundleContent) {
         let mergedWords = DictionaryTransfer.merge(existing: replacements, imported: bundle.replacements)
         let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
         let totalAdded = mergedWords.added + mergedSnippets.added

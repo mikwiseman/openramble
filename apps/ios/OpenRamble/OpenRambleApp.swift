@@ -25,9 +25,15 @@ struct OpenRambleApp: App {
                         Task { await app.dictation.importPendingSharedFiles() }
                     }
                 }
-                // An audio or video file opened from Files, another app, or the Share Extension.
+                // An audio, video, or dictionary file opened from Files, AirDrop,
+                // another app, QR camera link, or the Share Extension.
                 .onOpenURL { url in
-                    if url.isFileURL {
+                    if DictionarySyncLink.isDictionaryURL(url) {
+                        app.importDictionaryURL(url)
+                    } else if url.isFileURL {
+                        if url.pathExtension.lowercased() == "json", app.importDictionaryFileIfValid(url) {
+                            return
+                        }
                         Task { await app.dictation.open(file: url) }
                     } else if url.scheme?.lowercased() == SharedImports.importURLScheme {
                         if url.host?.lowercased() == "keyboard-dictate" {
@@ -40,6 +46,10 @@ struct OpenRambleApp: App {
                             Task { await app.dictation.importPendingSharedFiles() }
                         }
                     }
+                }
+                .onContinueUserActivity(DictionarySyncLink.handoffActivityType) { activity in
+                    guard let payload = activity.userInfo?["bundle"] as? Data else { return }
+                    app.importHandoffDictionary(payload)
                 }
                 .onContinueUserActivity(CSSearchableItemActionType) { activity in
                     guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
@@ -77,6 +87,42 @@ final class AppModel {
         setup.importFromLaunchArguments()
         #endif
         IntentBridge.install()
+    }
+
+    /// Imports a compact `openramble://dictionary?...` sync link (e.g. scanned via QR).
+    func importDictionaryURL(_ url: URL) {
+        do {
+            let bundle = try DictionarySyncLink.decode(url)
+            let result = words.merge(bundle: bundle)
+            dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
+        } catch {
+            dictation.showMessage(error.localizedDescription)
+        }
+    }
+
+    /// Imports an AirDropped or Files `.json` file if it is a valid OpenRamble dictionary.
+    @discardableResult
+    func importDictionaryFileIfValid(_ url: URL) -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? LocalFile.read(url),
+              let bundle = try? DictionaryTransfer.readBundle(data) else {
+            return false
+        }
+        let result = words.merge(bundle: bundle)
+        dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
+        return true
+    }
+
+    /// Receives a dictionary + snippets bundle over Apple Continuity Handoff (zero cloud).
+    func importHandoffDictionary(_ payload: Data) {
+        do {
+            let bundle = try DictionarySyncLink.decodeHandoffPayload(payload)
+            let result = words.merge(bundle: bundle)
+            dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
+        } catch {
+            dictation.showMessage(error.localizedDescription)
+        }
     }
 
     /// Waits a few seconds for the model to open, for an intent that arrived

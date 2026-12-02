@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.48.1"
-    CURRENT_PROJECT_VERSION: "96"
+    MARKETING_VERSION: "0.49.0"
+    CURRENT_PROJECT_VERSION: "97"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -138,7 +138,14 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
-        NSUserActivityTypes: [is.waiwai.dictation.take]
+          - CFBundleTypeName: OpenRamble Dictionary
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.json]
+        CFBundleURLTypes:
+          - CFBundleURLName: is.waiwai.dictation.open
+            CFBundleURLSchemes: [openramble]
+        NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
           OpenRamble needs the microphone to record your speech. The
@@ -184,6 +191,8 @@ targets:
     platform: macOS
     sources:
       - path: OpenRambleCLI
+      - path: OpenRamble/System/ReplacementsStore.swift
+      - path: OpenRamble/System/SnippetsStore.swift
     dependencies:
       - package: DictationCore
         product: DictationCore

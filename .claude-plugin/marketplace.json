@@ -1,0 +1,23 @@
+{
+  "name": "openramble",
+  "owner": {
+    "name": "Mik Wiseman",
+    "url": "https://github.com/mikwiseman"
+  },
+  "metadata": {
+    "description": "Connect local, zero-cloud OpenRamble with Claude Code, Codex, and Antigravity: personalize Mac + iPhone vocabulary automatically and publish finished meetings to Codex Sites, Claude/Antigravity Artifacts, or offline pages.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "openramble",
+      "description": "Personalize OpenRamble across Mac and iPhone from your real work context, auto-publish finished meetings to Codex Sites, Claude/Antigravity Artifacts, or offline pages, and transcribe audio locally.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Mik Wiseman",
+        "url": "https://github.com/mikwiseman"
+      },
+      "source": "./plugins/openramble"
+    }
+  ]
+}

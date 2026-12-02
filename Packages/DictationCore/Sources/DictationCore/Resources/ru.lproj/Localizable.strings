@@ -919,3 +919,15 @@
 "Retry (%@ MB)" = "Повторить (%@ МБ)";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Сначала завершите загрузку OpenRamble Voice в Настройки → Настройка (14 МБ для определения дикторов).";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Определение дикторов использует pyannote segmentation (MIT) и WeSpeaker ResNet34 (Apache 2.0), конвертация в CoreML: FluidInference.";
+"This link is not an OpenRamble dictionary sync link." = "Эта ссылка не является ссылкой синхронизации словаря OpenRamble.";
+"This dictionary link needs a newer version of OpenRamble (format %@)." = "Для этой ссылки словаря нужна более новая версия OpenRamble (формат %@).";
+"The dictionary sync link couldn't be read." = "Не удалось прочитать ссылку синхронизации словаря.";
+"The dictionary is too large for a single link. Share it as a JSON file instead." = "Словарь слишком большой для одной ссылки. Передайте его как JSON-файл.";
+"Sync to iPhone" = "На iPhone";
+"Sync to iPhone or another Mac" = "Синхронизация с iPhone или другим Mac";
+"Scan with iPhone Camera to merge your words and snippets offline." = "Наведите камеру iPhone, чтобы добавить слова и сниппеты локально без облака.";
+"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Словарь великоват для QR-кода. Передайте JSON-файл по AirDrop или откройте OpenRamble на iPhone рядом через Handoff.";
+"Share…" = "Поделиться…";
+"Copy Link" = "Копировать ссылку";
+"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "iPhone рядом с тем же аккаунтом Apple также может принять словарь через Handoff.";
+"Sync your words and snippets to iPhone without cloud storage" = "Перенести слова и сниппеты на iPhone без облака";

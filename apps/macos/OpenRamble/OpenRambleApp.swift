@@ -41,6 +41,11 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
             state?.receiveHandoffTake(text)
             return true
         }
+        if userActivity.activityType == DictionarySyncLink.handoffActivityType,
+           let bundle = userActivity.userInfo?["bundle"] as? Data {
+            state?.receiveHandoffDictionary(bundle)
+            return true
+        }
         if userActivity.activityType == CSSearchableItemActionType,
            let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
             return state?.openSpotlightItem(uniqueIdentifier: identifier) ?? false
