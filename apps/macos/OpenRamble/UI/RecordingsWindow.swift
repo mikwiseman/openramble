@@ -14,6 +14,7 @@ struct RecordingsWindow: View {
     @State private var selection = Set<UUID>()
     @State private var scope = LibraryScope.all
     @State private var query = ""
+    @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
@@ -58,7 +59,18 @@ struct RecordingsWindow: View {
                 .padding(.top, 4)
                 .padding(.bottom, 8)
             }
-            .searchable(text: $query, placement: .sidebar, prompt: Text(L10n.tr("Search what you said")))
+            .searchable(
+                text: $query,
+                isPresented: $isSearchPresented,
+                placement: .sidebar,
+                prompt: Text(L10n.tr("Search what you said"))
+            )
+            .background {
+                Button("") { isSearchPresented = true }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
             .navigationSplitViewColumnWidth(min: 248, ideal: 296, max: 390)
         } detail: {
             VStack(spacing: 0) {
@@ -208,6 +220,11 @@ struct RecordingsWindow: View {
             state.reloadRecordings()
             let opened = state.takePendingOpenedFiles()
             if !opened.isEmpty { receive(opened) }
+            if let spotlightID = state.takePendingSpotlightItemID() {
+                scope = .all
+                query = ""
+                selection = [spotlightID]
+            }
             // What is happening now, before what merely came last: a
             // recording being made, then a file whose words are arriving.
             if selection.isEmpty,
@@ -218,6 +235,12 @@ struct RecordingsWindow: View {
         .onChange(of: state.pendingOpenedFiles) { _, files in
             guard !files.isEmpty else { return }
             receive(state.takePendingOpenedFiles())
+        }
+        .onChange(of: state.pendingSpotlightItemID) { _, id in
+            guard id != nil, let targetID = state.takePendingSpotlightItemID() else { return }
+            scope = .all
+            query = ""
+            selection = [targetID]
         }
         // A recording that just started or just finished is what the person
         // came to see.

@@ -210,6 +210,19 @@ private struct GeneralSettings: View {
             appModesSection
 
             BlockSection(
+                L10n.tr("Meetings"),
+                footer: L10n.tr("Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record.")
+            ) {
+                toggleRow(
+                    L10n.tr("Notify when a call starts"),
+                    symbol: "phone.badge.waveform",
+                    hint: L10n.tr("Offers a quiet floating Record button when a calling app is using the microphone."),
+                    isOn: $state.detectCalls,
+                    default: SettingsDefaults.detectCalls
+                )
+            }
+
+            BlockSection(
                 L10n.tr("History"),
                 footer: L10n.tr("Your dictations live in the Library, next to your recordings. Starred ones stay past the limit.")
             ) {
@@ -226,6 +239,14 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("History keeps"))
                     .accessibilityHint(L10n.tr("How many dictations to keep, with their audio"))
                 }
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Index transcripts in Spotlight"),
+                    symbol: "magnifyingglass",
+                    hint: L10n.tr("Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately."),
+                    isOn: $state.spotlightIndexingEnabled,
+                    default: SettingsDefaults.spotlightIndexingEnabled
+                )
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Dictations and their audio"),
@@ -1374,29 +1395,47 @@ private struct AboutView: View {
                     Text(L10n.tr("Private dictation and recording for your Mac"))
                         .font(.system(size: 13.5))
                         .foregroundStyle(.secondary)
-                    Button(action: copyVersion) {
-                        HStack(spacing: 5) {
-                            Image(systemName: versionCopied ? "checkmark" : "doc.on.doc")
+                    HStack(spacing: 6) {
+                        Button(action: copyVersion) {
+                            HStack(spacing: 5) {
+                                Image(systemName: versionCopied ? "checkmark" : "doc.on.doc")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                                    .contentTransition(.symbolEffect(.replace))
+                                Text(versionCopied ? L10n.tr("Version copied") : version)
+                                    .font(.small.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3.5)
+                            .background(
+                                versionCopied
+                                    ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10)
+                                    : SurfacePalette.recessed(for: colorScheme),
+                                in: Capsule(style: .continuous)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .help(L10n.tr("Copy version"))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: versionCopied)
+
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.shield.fill")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
-                                .contentTransition(.symbolEffect(.replace))
-                            Text(versionCopied ? L10n.tr("Version copied") : version)
-                                .font(.small.weight(.medium).monospacedDigit())
-                                .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                                .foregroundStyle(StatusColorRole.success.color)
+                            Text(L10n.tr("100% On-Device"))
+                                .font(.small.weight(.medium))
+                                .foregroundStyle(StatusColorRole.success.color)
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3.5)
                         .background(
-                            versionCopied
-                                ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10)
-                                : SurfacePalette.recessed(for: colorScheme),
+                            StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10),
                             in: Capsule(style: .continuous)
                         )
+                        .accessibilityLabel(L10n.tr("100% On-Device"))
                     }
-                    .buttonStyle(.plain)
-                    .help(L10n.tr("Copy version"))
                     .padding(.top, 2)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: versionCopied)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1497,6 +1536,7 @@ private struct AboutView: View {
                             Text(L10n.tr("Speech recognition runs on transcribe.cpp by CJ Pais and the Handy team, licensed under MIT. Sparkle is licensed under MIT."))
                             Text(L10n.tr("Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0. GGUF conversions by handy-computer."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
+                            Text(L10n.tr("Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))
                         }
                         .font(.detail)
                         .foregroundStyle(.secondary)

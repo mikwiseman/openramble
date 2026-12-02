@@ -63,6 +63,23 @@ final class Dictation {
         didSet { defaults.set(copiesEachTake, forKey: Self.copiesKey) }
     }
 
+    /// Opt-in on-device CoreSpotlight indexing for takes on this iPhone.
+    var spotlightIndexingEnabled: Bool {
+        didSet {
+            defaults.set(spotlightIndexingEnabled, forKey: Self.spotlightKey)
+            if spotlightIndexingEnabled {
+                for take in store.takes where take.hasWords {
+                    SpotlightIndexer.indexTake(id: take.id, text: take.text, date: take.recordedAt)
+                }
+            } else {
+                SpotlightIndexer.removeAll()
+            }
+        }
+    }
+
+    /// Take ID requested from an iOS Spotlight search tap.
+    var pendingSpotlightTakeID: Take.ID?
+
     let store: TakeStore
     private let writer: Writer
     private let recorder: any VoiceRecording
@@ -82,6 +99,7 @@ final class Dictation {
 
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
+    static let spotlightKey = "spotlightIndexingEnabled"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
 
@@ -98,6 +116,7 @@ final class Dictation {
         self.liveActivity = liveActivity
         self.defaults = defaults
         copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
+        spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         self.recorder.onInterruption = { [weak self] in
             Task { await self?.finish() }
         }
@@ -277,6 +296,7 @@ final class Dictation {
         progress[id] = nil
         drafts[id] = nil
         store.delete(id)
+        SpotlightIndexer.remove(identifiers: [SpotlightIndexer.takeIdentifier(for: id)])
     }
 
     // MARK: - Writing
@@ -372,6 +392,9 @@ final class Dictation {
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
             store.setTimes(words.heard, for: current.id)
+            if spotlightIndexingEnabled, current.hasWords {
+                SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
+            }
             syncKeyboardSnapshot()
             let forKeyboard = pendingKeyboardReturn && current.hasWords
             pendingKeyboardReturn = false

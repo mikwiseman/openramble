@@ -72,6 +72,10 @@ struct RecordingDetail: View {
                         }
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
+                    Button { state.copyForAgent(recording.id) } label: {
+                        Label(L10n.tr("Copy for Agent"), systemImage: "terminal")
+                    }
+                    .disabled(state.transcript(for: recording.id).isEmpty)
                     Button { saveTranscript() } label: {
                         Label(L10n.tr("Save Transcript…"), systemImage: "doc.text")
                     }

@@ -869,3 +869,16 @@
 "Identify Speakers" = "Определить дикторов";
 "Identifying speakers…" = "Определяю дикторов…";
 "Identify separate speakers on this Mac" = "Определить разных собеседников локально на этом Mac";
+"%@ call detected" = "Идёт звонок в %@";
+"Call in progress" = "Идёт звонок";
+"Record this call locally on your Mac" = "Записать этот звонок локально на вашем Mac";
+"Meetings" = "Встречи";
+"Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record." = "Локально отслеживает активные звонки без ботов и доступа к календарю. Запись начинается только по вашему нажатию.";
+"Notify when a call starts" = "Предупреждать о начале звонка";
+"Offers a quiet floating Record button when a calling app is using the microphone." = "Показывает аккуратную кнопку записи, когда приложение для звонков использует микрофон.";
+"Index transcripts in Spotlight" = "Индексировать расшифровки в Spotlight";
+"Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Позволяет искать записи и диктовки через Spotlight только на этом Mac. Отключение сразу очищает индекс.";
+"Copy for Agent" = "Скопировать для агента";
+"Couldn't copy for agent." = "Не удалось скопировать для агента.";
+"100% On-Device" = "100% локально";
+"Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Необязательное определение дикторов использует pyannote segmentation (MIT) и WeSpeaker ResNet34 (Apache 2.0), конвертация в CoreML — FluidInference.";

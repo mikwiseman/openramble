@@ -79,6 +79,12 @@ struct HomeView: View {
             // A take started from the Action button while searching.
             if recording { endSearch() }
         }
+        .onChange(of: dictation.pendingSpotlightTakeID) { _, id in
+            guard let id else { return }
+            dictation.pendingSpotlightTakeID = nil
+            endSearch()
+            path = [id]
+        }
     }
 
     private func beginSearch() {

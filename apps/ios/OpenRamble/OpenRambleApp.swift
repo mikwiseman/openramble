@@ -1,3 +1,5 @@
+import CoreSpotlight
+import DictationCore
 import OpenRambleKit
 import SwiftUI
 import UIKit
@@ -38,6 +40,11 @@ struct OpenRambleApp: App {
                             Task { await app.dictation.importPendingSharedFiles() }
                         }
                     }
+                }
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                          case let .take(id) = SpotlightIndexer.parseIdentifier(identifier) else { return }
+                    app.dictation.pendingSpotlightTakeID = id
                 }
         }
     }

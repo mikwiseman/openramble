@@ -45,6 +45,43 @@ public enum AudioInputDevices {
         }
     }
 
+    /// True if any input-capable audio device on this Mac is currently running
+    /// in any process (checked via CoreAudio `kAudioDevicePropertyDeviceIsRunningSomewhere`).
+    /// Reads hardware status only; never opens a microphone or captures audio.
+    public static func isAnyMicrophoneActive() -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size
+        ) == noErr, size > 0 else { return false }
+
+        let count = Int(size) / MemoryLayout<AudioDeviceID>.size
+        var ids = [AudioDeviceID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids
+        ) == noErr else { return false }
+
+        return ids.contains { id in
+            hasInput(id) && isRunningSomewhere(id)
+        }
+    }
+
+    private static func isRunningSomewhere(_ id: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &running)
+        return status == noErr && running != 0
+    }
+
     /// Turn a stored UID back into something CoreAudio will accept, or `nil`
     /// when that microphone is not on this machine right now.
     ///

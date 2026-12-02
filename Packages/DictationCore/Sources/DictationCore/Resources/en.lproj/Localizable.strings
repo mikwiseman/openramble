@@ -869,3 +869,16 @@
 "Identify Speakers" = "Identify Speakers";
 "Identifying speakers…" = "Identifying speakers…";
 "Identify separate speakers on this Mac" = "Identify separate speakers on this Mac";
+"%@ call detected" = "%@ call detected";
+"Call in progress" = "Call in progress";
+"Record this call locally on your Mac" = "Record this call locally on your Mac";
+"Meetings" = "Meetings";
+"Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record." = "Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record.";
+"Notify when a call starts" = "Notify when a call starts";
+"Offers a quiet floating Record button when a calling app is using the microphone." = "Offers a quiet floating Record button when a calling app is using the microphone.";
+"Index transcripts in Spotlight" = "Index transcripts in Spotlight";
+"Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately.";
+"Copy for Agent" = "Copy for Agent";
+"Couldn't copy for agent." = "Couldn't copy for agent.";
+"100% On-Device" = "100% On-Device";
+"Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Optional speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference.";

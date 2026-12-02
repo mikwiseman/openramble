@@ -10,16 +10,19 @@ func diagnostic(_ text: String) {
 let usage = """
 Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble AUDIO_FILE... --output-dir DIRECTORY [--format FORMAT]
+       openramble meetings list [--json] [--limit N]
+       openramble meetings get <id|latest> [--format markdown|json|txt]
        openramble --check-model
 
 Uses the installed Parakeet model offline, even when the GUI is closed.
 With --hebrew it uses the optional Hebrew model from Settings → Setup.
+The `meetings` subcommand reads your local Library directly from disk, offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
 Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
 
 Options:
-  --format FORMAT        txt (default), json, srt or vtt
+  --format FORMAT        txt (default), json, srt or vtt (markdown/json/txt for meetings get)
   --output-dir DIRECTORY write separate transcripts here
   --diarize              identify speakers offline (requires Speaker model in Settings → Setup)
   --hebrew               the audio is in Hebrew: use the Hebrew model
@@ -30,7 +33,219 @@ Options:
 
 Environment:
   WAI_MODELS_ROOT         model install root (Application Support by default)
+  OPENRAMBLE_SUPPORT_ROOT support folder override for `meetings` subcommand
 """
+
+let meetingsUsage = """
+Usage: openramble meetings list [--json] [--limit N]
+       openramble meetings get <id|latest> [--format markdown|json|txt]
+
+Reads local OpenRamble recordings directly from Application Support, completely offline.
+"""
+
+enum MeetingsCommand: Sendable {
+    case help
+    case list(json: Bool, limit: Int?)
+    case get(query: String, format: MeetingOutputFormat)
+}
+
+enum MeetingOutputFormat: String, Sendable {
+    case markdown
+    case json
+    case txt
+}
+
+func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
+    var args = arguments[...]
+    guard let sub = args.popFirst() else { return .help }
+    switch sub {
+    case "-h", "--help", "help":
+        return .help
+    case "list":
+        var json = false
+        var limit: Int?
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--json":
+                json = true
+            case "--limit":
+                guard let raw = args.popFirst(), let parsed = Int(raw), parsed > 0 else {
+                    throw CLIError(code: 64, message: "--limit requires a positive integer")
+                }
+                limit = parsed
+            case "-h", "--help":
+                return .help
+            default:
+                throw CLIError(code: 64, message: "Unknown option for meetings list: \(arg)")
+            }
+        }
+        return .list(json: json, limit: limit)
+    case "get":
+        var query: String?
+        var format: MeetingOutputFormat = .markdown
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--format":
+                guard let raw = args.popFirst(), let parsed = MeetingOutputFormat(rawValue: raw.lowercased()) else {
+                    throw CLIError(code: 64, message: "--format must be markdown, json, or txt")
+                }
+                format = parsed
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for meetings get: \(arg)")
+                }
+                guard query == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                query = arg
+            }
+        }
+        guard let query else {
+            throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
+        }
+        return .get(query: query, format: format)
+    default:
+        throw CLIError(code: 64, message: "Unknown meetings subcommand: \(sub)\n\n\(meetingsUsage)")
+    }
+}
+
+func resolveRecordingsRoot() throws -> URL {
+    let base: URL
+    if let override = ProcessInfo.processInfo.environment["OPENRAMBLE_SUPPORT_ROOT"], !override.isEmpty {
+        base = URL(fileURLWithPath: override, isDirectory: true)
+    } else if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+        base = appSupport
+    } else {
+        throw CLIError(code: 70, message: "Could not locate Application Support directory.")
+    }
+    return base.appending(path: "OpenRamble/Recordings", directoryHint: .isDirectory)
+}
+
+func loadLocalMeetings(from root: URL) -> [MeetingRecordingMetadata] {
+    let manager = FileManager.default
+    guard let entries = try? manager.contentsOfDirectory(
+        at: root,
+        includingPropertiesForKeys: nil,
+        options: [.skipsHiddenFiles]
+    ) else { return [] }
+    let decoder = MeetingRecordingCoding.decoder()
+    return entries
+        .compactMap { entry -> MeetingRecordingMetadata? in
+            guard UUID(uuidString: entry.lastPathComponent) != nil else { return nil }
+            let metaURL = entry.appending(path: "meta.json")
+            guard let data = manager.contents(atPath: metaURL.path) else { return nil }
+            return try? decoder.decode(MeetingRecordingMetadata.self, from: data)
+        }
+        .sorted { $0.startedAt > $1.startedAt }
+}
+
+func loadLocalTranscript(for id: UUID, from root: URL) -> [MeetingUtterance] {
+    let transcriptURL = root.appending(path: id.uuidString).appending(path: "transcript.json")
+    guard let data = FileManager.default.contents(atPath: transcriptURL.path),
+          let decoded = try? MeetingRecordingCoding.decoder().decode(MeetingTranscript.self, from: data) else {
+        return []
+    }
+    return decoded.utterances
+}
+
+struct CLIMeetingSummaryRow: Codable {
+    let id: String
+    let title: String?
+    let startedAt: Date
+    let durationSeconds: Double
+    let isMeeting: Bool
+    let isImported: Bool
+    let captureKind: RecordingCaptureKind
+    let hasSummary: Bool
+    let speakerNames: [String: String]
+}
+
+struct CLIMeetingExport: Codable {
+    let metadata: MeetingRecordingMetadata
+    let utterances: [MeetingUtterance]
+}
+
+func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
+    if case .help = command {
+        print(meetingsUsage)
+        return 0
+    }
+    let root = try resolveRecordingsRoot()
+    let meetings = loadLocalMeetings(from: root)
+
+    switch command {
+    case .help:
+        return 0
+    case let .list(asJSON, limit):
+        let slice = limit.map { Array(meetings.prefix($0)) } ?? meetings
+        if asJSON {
+            let rows = slice.map { meta in
+                CLIMeetingSummaryRow(
+                    id: meta.id.uuidString,
+                    title: meta.title,
+                    startedAt: meta.startedAt,
+                    durationSeconds: meta.duration,
+                    isMeeting: meta.isMeeting,
+                    isImported: meta.isImported,
+                    captureKind: meta.captureKind,
+                    hasSummary: meta.summary != nil,
+                    speakerNames: meta.speakerNames
+                )
+            }
+            let data = try MeetingRecordingCoding.encoder().encode(rows)
+            try FileHandle.standardOutput.write(contentsOf: data)
+            try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+        } else {
+            let iso = ISO8601DateFormatter()
+            for meta in slice {
+                let title = meta.title ?? "(untitled)"
+                let summaryTag = meta.summary != nil ? " [summary]" : ""
+                let line = "\(meta.id.uuidString)\t\(iso.string(from: meta.startedAt))\t\(MeetingTranscriptFormatter.timestamp(meta.duration))\t\(title)\(summaryTag)\n"
+                try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
+            }
+        }
+        return 0
+    case let .get(query, format):
+        let target: MeetingRecordingMetadata
+        if query.lowercased() == "latest" {
+            guard let newest = meetings.first else {
+                throw CLIError(code: 66, message: "No recordings found in \(root.path).")
+            }
+            target = newest
+        } else {
+            let lowered = query.lowercased()
+            let matches = meetings.filter { $0.id.uuidString.lowercased().hasPrefix(lowered) }
+            guard let first = matches.first else {
+                throw CLIError(code: 66, message: "No recording matches '\(query)'.")
+            }
+            guard matches.count == 1 else {
+                throw CLIError(code: 64, message: "Prefix '\(query)' matches \(matches.count) recordings; pass more characters.")
+            }
+            target = first
+        }
+        let utterances = loadLocalTranscript(for: target.id, from: root)
+        switch format {
+        case .markdown:
+            let md = MeetingTranscriptFormatter.agentMarkdown(metadata: target, utterances: utterances)
+            try FileHandle.standardOutput.write(contentsOf: Data(md.utf8))
+        case .txt:
+            let txt = MeetingTranscriptFormatter.plainText(
+                utterances,
+                speakers: !target.isImported,
+                speakerNames: target.speakerNames
+            )
+            try FileHandle.standardOutput.write(contentsOf: Data((txt + "\n").utf8))
+        case .json:
+            let payload = CLIMeetingExport(metadata: target, utterances: utterances)
+            let data = try MeetingRecordingCoding.encoder().encode(payload)
+            try FileHandle.standardOutput.write(contentsOf: data)
+            try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+        }
+        return 0
+    }
+}
 
 struct CLIError: Error {
     let code: Int32
@@ -235,8 +450,14 @@ func run(_ options: Options) async throws -> Int32 {
 }
 
 do {
-    let options = try Options(Array(CommandLine.arguments.dropFirst()))
+    let rawArgs = Array(CommandLine.arguments.dropFirst())
     signal(SIGPIPE, SIG_IGN)
+    if rawArgs.first == "meetings" {
+        let cmd = try parseMeetingsCommand(Array(rawArgs.dropFirst()))
+        let code = try runMeetings(cmd)
+        exit(code)
+    }
+    let options = try Options(rawArgs)
     let work = Task { try await run(options) }
     let signals = [SIGINT, SIGTERM].map { number in
         signal(number, SIG_IGN)

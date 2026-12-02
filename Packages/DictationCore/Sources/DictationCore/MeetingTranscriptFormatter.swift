@@ -50,6 +50,76 @@ public enum MeetingTranscriptFormatter {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    /// Structured Markdown tailored for AI coding and writing agents.
+    /// Includes recording metadata, optional on-device summary, and speaker-labeled transcript.
+    public static func agentMarkdown(
+        metadata: MeetingRecordingMetadata,
+        utterances: [MeetingUtterance],
+        names: [MeetingChannel: String] = defaultNames
+    ) -> String {
+        let formatter = ISO8601DateFormatter()
+        let dateString = formatter.string(from: metadata.startedAt)
+        let heading = (metadata.title?.trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "Recording \(dateString)"
+        let kind: String
+        if metadata.captureKind == .screen {
+            kind = "Screen recording"
+        } else if metadata.isImported {
+            kind = "Imported audio"
+        } else if metadata.isMeeting {
+            kind = "Meeting"
+        } else {
+            kind = "Voice note"
+        }
+
+        let orderedUtterances = ordered(utterances)
+        let speakersEnabled = !metadata.isImported
+        var uniqueSpeakers: [String] = []
+        var seenSpeakers: Set<String> = []
+        for utterance in orderedUtterances where speakersEnabled || utterance.speakerID != nil {
+            let label = speakerDisplayName(
+                for: utterance,
+                channelNames: names,
+                speakerNames: metadata.speakerNames
+            )
+            if seenSpeakers.insert(label).inserted {
+                uniqueSpeakers.append(label)
+            }
+        }
+
+        var lines: [String] = [
+            "# \(heading)",
+            "",
+            "- **ID:** `\(metadata.id.uuidString)`",
+            "- **Date:** \(dateString)",
+            "- **Duration:** \(timestamp(metadata.duration))",
+            "- **Type:** \(kind)",
+        ]
+        if !uniqueSpeakers.isEmpty {
+            lines.append("- **Speakers:** \(uniqueSpeakers.joined(separator: ", "))")
+        }
+
+        if let summary = metadata.summary {
+            let summaryMarkdown = summary.markdown
+            if !summaryMarkdown.isEmpty {
+                lines += ["", summaryMarkdown]
+            }
+        }
+
+        lines += ["", "## Transcript"]
+        if orderedUtterances.isEmpty {
+            lines += ["", "_No transcript available._"]
+        } else {
+            for utterance in orderedUtterances {
+                let lineHeading = speakersEnabled || utterance.speakerID != nil
+                    ? "**\(speakerDisplayName(for: utterance, channelNames: names, speakerNames: metadata.speakerNames))** · \(timestamp(utterance.start))"
+                    : "**\(timestamp(utterance.start))**"
+                lines += ["", lineHeading, body(utterance)]
+            }
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
     public static func speakerDisplayName(
         for utterance: MeetingUtterance,
         channelNames: [MeetingChannel: String] = defaultNames,

@@ -21,6 +21,8 @@ public enum SettingsDefaults {
     public static let detailedLogging = true
     public static let stopsOnSilence = false
     public static let showsLivePreview = true
+    public static let detectCalls = false
+    public static let spotlightIndexingEnabled = false
 }
 
 /// Where the app lives on screen.

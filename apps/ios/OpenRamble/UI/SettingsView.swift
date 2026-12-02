@@ -29,13 +29,25 @@ struct SettingsView: View {
                             }
                             .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 6, y: 2)
 
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text("OpenRamble")
                                 .font(.system(.title3, design: .serif))
                                 .tracking(-0.3)
-                            Text("Version \(Self.version) · MIT License")
-                                .font(.footnote.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Text("Version \(Self.version)")
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 3) {
+                                    Image(systemName: "checkmark.shield.fill")
+                                        .font(.system(size: 9, weight: .semibold))
+                                    Text("100% On-Device")
+                                        .font(.caption2.weight(.semibold))
+                                }
+                                .foregroundStyle(Theme.success)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Theme.success.opacity(colorScheme == .dark ? 0.18 : 0.10), in: Capsule())
+                            }
                         }
                         Spacer()
                     }
@@ -104,6 +116,16 @@ struct SettingsView: View {
                                 }
                                 .buttonStyle(.plain)
                                 SettingsNote("Enable OpenRamble in Settings → Keyboards with Allow Full Access to dictate and insert snippets from any app. The keyboard has zero network code.")
+                            }
+
+                            Divider()
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                Toggle(isOn: $dictation.spotlightIndexingEnabled) {
+                                    Label("Index takes in Spotlight", systemImage: "magnifyingglass")
+                                        .font(.body.weight(.medium))
+                                }
+                                SettingsNote("Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately.")
                             }
                         }
                     }

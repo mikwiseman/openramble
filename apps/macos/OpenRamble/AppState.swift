@@ -1059,6 +1059,33 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Opt-in botless call detection: offers a quiet "Record locally?" banner
+    /// when a calling app is using the microphone while OpenRamble is idle.
+    @Published public var detectCalls: Bool {
+        didSet {
+            guard oldValue != detectCalls else { return }
+            defaults.set(detectCalls, forKey: Keys.detectCalls)
+            reconcileCallDetector()
+        }
+    }
+
+    /// Opt-in on-device CoreSpotlight indexing for Library recordings and dictations.
+    /// Turning this off immediately removes all OpenRamble items from Spotlight.
+    @Published public var spotlightIndexingEnabled: Bool {
+        didSet {
+            guard oldValue != spotlightIndexingEnabled else { return }
+            defaults.set(spotlightIndexingEnabled, forKey: Keys.spotlightIndexingEnabled)
+            if spotlightIndexingEnabled {
+                reindexAllInSpotlight()
+            } else {
+                SpotlightIndexer.removeAll()
+            }
+        }
+    }
+
+    /// Recording or dictation ID opened from a macOS Spotlight result.
+    @Published public var pendingSpotlightItemID: UUID?
+
     /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
     @Published public private(set) var appModeOverrides: [String: PromptMode]
 
@@ -1143,6 +1170,8 @@ public final class AppState: ObservableObject {
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
         static let showsLivePreview = "showsLivePreview"
+        static let detectCalls = "detectCalls"
+        static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1227,6 +1256,8 @@ public final class AppState: ObservableObject {
     private var isDiarizationStoreBusy = false
     private var voiceprintStore: VoiceprintStore?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
+    private let callDetector = CallDetector()
+    private let callDetectionBanner = CallDetectionBanner()
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
     private var hebrewLoadFailure: String?
@@ -1482,6 +1513,10 @@ public final class AppState: ObservableObject {
         ) ?? SettingsDefaults.overlayPlacement
         showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
             ?? SettingsDefaults.showsLivePreview
+        detectCalls = environment.defaults.object(forKey: Keys.detectCalls) as? Bool
+            ?? SettingsDefaults.detectCalls
+        spotlightIndexingEnabled = environment.defaults.object(forKey: Keys.spotlightIndexingEnabled) as? Bool
+            ?? SettingsDefaults.spotlightIndexingEnabled
         if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
             var parsed: [String: PromptMode] = [:]
             for (bundleID, modeRaw) in rawOverrides {
@@ -1508,6 +1543,7 @@ public final class AppState: ObservableObject {
         // Observers do not run in an initializer; the loaded dictionary still
         // has to reach the recognizers.
         publishVocabulary()
+        reconcileCallDetector()
 
         // We inform you after the build: before it there would have been nowhere to show the message.
         if let problem = loaded.problem {
@@ -2190,6 +2226,9 @@ public final class AppState: ObservableObject {
             if recoveredEntryID == nil, let recoveredText {
                 recoveredEntryID = historyEntryID(holding: recoveredText)
             }
+            if let newest = history.first {
+                indexDictationInSpotlight(newest)
+            }
             return true
         } catch {
             engineLog.error("history entry not written")
@@ -2329,6 +2368,7 @@ public final class AppState: ObservableObject {
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
         guard let historyStore else { return }
         history = (try? historyStore.delete(entry)) ?? history
+        SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
     }
 
     /// Delete every copy of what was said: History, and the two in-memory
@@ -2336,11 +2376,13 @@ public final class AppState: ObservableObject {
     /// last dictation one click away would not be one.
     public func clearHistory() {
         guard let historyStore else { return }
+        let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
         try? historyStore.deleteAll()
         history = []
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
+        SpotlightIndexer.remove(identifiers: removedIDs)
     }
 
     /// Put a stored transcript back on the clipboard.
@@ -4102,6 +4144,7 @@ public final class AppState: ObservableObject {
         importer.onFinished = { [weak self] id in
             guard let self else { return }
             self.reloadRecordings()
+            self.indexRecordingInSpotlight(id)
             guard self.recordings.first(where: { $0.id == id })?.transcriptionState == .complete else { return }
             Task { [weak self] in
                 await self?.compactAudioIfPossible(for: id, store: store)
@@ -4146,6 +4189,7 @@ public final class AppState: ObservableObject {
         do {
             try meetingStore.rename(id, title: title)
             reloadRecordings()
+            indexRecordingInSpotlight(id)
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't rename the recording."), reason: .fileOperation))
         }
@@ -4166,6 +4210,7 @@ public final class AppState: ObservableObject {
                 importer?.cancel(id)
                 try meetingStore.trash(id)
             }
+            SpotlightIndexer.remove(identifiers: ids.map { SpotlightIndexer.recordingIdentifier(for: $0) })
             reloadRecordings()
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't move the recording to the Trash."), reason: .fileOperation))
@@ -4230,7 +4275,11 @@ public final class AppState: ObservableObject {
         guard !utterances.isEmpty else { return }
         let recording = recordings.first { $0.id == id }
         let imported = recording?.isImported ?? false
-        let plain = MeetingTranscriptFormatter.plainText(utterances, speakers: !imported)
+        let plain = MeetingTranscriptFormatter.plainText(
+            utterances,
+            speakers: !imported,
+            speakerNames: recording?.speakerNames ?? [:]
+        )
         let title = recording?.title
         let intelligence = self.intelligence
         summarizingRecordingID = id
@@ -4242,6 +4291,7 @@ public final class AppState: ObservableObject {
                 metadata.summary = summary
                 try store.write(metadata)
                 self.recordings = store.list()
+                self.indexRecordingInSpotlight(id)
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -4257,6 +4307,99 @@ public final class AppState: ObservableObject {
             try HostOnlyPasteboard().copyHostOnly(summary.markdown)
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the summary."), reason: .clipboard))
+        }
+    }
+
+    /// Copies structured Markdown (metadata, optional summary, and full
+    /// speaker-labeled transcript) formatted for AI coding and writing agents.
+    public func copyForAgent(_ id: UUID) {
+        guard let recording = recordings.first(where: { $0.id == id }) else { return }
+        let utterances = transcript(for: id)
+        let markdown = MeetingTranscriptFormatter.agentMarkdown(metadata: recording, utterances: utterances)
+        do {
+            try HostOnlyPasteboard().copyHostOnly(markdown)
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for agent."), reason: .clipboard))
+        }
+    }
+
+    // MARK: - Botless Call Detection & Local Spotlight Indexing
+
+    private func reconcileCallDetector() {
+        guard detectCalls else {
+            callDetector.stop()
+            callDetectionBanner.close()
+            return
+        }
+        callDetector.start(
+            isOpenRambleBusy: { [weak self] in
+                guard let self else { return true }
+                return self.dictationState != .idle || self.meetingState != .idle
+            },
+            onPresent: { [weak self] appName in
+                guard let self else { return }
+                self.callDetectionBanner.show(
+                    appName: appName,
+                    onRecord: { [weak self] in
+                        self?.callDetector.dismissCurrentCall()
+                        self?.startRecording()
+                    },
+                    onDismiss: { [weak self] in
+                        self?.callDetector.dismissCurrentCall()
+                    }
+                )
+            },
+            onDismiss: { [weak self] in
+                self?.callDetectionBanner.close()
+            }
+        )
+    }
+
+    public func openSpotlightItem(uniqueIdentifier: String) -> Bool {
+        guard let reference = SpotlightIndexer.parseIdentifier(uniqueIdentifier) else { return false }
+        switch reference {
+        case let .recording(id), let .dictation(id), let .take(id):
+            pendingSpotlightItemID = id
+            return true
+        }
+    }
+
+    public func takePendingSpotlightItemID() -> UUID? {
+        defer { pendingSpotlightItemID = nil }
+        return pendingSpotlightItemID
+    }
+
+    private func indexDictationInSpotlight(_ entry: HistoryEntry) {
+        guard spotlightIndexingEnabled else { return }
+        SpotlightIndexer.indexDictation(id: entry.id, text: entry.text, date: entry.date)
+    }
+
+    private func indexRecordingInSpotlight(_ id: UUID) {
+        guard spotlightIndexingEnabled, let store = meetingStore, let metadata = store.metadata(for: id) else { return }
+        let utterances = loadedTranscripts[id] ?? store.transcript(for: id)?.utterances ?? []
+        let plain = MeetingTranscriptFormatter.plainText(
+            utterances,
+            speakers: !metadata.isImported,
+            speakerNames: metadata.speakerNames
+        )
+        let title = metadata.title ?? RecordingsPlaceholder.defaultTitle(for: metadata.startedAt)
+        SpotlightIndexer.indexRecording(
+            id: metadata.id,
+            title: title,
+            transcript: plain,
+            summary: metadata.summary,
+            speakers: Array(metadata.speakerNames.values),
+            date: metadata.startedAt
+        )
+    }
+
+    private func reindexAllInSpotlight() {
+        guard spotlightIndexingEnabled else { return }
+        for entry in history {
+            indexDictationInSpotlight(entry)
+        }
+        for recording in recordings {
+            indexRecordingInSpotlight(recording.id)
         }
     }
 
@@ -4549,6 +4692,7 @@ public final class AppState: ObservableObject {
             self.isTranscriptionPaused = false
             self.transcriptBacklogSeconds = 0
             self.reloadRecordings()
+            self.indexRecordingInSpotlight(id)
             if !paused {
                 await self.compactAudioIfPossible(for: id, store: meetingStore)
                 self.reloadRecordings()
@@ -5362,6 +5506,7 @@ public final class AppState: ObservableObject {
 
                 self.recordings = store.list()
                 self.loadedTranscripts[id] = updatedUtterances
+                self.indexRecordingInSpotlight(id)
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -5388,6 +5533,7 @@ public final class AppState: ObservableObject {
         }
         try? store.write(metadata)
         recordings = store.list()
+        indexRecordingInSpotlight(recordingID)
 
         if saveAsVoiceprint, !trimmed.isEmpty,
            let embedding = metadata.speakerEmbeddings[speakerID],

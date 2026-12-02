@@ -1,4 +1,5 @@
 import AppKit
+import CoreSpotlight
 import DictationCore
 import SwiftUI
 
@@ -35,12 +36,16 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
         continue userActivity: NSUserActivity,
         restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
     ) -> Bool {
-        guard userActivity.activityType == "is.waiwai.dictation.take",
-              let text = userActivity.userInfo?["text"] as? String else {
-            return false
+        if userActivity.activityType == "is.waiwai.dictation.take",
+           let text = userActivity.userInfo?["text"] as? String {
+            state?.receiveHandoffTake(text)
+            return true
         }
-        state?.receiveHandoffTake(text)
-        return true
+        if userActivity.activityType == CSSearchableItemActionType,
+           let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
+            return state?.openSpotlightItem(uniqueIdentifier: identifier) ?? false
+        }
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -138,6 +143,11 @@ struct OpenRambleApp: App {
             .onChange(of: state.pendingOpenedFiles) { _, files in
                 // Audio or video opened from Finder ("Open With") opens the Library.
                 guard !files.isEmpty else { return }
+                openWindow(id: RecordingsWindow.windowID)
+                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+            }
+            .onChange(of: state.pendingSpotlightItemID) { _, id in
+                guard id != nil else { return }
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             }
