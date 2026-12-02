@@ -17,6 +17,11 @@ set -uo pipefail
 HOURS_A4="${SHIP4_A4_HOURS:-1800}"
 BATCH_A4="${SHIP4_A4_BATCH_SECONDS:-480}"
 LR_A4="${SHIP4_A4_LR:-1.4e-5}"
+HEAD_LR_MULT_A4="${SHIP4_A4_HEAD_LR_MULT:-1.0}"
+RU_SHARE_A4="${SHIP4_RU_SHARE:-0.44}"
+HE_SHARE_A4="${SHIP4_HE_SHARE:-0.22}"
+EN_SHARE_A4="${SHIP4_EN_SHARE:-0.20}"
+EU_SHARE_A4="${SHIP4_EU_SHARE:-0.14}"
 P1_MINUTES="${SHIP4_P1_MINUTES:-30}"
 RUN_A4="${SHIP4_A4_NAME:-ship4-v3-a4}"
 
@@ -265,13 +270,15 @@ do_assemble_a4() {
   cd "$train" && source env.sh
   DATA_ROOT="${DATA_ROOT:-$TRAIN_ROOT/data}"
   M="$TRAIN_ROOT/manifests"
-  "$TRAIN_PY" - "$M" "$DATA_ROOT" "$TRAIN_ROOT" <<'PY'
+  "$TRAIN_PY" - "$M" "$DATA_ROOT" "$TRAIN_ROOT" "$RU_SHARE_A4" "$HE_SHARE_A4" "$EN_SHARE_A4" "$EU_SHARE_A4" <<'PY'
 import json, os, sys
 from pathlib import Path
 from data.manifest import manifest_files, read_rows
 import extend_vocab
 
 M, DATA_ROOT, TRAIN_ROOT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+RU_SHARE, HE_SHARE, EN_SHARE, EU_SHARE = (float(x) for x in sys.argv[4:8])
+assert abs((RU_SHARE + HE_SHARE + EN_SHARE + EU_SHARE) - 1.0) < 1e-6, "shares must sum to 1"
 mix_dir = M / "ship4-v3-a4"
 if mix_dir.exists():
     for p in mix_dir.iterdir():
@@ -325,19 +332,19 @@ hour_share = {}
 ru_present = {s: w for s, w in ru_weights.items() if s in stats}
 ru_w_sum = sum(ru_present.values())
 for s, w in ru_present.items():
-    hour_share[s] = 0.44 * w / ru_w_sum
+    hour_share[s] = RU_SHARE * w / ru_w_sum
 
 he_present = {s: w for s, w in he_weights.items() if s in stats}
 he_w_sum = sum(he_present.values())
 for s, w in he_present.items():
-    hour_share[s] = 0.22 * w / he_w_sum
+    hour_share[s] = HE_SHARE * w / he_w_sum
 
 en_h = sum(stats[s][0] for s in en_srcs)
 for s in en_srcs:
-    hour_share[s] = 0.20 * stats[s][0] / en_h
+    hour_share[s] = EN_SHARE * stats[s][0] / en_h
 
 for s in eu_srcs:
-    hour_share[s] = 0.14 / len(eu_srcs)
+    hour_share[s] = EU_SHARE / len(eu_srcs)
 
 raw_rows = {s: hour_share[s] / (stats[s][0] * 3600.0 / stats[s][1]) for s in hour_share}
 tot_rows = sum(raw_rows.values())
@@ -396,7 +403,7 @@ A4_ARGS=(
   --data-manifest "$HOME/.openramble/voice/train/manifests/ship4-v3-a4"
   --device cuda --autocast bf16
   --optimizer adamw --freeze-subsampler
-  --lr "$LR_A4" --warmup-steps 400 --schedule cosine --lr-floor 0.1
+  --lr "$LR_A4" --head-lr-mult "$HEAD_LR_MULT_A4" --warmup-steps 400 --schedule cosine --lr-floor 0.1
   --batch-seconds "$BATCH_A4" --steps "$STEPS_A4"
   --checkpoint-every "$CKPT_A4" --keep-checkpoints 6
   --save-weights --eval-train-clips 10 --check-clips 10

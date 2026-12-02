@@ -17,6 +17,17 @@ from pathlib import Path
 import soundfile as sf
 
 
+def clean_ru_text(text: str) -> str:
+    """Keep only characters Ultra's vocabulary can encode (avoid <unk> on ё/—/;/«»)."""
+    text = text.replace("ё", "е").replace("Ё", "Е")
+    text = text.replace("…", "...").replace(";", ",")
+    text = re.sub(r"\s*[—–]\s*", " - ", text)
+    text = re.sub(r'[«»"“”„()\[\]*]', "", text)
+    text = re.sub(r"\s+([.,?!:])", r"\1", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
 def norm_words(text: str) -> list[str]:
     text = text.lower().replace("ё", "е")
     text = re.sub(r"[^\w\s]", " ", text)
@@ -69,7 +80,7 @@ def export_dataset(repo: str, source: str, license_name: str, audio_root: Path, 
         sub.mkdir(parents=True, exist_ok=True)
         rows = []
         for idx, (aud, txt) in enumerate(zip(audios, texts)):
-            txt = (txt or "").strip()
+            txt = clean_ru_text((txt or "").strip())
             if not txt or not aud or not aud.get("bytes"):
                 continue
             raw = aud["bytes"]
@@ -194,8 +205,12 @@ def punctuate_with_gigaam(in_jsonl: Path, out_jsonl: Path, batch_seconds: float,
                     continue
                 wer = word_ed(rw, hw) / len(rw)
                 if wer <= max_wer:
+                    cleaned = clean_ru_text(h)
+                    if not cleaned:
+                        dropped += 1
+                        continue
                     nr = dict(r)
-                    nr["text"] = h
+                    nr["text"] = cleaned
                     nr["human_text"] = r["text"]
                     nr["gigaam_diff"] = round(wer, 4)
                     kept.append(nr)
