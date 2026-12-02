@@ -61,7 +61,8 @@ def export_dataset(repo: str, source: str, license_name: str, audio_root: Path, 
 
     def process_parquet(pq_idx: int, pq_path: Path) -> list[dict]:
         tbl = pq.read_table(pq_path)
-        tcol = "transcription" if "transcription" in tbl.column_names else "text"
+        tcol = next((c for c in ("transcription", "text", "sentence") if c in tbl.column_names), None)
+        assert tcol is not None, f"no text column in {tbl.column_names}"
         audios = tbl["audio"].to_pylist()
         texts = tbl[tcol].to_pylist()
         sub = audio_root / f"shard_{pq_idx:03d}"
@@ -220,6 +221,7 @@ def main() -> int:
     p1 = sub.add_parser("fetch")
     p1.add_argument("--train-root", type=Path, required=True)
     p1.add_argument("--workers", type=int, default=12)
+    p1.add_argument("--include-golos", action="store_true")
     p2 = sub.add_parser("punctuate")
     p2.add_argument("--in-jsonl", type=Path, required=True)
     p2.add_argument("--out-jsonl", type=Path, required=True)
@@ -239,6 +241,19 @@ def main() -> int:
             args.train_root / "manifests/hf-sova/raw.jsonl",
             args.workers,
         )
+        if args.include_golos:
+            export_dataset(
+                "bond005/sberdevices_golos_100h_farfield", "hf-golos-farfield", "Golos-License",
+                args.train_root / "audio/hf-golos-farfield",
+                args.train_root / "manifests/hf-golos-farfield/raw.jsonl",
+                args.workers,
+            )
+            export_dataset(
+                "bond005/sberdevices_golos_10h_crowd", "hf-golos-crowd", "Golos-License",
+                args.train_root / "audio/hf-golos-crowd",
+                args.train_root / "manifests/hf-golos-crowd/raw.jsonl",
+                args.workers,
+            )
     else:
         punctuate_with_gigaam(args.in_jsonl, args.out_jsonl, args.batch_seconds, args.max_wer)
     return 0
