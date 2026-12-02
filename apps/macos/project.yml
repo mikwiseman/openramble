@@ -185,6 +185,8 @@ targets:
     sources:
       - path: OpenRambleCLI
     dependencies:
+      - package: DictationCore
+        product: DictationCore
       - package: LocalASR
         product: LocalASR
     settings:

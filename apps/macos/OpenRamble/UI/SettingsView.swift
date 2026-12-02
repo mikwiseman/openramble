@@ -624,6 +624,7 @@ private struct SetupSettings: View {
     @ObservedObject var state: AppState
     @State private var showDeleteConfirmation = false
     @State private var showHebrewRemovalConfirmation = false
+    @State private var showDiarizationRemovalConfirmation = false
     @State private var showAccessibilityRepairConfirmation = false
 
     var body: some View {
@@ -677,6 +678,52 @@ private struct SetupSettings: View {
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.tr("Dictation in other languages keeps working. Getting Hebrew back is another %@ MB over the network.", String(describing: state.hebrewModelMegabytes)))
+            }
+            .confirmationDialog(
+                L10n.tr("Remove speaker model?"),
+                isPresented: $showDiarizationRemovalConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.tr("Remove"), role: .destructive) { state.deleteDiarizationModel() }
+                Button(L10n.tr("Cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.tr("Your saved recordings and transcripts stay intact. Downloading it again is %@ MB.", String(describing: state.diarizationModelMegabytes)))
+            }
+
+            if state.isDiarizationModelAvailable {
+                BlockSection(
+                    L10n.tr("Speaker identification"),
+                    footer: L10n.tr("Separates multiple speakers in meetings and imported audio files completely on this Mac. Saved Voiceprints stay strictly on this device.")
+                ) {
+                    ModelStatusView(
+                        status: ModelStatus.diarization(
+                            state: state.diarizationModelState,
+                            downloadMegabytes: state.diarizationModelMegabytes
+                        ),
+                        symbol: "person.2.wave.2",
+                        install: state.installDiarizationModel,
+                        cancel: state.cancelDiarizationModelInstall,
+                        delete: { showDiarizationRemovalConfirmation = true }
+                    )
+
+                    if !state.voiceprints.isEmpty {
+                        ForEach(state.voiceprints) { vp in
+                            BlockDivider(inset: 54)
+                            BlockRow(title: vp.name, symbol: "person.crop.circle") {
+                                Button(role: .destructive) {
+                                    state.deleteVoiceprint(vp.id)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 12))
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.secondary)
+                                .help(L10n.tr("Remove saved Voiceprint"))
+                                .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                            }
+                        }
+                    }
+                }
             }
 
             if state.isHebrewModelAvailable {

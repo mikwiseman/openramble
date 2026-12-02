@@ -1,0 +1,120 @@
+import DictationCore
+import Foundation
+import LocalASR
+import Observation
+
+/// Manages the optional 14 MB on-device CoreML speaker diarization bundle on iPhone.
+///
+/// Uses `LocalASR.ModelStore` with `URLSessionModelDownloader` (pinned SHA-256
+/// verification, excluded from iCloud Backup). Never touches the network unless
+/// the user explicitly taps Download in Settings.
+@MainActor
+@Observable
+final class DiarizationSetup {
+    enum Phase: Equatable {
+        case checking
+        case absent
+        case downloading(received: Int64, total: Int64)
+        case verifying
+        case ready(URL)
+        case failed(String)
+        case removing
+    }
+
+    private(set) var phase: Phase = .checking
+    let byteCount: Int64
+    let modelDirectory: URL?
+    private let store: ModelStore?
+    private let diarizer = CoreMLSpeakerDiarizer()
+    private var observation: Task<Void, Never>?
+    private var install: Task<Void, Never>?
+
+    init(store: ModelStore?, byteCount: Int64, modelDirectory: URL? = nil) {
+        self.store = store
+        self.byteCount = byteCount
+        self.modelDirectory = modelDirectory
+        if store == nil { phase = .absent }
+    }
+
+    static func standard() -> DiarizationSetup {
+        guard let manifest = try? ModelManifest.bundledDiarization() else {
+            return DiarizationSetup(store: nil, byteCount: 0)
+        }
+        let support = (try? FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )) ?? URL.temporaryDirectory
+        var root = support.appending(path: "Models", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? root.setResourceValues(values)
+        guard let layout = try? ModelInstallLayout(manifest: manifest, root: root) else {
+            return DiarizationSetup(store: nil, byteCount: 0)
+        }
+        let store = ModelStore(manifest: manifest, layout: layout, downloader: URLSessionModelDownloader())
+        return DiarizationSetup(
+            store: store,
+            byteCount: manifest.totalByteCount,
+            modelDirectory: layout.engineDirectory
+        )
+    }
+
+    var isReady: Bool {
+        if case .ready = phase { return true }
+        return false
+    }
+
+    func start() {
+        guard let store, observation == nil else { return }
+        observation = Task { [weak self] in
+            _ = await store.refreshState()
+            for await state in await store.states() {
+                guard let self else { return }
+                self.phase = Self.phase(for: state, directory: self.modelDirectory)
+            }
+        }
+    }
+
+    func download() {
+        guard let store, install == nil else { return }
+        install = Task { [weak self] in
+            await store.install()
+            self?.install = nil
+        }
+    }
+
+    func cancel() {
+        guard let store else { return }
+        Task { await store.cancelInstall() }
+    }
+
+    func remove() async {
+        guard let store else { return }
+        await diarizer.unload()
+        await store.delete()
+    }
+
+    func diarize(fileURL: URL) async throws -> DiarizationResult {
+        guard case let .ready(dir) = phase else {
+            throw CoreMLSpeakerDiarizer.Failure.modelMissing("Speaker model not installed")
+        }
+        return try await diarizer.diarize(fileURL: fileURL, modelDirectory: dir)
+    }
+
+    private static func phase(for state: ModelState, directory: URL?) -> Phase {
+        switch state {
+        case .notInstalled, .repairRequired:
+            return .absent
+        case let .downloading(received, total):
+            return .downloading(received: received, total: total)
+        case .verifying:
+            return .verifying
+        case let .ready(dir):
+            return .ready(directory ?? dir)
+        case let .failed(error):
+            return error == .cancelled ? .absent : .failed("The speaker model could not be downloaded.")
+        case .deleting:
+            return .removing
+        }
+    }
+}

@@ -68,4 +68,18 @@ final class BundledManifestTests: XCTestCase {
             XCTAssertEqual(url.host, "huggingface.co")
         }
     }
+
+    func testBundledDiarizationManifestIsValid() throws {
+        let manifest = try ModelManifest.bundledDiarization()
+        XCTAssertEqual(manifest.modelID, "speaker-diarization-coreml")
+        XCTAssertEqual(manifest.repository, "FluidInference/speaker-diarization-coreml")
+        XCTAssertEqual(manifest.revision, "7eab74f3463c736418d0eb10296261ae581146c9")
+        XCTAssertEqual(manifest.files.count, 10)
+        XCTAssertEqual(manifest.totalByteCount, 13_720_676)
+        for file in manifest.files {
+            let url = try XCTUnwrap(manifest.downloadURL(for: file))
+            XCTAssertEqual(url.scheme, "https")
+            XCTAssertEqual(url.host, "huggingface.co")
+        }
+    }
 }

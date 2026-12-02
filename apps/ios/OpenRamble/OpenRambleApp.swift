@@ -12,6 +12,7 @@ struct OpenRambleApp: App {
         WindowGroup {
             RootView()
                 .environment(app.setup)
+                .environment(app.diarization)
                 .environment(app.dictation)
                 .environment(app.dictation.store)
                 .environment(app.words)
@@ -49,11 +50,14 @@ final class AppModel {
     static let shared = AppModel()
 
     let setup: ModelSetup
+    let diarization: DiarizationSetup
     let dictation: Dictation
     let words: WordBook
 
     private init() {
         setup = ModelSetup.standard()
+        diarization = DiarizationSetup.standard()
+        diarization.start()
         dictation = Dictation(store: TakeStore.standard(), writer: Writer(), recorder: Self.recorder())
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)

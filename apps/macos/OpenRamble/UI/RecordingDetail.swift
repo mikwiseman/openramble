@@ -53,6 +53,16 @@ struct RecordingDetail: View {
                     Button { beginRenaming() } label: {
                         Label(L10n.tr("Rename…"), systemImage: "pencil")
                     }
+                    if state.isDiarizationModelAvailable {
+                        Button { state.diarizeRecording(recording.id) } label: {
+                            Label(L10n.tr("Identify Speakers"), systemImage: "person.2.wave.2")
+                        }
+                        .disabled(
+                            state.transcript(for: recording.id).isEmpty
+                                || state.diarizingRecordingID != nil
+                                || state.recordingAudioURL(recording.id) == nil
+                        )
+                    }
                     if state.isOnDeviceIntelligenceAvailable {
                         Button { state.summarizeRecording(recording.id) } label: {
                             Label(
@@ -162,6 +172,31 @@ struct RecordingDetail: View {
                     .foregroundStyle(.secondary)
 
                 Spacer(minLength: 8)
+
+                if state.diarizationModelState.isReady,
+                   !state.transcript(for: recording.id).isEmpty,
+                   state.recordingAudioURL(recording.id) != nil {
+                    if state.diarizingRecordingID == recording.id {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(L10n.tr("Identifying speakers…"))
+                                .font(.detail.weight(.medium))
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if recording.speakerEmbeddings.isEmpty {
+                        Button {
+                            state.diarizeRecording(recording.id)
+                        } label: {
+                            Label(L10n.tr("Identify Speakers"), systemImage: "person.2.wave.2")
+                                .font(.detail.weight(.medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                        .help(L10n.tr("Identify separate speakers on this Mac"))
+                    }
+                }
 
                 if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
                     if state.summarizingRecordingID == recording.id {
@@ -409,7 +444,17 @@ struct RecordingDetail: View {
                         player.seek(to: time)
                         if !player.isPlaying { player.toggle() }
                     },
-                    showsSpeakers: !recording.isImported
+                    showsSpeakers: !recording.isImported || utterances.contains { $0.speakerID != nil },
+                    speakerNames: recording.speakerNames,
+                    canSaveVoiceprint: { speakerID in recording.speakerEmbeddings[speakerID] != nil },
+                    onRenameSpeaker: { speakerID, name, saveVP in
+                        state.renameSpeaker(
+                            recordingID: recording.id,
+                            speakerID: speakerID,
+                            to: name,
+                            saveAsVoiceprint: saveVP
+                        )
+                    }
                 )
             } else if player.failedToLoad && player.videoPlayer == nil {
                 RecordingsPlaceholderView(placeholder: .audioMissing)

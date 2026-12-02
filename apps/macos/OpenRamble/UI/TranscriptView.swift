@@ -8,9 +8,11 @@ struct TranscriptView: View {
     var currentTime: TimeInterval?
     var onSeek: ((TimeInterval) -> Void)?
     var followsLive = false
-    /// `false` for an imported file: who speaks in it is not known, and it
-    /// is certainly not "You".
+    /// `false` for an imported file without diarized speakers.
     var showsSpeakers = true
+    var speakerNames: [String: String] = [:]
+    var canSaveVoiceprint: (String) -> Bool = { _ in false }
+    var onRenameSpeaker: ((_ speakerID: String, _ name: String, _ saveAsVoiceprint: Bool) -> Void)?
 
     @State private var follow = TranscriptFollowState()
     @State private var contentHeight: CGFloat = 0
@@ -28,27 +30,25 @@ struct TranscriptView: View {
                                     utterance: utterance,
                                     isCurrent: isCurrent(utterance),
                                     onTap: onSeek.map { seek in { seek(utterance.start) } },
-                                    namesSpeaker: showsSpeakers
+                                    namesSpeaker: showsSpeakers || utterance.speakerID != nil,
+                                    speakerNames: speakerNames
                                 )
                                 .id(utterance.id)
                             }
                         } header: {
-                            if showsSpeakers {
-                                HStack(spacing: 8) {
-                                    Circle()
-                                        .fill(section.channel == .microphone ? Color.accentColor : Color.secondary.opacity(0.65))
-                                        .frame(width: 7, height: 7)
-                                        .accessibilityHidden(true)
-                                    Text(MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue)
-                                        .font(.sectionTitle)
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 7)
-                                .padding(.horizontal, 12)
-                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .padding(.top, 6)
-                                .padding(.bottom, 2)
+                            if showsSpeakers || section.speakerID != nil {
+                                SpeakerSectionHeader(
+                                    channel: section.channel,
+                                    speakerID: section.speakerID,
+                                    displayName: sectionDisplayName(section),
+                                    dotColor: speakerColor(for: section),
+                                    canSaveVoiceprint: section.speakerID.map(canSaveVoiceprint) ?? false,
+                                    onRename: section.speakerID.flatMap { id in
+                                        onRenameSpeaker.map { handler in
+                                            { newName, saveVP in handler(id, newName, saveVP) }
+                                        }
+                                    }
+                                )
                             }
                         }
                     }
@@ -105,6 +105,106 @@ struct TranscriptView: View {
         guard let currentTime else { return false }
         return currentTime >= utterance.start && currentTime < utterance.end
     }
+
+    private func sectionDisplayName(_ section: TranscriptSection) -> String {
+        if let id = section.speakerID {
+            return speakerNames[id] ?? id
+        }
+        return MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue
+    }
+
+    private func speakerColor(for section: TranscriptSection) -> Color {
+        guard let id = section.speakerID else {
+            return section.channel == .microphone ? Color.accentColor : Color.secondary.opacity(0.65)
+        }
+        let palette: [Color] = [.teal, .indigo, .orange, .pink, .green, .purple, .mint]
+        let number = Int(id.split(separator: " ").last ?? "") ?? abs(id.hashValue)
+        return palette[max(0, number - 1) % palette.count]
+    }
+}
+
+private struct SpeakerSectionHeader: View {
+    let channel: MeetingChannel
+    let speakerID: String?
+    let displayName: String
+    let dotColor: Color
+    let canSaveVoiceprint: Bool
+    let onRename: ((_ name: String, _ saveAsVoiceprint: Bool) -> Void)?
+
+    @State private var isEditing = false
+    @State private var draftName = ""
+    @State private var saveAsVoiceprint = true
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if onRename != nil {
+                Button {
+                    draftName = displayName.hasPrefix("Speaker ") ? "" : displayName
+                    saveAsVoiceprint = canSaveVoiceprint
+                    isEditing = true
+                } label: {
+                    pillLabel(interactive: true)
+                }
+                .buttonStyle(.plain)
+                .help(L10n.tr("Rename speaker or save local Voiceprint"))
+                .popover(isPresented: $isEditing) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L10n.tr("Name this speaker"))
+                            .font(.sectionTitle)
+                        TextField(speakerID ?? displayName, text: $draftName)
+                            .textFieldStyle(.roundedBorder)
+                            .onSubmit(commit)
+                        if canSaveVoiceprint {
+                            Toggle(L10n.tr("Remember this voice locally"), isOn: $saveAsVoiceprint)
+                                .toggleStyle(.checkbox)
+                                .font(.detail)
+                        }
+                        HStack {
+                            Spacer()
+                            Button(L10n.tr("Cancel")) { isEditing = false }
+                                .controlSize(.small)
+                            Button(L10n.tr("Save"), action: commit)
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                        }
+                    }
+                    .padding(14)
+                    .frame(width: 250)
+                }
+            } else {
+                pillLabel(interactive: false)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.top, 6)
+        .padding(.bottom, 2)
+    }
+
+    private func pillLabel(interactive: Bool) -> some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(dotColor)
+                .frame(width: 7.5, height: 7.5)
+                .accessibilityHidden(true)
+            Text(displayName)
+                .font(.sectionTitle)
+                .foregroundStyle(.primary.opacity(0.82))
+            if interactive {
+                Image(systemName: "pencil")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func commit() {
+        onRename?(draftName, canSaveVoiceprint && saveAsVoiceprint)
+        isEditing = false
+    }
 }
 
 private struct TranscriptHeightKey: PreferenceKey {
@@ -117,6 +217,7 @@ struct TranscriptTurnView: View {
     let isCurrent: Bool
     var onTap: (() -> Void)?
     var namesSpeaker = true
+    var speakerNames: [String: String] = [:]
 
     @State private var isTimeHovered = false
     @Environment(\.colorScheme) private var colorScheme
@@ -124,7 +225,7 @@ struct TranscriptTurnView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var speaker: String {
-        MeetingTranscriptFormatter.defaultNames[utterance.channel] ?? utterance.channel.rawValue
+        MeetingTranscriptFormatter.speakerDisplayName(for: utterance, speakerNames: speakerNames)
     }
 
     var body: some View {

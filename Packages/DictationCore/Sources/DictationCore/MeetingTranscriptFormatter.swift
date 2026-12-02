@@ -16,11 +16,12 @@ public enum MeetingTranscriptFormatter {
     public static func plainText(
         _ utterances: [MeetingUtterance],
         names: [MeetingChannel: String] = defaultNames,
-        speakers: Bool = true
+        speakers: Bool = true,
+        speakerNames: [String: String] = [:]
     ) -> String {
         ordered(utterances).map { utterance in
-            let heading = speakers
-                ? "\(name(utterance.channel, names)) · \(timestamp(utterance.start))"
+            let heading = speakers || utterance.speakerID != nil
+                ? "\(speakerDisplayName(for: utterance, channelNames: names, speakerNames: speakerNames)) · \(timestamp(utterance.start))"
                 : timestamp(utterance.start)
             return "\(heading)\n\(body(utterance))"
         }.joined(separator: "\n\n")
@@ -35,17 +36,29 @@ public enum MeetingTranscriptFormatter {
         subtitle: String,
         note: String? = nil,
         names: [MeetingChannel: String] = defaultNames,
-        speakers: Bool = true
+        speakers: Bool = true,
+        speakerNames: [String: String] = [:]
     ) -> String {
         var lines = ["# \(title)", "", subtitle, "", L10n.tr("> Recorded with OpenRamble. This transcript was produced on this Mac.")]
         if let note { lines += ["", "> \(note)"] }
         for utterance in ordered(utterances) {
-            let heading = speakers
-                ? "**\(name(utterance.channel, names))** · \(timestamp(utterance.start))"
+            let heading = speakers || utterance.speakerID != nil
+                ? "**\(speakerDisplayName(for: utterance, channelNames: names, speakerNames: speakerNames))** · \(timestamp(utterance.start))"
                 : "**\(timestamp(utterance.start))**"
             lines += ["", heading, body(utterance)]
         }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    public static func speakerDisplayName(
+        for utterance: MeetingUtterance,
+        channelNames: [MeetingChannel: String] = defaultNames,
+        speakerNames: [String: String] = [:]
+    ) -> String {
+        if let speakerID = utterance.speakerID {
+            return speakerNames[speakerID] ?? speakerID
+        }
+        return name(utterance.channel, channelNames)
     }
 
     /// `hh:mm:ss`, always three fields, so a column of them lines up.

@@ -44,6 +44,24 @@ repository (`models-85ac09ea`), which the app tries first.
 Model weights are not stored in this repository or bundled in the application.
 The user downloads them explicitly from the app.
 
+## Speaker diarization models (optional)
+
+### pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, CoreML conversion
+
+Optional 14 MB on-device speaker identification bundle downloaded only when the
+user clicks Download in Settings → Setup.
+
+- Converted distribution:
+  https://huggingface.co/FluidInference/speaker-diarization-coreml
+- Pinned revision: `7eab74f3463c736418d0eb10296261ae581146c9`
+- `pyannote_segmentation.mlmodelc`: based on `pyannote/segmentation-3.0`
+  (Copyright CNRS, MIT License).
+- `wespeaker_v2.mlmodelc`: based on WeSpeaker ResNet34-LM / `pyannote/wespeaker-voxceleb-resnet34-LM`
+  (CC BY 4.0).
+
+All 10 model files are verified against their pinned SHA-256 checksums before
+installation.
+
 ## Libraries bundled with the application
 
 | Component | Version | License | Purpose |

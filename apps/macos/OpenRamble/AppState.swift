@@ -550,6 +550,14 @@ public final class AppState: ObservableObject {
     public var isHebrewModelAvailable: Bool { hebrewStore != nil }
     /// What the Hebrew model's button downloads.
     public private(set) var hebrewModelMegabytes = 0
+    /// Optional 14 MB CoreML speaker diarization bundle state.
+    @Published public private(set) var diarizationModelState: ModelState = .notInstalled
+    public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
+    public private(set) var diarizationModelMegabytes = 0
+    /// Recording currently being diarized on-device, if any.
+    @Published public private(set) var diarizingRecordingID: UUID?
+    /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
+    @Published public private(set) var voiceprints: [Voiceprint] = []
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
@@ -1214,6 +1222,11 @@ public final class AppState: ObservableObject {
     /// The Hebrew store is downloading or deleting: its own word is final
     /// until it finishes, and a look at the disk would contradict it.
     private var isHebrewStoreBusy = false
+    private var diarizationStore: ModelStore?
+    private var diarizationModelDirectory: URL?
+    private var isDiarizationStoreBusy = false
+    private var voiceprintStore: VoiceprintStore?
+    private let speakerDiarizer = CoreMLSpeakerDiarizer()
     /// The engine refused Hebrew files that passed verification. Kept until
     /// the person repairs or removes them, as `engineLoadFailure` is.
     private var hebrewLoadFailure: String?
@@ -1623,6 +1636,19 @@ public final class AppState: ObservableObject {
             hebrewStore = ModelStore(manifest: hebrewManifest, layout: hebrewLayout, downloader: modelDownloader)
             hebrewEngineDirectory = hebrewLayout.engineDirectory
             hebrewModelMegabytes = Int(hebrewManifest.totalByteCount / 1_000_000)
+
+            if let diarizationManifest = try? ModelManifest.bundledDiarization(),
+               let diarizationLayout = try? ModelInstallLayout(manifest: diarizationManifest, root: try paths.models()) {
+                diarizationStore = ModelStore(manifest: diarizationManifest, layout: diarizationLayout, downloader: modelDownloader)
+                diarizationModelDirectory = diarizationLayout.engineDirectory
+                diarizationModelMegabytes = max(1, Int((diarizationManifest.totalByteCount + 500_000) / 1_000_000))
+            }
+            let vpStore = VoiceprintStore(
+                fileURL: try paths.support().appending(path: "voiceprints.json", directoryHint: .notDirectory)
+            )
+            voiceprintStore = vpStore
+            voiceprints = vpStore.load()
+
             publishRemainingDownload(main: modelState)
 
             let historyStore = DictationHistoryStore(
@@ -4174,8 +4200,16 @@ public final class AppState: ObservableObject {
         let utterances = transcript(for: id)
         guard !utterances.isEmpty else { return }
         do {
-            let imported = recordings.first { $0.id == id }?.isImported ?? false
-            try HostOnlyPasteboard().copyHostOnly(MeetingTranscriptFormatter.plainText(utterances, speakers: !imported))
+            let recording = recordings.first { $0.id == id }
+            let imported = recording?.isImported ?? false
+            let speakerNames = recording?.speakerNames ?? [:]
+            try HostOnlyPasteboard().copyHostOnly(
+                MeetingTranscriptFormatter.plainText(
+                    utterances,
+                    speakers: !imported,
+                    speakerNames: speakerNames
+                )
+            )
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the transcript."), reason: .clipboard))
         }
@@ -4317,7 +4351,8 @@ public final class AppState: ObservableObject {
             title: recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt),
             subtitle: subtitle,
             note: RecordingsPlaceholder.degradedNote(for: recording),
-            speakers: !recording.isImported
+            speakers: !recording.isImported,
+            speakerNames: recording.speakerNames
         )
     }
 
@@ -4933,6 +4968,7 @@ public final class AppState: ObservableObject {
     public func refreshModelState() async {
         guard let store else { return }
         await refreshHebrewModel()
+        await refreshDiarizationModel()
         // While the installation is in progress, inspection of the disk would reset the state to "model not
         // installed”: there is no ready flag yet. Progress would disappear from the screen
         // exactly when the person opened the settings to look at it.
@@ -5211,6 +5247,160 @@ public final class AppState: ObservableObject {
             isHebrewStoreBusy = false
             await refreshModelState()
         }
+    }
+
+    // MARK: - Speaker Diarization & Local Voiceprints
+
+    private func refreshDiarizationModel() async {
+        guard let diarizationStore, !isDiarizationStoreBusy else { return }
+        diarizationModelState = await diarizationStore.refreshState()
+    }
+
+    public func installDiarizationModel() {
+        guard let diarizationStore, !isDiarizationStoreBusy else { return }
+        isDiarizationStoreBusy = true
+        Task {
+            let latest = await diarizationStore.refreshState()
+            if !latest.isReady {
+                let states = await diarizationStore.states()
+                let monitor = Task { @MainActor in
+                    for await state in states { diarizationModelState = state }
+                }
+                if latest.requiresRepair {
+                    await diarizationStore.repair()
+                } else {
+                    await diarizationStore.install()
+                }
+                monitor.cancel()
+            }
+            diarizationModelState = await diarizationStore.currentState()
+            isDiarizationStoreBusy = false
+        }
+    }
+
+    public func cancelDiarizationModelInstall() {
+        guard isDiarizationStoreBusy else { return }
+        Task { await diarizationStore?.cancelInstall() }
+    }
+
+    public func deleteDiarizationModel() {
+        guard let diarizationStore, !isDiarizationStoreBusy else { return }
+        isDiarizationStoreBusy = true
+        diarizationModelState = .deleting
+        Task {
+            await speakerDiarizer.unload()
+            await diarizationStore.delete()
+            isDiarizationStoreBusy = false
+            await refreshDiarizationModel()
+        }
+    }
+
+    /// Runs on-device CoreML speaker diarization on a finished recording and
+    /// matches discovered speakers against local Voiceprints.
+    public func diarizeRecording(_ id: UUID) {
+        guard diarizingRecordingID == nil else { return }
+        guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
+            notify(DictationNotice(
+                kind: .info,
+                message: L10n.tr("Download the optional 14 MB speaker model in Settings → Setup first.")
+            ))
+            return
+        }
+        guard let store = meetingStore,
+              let metadata = store.metadata(for: id),
+              var transcript = store.transcript(for: id),
+              !transcript.utterances.isEmpty,
+              let audioURL = store.audioURL(for: id) else { return }
+
+        let isDualChannelMeeting = metadata.isMeeting && !metadata.isImported && store.rawAudioURL(for: id) != nil
+        let rawWAV = store.rawAudioURL(for: id)
+        let channelLayout = metadata.channelLayout
+        let knownVoiceprints = voiceprints
+        let diarizer = speakerDiarizer
+
+        diarizingRecordingID = id
+        Task { [weak self] in
+            defer { self?.diarizingRecordingID = nil }
+            do {
+                let samples: [Float]
+                let channelsToDiarize: Set<MeetingChannel>
+                if isDualChannelMeeting, let rawWAV {
+                    let reader = MeetingPCMWindowReader(url: rawWAV, channelLayout: channelLayout)
+                    let fileBytes = (try? FileManager.default.attributesOfItem(atPath: rawWAV.path)[.size] as? Int) ?? 0
+                    let frameCount = max(0, (fileBytes - MeetingPCMWindowReader.headerBytes) / (channelLayout.count * 2))
+                    if frameCount > 0 {
+                        samples = try reader.read(channel: .system, startFrame: 0, frameCount: frameCount)
+                        channelsToDiarize = [.system]
+                    } else {
+                        samples = try AudioFileReader().samples(from: audioURL)
+                        channelsToDiarize = [.microphone, .system]
+                    }
+                } else {
+                    samples = try AudioFileReader().samples(from: audioURL)
+                    channelsToDiarize = [.microphone, .system]
+                }
+
+                let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
+                guard let self, let store = self.meetingStore, var latestMeta = store.metadata(for: id) else { return }
+                let updatedUtterances = SpeakerClustering.assignSpeakers(
+                    to: transcript.utterances,
+                    segments: result.segments,
+                    channelsToDiarize: channelsToDiarize
+                )
+                transcript.utterances = updatedUtterances
+                try store.write(transcript, for: id)
+
+                let matched = SpeakerClustering.matchVoiceprints(
+                    centroids: result.centroids,
+                    voiceprints: knownVoiceprints
+                )
+                for (speakerID, name) in matched where latestMeta.speakerNames[speakerID] == nil {
+                    latestMeta.speakerNames[speakerID] = name
+                }
+                latestMeta.speakerEmbeddings = result.centroids
+                try store.write(latestMeta)
+
+                self.recordings = store.list()
+                self.loadedTranscripts[id] = updatedUtterances
+            } catch {
+                self?.notify(DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Couldn't identify speakers: %@", error.localizedDescription)
+                ))
+            }
+        }
+    }
+
+    /// Renames a diarized speaker across a recording and optionally enrolls
+    /// their embedding as a local Voiceprint for future recordings.
+    public func renameSpeaker(
+        recordingID: UUID,
+        speakerID: String,
+        to name: String,
+        saveAsVoiceprint: Bool
+    ) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let store = meetingStore, var metadata = store.metadata(for: recordingID) else { return }
+        if trimmed.isEmpty {
+            metadata.speakerNames.removeValue(forKey: speakerID)
+        } else {
+            metadata.speakerNames[speakerID] = trimmed
+        }
+        try? store.write(metadata)
+        recordings = store.list()
+
+        if saveAsVoiceprint, !trimmed.isEmpty,
+           let embedding = metadata.speakerEmbeddings[speakerID],
+           let vpStore = voiceprintStore,
+           let updated = try? vpStore.upsert(name: trimmed, embedding: embedding) {
+            voiceprints = updated
+        }
+    }
+
+    public func deleteVoiceprint(_ id: UUID) {
+        guard let vpStore = voiceprintStore,
+              let updated = try? vpStore.delete(id: id) else { return }
+        voiceprints = updated
     }
 
     public func deleteModel() {

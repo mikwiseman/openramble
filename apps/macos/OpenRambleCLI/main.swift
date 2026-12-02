@@ -1,4 +1,5 @@
 import Darwin
+import DictationCore
 import Foundation
 import LocalASR
 
@@ -20,6 +21,7 @@ Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
 Options:
   --format FORMAT        txt (default), json, srt or vtt
   --output-dir DIRECTORY write separate transcripts here
+  --diarize              identify speakers offline (requires Speaker model in Settings → Setup)
   --hebrew               the audio is in Hebrew: use the Hebrew model
   --model-dir DIRECTORY  use a prepared folder containing the GGUF model
   --check-model          check model availability without loading it
@@ -41,6 +43,7 @@ struct Options: Sendable {
     var outputDirectory: String?
     var format: TranscriptFormat = .txt
     var checkModel = false
+    var diarize = false
     var hebrew = false
     var help = false
 
@@ -59,6 +62,7 @@ struct Options: Sendable {
             case "--help", "-h": help = true
             case "--": positional = true
             case "--check-model": checkModel = true
+            case "--diarize": diarize = true
             case "--hebrew": hebrew = true
             case "--model-dir": modelDirectory = try value(arg)
             case "--output-dir": outputDirectory = try value(arg)
@@ -134,6 +138,31 @@ struct Job: Sendable {
 func run(_ options: Options) async throws -> Int32 {
     if options.help { print(usage); return 0 }
     let directory = try await resolveEngineDirectory(explicit: options.modelDirectory, hebrew: options.hebrew)
+    let diarizationDirectory: URL?
+    if options.diarize {
+        let root = ProcessInfo.processInfo.environment["WAI_MODELS_ROOT"]
+            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+        let manifest = try ModelManifest.bundledDiarization()
+        let layout = try ModelInstallLayout(manifest: manifest, root: root)
+        guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
+            throw CLIError(
+                code: 69,
+                message: "Speaker model is not installed. Open OpenRamble and download it in Settings → Setup → Speaker identification."
+            )
+        }
+        diarizationDirectory = layout.engineDirectory
+    } else {
+        diarizationDirectory = nil
+    }
+    let savedVoiceprints: [Voiceprint]
+    if options.diarize {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            .map { $0.appending(path: "OpenRamble/voiceprints.json") }
+        savedVoiceprints = support.map { VoiceprintStore(fileURL: $0).load() } ?? []
+    } else {
+        savedVoiceprints = []
+    }
+    let diarizer = options.diarize ? CoreMLSpeakerDiarizer() : nil
     if options.checkModel {
         diagnostic("Model is installed and available.")
         if options.files.isEmpty { return 0 }
@@ -173,11 +202,24 @@ func run(_ options: Options) async throws -> Int32 {
             let job = jobs[index]
             do {
                 let transcript = try outcome.get()
+                var diarization: DiarizationResult?
+                var speakerNames: [String: String] = [:]
+                if let diarizer, let diarizationDirectory {
+                    diagnostic("Identifying speakers…")
+                    let result = try await diarizer.diarize(fileURL: job.input, modelDirectory: diarizationDirectory)
+                    diarization = result
+                    speakerNames = SpeakerClustering.matchVoiceprints(
+                        centroids: result.centroids,
+                        voiceprints: savedVoiceprints
+                    )
+                }
                 if let destination = job.output {
-                    try options.format.write(transcript, to: destination)
+                    try options.format.write(transcript, to: destination, diarization: diarization, speakerNames: speakerNames)
                     diagnostic("Saved: \(destination.path)")
                 } else {
-                    try FileHandle.standardOutput.write(contentsOf: options.format.render(transcript))
+                    try FileHandle.standardOutput.write(
+                        contentsOf: options.format.render(transcript, diarization: diarization, speakerNames: speakerNames)
+                    )
                 }
             } catch {
                 failures += 1

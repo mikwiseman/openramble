@@ -4,11 +4,13 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(ModelSetup.self) private var setup
+    @Environment(DiarizationSetup.self) private var diarization
     @Environment(WordBook.self) private var words
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var confirmsRemoval = false
+    @State private var confirmsDiarizationRemoval = false
 
     var body: some View {
         @Bindable var dictation = dictation
@@ -128,6 +130,84 @@ struct SettingsView: View {
                         }
                     }
 
+                    // Speaker identification (optional 14 MB on-device diarization)
+                    cardSection(title: "Speaker identification") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            switch diarization.phase {
+                            case .checking:
+                                HStack(spacing: 8) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Checking speaker model…")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            case .ready:
+                                HStack(spacing: 8) {
+                                    Image(systemName: "person.2.wave.2.fill")
+                                        .foregroundStyle(Theme.success)
+                                    Text("Speaker model ready")
+                                        .font(.body.weight(.medium))
+                                    Spacer()
+                                    Text(diarization.byteCount.formatted(.byteCount(style: .file)))
+                                        .font(.footnote.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                                SettingsNote("Open any take with audio and choose Identify Speakers to separate voices completely offline.")
+                                Divider().padding(.vertical, 2)
+                                Button("Remove Speaker Model", role: .destructive) { confirmsDiarizationRemoval = true }
+                                    .font(.subheadline.weight(.medium))
+                            case let .downloading(received, total):
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        Text("Downloading speaker model…")
+                                            .font(.subheadline.weight(.medium))
+                                        Spacer()
+                                        Button("Cancel") { diarization.cancel() }
+                                            .font(.subheadline)
+                                    }
+                                    if total > 0 {
+                                        ProgressView(value: Double(received), total: Double(total))
+                                    } else {
+                                        ProgressView()
+                                    }
+                                }
+                            case .verifying:
+                                HStack(spacing: 8) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Checking files…")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            case .removing:
+                                HStack(spacing: 8) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Removing speaker model…")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            case .absent, .failed:
+                                HStack(spacing: 8) {
+                                    Image(systemName: "person.2.wave.2")
+                                        .foregroundStyle(.secondary)
+                                    Text("Identify multiple speakers")
+                                        .font(.body.weight(.medium))
+                                    Spacer()
+                                    Text(diarization.byteCount.formatted(.byteCount(style: .file)))
+                                        .font(.footnote.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                                if case let .failed(reason) = diarization.phase {
+                                    SettingsNote(reason)
+                                } else {
+                                    SettingsNote("Optional 14 MB CoreML model that labels separate speakers in voice notes and imported audio completely offline.")
+                                }
+                                Button("Download Speaker Model") { diarization.download() }
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.top, 2)
+                            }
+                        }
+                    }
+
                     // Privacy & source
                     cardSection(title: "Privacy") {
                         VStack(alignment: .leading, spacing: 10) {
@@ -174,6 +254,13 @@ struct SettingsView: View {
                 }
             } message: {
                 Text("Your takes stay. To write new ones, the model is downloaded again.")
+            }
+            .confirmationDialog("Remove the speaker model?", isPresented: $confirmsDiarizationRemoval, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) {
+                    Task { await diarization.remove() }
+                }
+            } message: {
+                Text("Your takes stay. Identifying speakers requires downloading the 14 MB model again.")
             }
         }
         .presentationDetents([.large])

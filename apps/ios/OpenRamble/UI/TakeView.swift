@@ -14,6 +14,7 @@ struct TakeView: View {
     let id: Take.ID
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
+    @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var loaded = false
@@ -217,6 +218,12 @@ struct TakeView: View {
                     ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
                         Label("Share Audio", systemImage: "waveform")
                     }
+                    if diarization.isReady, take.state == .written {
+                        Button("Identify Speakers", systemImage: "person.2.wave.2") {
+                            Task { await runDiarization(audio: audio) }
+                        }
+                        .disabled(workingIntelligence)
+                    }
                 }
                 if store.audioURL(for: take) != nil, take.state != .writing {
                     Button("Write Again", systemImage: "arrow.clockwise") { confirmsWritingAgain = true }
@@ -362,6 +369,46 @@ struct TakeView: View {
         defer { workingIntelligence = false }
         do {
             activeSummary = try await OnDeviceIntelligence().summarize(transcript: source)
+        } catch {
+            intelligenceError = error.localizedDescription
+        }
+    }
+
+    private func runDiarization(audio: URL) async {
+        guard !workingIntelligence else { return }
+        workingIntelligence = true
+        intelligenceError = nil
+        defer { workingIntelligence = false }
+        do {
+            let result = try await diarization.diarize(fileURL: audio)
+            guard var current = store.take(id) else { return }
+            current.speakerSegments = result.segments
+            let timedWords = store.times(for: id)
+            if !timedWords.isEmpty, !result.segments.isEmpty {
+                var lines: [String] = []
+                var activeSpeaker: String?
+                var buffer: [String] = []
+                for word in timedWords {
+                    let label = SpeakerClustering.speaker(for: word.start..<max(word.start, word.end), in: result.segments)
+                        ?? activeSpeaker ?? "Speaker 1"
+                    if let prev = activeSpeaker, prev != label, !buffer.isEmpty {
+                        lines.append("\(prev): \(buffer.joined(separator: " "))")
+                        buffer = []
+                    }
+                    activeSpeaker = label
+                    buffer.append(word.text)
+                }
+                if let prev = activeSpeaker, !buffer.isEmpty {
+                    lines.append("\(prev): \(buffer.joined(separator: " "))")
+                }
+                if !lines.isEmpty {
+                    previousBeforeRewrite = text
+                    text = lines.joined(separator: "\n\n")
+                    current.text = text
+                }
+            }
+            store.update(current)
+            align()
         } catch {
             intelligenceError = error.localizedDescription
         }

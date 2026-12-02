@@ -30,4 +30,13 @@ extension ModelManifest {
         }
         return try decode(from: LocalFile.read(url))
     }
+
+    /// The optional 14 MB on-device speaker diarization CoreML bundle
+    /// (`pyannote_segmentation` + `wespeaker_v2`).
+    public static func bundledDiarization() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "diarization-model-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
 }

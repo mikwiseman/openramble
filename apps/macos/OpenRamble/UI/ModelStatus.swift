@@ -165,6 +165,87 @@ struct ModelStatus: Equatable {
         return status
     }
 
+    /// The card for the optional 14 MB on-device speaker diarization bundle.
+    static func diarization(state: ModelState, downloadMegabytes: Int) -> ModelStatus {
+        var status: ModelStatus
+        switch state {
+        case let .downloading(received, total):
+            let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
+            status = ModelStatus(
+                title: L10n.tr("Downloading speaker model…"),
+                detail: L10n.tr("Dictation keeps working while it downloads."),
+                progress: total > 0 ? Double(received) / Double(total) : nil,
+                progressLabel: label,
+                actions: [.cancel],
+                tone: .neutral,
+                announcement: L10n.tr("Downloading speaker model…")
+            )
+        case let .verifying(checked, total):
+            status = ModelStatus(
+                title: L10n.tr("Checking speaker model…"),
+                detail: nil,
+                progress: total > 0 ? Double(checked) / Double(total) : nil,
+                progressLabel: nil,
+                actions: [],
+                tone: .neutral,
+                announcement: L10n.tr("Checking speaker model…")
+            )
+        case .ready:
+            status = ModelStatus(
+                title: L10n.tr("Speaker identification is ready"),
+                detail: L10n.tr("Identifies separate speakers in meetings, imported files, and CLI transcripts completely offline."),
+                progress: nil,
+                progressLabel: nil,
+                actions: [.delete],
+                tone: .success,
+                announcement: L10n.tr("Speaker identification is ready")
+            )
+        case .failed:
+            status = ModelStatus(
+                title: L10n.tr("Speaker model didn't download"),
+                detail: L10n.tr("Dictation and recording are not affected."),
+                progress: nil,
+                progressLabel: nil,
+                actions: [.retry],
+                tone: .failure,
+                announcement: L10n.tr("Speaker model didn't download")
+            )
+        case .repairRequired:
+            status = ModelStatus(
+                title: L10n.tr("Speaker model needs a repair"),
+                detail: L10n.tr("Dictation and recording are not affected."),
+                progress: nil,
+                progressLabel: nil,
+                actions: [.repair, .delete],
+                tone: .failure,
+                announcement: L10n.tr("Speaker model needs a repair")
+            )
+        case .deleting:
+            status = ModelStatus(
+                title: L10n.tr("Removing speaker model…"),
+                detail: nil,
+                progress: nil,
+                progressLabel: nil,
+                actions: [],
+                tone: .neutral,
+                announcement: L10n.tr("Removing speaker model…")
+            )
+        case .notInstalled:
+            status = ModelStatus(
+                title: L10n.tr("Speaker identification"),
+                detail: L10n.tr("Optional. Splits multi-person meetings and audio files into individual speakers on this Mac."),
+                progress: nil,
+                progressLabel: nil,
+                actions: [.install],
+                tone: .neutral,
+                announcement: L10n.tr("Speaker identification")
+            )
+        }
+        status.downloadMegabytes = max(1, downloadMegabytes)
+        status.isAddition = true
+        return status
+    }
+
     /// The card for the optional Hebrew model.
     ///
     /// Whether dictation works is the main card's business: Hebrew is an

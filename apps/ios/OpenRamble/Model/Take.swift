@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// One thing the person said, and what it became.
@@ -31,6 +32,8 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// Seconds from the end of the recording to the words: what the person
     /// waited.
     var writtenIn: TimeInterval?
+    /// Optional on-device speaker diarization turns for multi-speaker takes.
+    var speakerSegments: [DiarizationSegment]?
 
     enum Source: String, Codable, Sendable {
         case microphone
@@ -44,7 +47,8 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         text: String = "",
         state: State = .writing,
         audioFileName: String? = nil,
-        source: Source = .microphone
+        source: Source = .microphone,
+        speakerSegments: [DiarizationSegment]? = nil
     ) {
         self.id = id
         self.recordedAt = recordedAt
@@ -53,6 +57,7 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         self.state = state
         self.audioFileName = audioFileName
         self.source = source
+        self.speakerSegments = speakerSegments
     }
 
     var hasWords: Bool {

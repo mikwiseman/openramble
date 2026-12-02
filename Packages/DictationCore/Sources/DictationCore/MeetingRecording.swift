@@ -273,6 +273,11 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
     public var importLanguage: RecordingImportLanguage?
     /// Optional on-device summary generated on demand via Apple Foundation Models.
     public var summary: MeetingSummary?
+    /// Custom names assigned to diarized speaker IDs (e.g. `"Speaker 1": "Anna"`).
+    public var speakerNames: [String: String]
+    /// L2-normalized 256-dim embeddings per diarized speaker ID, kept locally so
+    /// the user can save any speaker as a named Voiceprint later.
+    public var speakerEmbeddings: [String: [Float]]
 
     public init(
         id: UUID = UUID(),
@@ -293,7 +298,9 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         screenOptions: ScreenRecordingOptions? = nil,
         displayName: String? = nil,
         importLanguage: RecordingImportLanguage? = nil,
-        summary: MeetingSummary? = nil
+        summary: MeetingSummary? = nil,
+        speakerNames: [String: String] = [:],
+        speakerEmbeddings: [String: [Float]] = [:]
     ) {
         schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -315,6 +322,8 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         self.displayName = displayName
         self.importLanguage = importLanguage
         self.summary = summary
+        self.speakerNames = speakerNames
+        self.speakerEmbeddings = speakerEmbeddings
     }
 
     public init(from decoder: any Decoder) throws {
@@ -345,6 +354,8 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         importLanguage = try c.decodeIfPresent(String.self, forKey: .importLanguage)
             .map { RecordingImportLanguage(rawValue: $0) ?? .automatic }
         summary = try c.decodeIfPresent(MeetingSummary.self, forKey: .summary)
+        speakerNames = try c.decodeIfPresent([String: String].self, forKey: .speakerNames) ?? [:]
+        speakerEmbeddings = try c.decodeIfPresent([String: [Float]].self, forKey: .speakerEmbeddings) ?? [:]
     }
 
     /// Whether this came from a file rather than from the microphone.
@@ -387,6 +398,9 @@ public struct MeetingUtterance: Codable, Sendable, Equatable, Identifiable {
     /// The decode of this stretch failed. The audio is intact; it can be tried
     /// again, and until then the transcript says so rather than skipping it.
     public var isFailed: Bool
+    /// Optional diarized speaker cluster ID (e.g. `"Speaker 1"`), assigned
+    /// on-device when speaker diarization runs.
+    public var speakerID: String?
 
     public init(
         id: UUID = UUID(),
@@ -394,7 +408,8 @@ public struct MeetingUtterance: Codable, Sendable, Equatable, Identifiable {
         start: TimeInterval,
         end: TimeInterval,
         text: String,
-        isFailed: Bool = false
+        isFailed: Bool = false,
+        speakerID: String? = nil
     ) {
         self.id = id
         self.channel = channel
@@ -402,6 +417,7 @@ public struct MeetingUtterance: Codable, Sendable, Equatable, Identifiable {
         self.end = end
         self.text = text
         self.isFailed = isFailed
+        self.speakerID = speakerID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -412,6 +428,7 @@ public struct MeetingUtterance: Codable, Sendable, Equatable, Identifiable {
         end = try c.decode(TimeInterval.self, forKey: .end)
         text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
         isFailed = try c.decodeIfPresent(Bool.self, forKey: .isFailed) ?? false
+        speakerID = try c.decodeIfPresent(String.self, forKey: .speakerID)
     }
 }
 
