@@ -141,7 +141,7 @@ mod tests {
         let layout = layout();
         assert_eq!(
             layout.installed_directory(),
-            Path::new("/models/parakeet-ultra-gguf/a1539be1b849ea7463b88343e5277b373d0c4ea9")
+            Path::new("/models/openramble-voice-v2-gguf/cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858")
         );
         assert_eq!(
             layout.ready_marker(),
@@ -149,12 +149,14 @@ mod tests {
         );
         assert_eq!(
             layout.engine_directory(),
-            layout.installed_directory().join("parakeet-ultra-gguf")
+            layout
+                .installed_directory()
+                .join("openramble-voice-v2-gguf")
         );
         assert_eq!(
             layout.backup_directory(),
             Path::new(
-                "/models/parakeet-ultra-gguf/.backup-a1539be1b849ea7463b88343e5277b373d0c4ea9"
+                "/models/openramble-voice-v2-gguf/.backup-cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858"
             )
         );
     }
@@ -206,8 +208,8 @@ mod tests {
                 .destination(&file, &layout.engine_directory())
                 .unwrap(),
             Path::new(
-                "/models/parakeet-ultra-gguf/a1539be1b849ea7463b88343e5277b373d0c4ea9\
-/parakeet-ultra-gguf/parakeet-ultra-Q4_K_M.gguf"
+                "/models/openramble-voice-v2-gguf/cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858\
+/openramble-voice-v2-gguf/parakeet-ultra-Q4_K_M.gguf"
             )
         );
     }

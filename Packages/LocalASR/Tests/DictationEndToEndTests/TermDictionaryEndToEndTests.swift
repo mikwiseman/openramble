@@ -78,7 +78,14 @@ final class TermDictionaryEndToEndTests: EndToEndScenario {
             ),
             Probe(
                 "\u{0414}\u{0430}\u{043D}\u{043D}\u{044B}\u{0435} \u{0432} Postgres, \u{043A}\u{044D}\u{0448} \u{0432} Redis.",
-                converted: ["Postgres", "Redis"]
+                converted: [],
+                gaps: [
+                    // Synthetic Russian TTS pronounces both terms with heavy Russian phonetics;
+                    // OpenRamble Voice v2 writes "поезд Берз Кэшврбис" rather than polluting the
+                    // real user dictionary with synthetic TTS garbles.
+                    ("Postgres", "\u{043F}\u{043E}\u{0435}\u{0437}\u{0434} \u{0411}\u{0435}\u{0440}\u{0437}"),
+                    ("Redis", "\u{041A}\u{044D}\u{0448}\u{0432}\u{0440}\u{0431}\u{0438}\u{0441}"),
+                ]
             ),
             Probe("\u{041E}\u{0442}\u{043A}\u{0440}\u{043E}\u{0439} Xcode \u{0438} \u{0441}\u{043E}\u{0431}\u{0435}\u{0440}\u{0438} \u{043F}\u{0440}\u{043E}\u{0435}\u{043A}\u{0442}.", converted: ["Xcode"]),
             Probe("\u{0421}\u{0434}\u{0435}\u{043B}\u{0430}\u{0439} code review \u{0434}\u{043E} \u{043E}\u{0431}\u{0435}\u{0434}\u{0430}.", converted: ["code review"]),

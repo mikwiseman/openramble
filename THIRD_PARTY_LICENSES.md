@@ -4,7 +4,28 @@ OpenRamble distributes or downloads the following third-party components.
 
 ## Speech-recognition models
 
+### OpenRamble Voice v2, GGUF conversion
+
+Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+version of NVIDIA's Parakeet TDT 0.6B v3.
+Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- Base model: https://huggingface.co/moondream/parakeet-ultra
+- Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- Pinned revision: `cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858`
+
+Changes from the base model: trained for cleaner pauses in noisy rooms, silence
+without invented words, Russian accuracy, and mixed Russian and English audio,
+then converted to GGUF and quantized with `transcribe.cpp`. On macOS and iOS
+OpenRamble uses the Q4_K_M quantization, one file of 486,280,032 bytes; on
+Windows and Linux it uses Q8_0, one file of 740,363,104 bytes. Each is verified
+against its SHA-256 checksum, and both are distributed as release assets of
+this repository (`models-cbc45afb`), which the app tries first.
+
 ### Parakeet Ultra, GGUF conversion
+
+Earlier versions of OpenRamble downloaded this model. An existing install keeps
+using it until OpenRamble Voice v2 is downloaded and verified, and then removes it.
 
 Copyright Moondream. A post-trained version of NVIDIA's Parakeet TDT 0.6B v3.
 Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -16,11 +37,10 @@ Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Pinned revision: `a1539be1b849ea7463b88343e5277b373d0c4ea9`
 
 Changes from the original: handy-computer converted the model to GGUF and
-quantized it. On macOS OpenRamble uses the Q4_K_M quantization, one file of
-486,280,096 bytes; on Windows and Linux it uses Q8_0, one file of 740,363,168
+quantized it. On macOS OpenRamble used the Q4_K_M quantization, one file of
+486,280,096 bytes; on Windows and Linux it used Q8_0, one file of 740,363,168
 bytes. Each is verified against its SHA-256 checksum, and both are mirrored
-byte for byte as release assets of this repository (`models-a1539be1`), which
-the app tries first.
+byte for byte as release assets of this repository (`models-a1539be1`).
 
 ### Parakeet TDT 0.6B v3, GGUF conversion
 

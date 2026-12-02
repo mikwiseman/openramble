@@ -53,13 +53,13 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertTrue(state.isEngineReady)
         XCTAssertNil(state.upgradeState)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("parakeet-ultra") }, "only Ultra was loaded: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v2") }, "only Voice v2 was loaded: \(loaded)")
 
         let previous = try harness.previousModelDirectory()
         for _ in 0..<500 where FileManager.default.fileExists(atPath: previous.path) {
             try await Task.sleep(for: .milliseconds(2))
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Ultra loads")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v2 loads")
     }
 
     func testTheOldModelServesWhileUltraIsOnOfferAndIsKeptUntilThen() async throws {
@@ -74,7 +74,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
         XCTAssertTrue(state.isEngineReady)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("parakeet-tdt-0.6b-v3") }, "v3 serves until Ultra is ready: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("parakeet-ultra") }, "Parakeet Ultra serves until Voice v2 is ready: \(loaded)")
         XCTAssertTrue(FileManager.default.fileExists(atPath: try harness.previousModelDirectory().path))
     }
 

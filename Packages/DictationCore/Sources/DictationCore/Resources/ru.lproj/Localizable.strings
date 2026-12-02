@@ -299,7 +299,7 @@
 "Opens the folder holding the kept audio" = "Открывает папку с сохранённым звуком";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Открывает папку с моделями и записями, сохранёнными после сбоя";
 "Others" = "Собеседники";
-"Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0. GGUF conversions by handy-computer." = "Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лицензия CC BY 4.0. Конвертация в GGUF — handy-computer.";
+"OpenRamble Voice v2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v2, дообучена на базе Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лицензия CC BY 4.0.";
 "Pause" = "Пауза";
 "Pause Recording" = "Приостановить запись";
 "Pause recording" = "Приостановить запись";
@@ -642,13 +642,13 @@
 "hour.many" = "часов";
 "OpenRamble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Восстановлено незавершённых записей: %@. Откройте «Восстановленные записи» в меню, чтобы прослушать или удалить звук. Срок хранения — до семи дней.";
 "OpenRamble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days." = "Восстановлено незавершённых записей: %@. Откройте «Восстановленные записи» в меню, чтобы прослушать или удалить звук. Срок хранения — до семи дней.";
-"Downloading Parakeet Ultra…" = "Загружается Parakeet Ultra…";
+"Downloading OpenRamble Voice v2…" = "Загружается OpenRamble Voice v2…";
 "Dictation keeps using the current model until the new one is ready." = "Пока новая модель не готова, диктовка работает на текущей.";
-"Checking Parakeet Ultra…" = "Проверяется Parakeet Ultra…";
-"Parakeet Ultra didn't download" = "Parakeet Ultra не загрузилась";
+"Checking OpenRamble Voice v2…" = "Проверяется OpenRamble Voice v2…";
+"OpenRamble Voice v2 didn't download" = "OpenRamble Voice v2 не загрузилась";
 "Dictation keeps using the current model. Nothing was changed." = "Диктовка работает на текущей модели. Ничего не изменилось.";
-"Parakeet Ultra is available" = "Доступна Parakeet Ultra";
-"A newer version of the same model with fewer recognition mistakes in English and Russian. Dictation keeps working while it downloads, and the current model is removed once Ultra is ready." = "Новая версия той же модели, которая реже ошибается в английском и русском. Пока она загружается, диктовка работает, а текущая модель удаляется, когда Ultra готова.";
+"OpenRamble Voice v2 is available" = "Доступна OpenRamble Voice v2";
+"A newer voice model with far fewer false words during pauses and background speech, better Russian accuracy, and cleaner mixed Russian and English files. Dictation keeps working while it downloads, and the current model is removed once the new one is ready." = "Новая модель речи: намного меньше лишних слов в паузах и при фоновых голосах, точнее русский и чище файлы с переключением русского и английского. Пока она загружается, диктовка работает, а прежняя модель удалится после проверки новой.";
 "The speech model runs entirely on this Mac. Once downloaded and verified, recognition works offline — audio is never uploaded. History keeps your recent dictations with their audio, as many as you choose to keep. Other dictation audio is retained only after a disclosed technical failure or interrupted process, then pruned within seven days. Interrupted dictations appear in History, with the rest of your recordings." = "Модель речи работает целиком на этом Mac. После загрузки и проверки распознавание доступно без интернета — звук никогда не загружается в облако. История хранит со звуком столько последних диктовок, сколько вы решите хранить. Остальной звук диктовок сохраняется только при техническом сбое или прерывании и удаляется в течение семи дней. Прерванные диктовки появляются в истории вместе с остальными.";
 "Downloaded once, from Hugging Face. After that, recognition works without the network." = "Скачивается один раз, с Hugging Face. После этого распознавание работает без интернета.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Вставку не удалось подтвердить вовремя. Слова ждут и, возможно, уже на месте.";

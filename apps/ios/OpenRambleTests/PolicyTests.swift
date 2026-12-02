@@ -55,7 +55,7 @@ final class ModelSetupTests: XCTestCase {
         let manifest = try ModelManifest.bundled()
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
         XCTAssertEqual(manifest.files.map(\.path), ["parakeet-ultra-Q4_K_M.gguf"])
-        XCTAssertEqual(ModelSetup.standard().byteCount, 486_280_096)
+        XCTAssertEqual(ModelSetup.standard().byteCount, 486_280_032)
     }
 }
 

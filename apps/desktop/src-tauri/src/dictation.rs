@@ -604,7 +604,7 @@ mod tests {
         assert_eq!(cpu.quantization, "Q8_0");
         assert_eq!(cpu.files.len(), 1);
         assert_eq!(cpu.files[0].path, "parakeet-ultra-Q8_0.gguf");
-        assert_eq!(cpu.total_byte_count(), 740_363_168);
+        assert_eq!(cpu.total_byte_count(), 740_363_104);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it

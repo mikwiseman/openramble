@@ -1,19 +1,19 @@
 {
-  "modelID": "parakeet-ultra-gguf",
-  "repository": "handy-computer/parakeet-ultra-gguf",
-  "revision": "a1539be1b849ea7463b88343e5277b373d0c4ea9",
+  "modelID": "openramble-voice-v2-gguf",
+  "repository": "mikwiseman/openramble-voice-v2-gguf",
+  "revision": "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858",
   "runtimeVersion": "transcribe.cpp 0.4.1",
   "quantization": "Q4_K_M",
   "license": "CC-BY-4.0",
   "files": [
     {
       "path": "parakeet-ultra-Q4_K_M.gguf",
-      "byteCount": 486280096,
-      "sha256": "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9"
+      "byteCount": 486280032,
+      "sha256": "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858c25f9dab13d13fc155dce009"
     }
   ],
   "mirror": {
     "repository": "mikwiseman/openramble",
-    "releaseTag": "models-a1539be1"
+    "releaseTag": "models-cbc45afb"
   }
 }

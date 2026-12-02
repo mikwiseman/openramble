@@ -122,43 +122,43 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             status = ModelStatus(
-                title: L10n.tr("Downloading Parakeet Ultra…"),
+                title: L10n.tr("Downloading OpenRamble Voice v2…"),
                 detail: L10n.tr("Dictation keeps using the current model until the new one is ready."),
                 progress: total > 0 ? Double(received) / Double(total) : nil,
                 progressLabel: label,
                 actions: [.cancel],
                 tone: .neutral,
-                announcement: L10n.tr("Downloading Parakeet Ultra…")
+                announcement: L10n.tr("Downloading OpenRamble Voice v2…")
             )
         case let .verifying(checked, total):
             status = ModelStatus(
-                title: L10n.tr("Checking Parakeet Ultra…"),
+                title: L10n.tr("Checking OpenRamble Voice v2…"),
                 detail: nil,
                 progress: total > 0 ? Double(checked) / Double(total) : nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Checking Parakeet Ultra…")
+                announcement: L10n.tr("Checking OpenRamble Voice v2…")
             )
         case .failed, .repairRequired:
             status = ModelStatus(
-                title: L10n.tr("Parakeet Ultra didn't download"),
+                title: L10n.tr("OpenRamble Voice v2 didn't download"),
                 detail: L10n.tr("Dictation keeps using the current model. Nothing was changed."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.retry],
                 tone: .failure,
-                announcement: L10n.tr("Parakeet Ultra didn't download")
+                announcement: L10n.tr("OpenRamble Voice v2 didn't download")
             )
         case .notInstalled, .ready, .deleting:
             status = ModelStatus(
-                title: L10n.tr("Parakeet Ultra is available"),
-                detail: L10n.tr("A newer version of the same model with fewer recognition mistakes in English and Russian. Dictation keeps working while it downloads, and the current model is removed once Ultra is ready."),
+                title: L10n.tr("OpenRamble Voice v2 is available"),
+                detail: L10n.tr("A newer voice model with far fewer false words during pauses and background speech, better Russian accuracy, and cleaner mixed Russian and English files. Dictation keeps working while it downloads, and the current model is removed once the new one is ready."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.install],
                 tone: .neutral,
-                announcement: L10n.tr("Parakeet Ultra is available")
+                announcement: L10n.tr("OpenRamble Voice v2 is available")
             )
         }
         status.downloadMegabytes = downloadMegabytes

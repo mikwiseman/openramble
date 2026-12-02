@@ -74,10 +74,10 @@ mod tests {
     #[test]
     fn both_published_quantizations_are_known() {
         let (q4, mac) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
-        assert_eq!(q4.byte_count, 486_280_096);
+        assert_eq!(q4.byte_count, 486_280_032);
         assert_eq!(mac, "the Mac app's manifest");
         let (q8, desktop) = expected("parakeet-ultra-Q8_0.gguf").unwrap();
-        assert_eq!(q8.byte_count, 740_363_168);
+        assert_eq!(q8.byte_count, 740_363_104);
         assert_eq!(desktop, "the desktop app's manifest");
         assert!(expected("something-else.gguf").is_none());
     }

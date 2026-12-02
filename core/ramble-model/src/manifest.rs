@@ -219,13 +219,13 @@ mod tests {
     #[test]
     fn the_shipping_manifest_parses() {
         let manifest = Manifest::parse(SHIPPING).expect("shipping manifest must parse");
-        assert_eq!(manifest.model_id, "parakeet-ultra-gguf");
+        assert_eq!(manifest.model_id, "openramble-voice-v2-gguf");
         assert_eq!(
             manifest.revision,
-            "a1539be1b849ea7463b88343e5277b373d0c4ea9"
+            "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858"
         );
         assert_eq!(manifest.files.len(), 1);
-        assert_eq!(manifest.total_byte_count(), 486_280_096);
+        assert_eq!(manifest.total_byte_count(), 486_280_032);
         assert_eq!(manifest.license, "CC-BY-4.0");
         assert!(manifest.mirror.is_some());
     }
@@ -244,14 +244,12 @@ mod tests {
         let file = &manifest.files[0];
         let sources = manifest.sources();
         assert!(sources[0].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-a1539be1/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-cbc45afb/"
         ));
+        assert!(sources[1].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[1]
             .url(file)
-            .contains("huggingface.co/handy-computer/"));
-        assert!(sources[1]
-            .url(file)
-            .contains("a1539be1b849ea7463b88343e5277b373d0c4ea9"));
+            .contains("cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858"));
         assert_eq!(sources[0].host(), "github.com");
         assert_eq!(sources[1].host(), "huggingface.co");
     }

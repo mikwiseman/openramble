@@ -12,20 +12,21 @@ final class BundledManifestTests: XCTestCase {
         // revision, non-zero sizes, well-formed checksums, safe paths.
         let manifest = try ModelManifest.bundled()
 
-        XCTAssertEqual(manifest.modelID, "parakeet-ultra-gguf")
-        XCTAssertEqual(manifest.repository, "handy-computer/parakeet-ultra-gguf")
-        XCTAssertEqual(manifest.revision, "a1539be1b849ea7463b88343e5277b373d0c4ea9")
+        XCTAssertEqual(manifest.modelID, "openramble-voice-v2-gguf")
+        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v2-gguf")
+        XCTAssertEqual(manifest.revision, "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858")
         XCTAssertEqual(manifest.runtimeVersion, "transcribe.cpp 0.4.1")
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
-        // The weights are Moondream's post-training of NVIDIA's Parakeet TDT
-        // 0.6B v3, and attribution is a licence condition rather than a courtesy.
+        // OpenRamble Voice v2 is fine-tuned from Moondream's Parakeet Ultra
+        // (based on NVIDIA's Parakeet TDT 0.6B v3), and attribution is a licence
+        // condition rather than a courtesy.
         XCTAssertEqual(manifest.license, "CC-BY-4.0")
 
         // The model it replaced stays readable, so a Mac that holds it keeps
         // dictating until the new one verifies.
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
-        XCTAssertEqual(previous.modelID, "parakeet-tdt-0.6b-v3-gguf")
-        XCTAssertEqual(previous.revision, "85ac09ea12fc4b1112fa76810059364bc6adc9de")
+        XCTAssertEqual(previous.modelID, "parakeet-ultra-gguf")
+        XCTAssertEqual(previous.revision, "a1539be1b849ea7463b88343e5277b373d0c4ea9")
     }
 
     /// One file, not a directory tree.

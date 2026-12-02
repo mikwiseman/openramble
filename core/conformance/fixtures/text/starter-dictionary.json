@@ -453,5 +453,12 @@
     "noAcousticBoost" : true,
     "spoken" : "mordge",
     "written" : "merge"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "x-code",
+    "written" : "Xcode"
   }
 ]
