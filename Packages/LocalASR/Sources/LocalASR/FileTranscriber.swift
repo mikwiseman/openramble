@@ -1,6 +1,24 @@
 import DictationCore
 import Foundation
 
+public struct FileTranscriptionProgress: Sendable, Equatable {
+    /// Progress through the audio file, 0...1.
+    public let fraction: Double
+    /// Total duration of the audio file, in seconds.
+    public let audioDuration: Double
+    /// Words recognized so far, joined by spaces (unpolished engine output).
+    public let text: String
+    /// Timed words recognized so far.
+    public let words: [ASRResult.Word]
+
+    public init(fraction: Double, audioDuration: Double, text: String, words: [ASRResult.Word]) {
+        self.fraction = fraction
+        self.audioDuration = audioDuration
+        self.text = text
+        self.words = words
+    }
+}
+
 public struct FileTranscript: Sendable {
     public let text: String
     public let words: [ASRResult.Word]
@@ -68,23 +86,41 @@ public struct FileTranscriber: Sendable {
     }
 
     func transcribe(chunks: FileAudioChunks, generation: Int,
-                    progress: @Sendable (Double, Double) -> Void = { _, _ in }) async throws -> FileTranscript {
+                    progress: @Sendable (Double, Double) -> Void = { _, _ in },
+                    onUpdate: (@Sendable (FileTranscriptionProgress) -> Void)? = nil) async throws -> FileTranscript {
         var joiner = TimedTranscriptJoiner()
+        var runningText = ""
         var recognitionSeconds = 0.0
         var dispatchSeconds = 0.0
+        onUpdate?(FileTranscriptionProgress(fraction: 0, audioDuration: chunks.duration, text: "", words: []))
         var next = try await chunks.next()
         while let chunk = next {
             try Task.checkCancellation()
             // The CPU prepares only the next fragment while the GPU runs.
             async let following = chunks.next()
             let result = try await decode(chunk.samples, generation: generation)
+            let beforeCount = joiner.words.count
             try joiner.append(result, chunk: chunk, duration: chunks.duration)
+            if joiner.words.count > beforeCount {
+                let added = joiner.words[beforeCount...].map(\.text).joined(separator: " ")
+                if !added.isEmpty {
+                    runningText = runningText.isEmpty ? added : runningText + " " + added
+                }
+            }
             recognitionSeconds += result.processingDuration
             dispatchSeconds += result.engineDispatchDuration
-            progress(min(chunks.duration, Double(chunk.endFrame) / 16_000), chunks.duration)
+            let position = min(chunks.duration, Double(chunk.endFrame) / 16_000)
+            progress(position, chunks.duration)
+            let fraction = chunks.duration > 0 ? min(1, position / chunks.duration) : 1
+            onUpdate?(FileTranscriptionProgress(
+                fraction: fraction,
+                audioDuration: chunks.duration,
+                text: runningText,
+                words: joiner.words
+            ))
             next = try await following
         }
-        return FileTranscript(text: joiner.words.map(\.text).joined(separator: " "),
+        return FileTranscript(text: runningText,
                               words: joiner.words, duration: chunks.duration,
                               recognitionSeconds: recognitionSeconds,
                               decodingSeconds: await chunks.readSeconds,

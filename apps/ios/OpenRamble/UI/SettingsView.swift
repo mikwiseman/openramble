@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(ModelSetup.self) private var setup
+    @Environment(WordBook.self) private var words
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -39,14 +40,42 @@ struct SettingsView: View {
                     .padding(16)
                     .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
-                    // Dictation behavior
+                    // Dictation behavior and personal dictionary
                     cardSection(title: "Dictation") {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Toggle(isOn: $dictation.copiesEachTake) {
-                                Label("Copy each take", systemImage: "doc.on.clipboard")
-                                    .font(.body.weight(.medium))
+                        VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                // The system's own switch colour: the app's ink is white in
+                                // the dark, and so is a switch's knob.
+                                Toggle(isOn: $dictation.copiesEachTake) {
+                                    Label("Copy each take", systemImage: "doc.on.clipboard")
+                                        .font(.body.weight(.medium))
+                                }
+                                SettingsNote("The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices.")
                             }
-                            note("The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices.")
+
+                            Divider()
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                NavigationLink {
+                                    WordsView()
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Label("Your words", systemImage: "text.book.closed")
+                                            .font(.body.weight(.medium))
+                                        Spacer()
+                                        Text(words.entries.isEmpty ? "None yet" : "\(words.entries.count)")
+                                            .font(.subheadline.monospacedDigit())
+                                            .foregroundStyle(.secondary)
+                                        Image(systemName: "chevron.right")
+                                            .font(.footnote.weight(.semibold))
+                                            .foregroundStyle(.tertiary)
+                                            .accessibilityHidden(true)
+                                    }
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                SettingsNote("Names and terms OpenRamble should write your way. The Mac app reads the same list.")
+                            }
                         }
                     }
 
@@ -63,7 +92,7 @@ struct SettingsView: View {
                                     .font(.footnote.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
-                            note("Runs on this iPhone's processor with OpenRamble's own engine, so it works completely offline.")
+                            SettingsNote("Runs on this iPhone's processor with OpenRamble's own engine, so it works completely offline.")
 
                             Divider().padding(.vertical, 2)
 
@@ -79,7 +108,7 @@ struct SettingsView: View {
                                 Image(systemName: "lock.shield.fill")
                                     .foregroundStyle(Theme.success)
                                     .padding(.top, 2)
-                                note("Nothing you say leaves this iPhone. Takes, their recordings and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
+                                SettingsNote("Nothing you say leaves this iPhone. Takes, their recordings, your words and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
                             }
 
                             Divider().padding(.vertical, 2)
@@ -142,15 +171,42 @@ struct SettingsView: View {
         }
     }
 
-    private func note(_ text: String) -> some View {
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+}
+
+/// A row is air and a hairline, never a box.
+struct SettingsRow<Content: View>: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 22)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(.primary.opacity(GlassTokens.Stroke.opacity(increasedContrast: contrast == .increased)))
+                .frame(height: GlassTokens.Stroke.hairline)
+        }
+    }
+}
+
+struct SettingsNote: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
         Text(text)
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 }

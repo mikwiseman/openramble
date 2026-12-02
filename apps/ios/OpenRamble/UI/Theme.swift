@@ -5,8 +5,12 @@ import SwiftUI
 /// The person's words are set in New York, the system serif, at regular weight;
 /// the instrument's controls speak in optically calibrated SF Pro and tabular SF Mono.
 /// One colour has one meaning across OpenRamble: red is recording and nothing else.
+///
+/// Ink has a meaning too. Words in full ink are settled: written, or already
+/// played. Words in light ink are not yet: still being heard, not yet reached
+/// by the playback, or the text around what a search found.
 enum Theme {
-    /// A take's words in the list.
+    /// A take's words in the list, and on the page while they are spoken.
     static let words = Font.system(.title3, design: .serif)
     /// A take's words on its own page.
     static let page = Font.system(.title2, design: .serif)
@@ -26,6 +30,10 @@ enum Theme {
     static let takeSpacing: CGFloat = 28
     /// Line spacing for words, so a paragraph reads like a page and not a form.
     static let leading: CGFloat = 5.5
+
+    /// The record button, and the two smaller pieces of glass beside it.
+    static let recordSize: CGFloat = 84
+    static let sideSize: CGFloat = 54
 
     /// Elevated card background matching macOS's architectural calm.
     static func card(for scheme: ColorScheme) -> Color {
@@ -110,5 +118,15 @@ extension Take {
         return hours > 0
             ? String(format: "%d:%02d:%02d", hours, minutes, rest)
             : String(format: "%d:%02d", minutes, rest)
+    }
+}
+
+extension AnyTransition {
+    /// Words arriving: out of a blur, or a plain fade when the person has
+    /// asked for less motion. Main actor, as the iOS 26 SDK makes the
+    /// transitions it is built from.
+    @MainActor
+    static func arriving(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace)
     }
 }

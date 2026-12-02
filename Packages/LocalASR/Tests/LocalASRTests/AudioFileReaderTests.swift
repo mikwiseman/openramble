@@ -224,4 +224,102 @@ final class AudioFileReaderTests: XCTestCase {
             XCTAssertEqual(error as? AudioFileReader.Failure, .emptyFile)
         }
     }
+
+    // MARK: - Multi-track and container formats
+
+    func testMultiTrackAudioMixesAllTracksInsteadOfDroppingTheSecond() async throws {
+        // Layered recordings (such as Voice Memos) and multi-track files can carry
+        // speech on a second audio track while track one is silent.
+        let silentTrack = try writeWAV(seconds: 1.0, sampleRate: 48_000, channels: 1, name: "track1")
+        // Overwrite track1 with silence.
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 1, interleaved: false))
+        try autoreleasepool {
+            let file = try AVAudioFile(forWriting: silentTrack, settings: format.settings)
+            let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 48_000))
+            buf.frameLength = 48_000
+            for i in 0..<48_000 { buf.floatChannelData![0][i] = 0 }
+            try file.write(from: buf)
+        }
+        let voiceTrack = try writeWAV(seconds: 1.0, sampleRate: 48_000, channels: 1, name: "track2")
+
+        let composition = AVMutableComposition()
+        let a1 = AVURLAsset(url: silentTrack)
+        let a2 = AVURLAsset(url: voiceTrack)
+        let tracks1 = try await a1.loadTracks(withMediaType: .audio)
+        let tracks2 = try await a2.loadTracks(withMediaType: .audio)
+        let t1 = try XCTUnwrap(tracks1.first)
+        let t2 = try XCTUnwrap(tracks2.first)
+        let c1 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let c2 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let range = CMTimeRange(start: .zero, duration: CMTime(seconds: 1.0, preferredTimescale: 48_000))
+        try c1.insertTimeRange(range, of: t1, at: .zero)
+        try c2.insertTimeRange(range, of: t2, at: .zero)
+
+        let outURL = directory.appending(path: "layered.mov")
+        let writer = try AVAssetWriter(outputURL: outURL, fileType: .mov)
+        let audioSettings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: 48_000,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderBitRateKey: 64_000,
+        ]
+        let in1 = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
+        let in2 = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
+        writer.add(in1)
+        writer.add(in2)
+
+        let readerAsset = try AVAssetReader(asset: composition)
+        let pcmSettings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 48_000,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true,
+            AVLinearPCMIsNonInterleaved: false,
+        ]
+        let out1 = AVAssetReaderTrackOutput(track: c1, outputSettings: pcmSettings)
+        let out2 = AVAssetReaderTrackOutput(track: c2, outputSettings: pcmSettings)
+        readerAsset.add(out1)
+        readerAsset.add(out2)
+        XCTAssertTrue(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        XCTAssertTrue(readerAsset.startReading())
+
+        while let sb = out1.copyNextSampleBuffer() {
+            while !in1.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
+            in1.append(sb)
+        }
+        in1.markAsFinished()
+        while let sb = out2.copyNextSampleBuffer() {
+            while !in2.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
+            in2.append(sb)
+        }
+        in2.markAsFinished()
+        await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed)
+
+        let stream = try await AudioFileStream(url: outURL)
+        var samples: [Float] = []
+        while true {
+            let chunk = try await stream.read(frames: 4_096)
+            if chunk.isEmpty { break }
+            samples.append(contentsOf: chunk)
+        }
+        assertRoughly(samples.count, 16_000, tolerance: 800, "1 second of audio at 16 kHz")
+        XCTAssertGreaterThan(samples.map { abs($0) }.max() ?? 0, 0.05,
+                             "speech on the second track must survive multi-track import")
+    }
+
+    func testLocalAudioAssetRefusesRemoteURLsAndMissingFiles() throws {
+        XCTAssertThrowsError(try LocalAudioAsset.make(url: URL(string: "https://example.com/audio.m4a")!)) { error in
+            XCTAssertEqual(error as? LocalAudioAsset.Failure, .notAFile)
+        }
+        XCTAssertThrowsError(try LocalAudioAsset.make(url: URL(string: "file://example.com/audio.m4a")!)) { error in
+            XCTAssertEqual(error as? LocalAudioAsset.Failure, .notAFile)
+        }
+        let missing = directory.appending(path: "missing.m4a")
+        XCTAssertThrowsError(try LocalAudioAsset.make(url: missing)) { error in
+            XCTAssertEqual(error as? LocalAudioAsset.Failure, .missing)
+        }
+    }
 }

@@ -1,8 +1,13 @@
 import AVFoundation
+import LocalASR
 import SwiftUI
 
-/// One take on its own page: editorial serif words to read and refine,
-/// paired with crisp playback, instant copy confirmation, and sharing.
+/// One take on its own page: editorial serif words to read, send on, and refine;
+/// paired with the recording behind them to hear what was said.
+///
+/// The words and the sound are one thing here. Play the take and each word
+/// turns to full ink as it is spoken; tap any word and the take plays from it.
+/// So a word the model misheard is one tap from the truth.
 struct TakeView: View {
     let id: Take.ID
     @Environment(TakeStore.self) private var store
@@ -10,9 +15,14 @@ struct TakeView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var loaded = false
+    @State private var editing = false
     @State private var player = AudioPlayer()
+    @State private var lines: [Reading.Line] = []
+    @State private var timeline: WordTimeline?
     @State private var confirmsDelete = false
+    @State private var confirmsWritingAgain = false
     @State private var copied = false
+    @FocusState private var editorFocused: Bool
 
     var body: some View {
         if let take = store.take(id) {
@@ -30,91 +40,157 @@ struct TakeView: View {
                 guard !loaded else { return }
                 text = take.text
                 loaded = true
+                align()
             }
             .onChange(of: take.text) { _, written in
-                if text.isEmpty { text = written }
+                // The words arrived, or were written again, while this page was open.
+                guard !editing else { return }
+                text = written
+                align()
             }
             .task(id: text) {
-                guard loaded, text != take.text, take.state == .written else { return }
+                // Edits are kept a moment after typing stops.
+                guard loaded, editing, text != take.text, take.state == .written else { return }
                 try? await Task.sleep(for: .milliseconds(600))
-                guard !Task.isCancelled, var edited = store.take(id) else { return }
-                edited.text = text
-                store.update(edited)
+                guard !Task.isCancelled else { return }
+                save()
             }
-            .onDisappear { player.stop() }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 1) {
-                        Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()))
-                            .font(.subheadline.weight(.medium))
-                        Text(details(take))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    if let audio = store.audioURL(for: take) {
-                        Button {
-                            player.toggle(audio)
-                        } label: {
-                            Label(
-                                player.isPlaying ? "Pause" : "Play",
-                                systemImage: player.isPlaying ? "pause.fill" : "play.fill"
-                            )
-                            .contentTransition(.symbolEffect(.replace))
-                        }
-                    }
-                    Spacer()
-                    if take.hasWords {
-                        Button {
-                            var current = take
-                            current.text = text
-                            dictation.copy(current)
-                            copied = true
-                            Task {
-                                try? await Task.sleep(for: .milliseconds(1200))
-                                copied = false
-                            }
-                        } label: {
-                            Label(
-                                copied ? "Copied" : "Copy",
-                                systemImage: copied ? "checkmark" : "doc.on.doc"
-                            )
-                            .foregroundStyle(copied ? Theme.success : .primary)
-                            .contentTransition(.symbolEffect(.replace))
-                        }
-                        ShareLink(item: text)
-                    }
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        confirmsDelete = true
-                    }
-                }
+            .onDisappear {
+                player.stop()
+                save()
             }
-            .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take", role: .destructive) {
-                    player.stop()
-                    store.delete(id)
-                    dismiss()
-                }
-            } message: {
-                Text("Its words and its recording are removed from this iPhone.")
-            }
+            .toolbar { toolbar(take) }
+            .toolbar(editing ? .hidden : .visible, for: .bottomBar)
             .overlay(alignment: .bottom) {
                 NoticeView().padding(.bottom, 12)
             }
     }
 
+    @ToolbarContentBuilder private func toolbar(_ take: Take) -> some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 1) {
+                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()))
+                    .font(.subheadline.weight(.medium))
+                Text(details(take))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        if take.state == .written {
+            ToolbarItem(placement: .topBarTrailing) {
+                if editing {
+                    Button("Done", systemImage: "checkmark") { endEditing() }
+                } else {
+                    Button("Edit", systemImage: "pencil") { beginEditing() }
+                }
+            }
+        }
+        if let audio = store.audioURL(for: take) {
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    player.toggle(audio)
+                } label: {
+                    Label(
+                        player.isPlaying ? "Pause" : "Play",
+                        systemImage: player.isPlaying ? "pause.fill" : "play.fill"
+                    )
+                    .contentTransition(.symbolEffect(.replace))
+                }
+            }
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItemGroup(placement: .bottomBar) {
+            if take.hasWords {
+                Button {
+                    var current = take
+                    current.text = text
+                    dictation.copy(current)
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(1200))
+                        copied = false
+                    }
+                } label: {
+                    Label(
+                        copied ? "Copied" : "Copy",
+                        systemImage: copied ? "checkmark" : "doc.on.doc"
+                    )
+                    .foregroundStyle(copied ? Theme.success : .primary)
+                    .contentTransition(.symbolEffect(.replace))
+                }
+                ShareLink(item: text)
+            }
+            Menu("More", systemImage: "ellipsis") {
+                if let audio = store.audioURL(for: take) {
+                    ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
+                        Label("Share Audio", systemImage: "waveform")
+                    }
+                }
+                if store.audioURL(for: take) != nil, take.state != .writing {
+                    Button("Write Again", systemImage: "arrow.clockwise") { confirmsWritingAgain = true }
+                }
+                Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+            }
+            // Asked where the question was asked: at the button, by the thumb.
+            .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                Button("Delete Take", role: .destructive) {
+                    player.stop()
+                    dictation.delete(id)
+                    dismiss()
+                }
+            } message: {
+                Text("Its words and its recording are removed from this iPhone.")
+            }
+            .confirmationDialog("Write this take again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
+                Button("Write Again") {
+                    player.stop()
+                    Task { await dictation.writeAgain(id) }
+                }
+            } message: {
+                Text("OpenRamble listens to the recording once more. The new words replace these, with any changes you made.")
+            }
+        }
+    }
+
     @ViewBuilder private func content(_ take: Take) -> some View {
         switch take.state {
         case .written:
-            TextEditor(text: $text)
-                .font(Theme.page)
-                .lineSpacing(Theme.leading + 1)
-                .scrollContentBackground(.hidden)
-                .padding(.horizontal, Theme.margin - 5)
-                .padding(.top, 12)
+            if editing {
+                TextEditor(text: $text)
+                    .focused($editorFocused)
+                    .font(Theme.page)
+                    .lineSpacing(Theme.leading + 1)
+                    .scrollContentBackground(.hidden)
+                    .padding(.horizontal, Theme.margin - 5)
+                    .padding(.top, 10)
+            } else {
+                Reader(
+                    lines: lines,
+                    // Before the take is played every word is in full ink.
+                    spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
+                    tappable: timeline != nil && store.audioURL(for: take) != nil
+                ) { word in
+                    guard let timeline, let audio = store.audioURL(for: take) else { return }
+                    player.play(audio, from: timeline.start(of: word))
+                }
+            }
         case .writing:
-            status { WritingLine() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    WritingLine(progress: dictation.progress[take.id])
+                    if let draft = dictation.drafts[take.id], !draft.isEmpty {
+                        Text(draft)
+                            .font(Theme.page)
+                            .lineSpacing(Theme.leading)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
+            }
         case .silent:
             status {
                 Text("No words heard in this recording.")
@@ -143,6 +219,31 @@ struct TakeView: View {
             .padding(.top, 18)
     }
 
+    private func beginEditing() {
+        player.stop()
+        editing = true
+        editorFocused = true
+    }
+
+    private func endEditing() {
+        editorFocused = false
+        editing = false
+        save()
+        align()
+    }
+
+    private func save() {
+        guard loaded, var edited = store.take(id), edited.state == .written, edited.text != text else { return }
+        edited.text = text
+        store.update(edited)
+    }
+
+    /// Finds when each word on the page was spoken.
+    private func align() {
+        lines = Reading.lines(text)
+        timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
+    }
+
     private func details(_ take: Take) -> String {
         var parts: [String] = []
         if take.duration > 0 { parts.append(Take.clock(take.duration)) }
@@ -158,31 +259,235 @@ struct TakeView: View {
     }
 }
 
-/// Plays a take's recording.
+/// A take's words, set to be read and to be heard.
+///
+/// `spoken` is how many words the playback has reached; those are in full ink
+/// and the rest are lighter. Without playback every word is in full ink.
+private struct Reader: View {
+    let lines: [Reading.Line]
+    let spoken: Int?
+    let tappable: Bool
+    let hear: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(lines) { line in
+                        if line.words.isEmpty {
+                            // The air between two paragraphs.
+                            Color.clear.frame(height: 22)
+                        } else {
+                            ReaderLine(line: line, inked: inked(line), tappable: tappable)
+                                .equatable()
+                                .id(line.id)
+                        }
+                    }
+                }
+                .font(Theme.page)
+                .lineSpacing(Theme.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
+            }
+            .environment(\.openURL, OpenURLAction { url in
+                guard let word = ReaderLine.word(in: url) else { return .systemAction }
+                hear(word)
+                return .handled
+            })
+            .onChange(of: line(holding: spoken, in: lines)) { _, current in
+                // The page follows the voice.
+                guard let current else { return }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) {
+                    proxy.scrollTo(current, anchor: .center)
+                }
+            }
+        }
+    }
+
+    /// How many of this line's words are in full ink: all of them without
+    /// playback, otherwise the ones already spoken.
+    private func inked(_ line: Reading.Line) -> Int {
+        guard let spoken else { return line.words.count }
+        return min(max(spoken - line.first, 0), line.words.count)
+    }
+
+    private func line(holding spoken: Int?, in lines: [Reading.Line]) -> Int? {
+        guard let spoken, spoken > 0 else { return nil }
+        return lines.last { !$0.words.isEmpty && $0.first < spoken }?.id
+    }
+}
+
+/// One line of a take. It draws again only when its own ink changes, so a
+/// long take costs one line a word, not the whole page.
+private struct ReaderLine: View, Equatable {
+    let line: Reading.Line
+    let inked: Int
+    let tappable: Bool
+
+    private static let scheme = "openramble-word"
+
+    var body: some View {
+        Text(attributed)
+            .fixedSize(horizontal: false, vertical: true)
+            // VoiceOver reads the line as a sentence, not as a list of links.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.words.joined(separator: " "))
+    }
+
+    private var attributed: AttributedString {
+        var result = AttributedString()
+        for (offset, word) in line.words.enumerated() {
+            var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
+            run.foregroundColor = offset < inked ? .primary : .secondary
+            if tappable { run.link = URL(string: "\(Self.scheme):\(line.first + offset)") }
+            result.append(run)
+        }
+        return result
+    }
+
+    /// The number of the word a tapped link stands for.
+    static func word(in url: URL) -> Int? {
+        guard url.scheme == scheme else { return nil }
+        return Int(url.absoluteString.dropFirst(scheme.count + 1))
+    }
+}
+
+/// Plays a take's recording and says where in it the playback is.
+///
+/// Uses `AVAudioPlayer` first for instant seeking on common audio files and
+/// falls back to `AVPlayer` over `LocalAudioAsset` for containers like `.mov`
+/// that `AVAudioPlayer` refuses.
 @MainActor
 @Observable
 final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var isPlaying = false
-    @ObservationIgnored private var player: AVAudioPlayer?
+    /// Seconds into the recording, while it plays or is paused part-way;
+    /// `nil` before it is played and after it ends.
+    private(set) var position: TimeInterval?
+    @ObservationIgnored private var activeURL: URL?
+    @ObservationIgnored private var audioPlayer: AVAudioPlayer?
+    @ObservationIgnored private var mediaPlayer: AVPlayer?
+    @ObservationIgnored private var mediaDuration: TimeInterval?
+    @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var following: Task<Void, Never>?
 
     func toggle(_ url: URL) {
         if isPlaying {
+            pause()
+        } else {
+            play(url, from: position ?? 0)
+        }
+    }
+
+    func play(_ url: URL, from start: TimeInterval) {
+        if activeURL != url {
             stop()
+        }
+        if audioPlayer == nil && mediaPlayer == nil {
+            Task.detached(priority: .userInitiated) {
+                try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                try? AVAudioSession.sharedInstance().setActive(true)
+            }
+            if let made = try? AVAudioPlayer(contentsOf: url) {
+                made.delegate = self
+                audioPlayer = made
+                activeURL = url
+            } else if let asset = try? LocalAudioAsset.make(url: url) {
+                let item = AVPlayerItem(asset: asset)
+                let made = AVPlayer(playerItem: item)
+                mediaPlayer = made
+                activeURL = url
+                endObserver = NotificationCenter.default.addObserver(
+                    forName: .AVPlayerItemDidPlayToEndTime,
+                    object: item,
+                    queue: .main
+                ) { [weak self] _ in
+                    Task { @MainActor [weak self] in self?.stop() }
+                }
+                Task { [weak self] in
+                    if let loaded = try? await asset.load(.duration) {
+                        let seconds = loaded.seconds
+                        if seconds.isFinite && seconds > 0 {
+                            self?.mediaDuration = seconds
+                        }
+                    }
+                }
+            } else {
+                return
+            }
+        }
+        if let audioPlayer {
+            audioPlayer.currentTime = min(max(start, 0), max(audioPlayer.duration - 0.05, 0))
+            audioPlayer.play()
+            isPlaying = true
+            position = audioPlayer.currentTime
+            follow()
             return
         }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
-        player.delegate = self
-        player.play()
-        self.player = player
-        isPlaying = true
+        if let mediaPlayer {
+            let duration = mediaDuration ?? mediaPlayer.currentItem?.duration.seconds
+            let clamped: TimeInterval
+            if let duration, duration.isFinite, duration > 0 {
+                clamped = min(max(start, 0), max(duration - 0.05, 0))
+            } else {
+                clamped = max(start, 0)
+            }
+            let target = CMTime(seconds: clamped, preferredTimescale: 600)
+            mediaPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+            mediaPlayer.play()
+            isPlaying = true
+            position = clamped
+            follow()
+        }
+    }
+
+    func pause() {
+        audioPlayer?.pause()
+        mediaPlayer?.pause()
+        isPlaying = false
+        following?.cancel()
+        position = currentTime()
     }
 
     func stop() {
-        player?.stop()
-        player = nil
+        following?.cancel()
+        following = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        audioPlayer?.stop()
+        audioPlayer = nil
+        mediaPlayer?.pause()
+        mediaPlayer = nil
+        mediaDuration = nil
+        activeURL = nil
         isPlaying = false
+        position = nil
+    }
+
+    private func currentTime() -> TimeInterval? {
+        if let audioPlayer { return audioPlayer.currentTime }
+        if let mediaPlayer {
+            let seconds = mediaPlayer.currentTime().seconds
+            if seconds.isFinite && seconds >= 0 { return seconds }
+        }
+        return position
+    }
+
+    /// Reads the player's place twenty times a second, which is finer than a word.
+    private func follow() {
+        following?.cancel()
+        following = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.isPlaying, (self.audioPlayer != nil || self.mediaPlayer != nil) else { return }
+                self.position = self.currentTime()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {

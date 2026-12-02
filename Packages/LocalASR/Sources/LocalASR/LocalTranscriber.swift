@@ -194,6 +194,24 @@ public actor LocalTranscriber {
 
     /// Recognize the recorded file.
     public func transcribe(fileURL: URL) async throws -> ASRResult {
+        try await transcribe(fileURL: fileURL, timed: false, onProgress: nil)
+    }
+
+    /// Recognize the recorded file and say when each word was spoken. A file
+    /// longer than 30 seconds always comes back with its word times; this asks
+    /// for them at every length.
+    public func transcribeTimed(
+        fileURL: URL,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
+    ) async throws -> ASRResult {
+        try await transcribe(fileURL: fileURL, timed: true, onProgress: onProgress)
+    }
+
+    private func transcribe(
+        fileURL: URL,
+        timed: Bool,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
+    ) async throws -> ASRResult {
         let arrived = ContinuousClock.now
         let supportsTimedChunks = engine is any BatchASREngineAdapting
         let reader = reader
@@ -203,17 +221,24 @@ public actor LocalTranscriber {
                 let chunks = supportsTimedChunks ? try await FileAudioChunks(url: fileURL) : nil
                 if let chunks, chunks.duration > 30 {
                     let transcript = try await FileTranscriber(transcriber: self)
-                        .transcribe(chunks: chunks, generation: generation)
+                        .transcribe(chunks: chunks, generation: generation, onUpdate: onProgress)
                     return Self.result(transcript, since: arrived)
+                }
+                if let chunks {
+                    onProgress?(FileTranscriptionProgress(
+                        fraction: 0, audioDuration: chunks.duration, text: "", words: []
+                    ))
                 }
                 let samples: [Float]
                 if let chunks {
                     samples = try await chunks.next()?.samples ?? []
                 } else {
-                    samples = try await Self.onDisk { try reader.samples(from: fileURL) }
+                    samples = try await reader.samplesOnDiskQueue(from: fileURL)
                 }
                 let decoded = Self.seconds(decodeStarted.duration(to: .now))
-                let result = try await self.transcribe(samples: samples)
+                let result = timed
+                    ? try await self.transcribeTimed(samples: samples)
+                    : try await self.transcribe(samples: samples)
                 return ASRResult(text: result.text, words: result.words,
                     audioDuration: result.audioDuration, processingDuration: result.processingDuration,
                     engineDispatchDuration: result.engineDispatchDuration,
@@ -299,6 +324,44 @@ public actor LocalTranscriber {
             queueingDuration: Double(queued.components.seconds)
                 + Double(queued.components.attoseconds) / 1e18,
             phaseTimings: result.phaseTimings
+        )
+    }
+
+    /// Recognize a ready buffer and say when each word was spoken.
+    ///
+    /// For a caller that shows words while the person is still speaking and
+    /// lets them hear any word again afterwards. `shouldYield` is asked while
+    /// the engine works: when it answers true the decode stops and
+    /// `ASREngineError.cancelled` is thrown, so a preview never keeps the
+    /// take's last decode waiting. An engine without native batches, or a
+    /// buffer long enough to be cut into pieces, takes the ordinary path.
+    public func transcribeTimed(
+        samples: [Float], shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> ASRResult {
+        guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
+        guard !samples.isEmpty else {
+            throw ASREngineError.unsupportedAudioFormat("empty recording")
+        }
+        guard samples.count <= 30 * 16_000, engine is any BatchASREngineAdapting else {
+            return try await transcribe(samples: samples)
+        }
+        let arrived = ContinuousClock.now
+        let results = try await transcribe(
+            batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield
+        )
+        guard results.count == 1, let result = results.first else {
+            throw ASREngineError.inferenceFailed("the engine returned an incomplete result")
+        }
+        let heard = try result.get()
+        return ASRResult(
+            text: heard.text,
+            words: heard.words,
+            audioDuration: heard.audioDuration,
+            processingDuration: heard.processingDuration,
+            engineDispatchDuration: heard.engineDispatchDuration,
+            queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
+                - heard.processingDuration - heard.engineDispatchDuration),
+            phaseTimings: heard.phaseTimings
         )
     }
 

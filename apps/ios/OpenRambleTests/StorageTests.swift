@@ -1,0 +1,139 @@
+import DictationCore
+import LocalASR
+import XCTest
+@testable import OpenRamble
+
+final class WaveFileTests: XCTestCase {
+    private var url: URL!
+
+    override func setUp() {
+        url = URL.temporaryDirectory.appending(path: "wave-\(UUID().uuidString).wav")
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    func testTheFileGivesBackExactlyWhatTheAppHeard() throws {
+        let spoken = speech(seconds: 1.5)
+        let stored = spoken.map(WaveFileWriter.stored)
+        let writer = try WaveFileWriter(url: url)
+        // In uneven chunks, as a microphone hands them over.
+        try writer.append(Array(stored[..<1_000]))
+        try writer.append(Array(stored[1_000..<17_000]))
+        try writer.append(Array(stored[17_000...]))
+        writer.close()
+
+        let read = try AudioFileReader().samples(from: url)
+
+        XCTAssertEqual(writer.frames, 24_000)
+        XCTAssertEqual(read, stored.map(WaveFileWriter.heard), "a take written again hears the same audio as the page did")
+    }
+
+    func testATakeEndedMidSentenceStillOpens() throws {
+        let stored = speech(seconds: 2.125).map(WaveFileWriter.stored)
+        let writer = try WaveFileWriter(url: url)
+        try writer.append(Array(stored[..<20_000]))
+        try writer.append(Array(stored[20_000...]))
+        // The app is ended here: `close()` is never called.
+
+        let read = try AudioFileReader().samples(from: url)
+
+        XCTAssertGreaterThanOrEqual(read.count, stored.count - 16_000, "all but the last second at most")
+        XCTAssertEqual(read, Array(stored.map(WaveFileWriter.heard).prefix(read.count)))
+    }
+
+    func testLoudSamplesAreClippedNotWrapped() {
+        XCTAssertEqual(WaveFileWriter.stored(2), 32_767)
+        XCTAssertEqual(WaveFileWriter.stored(-2), -32_767)
+        XCTAssertEqual(WaveFileWriter.stored(0), 0)
+    }
+
+    func testAnEmptyTakeIsAValidFile() throws {
+        try WaveFileWriter(url: url).close()
+        XCTAssertEqual(FileManager.default.contents(atPath: url.path), WaveFileWriter.header(frames: 0))
+        XCTAssertEqual(WaveFileWriter.header(frames: 0).count, 44)
+    }
+}
+
+@MainActor
+final class WordBookTests: XCTestCase {
+    private var folder: URL!
+    private var file: URL { folder.appending(path: "words.json") }
+
+    override func setUp() async throws {
+        folder = URL.temporaryDirectory.appending(path: "words-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    func testAWordIsKeptInTheFormatTheMacReads() throws {
+        let book = WordBook(fileURL: file)
+        XCTAssertTrue(book.add(spoken: "century", written: "Sentry"))
+
+        let onDisk = try DictionaryTransfer.read(try XCTUnwrap(FileManager.default.contents(atPath: file.path)))
+        XCTAssertEqual(onDisk.map(\.spoken), ["century"])
+        XCTAssertEqual(onDisk.map(\.written), ["Sentry"])
+        XCTAssertEqual(WordBook(fileURL: file).entries.map(\.written), ["Sentry"], "and is there at the next launch")
+    }
+
+    func testAWordWithOnlyItsSpellingIsHeardAsWritten() {
+        let book = WordBook(fileURL: file)
+        XCTAssertTrue(book.add(spoken: "  ", written: " OpenRamble "))
+        XCTAssertEqual(book.entries.map(\.spoken), ["OpenRamble"])
+        XCTAssertEqual(book.entries.map(\.written), ["OpenRamble"])
+        XCTAssertFalse(book.add(spoken: "anything", written: "  "), "nothing to write is nothing to add")
+    }
+
+    func testTheSameSpokenWordIsChangedNotAddedTwice() {
+        let book = WordBook(fileURL: file)
+        book.add(spoken: "wiseman", written: "Wiseman")
+        XCTAssertTrue(book.add(spoken: "Wiseman", written: "Mik Wiseman"))
+        XCTAssertEqual(book.entries.map(\.written), ["Mik Wiseman"])
+        XCTAssertFalse(book.add(spoken: "Wiseman", written: "Mik Wiseman"), "already so")
+    }
+
+    func testAFileFromTheMacIsMergedIn() throws {
+        let book = WordBook(fileURL: file)
+        book.add(spoken: "century", written: "Sentry")
+        let fromMac = try DictionaryTransfer.export([
+            DictionaryReplacement(spoken: "century", written: "Sentry.io"),
+            DictionaryReplacement(spoken: "open ramble", written: "OpenRamble", noAcousticBoost: true),
+        ])
+
+        let result = try book.merge(file: fromMac)
+
+        XCTAssertEqual(result.added, 1)
+        XCTAssertEqual(result.updated, 1)
+        XCTAssertEqual(book.entries.map(\.written), ["Sentry.io", "OpenRamble"])
+        XCTAssertEqual(book.entries.last?.noAcousticBoost, true, "the Mac's finer settings survive the trip")
+        XCTAssertThrowsError(try book.merge(file: Data("{\"other\": 1}".utf8))) { error in
+            XCTAssertEqual(error as? DictionaryTransfer.TransferError, .notADictionaryFile)
+        }
+    }
+
+    func testRemovingAWordAndHearingAboutEveryChange() {
+        let book = WordBook(fileURL: file)
+        var heard: [[String]] = []
+        book.onChange = { heard.append($0.map(\.written)) }
+        book.add(spoken: "a", written: "Alpha")
+        book.add(spoken: "b", written: "Beta")
+        book.remove(book.entries[0].id)
+
+        XCTAssertEqual(heard, [["Alpha"], ["Alpha", "Beta"], ["Beta"]])
+        XCTAssertEqual(WordBook(fileURL: file).entries.map(\.written), ["Beta"])
+    }
+
+    func testABookThatCannotBeReadIsSetAsideNotOverwritten() throws {
+        try Data("not json".utf8).write(to: file)
+        let book = WordBook(fileURL: file)
+
+        XCTAssertTrue(book.entries.isEmpty)
+        XCTAssertNotNil(book.failure)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        XCTAssertEqual(kept.filter { $0.hasPrefix("words-unreadable-") }.count, 1)
+    }
+}

@@ -3,11 +3,11 @@ import Observation
 
 /// Every take, on this iPhone only.
 ///
-/// One small JSON index plus one audio file per take, in Application Support.
-/// The folder is excluded from iCloud Backup, and its files are readable after
-/// the first unlock, so a take recorded on the Lock Screen can be written while
-/// the iPhone stays locked. Takes stay until the person deletes them; README's
-/// privacy section says so.
+/// One small JSON index, plus one audio file and one file of word times per
+/// take, in Application Support. The folder is excluded from iCloud Backup, and
+/// its files are readable after the first unlock, so a take recorded on the
+/// Lock Screen can be written while the iPhone stays locked. Takes stay until
+/// the person deletes them; README's privacy section says so.
 @MainActor
 @Observable
 final class TakeStore {
@@ -18,11 +18,15 @@ final class TakeStore {
     let root: URL
     private let indexURL: URL
     let audioFolder: URL
+    /// When each word of each take was spoken: one file a take, read only
+    /// when the take is played, so a long take does not weigh on the index.
+    let timesFolder: URL
 
     init(root: URL) {
         self.root = root
         indexURL = root.appending(path: "takes.json")
         audioFolder = root.appending(path: "audio", directoryHint: .isDirectory)
+        timesFolder = root.appending(path: "times", directoryHint: .isDirectory)
         prepareFolders()
         load()
     }
@@ -45,6 +49,13 @@ final class TakeStore {
         guard let name = take.audioFileName else { return nil }
         let url = audioFolder.appending(path: name)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// The words the engine heard in a take, with their times. Empty for a
+    /// take written before times were kept, or by an engine that gives none.
+    func times(for id: Take.ID) -> [TimedWord] {
+        guard let data = FileManager.default.contents(atPath: timesURL(for: id).path) else { return [] }
+        return (try? JSONDecoder().decode([TimedWord].self, from: data)) ?? []
     }
 
     /// The newest take that has words: what "Copy last take" copies.
@@ -83,16 +94,34 @@ final class TakeStore {
         if let name = take.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: name))
         }
+        try? FileManager.default.removeItem(at: timesURL(for: id))
         save()
+    }
+
+    /// Keeps when each word of a take was spoken, replacing what was kept.
+    func setTimes(_ words: [TimedWord], for id: Take.ID) {
+        let url = timesURL(for: id)
+        guard !words.isEmpty, let data = try? JSONEncoder().encode(words) else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        // Playback works without them, so a failure here costs the take nothing.
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    private func timesURL(for id: Take.ID) -> URL {
+        timesFolder.appending(path: "\(id.uuidString).json")
     }
 
     // MARK: - Disk
 
     private func prepareFolders() {
         let manager = FileManager.default
-        try? manager.createDirectory(at: audioFolder, withIntermediateDirectories: true, attributes: [
-            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
-        ])
+        for folder in [audioFolder, timesFolder] {
+            try? manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
+                .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+            ])
+        }
         // Excluded from iCloud Backup: nothing the person says leaves the iPhone.
         var values = URLResourceValues()
         values.isExcludedFromBackup = true

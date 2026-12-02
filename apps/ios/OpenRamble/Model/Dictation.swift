@@ -2,6 +2,7 @@ import DictationCore
 import Foundation
 import LocalASR
 import Observation
+import OpenRambleKit
 import UIKit
 
 /// Recording a take and turning it into words.
@@ -10,6 +11,10 @@ import UIKit
 /// another. A take is in the store from the moment recording starts, so the
 /// app being ended mid-sentence leaves its audio behind to be written on the
 /// next launch rather than losing it.
+///
+/// While a take records, `LiveWriting` hears the same audio and puts the words
+/// on the page as they are spoken, so when the take stops most of it is
+/// already written.
 @MainActor
 @Observable
 final class Dictation {
@@ -30,10 +35,28 @@ final class Dictation {
     private(set) var levels: [Float] = Array(repeating: 0, count: Dictation.levelCount)
     /// Takes whose words are being written right now.
     private(set) var writing: Set<Take.ID> = []
+    /// Progress (0...1) for long files being written chunk by chunk.
+    private(set) var progress: [Take.ID: Double] = [:]
     private(set) var notice: Notice?
     /// Changes each time a take's words arrive, for the haptic.
     private(set) var wordsArrived = 0
     private(set) var isModelOpen = false
+    /// The page being written while the person speaks.
+    private(set) var live: LiveWriting?
+    /// What the page showed when a take stopped, or words recognized so far
+    /// from a long audio file, before its final words arrive.
+    private(set) var drafts: [Take.ID: String] = [:]
+    /// Whether the person can see the page. Without a reader a running take
+    /// is still written piece by piece, and nothing is recognized just to be shown.
+    var hasReader = false {
+        didSet {
+            live?.hasReader = hasReader
+            updateIdleTimer()
+            if hasReader, !oldValue, isModelOpen {
+                Task { await writeUnfinished() }
+            }
+        }
+    }
 
     /// Copy each take's words when they arrive, so they are ready to paste.
     var copiesEachTake: Bool {
@@ -46,8 +69,14 @@ final class Dictation {
     private let liveActivity: LiveActivityController?
     private let defaults: UserDefaults
     private var current: Take?
+    private var listening: Task<Void, Never>?
+    private var polish = Polish()
     private var metering: Task<Void, Never>?
     private var noticeToken = 0
+    private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
+    private var backgroundPaused: Set<Take.ID> = []
+    private var writeTail: Task<Void, Never>?
+    private var drainingShared = false
 
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
@@ -97,7 +126,27 @@ final class Dictation {
 
     func modelWasRemoved() async {
         isModelOpen = false
+        for task in activeWrites.values { task.cancel() }
+        activeWrites.removeAll()
         await writer.unload()
+    }
+
+    /// The person's own words changed: the cleanup writes them their way from
+    /// now on, and the engine leans toward them while it decodes.
+    func learn(_ replacements: [DictionaryReplacement]) {
+        polish = Polish(replacements: replacements)
+        let terms = Self.vocabulary(from: replacements)
+        Task { await writer.know(terms) }
+    }
+
+    /// The written forms the engine is told about: what the person taught,
+    /// each once, without the entries marked as text-only. The Mac's rule.
+    static func vocabulary(from replacements: [DictionaryReplacement]) -> [String] {
+        var seen = Set<String>()
+        return replacements
+            .filter { !$0.noAcousticBoost }
+            .map(\.written)
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     // MARK: - Recording
@@ -115,8 +164,9 @@ final class Dictation {
         phase = .starting
         let draft = Take(duration: 0, state: .writing)
         let url = store.newAudioURL(for: draft.id)
+        let heard: AsyncStream<[Float]>
         do {
-            try await recorder.start(to: url)
+            heard = try await recorder.start(to: url)
         } catch RecordingError.microphoneDenied {
             phase = .idle
             show(.microphoneDenied, for: nil)
@@ -136,6 +186,15 @@ final class Dictation {
         liveActivity?.listening(since: since)
         startMetering()
         Task { await writer.warmUp() }
+        let live = LiveWriting(
+            listen: { [writer] samples, shouldYield in try await writer.hear(samples, shouldYield: shouldYield) },
+            polish: polish
+        )
+        live.hasReader = hasReader
+        self.live = live
+        listening = Task {
+            for await samples in heard { live.hear(samples) }
+        }
     }
 
     func finish() async {
@@ -143,9 +202,14 @@ final class Dictation {
         stopMetering()
         take.duration = recorder.stop()
         let stoppedAt = ContinuousClock.now
+        let live = live
+        let listening = listening
+        self.live = nil
+        self.listening = nil
         current = nil
         phase = .idle
         guard take.duration >= Self.shortestTake else {
+            live?.cancel()
             store.delete(take.id)
             liveActivity?.cancel()
             show(.message("Too short to hear anything."))
@@ -153,7 +217,12 @@ final class Dictation {
         }
         store.update(take)
         liveActivity?.writing(duration: take.duration)
-        await write(take.id, since: stoppedAt)
+        // The recorder has stopped, so its stream ends: wait until the page
+        // has heard all of it, then ask for the last words.
+        await listening?.value
+        if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+        let heard = await live?.finish()
+        await write(take.id, since: stoppedAt, heard: heard)
     }
 
     /// Stops recording and throws the take away.
@@ -161,16 +230,64 @@ final class Dictation {
         guard isRecording, let take = current else { return }
         stopMetering()
         recorder.discard()
+        live?.cancel()
+        live = nil
+        listening = nil
         store.delete(take.id)
         current = nil
         phase = .idle
         liveActivity?.cancel()
     }
 
+    /// Deletes a take, cancelling any in-flight transcription for it first.
+    func delete(_ id: Take.ID) {
+        activeWrites[id]?.cancel()
+        activeWrites[id] = nil
+        backgroundPaused.remove(id)
+        progress[id] = nil
+        drafts[id] = nil
+        store.delete(id)
+    }
+
     // MARK: - Writing
 
-    /// Writes a take's words: after recording, for a file, or again after a failure.
-    func write(_ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now) async {
+    /// Writes a take's words: after recording, for a file, or after a
+    /// failure. `heard` is what the page heard while the take was spoken;
+    /// without it the take's file is recognized whole.
+    func write(
+        _ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now, heard: LiveWriting.Heard? = nil,
+        copies: Bool = true
+    ) async {
+        guard store.take(id) != nil, !writing.contains(id) else { return }
+        if heard != nil {
+            await performWrite(id, since: stoppedAt, heard: heard, copies: copies)
+            return
+        }
+        // Serialize file writes so multiple big files run one after another
+        // instead of competing for the engine and memory.
+        let previous = writeTail
+        let job = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            await self.performWrite(id, since: stoppedAt, heard: nil, copies: copies)
+        }
+        writeTail = job
+        await job.value
+    }
+
+    private func performWrite(
+        _ id: Take.ID,
+        since stoppedAt: ContinuousClock.Instant,
+        heard: LiveWriting.Heard?,
+        copies: Bool
+    ) async {
+        defer {
+            drafts[id] = nil
+            progress[id] = nil
+            activeWrites[id] = nil
+            backgroundPaused.remove(id)
+            updateIdleTimer()
+        }
         guard var take = store.take(id), !writing.contains(id) else { return }
         guard let audio = store.audioURL(for: take) else {
             take.state = .failed("The recording is missing.")
@@ -179,54 +296,145 @@ final class Dictation {
             return
         }
         writing.insert(id)
-        defer { writing.remove(id) }
+        updateIdleTimer()
+        defer {
+            writing.remove(id)
+            updateIdleTimer()
+        }
         take.state = .writing
         store.update(take)
 
-        // Writing finishes even if the person leaves the app straight away.
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Writing a take")
-        defer { UIApplication.shared.endBackgroundTask(background) }
+        // Writing finishes if the person switches away briefly; if a long file
+        // outlives iOS's background allowance, pause cleanly rather than letting
+        // the system terminate the app, and resume on return to the foreground.
+        let background = BackgroundAllowance(name: "Writing a take") { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.pauseForBackground(id)
+            }
+        }
+        defer { background.end() }
+
+        let polish = polish
+        let writer = writer
+        let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
+            Task { @MainActor [weak self] in
+                self?.applyProgress(update, to: id)
+            }
+        }
+        let work = Task<Writer.Words, any Error> {
+            if let heard {
+                return Writer.Words(
+                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
+                    heard: heard.words.map(TimedWord.init),
+                    audioDuration: take.duration
+                )
+            }
+            return try await writer.write(fileURL: audio, polish: polish, onProgress: onProgress)
+        }
+        activeWrites[id] = work
 
         do {
-            let words = try await writer.write(fileURL: audio)
-            take.text = words.text
-            take.state = words.text.isEmpty ? .silent : .written
-            if take.duration == 0 { take.duration = words.audioDuration }
-            take.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
-            store.update(take)
-            let copied = take.hasWords && copiesEachTake && take.source == .microphone
+            let words = try await work.value
+            guard var current = store.take(id) else { return }
+            current.text = words.text
+            current.state = words.text.isEmpty ? .silent : .written
+            if current.duration == 0 { current.duration = words.audioDuration }
+            current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
+            store.update(current)
+            store.setTimes(words.heard, for: current.id)
+            let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
             if copied {
-                Clipboard.copy(take.text)
+                Clipboard.copy(current.text)
                 show(.copied)
             }
             wordsArrived += 1
-            liveActivity?.written(wordCount: Self.wordCount(take.text), copied: copied, duration: take.duration)
+            liveActivity?.written(wordCount: Self.wordCount(current.text), copied: copied, duration: current.duration)
         } catch {
-            take.state = .failed(Self.describe(error))
-            store.update(take)
-            liveActivity?.failed(duration: take.duration)
+            // If deleted mid-write or paused because iOS background time ran out,
+            // keep the take quiet (.writing) so returning to the app resumes it.
+            guard var current = store.take(id) else { return }
+            if backgroundPaused.contains(id) {
+                current.state = .writing
+                store.update(current)
+                return
+            }
+            current.state = .failed(Self.describe(error))
+            store.update(current)
+            liveActivity?.failed(duration: current.duration)
         }
     }
 
-    /// Opens an audio file the person chose and writes it like a take.
-    /// Returns the take as it ended, written or not.
+    private func pauseForBackground(_ id: Take.ID) {
+        guard writing.contains(id) else { return }
+        backgroundPaused.insert(id)
+        activeWrites[id]?.cancel()
+    }
+
+    private func applyProgress(_ update: FileTranscriptionProgress, to id: Take.ID) {
+        guard writing.contains(id) else { return }
+        if update.fraction > 0 {
+            progress[id] = update.fraction
+        }
+        if update.audioDuration > 0, var take = store.take(id), take.duration == 0 {
+            take.duration = update.audioDuration
+            store.update(take)
+        }
+        if !update.text.isEmpty {
+            drafts[id] = update.text
+        }
+    }
+
+    /// Recognizes a take's recording once more: its words came out wrong, or
+    /// the person has taught the app a word since. The new words replace the
+    /// old ones, edits included, which is why the page asks first. The
+    /// clipboard is left alone. If it fails, the take keeps the words it had.
+    func writeAgain(_ id: Take.ID) async {
+        guard let before = store.take(id), before.state != .writing else { return }
+        await write(id, copies: false)
+        guard before.state == .written, case .failed = store.take(id)?.state else { return }
+        store.update(before)
+        show(.message("The take could not be written again. Its words are as they were."), for: 3)
+    }
+
+    /// Opens an audio or video file the person chose or shared and writes it
+    /// like a take. Returns the take as it ended, written or queued.
     @discardableResult
     func open(file: URL) async -> Take? {
-        let scoped = file.startAccessingSecurityScopedResource()
-        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
-        var take = Take(duration: 0, state: .writing, source: .file)
-        let ext = file.pathExtension.isEmpty ? "audio" : file.pathExtension.lowercased()
-        let destination = store.newAudioURL(for: take.id, extension: ext)
+        let takeID = UUID()
+        let audioFolder = store.audioFolder
+        let stagedName: String
         do {
-            try FileManager.default.copyItem(at: file, to: destination)
+            stagedName = try await Self.stageImportedFile(from: file, id: takeID, into: audioFolder)
         } catch {
-            show(.message("That file could not be opened. \(Self.describe(error))"))
+            show(.message("That file could not be opened. \(Self.describe(error))"), for: 3.5)
             return nil
         }
-        take.audioFileName = destination.lastPathComponent
+        let take = Take(id: takeID, duration: 0, state: .writing, audioFileName: stagedName, source: .file)
         store.insert(take)
+        // A file shared on cold launch can arrive before the model finishes
+        // opening. Leave it queued as `.writing` so `modelBecameReady` picks
+        // it up automatically instead of failing immediately.
+        guard isModelOpen else {
+            return store.take(take.id)
+        }
         await write(take.id)
         return store.take(take.id)
+    }
+
+    /// Imports every audio or video file left by the Share Extension in the
+    /// shared App Group container.
+    func importPendingSharedFiles(container: URL? = nil) async {
+        guard !drainingShared else { return }
+        drainingShared = true
+        defer { drainingShared = false }
+        let pending = SharedImports.listPending(container: container)
+        for url in pending {
+            _ = await open(file: url)
+        }
+    }
+
+    func reportFilePickerFailure(_ error: any Error) {
+        show(.message("That file could not be opened. \(Self.describe(error))"), for: 3.5)
     }
 
     func copy(_ take: Take) {
@@ -236,12 +444,77 @@ final class Dictation {
     }
 
     private func writeUnfinished() async {
-        for take in store.unfinished where take.id != current?.id {
+        for take in store.unfinished where take.id != current?.id && !writing.contains(take.id) {
             await write(take.id)
         }
     }
 
     // MARK: - Helpers
+
+    /// Coordinates reading an external file off the main thread so iCloud Drive
+    /// and File Provider items materialize cleanly without freezing the UI.
+    /// Files already copied into our Inbox or PendingImports are moved in O(1)
+    /// rather than duplicated on disk.
+    private nonisolated static func stageImportedFile(
+        from source: URL,
+        id: Take.ID,
+        into audioFolder: URL
+    ) async throws -> String {
+        try await Task.detached(priority: .userInitiated) {
+            let scoped = source.startAccessingSecurityScopedResource()
+            defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+
+            let manager = FileManager.default
+            let shouldMove = Self.isOwnedTemporaryLocation(source)
+            var coordinatorError: NSError?
+            var fileError: Error?
+            var destinationName = ""
+
+            let coordinator = NSFileCoordinator()
+            coordinator.coordinate(readingItemAt: source, options: [], error: &coordinatorError) { coordinated in
+                let ext = SharedImports.inferExtension(for: coordinated, preferred: source.pathExtension)
+                let destination = audioFolder.appending(path: "\(id.uuidString).\(ext)")
+                do {
+                    try? manager.removeItem(at: destination)
+                    if shouldMove && coordinated.standardizedFileURL == source.standardizedFileURL {
+                        try manager.moveItem(at: coordinated, to: destination)
+                    } else {
+                        try manager.copyItem(at: coordinated, to: destination)
+                        if shouldMove { try? manager.removeItem(at: source) }
+                    }
+                    try? manager.setAttributes([
+                        .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+                    ], ofItemAtPath: destination.path)
+                    destinationName = destination.lastPathComponent
+                } catch {
+                    fileError = error
+                }
+            }
+            if let fileError { throw fileError }
+            if let coordinatorError { throw coordinatorError }
+            guard !destinationName.isEmpty else { throw CocoaError(.fileReadUnknown) }
+            return destinationName
+        }.value
+    }
+
+    private nonisolated static func isOwnedTemporaryLocation(_ url: URL) -> Bool {
+        let components = url.standardizedFileURL.pathComponents
+        if let inboxIndex = components.lastIndex(of: "Inbox"),
+           inboxIndex > 0,
+           components[inboxIndex - 1] == "Documents" {
+            return true
+        }
+        if components.contains(SharedImports.pendingFolderName) {
+            return true
+        }
+        return false
+    }
+
+    private func updateIdleTimer() {
+        // Keep the screen awake while a long file is being transcribed in the
+        // foreground so auto-lock does not interrupt a 1-hour import.
+        UIApplication.shared.isIdleTimerDisabled = hasReader && !writing.isEmpty
+    }
 
     private func startMetering() {
         metering?.cancel()
@@ -290,8 +563,11 @@ final class Dictation {
     static func describe(_ error: any Error) -> String {
         if let error = error as? ASREngineError {
             switch error {
-            case .unsupportedAudioFormat:
-                return "This audio could not be read."
+            case let .unsupportedAudioFormat(detail):
+                if detail.contains("emptyFile") {
+                    return "This file has no sound in it."
+                }
+                return "This audio format could not be read."
             case .modelsNotLoaded, .modelsUnavailable:
                 return "The voice model is not open."
             case .cancelled:
@@ -302,6 +578,34 @@ final class Dictation {
         }
         if error is Writer.Failure { return "The voice model is not open yet." }
         if case let RecordingError.couldNotStart(reason) = error { return reason }
+        let ns = error as NSError
+        if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
+            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC)) {
+            return "There isn’t enough free space on this phone."
+        }
         return error.localizedDescription
+    }
+}
+
+/// Manages one `UIApplication` background task with a guaranteed expiration
+/// handler so long transcriptions never trigger a system watchdog termination.
+@MainActor
+private final class BackgroundAllowance {
+    private var id: UIBackgroundTaskIdentifier = .invalid
+
+    init(name: String, onExpire: @escaping @Sendable () -> Void) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            onExpire()
+            Task { @MainActor [weak self] in
+                self?.end()
+            }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        let current = id
+        id = .invalid
+        UIApplication.shared.endBackgroundTask(current)
     }
 }

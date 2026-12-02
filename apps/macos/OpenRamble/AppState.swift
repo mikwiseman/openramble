@@ -682,6 +682,8 @@ public final class AppState: ObservableObject {
     /// What the importer is doing: files being read in, the recording being
     /// transcribed and how far, and the ones waiting behind it.
     @Published private(set) var importActivity = RecordingImporter.Activity()
+    /// Files opened from Finder ("Open With") waiting for the Library window to receive them.
+    @Published private(set) var pendingOpenedFiles: [URL] = []
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
     @Published public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
@@ -3895,6 +3897,30 @@ public final class AppState: ObservableObject {
     func importFiles(_ files: [URL], language: RecordingImportLanguage = .automatic) {
         guard let importer, !files.isEmpty else { return }
         importer.add(files, language: language)
+    }
+
+    /// Files opened from Finder ("Open With") wait until the Library window takes them.
+    func receiveOpenedFiles(_ files: [URL]) {
+        var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
+        for url in files where url.isFileURL {
+            if seen.insert(url.standardizedFileURL).inserted {
+                pendingOpenedFiles.append(url)
+            }
+        }
+    }
+
+    func takePendingOpenedFiles() -> [URL] {
+        let files = pendingOpenedFiles
+        pendingOpenedFiles = []
+        return files
+    }
+
+    func reportFilePickerFailure() {
+        notify(DictationNotice(
+            kind: .failure,
+            message: L10n.tr("Couldn't open the selected file."),
+            reason: .recordingImport
+        ))
     }
 
     private func startImporter(store: MeetingStore) {

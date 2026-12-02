@@ -870,7 +870,10 @@ private struct DictionarySettings: View {
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
                         .accessibilityHint(L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"))
                 }
-                BlockRow(title: L10n.tr("Use focused field context")) {
+                BlockRow(
+                    title: L10n.tr("Use focused field context"),
+                    symbol: "text.viewfinder"
+                ) {
                     Toggle("", isOn: $state.useFieldContext)
                         .labelsHidden()
                         .toggleStyle(.switch)

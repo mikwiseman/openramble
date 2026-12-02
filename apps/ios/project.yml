@@ -27,13 +27,11 @@ settings:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "8"
     # Mik's team is set when the app is signed for a device or the App Store;
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
-    # iPhone only: the design is one column for one hand.
-    TARGETED_DEVICE_FAMILY: "1"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -53,6 +51,8 @@ targets:
       - package: OpenRambleKit
       - target: OpenRambleWidgets
         embed: true
+      - target: OpenRambleShare
+        embed: true
       - package: DictationCore
         product: DictationCore
       - package: LocalASR
@@ -61,7 +61,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation
         PRODUCT_NAME: OpenRamble
+        # iPhone only: the design is one column for one hand. Set on each
+        # target, because XcodeGen's own target default ("1,2") overrides a
+        # project-wide value, and an app that lists the iPad must also turn
+        # to every orientation or App Store Connect refuses it.
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: OpenRamble/Info.plist
+        CODE_SIGN_ENTITLEMENTS: OpenRamble/OpenRamble.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
@@ -79,12 +85,6 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIRequiresFullScreen: true
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         # Recording goes on when the screen locks or another app comes forward.
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true
@@ -93,14 +93,58 @@ targets:
           this iPhone. The recording is never sent anywhere.
         # HTTPS to Hugging Face and GitHub for the model, and nothing else.
         ITSAppUsesNonExemptEncryption: false
-        # Audio files can be opened in OpenRamble from Files or another app's
-        # share sheet, and are written down like a take.
+        # Audio and video files can be opened in OpenRamble from Files or another
+        # app's share sheet, and are written down like a take.
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Audio
+          - CFBundleTypeName: Audio and Video
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [public.audio]
-        LSSupportsOpeningDocumentsInPlace: false
+            LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleURLTypes:
+          - CFBundleURLName: is.waiwai.dictation.open
+            CFBundleURLSchemes: [openramble]
+
+  OpenRambleShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+    dependencies:
+      - package: OpenRambleKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.share
+        PRODUCT_NAME: OpenRambleShare
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: Share/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Share/OpenRambleShare.entitlements
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev.share
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: OpenRamble
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: >-
+              SUBQUERY (
+                extensionItems,
+                $extensionItem,
+                SUBQUERY (
+                  $extensionItem.attachments,
+                  $attachment,
+                  ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audio"
+                  || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie"
+                  || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audiovisual-content"
+                ).@count >= 1
+              ).@count >= 1
 
   OpenRambleWidgets:
     type: app-extension
@@ -113,6 +157,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.widgets
         PRODUCT_NAME: OpenRambleWidgets
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Widgets/Info.plist
         SKIP_INSTALL: YES
       configs:

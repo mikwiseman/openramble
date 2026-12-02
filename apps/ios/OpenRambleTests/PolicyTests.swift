@@ -95,6 +95,15 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -25), 0.5, accuracy: 0.001)
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -.infinity), 0)
     }
+
+    @MainActor
+    func testWritingLineFormatsProgress() {
+        XCTAssertEqual(WritingLine.label(for: nil), "Writing…")
+        XCTAssertEqual(WritingLine.label(for: 0), "Writing…")
+        XCTAssertEqual(WritingLine.label(for: 0.004), "Writing… 1%")
+        XCTAssertEqual(WritingLine.label(for: 0.426), "Writing… 42%")
+        XCTAssertEqual(WritingLine.label(for: 1.0), "Writing… 99%")
+    }
 }
 
 /// Records what the store asked for and refuses, so nothing is fetched.
@@ -139,6 +148,28 @@ final class ModelResumeTests: XCTestCase {
     }
 
     @MainActor
+    func testRemovingTheModelAlsoRemovesACopyWaitingToBeInstalled() async throws {
+        let root = URL.temporaryDirectory.appending(path: "models-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = ModelManifest(
+            modelID: "test-model", repository: "handy-computer/test-model", revision: "abc",
+            runtimeVersion: "test", quantization: "Q4_K_M", license: "MIT",
+            files: [.init(path: "model.gguf", byteCount: 10, sha256: String(repeating: "0", count: 64))]
+        )
+        let store = ModelStore(
+            manifest: manifest, layout: try ModelInstallLayout(manifest: manifest, root: root),
+            downloader: RecordingDownloader(), retryDelay: .zero
+        )
+        let discarded = Counter()
+        let setup = ModelSetup(store: store, byteCount: 10, discardArrived: { await discarded.add() })
+
+        await setup.remove()
+
+        let count = await discarded.value
+        XCTAssertEqual(count, 1, "a removed model leaves no hidden copy behind to fill the disk or come back")
+    }
+
+    @MainActor
     func testNothingIsDownloadedUnasked() async throws {
         let (setup, downloader, root) = try setup(pending: false)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -147,4 +178,9 @@ final class ModelResumeTests: XCTestCase {
         XCTAssertTrue(downloader.requested.isEmpty, "the model is fetched only when the person asks")
         XCTAssertEqual(setup.phase, .absent)
     }
+}
+
+actor Counter {
+    private(set) var value = 0
+    func add() { value += 1 }
 }

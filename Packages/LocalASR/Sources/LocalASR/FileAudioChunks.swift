@@ -35,6 +35,9 @@ actor FileAudioChunks {
     /// The server's piece length. Pieces this short also never reach the
     /// long-form segmenter Parakeet Ultra runs past 30 s.
     static let defaultSeconds = FilePiecePlanner.defaultSeconds
+    /// Same read size in both passes so resampled compressed files end on the
+    /// same sample count in pass one and pass two.
+    private static let readFrames = 16_384
 
     init(url: URL, seconds: Int = defaultSeconds) async throws {
         let stream = try await AudioFileStream(url: url)
@@ -55,7 +58,7 @@ actor FileAudioChunks {
         self.seconds = seconds
     }
 
-    private func read(from stream: AudioFileStream, frames: Int = 16_384) async throws -> [Float] {
+    private func read(from stream: AudioFileStream, frames: Int = readFrames) async throws -> [Float] {
         let start = ContinuousClock.now
         defer {
             let duration = start.duration(to: .now)
@@ -77,27 +80,48 @@ actor FileAudioChunks {
                     all.append(contentsOf: part)
                 }
             }
+            guard !all.isEmpty else { return nil }
             return FileAudioChunk(samples: all, startFrame: 0, endFrame: all.count)
         }
         if pieces == nil { pieces = try await plan() }
-        guard let piece = pieces?.first else { return nil }
-        pieces?.removeFirst()
-        if let samples {
-            return FileAudioChunk(samples: Array(samples[piece]), startFrame: piece.lowerBound, endFrame: piece.upperBound)
+        while let piece = pieces?.first {
+            pieces?.removeFirst()
+            if let samples {
+                let slice = Array(samples[piece])
+                guard !slice.isEmpty else { continue }
+                return FileAudioChunk(samples: slice, startFrame: piece.lowerBound, endFrame: piece.upperBound)
+            }
+            // Drop silence before this piece as we read rather than buffering a
+            // whole quiet stretch in RAM before skipping it.
+            while pendingStart + pending.count < piece.upperBound, !ended, let stream {
+                let discard = min(pending.count, max(0, piece.lowerBound - pendingStart))
+                if discard > 0 {
+                    pending.removeFirst(discard)
+                    pendingStart += discard
+                }
+                let part = try await read(from: stream, frames: Self.readFrames)
+                if part.isEmpty {
+                    ended = true
+                } else if pendingStart + pending.count + part.count <= piece.lowerBound {
+                    pendingStart += part.count
+                } else {
+                    pending.append(contentsOf: part)
+                }
+            }
+            // Gaps between pieces are the silence the plan leaves out.
+            let skip = min(pending.count, max(0, piece.lowerBound - pendingStart))
+            if skip > 0 {
+                pending.removeFirst(skip)
+                pendingStart += skip
+            }
+            let take = min(pending.count, max(0, piece.upperBound - pendingStart))
+            guard take > 0 else { continue }
+            let chunk = Array(pending[..<take])
+            pending.removeFirst(take)
+            pendingStart += take
+            return FileAudioChunk(samples: chunk, startFrame: piece.lowerBound, endFrame: piece.lowerBound + take)
         }
-        while pendingStart + pending.count < piece.upperBound, !ended, let stream {
-            let part = try await read(from: stream, frames: 16_000)
-            if part.isEmpty { ended = true } else { pending.append(contentsOf: part) }
-        }
-        // Gaps between pieces are the silence the plan leaves out.
-        let skip = min(pending.count, max(0, piece.lowerBound - pendingStart))
-        pending.removeFirst(skip)
-        pendingStart += skip
-        let take = min(pending.count, piece.upperBound - pendingStart)
-        let chunk = Array(pending[..<take])
-        pending.removeFirst(take)
-        pendingStart += take
-        return FileAudioChunk(samples: chunk, startFrame: piece.lowerBound, endFrame: piece.lowerBound + take)
+        return nil
     }
 
     /// The first pass: the loudness of the whole file, then a fresh stream

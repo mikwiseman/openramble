@@ -18,10 +18,10 @@
 # allowlist. ffmpeg, the one program the server runs, is started only from
 # apps/cli/src/decode.rs, and only with a file-only protocol whitelist.
 #
-# A third file is allowlisted without being a network place:
-# LocalRecordingAsset.swift is the one spelling of `AVURLAsset(` in the app,
-# and it refuses anything but a local file URL, so playing a recording can
-# never turn into a fetch.
+# Two local-file asset wrappers are allowlisted without being network places:
+# LocalRecordingAsset.swift and LocalAudioAsset.swift are the only spellings of
+# `AVURLAsset(` in the repo, and both refuse anything but a local file URL with
+# external references forbidden, so playback or decoding can never turn into a fetch.
 #
 # Everything else is a violation. The list of characters is wider than the obvious URLSession:
 # You can download data from Foundation in a good dozen ways, and each of them
@@ -31,7 +31,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Files that are allowed by the network.
-ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift)$'
+ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/LocalASR/Sources/LocalASR/LocalAudioAsset\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift)$'
 
 # We only check the shipping code. The tests intentionally create a URLSession, read
 # local fixture files via Data(contentsOf:) and raise control-connect;
@@ -44,6 +44,7 @@ SHIPPING_PATHS=(
   apps/ios/OpenRamble
   apps/ios/Kit/Sources
   apps/ios/Widgets
+  apps/ios/Share
 )
 
 # Symbols that can go online.
@@ -92,7 +93,7 @@ while IFS= read -r hit; do
     status=1
   fi
   echo "  $hit"
-done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets 2>/dev/null \
+done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -E 'UIPasteboard|pasteboard\.' \
   | grep -v 'localOnly: true' \

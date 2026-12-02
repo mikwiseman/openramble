@@ -2,95 +2,142 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The one page: everything you have said, newest at the bottom by your thumb,
-/// and the Liquid Glass record control floating effortlessly above your words.
+/// and the Liquid Glass controls floating effortlessly above your words.
+///
+/// The page shows one thing at a time. At rest, your takes. While you speak,
+/// only the words you are saying. While you search, only what was found.
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
-    @Environment(TakeStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var path: [Take.ID] = []
     @State private var showsSettings = false
     @State private var choosesFile = false
+    @State private var searching = false
+    @State private var query = ""
+    @FocusState private var searchFocused: Bool
+    @Namespace private var glass
 
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                TakeList()
-                    .opacity(dictation.isRecording ? 0 : 1)
-                    .allowsHitTesting(!dictation.isRecording)
-                    .accessibilityHidden(dictation.isRecording)
-
                 if dictation.isRecording {
-                    VStack(spacing: 24) {
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(Theme.recording)
-                                .frame(width: 8, height: 8)
-                            Text("Listening")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .glassEffect(.regular, in: .capsule)
-
-                        VoiceView(levels: dictation.levels)
-                            .frame(height: 140)
-                            .padding(.horizontal, Theme.margin)
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    LivePage(live: dictation.live, levels: dictation.levels)
+                        .transition(.opacity)
+                } else if searching, !TakeSearch.terms(query).isEmpty {
+                    SearchResults(query: query)
+                        .transition(.opacity)
+                } else {
+                    TakeList()
+                        .transition(.opacity)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The glass floats over the words, which scroll beneath it. An
+            // inset rather than a bar: a bar stays under the keyboard, and
+            // the search field must ride above it.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 16) {
                     NoticeView()
-                    RecordControls()
+                    if searching {
+                        SearchBar(query: $query, focused: $searchFocused, glass: glass, close: endSearch)
+                    } else {
+                        RecordControls(
+                            glass: glass,
+                            search: beginSearch,
+                            openFile: { choosesFile = true },
+                            settings: { showsSettings = true }
+                        )
+                    }
                 }
                 .padding(.top, 12)
                 .padding(.bottom, 8)
             }
-            .animation(.smooth(duration: 0.35), value: dictation.isRecording)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: dictation.isRecording)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: searching)
             .background(Color(.systemBackground))
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Take.ID.self) { id in
                 TakeView(id: id)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 7) {
-                        BrandMarkGlyph(size: 16)
-                            .foregroundStyle(.primary)
-                        Text("OpenRamble")
-                            .font(.system(.headline, design: .serif))
-                            .tracking(-0.3)
-                            .lineLimit(1)
-                    }
-                    .fixedSize()
-                    .opacity(dictation.isRecording ? 0.35 : 1)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("OpenRamble")
-                }
-                .sharedBackgroundVisibility(.hidden)
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Open Audio File", systemImage: "waveform") { choosesFile = true }
-                        Button("Settings", systemImage: "gearshape") { showsSettings = true }
-                    } label: {
-                        Label("More", systemImage: "ellipsis")
-                    }
-                    .disabled(dictation.isRecording)
-                }
             }
             .sheet(isPresented: $showsSettings) {
                 SettingsView()
             }
-            .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio]) { result in
-                guard case let .success(url) = result else { return }
-                Task { await dictation.open(file: url) }
+            .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio, .movie, .audiovisualContent]) { result in
+                switch result {
+                case let .success(url):
+                    Task { await dictation.open(file: url) }
+                case let .failure(error):
+                    dictation.reportFilePickerFailure(error)
+                }
             }
         }
         .sensoryFeedback(trigger: dictation.isRecording) { _, recording in
             recording ? .start : .stop
         }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
+        .onChange(of: dictation.isRecording) { _, recording in
+            // A take started from the Action button while searching.
+            if recording { endSearch() }
+        }
+    }
+
+    private func beginSearch() {
+        searching = true
+        searchFocused = true
+    }
+
+    private func endSearch() {
+        searchFocused = false
+        searching = false
+        query = ""
+    }
+}
+
+/// The words of the take being spoken, as they are heard.
+///
+/// Before the first words the voice has the page to itself. When words come,
+/// the voice moves down to make room, and the page rises line by line with the
+/// newest words always just above it. Words that are settled are in full ink;
+/// the ones still being heard are lighter and may change.
+struct LivePage: View {
+    let live: LiveWriting?
+    let levels: [Float]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let settled = live?.settled ?? ""
+        let tentative = live?.tentative ?? ""
+        let hasWords = !settled.isEmpty || !tentative.isEmpty
+        VStack(spacing: 0) {
+            if hasWords {
+                ScrollView {
+                    Text(Self.words(settled: settled, tentative: tentative))
+                        .font(Theme.words)
+                        .lineSpacing(Theme.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.margin)
+                        .padding(.vertical, 24)
+                }
+                .defaultScrollAnchor(.bottom)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
+                .transition(.opacity)
+            }
+            VoiceView(levels: levels)
+                .frame(height: hasWords ? 44 : 140)
+                .padding(.horizontal, Theme.margin)
+                .padding(.bottom, hasWords ? 4 : 0)
+                .frame(maxHeight: hasWords ? nil : .infinity)
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: hasWords)
+    }
+
+    /// Settled words in full ink, the ones still being heard in light ink.
+    static func words(settled: String, tentative: String) -> AttributedString {
+        var kept = AttributedString(settled)
+        kept.foregroundColor = .primary
+        var heard = AttributedString((settled.isEmpty || tentative.isEmpty ? "" : " ") + tentative)
+        heard.foregroundColor = .secondary
+        return kept + heard
     }
 }
 
@@ -172,6 +219,73 @@ struct TakeList: View {
     }
 }
 
+/// What a search found: each take around the first place the words are, with
+/// the found words in full ink and the rest lighter. Newest first, from the
+/// top, because the keyboard has the bottom.
+struct SearchResults: View {
+    @Environment(TakeStore.self) private var store
+    let query: String
+
+    var body: some View {
+        let hits = TakeSearch.hits(for: query, in: store.takes)
+        if hits.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Not in your takes.")
+                    .font(Theme.display)
+                Text("Every word you type has to be in the take, in any order.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 32)
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Theme.takeSpacing) {
+                    ForEach(hits) { hit in
+                        NavigationLink(value: hit.take.id) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(Self.caption(hit.take))
+                                    .font(Theme.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(Self.marked(hit))
+                                    .font(Theme.words)
+                                    .lineSpacing(Theme.leading)
+                                    .lineLimit(5)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(hit.snippet)
+                    }
+                }
+                .padding(.horizontal, Theme.margin)
+                .padding(.vertical, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+
+    /// "Monday, 9:41 PM · 0:12": a found take is not under its day's heading.
+    static func caption(_ take: Take) -> String {
+        let day = TakeList.title(for: Calendar.current.startOfDay(for: take.recordedAt))
+        return "\(day), \(take.caption)"
+    }
+
+    static func marked(_ hit: TakeSearch.Hit) -> AttributedString {
+        var text = AttributedString(hit.snippet)
+        text.foregroundColor = .secondary
+        for match in hit.matches {
+            guard let lower = AttributedString.Index(match.lowerBound, within: text),
+                  let upper = AttributedString.Index(match.upperBound, within: text) else { continue }
+            text[lower..<upper].foregroundColor = .primary
+        }
+        return text
+    }
+}
+
 /// Before the first take: serene typographic invitation.
 struct EmptyPage: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -193,7 +307,7 @@ struct EmptyPage: View {
                         .tracking(-0.7)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Tap the button and talk. Your words appear here, written on this iPhone, and are copied, ready to paste.")
+                    Text("Tap the button and talk. Your words appear here as you say them, written on this iPhone, and are copied, ready to paste.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .lineSpacing(3)
@@ -210,7 +324,9 @@ struct EmptyPage: View {
 /// One take in the list: caption with one-tap Copy pill and editorial serif body.
 struct TakeRow: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(TakeStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let take: Take
     @State private var copied = false
 
@@ -250,7 +366,7 @@ struct TakeRow: View {
             }
 
             content
-                .transition(.blurReplace)
+                .transition(.arriving(reduceMotion: reduceMotion))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
@@ -258,7 +374,14 @@ struct TakeRow: View {
         .contextMenu {
             if take.hasWords {
                 Button("Copy", systemImage: "doc.on.doc") { dictation.copy(take) }
-                ShareLink(item: take.text)
+                ShareLink(item: take.text) {
+                    Label("Share Text", systemImage: "square.and.arrow.up")
+                }
+            }
+            if let audio = store.audioURL(for: take) {
+                ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
+                    Label("Share Audio", systemImage: "waveform")
+                }
             }
         }
     }
@@ -269,10 +392,26 @@ struct TakeRow: View {
             Text(take.text)
                 .font(Theme.words)
                 .lineSpacing(Theme.leading)
-                .lineLimit(12)
+                .lineLimit(8)
                 .foregroundStyle(.primary)
         case .writing:
-            WritingLine()
+            if let draft = dictation.drafts[take.id] {
+                // What the page showed when the take stopped, or arriving words
+                // from a long file, in light ink until the final words settle it.
+                VStack(alignment: .leading, spacing: 6) {
+                    if let progress = dictation.progress[take.id] {
+                        WritingLine(progress: progress)
+                    }
+                    Text(draft)
+                        .font(Theme.words)
+                        .lineSpacing(Theme.leading)
+                        .lineLimit(8)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Writing. \(draft)")
+                }
+            } else {
+                WritingLine(progress: dictation.progress[take.id])
+            }
         case .silent:
             Text("No words heard.")
                 .font(Theme.words.italic())
@@ -291,16 +430,24 @@ struct TakeRow: View {
 
 /// "Writing", breathing quietly while the engine works.
 struct WritingLine: View {
+    var progress: Double? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text("Writing…")
-            .font(Theme.words.italic())
+        let label = Self.label(for: progress)
+        Text(label)
+            .font(Theme.words.italic().monospacedDigit())
             .foregroundStyle(.secondary)
             .phaseAnimator([0.35, 0.9]) { view, opacity in
                 view.opacity(reduceMotion ? 0.6 : opacity)
             } animation: { _ in
                 .easeInOut(duration: 0.8)
             }
+    }
+
+    static func label(for progress: Double?) -> String {
+        guard let progress, progress > 0 else { return "Writing…" }
+        let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
+        return "Writing… \(percent)%"
     }
 }

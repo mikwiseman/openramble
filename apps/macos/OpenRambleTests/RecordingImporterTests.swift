@@ -172,6 +172,38 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertEqual(samples, [5 * 16_000])
     }
 
+    func testAMultiTrackMovieMixesAllAudioTracksOnImport() async throws {
+        let track1URL = root.appending(path: "silent.wav")
+        let track2URL = root.appending(path: "voice.wav")
+        let movURL = root.appending(path: "Call.mov")
+        try SpeechLikeAudio.write(to: track1URL, seconds: 3) { _ in false }
+        try SpeechLikeAudio.write(to: track2URL, seconds: 3) { _ in true }
+
+        let composition = AVMutableComposition()
+        let asset1 = try LocalAudioAsset.make(url: track1URL)
+        let asset2 = try LocalAudioAsset.make(url: track2URL)
+        let tracks1 = try await asset1.loadTracks(withMediaType: .audio)
+        let tracks2 = try await asset2.loadTracks(withMediaType: .audio)
+        let src1 = try XCTUnwrap(tracks1.first)
+        let src2 = try XCTUnwrap(tracks2.first)
+        let dst1 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let dst2 = try XCTUnwrap(composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+        let range = CMTimeRange(start: .zero, duration: CMTime(seconds: 3, preferredTimescale: 16_000))
+        try dst1.insertTimeRange(range, of: src1, at: .zero)
+        try dst2.insertTimeRange(range, of: src2, at: .zero)
+
+        let exporter = try XCTUnwrap(AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough))
+        try await exporter.export(to: movURL, as: .mov)
+
+        importer.add([movURL], language: .automatic)
+        try await wait("the transcript") { self.finished.count == 1 }
+
+        let recording = try XCTUnwrap(store.list().first)
+        XCTAssertEqual(recording.title, "Call")
+        XCTAssertEqual(recording.transcriptionState, .complete)
+        XCTAssertEqual(store.transcript(for: recording.id)?.utterances.map(\.text), ["Piece 1."])
+    }
+
     func testAFileWithNoSpeechIsKeptAndSaysSo() async throws {
         let file = root.appending(path: "Silence.wav")
         try SpeechLikeAudio.write(to: file, seconds: 90) { _ in false }
