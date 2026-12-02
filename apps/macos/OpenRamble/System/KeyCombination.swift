@@ -49,6 +49,12 @@ public struct KeyCombination: Sendable, Equatable, Hashable {
         modifiers: [.command, .control]
     )
 
+    /// Rewrites the current selection using a spoken instruction on-device.
+    public static let controlCommandE = KeyCombination(
+        keyCode: UInt16(kVK_ANSI_E),
+        modifiers: [.command, .control]
+    )
+
     public var modifierFlags: NSEvent.ModifierFlags {
         NSEvent.ModifierFlags(rawValue: modifiers)
     }

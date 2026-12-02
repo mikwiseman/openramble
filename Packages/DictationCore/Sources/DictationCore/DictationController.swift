@@ -279,6 +279,10 @@ public final class DictationController {
     /// Live words recognized so far while a take is still running, or `nil`
     /// once the take ends or resets.
     public var onLivePreviewChange: (@MainActor (String?) -> Void)?
+    /// Optional one-shot transform applied to recognized text before insertion
+    /// (used by on-device Edit Mode to rewrite selected text by spoken command).
+    /// Cleared automatically when consumed or when the session ends.
+    public var transformBeforeInsert: (@MainActor (_ recognizedText: String, _ target: TargetApplication?) async throws -> String)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -1744,8 +1748,31 @@ public final class DictationController {
             return
         }
 
+        var finalOutput = processed
+        if let transform = transformBeforeInsert {
+            transformBeforeInsert = nil
+            do {
+                let rewritten = try await transform(processed.text, insertionTarget)
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return
+                }
+                finalOutput = TextPipeline.Output(text: rewritten, command: nil)
+            } catch {
+                await discard(recording.url, session: session)
+                let notice = DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Couldn't edit the selection: %@", error.localizedDescription),
+                    wordsDidNotLand: true
+                )
+                await end(session, saying: notice)
+                return
+            }
+        }
+
         let outcome = await insert(
-            processed,
+            finalOutput,
             provenance: run.provenance,
             recognizedAt: recognizedAt,
             microphoneStartup: microphoneStartup,
@@ -1757,7 +1784,7 @@ public final class DictationController {
         // The last moment the take still exists. Whoever keeps a history has to
         // take its copy now; the next line deletes the original, and that
         // deletion is the promise that a recording does not outlive its use.
-        _ = onTakeFinished?(processed.text, recording.url, insertionTarget)
+        _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget)
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
         // A press while a landed paste finished: the text is in place, so the
@@ -2184,6 +2211,7 @@ public final class DictationController {
         streamedSegments?.cancel()
         streamedSegments = nil
         onLivePreviewChange?(nil)
+        transformBeforeInsert = nil
 
         // Issue the terminal HUD command while N is still current, then make
         // its identity terminal before publishing any externally observable

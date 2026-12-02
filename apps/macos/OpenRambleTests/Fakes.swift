@@ -515,11 +515,46 @@ final class FakeAccessibilityManager: AccessibilityManaging {
 @MainActor
 final class FakeFocusedField: FocusedFieldReading {
     var value: String?
+    var selected: String?
     private(set) var captured = 0
 
     func captureFocusedField() -> FocusedFieldHandle? {
         captured += 1
         return FocusedFieldHandle { [weak self] in self?.value }
+    }
+
+    func selectedText() -> String? { selected }
+}
+
+final class FakeOnDeviceIntelligence: OnDeviceIntelligenceServicing, @unchecked Sendable {
+    private let lock = NSLock()
+    var available = true
+    var rewrittenResult = "Revised text."
+    var summaryResult = MeetingSummary(
+        overview: "Aligned on shipping the unified release.",
+        decisions: ["Ship macOS and iOS together."],
+        actionItems: ["Verify TestFlight build."],
+        openQuestions: []
+    )
+    private(set) var lastRewrite: (text: String, instruction: String)?
+    private(set) var lastSummarizeTranscript: String?
+
+    var isAvailable: Bool { lock.withLock { available } }
+
+    func rewrite(text: String, instruction: String) async throws -> String {
+        try lock.withLock {
+            guard available else { throw OnDeviceIntelligenceError.unavailable }
+            lastRewrite = (text, instruction)
+            return rewrittenResult
+        }
+    }
+
+    func summarize(transcript: String, title: String?) async throws -> MeetingSummary {
+        try lock.withLock {
+            guard available else { throw OnDeviceIntelligenceError.unavailable }
+            lastSummarizeTranscript = transcript
+            return summaryResult
+        }
     }
 }
 
@@ -534,6 +569,8 @@ final class AppHarness {
     let accessibilityManager = FakeAccessibilityManager()
     let monitor = FakeHotkeyMonitor()
     let copyMonitor = FakeShortcutMonitor()
+    let editSelectionMonitor = FakeShortcutMonitor()
+    let intelligence = FakeOnDeviceIntelligence()
     let recordingMonitor = FakeShortcutMonitor()
     let screenRecordingMonitor = FakeShortcutMonitor()
     /// The engine imported files are transcribed with.
@@ -690,6 +727,8 @@ final class AppHarness {
                 lastTakeShortcutMonitor: copyMonitor,
                 recordingShortcutMonitor: recordingMonitor,
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
+                editSelectionShortcutMonitor: editSelectionMonitor,
+                intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,
                 targetApplicationSnapshot: { [inserter, targetOverride] in
                     targetOverride ?? inserter.frontmostApplication()

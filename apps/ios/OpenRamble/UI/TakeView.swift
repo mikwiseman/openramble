@@ -1,4 +1,5 @@
 import AVFoundation
+import DictationCore
 import LocalASR
 import SwiftUI
 
@@ -22,6 +23,10 @@ struct TakeView: View {
     @State private var confirmsDelete = false
     @State private var confirmsWritingAgain = false
     @State private var copied = false
+    @State private var workingIntelligence = false
+    @State private var previousBeforeRewrite: String?
+    @State private var activeSummary: MeetingSummary?
+    @State private var intelligenceError: String?
     @FocusState private var editorFocused: Bool
 
     var body: some View {
@@ -63,6 +68,68 @@ struct TakeView: View {
             .toolbar(editing ? .hidden : .visible, for: .bottomBar)
             .overlay(alignment: .bottom) {
                 NoticeView().padding(.bottom, 12)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if previousBeforeRewrite != nil || workingIntelligence || intelligenceError != nil {
+                    VStack(spacing: 8) {
+                        if workingIntelligence {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("Working on this iPhone…")
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, Theme.margin)
+                            .padding(.vertical, 10)
+                            .background(.ultraThinMaterial)
+                        } else if let original = previousBeforeRewrite {
+                            HStack(spacing: 10) {
+                                Image(systemName: "sparkles")
+                                    .foregroundStyle(.tint)
+                                Text("Rewritten on this iPhone.")
+                                    .font(.footnote.weight(.medium))
+                                Spacer()
+                                Button("Restore") {
+                                    text = original
+                                    previousBeforeRewrite = nil
+                                    save()
+                                    align()
+                                }
+                                .font(.footnote.weight(.semibold))
+                                Button {
+                                    previousBeforeRewrite = nil
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, Theme.margin)
+                            .padding(.vertical, 10)
+                            .background(.ultraThinMaterial)
+                        } else if let err = intelligenceError {
+                            HStack(spacing: 10) {
+                                Text(err)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Dismiss") { intelligenceError = nil }
+                                    .font(.footnote.weight(.semibold))
+                            }
+                            .padding(.horizontal, Theme.margin)
+                            .padding(.vertical, 10)
+                            .background(.ultraThinMaterial)
+                        }
+                    }
+                }
+            }
+            .sheet(item: Binding(
+                get: { activeSummary.map { SummarySheetItem(summary: $0) } },
+                set: { if $0 == nil { activeSummary = nil } }
+            )) { item in
+                TakeSummarySheet(summary: item.summary)
             }
     }
 
@@ -120,6 +187,24 @@ struct TakeView: View {
                     .contentTransition(.symbolEffect(.replace))
                 }
                 ShareLink(item: text)
+                if OnDeviceIntelligence.isAvailable {
+                    Menu {
+                        Section("Rewrite On-Device") {
+                            ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
+                                Button(preset.title, systemImage: preset.symbol) {
+                                    Task { await runRewrite(preset) }
+                                }
+                            }
+                        }
+                        Divider()
+                        Button("Summarize", systemImage: "text.alignleft") {
+                            Task { await runSummarize() }
+                        }
+                    } label: {
+                        Label("Transform", systemImage: "wand.and.stars")
+                    }
+                    .disabled(workingIntelligence)
+                }
             }
             Menu("More", systemImage: "ellipsis") {
                 if let audio = store.audioURL(for: take) {
@@ -242,6 +327,38 @@ struct TakeView: View {
     private func align() {
         lines = Reading.lines(text)
         timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
+    }
+
+    private func runRewrite(_ preset: OnDeviceIntelligence.RewritePreset) async {
+        guard !workingIntelligence else { return }
+        let source = text
+        guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        workingIntelligence = true
+        intelligenceError = nil
+        defer { workingIntelligence = false }
+        do {
+            let revised = try await OnDeviceIntelligence().rewrite(text: source, instruction: preset.instruction)
+            previousBeforeRewrite = source
+            text = revised
+            save()
+            align()
+        } catch {
+            intelligenceError = error.localizedDescription
+        }
+    }
+
+    private func runSummarize() async {
+        guard !workingIntelligence else { return }
+        let source = text
+        guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        workingIntelligence = true
+        intelligenceError = nil
+        defer { workingIntelligence = false }
+        do {
+            activeSummary = try await OnDeviceIntelligence().summarize(transcript: source)
+        } catch {
+            intelligenceError = error.localizedDescription
+        }
     }
 
     private func details(_ take: Take) -> String {
@@ -492,5 +609,82 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in self.stop() }
+    }
+}
+
+private struct SummarySheetItem: Identifiable {
+    let id = UUID()
+    let summary: MeetingSummary
+}
+
+private struct TakeSummarySheet: View {
+    let summary: MeetingSummary
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if !summary.overview.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Overview")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(summary.overview)
+                                .font(Theme.page)
+                                .lineSpacing(Theme.leading)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    bulletSection("Decisions", items: summary.decisions, symbol: "checkmark.seal")
+                    bulletSection("Action Items", items: summary.actionItems, symbol: "checklist")
+                    bulletSection("Open Questions", items: summary.openQuestions, symbol: "questionmark.circle")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.margin)
+                .padding(.vertical, 16)
+            }
+            .navigationTitle("Summary")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                        Clipboard.copy(summary.markdown)
+                        copied = true
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(1200))
+                            copied = false
+                        }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 12) {
+                        ShareLink(item: summary.markdown)
+                        Button("Done", systemImage: "checkmark") { dismiss() }
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func bulletSection(_ title: String, items: [String], symbol: String) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(title, systemImage: symbol)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•").foregroundStyle(.tertiary)
+                        Text(item)
+                            .font(.body)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+        }
     }
 }

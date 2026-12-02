@@ -15,6 +15,8 @@ struct RecordingDetail: View {
     @State private var isRenaming = false
     @State private var isTitleHovered = false
     @State private var draftTitle = ""
+    @State private var isSummaryExpanded = true
+    @State private var copiedSummary = false
     @FocusState private var titleIsFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -50,6 +52,15 @@ struct RecordingDetail: View {
                 Menu {
                     Button { beginRenaming() } label: {
                         Label(L10n.tr("Rename…"), systemImage: "pencil")
+                    }
+                    if state.isOnDeviceIntelligenceAvailable {
+                        Button { state.summarizeRecording(recording.id) } label: {
+                            Label(
+                                recording.summary == nil ? L10n.tr("Summarize On-Device") : L10n.tr("Regenerate Summary"),
+                                systemImage: "sparkles"
+                            )
+                        }
+                        .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
                     Button { saveTranscript() } label: {
                         Label(L10n.tr("Save Transcript…"), systemImage: "doc.text")
@@ -149,10 +160,134 @@ struct RecordingDetail: View {
                     .font(.detail)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+
+                Spacer(minLength: 8)
+
+                if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
+                    if state.summarizingRecordingID == recording.id {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(L10n.tr("Summarizing…"))
+                                .font(.detail.weight(.medium))
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if recording.summary == nil {
+                        Button {
+                            state.summarizeRecording(recording.id)
+                        } label: {
+                            Label(L10n.tr("Summarize"), systemImage: "sparkles")
+                                .font(.detail.weight(.medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                        .help(L10n.tr("Summarize locally with Apple Intelligence"))
+                    }
+                }
             }
         }
         .frame(maxWidth: 748, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var summaryCard: some View {
+        if let summary = recording.summary {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isSummaryExpanded.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Color.accentColor)
+                            Text(L10n.tr("Summary"))
+                                .font(.sectionTitle)
+                            Image(systemName: isSummaryExpanded ? "chevron.down" : "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer(minLength: 8)
+
+                    Button {
+                        state.copySummary(recording.id)
+                        copiedSummary = true
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(1200))
+                            copiedSummary = false
+                        }
+                    } label: {
+                        Label(
+                            copiedSummary ? L10n.tr("Copied") : L10n.tr("Copy Summary"),
+                            systemImage: copiedSummary ? "checkmark" : "doc.on.doc"
+                        )
+                        .font(.small.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.mini)
+
+                    if state.isOnDeviceIntelligenceAvailable {
+                        Button {
+                            state.summarizeRecording(recording.id)
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .help(L10n.tr("Regenerate Summary"))
+                        .disabled(state.summarizingRecordingID != nil)
+                    }
+                }
+
+                if isSummaryExpanded {
+                    if !summary.overview.isEmpty {
+                        Text(summary.overview)
+                            .font(.system(size: 13.5))
+                            .lineSpacing(3.5)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    summaryList(title: L10n.tr("Decisions"), items: summary.decisions, symbol: "checkmark.seal")
+                    summaryList(title: L10n.tr("Action Items"), items: summary.actionItems, symbol: "checklist")
+                    summaryList(title: L10n.tr("Open Questions"), items: summary.openQuestions, symbol: "questionmark.circle")
+                }
+            }
+            .frame(maxWidth: 748, alignment: .leading)
+            .padding(16)
+            .groupedCardSurface(cornerRadius: 14)
+            .padding(.horizontal, 36)
+        }
+    }
+
+    @ViewBuilder
+    private func summaryList(title: String, items: [String], symbol: String) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+                Label(title, systemImage: symbol)
+                    .font(.small.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•")
+                            .foregroundStyle(.tertiary)
+                        Text(item)
+                            .font(.detail)
+                            .lineSpacing(2.5)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
     }
 
     private var metadataLine: String {
@@ -262,6 +397,8 @@ struct RecordingDetail: View {
                 .contentBlock(.attention, padding: 14)
                 .padding(.horizontal, 36)
             }
+
+            summaryCard
 
             let utterances = state.transcript(for: recording.id)
             if !utterances.isEmpty {

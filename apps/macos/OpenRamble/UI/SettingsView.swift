@@ -118,6 +118,19 @@ private struct GeneralSettings: View {
                 .accessibilityHint(L10n.tr("Press this shortcut to paste the last take into the app in front"))
                 BlockDivider(inset: 54)
                 BlockRow(
+                    title: L10n.tr("Edit selected text"),
+                    symbol: "wand.and.stars",
+                    isChanged: state.editSelectionShortcut != SettingsDefaults.editSelectionShortcut,
+                    revert: { state.editSelectionShortcut = SettingsDefaults.editSelectionShortcut }
+                ) {
+                    ShortcutRecorder(
+                        shortcut: $state.editSelectionShortcut,
+                        reserved: reservedShortcuts(except: \.editSelectionShortcut)
+                    )
+                }
+                .accessibilityHint(L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"))
+                BlockDivider(inset: 54)
+                BlockRow(
                     title: L10n.tr("Record"),
                     symbol: "record.circle",
                     isChanged: state.recordingShortcut != SettingsDefaults.recordingShortcut,
@@ -498,6 +511,7 @@ private struct GeneralSettings: View {
     ) -> [KeyCombination: String] {
         let all: [(KeyPath<AppState, KeyCombination?>, String)] = [
             (\.lastTakeShortcut, L10n.tr("Paste last take")),
+            (\.editSelectionShortcut, L10n.tr("Edit selected text")),
             (\.recordingShortcut, L10n.tr("Record")),
             (\.screenRecordingShortcut, L10n.tr("Record screen")),
         ]

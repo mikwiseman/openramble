@@ -16,6 +16,13 @@ import Foundation
 public protocol FocusedFieldReading {
     /// A snapshot of the focused field. `nil` - there is no field or it is not readable.
     func captureFocusedField() -> FocusedFieldHandle?
+    /// Currently selected text in the frontmost focused field, if any.
+    /// Read only when the user explicitly invokes Edit Mode.
+    func selectedText() -> String?
+}
+
+public extension FocusedFieldReading {
+    func selectedText() -> String? { nil }
 }
 
 /// Field Handle: Rereads the value while the field is alive.
@@ -53,6 +60,26 @@ public struct SystemFocusedFieldReader: FocusedFieldReading {
             guard status == .success else { return nil }
             return value as? String
         }
+    }
+
+    public func selectedText() -> String? {
+        let systemWide = AXUIElementCreateSystemWide()
+        var focused: CFTypeRef?
+        let result = AXUIElementCopyAttributeValue(
+            systemWide,
+            kAXFocusedUIElementAttribute as CFString,
+            &focused
+        )
+        guard result == .success, let element = Self.element(from: focused) else { return nil }
+        var selected: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(
+            element,
+            kAXSelectedTextAttribute as CFString,
+            &selected
+        )
+        guard status == .success, let text = selected as? String else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : text
     }
 
     /// The focused element, if this is really an element.

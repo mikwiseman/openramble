@@ -56,6 +56,10 @@ public struct AppEnvironment {
     public var recordingShortcutMonitor: (any ShortcutMonitoring)?
     /// A fourth, for the shortcut that opens the screen recording choices.
     public var screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
+    /// A fifth, for on-device Edit Mode over selected text.
+    public var editSelectionShortcutMonitor: (any ShortcutMonitoring)?
+    /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.
+    public var intelligence: any OnDeviceIntelligenceServicing
     public var inserter: any TextInserting
     /// Lock-only destination snapshot maintained ahead of the hotkey. The
     /// shipping path never asks AppKit/WindowServer synchronously after the
@@ -225,6 +229,8 @@ public struct AppEnvironment {
         lastTakeShortcutMonitor: (any ShortcutMonitoring)? = nil,
         recordingShortcutMonitor: (any ShortcutMonitoring)? = nil,
         screenRecordingShortcutMonitor: (any ShortcutMonitoring)? = nil,
+        editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
+        intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
         inserter: any TextInserting,
         targetApplicationSnapshot: @escaping @Sendable () -> TargetApplication? = { nil },
         overlay: any OverlayPresenting,
@@ -313,6 +319,8 @@ public struct AppEnvironment {
         self.lastTakeShortcutMonitor = lastTakeShortcutMonitor
         self.recordingShortcutMonitor = recordingShortcutMonitor
         self.screenRecordingShortcutMonitor = screenRecordingShortcutMonitor
+        self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
+        self.intelligence = intelligence
         self.inserter = inserter
         self.targetApplicationSnapshot = targetApplicationSnapshot
         self.overlay = overlay
@@ -373,6 +381,7 @@ public struct AppEnvironment {
             lastTakeShortcutMonitor: CarbonShortcutMonitor(identifier: 1),
             recordingShortcutMonitor: CarbonShortcutMonitor(identifier: 2),
             screenRecordingShortcutMonitor: CarbonShortcutMonitor(identifier: 3),
+            editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
             inserter: TextInserter(restoreReporter: restoreReporter),
             targetApplicationSnapshot: { activeApplication.current() },
             overlay: DictationOverlay(),
@@ -982,6 +991,32 @@ public final class AppState: ObservableObject {
         applyShortcutMonitor(screenRecordingShortcutMonitor, shortcut: screenRecordingShortcut)
     }
 
+    /// The shortcut that edits the currently selected text with a spoken instruction.
+    ///
+    /// Default is ⌃⌘E. Clearing it is Off.
+    @Published public var editSelectionShortcut: KeyCombination? {
+        didSet {
+            guard oldValue != editSelectionShortcut else { return }
+            defaults.set(editSelectionShortcut?.rawValue ?? "", forKey: Keys.editSelectionShortcut)
+            applyEditSelectionShortcut()
+        }
+    }
+
+    /// True while recording or applying an on-device voice edit to selected text.
+    @Published public private(set) var isEditingSelection = false
+
+    /// The recording currently being summarized on-device, if any.
+    @Published public private(set) var summarizingRecordingID: UUID?
+
+    /// Whether on-device Apple Intelligence is available on this Mac.
+    public var isOnDeviceIntelligenceAvailable: Bool {
+        intelligence.isAvailable
+    }
+
+    private func applyEditSelectionShortcut() {
+        applyShortcutMonitor(editSelectionShortcutMonitor, shortcut: editSelectionShortcut)
+    }
+
     private func applyShortcutMonitor(
         _ monitor: (any ShortcutMonitoring)?,
         shortcut: KeyCombination?
@@ -1092,6 +1127,7 @@ public final class AppState: ObservableObject {
         static let lastTakeShortcut = "copyShortcut"
         static let recordingShortcut = "recordingShortcut"
         static let screenRecordingShortcut = "screenRecordingShortcut"
+        static let editSelectionShortcut = "editSelectionShortcut"
         static let trailingSpace = "appendsTrailingSpace"
         static let inputDevice = "inputDeviceUID"
         static let presence = "presence"
@@ -1117,6 +1153,8 @@ public final class AppState: ObservableObject {
     private let lastTakeShortcutMonitor: (any ShortcutMonitoring)?
     private let recordingShortcutMonitor: (any ShortcutMonitoring)?
     private let screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
+    private let editSelectionShortcutMonitor: (any ShortcutMonitoring)?
+    private let intelligence: any OnDeviceIntelligenceServicing
     private let inserter: any TextInserting
     private let targetApplicationSnapshot: @Sendable () -> TargetApplication?
     private let clipboardRestoreReporter: ClipboardRestoreReporter?
@@ -1333,6 +1371,8 @@ public final class AppState: ObservableObject {
         lastTakeShortcutMonitor = environment.lastTakeShortcutMonitor
         recordingShortcutMonitor = environment.recordingShortcutMonitor
         screenRecordingShortcutMonitor = environment.screenRecordingShortcutMonitor
+        editSelectionShortcutMonitor = environment.editSelectionShortcutMonitor
+        intelligence = environment.intelligence
         inserter = environment.inserter
         targetApplicationSnapshot = environment.targetApplicationSnapshot
         clipboardRestoreReporter = environment.clipboardRestoreReporter
@@ -1405,6 +1445,12 @@ public final class AppState: ObservableObject {
             screenRecordingShortcut = SettingsDefaults.screenRecordingShortcut
         } else {
             screenRecordingShortcut = (environment.defaults.string(forKey: Keys.screenRecordingShortcut))
+                .flatMap(KeyCombination.init(rawValue:))
+        }
+        if environment.defaults.object(forKey: Keys.editSelectionShortcut) == nil {
+            editSelectionShortcut = SettingsDefaults.editSelectionShortcut
+        } else {
+            editSelectionShortcut = (environment.defaults.string(forKey: Keys.editSelectionShortcut))
                 .flatMap(KeyCombination.init(rawValue:))
         }
         appendsTrailingSpace = environment.defaults.object(forKey: Keys.trailingSpace) as? Bool
@@ -1676,6 +1722,7 @@ public final class AppState: ObservableObject {
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
                 if state == .idle {
+                    self?.isEditingSelection = false
                     self?.clearFieldContext()
                     if self?.modelSwitchPending == true {
                         Task { await self?.refreshModelState() }
@@ -2691,6 +2738,7 @@ public final class AppState: ObservableObject {
         lastTakeShortcutMonitor?.stop()
         recordingShortcutMonitor?.stop()
         screenRecordingShortcutMonitor?.stop()
+        editSelectionShortcutMonitor?.stop()
         refreshPermissions()
         revalidateEngineAfterWake()
     }
@@ -3094,6 +3142,9 @@ public final class AppState: ObservableObject {
         }
         recordingShortcutMonitor?.onPress = { [weak self] in
             self?.handleRecordingShortcut()
+        }
+        editSelectionShortcutMonitor?.onPress = { [weak self] in
+            self?.handleEditSelectionShortcut()
         }
         hotkeyMonitor.onPress = { [weak self] in
             guard let self else { return }
@@ -4130,6 +4181,94 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Generates and persists a structured on-device summary for a recording
+    /// using Apple's Foundation Models. Nothing leaves this Mac.
+    public func summarizeRecording(_ id: UUID) {
+        guard summarizingRecordingID == nil else { return }
+        guard intelligence.isAvailable else {
+            notify(DictationNotice(
+                kind: .warning,
+                message: L10n.tr("On-device Apple Intelligence is not available on this Mac.")
+            ))
+            return
+        }
+        let utterances = transcript(for: id)
+        guard !utterances.isEmpty else { return }
+        let recording = recordings.first { $0.id == id }
+        let imported = recording?.isImported ?? false
+        let plain = MeetingTranscriptFormatter.plainText(utterances, speakers: !imported)
+        let title = recording?.title
+        let intelligence = self.intelligence
+        summarizingRecordingID = id
+        Task { [weak self] in
+            defer { self?.summarizingRecordingID = nil }
+            do {
+                let summary = try await intelligence.summarize(transcript: plain, title: title)
+                guard let self, let store = self.meetingStore, var metadata = store.metadata(for: id) else { return }
+                metadata.summary = summary
+                try store.write(metadata)
+                self.recordings = store.list()
+            } catch {
+                self?.notify(DictationNotice(
+                    kind: .failure,
+                    message: L10n.tr("Couldn't summarize this recording: %@", error.localizedDescription)
+                ))
+            }
+        }
+    }
+
+    public func copySummary(_ id: UUID) {
+        guard let summary = recordings.first(where: { $0.id == id })?.summary else { return }
+        do {
+            try HostOnlyPasteboard().copyHostOnly(summary.markdown)
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the summary."), reason: .clipboard))
+        }
+    }
+
+    /// Starts or finishes an on-device voice edit of the currently selected text.
+    public func handleEditSelectionShortcut() {
+        if isEditingSelection, dictationState == .listening || dictationState == .preparing {
+            controller?.stopHandsFree()
+            return
+        }
+        guard dictationState == .idle else { return }
+        guard isDictationReady else {
+            notify(DictationNotice(
+                kind: .warning,
+                message: L10n.tr("Finish setup before editing selected text by voice.")
+            ))
+            return
+        }
+        guard intelligence.isAvailable else {
+            notify(DictationNotice(
+                kind: .warning,
+                message: L10n.tr("On-device Apple Intelligence is not available on this Mac.")
+            ))
+            return
+        }
+        guard let selected = focusedFieldReader.selectedText(), !selected.isEmpty else {
+            let chord = editSelectionShortcut?.displayString ?? KeyCombination.controlCommandE.displayString
+            notify(DictationNotice(
+                kind: .info,
+                message: L10n.tr("Select text first, then press %@ and say how to edit it.", chord)
+            ))
+            return
+        }
+        let intelligence = self.intelligence
+        isEditingSelection = true
+        controller?.transformBeforeInsert = { [weak self] instruction, _ in
+            (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac…"))
+            return try await intelligence.rewrite(text: selected, instruction: instruction)
+        }
+        controller?.begin(
+            handsFree: true,
+            isEnabled: isDictationReady,
+            isModelReady: modelState.isReady
+        )
+        (overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Say how to edit the selection…"))
+    }
+
     // MARK: - Leaving the Mac
 
     /// The name a file takes when it leaves: the person's own title, or the
@@ -4666,11 +4805,13 @@ public final class AppState: ObservableObject {
             applyCopyShortcut()
             applyRecordingShortcut()
             applyScreenRecordingShortcut()
+            applyEditSelectionShortcut()
         } else {
             hotkeyMonitor.stop()
             lastTakeShortcutMonitor?.stop()
             recordingShortcutMonitor?.stop()
             screenRecordingShortcutMonitor?.stop()
+            editSelectionShortcutMonitor?.stop()
         }
 
         reschedulePermissionPolling()

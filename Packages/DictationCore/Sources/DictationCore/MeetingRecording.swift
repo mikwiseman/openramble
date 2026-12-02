@@ -174,6 +174,63 @@ public struct SystemAudioSummary: Codable, Sendable, Equatable {
     }
 }
 
+/// Structured on-device summary of a meeting or voice recording.
+///
+/// Produced locally via Apple's on-device Foundation Models when requested by
+/// the user. Never sent over the network.
+public struct MeetingSummary: Codable, Sendable, Equatable {
+    public var overview: String
+    public var decisions: [String]
+    public var actionItems: [String]
+    public var openQuestions: [String]
+    public var generatedAt: Date
+
+    public init(
+        overview: String,
+        decisions: [String] = [],
+        actionItems: [String] = [],
+        openQuestions: [String] = [],
+        generatedAt: Date = Date()
+    ) {
+        self.overview = overview
+        self.decisions = decisions
+        self.actionItems = actionItems
+        self.openQuestions = openQuestions
+        self.generatedAt = generatedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        overview = try c.decodeIfPresent(String.self, forKey: .overview) ?? ""
+        decisions = try c.decodeIfPresent([String].self, forKey: .decisions) ?? []
+        actionItems = try c.decodeIfPresent([String].self, forKey: .actionItems) ?? []
+        openQuestions = try c.decodeIfPresent([String].self, forKey: .openQuestions) ?? []
+        generatedAt = try c.decodeIfPresent(Date.self, forKey: .generatedAt) ?? Date()
+    }
+
+    /// Clean Markdown representation ready to copy into Notes, Notion, or an agent prompt.
+    public var markdown: String {
+        var sections: [String] = []
+        let trimmedOverview = overview.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedOverview.isEmpty {
+            sections.append("## Overview\n\n\(trimmedOverview)")
+        }
+        let cleanDecisions = decisions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if !cleanDecisions.isEmpty {
+            sections.append("## Decisions\n\n" + cleanDecisions.map { "- \($0)" }.joined(separator: "\n"))
+        }
+        let cleanActions = actionItems.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if !cleanActions.isEmpty {
+            sections.append("## Action Items\n\n" + cleanActions.map { "- [ ] \($0)" }.joined(separator: "\n"))
+        }
+        let cleanQuestions = openQuestions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if !cleanQuestions.isEmpty {
+            sections.append("## Open Questions\n\n" + cleanQuestions.map { "- \($0)" }.joined(separator: "\n"))
+        }
+        return sections.joined(separator: "\n\n")
+    }
+}
+
 /// One recording, as `meta.json` beside its audio.
 ///
 /// Every optional here decodes with a default from the first commit, on
@@ -214,6 +271,8 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
     /// recorded. It also says which model reads the file, so an import cut
     /// short by a quit is taken up again the same way.
     public var importLanguage: RecordingImportLanguage?
+    /// Optional on-device summary generated on demand via Apple Foundation Models.
+    public var summary: MeetingSummary?
 
     public init(
         id: UUID = UUID(),
@@ -233,7 +292,8 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         videoFileName: String? = nil,
         screenOptions: ScreenRecordingOptions? = nil,
         displayName: String? = nil,
-        importLanguage: RecordingImportLanguage? = nil
+        importLanguage: RecordingImportLanguage? = nil,
+        summary: MeetingSummary? = nil
     ) {
         schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -254,6 +314,7 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         self.screenOptions = screenOptions
         self.displayName = displayName
         self.importLanguage = importLanguage
+        self.summary = summary
     }
 
     public init(from decoder: any Decoder) throws {
@@ -283,6 +344,7 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
         // model's languages rather than failing the whole recording.
         importLanguage = try c.decodeIfPresent(String.self, forKey: .importLanguage)
             .map { RecordingImportLanguage(rawValue: $0) ?? .automatic }
+        summary = try c.decodeIfPresent(MeetingSummary.self, forKey: .summary)
     }
 
     /// Whether this came from a file rather than from the microphone.
