@@ -418,6 +418,13 @@ final class CaptureRing: @unchecked Sendable {
         finished.signal()
     }
 
+    /// Wakes the worker after a handler arrives, so startup cycles already
+    /// buffered in the ring flush immediately rather than waiting for the next
+    /// hardware cycle.
+    func wake() {
+        ready.signal()
+    }
+
     /// After the device has stopped: let the worker hand over every cycle
     /// still queued, then wait for it. No cycle is dropped at the end of a
     /// take, which is where the last word lives. Only the first call waits.
@@ -599,7 +606,9 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     }
 
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
-        lock.withLock { take?.slot }?.set(handler, onLost: onLost)
+        let take = lock.withLock { self.take }
+        take?.slot.set(handler, onLost: onLost)
+        take?.ring.wake()
     }
 
     /// The ring holds every cycle until the handler is installed.

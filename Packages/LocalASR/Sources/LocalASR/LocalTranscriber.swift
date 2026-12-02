@@ -79,9 +79,9 @@ public actor LocalTranscriber {
     }
 
     /// Idle longer than this, and a take pages the weights back in while the
-    /// person is still speaking. Below the three-minute keep-alive, so no take
-    /// that may have lost its weights goes without.
-    public static let idleWarmupThreshold: Duration = .seconds(150)
+    /// person is still speaking. Real logs showed macOS compressing weights and
+    /// stalling takes from 41 s idle onward, well before Metal's 3-minute timer.
+    public static let idleWarmupThreshold: Duration = .seconds(35)
 
     /// Whether a take starting now should run the warm-up under the voice.
     public static func shouldWarmUnderVoice(afterIdle idle: Duration?) -> Bool {
@@ -112,10 +112,11 @@ public actor LocalTranscriber {
         return try await transcribe(batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield)
     }
 
-    /// What the engine hears of a piece: its stretches brought to one level,
-    /// then quiet speech raised. Ordinary speech passes through untouched.
+    /// What the engine hears of a piece: quiet speech raised; ordinary speech
+    /// passes through untouched. Stretches between pauses are intentionally not
+    /// levelled — raising a quieter stretch amplifies background talkers in pauses.
     static func levelled(_ samples: [Float]) -> [Float] {
-        QuietSpeech.raised(StretchLevels.levelled(samples))
+        QuietSpeech.raised(samples)
     }
 
     public func transcribe(

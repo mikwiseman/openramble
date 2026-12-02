@@ -221,8 +221,9 @@ final class LocalTranscriberTests: XCTestCase {
     func testOnlyAnEngineIdlePastItsResidencyIsWarmedUnderTheVoice() {
         XCTAssertFalse(LocalTranscriber.shouldWarmUnderVoice(afterIdle: nil))
         XCTAssertFalse(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .zero))
-        XCTAssertFalse(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(150)))
-        XCTAssertTrue(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(151)))
+        XCTAssertFalse(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(35)))
+        XCTAssertTrue(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(36)))
+        XCTAssertTrue(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(41)))
         XCTAssertTrue(LocalTranscriber.shouldWarmUnderVoice(afterIdle: .seconds(266)))
     }
 
