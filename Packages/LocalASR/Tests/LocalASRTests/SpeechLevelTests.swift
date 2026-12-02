@@ -115,8 +115,8 @@ final class SpeechLevelTests: XCTestCase {
     }
 
     /// A quieter voice in a pause next to a foreground speaker must not be
-    /// amplified up to the speaker's level — doing so turns distant background
-    /// talkers into foreground speech (crowd pause bad takes 61% -> 72%).
+    /// amplified up to the speaker's level in live dictation — doing so turns
+    /// distant background talkers into foreground speech.
     func testQuieterVoiceInAPauseIsNotAmplified() {
         let speaker = speech(6, at: -37, seed: 1)
         let background = speech(6, at: -53, seed: 2)
@@ -124,5 +124,16 @@ final class SpeechLevelTests: XCTestCase {
             let piece = silence(2) + first + silence(0.5) + second + silence(1)
             XCTAssertEqual(LocalTranscriber.levelled(piece), piece, name)
         }
+    }
+
+    /// Long imported files may alternate loud and quiet speakers 20–40 dB apart;
+    /// `levelledForFile` raises the quiet stretch while live dictation leaves it alone.
+    func testFileImportRaisesQuieterSpeakerStretch() {
+        let loud = speech(4, at: -20, seed: 1)
+        let quiet = speech(4, at: -50, seed: 2)
+        let piece = silence(1) + loud + silence(0.5) + quiet + silence(1)
+        let out = LocalTranscriber.levelledForFile(piece)
+        XCTAssertEqual(rms(out[seconds(1, 5)]), -20, accuracy: 1.0)
+        XCTAssertEqual(rms(out[seconds(5.5, 9.5)]), -20, accuracy: 1.0)
     }
 }

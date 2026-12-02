@@ -69,3 +69,66 @@ enum QuietSpeech {
         return gain == 1 ? samples : samples.map { $0 * gain }
     }
 }
+
+/// The stretches between pauses inside a long imported file, brought to one level.
+///
+/// Used ONLY for file import (`FileTranscriber`), never for live dictation:
+/// in dictation a quieter stretch after or before the user is a background talker
+/// in a pause, whereas in an imported multi-speaker recording or podcast, speakers
+/// sit 20–40 dB apart across stretches and a quieter stretch loses words if left
+/// unlevelled.
+enum StretchLevels {
+    /// 0.3 s of unvoiced frames separate two stretches.
+    static let pause = 15
+    /// 1 s of voiced frames make a stretch.
+    static let leastVoiced = 50
+    /// 10 dB: a stretch closer than this to the loudest is left alone.
+    static let spread: Float = 3.162_277_7
+    /// +40 dB at most.
+    static let largestGain: Float = 100
+
+    struct Stretch: Equatable {
+        let frames: Range<Int>
+        let level: Float
+    }
+
+    static func stretches(_ voicing: Voicing) -> [Stretch] {
+        var runs: [Range<Int>] = []
+        for frame in voicing.envelope.indices where voicing.envelope[frame] > voicing.threshold {
+            if let last = runs.last, frame - last.upperBound < pause {
+                runs[runs.count - 1] = last.lowerBound..<frame + 1
+            } else {
+                runs.append(frame..<frame + 1)
+            }
+        }
+        return runs.compactMap { run in
+            let speech = voicing.level(of: run)
+            return speech.voiced >= leastVoiced ? Stretch(frames: run, level: speech.level) : nil
+        }
+    }
+
+    static func gains(_ stretches: [Stretch]) -> [Float] {
+        guard let loudest = stretches.map(\.level).max() else { return [] }
+        return stretches.map { loudest / $0.level > spread ? min(loudest / $0.level, largestGain) : 1 }
+    }
+
+    static func levelled(_ samples: [Float]) -> [Float] {
+        let found = stretches(Voicing(samples))
+        let gain = gains(found)
+        guard gain.contains(where: { $0 != 1 }) else { return samples }
+        let frame = PiecePlan.frame
+        var out = samples
+        for (index, stretch) in found.enumerated() {
+            let from = index == 0 ? 0 : min(found[index - 1].frames.upperBound * frame, samples.count)
+            let start = min(stretch.frames.lowerBound * frame, samples.count)
+            let end = index == found.count - 1 ? samples.count : min(stretch.frames.upperBound * frame, samples.count)
+            let previous = index == 0 ? gain[0] : gain[index - 1]
+            for sample in from..<start {
+                let through = Float(sample - from + 1) / Float(start - from + 1)
+                out[sample] *= previous + (gain[index] - previous) * through
+            }
+            for sample in start..<end { out[sample] *= gain[index] }
+        }
+        return out
+    }
+}

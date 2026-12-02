@@ -103,14 +103,22 @@ public actor LocalTranscriber {
     func transcribeChunk(_ samples: [Float], generation expected: Int,
                          shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
         guard generation == expected else { throw CancellationError() }
-        return try await transcribe(batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield)
+        return try await transcribe(batch: [Self.levelledForFile(samples)], timestamps: true, shouldYield: shouldYield)
     }
 
-    /// What the engine hears of a piece: quiet speech raised; ordinary speech
-    /// passes through untouched. Stretches between pauses are intentionally not
-    /// levelled — raising a quieter stretch amplifies background talkers in pauses.
+    /// What the engine hears of a live dictation take: quiet speech raised;
+    /// ordinary speech passes through untouched. Stretches between pauses are
+    /// intentionally not levelled — raising a quieter stretch amplifies
+    /// background talkers in pauses.
     static func levelled(_ samples: [Float]) -> [Float] {
         QuietSpeech.raised(samples)
+    }
+
+    /// What the engine hears of a long imported file chunk: brings stretches
+    /// more than 10 dB apart to one level (multi-speaker recordings / alternating
+    /// loudness), then raises quiet speech.
+    static func levelledForFile(_ samples: [Float]) -> [Float] {
+        QuietSpeech.raised(StretchLevels.levelled(samples))
     }
 
     public func transcribe(
