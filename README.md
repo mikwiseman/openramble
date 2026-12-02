@@ -32,12 +32,15 @@ OpenRamble's voice typing works in any app that accepts text, from Mail, Slack a
 - **Hold to talk (push-to-talk).** The default key is Right Command, and you can choose Fn, Right Option, Right Control, Left Command, Left Option or Left Control instead.
 - **Hands-free.** Double-press the key to dictate without holding it. In Settings, you can also let hands-free dictation finish when you stop talking.
 - **Long dictation.** You can dictate for longer than five minutes, and OpenRamble starts transcribing while you are still speaking.
-- **Personal dictionary.** Tell OpenRamble how a word sounds and how to write it. The speech model also receives the spellings you added and leans toward them while it listens, so a name you taught is more often written correctly the first time. A built-in list already covers common technical terms. You can also import and export your dictionary as a file.
+- **Personal dictionary and voice snippets.** Tell OpenRamble how a word sounds and how to write it. The speech model also receives the spellings you added and leans toward them while it listens, so a name you taught is more often written correctly the first time. A built-in list already covers common technical terms. You can also add voice snippets that expand a short spoken trigger phrase such as "my calendar" into an exact link, email address, or template completely offline. You can import and export your dictionary and snippets together as one file.
+- **Live preview, notch placement, and microphone picker.** While you speak, the dictation capsule shows recognized words live and stays hidden from screenshots, screen shares, and screen recordings while words are visible. You can turn live preview off in Settings → General, place the capsule at the top, under the MacBook notch, or at the bottom of the screen, and switch microphones directly from the menu bar.
+- **Per-app formatting modes.** Code editors and terminals stay in Verbatim mode so commands and identifiers are not broken across lines, while mail, messages, and notes use Prose mode with paragraphs and spoken bullet lists. You can override the mode for any app in Settings → General.
+- **On-device editing of selected text.** On macOS 26 with Apple Intelligence enabled, select text in any app, press Control-Command-E (⌃⌘E), and say how to rewrite it. OpenRamble runs Apple's on-device Foundation Models and never sends selected text over the network. Regular dictation never uses an AI language model and stays Clean Verbatim.
 - **Your clipboard comes back.** Once the text has been read, usually a quarter of a second after the paste, OpenRamble puts back what was on your clipboard, images included. If no app reads the text within three seconds, OpenRamble puts your clipboard back and keeps your words on screen, where you are working, until you paste them or set them aside. Dictated text is marked so that it stays off Universal Clipboard and out of clipboard managers that respect the standard privacy markers.
 - **Words wait where you work.** If a paste cannot land, the words stay on the dictation panel with the reason and one action. Tap the dictation key to paste them once you are in a text field. A password field or a terminal that protects typing does not stop a paste. If one still goes unread while typing is protected, the tap copies the words instead, and your own ⌘V pastes. Later keeps them in History, and holding the key starts a new dictation.
 - **Your last takes, one click away.** The OpenRamble menu starts with your three newest dictations, as their own words. Click one to paste it into the app in front, or hold Option and click to copy it. ⌃⌘V pastes the newest from any app.
-- **Three shortcuts that work from any app.** ⌃⌘V pastes the last take, ⌃⌘R starts and stops a recording, and ⌃⇧⌘R opens the screen recording choices. You can change or clear each one in Settings → General. The menu prints only these, because they are the ones that work wherever you are.
-- **Library.** One window holds everything you said: your recent dictations and your recordings, by day, with one search. Replay, copy or delete a dictation, or recognize it again.
+- **Four shortcuts that work from any app.** ⌃⌘V pastes the last take, ⌃⌘E edits selected text on-device, ⌃⌘R starts and stops a recording, and ⌃⇧⌘R opens the screen recording choices. You can change or clear each one in Settings → General. The menu prints only these, because they are the ones that work wherever you are.
+- **Library and optional Spotlight search.** One window holds everything you said: your recent dictations and your recordings, by day, with one search (⌘K). Replay, copy, delete, or recognize a dictation again. You can also turn on optional Spotlight indexing in Settings → General so macOS Spotlight can find your local transcripts on this Mac only. Turning Spotlight indexing off clears all OpenRamble items from Spotlight immediately.
 - **VoiceOver.** With VoiceOver on, OpenRamble plays a short tone when the microphone opens instead of a spoken announcement, so VoiceOver's speech does not end up in your dictation.
 
 ### Clean Verbatim removes filler words without rewording you
@@ -94,14 +97,18 @@ OpenRamble acts on the spoken commands below.
 |---|---|---|
 | "new line", "новая строка" or "с новой строки" at the end of a take | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Mail, Notes, Slack, browsers and document editors |
+| "bullet point", "next bullet", "пункт списка" or "следующий пункт" | Formats spoken items as a bulleted list | Mail, Notes, Slack, browsers and document editors |
 | "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | Terminal apps only |
-| "Scratch that", right after the words you want to remove | Removes the sentence or phrase you said just before it | Dictation in any app, in English |
+| "Scratch that", "отмена", "зачеркни" or "сотри", right after the words you want to remove | Removes the sentence or phrase you said just before it | Dictation in any app, in English and Russian |
 
 ### Meeting recorder
 
 - OpenRamble records your microphone and what your Mac plays. It transcribes both on your Mac while you record and labels them You and Others.
+- **On-device speaker identification and Voiceprints.** Download the optional 14 MB CoreML speaker model in Settings → Setup to split multi-person meetings and imported audio files into individual speakers completely offline. Click any speaker label in the Library to rename that speaker and optionally save their voice embedding locally in `voiceprints.json` so future recordings on this Mac recognize them automatically.
+- **On-device meeting summaries.** On macOS 26 with Apple Intelligence enabled, click Summarize on any recording to generate an overview, decisions, action items, and open questions locally using Apple's on-device Foundation Models.
+- **Optional botless call detection.** Turn on "Notify when a call starts" in Settings → General to show a floating Record button when a conferencing app uses your microphone. OpenRamble never joins your calls, never reads your calendar, and never records until you click Record.
 - Press Control-Command-R (⌃⌘R) in any app to start or stop a recording, and you can change the shortcut. The app in front does not receive the shortcut. You can also start, pause, resume and stop a recording from the menu bar.
-- You can rename a recording, copy the transcript, or export a Markdown transcript or an M4A audio file.
+- You can rename a recording, copy the transcript, copy a structured Markdown bundle with Copy for Agent, or export a Markdown transcript or an M4A audio file.
 - OpenRamble does not tell the other people in a call that you are recording. In many places recording a conversation without everyone's consent is illegal, so asking them is your responsibility.
 
 ### Screen recording
@@ -124,13 +131,18 @@ The `openramble` command-line tool comes inside the app. To install it, open Set
 
 ```bash
 openramble interview.m4a > transcript.txt
+openramble interview.m4a --diarize --format txt > speakers.txt
 openramble interview.m4a --format srt > subtitles.srt
 openramble *.m4a --format json --output-dir transcripts
 openramble lecture.m4a --hebrew > lecture.txt
+openramble meetings list --json
+openramble meetings get latest
 openramble --check-model
 ```
 
 - It writes plain text, JSON with word timestamps, SRT subtitles or VTT subtitles.
+- With `--diarize`, it labels separate speakers offline using the optional 14 MB speaker model from Settings → Setup and matches any local Voiceprints saved on this Mac.
+- `openramble meetings list` and `openramble meetings get <id|latest>` read your local Library directly from disk and output structured Markdown, JSON, or plain text for local scripts and AI agents without opening any socket or server.
 - It uses the model the app installed and downloads nothing, and the app can stay closed.
 - With `--output-dir`, it never overwrites a file, and only you can read what it writes.
 - Dictation in the app comes first, so the tool pauses while you dictate and then continues.
@@ -156,6 +168,7 @@ The Mac app connects to the internet only to download a speech model and to chec
 | Action | When | Goes to | What the service can see |
 |---|---|---|---|
 | Download the speech model | When you start a download | GitHub Releases, with Hugging Face as a fallback | Your IP address and the download request |
+| Download the optional speaker model (14 MB) | When you start that download | Hugging Face | Your IP address and the download request |
 | Download the optional Hebrew model | When you start that download | Hugging Face | Your IP address and the download request |
 | Check for updates | About once a day, unless you turn it off in Settings → About | GitHub Pages | Your IP address and the app version |
 | Download an update | Only after you click | GitHub Releases | Your IP address and the download request |
@@ -178,13 +191,15 @@ OpenRamble stores audio and text from your dictations and recordings only on you
 
 | Other local data | How long it stays |
 |---|---|
-| Speech model | Until you delete it in Settings |
+| Speech model and optional speaker or Hebrew models | Until you delete them in Settings |
 | Audio saved after a technical failure, so a take is not lost | Up to 10 WAV files, for at most 7 days and about 1 GB |
 | Technical journal, with no speech or text in it | On by default, for 7 days and at most 5 MB, and cleared when you turn it off |
-| Settings and dictionary | Until you change or delete them |
-| The words of your last three dictations, kept so that ⌃⌘V and the menu can paste them again | In memory only, until later dictations replace them, you delete their History entries, or you quit. Dictation history keeps its own copy. While words that could not be pasted are on screen, the panel that shows them is left out of screenshots and screen recordings. |
+| Settings, dictionary, and voice snippets | Until you change or delete them |
+| Local Voiceprints (`voiceprints.json`, excluded from backups) | Only when you choose "Remember this voice locally", until you delete them in Settings → Setup |
+| Local Spotlight index | Off by default. When turned on, indexed locally on this Mac only and cleared immediately when turned off |
+| The words of your last three dictations, kept so that ⌃⌘V and the menu can paste them again | In memory only, until later dictations replace them, you delete their History entries, or you quit. Dictation history keeps its own copy. While words that could not be pasted or live preview words are on screen, the panel that shows them is left out of screenshots and screen recordings. |
 
-On iPhone, OpenRamble keeps each take in its own storage on the iPhone: the words, the audio, when you recorded it, and the moment in the audio at which each word was spoken, so that a take can be played back word by word. A take stays until you delete it, and deleting it removes its words, its audio and those word times. A recording whose words were not written yet, for example because the app was closed, is kept and written the next time the app opens. A file you open in OpenRamble or pass to its Shortcuts action is copied in and kept as a take the same way, and the original stays where it was. The words you teach the app in Settings → Your words are kept the same way, until you remove them. You can share that list as a file, for example by AirDrop to your Mac, and OpenRamble sends it nowhere by itself. The takes, your words and the speech model are left out of iCloud Backup, and all are deleted with the app. When "Copy each take" is on, which it is unless you turn it off, the words of each new take are copied to this iPhone's clipboard only, never to the clipboard your other Apple devices share. The Lock Screen and the Dynamic Island show that a take is recording or written, and how many words it has, never the words.
+On iPhone, OpenRamble keeps each take in its own storage on the iPhone: the words, the audio, when you recorded it, any local speaker segments, and the moment in the audio at which each word was spoken, so that a take can be played back word by word. A take stays until you delete it, and deleting it removes its words, its audio and those word times. A recording whose words were not written yet, for example because the app was closed, is kept and written the next time the app opens. A file you open in OpenRamble or pass to its Shortcuts action is copied in and kept as a take the same way, and the original stays where it was. The words and voice snippets you teach the app in Settings → Words & Snippets are kept the same way, until you remove them. You can share that list as a file, for example by AirDrop to your Mac, and OpenRamble sends it nowhere by itself. If you enable the OpenRamble Dictation Keyboard in iOS Settings, the keyboard communicates with the main app strictly through a local App Group container on this iPhone with zero network code. When you view a take on iPhone, local Apple Continuity Handoff lets you pick it up on your Mac over Bluetooth and peer-to-peer Wi-Fi without cloud storage. Optional 14 MB speaker identification and optional Spotlight indexing stay strictly on this iPhone, and turning Spotlight indexing off clears all indexed takes immediately. The takes, your words and snippets, and the models are left out of iCloud Backup, and all are deleted with the app. When "Copy each take" is on, which it is unless you turn it off, the words of each new take are copied to this iPhone's clipboard only, never to the clipboard your other Apple devices share. The Lock Screen and the Dynamic Island show that a take is recording or written, and how many words it has, never the words.
 
 To report a problem, choose Settings → About → Save Error Report. OpenRamble saves a ZIP file on your Mac, and you decide whether to send it to the developer. The file holds technical events, timings, error codes, the kind of microphone each dictation used (built-in, Bluetooth, USB or other, never its name), the app and macOS versions, the app's architecture (arm64 or x86_64), and up to five recent Apple crash reports rebuilt without your file paths or device identifiers. It never holds audio, transcripts or clipboard contents, and OpenRamble does not upload it. [docs/diagnostics.md](docs/diagnostics.md) lists exactly what it contains.
 
@@ -207,7 +222,7 @@ The table lists facts from each app's own website or repository, checked on 20 O
 | [Handy](https://github.com/cjpais/Handy) | On the computer | Free | Yes, MIT | Mac, Windows, Linux |
 | [Aqua Voice](https://aquavoice.com/pricing) | Not stated. Aqua uses its own Avalon model, and its site describes no local mode. | Subscription, with 1,000 free words | No | Mac, Windows, iOS, Android |
 
-OpenRamble does not rewrite your text with an AI model, and it has no voice commands for editing selected text. Some apps in the table can rewrite your text with an AI model if you turn that on, such as VoiceInk's Cloud Enhancement and Handy's post-processing.
+Regular dictation never rewrites your words with an AI model. When you explicitly press ⌃⌘E on selected text or click Summarize on a recording on macOS 26 or iOS 26 with Apple Intelligence, OpenRamble runs Apple's on-device Foundation Models locally and never sends text to the cloud. Some other apps in the table offer cloud AI rewriting as well.
 
 ## Accuracy and speed
 
@@ -250,7 +265,7 @@ You can, and it is free. OpenRamble adds a personal dictionary, a history you ca
 
 ### Is OpenRamble a free alternative to Wispr Flow or Superwhisper?
 
-Yes. OpenRamble is a free, open-source dictation app for Mac, and it recognizes speech only on your Mac. Wispr Flow says on [its data controls page](https://wisprflow.ai/data-controls) that its transcription always happens in the cloud. Superwhisper offers local and cloud models, with a free tier and paid plans. OpenRamble does not rewrite your text with an AI model, so if you want that, look at the AI rewriting features of the apps in [the comparison](#how-openramble-compares).
+Yes. OpenRamble is a free, open-source dictation app for Mac and iPhone, and it recognizes speech only on your device. Wispr Flow says on [its data controls page](https://wisprflow.ai/data-controls) that its transcription always happens in the cloud. Superwhisper offers local and cloud models, with a free tier and paid plans. OpenRamble keeps regular dictation Clean Verbatim, and its optional Edit Mode (⌃⌘E) and meeting summaries run strictly on-device with Apple Foundation Models.
 
 ### Does OpenRamble use Whisper or Parakeet?
 

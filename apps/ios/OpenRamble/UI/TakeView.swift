@@ -421,6 +421,10 @@ struct TakeView: View {
             let count = take.wordCount
             parts.append(count == 1 ? "1 word" : "\(count) words")
         }
+        let speakerCount = Set((take.speakerSegments ?? []).map(\.speakerID)).count
+        if speakerCount > 1 {
+            parts.append("\(speakerCount) speakers")
+        }
         if take.source == .file { parts.append("from a file") }
         if let seconds = take.writtenIn, take.state == .written {
             parts.append("written in \(seconds.formatted(.number.precision(.fractionLength(1)))) s")
