@@ -321,9 +321,9 @@ ru_weights = {
     "fleurs-train-ru": 0.01,
 }
 he_weights = {
-    "ivrit-crowd-transcribe-v5": 0.17,
-    "ivrit-crowd-recital": 0.04,
-    "fleurs-train-he": 0.01,
+    "ivrit-crowd-transcribe-v5": 0.65,
+    "ivrit-crowd-recital": 0.27,
+    "fleurs-train-he": 0.08,
 }
 en_srcs = [s for s in ("librispeech", "yodas-granary-en", "fleurs-train-en") if s in stats]
 eu_srcs = sorted(s for s in stats if s.startswith("fleurs-train-") and s not in ("fleurs-train-en", "fleurs-train-ru", "fleurs-train-he"))
