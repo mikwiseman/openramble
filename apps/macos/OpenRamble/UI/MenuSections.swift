@@ -17,6 +17,7 @@ enum MenuRow: Hashable {
     case recordingLine
     case startRecording
     case startScreenRecording
+    case microphonePicker
     case pauseRecording
     case resumeRecording
     case stopRecording
@@ -92,7 +93,7 @@ enum MenuSections {
                 sections.append([.revealRecoveredRecordings])
             }
             if recordingState == .idle {
-                sections.append([.startRecording, .startScreenRecording])
+                sections.append([.startRecording, .startScreenRecording, .microphonePicker])
             }
         }
 

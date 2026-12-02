@@ -19,6 +19,7 @@ public enum SettingsDefaults {
     public static let presence: AppPresence = .menuBar
     public static let detailedLogging = true
     public static let stopsOnSilence = false
+    public static let showsLivePreview = true
 }
 
 /// Where the app lives on screen.

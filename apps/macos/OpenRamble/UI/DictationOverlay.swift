@@ -46,6 +46,16 @@ public protocol HandsFreePresenting: AnyObject {
     func setHandsFree(finishKey: String?)
 }
 
+/// A panel that can show rolling live words recognized while speaking.
+///
+/// Outside the session fence like `EngineWaitPresenting` and
+/// `HandsFreePresenting`: it refines what the current panel displays without
+/// taking session ownership.
+@MainActor
+public protocol LivePreviewPresenting: AnyObject {
+    func setLivePreview(_ text: String?)
+}
+
 /// A block that can hold words that could not land, and say how that ended.
 ///
 /// Outside the session fence like the two protocols above: the application
@@ -71,7 +81,7 @@ protocol WaitingWordsPresenting: AnyObject {
 /// decoration: the application does not have its own window, and there is no other way to find out what
 /// the microphone is on, the blind person doesn’t have one either.
 @MainActor
-public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting {
+public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting {
     private var panel: NSPanel?
     private let model: OverlayModel
     var onWaitingAction: (() -> Void)? {
@@ -144,6 +154,11 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     @MainActor
     public func setHandsFree(finishKey: String?) {
         model.setHandsFree(finishKey: finishKey)
+    }
+
+    @MainActor
+    public func setLivePreview(_ text: String?) {
+        model.setLivePreview(text)
     }
 
     nonisolated public func presentNotice(_ notice: DictationNotice) async {
@@ -281,8 +296,9 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// For the same stretch the block shows what the person said, so it is
     /// kept out of screenshots, recordings and screen shares.
     private func applyWordsMode() {
-        let showsWords = model.waiting != nil
-        panel?.ignoresMouseEvents = !showsWords
+        let hasWaiting = model.waiting != nil
+        let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
+        panel?.ignoresMouseEvents = !hasWaiting
         panel?.sharingType = showsWords ? .none : .readOnly
     }
 
@@ -396,6 +412,15 @@ final class OverlayModel: ObservableObject {
             onWordsShownChange?()
         }
     }
+    /// Rolling words recognized while speaking, cleared on exit.
+    @Published private(set) var livePreview: String? {
+        didSet {
+            let had = !(oldValue ?? "").isEmpty
+            let has = !(livePreview ?? "").isEmpty
+            guard had != has else { return }
+            onWordsShownChange?()
+        }
+    }
     /// How a waiting take just ended.
     @Published private(set) var outcome: TakeOutcome?
     /// The dictation key, as the block draws and names it.
@@ -417,6 +442,7 @@ final class OverlayModel: ObservableObject {
             handsFreeFinishKey: handsFreeFinishKey,
             waiting: waiting,
             outcome: outcome,
+            livePreview: livePreview,
             key: key
         )
     }
@@ -487,6 +513,7 @@ final class OverlayModel: ObservableObject {
             return
         }
         // The block is the answer now; whatever it said a moment ago is not.
+        livePreview = nil
         clearOutcome()
         cancelAutoHide()
         notice = nil
@@ -540,6 +567,14 @@ final class OverlayModel: ObservableObject {
         announceContent()
     }
 
+    /// Rolling words heard so far during a take.
+    func setLivePreview(_ text: String?) {
+        let cleaned = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = (cleaned?.isEmpty == false) ? cleaned : nil
+        guard livePreview != normalized else { return }
+        livePreview = normalized
+    }
+
     /// Show dictation status.
     func show(_ state: DictationState, elapsed: TimeInterval) {
         // Opening a closed microphone starts a take, even while the last
@@ -549,6 +584,7 @@ final class OverlayModel: ObservableObject {
             lastAnnouncement = nil
             hasCuedThisTake = false
             hasCuedHandsFree = false
+            livePreview = nil
         }
         cancelAutoHide()
         dismissAfterNotice = false
@@ -665,6 +701,7 @@ final class OverlayModel: ObservableObject {
         hasCuedHandsFree = false
         // Hands-free belongs to one take, like the model wait.
         handsFreeFinishKey = nil
+        livePreview = nil
     }
 
     /// Show elapsed time.
@@ -776,6 +813,7 @@ struct OverlayView: View {
     /// generous soft panel.
     private func block(_ content: OverlayContent) -> some View {
         let isWaiting = content.waiting != nil
+        let usesPanel = isWaiting || content.livePreview != nil
         return Group {
             if let waiting = content.waiting {
                 waitingWords(waiting)
@@ -786,56 +824,78 @@ struct OverlayView: View {
             }
         }
         .frame(width: content.panelWidth, alignment: .leading)
-        .glassBlock(isWaiting ? .panel : .capsule)
+        .glassBlock(usesPanel ? .panel : .capsule)
         .accessibilityElement(children: isWaiting ? .contain : .ignore)
         .accessibilityLabel(model.accessibilityLabel)
     }
 
     // MARK: A take
 
-    /// Glyph, meter, clock: one poised capsule from key-down to text.
+    /// Glyph, meter, clock: one poised capsule from key-down to text, expanding
+    /// smoothly with two lines of rolling editorial serif when live preview is active.
     ///
     /// Static on purpose, in every state: this block is visible while the
     /// recognition result waits for the main actor, and an iterative effect
     /// drove a RenderBox/CA commit on every display refresh through the glass.
     private func take(_ content: OverlayContent) -> some View {
-        HStack(spacing: 11) {
-            if let glyph = content.glyph {
-                ZStack {
-                    if glyph == .listening || glyph == .handsFree {
-                        Circle()
-                            .fill(StatusColorRole.recording.color.opacity(0.22))
-                            .frame(width: 20, height: 20)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 11) {
+                if let glyph = content.glyph {
+                    ZStack {
+                        if glyph == .listening || glyph == .handsFree {
+                            Circle()
+                                .fill(StatusColorRole.recording.color.opacity(0.22))
+                                .frame(width: 20, height: 20)
+                        }
+                        StateGlyphView(glyph: glyph, size: 12)
                     }
-                    StateGlyphView(glyph: glyph, size: 12)
+                    .frame(width: 20, height: 20)
                 }
-                .frame(width: 20, height: 20)
+                if let title = content.title {
+                    Text(title)
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(.primary.opacity(0.82))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                } else {
+                    RecordingWaveform(
+                        samples: model.waveformSamples,
+                        color: content.mark?.colorRole?.color ?? .secondary,
+                        height: 18
+                    )
+                    .frame(maxWidth: .infinity)
+                    Text(elapsedText)
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                }
             }
-            if let title = content.title {
-                Text(title)
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-            } else {
-                RecordingWaveform(
-                    samples: model.waveformSamples,
-                    color: content.mark?.colorRole?.color ?? .secondary,
-                    height: 18
-                )
-                .frame(maxWidth: .infinity)
-                Text(elapsedText)
-                    .font(.system(size: 13, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .contentTransition(reduceMotion ? .identity : .numericText())
+            .padding(.leading, 14)
+            .padding(.trailing, 16)
+            .frame(height: GlassTokens.Block.unit)
+
+            if let preview = content.livePreview, !preview.isEmpty {
+                Rectangle()
+                    .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                    .frame(height: GlassTokens.Stroke.hairline)
+                    .padding(.horizontal, 16)
+                    .accessibilityHidden(true)
+
+                Text(preview)
+                    .font(.words(15))
+                    .lineSpacing(3)
+                    .lineLimit(2)
+                    .truncationMode(.head)
+                    .foregroundStyle(.primary.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 13)
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 16)
-        .frame(height: GlassTokens.Block.unit)
     }
 
     // MARK: A sentence

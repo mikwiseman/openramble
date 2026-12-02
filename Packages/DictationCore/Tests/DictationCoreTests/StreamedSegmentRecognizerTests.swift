@@ -113,6 +113,26 @@ final class StreamedSegmentRecognizerTests: XCTestCase {
         }
         XCTAssertEqual(texts, [])
     }
+
+    func testPartialTextPublishesIncrementallyAsSegmentsRecognize() async {
+        final class Collector: @unchecked Sendable {
+            private let lock = NSLock()
+            var values: [String] = []
+            func append(_ value: String) { lock.withLock { values.append(value) } }
+        }
+        let collector = Collector()
+        let recognizer = StreamedSegmentRecognizer(
+            transcribe: { samples in
+                samples.count == 1 ? made("Hello") : (samples.count == 2 ? made("") : made("world"))
+            },
+            onPartialText: { collector.append($0) }
+        )
+        recognizer.submit([0])
+        recognizer.submit([0, 0])
+        recognizer.submit([0, 0, 0])
+        _ = await recognizer.finish()
+        XCTAssertEqual(collector.values, ["Hello", "Hello world"])
+    }
 }
 
 /// Records the highest number of callers inside the block at once.

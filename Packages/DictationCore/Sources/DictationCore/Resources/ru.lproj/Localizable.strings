@@ -804,3 +804,16 @@
 "Delete snippet “%@”" = "Удалить сниппет «%@»";
 "Voice snippets weren't saved: %@" = "Не удалось сохранить сниппеты: %@";
 "Saves all phrases and snippets to a file" = "Сохраняет все фразы и сниппеты в файл";
+"Notch" = "У выреза";
+"Show live preview while dictating" = "Показывать живой текст во время диктовки";
+"Displays recognized words in the dictation capsule as you speak. Kept hidden from screen shares and recordings." = "Показывает распознанные слова в капсуле диктовки по мере речи. Скрыто от записи и демонстрации экрана.";
+"Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Размещает панель диктовки сверху, под вырезом или внизу активного экрана";
+"App modes" = "Режимы приложений";
+"Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Редакторы кода и терминалы остаются в дословном режиме, чтобы команды и имена сохранялись точно. Сообщения, почта и заметки используют режим прозы с абзацами и списками.";
+"Automatic per app" = "Автоматически для каждого приложения";
+"Verbatim" = "Дословно";
+"Prose" = "Проза";
+"Reset to automatic mode" = "Сбросить на автоматический режим";
+"Add app override" = "Добавить правило для приложения";
+"No other open apps" = "Нет других открытых приложений";
+"Add app…" = "Добавить…";

@@ -3,6 +3,7 @@ import Foundation
 /// Where the non-activating dictation panel sits on the screen being used.
 public enum DictationOverlayPlacement: String, CaseIterable, Identifiable, Sendable {
     case top
+    case notch
     case bottom
 
     public var id: Self { self }
@@ -10,26 +11,35 @@ public enum DictationOverlayPlacement: String, CaseIterable, Identifiable, Senda
     var title: String {
         switch self {
         case .top: L10n.tr("Top")
+        case .notch: L10n.tr("Notch")
         case .bottom: L10n.tr("Bottom")
         }
     }
 }
 
 /// Pure geometry for the panel. `visibleFrame` already excludes the menu bar
-/// and the visible Dock, so both choices keep the feedback out of system UI.
+/// and the visible Dock, so all choices keep the feedback out of system UI.
 enum OverlayPlacementPolicy {
     static let edgeInset: CGFloat = 24
+    static let notchInset: CGFloat = 6
 
     static func origin(
         placement: DictationOverlayPlacement,
         visibleFrame: CGRect,
         panelSize: CGSize
     ) -> CGPoint {
-        CGPoint(
+        let y: CGFloat
+        switch placement {
+        case .top:
+            y = visibleFrame.maxY - panelSize.height - edgeInset
+        case .notch:
+            y = visibleFrame.maxY - panelSize.height - notchInset
+        case .bottom:
+            y = visibleFrame.minY + edgeInset
+        }
+        return CGPoint(
             x: visibleFrame.midX - panelSize.width / 2,
-            y: placement == .top
-                ? visibleFrame.maxY - panelSize.height - edgeInset
-                : visibleFrame.minY + edgeInset
+            y: y
         )
     }
 }

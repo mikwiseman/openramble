@@ -96,7 +96,7 @@ final class MenuSectionsTests: XCTestCase {
     func testScenario001() {
         XCTAssertEqual(
             sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording], [.openRecordings, .settings, .quit]]
+            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
         )
     }
 
@@ -107,7 +107,7 @@ final class MenuSectionsTests: XCTestCase {
             [
                 [.statusLine],
                 [.take(0)],
-                [.startRecording, .startScreenRecording],
+                [.startRecording, .startScreenRecording, .microphonePicker],
                 [.openRecordings, .settings, .quit],
             ]
         )
@@ -145,7 +145,7 @@ final class MenuSectionsTests: XCTestCase {
     func testScenario005() {
         XCTAssertEqual(
             sections(ready: false),
-            [[.statusLine], [.setupHints, .finishSetup], [.startRecording, .startScreenRecording], [.openRecordings, .settings, .quit]]
+            [[.statusLine], [.setupHints, .finishSetup], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
         )
     }
 
@@ -157,7 +157,7 @@ final class MenuSectionsTests: XCTestCase {
                 [.statusLine],
                 [.setupHints, .finishSetup],
                 [.take(0)],
-                [.startRecording, .startScreenRecording],
+                [.startRecording, .startScreenRecording, .microphonePicker],
                 [.openRecordings, .settings, .quit],
             ]
         )
@@ -169,7 +169,7 @@ final class MenuSectionsTests: XCTestCase {
     func testTheTakesNeedATakeFromThisRunAndStopAtThree() {
         XCTAssertEqual(
             sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording], [.openRecordings, .settings, .quit]]
+            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
         )
         XCTAssertEqual(sections(takes: 1)[1], [.take(0)])
         XCTAssertEqual(sections(takes: 3)[1], [.take(0), .take(1), .take(2)])
@@ -201,7 +201,7 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .startScreenRecording, .openRecordings, .settings, .quit,
+            .startRecording, .startScreenRecording, .microphonePicker, .openRecordings, .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))
     }
@@ -214,12 +214,12 @@ final class MenuSectionsTests: XCTestCase {
     func testRecoveredAudioStaysOutOfTheMenuUnlessRecoveryFaulted() {
         XCTAssertEqual(
             sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording], [.openRecordings, .settings, .quit]],
+            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]],
             "ordinary retained recordings are a Settings affair, not menu debris"
         )
         XCTAssertEqual(
             sections(recoveryFaulted: true),
-            [[.statusLine], [.revealRecoveredRecordings], [.startRecording, .startScreenRecording], [.openRecordings, .settings, .quit]]
+            [[.statusLine], [.revealRecoveredRecordings], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
         )
         XCTAssertFalse(
             sections(state: .listening, recoveryFaulted: true)

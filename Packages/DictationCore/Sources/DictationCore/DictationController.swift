@@ -276,6 +276,9 @@ public final class DictationController {
     /// seconds. `true` opens the wait, `false` closes it on every exit,
     /// including a throw.
     public var onEnginePreparationWait: (@MainActor (Bool) -> Void)?
+    /// Live words recognized so far while a take is still running, or `nil`
+    /// once the take ends or resets.
+    public var onLivePreviewChange: (@MainActor (String?) -> Void)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -578,8 +581,19 @@ public final class DictationController {
         // One stream per take. Built here rather than lazily so the sink is in
         // place before the first frame: a segment cut before anybody was
         // listening would be audio nobody ever recognizes.
-        let streamed = transcribeSamples.map { StreamedSegmentRecognizer(transcribe: $0) }
+        let streamed = transcribeSamples.map { transcribe in
+            StreamedSegmentRecognizer(transcribe: transcribe) { [weak self] partial in
+                Task { @MainActor [weak self] in
+                    guard let self, self.isCurrent(session),
+                          self.state == .listening || self.state == .transcribing,
+                          !self.cancellationRequested
+                    else { return }
+                    self.onLivePreviewChange?(partial)
+                }
+            }
+        }
         streamedSegments = streamed
+        onLivePreviewChange?(nil)
         Task.detached(priority: .userInitiated) { [weak self] in
             // The sink hops nothing and holds nothing: `submit` is safe from
             // the capture's own queue and returns at once.
@@ -1942,6 +1956,7 @@ public final class DictationController {
         pressDuringInsertion = nil
         guard DictationStopPolicy.canCancel(state: state) else { return }
         streamedSegments?.cancel()
+        onLivePreviewChange?(nil)
 
         // The order is important: first the flag, then cancel the task. Canceling a task does not
         // interrupts an already ongoing wait, and the flag is checked after each of them.
@@ -2168,6 +2183,7 @@ public final class DictationController {
         guard isCurrent(session) else { return }
         streamedSegments?.cancel()
         streamedSegments = nil
+        onLivePreviewChange?(nil)
 
         // Issue the terminal HUD command while N is still current, then make
         // its identity terminal before publishing any externally observable

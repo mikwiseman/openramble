@@ -24,6 +24,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     }
 
     private let transcribe: @Sendable ([Float]) async throws -> ASRResult
+    private let onPartialText: (@Sendable (String) -> Void)?
     private let lock = NSLock()
     /// The end of the chain. Each submission waits for the previous one, which
     /// is what keeps both the order and the one-at-a-time rule without a queue
@@ -43,8 +44,12 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     private var stopped = false
     private var cancelled = false
 
-    public init(transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult) {
+    public init(
+        transcribe: @escaping @Sendable ([Float]) async throws -> ASRResult,
+        onPartialText: (@Sendable (String) -> Void)? = nil
+    ) {
         self.transcribe = transcribe
+        self.onPartialText = onPartialText
     }
 
     /// Hand over one finished segment. Returns immediately.
@@ -81,8 +86,8 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     private var isAbandoned: Bool { lock.withLock { failure != nil || cancelled } }
 
     private func append(_ text: String, words segmentWords: [ASRResult.Word], processing seconds: TimeInterval) {
-        lock.withLock {
-            guard failure == nil, !cancelled else { return }
+        let joined: String? = lock.withLock {
+            guard failure == nil, !cancelled else { return nil }
             processing += seconds
             // Appended even when empty. A segment of pure breath recognizes as
             // nothing, and dropping it here would misalign the transcripts from
@@ -91,6 +96,12 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             // The blanks are filtered where the pieces are joined.
             texts.append(text)
             words.append(segmentWords)
+            guard !text.isEmpty else { return nil }
+            let combined = texts.filter { !$0.isEmpty }.joined(separator: " ")
+            return combined.isEmpty ? nil : combined
+        }
+        if let joined {
+            onPartialText?(joined)
         }
     }
 

@@ -143,6 +143,18 @@ struct MenuContent: View {
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
 
+        case .microphonePicker:
+            Menu {
+                Picker(L10n.tr("Microphone"), selection: $state.inputDeviceUID) {
+                    Text(L10n.tr("System default")).tag(String?.none)
+                    ForEach(state.availableInputDevices) { device in
+                        Text(device.name).tag(String?.some(device.uid))
+                    }
+                }
+            } label: {
+                Label(L10n.tr("Microphone"), systemImage: "mic")
+            }
+
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
                 Label(L10n.tr("Pause Recording"), systemImage: "pause.circle")

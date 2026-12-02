@@ -29,6 +29,16 @@ final class DictationOverlayCaptureTests: XCTestCase {
             "the panel shows failure messages — a person must be able to screenshot them"
         )
 
+        // The moment live dictated words enter the panel, exclude it from
+        // screen capture while keeping mouse clicks passing through.
+        overlay.setLivePreview("Hello world")
+        XCTAssertEqual(panel.sharingType, .none)
+        XCTAssertTrue(panel.ignoresMouseEvents)
+
+        // Clearing live words restores captureability.
+        overlay.setLivePreview(nil)
+        XCTAssertEqual(panel.sharingType, .readOnly)
+
         await overlay.dismiss()
     }
 }

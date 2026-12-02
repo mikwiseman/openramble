@@ -804,3 +804,16 @@
 "Delete snippet “%@”" = "Delete snippet “%@”";
 "Voice snippets weren't saved: %@" = "Voice snippets weren't saved: %@";
 "Saves all phrases and snippets to a file" = "Saves all phrases and snippets to a file";
+"Notch" = "Notch";
+"Show live preview while dictating" = "Show live preview while dictating";
+"Displays recognized words in the dictation capsule as you speak. Kept hidden from screen shares and recordings." = "Displays recognized words in the dictation capsule as you speak. Kept hidden from screen shares and recordings.";
+"Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Places dictation feedback at the top, under the notch, or at the bottom of the active screen";
+"App modes" = "App modes";
+"Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists.";
+"Automatic per app" = "Automatic per app";
+"Verbatim" = "Verbatim";
+"Prose" = "Prose";
+"Reset to automatic mode" = "Reset to automatic mode";
+"Add app override" = "Add app override";
+"No other open apps" = "No other open apps";
+"Add app…" = "Add app…";

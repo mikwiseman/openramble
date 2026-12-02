@@ -1004,6 +1004,38 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Shows rolling partial text inside the dictation block while speaking.
+    /// While words are visible, the panel is excluded from screen captures.
+    @Published public var showsLivePreview: Bool {
+        didSet {
+            guard oldValue != showsLivePreview else { return }
+            defaults.set(showsLivePreview, forKey: Keys.showsLivePreview)
+            if !showsLivePreview {
+                (overlay as? any LivePreviewPresenting)?.setLivePreview(nil)
+            }
+        }
+    }
+
+    /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
+    @Published public private(set) var appModeOverrides: [String: PromptMode]
+
+    /// Resolved policy governing Verbatim vs Prose per active application.
+    public var promptModePolicy: PromptModePolicy {
+        PromptModePolicy(overrides: appModeOverrides)
+    }
+
+    /// Sets or removes a custom formatting mode override for an app bundle ID.
+    public func setAppMode(_ mode: PromptMode?, for bundleIdentifier: String) {
+        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        if let mode {
+            appModeOverrides[key] = mode
+        } else {
+            appModeOverrides.removeValue(forKey: key)
+        }
+        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
+    }
+
     /// Replacement dictionary. Changes only through the methods below: direct write bypassed
     /// would check that the dictionary can be saved at all.
     @Published public private(set) var replacements: [DictionaryReplacement] {
@@ -1066,6 +1098,8 @@ public final class AppState: ObservableObject {
         static let detailedLogging = "detailedLogging"
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
+        static let showsLivePreview = "showsLivePreview"
+        static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         /// macOS global setup: what pressing 🌐 does.
@@ -1387,6 +1421,19 @@ public final class AppState: ObservableObject {
         overlayPlacement = DictationOverlayPlacement(
             rawValue: environment.defaults.string(forKey: Keys.overlayPlacement) ?? ""
         ) ?? SettingsDefaults.overlayPlacement
+        showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
+            ?? SettingsDefaults.showsLivePreview
+        if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
+            var parsed: [String: PromptMode] = [:]
+            for (bundleID, modeRaw) in rawOverrides {
+                if let mode = PromptMode(rawValue: modeRaw) {
+                    parsed[bundleID.lowercased()] = mode
+                }
+            }
+            appModeOverrides = parsed
+        } else {
+            appModeOverrides = [:]
+        }
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -1604,13 +1651,18 @@ public final class AppState: ObservableObject {
                 sounds: sounds,
                 recordingRecovery: recordingRecovery,
                 pipeline: { [weak self] target in
-                    self?.makePipeline(for: PromptModePolicy.category(for: target)) ?? TextPipeline()
+                    self?.makePipeline(for: target) ?? TextPipeline()
                 },
                 prepareForTranscription: makePrepareForTranscription(
                     engineDirectory: engineDirectory
                 ),
                 insertionDeadline: TextInserter.insertionDeadline
             )
+            controller.onLivePreviewChange = { [weak self] text in
+                guard let self else { return }
+                let preview = self.showsLivePreview ? text : nil
+                (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
+            }
             controller.onStateChange = { [weak self] state in
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
@@ -2470,7 +2522,7 @@ public final class AppState: ObservableObject {
         // The words were shaped for the app they were dictated into; the app
         // in front now may be a terminal, which never gets a paragraph break.
         // History keeps them as they were, for a paste into a prose app.
-        let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
+        let text = ParagraphBreaks.fit(words, to: promptModePolicy.mode(for: target))
         let wereWaiting = isLastTake && waitingWords != nil
         let neverLanded = isLastTake && recoveredText != nil
         isRecoveryOperationActive = true
@@ -5410,7 +5462,17 @@ public final class AppState: ObservableObject {
     /// verbatim, and nothing is ever pressed. A take recognized again from
     /// History uses the kind its take went to.
     private func makePipeline(
+        for target: TargetApplication?,
+        spokenCorrections: Bool = true
+    ) -> any TextProcessing {
+        let category = PromptModePolicy.category(for: target)
+        let mode = promptModePolicy.mode(for: target)
+        return makePipeline(for: category, mode: mode, spokenCorrections: spokenCorrections)
+    }
+
+    private func makePipeline(
         for category: ApplicationCategory = .unknown,
+        mode: PromptMode? = nil,
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         // Safe built-in technical vocabulary is part of recognition, not a
@@ -5428,7 +5490,7 @@ public final class AppState: ObservableObject {
                 snippets: snippets,
                 allowPressReturnCommand: category == .terminal,
                 spokenCorrections: spokenCorrections,
-                mode: category.defaultMode
+                mode: mode ?? category.defaultMode
             ),
             appendsSpace: appendsTrailingSpace
         )

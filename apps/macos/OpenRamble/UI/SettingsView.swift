@@ -169,6 +169,14 @@ private struct GeneralSettings: View {
                     default: SettingsDefaults.soundsEnabled
                 )
                 BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Show live preview while dictating"),
+                    symbol: "text.bubble",
+                    hint: L10n.tr("Displays recognized words in the dictation capsule as you speak. Kept hidden from screen shares and recordings."),
+                    isOn: $state.showsLivePreview,
+                    default: SettingsDefaults.showsLivePreview
+                )
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Dictation panel"),
                     symbol: "macwindow",
@@ -182,9 +190,11 @@ private struct GeneralSettings: View {
                     }
                     .labelsHidden()
                     .accessibilityLabel(L10n.tr("Dictation panel"))
-                    .accessibilityHint(L10n.tr("Places dictation feedback at the top or bottom of the active screen"))
+                    .accessibilityHint(L10n.tr("Places dictation feedback at the top, under the notch, or at the bottom of the active screen"))
                 }
             }
+
+            appModesSection
 
             BlockSection(
                 L10n.tr("History"),
@@ -265,6 +275,96 @@ private struct GeneralSettings: View {
                 )
             }
         }
+    }
+
+    // MARK: App modes
+
+    private var appModesSection: some View {
+        let sortedOverrides = state.appModeOverrides.sorted { $0.key < $1.key }
+        let runningApps = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
+            .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
+
+        return BlockSection(
+            L10n.tr("App modes"),
+            footer: L10n.tr("Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists.")
+        ) {
+            if sortedOverrides.isEmpty {
+                BlockRow(
+                    title: L10n.tr("Automatic per app"),
+                    symbol: "app.badge.checkmark"
+                ) {
+                    addAppModeMenu(runningApps: runningApps)
+                }
+            } else {
+                ForEach(Array(sortedOverrides.enumerated()), id: \.element.key) { index, entry in
+                    if index > 0 { BlockDivider(inset: 54) }
+                    BlockRow(
+                        title: Self.displayName(for: entry.key),
+                        symbol: "app"
+                    ) {
+                        HStack(spacing: 8) {
+                            Picker("", selection: Binding(
+                                get: { entry.value },
+                                set: { state.setAppMode($0, for: entry.key) }
+                            )) {
+                                Text(L10n.tr("Verbatim")).tag(PromptMode.verbatim)
+                                Text(L10n.tr("Prose")).tag(PromptMode.prose)
+                            }
+                            .labelsHidden()
+                            .frame(width: 112)
+
+                            Button {
+                                state.setAppMode(nil, for: entry.key)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help(L10n.tr("Reset to automatic mode"))
+                            .accessibilityLabel(L10n.tr("Reset to automatic mode"))
+                        }
+                    }
+                }
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Add app override"),
+                    symbol: "plus.app"
+                ) {
+                    addAppModeMenu(runningApps: runningApps)
+                }
+            }
+        }
+    }
+
+    private func addAppModeMenu(runningApps: [NSRunningApplication]) -> some View {
+        Menu {
+            if runningApps.isEmpty {
+                Text(L10n.tr("No other open apps"))
+            } else {
+                ForEach(runningApps, id: \.processIdentifier) { app in
+                    if let bundleID = app.bundleIdentifier {
+                        let name = app.localizedName ?? bundleID
+                        Menu(name) {
+                            Button(L10n.tr("Verbatim")) { state.setAppMode(.verbatim, for: bundleID) }
+                            Button(L10n.tr("Prose")) { state.setAppMode(.prose, for: bundleID) }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Text(L10n.tr("Add app…"))
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+    }
+
+    private static func displayName(for bundleIdentifier: String) -> String {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
+            return FileManager.default.displayName(atPath: url.path)
+                .replacingOccurrences(of: ".app", with: "")
+        }
+        return bundleIdentifier
     }
 
     // MARK: The two hardware instrument cards

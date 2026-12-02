@@ -92,6 +92,8 @@ struct OverlayContent: Equatable {
     var waiting: WaitingWords?
     /// How a waiting take ended, said once before the block leaves.
     var outcome: TakeOutcome?
+    /// Live rolling transcript while speaking, when live preview is enabled.
+    var livePreview: String?
 
     /// VoiceOver never speaks while the microphone is open: whatever it says
     /// then is played into that microphone and dictated. The moment it opens
@@ -104,11 +106,12 @@ struct OverlayContent: Equatable {
 
     /// One width per kind: every take state shares the recording layout,
     /// hands-free included, so the block never re-centres mid-take; a notice
-    /// needs room for a sentence, and waiting words need room to be read in
-    /// full.
+    /// needs room for a sentence, a live preview expands calmly to show rolling
+    /// words, and waiting words need room to be read in full.
     var panelWidth: Double {
         if waiting != nil { return 384 }
         if outcome != nil { return 320 }
+        if let livePreview, !livePreview.isEmpty { return 360 }
         return tone == nil ? 244 : 320
     }
 
@@ -122,7 +125,9 @@ struct OverlayContent: Equatable {
 
     /// Whether the block shows what the person said. While it does, it is
     /// kept out of screen captures and recordings.
-    var showsDictatedWords: Bool { waiting != nil }
+    var showsDictatedWords: Bool {
+        waiting != nil || !(livePreview ?? "").isEmpty
+    }
 
     /// How long a state lasts before it earns a title or a spoken word.
     static let titleDelay: Duration = .milliseconds(500)
@@ -133,6 +138,7 @@ struct OverlayContent: Equatable {
     ///     runs; `nil` while the key is held.
     ///   - waiting: words that could not land.
     ///   - outcome: how a waiting take just ended.
+    ///   - livePreview: live rolling words while speaking, or `nil`.
     ///   - key: the dictation key, as drawn and as spoken.
     static func make(
         state: DictationState,
@@ -143,6 +149,7 @@ struct OverlayContent: Equatable {
         handsFreeFinishKey: String? = nil,
         waiting: WaitingWords? = nil,
         outcome: TakeOutcome? = nil,
+        livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
@@ -199,6 +206,8 @@ struct OverlayContent: Equatable {
             )
 
         case .listening:
+            let preview = livePreview?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let visiblePreview = (preview?.isEmpty == false) ? preview : nil
             let seconds = spokenSeconds(elapsed)
             if let handsFreeFinishKey {
                 // The lock is the whole message. The way out is the key the
@@ -213,7 +222,8 @@ struct OverlayContent: Equatable {
                         String(describing: seconds),
                         handsFreeFinishKey
                     ),
-                    voice: .cue
+                    voice: .cue,
+                    livePreview: visiblePreview
                 )
             }
             return OverlayContent(
@@ -221,10 +231,13 @@ struct OverlayContent: Equatable {
                 accessibilityLabel: L10n.tr("Recording, %@.", String(describing: seconds)),
                 // The main cue throughout the application: without it, a blind
                 // person does not know that the microphone is on.
-                voice: .cue
+                voice: .cue,
+                livePreview: visiblePreview
             )
 
         case .transcribing:
+            let preview = livePreview?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let visiblePreview = (preview?.isEmpty == false) ? preview : nil
             // The words are safe either way, and the distinction is the
             // difference between a panel that is working and a panel that is
             // waiting. A model that has to be loaded costs seconds, and on a
@@ -238,14 +251,16 @@ struct OverlayContent: Equatable {
                     mark: .working,
                     accessibilityLabel: L10n.tr("Recording stopped, waiting for the speech model to load")
                         + ". " + L10n.tr("Your words are waiting, not lost."),
-                    voice: .speech(L10n.tr("Waiting for the speech model to load"), urgent: false)
+                    voice: .speech(L10n.tr("Waiting for the speech model to load"), urgent: false),
+                    livePreview: visiblePreview
                 )
             }
             return OverlayContent(
                 title: hasLingered ? L10n.tr("Writing it down…") : nil,
                 mark: hasLingered ? .working : .closed,
                 accessibilityLabel: L10n.tr("Recording stopped, transcribing speech"),
-                voice: hasLingered ? .speech(L10n.tr("Writing it down…"), urgent: false) : nil
+                voice: hasLingered ? .speech(L10n.tr("Writing it down…"), urgent: false) : nil,
+                livePreview: visiblePreview
             )
 
         case .inserting:
