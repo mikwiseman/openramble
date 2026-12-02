@@ -10,6 +10,8 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var confirmsRemoval = false
+    @State private var showsGuide = false
+    @State private var showsWalkthrough = false
 
     var body: some View {
         @Bindable var dictation = dictation
@@ -192,6 +194,46 @@ struct SettingsView: View {
                         }
                     }
 
+                    // Guide & walkthrough
+                    cardSection(title: "Guide") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Button {
+                                showsGuide = true
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Label("Feature Guide", systemImage: "book.pages")
+                                        .font(.body.weight(.medium))
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider()
+
+                            Button {
+                                showsWalkthrough = true
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Label("Replay Walkthrough", systemImage: "sparkles")
+                                        .font(.body.weight(.medium))
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            SettingsNote("Revisit the live voice try-out, dictation keyboard setup, and quick triggers.")
+                        }
+                    }
+
                     // Privacy & source
                     cardSection(title: "Privacy") {
                         VStack(alignment: .leading, spacing: 10) {
@@ -251,6 +293,14 @@ struct SettingsView: View {
                 }
             } message: {
                 Text("Your takes stay. To write new ones, the model is downloaded again.")
+            }
+            .sheet(isPresented: $showsGuide) {
+                IOSFeatureGuideSheet()
+            }
+            .fullScreenCover(isPresented: $showsWalkthrough) {
+                IOSOnboardingFlowView {
+                    showsWalkthrough = false
+                }
             }
         }
         .presentationDetents([.large])

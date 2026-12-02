@@ -3,11 +3,11 @@ import DictationCore
 import LocalASR
 import SwiftUI
 
-/// First launch: from installation to the first dictated phrase.
+/// First launch: from installation to a verified dictation and full feature guide.
 ///
-/// Three poised steps on a serene architectural canvas: a physical keycap that
-/// answers your hand, one unified setup checklist card, and an editorial trial
-/// page where your first spoken words land.
+/// Four focused steps on a calm architectural canvas: a physical keycap that
+/// answers your hand, one unified setup checklist card, an interactive try-out
+/// playground, and a complete feature guide you can revisit anytime.
 struct OnboardingView: View {
     @ObservedObject var state: AppState
     let onFinish: () -> Void
@@ -21,6 +21,8 @@ struct OnboardingView: View {
     @State private var movingForward = true
     @State private var trial = ""
     @State private var trialStartCount = 0
+    @State private var selectedPrompt: OnboardingTryOutPrompt = .cleanUp
+    @State private var guideTopic: FeatureGuideTopic = .dictation
     @State private var showAccessibilityRepairConfirmation = false
     @FocusState private var trialFocused: Bool
     @StateObject private var keyEcho = KeyEcho()
@@ -40,8 +42,8 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(.horizontal, 48)
-                .padding(.top, 42)
+                .padding(.horizontal, step == .guide ? 32 : 48)
+                .padding(.top, step == .guide ? 28 : 38)
                 .padding(.bottom, 12)
                 .id(step)
                 .transition(
@@ -87,7 +89,7 @@ struct OnboardingView: View {
             .padding(.top, 16)
             .padding(.bottom, 18)
         }
-        .frame(width: 640, height: 680)
+        .frame(width: 760, height: 700)
         .background(SurfacePalette.canvas(for: colorScheme))
         .confirmationDialog(
             L10n.tr("Repair Accessibility access?"),
@@ -109,6 +111,7 @@ struct OnboardingView: View {
         case .welcome: welcome
         case .setup: setup
         case .tryIt: tryIt
+        case .guide: guide
         }
     }
 
@@ -120,12 +123,11 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 4)
 
-            // Quiet signature brand emblem medallion.
             BrandMarkGlyph(size: 26)
                 .foregroundStyle(.primary)
                 .frame(width: 50, height: 50)
                 .groupedCardSurface(cornerRadius: 14)
-                .padding(.bottom, 22)
+                .padding(.bottom, 18)
 
             Text(L10n.tr("Hold a key, speak, let go."))
                 .displayHeading(36)
@@ -137,10 +139,10 @@ struct OnboardingView: View {
                 .font(.system(size: 15.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.top, 10)
+                .padding(.top, 8)
 
             KeyCap(title: state.hotkey.shortTitle, size: .hero, isPressed: keyEcho.isDown)
-                .padding(.top, 42)
+                .padding(.top, 30)
 
             HStack(spacing: 7) {
                 if keyEcho.wasPressed {
@@ -162,11 +164,36 @@ struct OnboardingView: View {
                     : SurfacePalette.recessed(for: colorScheme),
                 in: Capsule(style: .continuous)
             )
-            .padding(.top, 20)
+            .padding(.top, 16)
             .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.2), value: keyEcho.wasPressed)
             .accessibilityHidden(true)
 
-            Spacer(minLength: 16)
+            Spacer(minLength: 18)
+
+            // Four concrete pillars so the person sees the full scope before setup.
+            HStack(spacing: 10) {
+                welcomePillar(
+                    symbol: "waveform",
+                    title: L10n.tr("Dictation anywhere"),
+                    detail: L10n.tr("Hold or double-press in any app")
+                )
+                welcomePillar(
+                    symbol: "text.badge.checkmark",
+                    title: L10n.tr("Clean Verbatim"),
+                    detail: L10n.tr("Removes fillers without rewriting")
+                )
+                welcomePillar(
+                    symbol: "record.circle",
+                    title: L10n.tr("Meetings and screen"),
+                    detail: L10n.tr("Local speakers and summaries")
+                )
+                welcomePillar(
+                    symbol: "lock.shield",
+                    title: L10n.tr("100% offline"),
+                    detail: L10n.tr("No account, open source")
+                )
+            }
+            .padding(.bottom, 12)
 
             // The privacy promise, calm and transparent.
             HStack(alignment: .top, spacing: 10) {
@@ -188,9 +215,9 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(maxWidth: 480, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .groupedCardSurface(cornerRadius: 14)
-            .padding(.bottom, 8)
+            .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity)
         .onAppear {
@@ -200,9 +227,28 @@ struct OnboardingView: View {
         .onDisappear { keyEcho.stop() }
     }
 
+    private func welcomePillar(symbol: String, title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            RowIconBadge(symbol: symbol)
+            Text(title)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(detail)
+                .font(.small)
+                .foregroundStyle(.secondary)
+                .lineSpacing(1.5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .groupedCardSurface(cornerRadius: 14)
+    }
+
     // MARK: - Step 2: Setup
 
-    /// One unified setup card holding the speech model and both permissions.
+    /// One unified setup card holding the speech model, both permissions, and
+    /// the dictation key choice.
     private var setup: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -278,6 +324,20 @@ struct OnboardingView: View {
                             .padding(.top, 4)
                         }
                     }
+                    BlockDivider(inset: 56)
+                    BlockRow(
+                        title: L10n.tr("Dictation key"),
+                        detail: L10n.tr("Hold to talk, or double-press to speak hands-free."),
+                        symbol: "keyboard"
+                    ) {
+                        Picker("", selection: $state.hotkey) {
+                            ForEach(DictationHotkey.allCases, id: \.self) { key in
+                                Text(key.title).tag(key)
+                            }
+                        }
+                        .labelsHidden()
+                        .accessibilityLabel(L10n.tr("Dictation key"))
+                    }
                 }
                 .groupedCardSurface()
 
@@ -331,16 +391,62 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Step 3: Try It
+    // MARK: - Step 3: Interactive Try-Out Playground
 
-    /// Teach by doing: an editorial paper surface where your first spoken
-    /// words arrive, paired with a live tactile key strip underneath.
+    /// Teach by doing: three switchable practice prompts over an editorial paper
+    /// surface where the person's first spoken words arrive.
     private var tryIt: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             OnboardingStepHeader(
                 title: L10n.tr("Hold %@ and say something.", String(describing: state.hotkey.shortTitle)),
                 subtitle: L10n.tr("Let go when you are done. The words land in the note below.")
             )
+
+            // Switchable scenario pills so the person can try Clean Verbatim,
+            // hands-free lists, or terminal commands right away.
+            HStack(spacing: 8) {
+                ForEach(OnboardingTryOutPrompt.allCases) { prompt in
+                    Button {
+                        selectedPrompt = prompt
+                        if !trialSucceeded { trial = "" }
+                        trialFocused = true
+                    } label: {
+                        Text(prompt.title())
+                            .font(.system(size: 12.5, weight: selectedPrompt == prompt ? .semibold : .medium))
+                            .foregroundStyle(selectedPrompt == prompt ? .primary : .secondary)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 6)
+                            .background(
+                                selectedPrompt == prompt
+                                    ? SurfacePalette.card(for: colorScheme)
+                                    : SurfacePalette.recessed(for: colorScheme),
+                                in: Capsule(style: .continuous)
+                            )
+                            .overlay {
+                                if selectedPrompt == prompt {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(
+                                            SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
+                                            lineWidth: 0.75
+                                        )
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isDictationBusy)
+                }
+                Spacer()
+                if !trial.isEmpty {
+                    Button(L10n.tr("Clear")) {
+                        trial = ""
+                        trialFocused = true
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .controlSize(.small)
+                    .disabled(isDictationBusy)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selectedPrompt)
 
             if let line = modelCard.setupLine {
                 HStack(spacing: 8) {
@@ -368,7 +474,7 @@ struct OnboardingView: View {
                     TextEditor(text: $trial)
                         .font(.words(21))
                         .lineSpacing(6)
-                        .frame(minHeight: 140, maxHeight: .infinity)
+                        .frame(minHeight: 130, maxHeight: .infinity)
                         .focused($trialFocused)
                         .scrollContentBackground(.hidden)
                         .onAppear { trialFocused = true }
@@ -379,7 +485,7 @@ struct OnboardingView: View {
                                     Text(L10n.tr("Try saying"))
                                         .font(.small.weight(.semibold))
                                         .foregroundStyle(.tertiary)
-                                    Text(OnboardingStep.tryOutSuggestion())
+                                    Text(selectedPrompt.phrase())
                                         .font(.words(21))
                                         .lineSpacing(5)
                                         .foregroundStyle(.tertiary)
@@ -394,7 +500,6 @@ struct OnboardingView: View {
                 }
                 .padding(22)
 
-                // Live contextual pill inside the top-right corner of the manuscript.
                 if trialSucceeded {
                     HStack(spacing: 6) {
                         StateGlyphView(glyph: .pasted, size: 11)
@@ -430,12 +535,7 @@ struct OnboardingView: View {
                 }
             }
             .background(
-                trialSucceeded
-                    ? AnyShapeStyle(
-                        SurfacePalette.card(for: colorScheme)
-                            .blendMode(.normal)
-                    )
-                    : AnyShapeStyle(SurfacePalette.card(for: colorScheme)),
+                SurfacePalette.card(for: colorScheme),
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
             .overlay {
@@ -458,6 +558,13 @@ struct OnboardingView: View {
             .animation(reduceMotion ? nil : .spring(duration: 0.30, bounce: 0.18), value: trialSucceeded)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isListening)
 
+            Text(selectedPrompt.note(hotkeyTitle: state.hotkey.title))
+                .font(.detail)
+                .foregroundStyle(.secondary)
+                .lineSpacing(1.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+
             // Tactile key strip beneath the manuscript.
             HStack(alignment: .center, spacing: GlassTokens.Space.stack) {
                 DictationKeyMenu(
@@ -474,7 +581,7 @@ struct OnboardingView: View {
                                 .font(.system(size: 14, weight: .semibold))
                         }
                         .accessibilityElement(children: .combine)
-                        Text(L10n.tr("OpenRamble lives in your menu bar at the top of the screen. Settings can move it to the Dock instead — never to neither."))
+                        Text(L10n.tr("Continue to see all shortcuts, voice commands, and local meeting tools."))
                             .font(.detail)
                             .foregroundStyle(.secondary)
                             .lineSpacing(1.5)
@@ -516,7 +623,7 @@ struct OnboardingView: View {
                                 .buttonStyle(.bordered)
                                 .accessibilityHint(L10n.tr("Stops the current dictation so you can continue setup."))
                         }
-                        Button(L10n.tr("Skip the try-out")) { finishOnboarding() }
+                        Button(L10n.tr("Skip the try-out")) { forward() }
                             .buttonStyle(QuietButtonStyle())
                             .disabled(isDictationBusy)
                             .accessibilityHint(
@@ -527,7 +634,26 @@ struct OnboardingView: View {
                 }
             }
             .frame(minHeight: KeyCap.Size.large.height + KeyCap.Size.large.travel + KeyCap.Size.large.wellInset * 2)
-            .padding(.bottom, 6)
+            .padding(.bottom, 4)
+        }
+    }
+
+    // MARK: - Step 4: Feature Guide
+
+    private var guide: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L10n.tr("Everything OpenRamble can do"))
+                    .displayHeading(28)
+                    .accessibilityAddTraits(.isHeader)
+                Text(L10n.tr("OpenRamble lives in your menu bar at the top of the screen. You can open this guide again anytime from Settings or the Help menu."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 2)
+
+            FeatureGuideView(state: state, selectedTopic: $guideTopic)
         }
     }
 
@@ -645,7 +771,7 @@ private struct OnboardingStepHeader: View {
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 450)
+                    .frame(maxWidth: 480)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

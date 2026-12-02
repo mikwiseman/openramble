@@ -10,9 +10,10 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
     case welcome
     case setup
     case tryIt
+    case guide
 
-    /// Where the window opens. A relaunch mid-setup — a repair, a crash, a
-    /// quit — resumes at setup instead of replaying the pitch; a grant is the
+    /// Where the window opens. A relaunch mid-setup (a repair, a crash, a quit)
+    /// resumes at setup instead of replaying the welcome step. A grant is the
     /// evidence, because it survives the relaunch and only setup produces one.
     static func first(microphoneGranted: Bool, accessibilityGranted: Bool) -> OnboardingStep {
         microphoneGranted || accessibilityGranted ? .setup : .welcome
@@ -23,8 +24,8 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
 
     /// Is there somewhere to return?
     ///
-    /// At the first step there is no “Back” button: it would lead to nowhere, and the extinguished
-    /// the button looks broken.
+    /// At the first step there is no Back button: it would lead nowhere, and a
+    /// disabled button looks broken.
     var hasPrevious: Bool { previous != nil }
 
     var isLast: Bool { next == nil }
@@ -50,16 +51,59 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
     /// it was said. "Scratch that" is English only; Russian heard "Зачеркни"
     /// as "Зачерпни", so it gets a hesitation instead.
     static func tryOutSuggestion(language: AppLanguage? = nil) -> String {
-        L10n.tr("“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”", language: language)
+        OnboardingTryOutPrompt.cleanUp.phrase(language: language)
     }
 
     var progressText: String { L10n.tr("%@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count)) }
 
     /// The same thing in words.
     ///
-    /// "1 of 3" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
+    /// "1 of 4" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
     var progressAccessibilityLabel: String {
         L10n.tr("Step %@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count))
+    }
+}
+
+/// Interactive practice prompts on the try-out step so a new user can test
+/// Clean Verbatim, hands-free lists, and terminal commands right away.
+enum OnboardingTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
+    case cleanUp
+    case handsFree
+    case terminal
+
+    var id: Self { self }
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .cleanUp:
+            return L10n.tr("Clean up fillers", language: language)
+        case .handsFree:
+            return L10n.tr("Hands-free list", language: language)
+        case .terminal:
+            return L10n.tr("Terminal command", language: language)
+        }
+    }
+
+    func phrase(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .cleanUp:
+            return L10n.tr("“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”", language: language)
+        case .handsFree:
+            return L10n.tr("\"Shopping list. Bullet point coffee beans. Bullet point oat milk. Bullet point sourdough.\"", language: language)
+        case .terminal:
+            return L10n.tr("\"Run the test suite and show the git diff. Send it.\"", language: language)
+        }
+    }
+
+    func note(hotkeyTitle: String, language: AppLanguage? = nil) -> String {
+        switch self {
+        case .cleanUp:
+            return L10n.tr("Clean Verbatim drops filler words and removes anything you cancel out loud without rewriting your phrasing.", language: language)
+        case .handsFree:
+            return L10n.tr("Double-press %@ to talk without holding it, then press it once more to finish.", hotkeyTitle, language: language)
+        case .terminal:
+            return L10n.tr("In Terminal, iTerm2, Warp, or Ghostty, ending with \"Send it\" presses Return for you. Code paths and backticks stay untouched.", language: language)
+        }
     }
 }
 
@@ -67,8 +111,8 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
 ///
 /// The list is the whole safety property, so it is written down as a type
 /// rather than as a parameter list that each caller fills in for itself. A
-/// screen may only be held by a fact that is the person's to change — two
-/// permissions, a download they start — or by work genuinely in motion that
+/// screen may only be held by a fact that is the person's to change (two
+/// permissions, a download they start) or by work genuinely in motion that
 /// ends on its own. A loaded engine is neither: residency gives its memory back
 /// whenever the Mac asks, and that engine's own comeback is the next key press,
 /// which nobody makes while this very screen is holding them here. It was on
@@ -103,24 +147,23 @@ struct OnboardingConditions {
 
 /// Does it allow a step further and, if not, why.
 ///
-/// Reason is not decoration. An extinguished button leaves a person without explanation
-/// guess what they want from him; for a blind person it is simply an “inaccessible button”
-/// Next”, and this completes the installation.
+/// Reason is not decoration. A disabled button leaves a person guessing what is
+/// expected, and for VoiceOver users it ends setup without an explanation.
 enum OnboardingGate {
-    /// `nil` - you can move on.
+    /// `nil` means the person can move on.
     static func blockReason(
         step: OnboardingStep,
         conditions: OnboardingConditions
     ) -> String? {
-        // While a take is running, Back, Next and Skip are all disabled — this
-        // is the sentence under all of them. It outranks the step's own reason
-        // because it is the one thing the person can act on right now.
+        // While a take is running, Back, Next and Skip are all disabled. This
+        // sentence outranks the step's own reason because it is the one thing
+        // the person can act on right now.
         if conditions.isDictationBusy {
             return L10n.tr("Finish or cancel the current dictation first.")
         }
 
         switch step {
-        case .welcome:
+        case .welcome, .guide:
             return nil
 
         case .tryIt:
@@ -128,17 +171,14 @@ enum OnboardingGate {
             // This step asks for a key press, so it is held by whatever holds
             // that press. After a fresh install that is the one-time compile,
             // and for its twenty to forty seconds "try dictation first" asks
-            // for something the app itself is refusing — the person holds the
-            // key, nothing records, and the screen keeps asking. The compile
-            // ends by itself and "Skip the try-out" is on the same screen, so
-            // nothing here is a deadlock; it only has to be true.
+            // for something the app itself is refusing. The compile ends by
+            // itself and "Skip the try-out" is on the same screen, so nothing
+            // here is a deadlock.
             if let refusal = conditions.dictationRefusal { return refusal }
             return L10n.tr("Try dictation first, or press “Skip the try-out”.")
 
         case .setup:
-            // Permissions and the local model are one setup job. Keeping them on
-            // separate pages created an almost empty “Model ready” step for existing
-            // installs and made the shortest path feel longer than it is.
+            // Permissions and the local model are one setup job.
             switch (conditions.microphoneGranted, conditions.accessibilityGranted) {
             case (true, true): break
             case (false, false): return L10n.tr("Two permissions left to grant — Microphone and Accessibility.")

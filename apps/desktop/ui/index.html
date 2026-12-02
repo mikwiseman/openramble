@@ -7,7 +7,7 @@
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <style>
-      /* Precision Editorial Instrument — shared visual grammar with macOS and iOS.
+      /* Precision Editorial Instrument: shared visual grammar with macOS and iOS.
        * Uses native platform surfaces (Mica / solid) rather than imitating Liquid
        * Glass: calm layered canvas, crisp elevated grouped cards, optical serif
        * for spoken words, and tactile hardware keycaps.
@@ -20,19 +20,23 @@
         --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.045);
         --recessed: rgba(0, 0, 0, 0.038);
         --label: rgba(0, 0, 0, 0.88);
-        --label-2: rgba(0, 0, 0, 0.54);
-        --label-3: rgba(0, 0, 0, 0.34);
+        --label-2: rgba(0, 0, 0, 0.56);
+        --label-3: rgba(0, 0, 0, 0.36);
 
         --fill: rgba(116, 116, 128, 0.10);
         --fill-strong: rgba(116, 116, 128, 0.17);
         --hairline: rgba(0, 0, 0, 0.075);
         --sheen: rgba(255, 255, 255, 0.85);
+        --ink-fill: #18181b;
+        --ink-text: #ffffff;
 
         --accent: #007aff;
-        --good: #34c759;
-        --bad: #ff9500;
+        --good: #248a3d;
+        --good-soft: rgba(52, 199, 89, 0.11);
+        --bad: #c93400;
         --sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
         --serif: ui-serif, Georgia, Cambria, "Noto Serif", "DejaVu Serif", "Liberation Serif", serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
       }
 
       @media (prefers-color-scheme: dark) {
@@ -44,13 +48,16 @@
           --recessed: rgba(255, 255, 255, 0.055);
           --label: rgba(255, 255, 255, 0.92);
           --label-2: rgba(255, 255, 255, 0.58);
-          --label-3: rgba(255, 255, 255, 0.34);
+          --label-3: rgba(255, 255, 255, 0.36);
           --fill: rgba(118, 118, 128, 0.24);
           --fill-strong: rgba(118, 118, 128, 0.36);
           --hairline: rgba(255, 255, 255, 0.09);
           --sheen: rgba(255, 255, 255, 0.16);
+          --ink-fill: #f5f5f7;
+          --ink-text: #141416;
           --accent: #0a84ff;
           --good: #30d158;
+          --good-soft: rgba(48, 209, 88, 0.16);
           --bad: #ff9f0a;
         }
       }
@@ -81,17 +88,17 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         scroll-padding-top: 2.6rem;
-        padding: var(--top-inset) 2rem 2.5rem;
+        padding: var(--top-inset) 1.75rem 2.25rem;
       }
 
-      :root { --top-inset: 1.5rem; }
-      :root.is-macos { --top-inset: 2.6rem; }
+      :root { --top-inset: 1.4rem; }
+      :root.is-macos { --top-inset: 2.5rem; }
 
       .page {
-        max-width: var(--block-column);
+        max-width: 680px;
         margin: 0 auto;
         display: grid;
-        gap: 1.5rem;
+        gap: 1.35rem;
       }
 
       ::-webkit-scrollbar { width: 10px; }
@@ -109,11 +116,18 @@
         -webkit-app-region: drag; z-index: 10;
       }
 
-      header {
+      header.topbar {
         display: flex;
         align-items: center;
-        gap: 0.9rem;
-        padding: 0.25rem 0 0.25rem;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: 0.15rem 0;
+      }
+      .identity {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
       }
       .brand {
         width: 44px;
@@ -126,12 +140,45 @@
         place-items: center;
         flex: none;
       }
+      .brand.large {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        margin: 0 auto 0.9rem;
+      }
       h1 {
         font: 400 1.65rem/1.15 var(--serif);
         letter-spacing: -0.025em;
-        margin: 0 0 0.15rem;
+        margin: 0 0 0.12rem;
       }
-      .tagline { color: var(--label-2); margin: 0; font-size: 0.92rem; }
+      .tagline { color: var(--label-2); margin: 0; font-size: 0.9rem; }
+
+      /* Segmented navigation */
+      .segmented {
+        display: inline-flex;
+        flex: none;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--recessed);
+        border: var(--stroke-hairline) solid var(--hairline);
+        gap: 2px;
+      }
+      .segmented button {
+        border: none;
+        background: transparent;
+        color: var(--label-2);
+        padding: 0.34rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .segmented button.active {
+        background: var(--card);
+        color: var(--label);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
 
       section { display: grid; gap: 0.5rem; }
 
@@ -140,6 +187,11 @@
         color: var(--label-2);
         margin: 0;
         padding: 0 0.25rem;
+      }
+      h3 {
+        font-size: 0.94rem; font-weight: 600;
+        color: var(--label);
+        margin: 0;
       }
 
       .card {
@@ -150,13 +202,13 @@
         padding: 1rem 1.15rem;
       }
 
-      p { margin: 0; max-width: 42rem; color: var(--label-2); }
-      p.plain { color: var(--label); font-size: 0.95rem; line-height: 1.6; }
+      p { margin: 0; max-width: 44rem; color: var(--label-2); }
+      p.plain { color: var(--label); font-size: 0.94rem; line-height: 1.6; }
 
       .row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.85rem; flex-wrap: wrap; }
       [hidden] { display: none !important; }
 
-      button, input {
+      button, input, textarea {
         font: inherit;
         color: var(--label);
         border: var(--stroke-hairline) solid var(--card-stroke);
@@ -166,7 +218,7 @@
       }
 
       button {
-        padding: 0.42rem 0.95rem;
+        padding: 0.44rem 0.98rem;
         border-radius: 999px;
         font-weight: 500;
         cursor: pointer;
@@ -176,31 +228,42 @@
       button:disabled { opacity: 0.4; cursor: default; transform: none; }
 
       button.primary {
-        background: var(--accent);
+        background: var(--ink-fill);
         border-color: transparent;
-        color: #fff;
+        color: var(--ink-text);
         font-weight: 600;
-        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
       }
-      button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
+      button.primary:hover { opacity: 0.9; background: var(--ink-fill); }
+
+      button.quiet {
+        background: transparent;
+        border-color: transparent;
+        color: var(--label-2);
+      }
+      button.quiet:hover {
+        background: var(--recessed);
+        color: var(--label);
+      }
 
       input { padding: 0.42rem 0.7rem; min-width: 9.5rem; }
-      input::placeholder { color: var(--label-3); }
+      input::placeholder, textarea::placeholder { color: var(--label-3); }
       input[type="checkbox"] { min-width: 0; accent-color: var(--accent); }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
       label { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--label); font-weight: 500; }
 
       kbd {
-        font: inherit; font-weight: 600; font-size: 0.88em;
-        padding: 0.16rem 0.52rem; border-radius: var(--radius-chip);
+        font: 600 0.86em/1.1 var(--sans);
+        padding: 0.18rem 0.55rem;
+        border-radius: var(--radius-chip);
         background: var(--card);
         border: var(--stroke-hairline) solid var(--card-stroke);
         box-shadow: 0 2px 0 var(--hairline), inset 0 0.5px 0 var(--sheen);
+        white-space: nowrap;
       }
 
       progress {
-        width: 100%; max-width: 20rem; height: 0.42rem;
+        width: 100%; max-width: 22rem; height: 0.42rem;
         border: none; border-radius: 999px; background: var(--fill);
       }
       progress::-webkit-progress-bar { background: var(--fill); border-radius: 999px; }
@@ -209,6 +272,22 @@
       .bad { color: var(--bad); font-weight: 500; }
       .good { color: var(--good); font-weight: 500; }
       .muted-note { color: var(--label-3); font-size: 0.84rem; }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        background: var(--recessed);
+        color: var(--label-2);
+      }
+      .pill.good {
+        background: var(--good-soft);
+        color: var(--good);
+      }
 
       .limits { margin: 0; padding-left: 1.15rem; }
       .limits li { color: var(--label); margin: 0.3rem 0; max-width: 38rem; }
@@ -249,8 +328,274 @@
 
       .empty { color: var(--label-3); font-style: normal; padding: 0.3rem 0; }
 
+      /* Onboarding shell */
+      .wizard {
+        display: grid;
+        gap: 1.25rem;
+      }
+      .wizard-step {
+        display: grid;
+        gap: 1rem;
+      }
+      .wizard-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--fill-strong);
+        transition: width 180ms ease-out, background 180ms ease-out;
+      }
+      .dot.active {
+        width: 20px;
+        background: var(--accent);
+      }
+
+      .hero {
+        text-align: center;
+        display: grid;
+        justify-items: center;
+        gap: 0.45rem;
+        padding: 0.5rem 0 0.25rem;
+      }
+      .hero h2.display {
+        font: 400 2rem/1.12 var(--serif);
+        letter-spacing: -0.024em;
+        color: var(--label);
+        padding: 0;
+      }
+      .hero p {
+        font-size: 0.96rem;
+        max-width: 30rem;
+      }
+
+      /* Tactile machined keycap */
+      .key-well {
+        margin-top: 0.8rem;
+        padding: 7px;
+        border-radius: 22px;
+        background: var(--recessed);
+        border: 1px solid var(--hairline);
+        display: inline-block;
+      }
+      .hero-keycap {
+        min-width: 196px;
+        height: 76px;
+        padding: 0 28px;
+        border-radius: 16px;
+        background: var(--card);
+        border: 1px solid var(--card-stroke);
+        box-shadow: 0 6px 0 var(--hairline), 0 8px 18px rgba(0, 0, 0, 0.09), inset 0 1px 0 var(--sheen);
+        display: grid;
+        place-items: center;
+        font-size: 1.4rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: var(--label);
+        transform: translateY(0);
+        transition: transform 95ms ease-out, box-shadow 95ms ease-out;
+        user-select: none;
+      }
+      .hero-keycap.pressed {
+        transform: translateY(5px);
+        box-shadow: 0 1px 0 var(--hairline), 0 2px 6px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--sheen);
+      }
+
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      @media (max-width: 600px) {
+        .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .pillar {
+        background: var(--card);
+        border: var(--stroke-hairline) solid var(--card-stroke);
+        border-radius: 14px;
+        padding: 0.8rem 0.85rem;
+        display: grid;
+        gap: 0.25rem;
+        align-content: start;
+      }
+      .pillar strong { font-size: 0.84rem; color: var(--label); }
+      .pillar span { font-size: 0.78rem; color: var(--label-2); line-height: 1.4; }
+
+      .prompt-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: center;
+      }
+      .prompt-pill {
+        font-size: 0.82rem;
+        padding: 0.34rem 0.8rem;
+        background: var(--recessed);
+        border: var(--stroke-hairline) solid transparent;
+        color: var(--label-2);
+      }
+      .prompt-pill.active {
+        background: var(--card);
+        border-color: var(--card-stroke);
+        color: var(--label);
+        font-weight: 600;
+      }
+
+      .manuscript {
+        position: relative;
+        background: var(--card);
+        border: 1px solid var(--card-stroke);
+        border-radius: 18px;
+        padding: 1rem 1.15rem;
+        box-shadow: var(--card-shadow);
+        transition: border-color 180ms ease-out, background 180ms ease-out;
+      }
+      .manuscript.succeeded {
+        border-color: color-mix(in srgb, var(--good) 55%, transparent);
+        background: color-mix(in srgb, var(--good-soft) 45%, var(--card));
+      }
+      .manuscript-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.45rem;
+      }
+      .manuscript textarea {
+        width: 100%;
+        min-height: 120px;
+        resize: none;
+        border: none;
+        background: transparent;
+        padding: 0;
+        outline: none;
+        font: 400 1.22rem/1.55 var(--serif);
+        color: var(--label);
+      }
+
+      .wizard-footer {
+        border-top: var(--stroke-hairline) solid var(--hairline);
+        padding-top: 1rem;
+        display: grid;
+        gap: 0.45rem;
+      }
+      .wizard-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .wizard-reason {
+        text-align: center;
+        font-size: 0.82rem;
+        color: var(--label-2);
+        min-height: 1.25em;
+      }
+
+      /* Interactive Feature Guide */
+      .guide-layout {
+        display: grid;
+        grid-template-columns: 184px minmax(0, 1fr);
+        gap: 1rem;
+        align-items: start;
+      }
+      @media (max-width: 620px) {
+        .guide-layout { grid-template-columns: 1fr; }
+      }
+      .guide-rail {
+        background: var(--card);
+        border: var(--stroke-hairline) solid var(--card-stroke);
+        border-radius: 16px;
+        padding: 0.45rem;
+        display: grid;
+        gap: 0.2rem;
+      }
+      .guide-tab {
+        text-align: left;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border-radius: 10px;
+        border: none;
+        background: transparent;
+        color: var(--label-2);
+        font-size: 0.84rem;
+        font-weight: 500;
+      }
+      .guide-tab.active {
+        background: var(--recessed);
+        color: var(--label);
+        font-weight: 600;
+      }
+      .guide-pane {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .guide-list {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .guide-item {
+        display: grid;
+        gap: 0.22rem;
+        padding-top: 0.8rem;
+        border-top: var(--stroke-hairline) solid var(--hairline);
+      }
+      .guide-item:first-child {
+        padding-top: 0;
+        border-top: none;
+      }
+      .guide-item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+      }
+      .guide-item strong {
+        font-size: 0.9rem;
+        color: var(--label);
+      }
+      .guide-item p {
+        font-size: 0.84rem;
+        line-height: 1.52;
+      }
+
+      .example-grid {
+        display: grid;
+        gap: 0.55rem;
+        margin-top: 0.75rem;
+      }
+      .example-box {
+        padding: 0.65rem 0.85rem;
+        border-radius: 11px;
+        background: var(--recessed);
+        display: grid;
+        gap: 0.25rem;
+      }
+      .example-box.cleaned {
+        background: var(--good-soft);
+      }
+      .example-box .meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--label-2);
+      }
+      .example-box .quote {
+        font: 400 0.96rem/1.48 var(--serif);
+        color: var(--label);
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        button, input { transition: none; }
+        button, input, .dot, .hero-keycap, .manuscript { transition: none; }
         button:active { transform: none; }
       }
     </style>
@@ -258,97 +603,387 @@
   <body>
     <div class="drag"></div>
     <main class="page">
-      <header>
-        <div class="brand" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
-            <mask id="bars">
-              <rect width="100" height="100" fill="white" />
-              <rect x="20" y="70" width="4.4" height="15" rx="2.2" fill="black" />
-              <rect x="27" y="57" width="4.4" height="28" rx="2.2" fill="black" />
-              <rect x="34" y="48" width="4.4" height="37" rx="2.2" fill="black" />
-              <rect x="41" y="56" width="4.4" height="29" rx="2.2" fill="black" />
-              <rect x="48" y="64" width="4.4" height="21" rx="2.2" fill="black" />
-              <rect x="55" y="45" width="4.4" height="40" rx="2.2" fill="black" />
-              <rect x="62" y="36" width="4.4" height="49" rx="2.2" fill="black" />
-              <rect x="69" y="44" width="4.4" height="41" rx="2.2" fill="black" />
-              <rect x="76" y="68" width="4.4" height="17" rx="2.2" fill="black" />
-            </mask>
-            <polygon points="50,8 94,90 6,90" fill="#141414" mask="url(#bars)" />
-          </svg>
+      <header class="topbar">
+        <div class="identity">
+          <div class="brand" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
+              <mask id="bars">
+                <rect width="100" height="100" fill="white" />
+                <rect x="20" y="70" width="4.4" height="15" rx="2.2" fill="black" />
+                <rect x="27" y="57" width="4.4" height="28" rx="2.2" fill="black" />
+                <rect x="34" y="48" width="4.4" height="37" rx="2.2" fill="black" />
+                <rect x="41" y="56" width="4.4" height="29" rx="2.2" fill="black" />
+                <rect x="48" y="64" width="4.4" height="21" rx="2.2" fill="black" />
+                <rect x="55" y="45" width="4.4" height="40" rx="2.2" fill="black" />
+                <rect x="62" y="36" width="4.4" height="49" rx="2.2" fill="black" />
+                <rect x="69" y="44" width="4.4" height="41" rx="2.2" fill="black" />
+                <rect x="76" y="68" width="4.4" height="17" rx="2.2" fill="black" />
+              </mask>
+              <polygon points="50,8 94,90 6,90" fill="#141414" mask="url(#bars)" />
+            </svg>
+          </div>
+          <div>
+            <h1>OpenRamble</h1>
+            <p class="tagline">Local dictation. Nothing you say leaves this computer.</p>
+          </div>
         </div>
-        <div>
-          <h1>OpenRamble</h1>
-          <p class="tagline">Local dictation. Nothing you say leaves this machine.</p>
-        </div>
+
+        <nav class="segmented" id="main-nav" aria-label="Views" hidden>
+          <button type="button" id="nav-settings" class="active">Settings</button>
+          <button type="button" id="nav-guide">Feature Guide</button>
+        </nav>
       </header>
 
-      <section>
-        <h2>Dictating</h2>
-        <div class="card">
-          <p class="plain">Hold <kbd id="hotkey">Right Ctrl</kbd>, speak, and release it.
-            The text appears in whatever you were typing in.</p>
-          <div class="row">
-            <label><input type="checkbox" id="start-at-login" /> Start when I log in</label>
+      <!-- First-run guided onboarding -->
+      <div id="view-onboarding" class="wizard" hidden>
+        <div class="wizard-bar">
+          <div class="dots" id="wizard-dots" aria-label="Step 1 of 4">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
           </div>
+          <button type="button" class="quiet" id="wizard-skip">Skip to Settings</button>
         </div>
-      </section>
 
-      <section id="limits-section" hidden>
-        <h2>This desktop</h2>
-        <div class="card">
-          <ul id="limits" class="limits"></ul>
-        </div>
-      </section>
+        <!-- Step 1: Welcome -->
+        <div id="step-welcome" class="wizard-step">
+          <div class="hero">
+            <h2 class="display">Hold a key, speak, let go.</h2>
+            <p>Your words appear at your cursor in any app. Recognition runs offline on this computer.</p>
 
-      <section>
-        <h2>OpenRamble Voice</h2>
-        <div class="card">
-          <p id="model-detail">Checking…</p>
-          <div class="row" id="model-actions" hidden>
-            <button class="primary" id="install">Download</button>
-            <button id="cancel" hidden>Stop</button>
-            <span id="size" class="muted-note"></span>
+            <div class="key-well">
+              <div id="hero-keycap" class="hero-keycap">Right Ctrl</div>
+            </div>
+            <span id="keycap-hint" class="pill">Press Right Ctrl to test it</span>
           </div>
-          <div class="row" id="progress-row" hidden>
-            <progress id="progress" max="100" value="0"></progress>
-            <span id="progress-text" class="muted-note"></span>
-          </div>
-        </div>
-      </section>
 
-      <section>
-        <h2>Your terms</h2>
-        <div class="card">
-          <p>Words the recogniser writes differently from how you mean them.
-            The supplied developer terms are already active; these are yours.</p>
-          <table class="terms">
-            <thead><tr><th>Heard as</th><th>Written as</th><th></th></tr></thead>
-            <tbody id="terms"></tbody>
-          </table>
-          <div class="row">
-            <input id="term-spoken" placeholder="сентри" aria-label="Heard as" />
-            <input id="term-written" placeholder="Sentry" aria-label="Written as" />
-            <button id="add-term" class="primary">Add</button>
+          <div class="pillars">
+            <div class="pillar">
+              <strong>Dictate anywhere</strong>
+              <span>Hold your key in browsers, mail, chat, or terminals.</span>
+            </div>
+            <div class="pillar">
+              <strong>Clean Verbatim</strong>
+              <span>Deletes fillers and corrections without rewriting you.</span>
+            </div>
+            <div class="pillar">
+              <strong>Waiting words</strong>
+              <span>Words stay on screen if no text field is active.</span>
+            </div>
+            <div class="pillar">
+              <strong>100% offline</strong>
+              <span>No account, no analytics, free and open source.</span>
+            </div>
           </div>
-        </div>
-      </section>
 
-      <section>
-        <h2>Recent dictations</h2>
-        <div class="card">
-          <p id="history-empty" class="empty">Finished dictations appear here, with the audio that produced them.</p>
-          <ul id="history" class="history"></ul>
-          <div class="row" id="history-actions" hidden>
-            <button id="clear-history">Delete all</button>
-            <span class="muted-note">Kept on this machine only.</span>
+          <div class="card">
+            <p class="plain">Your voice and text stay on this computer. OpenRamble connects to the internet only when you click Download for the speech model.</p>
           </div>
         </div>
-      </section>
+
+        <!-- Step 2: Setup -->
+        <div id="step-setup" class="wizard-step" hidden>
+          <div class="hero">
+            <h2 class="display">Set up OpenRamble</h2>
+            <p>Download OpenRamble Voice once, then dictation works without the network.</p>
+          </div>
+
+          <section>
+            <h2>OpenRamble Voice</h2>
+            <div class="card">
+              <div class="guide-item-head">
+                <p id="setup-model-detail" class="plain">Checking...</p>
+                <span id="setup-model-pill" class="pill" hidden>Ready</span>
+              </div>
+              <div class="row" id="setup-model-actions" hidden>
+                <button type="button" class="primary" id="setup-install">Download</button>
+                <button type="button" id="setup-cancel" hidden>Stop</button>
+                <span id="setup-size" class="muted-note"></span>
+              </div>
+              <div class="row" id="setup-progress-row" hidden>
+                <progress id="setup-progress" max="100" value="0"></progress>
+                <span id="setup-progress-text" class="muted-note"></span>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2>This desktop</h2>
+            <div class="card">
+              <p id="setup-limits-clear" class="plain">No desktop or processor limits detected on this computer.</p>
+              <ul id="setup-limits" class="limits" hidden></ul>
+            </div>
+          </section>
+
+          <section>
+            <h2>Startup</h2>
+            <div class="card">
+              <label><input type="checkbox" id="setup-start-at-login" /> Start when I log in</label>
+              <p class="muted-note" style="margin-top: 0.4rem;">Off by default. OpenRamble stays in your system tray when running.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Step 3: Interactive Try-Out -->
+        <div id="step-try" class="wizard-step" hidden>
+          <div class="hero">
+            <h2 class="display">Hold <span id="try-hotkey-title">Right Ctrl</span> and say something.</h2>
+            <p>Let go when you finish. Your words appear in the box below.</p>
+          </div>
+
+          <div class="prompt-bar" role="group" aria-label="Practice phrases">
+            <button type="button" class="prompt-pill active" data-prompt="cleanup">Clean up fillers</button>
+            <button type="button" class="prompt-pill" data-prompt="bullets">Bullet list</button>
+            <button type="button" class="prompt-pill" data-prompt="email">Email and links</button>
+            <button type="button" class="quiet" id="try-clear" style="margin-left: auto;" hidden>Clear</button>
+          </div>
+
+          <div id="try-manuscript" class="manuscript">
+            <div class="manuscript-top">
+              <span class="muted-note" id="try-label">Try saying</span>
+              <span id="try-status" class="pill" hidden>Dictation works</span>
+            </div>
+            <textarea
+              id="try-input"
+              aria-label="Trial dictation field"
+              placeholder="&quot;Let's meet Tuesday. Scratch that. Let's meet Wednesday.&quot;"
+            ></textarea>
+          </div>
+
+          <p id="try-note" class="muted-note">Clean Verbatim removes filler words and anything you cancel with "scratch that" without rewording you.</p>
+        </div>
+
+        <!-- Step 4: Feature Guide -->
+        <div id="step-guide" class="wizard-step" hidden>
+          <div class="hero">
+            <h2 class="display">Everything OpenRamble can do</h2>
+            <p>You can open this guide again anytime from the Feature Guide tab at the top of the window.</p>
+          </div>
+          <div id="wizard-guide-host"></div>
+        </div>
+
+        <div class="wizard-footer">
+          <div class="wizard-actions">
+            <div>
+              <button type="button" class="quiet" id="wizard-back" hidden>Back</button>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <button type="button" class="quiet" id="wizard-skip-try" hidden>Skip the try-out</button>
+              <button type="button" class="primary" id="wizard-next">Continue</button>
+            </div>
+          </div>
+          <div id="wizard-reason" class="wizard-reason" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Standalone Feature Guide tab -->
+      <div id="view-guide" hidden>
+        <div class="row" style="margin-top: 0; justify-content: space-between; margin-bottom: 0.9rem;">
+          <p class="plain">How every feature works on Windows and Linux.</p>
+          <button type="button" id="replay-setup">Replay walkthrough</button>
+        </div>
+        <div id="standalone-guide-host"></div>
+      </div>
+
+      <!-- Main Settings view -->
+      <div id="view-settings" hidden>
+        <div style="display: grid; gap: 1.35rem;">
+          <section>
+            <h2>Dictating</h2>
+            <div class="card">
+              <p class="plain">Hold <kbd id="hotkey">Right Ctrl</kbd>, speak, and release it.
+                The text appears in whatever you were typing in.</p>
+              <div class="row">
+                <label><input type="checkbox" id="start-at-login" /> Start when I log in</label>
+              </div>
+            </div>
+          </section>
+
+          <section id="limits-section" hidden>
+            <h2>This desktop</h2>
+            <div class="card">
+              <ul id="limits" class="limits"></ul>
+            </div>
+          </section>
+
+          <section>
+            <h2>OpenRamble Voice</h2>
+            <div class="card">
+              <p id="model-detail">Checking...</p>
+              <div class="row" id="model-actions" hidden>
+                <button type="button" class="primary" id="install">Download</button>
+                <button type="button" id="cancel" hidden>Stop</button>
+                <span id="size" class="muted-note"></span>
+              </div>
+              <div class="row" id="progress-row" hidden>
+                <progress id="progress" max="100" value="0"></progress>
+                <span id="progress-text" class="muted-note"></span>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2>Your terms</h2>
+            <div class="card">
+              <p>Words the recognizer writes differently from how you mean them.
+                The supplied developer terms are already active, and these are yours.</p>
+              <table class="terms">
+                <thead><tr><th>Heard as</th><th>Written as</th><th></th></tr></thead>
+                <tbody id="terms"></tbody>
+              </table>
+              <div class="row">
+                <input id="term-spoken" placeholder="сентри" aria-label="Heard as" />
+                <input id="term-written" placeholder="Sentry" aria-label="Written as" />
+                <button type="button" id="add-term" class="primary">Add</button>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2>Recent dictations</h2>
+            <div class="card">
+              <p id="history-empty" class="empty">Finished dictations appear here, with the audio that produced them.</p>
+              <ul id="history" class="history"></ul>
+              <div class="row" id="history-actions" hidden>
+                <button type="button" id="clear-history">Delete all</button>
+                <span class="muted-note">Kept on this computer only.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Shared Feature Guide DOM moved between wizard step 4 and standalone Guide tab -->
+      <div id="shared-guide" class="guide-layout" hidden>
+        <div class="guide-rail" role="tablist" aria-label="Guide topics">
+          <button type="button" class="guide-tab active" role="tab" aria-selected="true" data-topic="dictation">1. Dictation</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-topic="cleanup">2. Clean Verbatim</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-topic="terms">3. Your terms</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-topic="desktop">4. History and desktop</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-topic="privacy">5. Languages and privacy</button>
+        </div>
+
+        <div class="guide-pane">
+          <div class="card" data-panel="dictation">
+            <div class="guide-list">
+              <div class="guide-item">
+                <div class="guide-item-head">
+                  <strong>Hold to talk in any app</strong>
+                  <kbd data-hotkey-badge>Right Ctrl</kbd>
+                </div>
+                <p>Hold your dictation key, speak naturally, and release it. OpenRamble transcribes on this computer and pastes the finished words at your cursor.</p>
+              </div>
+              <div class="guide-item">
+                <div class="guide-item-head">
+                  <strong>Waiting words when no field is focused</strong>
+                </div>
+                <p>If no text field receives the paste, your words stay on the floating dictation block. Click a text field and tap <kbd data-hotkey-badge>Right Ctrl</kbd> to paste them, or click Later to keep them in history.</p>
+              </div>
+              <div class="guide-item">
+                <div class="guide-item-head">
+                  <strong>Clipboard stays intact</strong>
+                </div>
+                <p>OpenRamble puts back what was on your clipboard right after pasting, so dictating a sentence does not wipe what you copied earlier.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-panel="cleanup" hidden>
+            <div class="guide-item-head" style="margin-bottom: 0.4rem;">
+              <div>
+                <h3>Rule-based cleanup, never AI rewriting</h3>
+                <p style="font-size: 0.82rem; margin-top: 0.2rem;">Clean Verbatim deletes fillers, stutters, restarts, and spoken corrections while keeping your own phrasing.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Compare spoken and typed text">
+                <button type="button" id="ex-raw">You say</button>
+                <button type="button" id="ex-clean" class="active">Typed</button>
+              </div>
+            </div>
+            <div class="example-grid" id="example-grid"></div>
+
+            <div class="guide-list" style="margin-top: 1rem;">
+              <div class="guide-item">
+                <strong>"Scratch that" or "отмена" / "зачеркни"</strong>
+                <p>Removes the phrase or sentence you just spoke right before the command.</p>
+              </div>
+              <div class="guide-item">
+                <strong>"New line" and "New paragraph"</strong>
+                <p>Adds a line break or starts a new paragraph in writing apps. Also works in Russian as "новая строка" and "новый абзац".</p>
+              </div>
+              <div class="guide-item">
+                <strong>"Bullet point" or "пункт списка"</strong>
+                <p>Turns spoken items into a bulleted list in writing apps. Code paths and identifiers in backticks stay untouched.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-panel="terms" hidden>
+            <div class="guide-list">
+              <div class="guide-item">
+                <strong>Built-in developer vocabulary</strong>
+                <p>Common programming terms, frameworks, and tools are active out of the box so technical dictation starts accurate.</p>
+              </div>
+              <div class="guide-item">
+                <strong>Teach names and acronyms in Your terms</strong>
+                <p>Add what the recognizer hears on the left and the exact spelling you want on the right in Settings. Changes apply immediately on the next dictation.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-panel="desktop" hidden>
+            <div class="guide-list">
+              <div class="guide-item">
+                <strong>Local dictation history</strong>
+                <p>Recent dictations appear under Recent dictations in Settings with their audio. Copy any entry in one click or delete one entry or all of them anytime.</p>
+              </div>
+              <div class="guide-item">
+                <strong>System tray and login launch</strong>
+                <p>Closing the window keeps OpenRamble running quietly in your system tray. Turn on "Start when I log in" in Settings whenever you want it ready at boot.</p>
+              </div>
+              <div class="guide-item">
+                <strong>Honest Linux and processor notes</strong>
+                <p>On Wayland desktops or processors without AVX2, OpenRamble lists any exact session limits under "This desktop" so you know what works and why.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-panel="privacy" hidden>
+            <div class="guide-list">
+              <div class="guide-item">
+                <strong>25 European languages detected automatically</strong>
+                <p>Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per take without switching a setting.</p>
+              </div>
+              <div class="guide-item">
+                <strong>Offline recognition engine</strong>
+                <p>Speech recognition runs on this computer's processor with OpenRamble's own C engine. There is no account, no analytics, and no telemetry.</p>
+              </div>
+              <div class="guide-item">
+                <strong>One network boundary</strong>
+                <p>OpenRamble connects to the internet only when you click Download to install the speech model, and verifies every file by SHA-256 checksum before using it.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
 
     <script type="module">
-      const invoke = window.__TAURI__.core.invoke;
-      const listen = window.__TAURI__.event.listen;
+      const hasTauri = Boolean(window.__TAURI__?.core?.invoke);
+      const invoke = hasTauri
+        ? window.__TAURI__.core.invoke
+        : async (cmd) => {
+            if (cmd === "model_report") {
+              return { ready: false, detail: "OpenRamble Voice is not installed yet.", problem: false, downloadBytes: 639_000_000 };
+            }
+            if (cmd === "dictation_hotkey") return "Right Ctrl";
+            if (cmd === "session_notices") return [];
+            if (cmd === "start_at_login") return false;
+            if (cmd === "dictionary") return [];
+            if (cmd === "dictation_history") return [];
+            return null;
+          };
+      const listen = hasTauri ? window.__TAURI__.event.listen : () => {};
 
       const el = (id) => document.getElementById(id);
 
@@ -359,65 +994,339 @@
       if (agent.includes("Linux") && !agent.includes("Android")) {
         document.documentElement.classList.add("no-material");
       }
-      const gigabytes = (bytes) => (bytes / 1e9).toFixed(2) + " GB";
 
-      async function refresh() {
-        const report = await invoke("model_report");
-        el("model-detail").textContent = report.ready
-          ? "OpenRamble Voice v2 is ready."
-          : report.detail ?? "";
-        el("model-detail").classList.toggle("bad", report.problem);
-        el("model-detail").classList.toggle("good", report.ready);
-        el("model-actions").hidden = report.ready;
-        el("size").textContent = report.ready ? "" : gigabytes(report.downloadBytes) + " to download";
+      const ONBOARDING_KEY = "openramble.onboardingDone";
+      const STEPS = ["welcome", "setup", "try", "guide"];
+      const PROMPTS = {
+        cleanup: {
+          phrase: '"Let\'s meet Tuesday. Scratch that. Let\'s meet Wednesday."',
+          note: 'Clean Verbatim removes filler words and anything you cancel with "scratch that" without rewording you.',
+        },
+        bullets: {
+          phrase: '"Shopping list. Bullet point coffee beans. Bullet point oat milk. Bullet point sourdough."',
+          note: 'Say "bullet point" or "next bullet" to format spoken items as a list in writing apps.',
+        },
+        email: {
+          phrase: '"Send it to john dot smith at example dot com."',
+          note: 'Spoken email addresses and links turn into written addresses automatically.',
+        },
+      };
+      const EXAMPLES = [
+        { tag: "Correction", raw: "Um, so the deploy failed, uh, scratch that, the deploy passed.", clean: "The deploy passed." },
+        { tag: "Fillers and hedges", raw: "So, I think we, we should, like, roll back the release.", clean: "I think we should roll back the release." },
+        { tag: "Email and links", raw: "Send it to john dot smith at example dot com.", clean: "Send it to john.smith@example.com." },
+        { tag: "Russian fillers", raw: "Мы, э, думаем, что, ээ, надо подождать.", clean: "Мы думаем, что надо подождать." },
+      ];
+
+      let hotkeyName = "Right Ctrl";
+      let modelReport = { ready: false, detail: "", problem: false, downloadBytes: 0 };
+      let downloading = false;
+      let currentStep = 0;
+      let trialSucceeded = false;
+      let showCleaned = true;
+      let keyTested = false;
+
+      const formatSize = (bytes) => {
+        if (!bytes) return "";
+        if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + " GB";
+        return Math.round(bytes / 1e6) + " MB";
+      };
+
+      function syncHotkeyLabels() {
+        el("hotkey").textContent = hotkeyName;
+        el("hero-keycap").textContent = hotkeyName;
+        el("try-hotkey-title").textContent = hotkeyName;
+        if (!keyTested) {
+          el("keycap-hint").textContent = `Press ${hotkeyName} to test it`;
+        }
+        document.querySelectorAll("[data-hotkey-badge]").forEach((node) => {
+          node.textContent = hotkeyName;
+        });
       }
 
-      el("install").addEventListener("click", async () => {
-        el("install").disabled = true;
-        el("cancel").hidden = false;
-        el("progress-row").hidden = false;
+      function renderExamples() {
+        const host = el("example-grid");
+        host.innerHTML = "";
+        for (const ex of EXAMPLES) {
+          const box = document.createElement("div");
+          box.className = "example-box" + (showCleaned ? " cleaned" : "");
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.innerHTML = `<span>${ex.tag}</span><span>${showCleaned ? "Typed" : "Spoken"}</span>`;
+          const quote = document.createElement("div");
+          quote.className = "quote";
+          quote.textContent = showCleaned ? ex.clean : ex.raw;
+          box.append(meta, quote);
+          host.appendChild(box);
+        }
+        el("ex-raw").classList.toggle("active", !showCleaned);
+        el("ex-clean").classList.toggle("active", showCleaned);
+      }
+
+      el("ex-raw").addEventListener("click", () => { showCleaned = false; renderExamples(); });
+      el("ex-clean").addEventListener("click", () => { showCleaned = true; renderExamples(); });
+
+      // Guide chapter switching
+      document.querySelectorAll(".guide-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.topic;
+          document.querySelectorAll(".guide-tab").forEach((other) => {
+            const active = other === tab;
+            other.classList.toggle("active", active);
+            other.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          document.querySelectorAll("[data-panel]").forEach((panel) => {
+            panel.hidden = panel.dataset.panel !== target;
+          });
+        });
+      });
+
+      function mountGuide(intoId) {
+        const guide = el("shared-guide");
+        guide.hidden = false;
+        el(intoId).appendChild(guide);
+      }
+
+      function showMode(mode) {
+        el("view-onboarding").hidden = mode !== "onboarding";
+        el("view-settings").hidden = mode !== "settings";
+        el("view-guide").hidden = mode !== "guide";
+        el("main-nav").hidden = mode === "onboarding";
+        el("nav-settings").classList.toggle("active", mode === "settings");
+        el("nav-guide").classList.toggle("active", mode === "guide");
+        if (mode === "guide") {
+          mountGuide("standalone-guide-host");
+        } else if (mode === "onboarding" && STEPS[currentStep] === "guide") {
+          mountGuide("wizard-guide-host");
+        }
+      }
+
+      function wizardBlockReason() {
+        const name = STEPS[currentStep];
+        if (name === "setup") {
+          if (downloading) return "Wait for the download to finish.";
+          if (!modelReport.ready) return "Download OpenRamble Voice first so speech can be recognized offline.";
+        }
+        if (name === "try" && !trialSucceeded) {
+          return 'Try dictating a phrase above, or press "Skip the try-out".';
+        }
+        return "";
+      }
+
+      function renderWizard() {
+        const name = STEPS[currentStep];
+        STEPS.forEach((stepName, index) => {
+          el(`step-${stepName}`).hidden = index !== currentStep;
+        });
+
+        const dots = el("wizard-dots").children;
+        for (let i = 0; i < dots.length; i++) {
+          dots[i].classList.toggle("active", i === currentStep);
+        }
+        el("wizard-dots").setAttribute("aria-label", `Step ${currentStep + 1} of ${STEPS.length}`);
+
+        el("wizard-back").hidden = currentStep === 0;
+        el("wizard-skip-try").hidden = name !== "try" || trialSucceeded;
+
+        const nextBtn = el("wizard-next");
+        if (name === "welcome" && !modelReport.ready && !downloading && modelReport.downloadBytes > 0) {
+          nextBtn.textContent = `Continue and download ${formatSize(modelReport.downloadBytes)}`;
+        } else if (name === "guide") {
+          nextBtn.textContent = "Start using OpenRamble";
+        } else {
+          nextBtn.textContent = "Continue";
+        }
+
+        const reason = wizardBlockReason();
+        nextBtn.disabled = Boolean(reason);
+        el("wizard-reason").textContent = reason;
+
+        if (name === "try") {
+          setTimeout(() => el("try-input").focus(), 40);
+        }
+        if (name === "guide") {
+          mountGuide("wizard-guide-host");
+        }
+      }
+
+      function finishOnboarding() {
+        try { localStorage.setItem(ONBOARDING_KEY, "1"); } catch {}
+        showMode("settings");
+      }
+
+      el("wizard-back").addEventListener("click", () => {
+        if (currentStep > 0) {
+          currentStep -= 1;
+          renderWizard();
+        }
+      });
+
+      el("wizard-next").addEventListener("click", () => {
+        const name = STEPS[currentStep];
+        if (name === "welcome" && !modelReport.ready && !downloading) {
+          startDownload();
+        }
+        if (currentStep < STEPS.length - 1) {
+          currentStep += 1;
+          renderWizard();
+        } else {
+          finishOnboarding();
+        }
+      });
+
+      el("wizard-skip-try").addEventListener("click", () => {
+        currentStep = STEPS.indexOf("guide");
+        renderWizard();
+      });
+
+      el("wizard-skip").addEventListener("click", finishOnboarding);
+
+      el("nav-settings").addEventListener("click", () => showMode("settings"));
+      el("nav-guide").addEventListener("click", () => showMode("guide"));
+      el("replay-setup").addEventListener("click", () => {
+        currentStep = 0;
+        showMode("onboarding");
+        renderWizard();
+      });
+
+      // Live keycap feedback on Welcome step
+      function matchesDictationKey(event) {
+        const lower = hotkeyName.toLowerCase();
+        if (lower.includes("right ctrl")) return event.code === "ControlRight";
+        if (lower.includes("left ctrl")) return event.code === "ControlLeft";
+        if (lower.includes("right alt") || lower.includes("right option")) return event.code === "AltRight";
+        if (lower.includes("right meta") || lower.includes("right command")) return event.code === "MetaRight";
+        return event.key === "Control";
+      }
+
+      window.addEventListener("keydown", (event) => {
+        if (el("view-onboarding").hidden || STEPS[currentStep] !== "welcome") return;
+        if (!matchesDictationKey(event)) return;
+        el("hero-keycap").classList.add("pressed");
+        if (!keyTested) {
+          keyTested = true;
+          el("keycap-hint").textContent = "That is your dictation key.";
+          el("keycap-hint").classList.add("good");
+        }
+      });
+      window.addEventListener("keyup", (event) => {
+        if (matchesDictationKey(event)) {
+          el("hero-keycap").classList.remove("pressed");
+        }
+      });
+
+      // Try-out scenario switcher and paste detection
+      document.querySelectorAll(".prompt-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const key = pill.dataset.prompt;
+          const prompt = PROMPTS[key];
+          if (!prompt) return;
+          document.querySelectorAll(".prompt-pill").forEach((other) => {
+            other.classList.toggle("active", other === pill);
+          });
+          el("try-input").placeholder = prompt.phrase;
+          el("try-note").textContent = prompt.note;
+          el("try-input").focus();
+        });
+      });
+
+      el("try-input").addEventListener("input", () => {
+        const hasText = el("try-input").value.trim().length > 0;
+        el("try-clear").hidden = !hasText;
+        if (hasText && !trialSucceeded) {
+          trialSucceeded = true;
+          el("try-manuscript").classList.add("succeeded");
+          el("try-status").hidden = false;
+          el("try-status").classList.add("good");
+          renderWizard();
+        }
+      });
+
+      el("try-clear").addEventListener("click", () => {
+        el("try-input").value = "";
+        el("try-clear").hidden = true;
+        el("try-input").focus();
+      });
+
+      // Model state sync for both Settings and Setup step
+      function syncModelUI() {
+        const detailText = modelReport.ready
+          ? "OpenRamble Voice v2 is ready."
+          : (modelReport.detail ?? "");
+        const sizeText = modelReport.ready ? "" : `${formatSize(modelReport.downloadBytes)} to download`;
+
+        for (const prefix of ["", "setup-"]) {
+          el(`${prefix}model-detail`).textContent = detailText;
+          el(`${prefix}model-detail`).classList.toggle("bad", Boolean(modelReport.problem));
+          el(`${prefix}model-detail`).classList.toggle("good", Boolean(modelReport.ready));
+          el(`${prefix}model-actions`).hidden = Boolean(modelReport.ready);
+          el(`${prefix}size`).textContent = sizeText;
+          el(`${prefix}install`).disabled = downloading;
+          el(`${prefix}cancel`).hidden = !downloading;
+          el(`${prefix}progress-row`).hidden = !downloading;
+        }
+        el("setup-model-pill").hidden = !modelReport.ready;
+        el("setup-model-pill").classList.toggle("good", Boolean(modelReport.ready));
+        renderWizard();
+      }
+
+      async function refresh() {
+        modelReport = await invoke("model_report");
+        syncModelUI();
+      }
+
+      async function startDownload() {
+        if (downloading) return;
+        downloading = true;
+        syncModelUI();
         try {
           await invoke("install_model");
         } catch (error) {
-          el("model-detail").textContent = String(error);
-          el("model-detail").classList.add("bad");
-          el("install").disabled = false;
-          el("cancel").hidden = true;
-          el("progress-row").hidden = true;
+          downloading = false;
+          modelReport = { ...modelReport, ready: false, problem: true, detail: String(error) };
+          syncModelUI();
         }
-      });
+      }
 
+      el("install").addEventListener("click", startDownload);
+      el("setup-install").addEventListener("click", startDownload);
       el("cancel").addEventListener("click", () => invoke("cancel_install"));
+      el("setup-cancel").addEventListener("click", () => invoke("cancel_install"));
 
       listen("model-progress", ({ payload }) => {
         const done = payload.total ? (payload.received / payload.total) * 100 : 0;
-        el("progress").value = done;
-        el("progress-text").textContent =
-          gigabytes(payload.received) + " of " + gigabytes(payload.total);
+        const text = `${formatSize(payload.received)} of ${formatSize(payload.total)}`;
+        for (const prefix of ["", "setup-"]) {
+          el(`${prefix}progress`).value = done;
+          el(`${prefix}progress-text`).textContent = text;
+        }
       });
 
       listen("model-finished", async ({ payload }) => {
-        el("install").disabled = false;
-        el("cancel").hidden = true;
-        el("progress-row").hidden = true;
+        downloading = false;
         await refresh();
         if (payload) {
-          el("model-detail").textContent = payload;
-          el("model-detail").classList.add("bad");
+          modelReport = { ...modelReport, problem: true, detail: payload };
+          syncModelUI();
         }
       });
 
-      invoke("dictation_hotkey").then((name) => { el("hotkey").textContent = name; });
-
-      invoke("start_at_login").then((enabled) => { el("start-at-login").checked = enabled; });
-      el("start-at-login").addEventListener("change", async (event) => {
+      // Start at login synced across Setup and Settings
+      async function handleStartAtLogin(event) {
+        const checked = event.target.checked;
         try {
-          await invoke("set_start_at_login", { enabled: event.target.checked });
+          await invoke("set_start_at_login", { enabled: checked });
+          el("start-at-login").checked = checked;
+          el("setup-start-at-login").checked = checked;
         } catch (error) {
-          event.target.checked = await invoke("start_at_login");
+          const actual = await invoke("start_at_login");
+          el("start-at-login").checked = actual;
+          el("setup-start-at-login").checked = actual;
           el("model-detail").textContent = String(error);
         }
-      });
+      }
+      el("start-at-login").addEventListener("change", handleStartAtLogin);
+      el("setup-start-at-login").addEventListener("change", handleStartAtLogin);
 
       async function refreshTerms() {
         const rows = await invoke("dictionary");
@@ -431,6 +1340,7 @@
           written.textContent = row.written;
           const actions = document.createElement("td");
           const remove = document.createElement("button");
+          remove.type = "button";
           remove.textContent = "Remove";
           remove.addEventListener("click", async () => {
             const kept = rows.filter((_, position) => position !== index);
@@ -472,6 +1382,7 @@
           said.textContent = row.text;
 
           const copy = document.createElement("button");
+          copy.type = "button";
           copy.textContent = "Copy";
           copy.addEventListener("click", () => {
             navigator.clipboard.writeText(row.text);
@@ -480,6 +1391,7 @@
           });
 
           const remove = document.createElement("button");
+          remove.type = "button";
           remove.textContent = "Delete";
           remove.addEventListener("click", async () => {
             await invoke("delete_history_entry", { id: row.id });
@@ -501,17 +1413,46 @@
         refreshTerms();
       });
 
-      invoke("session_notices").then((notices) => {
-        if (!notices.length) return;
-        el("limits").innerHTML = "";
-        for (const notice of notices) {
-          const item = document.createElement("li");
-          item.textContent = notice;
-          el("limits").appendChild(item);
+      // Boot sequence
+      renderExamples();
+      Promise.all([
+        invoke("dictation_hotkey"),
+        invoke("start_at_login"),
+        invoke("session_notices"),
+        refresh(),
+      ]).then(([name, autostart, notices]) => {
+        if (name) hotkeyName = name;
+        syncHotkeyLabels();
+        el("start-at-login").checked = Boolean(autostart);
+        el("setup-start-at-login").checked = Boolean(autostart);
+
+        if (notices && notices.length) {
+          el("limits").innerHTML = "";
+          el("setup-limits").innerHTML = "";
+          for (const notice of notices) {
+            const a = document.createElement("li");
+            a.textContent = notice;
+            el("limits").appendChild(a);
+            const b = document.createElement("li");
+            b.textContent = notice;
+            el("setup-limits").appendChild(b);
+          }
+          el("limits-section").hidden = false;
+          el("setup-limits").hidden = false;
+          el("setup-limits-clear").hidden = true;
         }
-        el("limits-section").hidden = false;
+
+        let doneBefore = false;
+        try { doneBefore = localStorage.getItem(ONBOARDING_KEY) === "1"; } catch {}
+        if (!doneBefore || !modelReport.ready) {
+          currentStep = 0;
+          showMode("onboarding");
+          renderWizard();
+        } else {
+          showMode("settings");
+        }
       });
-      refresh();
+
       refreshHistory();
       refreshTerms();
     </script>

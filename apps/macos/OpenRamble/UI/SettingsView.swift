@@ -1457,6 +1457,7 @@ private struct AboutView: View {
     @State private var versionCopied = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
 
     static let sourceURL = URL(string: "https://github.com/mikwiseman/openramble")!
 
@@ -1564,6 +1565,36 @@ private struct AboutView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentBlock(padding: 22)
+
+            BlockSection(L10n.tr("Guide")) {
+                BlockRow(
+                    title: L10n.tr("Feature Guide"),
+                    detail: L10n.tr("Shortcuts, voice commands, Clean Verbatim, and meeting tools."),
+                    symbol: "book.pages"
+                ) {
+                    Button(L10n.tr("Open Guide")) {
+                        openWindow(id: FeatureGuideWindowView.windowID)
+                        WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                }
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("First-run walkthrough"),
+                    detail: L10n.tr("Test your dictation key and revisit the interactive try-out."),
+                    symbol: "sparkles"
+                ) {
+                    Button(L10n.tr("Open Setup")) {
+                        openWindow(id: "onboarding")
+                        WindowFronting.raiseOpenedWindow(id: "onboarding")
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                }
+            }
 
             BlockSection(
                 L10n.tr("Updates"),

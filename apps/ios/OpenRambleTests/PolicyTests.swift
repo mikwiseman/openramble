@@ -185,3 +185,38 @@ actor Counter {
     private(set) var value = 0
     func add() { value += 1 }
 }
+
+final class IOSOnboardingTests: XCTestCase {
+    func testWalkthroughRunsOnlyForFreshInstallsWithNoTakes() {
+        XCTAssertTrue(IOSOnboardingPolicy.shouldShowWalkthrough(completed: false, existingTakeCount: 0))
+        XCTAssertFalse(IOSOnboardingPolicy.shouldShowWalkthrough(completed: true, existingTakeCount: 0))
+        XCTAssertFalse(IOSOnboardingPolicy.shouldShowWalkthrough(completed: false, existingTakeCount: 1))
+        XCTAssertFalse(IOSOnboardingPolicy.shouldShowWalkthrough(completed: true, existingTakeCount: 5))
+    }
+
+    func testOnboardingStepsAdvanceAndReturnSymmetrically() {
+        XCTAssertEqual(IOSOnboardingStep.allCases, [.tryIt, .everywhere, .guide])
+        XCTAssertFalse(IOSOnboardingStep.tryIt.hasPrevious)
+        XCTAssertEqual(IOSOnboardingStep.tryIt.next, .everywhere)
+        XCTAssertEqual(IOSOnboardingStep.everywhere.previous, .tryIt)
+        XCTAssertEqual(IOSOnboardingStep.everywhere.next, .guide)
+        XCTAssertTrue(IOSOnboardingStep.guide.isLast)
+        XCTAssertEqual(IOSOnboardingStep.guide.primaryButtonTitle, "Start using OpenRamble")
+        XCTAssertEqual(IOSOnboardingStep.tryIt.progressAccessibilityLabel, "Step 1 of 3")
+        XCTAssertEqual(IOSOnboardingStep.guide.progressAccessibilityLabel, "Step 3 of 3")
+    }
+
+    func testPromptsAndGuideTopicsProvideCompleteCopy() {
+        XCTAssertEqual(IOSTryOutPrompt.allCases.count, 2)
+        for prompt in IOSTryOutPrompt.allCases {
+            XCTAssertFalse(prompt.title.isEmpty)
+            XCTAssertFalse(prompt.phrase.isEmpty)
+            XCTAssertFalse(prompt.note.isEmpty)
+        }
+        XCTAssertEqual(IOSFeatureGuideTopic.allCases.count, 5)
+        for topic in IOSFeatureGuideTopic.allCases {
+            XCTAssertFalse(topic.title.isEmpty)
+            XCTAssertFalse(topic.symbol.isEmpty)
+        }
+    }
+}

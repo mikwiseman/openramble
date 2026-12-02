@@ -203,6 +203,13 @@ struct OpenRambleApp: App {
         .windowResizability(.contentSize)
         .defaultSize(width: 780, height: 580)
 
+        Window(L10n.tr("Feature Guide"), id: FeatureGuideWindowView.windowID) {
+            FeatureGuideWindowView(state: state)
+                .environment(\.locale, L10n.shared.language.locale)
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
         Window(L10n.tr("OpenRamble Voice"), id: VoiceUpgradeView.windowID) {
             VoiceUpgradeView(state: state)
                 .environment(\.locale, L10n.shared.language.locale)
@@ -219,6 +226,16 @@ struct OpenRambleApp: App {
                 Button(L10n.tr("Library…")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+                }
+            }
+            CommandGroup(replacing: .help) {
+                Button(L10n.tr("OpenRamble Feature Guide")) {
+                    openWindow(id: FeatureGuideWindowView.windowID)
+                    WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
+                }
+                Button(L10n.tr("Welcome and Setup…")) {
+                    openWindow(id: "onboarding")
+                    WindowFronting.raiseOpenedWindow(id: "onboarding")
                 }
             }
         }

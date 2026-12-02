@@ -295,6 +295,7 @@ struct SearchResults: View {
 /// Before the first take: serene typographic invitation.
 struct EmptyPage: View {
     @Environment(\.colorScheme) private var colorScheme
+    @State private var showsGuide = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -318,11 +319,27 @@ struct EmptyPage: View {
                         .foregroundStyle(.secondary)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        showsGuide = true
+                    } label: {
+                        Label("Feature Guide", systemImage: "book.pages")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Theme.recessed(for: colorScheme), in: Capsule(style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
                 }
                 .padding(.horizontal, Theme.margin)
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
+        }
+        .sheet(isPresented: $showsGuide) {
+            IOSFeatureGuideSheet()
         }
     }
 }

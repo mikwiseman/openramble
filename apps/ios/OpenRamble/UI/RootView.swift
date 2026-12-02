@@ -1,20 +1,39 @@
 import SwiftUI
 
-/// The model first, then the page of takes.
+/// The model first, then the walkthrough on a new install, then the page of takes.
 struct RootView: View {
     @Environment(ModelSetup.self) private var setup
+    @Environment(TakeStore.self) private var store
+    @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
+    @State private var showingWalkthrough = false
 
     var body: some View {
         ZStack {
-            if setup.isReady {
-                HomeView()
-                    .transition(.opacity)
-            } else {
+            if !setup.isReady {
                 SetupView()
+                    .transition(.opacity)
+            } else if showingWalkthrough {
+                IOSOnboardingFlowView {
+                    onboardingCompleted = true
+                    showingWalkthrough = false
+                }
+                .transition(.opacity)
+            } else {
+                HomeView()
                     .transition(.opacity)
             }
         }
         .animation(.smooth(duration: 0.4), value: setup.isReady)
+        .animation(.smooth(duration: 0.35), value: showingWalkthrough)
+        .onChange(of: setup.isReady, initial: true) { _, ready in
+            guard ready else { return }
+            if IOSOnboardingPolicy.shouldShowWalkthrough(
+                completed: onboardingCompleted,
+                existingTakeCount: store.takes.count
+            ) {
+                showingWalkthrough = true
+            }
+        }
     }
 }
 
@@ -24,6 +43,7 @@ struct SetupView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .largeTitle) private var headline: CGFloat = 44
+    @State private var showsGuide = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -90,6 +110,21 @@ struct SetupView: View {
                                     lineWidth: 0.75
                                 )
                         }
+
+                    Button {
+                        showsGuide = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "book.pages")
+                                .font(.footnote.weight(.semibold))
+                            Text("Explore features while you wait")
+                                .font(.footnote.weight(.medium))
+                        }
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 14)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, Theme.margin)
                 .padding(.bottom, 24)
@@ -98,6 +133,9 @@ struct SetupView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color(.systemGroupedBackground))
+        .sheet(isPresented: $showsGuide) {
+            IOSFeatureGuideSheet()
+        }
     }
 
     private func promiseChip(icon: String, text: String) -> some View {

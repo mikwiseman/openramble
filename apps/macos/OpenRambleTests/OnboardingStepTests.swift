@@ -47,15 +47,16 @@ final class OnboardingStepTests: XCTestCase {
     // MARK: - Steps
 
     func testScenario001() {
-        XCTAssertEqual(OnboardingStep.allCases.count, 3)
+        XCTAssertEqual(OnboardingStep.allCases.count, 4)
         XCTAssertEqual(OnboardingStep.welcome.next, .setup)
         XCTAssertEqual(OnboardingStep.setup.next, .tryIt)
-        XCTAssertNil(OnboardingStep.tryIt.next)
+        XCTAssertEqual(OnboardingStep.tryIt.next, .guide)
+        XCTAssertNil(OnboardingStep.guide.next)
     }
 
-    /// There is no “Back” button at all on the first step.
+    /// There is no Back button at all on the first step.
     ///
-    /// A disabled button looks like it's broken, and pressing it would lead to nowhere.
+    /// A disabled button looks like it is broken, and pressing it would lead nowhere.
     func testScenario002() {
         XCTAssertFalse(OnboardingStep.welcome.hasPrevious)
         XCTAssertNil(OnboardingStep.welcome.previous)
@@ -63,25 +64,27 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertTrue(OnboardingStep.setup.hasPrevious)
         XCTAssertEqual(OnboardingStep.setup.previous, .welcome)
         XCTAssertEqual(OnboardingStep.tryIt.previous, .setup)
+        XCTAssertEqual(OnboardingStep.guide.previous, .tryIt)
     }
 
     func testScenario003() {
         XCTAssertEqual(OnboardingStep.welcome.nextButtonTitle, "Continue")
         XCTAssertEqual(OnboardingStep.setup.nextButtonTitle, "Continue")
-        XCTAssertEqual(OnboardingStep.tryIt.nextButtonTitle, "Done")
+        XCTAssertEqual(OnboardingStep.tryIt.nextButtonTitle, "Continue")
+        XCTAssertEqual(OnboardingStep.guide.nextButtonTitle, "Done")
     }
 
     func testScenario004() {
-        XCTAssertEqual(OnboardingStep.welcome.progressText, "1 of 3")
-        XCTAssertEqual(OnboardingStep.tryIt.progressText, "3 of 3")
-        // "1 of 3" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
-        XCTAssertEqual(OnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 3")
-        XCTAssertEqual(OnboardingStep.tryIt.progressAccessibilityLabel, "Step 3 of 3")
+        XCTAssertEqual(OnboardingStep.welcome.progressText, "1 of 4")
+        XCTAssertEqual(OnboardingStep.guide.progressText, "4 of 4")
+        // "1 of 4" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
+        XCTAssertEqual(OnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 4")
+        XCTAssertEqual(OnboardingStep.guide.progressAccessibilityLabel, "Step 4 of 4")
     }
 
-    /// The first button starts the 740 MB download and says so: it then runs
-    /// while the person makes the two System Settings round-trips, instead of
-    /// starting only once they find the button on the next screen.
+    /// The first button starts the download and says so: it then runs while the
+    /// person makes the two System Settings round-trips, instead of starting
+    /// only once they find the button on the next screen.
     func testWelcomeStartsTheDownload() {
         XCTAssertEqual(
             OnboardingStep.welcome.continueTitle(modelState: .notInstalled, downloadMegabytes: 740),
@@ -101,7 +104,8 @@ final class OnboardingStepTests: XCTestCase {
         }
         XCTAssertFalse(OnboardingStep.setup.downloadsOnContinue(modelState: .notInstalled))
         XCTAssertEqual(OnboardingStep.setup.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Continue")
-        XCTAssertEqual(OnboardingStep.tryIt.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Done")
+        XCTAssertEqual(OnboardingStep.tryIt.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Continue")
+        XCTAssertEqual(OnboardingStep.guide.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Done")
     }
 
     /// The try-out suggests one sentence that shows Clean Verbatim at work:
@@ -118,9 +122,30 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertTrue(russian.contains(", ээ,"), "a hesitation Clean Verbatim removes with its commas")
     }
 
-    /// A relaunch mid-setup — a repair, a crash, a quit — resumes at the
-    /// setup step rather than replaying the pitch. A grant is the evidence:
-    /// it survives the relaunch, and only setup produces one.
+    /// Every interactive try-out prompt provides non-empty localized copy and
+    /// interpolates the active dictation key cleanly.
+    func testTryOutPromptsAndGuideTopicsCoverEnglishAndRussian() {
+        for language in [AppLanguage.english, AppLanguage.russian] {
+            for prompt in OnboardingTryOutPrompt.allCases {
+                XCTAssertFalse(prompt.title(language: language).isEmpty)
+                XCTAssertFalse(prompt.phrase(language: language).isEmpty)
+                let note = prompt.note(hotkeyTitle: "Right Command", language: language)
+                XCTAssertFalse(note.isEmpty)
+                if prompt == .handsFree {
+                    XCTAssertTrue(note.contains("Right Command"))
+                }
+            }
+            for topic in FeatureGuideTopic.allCases {
+                XCTAssertFalse(topic.title(language: language).isEmpty)
+                XCTAssertFalse(topic.summary(language: language).isEmpty)
+            }
+        }
+        XCTAssertEqual(FeatureGuideTopic.allCases.count, 6)
+    }
+
+    /// A relaunch mid-setup resumes at the setup step rather than replaying the
+    /// welcome step. A grant is the evidence: it survives the relaunch, and
+    /// only setup produces one.
     func testSetupResumesWhereItWasLeft() {
         XCTAssertEqual(OnboardingStep.first(microphoneGranted: false, accessibilityGranted: false), .welcome)
         XCTAssertEqual(OnboardingStep.first(microphoneGranted: true, accessibilityGranted: false), .setup)
@@ -131,6 +156,7 @@ final class OnboardingStepTests: XCTestCase {
 
     func testScenario005() {
         XCTAssertNil(reason(.welcome, microphone: false, accessibility: false, model: .notInstalled))
+        XCTAssertNil(reason(.guide, microphone: false, accessibility: false, model: .notInstalled, trialSucceeded: false))
     }
 
     func testScenario006() {
@@ -171,7 +197,7 @@ final class OnboardingStepTests: XCTestCase {
     /// A running take is the one thing that speaks over the step's own reason.
     ///
     /// It ends by itself, or by the "Cancel Dictation" button standing next to
-    /// the disabled one — so it is a legitimate thing to be held by.
+    /// the disabled one, so it is a legitimate thing to be held by.
     func testARunningDictationOutranksEveryStepsOwnReason() {
         for step in OnboardingStep.allCases {
             XCTAssertEqual(
@@ -204,19 +230,11 @@ final class OnboardingStepTests: XCTestCase {
     }
 
     /// Usable files are the whole model requirement.
-    ///
-    /// The gate is not told whether the engine is loaded, and must not be: the
-    /// engine is loaded and unloaded by residency, and a resting one waits for
-    /// a key press that nobody makes on this screen. Every input here either
-    /// moves by itself or is the person's to change.
     func testScenario012() {
         XCTAssertNil(reason(.setup, model: ready))
     }
 
     /// At no point is a disabled button left without explanation.
-    ///
-    /// This is precisely the dead end of the attitude: a person sees a dead “Next” and does not
-    /// knows what they want from him, but the blind man does not see it either.
     func testScenario014() {
         let states: [ModelState] = [
             .notInstalled,
