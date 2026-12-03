@@ -61,8 +61,13 @@ ORE_INLINE int a_cas(atomic_i32 * a, int expect, int v) {
 // recognition follow each other within tens of microseconds, and waking a
 // sleeping thread costs about as much, so workers stay awake across them. An
 // instruction count would not do: the pause instruction takes about 40 ns on
-// x86 and almost no time on arm64.
+// x86 and almost no time on arm64. On iOS, spin shorter so mobile cores enter
+// low-power idle quickly between jobs.
+#if ORE_IOS
+#define ORE_SPIN_US 50.0
+#else
 #define ORE_SPIN_US 150.0
+#endif
 
 #if defined(_WIN32)
 static double now_us(void) {
@@ -106,6 +111,7 @@ typedef struct {
 
 struct ore_pool {
     int        n_threads;
+    atomic_i32 active_limit;  // <= n_threads; threads with index >= active_limit stay idle
     worker_t * workers;
     mutex_t    mu;
     cond_t     cv_work;  // workers wait here for a new job
@@ -170,6 +176,7 @@ static void * worker_main(void * arg) {
         }
         if (p->stop) break;
         seen = gen;
+        if (w->index >= a_load(&p->active_limit)) continue;
         int joined = 0;
         for (;;) {
             const int st = a_load(&p->state);
@@ -195,7 +202,14 @@ static void * worker_main(void * arg) {
 }
 
 ore_pool * ore_pool_new(int n_threads) {
+#if ORE_IOS
+    // iPhones have 2 performance cores and 4 efficiency cores; capping the
+    // default pool at 2 avoids E-core stragglers at layer barriers and halves
+    // per-thread scratch memory. Callers can still pass an explicit count.
+    if (n_threads <= 0) n_threads = ORE_MIN(ore_cpu_count(), 2);
+#else
     if (n_threads <= 0) n_threads = ORE_MIN(ore_cpu_count(), 4);
+#endif
     if (n_threads > 64) n_threads = 64;
     ore_pool * p = (ore_pool *) calloc(1, sizeof(*p));
     if (!p) return NULL;
@@ -222,6 +236,7 @@ ore_pool * ore_pool_new(int n_threads) {
             p->n_threads = i + 1;  // only the threads that started count
         }
     }
+    a_store(&p->active_limit, p->n_threads);
     return p;
 }
 
@@ -249,10 +264,23 @@ void ore_pool_free(ore_pool * p) {
 
 int ore_pool_threads(const ore_pool * p) { return p ? p->n_threads : 1; }
 
+void ore_pool_set_active_threads(ore_pool * p, int threads) {
+    if (!p) return;
+    int limit = (threads <= 0 || threads > p->n_threads) ? p->n_threads : threads;
+    if (limit < 1) limit = 1;
+    a_store(&p->active_limit, limit);
+}
+
+int ore_pool_active_threads(const ore_pool * p) {
+    if (!p) return 1;
+    const int limit = a_load(&((ore_pool *) p)->active_limit);
+    return limit > 0 ? limit : 1;
+}
+
 void ore_parallel_for(ore_pool * p, int n, int grain, ore_range_fn fn, void * ctx) {
     if (n <= 0) return;
     if (grain < 1) grain = 1;
-    if (!p || p->n_threads == 1 || n <= grain) {
+    if (!p || p->n_threads == 1 || a_load(&p->active_limit) <= 1 || n <= grain) {
         fn(ctx, 0, n, 0);
         return;
     }

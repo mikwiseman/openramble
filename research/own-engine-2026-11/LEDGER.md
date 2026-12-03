@@ -1128,6 +1128,92 @@ upgrades rigorously across our full benchmark suites.
 | `ore` CPU NEON | 723 (4.99%) | 749 (4.96%) | 1,472 (4.975%) | — |
 | `ore` Metal + SDOT Q8_0 | 732 (5.05%) | 738 (4.89%) | 1,470 (4.969%) | 150.5x RT (102.2 s for 4.27 h) |
 
+## M5. iPhone Metal backend, zero-copy weight windows, aliased GPU scratch, memory trim, and 2P-core/thermal tuning (December 2026)
+
+Mik asked whether `ore` had an iPhone-specific adaptation and approved building
+and shipping one. Before this change, `ORE_HAS_METAL` was limited to macOS
+`arm64`, so the iPhone app ran `ore` on NEON CPU with four worker threads and
+never freed its encoder scratch on backgrounding or memory warnings.
+
+### Changes landed
+
+1. **Hybrid foreground Metal and background NEON on iOS** (`engine/src/ore_metal.h`,
+   `engine/src/ore_metal.m`, `engine/src/ore.c`, `engine/Package.swift`,
+   `engine/CMakeLists.txt`):
+   - Enabled `ORE_HAS_METAL` on iOS `arm64` (`MTLGPUFamilyApple7` on physical
+     devices, A14 / iPhone 12 and newer; enabled in iOS Simulator on Apple
+     silicon so Metal tests run in CI and locally).
+   - Lazy Metal context creation on iOS when `gpu_enabled == 0` so background
+     App Intent launches touch zero Metal APIs.
+   - `ore_session_set_gpu_enabled(s, enabled)` flips an atomic gate checked
+     before every Metal command buffer commit (every 6 Conformer layers on iOS
+     for `T > 32`). Any background cutoff or non-abort command buffer error
+     returns `-1` from `ore_metal_encode` and falls through seamlessly to NEON
+     CPU without losing the take.
+2. **Zero-copy overlapping weight windows for 256 MB Metal devices**
+   (`engine/src/ore_metal.m`):
+   - On 4 GB iPhones and iOS Simulator, `[MTLDevice maxBufferLength]` is 256 MB
+     while `parakeet-ultra-Q4_K_M.gguf` is 486 MB. The backend slices the
+     read-only `mmap` into up to 16 page-aligned `newBufferWithBytesNoCopy:`
+     windows with 32 MB overlap (3 windows for Parakeet Ultra), and forbids the
+     anonymous `newBufferWithBytes:` copy fallback on iOS so Jetsam is never
+     hit with a 486 MB duplicate.
+3. **Aliased private GPU scratch and smaller iOS `pos_proj` cache**
+   (`engine/src/ore_metal.m`):
+   - Replaced 13 separate private `MTLBuffer` allocations with two 256-byte
+     aligned aliased scratch pools (`scratch0`, `scratch1`) covering both
+     subsampling and all 24 Conformer blocks. Cuts macOS Metal peak memory
+     footprint on 30 s clips from 253.4 MB to 225.6 MB (-27.8 MB) with zero
+     latency regression.
+   - iOS `pos_proj` cache starts at 128 frames (10.2 s, ~12.5 MB) instead of
+     384 frames (~38 MB) on Mac, growing only on longer foreground clips.
+4. **Memory trimming (`ore_session_trim`) and iPhone CPU/thermal tuning**
+   (`engine/include/ore.h`, `engine/src/ore_threads.{h,c}`,
+   `Packages/LocalASR`, `apps/ios/OpenRamble`):
+   - `ore_session_trim(s)` frees CPU and GPU encoder scratch and `pos_proj`
+     caches while keeping mapped weights, compiled Metal pipelines, taught
+     vocabulary, and the last result intact.
+   - iOS default CPU pool size is `min(cpus, 2)` (matching iPhone's two
+     performance cores and avoiding efficiency-core stragglers) with a 50 us
+     spin timeout (down from 150 us on desktop).
+   - `ore_session_set_active_threads(s, n)` caps active workers without
+     rebuilding the pool. `apps/ios` wires `UIApplication` foreground,
+     resign-active, background, memory-warning, Low Power Mode, and thermal
+     notifications (`1` CPU thread under Low Power Mode or `.serious`/`.critical`
+     thermal state; `ore_session_trim()` on background and memory warnings).
+
+### Measured results (Parakeet Ultra Q4_K_M, 486 MB)
+
+**iOS Simulator on Apple M4 Pro (256 MB `maxBufferLength`, 3 zero-copy weight windows):**
+
+| Clip | iOS Metal (ms) | iOS NEON 2t (ms) | Speedup |
+|---|---|---|---|
+| 2 s | 23.8 | 102.4 | 4.3x |
+| 8 s | 43.6 | 342.4 | 7.9x |
+| 30 s | 123.0 | 1,386.8 | 11.3x |
+
+**iOS Simulator physical footprint lifecycle (`ios_verify.c`, 30 s clip):**
+
+| Stage | Physical footprint | Notes |
+|---|---|---|
+| Background launch (`gpu=0`, model open) | 8.2 MB | Zero Metal device or pipeline creation |
+| Background NEON 2t recognition | 32.1 MB | Exact transcript match |
+| Foreground Metal 30 s recognition | 74.0 MB | 3 zero-copy windows, 2 aliased scratch buffers |
+| After `ore_session_trim()` | 25.5 MB | 48.5 MB freed immediately |
+| Foreground Metal resume after trim | 26.0 MB | Pipelines stayed warm; exact transcript match |
+
+**macOS Metal regression check (M4 Pro, 30 s clip):** peak memory footprint
+dropped from 253.4 MB to 225.6 MB (-27.8 MB); 8 s stayed at 41.5 ms and 30 s
+at 120.8 ms.
+
+**Parity (199 EN+RU FLEURS clips, 2,253 s of speech):** 0 of 199 transcripts
+differed across previous macOS Metal, new aliased macOS Metal, and windowed +
+6-layer-chunked iOS Metal.
+
+**Not yet measured on physical iPhone hardware.** No physical iPhone was
+connected during implementation; TestFlight `1.1 (13)` carries this build for
+device timing and real-device Jetsam verification.
+
 ## Not done
 
 - **The kernel choice on Windows on an AMD Zen 4 processor.** The `avx512`

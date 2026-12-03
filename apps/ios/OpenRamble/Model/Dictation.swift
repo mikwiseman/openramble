@@ -154,6 +154,40 @@ final class Dictation {
         await writer.unload()
     }
 
+    /// Updates whether the recognizer may use Metal GPU (allowed only while
+    /// active in the foreground; background takes run on NEON CPU).
+    func handleApplicationState(active: Bool) {
+        writer.setGPUEnabledImmediately(active)
+    }
+
+    /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
+    /// under a background task assertion, and releases temporary scratch
+    /// buffers before iOS suspends the process.
+    func handleBackgrounded() {
+        writer.setGPUEnabledImmediately(false)
+        let allowance = BackgroundAllowance(name: "Release recognizer memory") {}
+        Task { [writer] in
+            await writer.trimMemory()
+            allowance.end()
+        }
+    }
+
+    /// Releases temporary CPU/GPU scratch buffers and positional caches on iOS
+    /// memory warnings while keeping the memory-mapped model open.
+    func handleMemoryWarning() {
+        Task { [writer] in
+            await writer.trimMemory()
+        }
+    }
+
+    /// Applies the iPhone CPU thread policy for Low Power Mode and thermal state.
+    func applyComputePolicy(lowPowerMode: Bool, thermalState: ProcessInfo.ThermalState) {
+        let limit = MobileComputePolicy.cpuThreadLimit(lowPowerMode: lowPowerMode, thermalState: thermalState)
+        Task { [writer] in
+            await writer.setActiveCPUThreads(limit)
+        }
+    }
+
     /// The person's own words and voice snippets changed: the cleanup applies
     /// them from now on, and the engine leans toward dictionary spellings.
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {

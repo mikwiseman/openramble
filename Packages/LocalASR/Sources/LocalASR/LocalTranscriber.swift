@@ -40,8 +40,9 @@ public actor LocalTranscriber {
     private var lastRunEnded: ContinuousClock.Instant?
 
     /// The recognizer every platform ships with: OpenRamble's own engine in
-    /// `engine/` — Metal on Apple silicon Macs, AVX2/SSE on Intel Macs, and
-    /// NEON CPU on iPhone (iOS forbids background GPU work).
+    /// `engine/` — Metal on Apple silicon Macs and foreground iPhone, AVX2/SSE
+    /// on Intel Macs, and NEON CPU on background iPhone (where iOS forbids GPU
+    /// work).
     public static func shippingEngine() -> any ASREngineAdapting {
         OreAdapter()
     }
@@ -412,6 +413,32 @@ public actor LocalTranscriber {
     /// Hand the person's taught words to the engine; see `ASREngineAdapting`.
     public func setVocabulary(_ terms: [String]) async {
         await engine.setVocabulary(terms)
+    }
+
+    /// Immediately enables or disables GPU acceleration on `OreAdapter`
+    /// without waiting for actor admission (used by iOS `willResignActive` /
+    /// `didEnterBackground`), or falls back asynchronously for custom engines.
+    public nonisolated func setGPUEnabledImmediately(_ enabled: Bool) {
+        if let ore = engine as? OreAdapter {
+            ore.setGPUEnabledImmediately(enabled)
+        } else {
+            let engine = engine
+            Task { await engine.setGPUEnabled(enabled) }
+        }
+    }
+
+    public func setGPUEnabled(_ enabled: Bool) async {
+        await engine.setGPUEnabled(enabled)
+    }
+
+    public func setActiveCPUThreads(_ count: Int) async {
+        await engine.setActiveCPUThreads(count)
+    }
+
+    /// Drains any in-flight GPU work and frees temporary working buffers while
+    /// keeping the mapped model open.
+    public func trimMemory() async {
+        await engine.trimMemory()
     }
 
     public func unload() async {

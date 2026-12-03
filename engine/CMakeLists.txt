@@ -27,7 +27,7 @@ set(ORE_SOURCES
     src/ore_model.c
     src/ore_threads.c)
 
-if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+if(APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64"))
     option(ORE_METAL "Enable Apple Silicon Metal backend" ON)
 else()
     option(ORE_METAL "Enable Apple Silicon Metal backend" OFF)

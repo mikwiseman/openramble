@@ -59,6 +59,26 @@ void ore_session_set_beam_width(ore_session * session, int width);
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.
 void ore_session_set_abort(ore_session * session, int (*callback)(void * user), void * user);
 
+// Enables or disables GPU (Metal) execution for this session.
+// On Apple platforms with Metal, GPU execution starts enabled and can be
+// toggled dynamically (for example, disabled while an iOS app is in the
+// background, where iOS forbids GPU work). Thread-safe: may be called from any
+// thread, including while ore_run is in flight, to stop submitting new GPU
+// work and fall back to CPU. Ignored when Metal is unavailable.
+void ore_session_set_gpu_enabled(ore_session * session, int enabled);
+
+// Caps the number of CPU threads (including the caller) that subsequent CPU
+// stages may use, clamped to the session's pool size; 0 restores the pool's
+// full size. Call between runs (for example, to step down under iOS Low Power
+// Mode or high thermal state).
+void ore_session_set_active_threads(ore_session * session, int threads);
+
+// Releases temporary encoder, decoder, and GPU scratch buffers plus cached
+// positional projections while keeping the mapped model, compiled pipelines,
+// and taught vocabulary ready for the next run. Call between runs (for example,
+// on iOS backgrounding or memory warnings).
+void ore_session_trim(ore_session * session);
+
 // Recognizes one clip: mono, 16 kHz, samples in [-1, 1]. The result replaces
 // the session's previous one. A clip too short to hold speech gives ORE_OK and
 // empty text.

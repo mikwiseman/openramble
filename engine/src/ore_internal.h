@@ -153,7 +153,8 @@ struct ore_session {
     // abort
     int (*abort_fn)(void * user);
     void * abort_user;
-    int    beam_width;  // 1 = greedy (default), 2..8 = TDT beam search
+    int    beam_width;         // 1 = greedy (default), 2..8 = TDT beam search
+    ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     // timings of the last run, milliseconds
     double t_mel, t_encode, t_decode;
     // debugging
@@ -165,6 +166,10 @@ struct ore_session {
     ore_metal_session * metal;
 #endif
 };
+
+ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
+    return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
+}
 
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.
 // Returns 0 when out of memory or aborted.

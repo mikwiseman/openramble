@@ -42,6 +42,24 @@
 #define ORE_ARM64 0
 #endif
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#define ORE_IOS (TARGET_OS_IPHONE != 0)
+#else
+#define ORE_IOS 0
+#endif
+
+#if defined(_MSC_VER)
+#include <intrin.h>
+typedef volatile long ore_atomic_i32;
+ORE_INLINE int  ore_atomic_load_i32(const ore_atomic_i32 * a) { return (int) _InterlockedOr((ore_atomic_i32 *) a, 0); }
+ORE_INLINE void ore_atomic_store_i32(ore_atomic_i32 * a, int v) { _InterlockedExchange(a, (long) v); }
+#else
+typedef int ore_atomic_i32;
+ORE_INLINE int  ore_atomic_load_i32(const ore_atomic_i32 * a) { return __atomic_load_n(a, __ATOMIC_SEQ_CST); }
+ORE_INLINE void ore_atomic_store_i32(ore_atomic_i32 * a, int v) { __atomic_store_n(a, v, __ATOMIC_SEQ_CST); }
+#endif
+
 #define ORE_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define ORE_MAX(a, b) ((a) > (b) ? (a) : (b))
 

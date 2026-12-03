@@ -70,6 +70,9 @@ actor FakeEngine: ASREngineAdapting {
     var failure: ASREngineError?
     private(set) var runs = 0
     private(set) var vocabulary: [String] = []
+    private(set) var gpuStates: [Bool] = []
+    private(set) var cpuThreadLimits: [Int] = []
+    private(set) var trimCount = 0
 
     func say(_ text: String) { heard = text }
     func fail(_ error: ASREngineError?) { failure = error }
@@ -77,6 +80,9 @@ actor FakeEngine: ASREngineAdapting {
     func loadModels(from directory: URL) async throws {}
     func unload() async {}
     func setVocabulary(_ terms: [String]) async { vocabulary = terms }
+    func setGPUEnabled(_ enabled: Bool) async { gpuStates.append(enabled) }
+    func setActiveCPUThreads(_ count: Int) async { cpuThreadLimits.append(count) }
+    func trimMemory() async { trimCount += 1 }
 
     func transcribe(samples: [Float]) async throws -> ASRResult {
         // The warm-up's second of silence is not a take.

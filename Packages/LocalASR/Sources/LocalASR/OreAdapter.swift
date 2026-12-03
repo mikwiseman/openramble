@@ -8,8 +8,9 @@ import ORE
 /// The only file in the project that talks to the recognition engine.
 /// On Apple silicon Macs it runs the FastConformer encoder on Metal with
 /// zero-copy memory-mapped weights (`~47 MB` RSS, `150x+` real time); on Intel
-/// Macs it runs AVX2/SSE on the processor; on iPhone it runs NEON CPU with
-/// zero-copy mapped weights (iOS forbids GPU work in the background).
+/// Macs it runs AVX2/SSE on the processor; on iPhone it runs Metal in the
+/// foreground (with zero-copy windowed weights) and falls back seamlessly to
+/// NEON CPU in the background where iOS forbids GPU work.
 ///
 /// It follows the same Parakeet TDT arithmetic, long-audio cutting, and
 /// Aho-Corasick taught-word boosting across every platform; the ledger in
@@ -20,11 +21,62 @@ public actor OreAdapter: BatchASREngineAdapting {
     public static let requiredSampleRate = ParakeetInput.sampleRate
     public static let minimumEngineSamples = ParakeetInput.minimumSamples
 
+    /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
+    /// background transitions and dynamic CPU thread capping) with the active
+    /// C session's lifetime.
+    private final class SessionControl: @unchecked Sendable {
+        private let lock = NSLock()
+        private var session: OpaquePointer?
+        private var gpuEnabled: Bool
+        private var activeCPUThreads: Int32 = 0
+
+        init(gpuEnabled: Bool) {
+            self.gpuEnabled = gpuEnabled
+        }
+
+        func attach(_ session: OpaquePointer) {
+            lock.withLock {
+                self.session = session
+                ore_session_set_gpu_enabled(session, gpuEnabled ? 1 : 0)
+                if activeCPUThreads > 0 {
+                    ore_session_set_active_threads(session, activeCPUThreads)
+                }
+            }
+        }
+
+        func detach(_ session: OpaquePointer) {
+            lock.withLock {
+                if self.session == session {
+                    self.session = nil
+                }
+            }
+        }
+
+        func setGPUEnabled(_ enabled: Bool) {
+            lock.withLock {
+                gpuEnabled = enabled
+                if let session {
+                    ore_session_set_gpu_enabled(session, enabled ? 1 : 0)
+                }
+            }
+        }
+
+        func setActiveCPUThreads(_ count: Int32) {
+            lock.withLock {
+                activeCPUThreads = count
+                if let session {
+                    ore_session_set_active_threads(session, count)
+                }
+            }
+        }
+    }
+
     /// Owns the two C pointers and frees them in order: the session before
     /// the model it reads.
     private final class Engine: @unchecked Sendable {
         let model: OpaquePointer
         let session: OpaquePointer
+        let control: SessionControl
         /// One run at a time, on a thread of this engine's own and never on
         /// Swift's cooperative pool, for the reasons `TranscribeCppAdapter`
         /// gives.
@@ -33,12 +85,15 @@ public actor OreAdapter: BatchASREngineAdapting {
         /// `queue`.
         var appliedVocabulary: [String] = []
 
-        init(model: OpaquePointer, session: OpaquePointer) {
+        init(model: OpaquePointer, session: OpaquePointer, control: SessionControl) {
             self.model = model
             self.session = session
+            self.control = control
+            control.attach(session)
         }
 
         deinit {
+            control.detach(session)
             ore_session_close(session)
             ore_model_close(model)
         }
@@ -47,14 +102,16 @@ public actor OreAdapter: BatchASREngineAdapting {
     private var engine: Engine?
     private var loadedDirectory: URL?
     private let threadCount: Int32
+    private let control: SessionControl
     private var vocabulary: [String] = []
 
-    /// `threadCount` of zero lets the engine choose: as many threads as the
-    /// Mac has processors, at most four, which is what the Intel build has
-    /// always used. The engine's threads never wait for one another, so a
-    /// busy Mac slows a recognition down without stalling it.
-    public init(threadCount: Int32 = 0) {
+    /// `threadCount` of zero lets the engine choose: up to four threads on Mac
+    /// and desktop, or two performance-core threads on iPhone. The engine's
+    /// threads never wait for one another, so a busy device slows recognition
+    /// without stalling it.
+    public init(threadCount: Int32 = 0, gpuEnabled: Bool = true) {
         self.threadCount = threadCount
+        self.control = SessionControl(gpuEnabled: gpuEnabled)
     }
 
     /// Words the decoder leans toward, in priority order. The decoder
@@ -62,6 +119,38 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// own; it never starts one. With no terms a run is what it was.
     public func setVocabulary(_ terms: [String]) {
         vocabulary = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    /// Immediately enables or disables Metal GPU execution without waiting on
+    /// an in-flight run. Safe to call synchronously from any thread (including
+    /// iOS `willResignActive` / `didEnterBackground`).
+    public nonisolated func setGPUEnabledImmediately(_ enabled: Bool) {
+        control.setGPUEnabled(enabled)
+    }
+
+    public func setGPUEnabled(_ enabled: Bool) async {
+        control.setGPUEnabled(enabled)
+    }
+
+    /// Caps active CPU threads for subsequent CPU stages (0 restores the
+    /// session's default pool size).
+    public func setActiveCPUThreads(_ count: Int) async {
+        let clamped = Int32(clamping: max(0, count))
+        control.setActiveCPUThreads(clamped)
+    }
+
+    /// Waits for any in-flight run on `engine.queue` to finish, then frees all
+    /// temporary CPU/GPU scratch buffers and positional caches while keeping
+    /// the mapped model, compiled Metal pipelines, and vocabulary open.
+    public func trimMemory() async {
+        guard let engine else { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            engine.queue.async {
+                ore_session_trim(engine.session)
+                withExtendedLifetime(engine) {}
+                continuation.resume()
+            }
+        }
     }
 
     // MARK: - Lifecycle
@@ -80,7 +169,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             ore_model_close(model)
             throw ASREngineError.modelsUnavailable("not enough memory to start the recognizer")
         }
-        engine = Engine(model: model, session: session)
+        engine = Engine(model: model, session: session, control: control)
         loadedDirectory = directory
     }
 
@@ -92,11 +181,18 @@ public actor OreAdapter: BatchASREngineAdapting {
 
     public var isLoaded: Bool { engine != nil }
 
-    /// The kernel set the engine chose for this machine: "metal" on Apple
-    /// silicon Macs, "avx2" or "sse" on Intel Macs, "neon" on iPhone.
+    /// The kernel set the engine will use for the next run: "metal" on Apple
+    /// silicon Macs and foreground iPhone, "avx2" or "sse" on Intel Macs,
+    /// "neon" on background iPhone.
     public var kernels: String? {
         guard let engine else { return nil }
         return String(cString: ore_session_kernels(engine.session))
+    }
+
+    /// Active CPU thread limit of the open session.
+    public var activeThreads: Int? {
+        guard let engine else { return nil }
+        return Int(ore_session_threads(engine.session))
     }
 
     /// Runs a short silent pass to compile pipelines and warm mapped weight

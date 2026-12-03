@@ -199,7 +199,12 @@ ore_session * ore_session_open_kernels(const ore_model * model, int threads, con
     }
     s->n_threads = ore_pool_threads(s->pool);
 #if ORE_HAS_METAL
-    if (want_metal) {
+    ore_atomic_store_i32(&s->gpu_enabled, want_metal ? 1 : 0);
+    // On macOS (or when "metal" is requested explicitly), initialize Metal now
+    // so pipelines compile during loadModels(). On iOS, defer until the first
+    // GPU-enabled run so a background launch (Action Button / Lock Screen)
+    // never touches Metal APIs.
+    if (want_metal && (!ORE_IOS || must_metal)) {
         ore_metal_model * mm = ore_metal_model_get(model);
         if (mm) s->metal = ore_metal_session_create(model, mm);
         if (must_metal && !s->metal) {
@@ -216,37 +221,61 @@ ore_session * ore_session_open(const ore_model * model, int threads) {
     return ore_session_open_kernels(model, threads, NULL);
 }
 
+static void buf_reset(ore_buf * b) {
+    ore_free(b->p);
+    b->p   = NULL;
+    b->cap = 0;
+}
+
+static void free_session_scratch(ore_session * s) {
+    ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,  &s->xn, &s->h,  &s->y,  &s->q,  &s->kk, &s->v,
+                         &s->vt,  &s->p,    &s->qu, &s->qv, &s->o,  &s->gl, &s->cv, &s->pos };
+    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) buf_reset(bufs[i]);
+    s->pos_T = 0;
+    free(s->pos_proj);
+    s->pos_proj     = NULL;
+    s->pos_proj_cap = 0;
+    ore_qact_free(&s->in_a.q8k);
+    ore_qact_free(&s->in_a.q80);
+    buf_reset(&s->in_a.xp);
+    s->in_a.have_q8k = s->in_a.have_q80 = s->in_a.have_xp = 0;
+    ore_qact_free(&s->in_pos.q8k);
+    ore_qact_free(&s->in_pos.q80);
+    buf_reset(&s->in_pos.xp);
+    s->in_pos.have_q8k = s->in_pos.have_q80 = s->in_pos.have_xp = 0;
+    for (int i = 0; i < ORE_MAX_THREADS; ++i) {
+        ore_thread_scratch * t = &s->ts[i];
+        buf_reset(&t->ac);
+        buf_reset(&t->bd);
+        buf_reset(&t->pk);
+        buf_reset(&t->pk2);
+        buf_reset(&t->f);
+        for (int j = 0; j < 8; ++j) buf_reset(&t->pre[j]);
+    }
+    ore_dec * d      = &s->dec;
+    ore_buf * dbuf[] = { &d->enc_proj, &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates,
+                         &d->recur,    &d->act,       &d->x };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) buf_reset(dbuf[i]);
+    d->ext_enc_proj = NULL;
+}
+
+void ore_session_trim(ore_session * s) {
+    if (!s) return;
+#if ORE_HAS_METAL
+    if (s->metal) ore_metal_session_trim(s->metal, 1);
+#endif
+    free_session_scratch(s);
+}
+
 void ore_session_close(ore_session * s) {
     if (!s) return;
 #if ORE_HAS_METAL
     ore_metal_session_destroy(s->metal);
 #endif
     ore_pool_free(s->pool);
-    ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,  &s->xn, &s->h,  &s->y,  &s->q,  &s->kk, &s->v,
-                         &s->vt,  &s->p,    &s->qu, &s->qv, &s->o,  &s->gl, &s->cv, &s->pos };
-    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
-    free(s->pos_proj);
-    ore_qact_free(&s->in_a.q8k);
-    ore_qact_free(&s->in_a.q80);
-    ore_free(s->in_a.xp.p);
-    ore_qact_free(&s->in_pos.q8k);
-    ore_qact_free(&s->in_pos.q80);
-    ore_free(s->in_pos.xp.p);
-    for (int i = 0; i < ORE_MAX_THREADS; ++i) {
-        ore_thread_scratch * t = &s->ts[i];
-        ore_free(t->ac.p);
-        ore_free(t->bd.p);
-        ore_free(t->pk.p);
-        ore_free(t->pk2.p);
-        ore_free(t->f.p);
-        for (int j = 0; j < 8; ++j) ore_free(t->pre[j].p);
-    }
-    ore_dec * d      = &s->dec;
-    ore_buf * dbuf[] = { &d->enc_proj, &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates,
-                         &d->recur,    &d->act,       &d->x };
-    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
-    free(d->raw);
-    ore_boost_free(d->boost);
+    free_session_scratch(s);
+    free(s->dec.raw);
+    ore_boost_free(s->dec.boost);
     ore_result * r = (ore_result *) s->res;
     if (r) {
         free(r->arena);
@@ -274,6 +303,16 @@ void ore_session_set_abort(ore_session * s, int (*callback)(void * user), void *
     if (!s) return;
     s->abort_fn   = callback;
     s->abort_user = user;
+}
+
+void ore_session_set_gpu_enabled(ore_session * s, int enabled) {
+    if (!s) return;
+    ore_atomic_store_i32(&s->gpu_enabled, enabled ? 1 : 0);
+}
+
+void ore_session_set_active_threads(ore_session * s, int threads) {
+    if (!s) return;
+    ore_pool_set_active_threads(s->pool, threads);
 }
 
 void ore_session_set_dump(ore_session * s, ore_dump_fn fn, void * user) {
@@ -379,9 +418,9 @@ void ore_last_timings(const ore_session * s, ore_timings * out) {
 const char * ore_session_kernels(const ore_session * s) {
     if (!s) return "";
 #if ORE_HAS_METAL
-    if (s->metal) return "metal";
+    if (ore_session_gpu_allowed(s) && (s->metal || (!s->m->metal_failed && ore_metal_available()))) return "metal";
 #endif
     return s->k->name;
 }
 const char * ore_processor_kernels(void) { return ore_kernels_pick()->name; }
-int          ore_session_threads(const ore_session * s) { return s ? s->n_threads : 0; }
+int          ore_session_threads(const ore_session * s) { return s ? ore_pool_active_threads(s->pool) : 0; }

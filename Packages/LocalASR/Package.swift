@@ -5,8 +5,9 @@ import PackageDescription
 //
 // One file in the entire project talks to the recognition engine:
 // OreAdapter.swift, backed by our own engine in `engine/` (Metal on Apple
-// silicon Macs, AVX2/SSE on Intel Macs, NEON CPU on iOS). Everything else
-// talks to ASREngineAdapting, declared in DictationCore.
+// silicon Macs and foreground iPhone, AVX2/SSE on Intel Macs, NEON CPU on
+// background iPhone). Everything else talks to ASREngineAdapting, declared in
+// DictationCore.
 let package = Package(
     name: "LocalASR",
     platforms: [.macOS(.v14), .iOS(.v17)],
@@ -17,8 +18,8 @@ let package = Package(
     dependencies: [
         .package(path: "../DictationCore"),
         // Our own recognition engine compiled directly from the repository's
-        // `engine/` folder: C11 + Apple Silicon Metal on macOS arm64, pure C11
-        // on Intel Macs, iPhone, Windows, Linux and the server.
+        // `engine/` folder: C11 + Apple Silicon Metal on macOS and iOS arm64,
+        // pure C11 on Intel Macs, Windows, Linux and the server.
         .package(name: "ORE", path: "../../engine"),
     ],
     targets: [

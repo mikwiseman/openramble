@@ -1,5 +1,6 @@
 import CoreSpotlight
 import DictationCore
+import LocalASR
 import OpenRambleKit
 import SwiftUI
 import UIKit
@@ -20,8 +21,10 @@ struct OpenRambleApp: App {
                 .environment(app.words)
                 // Words are shown as they are spoken only while someone can read them.
                 .onChange(of: scenePhase, initial: true) { _, phase in
-                    app.dictation.hasReader = phase == .active
-                    if phase == .active {
+                    let active = phase == .active
+                    app.dictation.hasReader = active
+                    app.dictation.handleApplicationState(active: active)
+                    if active {
                         Task { await app.dictation.importPendingSharedFiles() }
                     }
                 }
@@ -70,15 +73,20 @@ final class AppModel {
     let diarization: DiarizationSetup
     let dictation: Dictation
     let words: WordBook
+    @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
     private init() {
+        let active = UIApplication.shared.applicationState == .active
+        let transcriber = LocalTranscriber(engine: OreAdapter(gpuEnabled: active))
         diarization = DiarizationSetup.standard()
         diarization.start()
         setup = ModelSetup.standard(companion: diarization)
-        dictation = Dictation(store: TakeStore.standard(), writer: Writer(), recorder: Self.recorder())
+        dictation = Dictation(store: TakeStore.standard(), writer: Writer(transcriber: transcriber), recorder: Self.recorder())
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)
         words.onChange = { [dictation] in dictation.learn($0, snippets: $1) }
+        installLifecycleObservers()
+        refreshComputePolicy()
         // Not tied to a view: an intent can launch the app with no window.
         setup.start { [dictation] phase in
             await Self.follow(phase, dictation: dictation)
@@ -87,6 +95,51 @@ final class AppModel {
         setup.importFromLaunchArguments()
         #endif
         IntentBridge.install()
+    }
+
+    private func installLifecycleObservers() {
+        let center = NotificationCenter.default
+        lifecycleObservers = [
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.dictation.handleApplicationState(active: true)
+                    self?.refreshComputePolicy()
+                }
+            },
+            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.dictation.handleApplicationState(active: false)
+                }
+            },
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.dictation.handleBackgrounded()
+                }
+            },
+            center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.dictation.handleMemoryWarning()
+                }
+            },
+            center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshComputePolicy()
+                }
+            },
+            center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshComputePolicy()
+                }
+            },
+        ]
+    }
+
+    private func refreshComputePolicy() {
+        let info = ProcessInfo.processInfo
+        dictation.applyComputePolicy(
+            lowPowerMode: info.isLowPowerModeEnabled,
+            thermalState: info.thermalState
+        )
     }
 
     /// Imports a compact `openramble://dictionary?...` sync link (e.g. scanned via QR).

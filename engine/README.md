@@ -1,9 +1,10 @@
 # ore, OpenRamble's recognition engine
 
 `ore` turns 16 kHz speech into text with NVIDIA's Parakeet TDT models. It reads
-the GGUF model files OpenRamble already ships, runs on the processor alone, and
-is written in plain C with no dependencies. It was written for one model
-family, so it does not contain a tensor library, a graph, or any other model.
+the GGUF model files OpenRamble already ships, runs in plain C with no external
+dependencies on x86-64 and Arm processors, and uses Metal on Apple silicon Macs
+and iPhones. It was written for one model family, so it does not contain a
+tensor library, a graph, or any other model.
 
 The name is a working name ("OpenRamble engine") and can change.
 
@@ -91,8 +92,8 @@ detector (the v3 family) takes clips of at most two minutes.
 
 ## What it does not do
 
-- It has no accelerator path. On Apple silicon the Metal runtime the Mac app
-  uses is faster.
+- It has no GPU path on Windows or Linux. Apple silicon Macs and iPhones use
+  the built-in Metal backend (`src/ore_metal.m`).
 - It does not stream partial results.
 
 The measurements, the design and what is unfinished are in

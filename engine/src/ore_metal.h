@@ -1,9 +1,10 @@
-// ore_metal.h - Apple Silicon Metal backend for ore (macOS arm64).
+// ore_metal.h - Apple Silicon Metal backend for ore (macOS & iOS arm64).
 //
-// Runs the FastConformer encoder and VAD head on the Apple Silicon GPU using
-// zero-copy memory-mapped GGUF weights and simdgroup_matrix tiled GEMM kernels.
-// Compiled only on macOS arm64; iOS, Intel Macs, Windows, and Linux keep the
-// pure-C CPU path with zero Objective-C or Metal symbols.
+// Runs the FastConformer encoder on the Apple Silicon GPU using zero-copy
+// memory-mapped GGUF weights and simdgroup_matrix tiled GEMM kernels.
+// Compiled on Apple arm64 (macOS and iOS); Intel Macs, Windows, Linux, and
+// Rust builds (ORE_NO_METAL) keep the pure-C CPU path with zero Objective-C
+// or Metal symbols.
 #ifndef ORE_METAL_H
 #define ORE_METAL_H
 
@@ -11,10 +12,7 @@
 #include <stdint.h>
 
 #if defined(__APPLE__) && defined(__aarch64__) && !defined(ORE_NO_METAL)
-#include <TargetConditionals.h>
-#if !TARGET_OS_IPHONE
 #define ORE_HAS_METAL 1
-#endif
 #endif
 #ifndef ORE_HAS_METAL
 #define ORE_HAS_METAL 0
@@ -39,15 +37,18 @@ void              ore_metal_model_destroy(ore_metal_model * mm);
 ore_metal_session * ore_metal_session_create(const struct ore_model * m, ore_metal_model * mm);
 void                ore_metal_session_destroy(ore_metal_session * ms);
 
+// Releases temporary GPU activation buffers on this session, and optionally
+// drops the shared model's cached relative-position projections. Keeps the
+// zero-copy weight buffer and compiled pipeline states intact.
+void ore_metal_session_trim(ore_metal_session * ms, int trim_model_cache);
+
 // Runs subsampling + all 24 Conformer blocks on Metal.
 // On success *enc_out points to [*T_out][d_model] floats owned by the session.
-// Returns 1 on success, 0 on error or abort.
+// Returns 1 on success, 0 on abort or out-of-memory, or -1 when GPU work is
+// disallowed or failed (for example, iOS backgrounding) so the caller can
+// transparently complete the clip on CPU.
 int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n_samples,
                      const float ** enc_out, int * T_out);
-
-// Runs subsampling + VAD speech-detection head on Metal.
-int ore_metal_speech_probs(struct ore_session * s, const float * mel, int T_mel, int n_samples,
-                           const float ** probs_out, int * n_out);
 
 #endif  // ORE_HAS_METAL
 

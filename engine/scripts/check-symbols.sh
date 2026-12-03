@@ -38,7 +38,7 @@ metal_allowed='^(
 MTLCreateSystemDefaultDevice|getpagesize|__isPlatformVersionAtLeast
 |OBJC_CLASS_\$_(MTLCompileOptions|MTLFunctionConstantValues|NSObject|NSString)
 |OBJC_METACLASS_\$_NSObject|_objc_empty_cache
-|objc_(alloc_init|autoreleasePool(Pop|Push)|autoreleaseReturnValue|claimAutoreleasedReturnValue|msgSend(Super2|\$[A-Za-z0-9_:]+)?|release|retain|retainAutorelease|retainAutoreleasedReturnValue|storeStrong|unsafeClaimAutoreleasedReturnValue)
+|objc_(alloc_init|autoreleasePool(Pop|Push)|autoreleaseReturnValue|claimAutoreleasedReturnValue|msgSend(Super2|\$[A-Za-z0-9_:]+)?|release(_x[0-9]+)?|retain(_x[0-9]+)?|retainAutorelease|retainAutoreleasedReturnValue|storeStrong|unsafeClaimAutoreleasedReturnValue)
 |CFBridging(Retain|Release)
 )$'
 metal_allowed="$(printf '%s' "$metal_allowed" | tr -d '\n')"

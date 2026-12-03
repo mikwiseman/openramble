@@ -1,7 +1,7 @@
-// ore_metal.m - Apple Silicon Metal backend for ore (macOS arm64).
+// ore_metal.m - Apple Silicon Metal backend for ore (macOS & iOS arm64).
 //
 // Zero-copy mmap weights + fused simdgroup_matrix FastConformer encoder +
-// GPU joint.enc projection. Compiled only on macOS arm64.
+// GPU joint.enc projection. Compiled on Apple arm64 (macOS and iOS).
 #include "ore_metal.h"
 
 #if ORE_HAS_METAL
@@ -69,12 +69,20 @@ typedef struct {
     size_t bn_bias;
 } mtl_block_aux;
 
+#define ORE_MTL_MAX_WEIGHT_WINS 16
+
 @interface OreMetalModel : NSObject {
 @public
     id<MTLDevice>        device;
     id<MTLCommandQueue>  queue;
     id<MTLLibrary>       library;
-    id<MTLBuffer>        weights;       // zero-copy over mmap'd GGUF file
+    // Zero-copy mmap weight buffers: 1 buffer when the GGUF file fits within
+    // device.maxBufferLength (macOS and modern iPhones), or overlapping
+    // page-aligned windows (<= maxBufferLength each) on 256 MB-capped GPUs.
+    id<MTLBuffer>        weight_bufs[ORE_MTL_MAX_WEIGHT_WINS];
+    size_t               win_start[ORE_MTL_MAX_WEIGHT_WINS];
+    size_t               win_end[ORE_MTL_MAX_WEIGHT_WINS];
+    int                  n_wins;
     const uint8_t *      weights_base;
     id<MTLBuffer>        aux;           // c2_t, c5_t, dw_t, bn_scale, bn_bias
     size_t               c2_t_off;
@@ -121,19 +129,10 @@ typedef struct {
     id<MTLBuffer> mel_buf;      size_t mel_cap;
     id<MTLBuffer> x_buf;        size_t x_cap;
     id<MTLBuffer> enc_proj_buf; size_t enc_proj_cap;
-    id<MTLBuffer> a1_buf;       size_t a1_cap;
-    id<MTLBuffer> b2_buf;       size_t b2_cap;
-    id<MTLBuffer> a2_buf;       size_t a2_cap;
-    id<MTLBuffer> b3_buf;       size_t b3_cap;
-    id<MTLBuffer> flat_buf;     size_t flat_cap;
-    id<MTLBuffer> xn_buf;       size_t xn_cap;
-    id<MTLBuffer> h_buf;        size_t h_cap;
-    id<MTLBuffer> q_buf;        size_t q_cap;
-    id<MTLBuffer> k_buf;        size_t k_cap;
-    id<MTLBuffer> v_buf;        size_t v_cap;
-    id<MTLBuffer> o_buf;        size_t o_cap;
-    id<MTLBuffer> gl_buf;       size_t gl_cap;
-    id<MTLBuffer> cv_buf;       size_t cv_cap;
+    // Two aliased private scratch buffers cover both subsampling (a1/b2/a2/b3/flat)
+    // and all 24 Conformer blocks (xn/h/q/k/v/o/gl/cv), saving ~27 MB at 30 s.
+    id<MTLBuffer> scratch0;     size_t scratch0_cap;
+    id<MTLBuffer> scratch1;     size_t scratch1_cap;
     id<MTLBuffer> dummy_buf;
 }
 @end
@@ -153,8 +152,32 @@ static int weight_kind(uint32_t t) {
     }
 }
 
-static size_t tensor_off(OreMetalModel * mm, const ore_tensor * t) {
-    return (size_t) (t->data - mm->weights_base);
+static id<MTLBuffer> tensor_buf(OreMetalModel * mm, const ore_tensor * t, size_t * out_off) {
+    const size_t off = (size_t) (t->data - mm->weights_base);
+    const size_t end = off + t->bytes;
+    for (int i = 0; i < mm->n_wins; ++i) {
+        if (off >= mm->win_start[i] && end <= mm->win_end[i]) {
+            *out_off = off - mm->win_start[i];
+            return mm->weight_bufs[i];
+        }
+    }
+    return nil;
+}
+
+static int check_tensor_window(OreMetalModel * mm, const ore_tensor * t) {
+    size_t off = 0;
+    return tensor_buf(mm, t, &off) != nil;
+}
+
+static int device_supported(id<MTLDevice> dev) {
+    if (!dev) return 0;
+#if TARGET_OS_SIMULATOR
+    // Apple Silicon iOS Simulator reports supportsFamily:Apple7 == NO even
+    // though the host Apple GPU executes simdgroup_matrix shaders cleanly.
+    return 1;
+#else
+    return [dev supportsFamily:MTLGPUFamilyApple7] ? 1 : 0;
+#endif
 }
 
 static id<MTLComputePipelineState> make_pipeline(id<MTLDevice> dev, id<MTLLibrary> lib, const char * name) {
@@ -178,9 +201,7 @@ static id<MTLComputePipelineState> make_gemm_pipeline(id<MTLDevice> dev, id<MTLL
 
 int ore_metal_available(void) {
     @autoreleasepool {
-        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
-        if (!dev) return 0;
-        return [dev supportsFamily:MTLGPUFamilyApple7] ? 1 : 0;
+        return device_supported(MTLCreateSystemDefaultDevice());
     }
 }
 
@@ -211,7 +232,7 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
 
     @autoreleasepool {
         id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
-        if (!dev || ![dev supportsFamily:MTLGPUFamilyApple7]) return NULL;
+        if (!device_supported(dev)) return NULL;
 
         OreMetalModel * mm = [[OreMetalModel alloc] init];
         if (!mm) return NULL;
@@ -225,13 +246,79 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
 
         const size_t pg      = (size_t) getpagesize();
         const size_t map_len = align_up(fsize, pg);
-        mm->weights = [dev newBufferWithBytesNoCopy:(void *) base
-                                             length:map_len
-                                            options:MTLResourceStorageModeShared
-                                        deallocator:nil];
-        if (!mm->weights) {
-            mm->weights = [dev newBufferWithBytes:base length:fsize options:MTLResourceStorageModeShared];
-            if (!mm->weights) return NULL;
+        const size_t max_len = (size_t) [dev maxBufferLength];
+        const size_t win_max = (max_len / pg) * pg;
+        if (win_max < 64u * 1024u * 1024u) return NULL;
+
+        if (map_len <= win_max) {
+            id<MTLBuffer> wb = [dev newBufferWithBytesNoCopy:(void *) base
+                                                      length:map_len
+                                                     options:MTLResourceStorageModeShared
+                                                 deallocator:nil];
+#if !ORE_IOS
+            // On iOS, never copy the 486 MB model into dirty anonymous GPU memory
+            // (would trigger Jetsam OOM); fall back to zero-copy NEON CPU instead.
+            if (!wb) {
+                wb = [dev newBufferWithBytes:base length:fsize options:MTLResourceStorageModeShared];
+            }
+#endif
+            if (!wb) return NULL;
+            mm->weight_bufs[0] = wb;
+            mm->win_start[0]   = 0;
+            mm->win_end[0]     = map_len;
+            mm->n_wins         = 1;
+        } else {
+            // Overlapping page-aligned zero-copy windows so every tensor fits
+            // contiguously inside a single MTLBuffer <= maxBufferLength (e.g.,
+            // 256 MB limit on 4 GB iPhones and iOS Simulator).
+            const size_t overlap = align_up(32u * 1024u * 1024u, pg);
+            const size_t step    = win_max - overlap;
+            size_t start = 0;
+            while (start < map_len) {
+                if (mm->n_wins >= ORE_MTL_MAX_WEIGHT_WINS) return NULL;
+                const size_t len = ORE_MIN(win_max, map_len - start);
+                id<MTLBuffer> wb = [dev newBufferWithBytesNoCopy:(void *) (base + start)
+                                                          length:len
+                                                         options:MTLResourceStorageModeShared
+                                                     deallocator:nil];
+                if (!wb) return NULL;
+                mm->weight_bufs[mm->n_wins] = wb;
+                mm->win_start[mm->n_wins]   = start;
+                mm->win_end[mm->n_wins]     = start + len;
+                mm->n_wins++;
+                if (start + len >= map_len) break;
+                start += step;
+            }
+        }
+
+        // Verify every tensor the Metal encoder reads lives inside one window.
+        if (!check_tensor_window(mm, &m->c0w) || !check_tensor_window(mm, &m->c0b) ||
+            !check_tensor_window(mm, &m->c2b) || !check_tensor_window(mm, &m->c3w) ||
+            !check_tensor_window(mm, &m->c3b) || !check_tensor_window(mm, &m->c5b) ||
+            !check_tensor_window(mm, &m->c6w) || !check_tensor_window(mm, &m->c6b) ||
+            !check_tensor_window(mm, &m->pre_out_w) || !check_tensor_window(mm, &m->pre_out_b)) {
+            return NULL;
+        }
+        if (mm->can_gpu_enc_proj &&
+            (!check_tensor_window(mm, &m->enc_w_tensor) || !check_tensor_window(mm, &m->enc_b_tensor))) {
+            mm->can_gpu_enc_proj = 0;
+        }
+        for (int l = 0; l < m->n_layers; ++l) {
+            const ore_block * b = &m->blocks[l];
+            if (!check_tensor_window(mm, &b->norm_ff1_w)  || !check_tensor_window(mm, &b->norm_ff1_b) ||
+                !check_tensor_window(mm, &b->ff1_l1)      || !check_tensor_window(mm, &b->ff1_l2) ||
+                !check_tensor_window(mm, &b->norm_attn_w) || !check_tensor_window(mm, &b->norm_attn_b) ||
+                !check_tensor_window(mm, &b->att_q)       || !check_tensor_window(mm, &b->att_k) ||
+                !check_tensor_window(mm, &b->att_v)       || !check_tensor_window(mm, &b->att_out) ||
+                !check_tensor_window(mm, &b->att_pos)     || !check_tensor_window(mm, &b->pos_u) ||
+                !check_tensor_window(mm, &b->pos_v)       || !check_tensor_window(mm, &b->norm_conv_w) ||
+                !check_tensor_window(mm, &b->norm_conv_b) || !check_tensor_window(mm, &b->pw1) ||
+                !check_tensor_window(mm, &b->pw2)         || !check_tensor_window(mm, &b->norm_ff2_w) ||
+                !check_tensor_window(mm, &b->norm_ff2_b)  || !check_tensor_window(mm, &b->ff2_l1) ||
+                !check_tensor_window(mm, &b->ff2_l2)      || !check_tensor_window(mm, &b->norm_out_w) ||
+                !check_tensor_window(mm, &b->norm_out_b)) {
+                return NULL;
+            }
         }
 
         mm->blocks = (mtl_block_aux *) calloc((size_t) m->n_layers, sizeof(mtl_block_aux));
@@ -261,7 +348,7 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         }
 
         MTLCompileOptions * opts = [[MTLCompileOptions alloc] init];
-        if (@available(macOS 15.0, *)) {
+        if (@available(macOS 15.0, iOS 18.0, *)) {
             opts.mathMode = MTLMathModeFast;
         } else {
 #pragma clang diagnostic push
@@ -372,6 +459,25 @@ void ore_metal_session_destroy(ore_metal_session * ms) {
     }
 }
 
+void ore_metal_session_trim(ore_metal_session * ms_handle, int trim_model_cache) {
+    if (!ms_handle) return;
+    @autoreleasepool {
+        OreMetalSession * ms = (__bridge OreMetalSession *) ms_handle;
+        ms->mel_buf      = nil; ms->mel_cap      = 0;
+        ms->x_buf        = nil; ms->x_cap        = 0;
+        ms->enc_proj_buf = nil; ms->enc_proj_cap = 0;
+        ms->scratch0     = nil; ms->scratch0_cap = 0;
+        ms->scratch1     = nil; ms->scratch1_cap = 0;
+        if (trim_model_cache && ms->mm) {
+            OreMetalModel * mm = ms->mm;
+            pthread_mutex_lock(&mm->pos_mu);
+            mm->pos_proj = nil;
+            mm->pos_cap  = 0;
+            pthread_mutex_unlock(&mm->pos_mu);
+        }
+    }
+}
+
 static int ensure_buf(id<MTLDevice> dev, id<MTLBuffer> __strong * buf, size_t * cap, size_t need,
                       MTLResourceOptions opts) {
     if (need == 0) need = 64;
@@ -384,6 +490,12 @@ static int ensure_buf(id<MTLDevice> dev, id<MTLBuffer> __strong * buf, size_t * 
     return 1;
 }
 
+static void set_tensor(id<MTLComputeCommandEncoder> enc, OreMetalModel * mm, const ore_tensor * t, NSUInteger idx) {
+    size_t off = 0;
+    id<MTLBuffer> buf = tensor_buf(mm, t, &off);
+    [enc setBuffer:buf offset:off atIndex:idx];
+}
+
 static void encode_gemm(
     id<MTLComputeCommandEncoder> enc,
     OreMetalModel *              mm,
@@ -391,35 +503,49 @@ static void encode_gemm(
     int                          wkind,
     int                          epi,
     id<MTLBuffer>                A_buf, size_t A_off,
-    id<MTLBuffer>                W_buf, size_t W_off,
+    const ore_tensor *           W_t,
     id<MTLBuffer>                Y_h,   size_t Y_h_off,
     id<MTLBuffer>                Y_f,   size_t Y_f_off,
-    id<MTLBuffer>                bias,  size_t bias_off,
+    const ore_tensor *           bias_t,
     uint32_t M, uint32_t N, uint32_t K, uint32_t out_stride, uint32_t extra
 ) {
     mtl_gemm_params p = { M, N, K, out_stride, extra };
+    size_t W_off = 0, b_off = 0;
+    id<MTLBuffer> W_buf    = tensor_buf(mm, W_t, &W_off);
+    id<MTLBuffer> bias_buf = bias_t ? tensor_buf(mm, bias_t, &b_off) : nil;
     [enc setComputePipelineState:mm->gemm[wkind][epi]];
     [enc setBuffer:A_buf offset:A_off atIndex:0];
     [enc setBuffer:W_buf offset:W_off atIndex:1];
-    [enc setBuffer:(Y_h  ? Y_h  : dummy) offset:(Y_h  ? Y_h_off  : 0) atIndex:2];
-    [enc setBuffer:(Y_f  ? Y_f  : dummy) offset:(Y_f  ? Y_f_off  : 0) atIndex:3];
-    [enc setBuffer:(bias ? bias : dummy) offset:(bias ? bias_off : 0) atIndex:4];
+    [enc setBuffer:(Y_h      ? Y_h      : dummy) offset:(Y_h      ? Y_h_off : 0) atIndex:2];
+    [enc setBuffer:(Y_f      ? Y_f      : dummy) offset:(Y_f      ? Y_f_off : 0) atIndex:3];
+    [enc setBuffer:(bias_buf ? bias_buf : dummy) offset:(bias_buf ? b_off   : 0) atIndex:4];
     [enc setBytes:&p length:sizeof(p) atIndex:5];
     [enc dispatchThreadgroups:MTLSizeMake((N + 63u) / 64u, (M + 31u) / 32u, 1)
         threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
 }
 
-static int ensure_pos_cache(const struct ore_model * m, OreMetalModel * mm, int T) {
+// Returns 1 on success, 0 on OOM, -1 when GPU work is disallowed or failed.
+static int ensure_pos_cache(const struct ore_model * m, OreMetalModel * mm, struct ore_session * s, int T) {
     if (T <= mm->pos_cap && mm->pos_proj != nil) return 1;
     pthread_mutex_lock(&mm->pos_mu);
     if (T <= mm->pos_cap && mm->pos_proj != nil) {
         pthread_mutex_unlock(&mm->pos_mu);
         return 1;
     }
-    int ok = 0;
+    if (!ore_session_gpu_allowed(s)) {
+        pthread_mutex_unlock(&mm->pos_mu);
+        return -1;
+    }
+    int rc = 0;
     @autoreleasepool {
         int cap = ((T + 127) / 128) * 128;
+#if ORE_IOS
+        // Start at 128 frames (~12.5 MB, covers <= 10.2 s) on iPhone and grow
+        // lazily only when a longer clip runs; trimmed on background/pressure.
+        if (cap < 128) cap = 128;
+#else
         if (cap < 384) cap = 384;  // cover every <= 30.7 s dictation from warmup without a key-up rebuild
+#endif
         const int d = m->d_model;
         const int P = 2 * cap - 1;
         const size_t layer_bytes = (size_t) P * (size_t) d * sizeof(uint16_t);
@@ -428,7 +554,10 @@ static int ensure_pos_cache(const struct ore_model * m, OreMetalModel * mm, int 
         id<MTLBuffer> pos_in   = [mm->device newBufferWithLength:layer_bytes options:MTLResourceStorageModeShared];
         id<MTLBuffer> new_proj = [mm->device newBufferWithLength:total_bytes options:MTLResourceStorageModePrivate];
         id<MTLBuffer> dummy    = [mm->device newBufferWithLength:64 options:MTLResourceStorageModePrivate];
-        if (pos_in && new_proj && dummy) {
+        if (!pos_in || !new_proj || !dummy) {
+            s->oom = 1;
+            rc = 0;
+        } else {
             uint16_t * dst = (uint16_t *) [pos_in contents];
             const float ln_10000 = (float) log(10000.0);
             for (int i = 0; i < P; ++i) {
@@ -447,23 +576,29 @@ static int ensure_pos_cache(const struct ore_model * m, OreMetalModel * mm, int 
                 const ore_block * b = &m->blocks[l];
                 encode_gemm(enc, mm, dummy, weight_kind(b->att_pos.type), EPI_HALF,
                             pos_in, 0,
-                            mm->weights, tensor_off(mm, &b->att_pos),
+                            &b->att_pos,
                             new_proj, (size_t) l * layer_bytes,
-                            nil, 0, nil, 0,
+                            nil, 0, NULL,
                             (uint32_t) P, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
             }
             [enc endEncoding];
-            [cmd commit];
-            [cmd waitUntilCompleted];
-            if (cmd.status == MTLCommandBufferStatusCompleted) {
-                mm->pos_proj = new_proj;
-                mm->pos_cap  = cap;
-                ok = 1;
+            if (!ore_session_gpu_allowed(s)) {
+                rc = -1;
+            } else {
+                [cmd commit];
+                [cmd waitUntilCompleted];
+                if (cmd.status == MTLCommandBufferStatusCompleted) {
+                    mm->pos_proj = new_proj;
+                    mm->pos_cap  = cap;
+                    rc = 1;
+                } else {
+                    rc = -1;
+                }
             }
         }
     }
     pthread_mutex_unlock(&mm->pos_mu);
-    return ok;
+    return rc;
 }
 
 static int session_aborted(struct ore_session * s) {
@@ -473,9 +608,10 @@ static int session_aborted(struct ore_session * s) {
 int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n_samples,
                      const float ** enc_out, int * T_out) {
     const struct ore_model * m = s->m;
-    if (!s->metal) return 0;
+    if (!s->metal) return -1;
+    if (!ore_session_gpu_allowed(s)) return -1;
     OreMetalSession * ms = (__bridge OreMetalSession *) s->metal;
-    if (!ms->mm) return 0;
+    if (!ms->mm) return -1;
     OreMetalModel * mm = ms->mm;
 
     const int d = m->d_model, dff = m->d_ff, C = m->sub_ch, F0 = m->n_mels;
@@ -497,8 +633,10 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
     const int T = ORE_MIN(len3, H3);
     if (T < 1) return 0;
 
-    if (!ensure_pos_cache(m, mm, T)) return 0;
+    const int pc = ensure_pos_cache(m, mm, s, T);
+    if (pc <= 0) return pc;
     if (session_aborted(s)) return 0;
+    if (!ore_session_gpu_allowed(s)) return -1;
 
     @autoreleasepool {
         id<MTLDevice> dev = mm->device;
@@ -512,44 +650,52 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
         const size_t td_h           = (size_t) T  * (size_t) d  * sizeof(uint16_t);
         const size_t h_bytes        = (size_t) T  * (size_t) ORE_MAX(dff, 2 * d) * sizeof(uint16_t);
 
+        // Disjoint 256-byte aligned Conformer activation slices inside scratch0
+        // (reusing the dead subsampling buffers). gl aliases q, cv aliases k.
+        const size_t off_xn     = 0;
+        const size_t off_h      = align_up(off_xn + td_h, 256);
+        const size_t off_q      = align_up(off_h  + h_bytes, 256);
+        const size_t off_k      = align_up(off_q  + td_h, 256);
+        const size_t off_v      = align_up(off_k  + td_h, 256);
+        const size_t off_o      = align_up(off_v  + td_h, 256);
+        const size_t conf_bytes = align_up(off_o  + td_h, 256);
+        const size_t s0_bytes   = ORE_MAX(ORE_MAX(a1_bytes, ORE_MAX(b2_bytes, flat_bytes)), conf_bytes);
+        const size_t s1_bytes   = ORE_MAX(b2_bytes, b3_bytes);
+
         if (!ensure_buf(dev, &ms->mel_buf,      &ms->mel_cap,      mel_bytes,      MTLResourceStorageModeShared)  ||
             !ensure_buf(dev, &ms->x_buf,        &ms->x_cap,        x_bytes,        MTLResourceStorageModeShared)  ||
             !ensure_buf(dev, &ms->enc_proj_buf, &ms->enc_proj_cap, enc_proj_bytes, MTLResourceStorageModeShared)  ||
-            !ensure_buf(dev, &ms->a1_buf,       &ms->a1_cap,       a1_bytes,       MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->b2_buf,       &ms->b2_cap,       b2_bytes,       MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->a2_buf,       &ms->a2_cap,       b2_bytes,       MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->b3_buf,       &ms->b3_cap,       b3_bytes,       MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->flat_buf,     &ms->flat_cap,     flat_bytes,     MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->xn_buf,       &ms->xn_cap,       td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->h_buf,        &ms->h_cap,        h_bytes,        MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->q_buf,        &ms->q_cap,        td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->k_buf,        &ms->k_cap,        td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->v_buf,        &ms->v_cap,        td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->o_buf,        &ms->o_cap,        td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->gl_buf,       &ms->gl_cap,       td_h,           MTLResourceStorageModePrivate) ||
-            !ensure_buf(dev, &ms->cv_buf,       &ms->cv_cap,       td_h,           MTLResourceStorageModePrivate)) {
+            !ensure_buf(dev, &ms->scratch0,     &ms->scratch0_cap, s0_bytes,       MTLResourceStorageModePrivate) ||
+            !ensure_buf(dev, &ms->scratch1,     &ms->scratch1_cap, s1_bytes,       MTLResourceStorageModePrivate)) {
             s->oom = 1;
             return 0;
         }
 
         memcpy([ms->mel_buf contents], mel, mel_bytes);
 
+#if ORE_IOS
+        // Chunk every 6 layers on iPhone so UI stays responsive and a sudden
+        // background transition can fall back to CPU without waiting on a long
+        // monolithic GPU submission.
+        const int chunk_layers = (T > 32) ? 6 : m->n_layers;
+#else
         const int chunk_layers = (s->abort_fn && T > 64) ? 8 : m->n_layers;
+#endif
         const size_t pos_layer_bytes = (size_t) (2 * mm->pos_cap - 1) * (size_t) d * sizeof(uint16_t);
         const size_t pos_slice_off   = (size_t) (mm->pos_cap - T) * (size_t) d * sizeof(uint16_t);
 
         id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
 
-        // ---- Subsampling ----
+        // ---- Subsampling (ping-pong between scratch0 and scratch1) ----
         {
             mtl_pre_conv0_params p0 = { (uint32_t) T_mel, (uint32_t) F0, (uint32_t) H1, (uint32_t) F1,
                                         (uint32_t) len1, (uint32_t) C };
             [enc setComputePipelineState:mm->pre_conv0];
-            [enc setBuffer:ms->mel_buf offset:0 atIndex:0];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &m->c0w) atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &m->c0b) atIndex:2];
-            [enc setBuffer:ms->a1_buf  offset:0 atIndex:3];
+            [enc setBuffer:ms->mel_buf  offset:0 atIndex:0];
+            set_tensor(enc, mm, &m->c0w, 1);
+            set_tensor(enc, mm, &m->c0b, 2);
+            [enc setBuffer:ms->scratch0 offset:0 atIndex:3];  // a1
             [enc setBytes:&p0 length:sizeof(p0) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) F1, (NSUInteger) H1, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
@@ -557,44 +703,38 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
             mtl_pre_dw_params p2 = { (uint32_t) H1, (uint32_t) F1, (uint32_t) H2, (uint32_t) F2,
                                      (uint32_t) len2, (uint32_t) C };
             [enc setComputePipelineState:mm->pre_dw];
-            [enc setBuffer:ms->a1_buf  offset:0 atIndex:0];
-            [enc setBuffer:mm->aux     offset:mm->c2_t_off atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &m->c2b) atIndex:2];
-            [enc setBuffer:ms->b2_buf  offset:0 atIndex:3];
+            [enc setBuffer:ms->scratch0 offset:0 atIndex:0];  // a1
+            [enc setBuffer:mm->aux      offset:mm->c2_t_off atIndex:1];
+            set_tensor(enc, mm, &m->c2b, 2);
+            [enc setBuffer:ms->scratch1 offset:0 atIndex:3];  // b2
             [enc setBytes:&p2 length:sizeof(p2) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) F2, (NSUInteger) H2, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, WT_F32, EPI_RELU_BIAS_H,
-                        ms->b2_buf, 0,
-                        mm->weights, tensor_off(mm, &m->c3w),
-                        ms->a2_buf, 0, nil, 0,
-                        mm->weights, tensor_off(mm, &m->c3b),
+                        ms->scratch1, 0, &m->c3w,
+                        ms->scratch0, 0, nil, 0, &m->c3b,
                         (uint32_t) (H2 * F2), (uint32_t) C, (uint32_t) C, (uint32_t) C, 0);
 
             mtl_pre_dw_params p5 = { (uint32_t) H2, (uint32_t) F2, (uint32_t) T, (uint32_t) F3,
                                      (uint32_t) len3, (uint32_t) C };
             [enc setComputePipelineState:mm->pre_dw];
-            [enc setBuffer:ms->a2_buf  offset:0 atIndex:0];
-            [enc setBuffer:mm->aux     offset:mm->c5_t_off atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &m->c5b) atIndex:2];
-            [enc setBuffer:ms->b3_buf  offset:0 atIndex:3];
+            [enc setBuffer:ms->scratch0 offset:0 atIndex:0];  // a2
+            [enc setBuffer:mm->aux      offset:mm->c5_t_off atIndex:1];
+            set_tensor(enc, mm, &m->c5b, 2);
+            [enc setBuffer:ms->scratch1 offset:0 atIndex:3];  // b3
             [enc setBytes:&p5 length:sizeof(p5) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) F3, (NSUInteger) T, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, WT_F32, EPI_RELU_FLAT_H,
-                        ms->b3_buf, 0,
-                        mm->weights, tensor_off(mm, &m->c6w),
-                        ms->flat_buf, 0, nil, 0,
-                        mm->weights, tensor_off(mm, &m->c6b),
+                        ms->scratch1, 0, &m->c6w,
+                        ms->scratch0, 0, nil, 0, &m->c6b,
                         (uint32_t) (T * F3), (uint32_t) C, (uint32_t) C, (uint32_t) (C * F3), (uint32_t) F3);
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(m->pre_out_w.type), EPI_BIAS_F32,
-                        ms->flat_buf, 0,
-                        mm->weights, tensor_off(mm, &m->pre_out_w),
-                        nil, 0, ms->x_buf, 0,
-                        mm->weights, tensor_off(mm, &m->pre_out_b),
+                        ms->scratch0, 0, &m->pre_out_w,
+                        nil, 0, ms->x_buf, 0, &m->pre_out_b,
                         (uint32_t) T, (uint32_t) d, (uint32_t) (C * F3), (uint32_t) d, 0);
         }
 
@@ -608,10 +748,10 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
 
         // Layer 0 norm_ff1 (layers 1..N-1 receive xn from the previous block's fused layer_norm_chain!)
         [enc setComputePipelineState:mm->ln_f32_to_f16];
-        [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-        [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-        [enc setBuffer:mm->weights offset:tensor_off(mm, &m->blocks[0].norm_ff1_w) atIndex:2];
-        [enc setBuffer:mm->weights offset:tensor_off(mm, &m->blocks[0].norm_ff1_b) atIndex:3];
+        [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+        [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+        set_tensor(enc, mm, &m->blocks[0].norm_ff1_w, 2);
+        set_tensor(enc, mm, &m->blocks[0].norm_ff1_b, 3);
         [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:4];
         [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
             threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
@@ -619,9 +759,12 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
         for (int l = 0; l < m->n_layers; ++l) {
             if (l > 0 && (l % chunk_layers) == 0) {
                 [enc endEncoding];
+                if (!ore_session_gpu_allowed(s)) return -1;
                 [cmd commit];
                 [cmd waitUntilCompleted];
-                if (cmd.status != MTLCommandBufferStatusCompleted || session_aborted(s)) return 0;
+                if (session_aborted(s)) return 0;
+                if (cmd.status != MTLCommandBufferStatusCompleted) return -1;
+                if (!ore_session_gpu_allowed(s)) return -1;
                 cmd = [mm->queue commandBuffer];
                 enc = [cmd computeCommandEncoder];
             }
@@ -630,21 +773,21 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
 
             // 1. FFN 1 (half-weighted)
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->ff1_l1.type), EPI_SILU_HALF,
-                        ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->ff1_l1),
-                        ms->h_buf, 0, nil, 0, nil, 0,
+                        ms->scratch0, off_xn, &b->ff1_l1,
+                        ms->scratch0, off_h, nil, 0, NULL,
                         (uint32_t) T, (uint32_t) dff, (uint32_t) d, (uint32_t) dff, 0);
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->ff1_l2.type), EPI_ADD_HALF_F32,
-                        ms->h_buf, 0, mm->weights, tensor_off(mm, &b->ff1_l2),
-                        nil, 0, ms->x_buf, 0, nil, 0,
+                        ms->scratch0, off_h, &b->ff1_l2,
+                        nil, 0, ms->x_buf, 0, NULL,
                         (uint32_t) T, (uint32_t) d, (uint32_t) dff, (uint32_t) d, 0);
 
             // 2. Self-Attention with fused QKV and cached relative positions
             [enc setComputePipelineState:mm->ln_f32_to_f16];
-            [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-            [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_attn_w) atIndex:2];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_attn_b) atIndex:3];
+            [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+            [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+            set_tensor(enc, mm, &b->norm_attn_w, 2);
+            set_tensor(enc, mm, &b->norm_attn_b, 3);
             [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
@@ -655,123 +798,123 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
             if (wq == wk && wk == wv && mm->gemm_qkv[wq]) {
                 mtl_gemm_params qp = { (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, n_tiles_d };
                 [enc setComputePipelineState:mm->gemm_qkv[wq]];
-                [enc setBuffer:ms->xn_buf  offset:0 atIndex:0];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->att_q) atIndex:1];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->att_k) atIndex:2];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->att_v) atIndex:3];
-                [enc setBuffer:ms->q_buf   offset:0 atIndex:4];
-                [enc setBuffer:ms->k_buf   offset:0 atIndex:5];
-                [enc setBuffer:ms->v_buf   offset:0 atIndex:6];
+                [enc setBuffer:ms->scratch0 offset:off_xn atIndex:0];
+                set_tensor(enc, mm, &b->att_q, 1);
+                set_tensor(enc, mm, &b->att_k, 2);
+                set_tensor(enc, mm, &b->att_v, 3);
+                [enc setBuffer:ms->scratch0 offset:off_q  atIndex:4];
+                [enc setBuffer:ms->scratch0 offset:off_k  atIndex:5];
+                [enc setBuffer:ms->scratch0 offset:off_v  atIndex:6];
                 [enc setBytes:&qp length:sizeof(qp) atIndex:7];
                 [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) (3u * n_tiles_d), (NSUInteger) ((T + 31) / 32), 1)
                     threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
             } else {
                 encode_gemm(enc, mm, ms->dummy_buf, wq, EPI_HALF,
-                            ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->att_q),
-                            ms->q_buf, 0, nil, 0, nil, 0,
+                            ms->scratch0, off_xn, &b->att_q,
+                            ms->scratch0, off_q, nil, 0, NULL,
                             (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
                 encode_gemm(enc, mm, ms->dummy_buf, wk, EPI_HALF,
-                            ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->att_k),
-                            ms->k_buf, 0, nil, 0, nil, 0,
+                            ms->scratch0, off_xn, &b->att_k,
+                            ms->scratch0, off_k, nil, 0, NULL,
                             (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
                 encode_gemm(enc, mm, ms->dummy_buf, wv, EPI_HALF,
-                            ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->att_v),
-                            ms->v_buf, 0, nil, 0, nil, 0,
+                            ms->scratch0, off_xn, &b->att_v,
+                            ms->scratch0, off_v, nil, 0, NULL,
                             (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
             }
 
             [enc setComputePipelineState:attn_pso];
-            [enc setBuffer:ms->q_buf    offset:0 atIndex:0];
-            [enc setBuffer:ms->k_buf    offset:0 atIndex:1];
-            [enc setBuffer:ms->v_buf    offset:0 atIndex:2];
+            [enc setBuffer:ms->scratch0 offset:off_q atIndex:0];
+            [enc setBuffer:ms->scratch0 offset:off_k atIndex:1];
+            [enc setBuffer:ms->scratch0 offset:off_v atIndex:2];
             [enc setBuffer:mm->pos_proj offset:(size_t) l * pos_layer_bytes + pos_slice_off atIndex:3];
-            [enc setBuffer:mm->weights  offset:tensor_off(mm, &b->pos_u) atIndex:4];
-            [enc setBuffer:mm->weights  offset:tensor_off(mm, &b->pos_v) atIndex:5];
-            [enc setBuffer:ms->o_buf    offset:0 atIndex:6];
+            set_tensor(enc, mm, &b->pos_u, 4);
+            set_tensor(enc, mm, &b->pos_v, 5);
+            [enc setBuffer:ms->scratch0 offset:off_o atIndex:6];
             [enc setBytes:&attn_p length:sizeof(attn_p) atIndex:7];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) ((T + 3) / 4), (NSUInteger) m->n_heads, 1)
                 threadsPerThreadgroup:MTLSizeMake(32, 4, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->att_out.type), EPI_ADD_F32,
-                        ms->o_buf, 0, mm->weights, tensor_off(mm, &b->att_out),
-                        nil, 0, ms->x_buf, 0, nil, 0,
+                        ms->scratch0, off_o, &b->att_out,
+                        nil, 0, ms->x_buf, 0, NULL,
                         (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
 
-            // 3. Convolution module
+            // 3. Convolution module (gl aliases q, cv aliases k)
             [enc setComputePipelineState:mm->ln_f32_to_f16];
-            [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-            [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_conv_w) atIndex:2];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_conv_b) atIndex:3];
+            [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+            [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+            set_tensor(enc, mm, &b->norm_conv_w, 2);
+            set_tensor(enc, mm, &b->norm_conv_b, 3);
             [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->pw1.type), EPI_HALF,
-                        ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->pw1),
-                        ms->h_buf, 0, nil, 0, nil, 0,
+                        ms->scratch0, off_xn, &b->pw1,
+                        ms->scratch0, off_h, nil, 0, NULL,
                         (uint32_t) T, (uint32_t) (2 * d), (uint32_t) d, (uint32_t) (2 * d), 0);
 
             [enc setComputePipelineState:mm->glu_f16];
-            [enc setBuffer:ms->h_buf  offset:0 atIndex:0];
-            [enc setBuffer:ms->gl_buf offset:0 atIndex:1];
+            [enc setBuffer:ms->scratch0 offset:off_h atIndex:0];
+            [enc setBuffer:ms->scratch0 offset:off_q atIndex:1];
             [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:2];
             [enc dispatchThreads:MTLSizeMake((NSUInteger) (d / 4), (NSUInteger) T, 1)
                 threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
 
             [enc setComputePipelineState:mm->dwconv_bn_silu];
-            [enc setBuffer:ms->gl_buf offset:0 atIndex:0];
-            [enc setBuffer:mm->aux    offset:mm->blocks[l].dw_t atIndex:1];
-            [enc setBuffer:mm->aux    offset:mm->blocks[l].bn_scale atIndex:2];
-            [enc setBuffer:mm->aux    offset:mm->blocks[l].bn_bias atIndex:3];
-            [enc setBuffer:ms->cv_buf offset:0 atIndex:4];
+            [enc setBuffer:ms->scratch0 offset:off_q atIndex:0];
+            [enc setBuffer:mm->aux      offset:mm->blocks[l].dw_t atIndex:1];
+            [enc setBuffer:mm->aux      offset:mm->blocks[l].bn_scale atIndex:2];
+            [enc setBuffer:mm->aux      offset:mm->blocks[l].bn_bias atIndex:3];
+            [enc setBuffer:ms->scratch0 offset:off_k atIndex:4];
             [enc setBytes:&dw_p length:sizeof(dw_p) atIndex:5];
             [enc dispatchThreads:MTLSizeMake((NSUInteger) d, (NSUInteger) T, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->pw2.type), EPI_ADD_F32,
-                        ms->cv_buf, 0, mm->weights, tensor_off(mm, &b->pw2),
-                        nil, 0, ms->x_buf, 0, nil, 0,
+                        ms->scratch0, off_k, &b->pw2,
+                        nil, 0, ms->x_buf, 0, NULL,
                         (uint32_t) T, (uint32_t) d, (uint32_t) d, (uint32_t) d, 0);
 
             // 4. FFN 2 (half-weighted) + fused norm_out -> next norm_ff1
             [enc setComputePipelineState:mm->ln_f32_to_f16];
-            [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-            [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_ff2_w) atIndex:2];
-            [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_ff2_b) atIndex:3];
+            [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+            [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+            set_tensor(enc, mm, &b->norm_ff2_w, 2);
+            set_tensor(enc, mm, &b->norm_ff2_b, 3);
             [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:4];
             [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
                 threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->ff2_l1.type), EPI_SILU_HALF,
-                        ms->xn_buf, 0, mm->weights, tensor_off(mm, &b->ff2_l1),
-                        ms->h_buf, 0, nil, 0, nil, 0,
+                        ms->scratch0, off_xn, &b->ff2_l1,
+                        ms->scratch0, off_h, nil, 0, NULL,
                         (uint32_t) T, (uint32_t) dff, (uint32_t) d, (uint32_t) dff, 0);
 
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(b->ff2_l2.type), EPI_ADD_HALF_F32,
-                        ms->h_buf, 0, mm->weights, tensor_off(mm, &b->ff2_l2),
-                        nil, 0, ms->x_buf, 0, nil, 0,
+                        ms->scratch0, off_h, &b->ff2_l2,
+                        nil, 0, ms->x_buf, 0, NULL,
                         (uint32_t) T, (uint32_t) d, (uint32_t) dff, (uint32_t) d, 0);
 
             if (l + 1 < m->n_layers) {
                 const ore_block * nb = &m->blocks[l + 1];
                 [enc setComputePipelineState:mm->ln_chain];
-                [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-                [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_out_w) atIndex:2];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_out_b) atIndex:3];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &nb->norm_ff1_w) atIndex:4];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &nb->norm_ff1_b) atIndex:5];
+                [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+                [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+                set_tensor(enc, mm, &b->norm_out_w, 2);
+                set_tensor(enc, mm, &b->norm_out_b, 3);
+                set_tensor(enc, mm, &nb->norm_ff1_w, 4);
+                set_tensor(enc, mm, &nb->norm_ff1_b, 5);
                 [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:6];
                 [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
                     threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
             } else {
                 [enc setComputePipelineState:mm->ln_final];
-                [enc setBuffer:ms->x_buf   offset:0 atIndex:0];
-                [enc setBuffer:ms->xn_buf  offset:0 atIndex:1];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_out_w) atIndex:2];
-                [enc setBuffer:mm->weights offset:tensor_off(mm, &b->norm_out_b) atIndex:3];
+                [enc setBuffer:ms->x_buf    offset:0 atIndex:0];
+                [enc setBuffer:ms->scratch0 offset:off_xn atIndex:1];
+                set_tensor(enc, mm, &b->norm_out_w, 2);
+                set_tensor(enc, mm, &b->norm_out_b, 3);
                 [enc setBytes:&ln_p length:sizeof(ln_p) atIndex:4];
                 [enc dispatchThreadgroups:MTLSizeMake((NSUInteger) T, 1, 1)
                     threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
@@ -781,18 +924,18 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
         // Compute joint.enc projection on GPU right at the end of the same command buffer.
         if (mm->can_gpu_enc_proj) {
             encode_gemm(enc, mm, ms->dummy_buf, weight_kind(m->enc_w_tensor.type), EPI_BIAS_F32,
-                        ms->xn_buf, 0,
-                        mm->weights, tensor_off(mm, &m->enc_w_tensor),
-                        nil, 0, ms->enc_proj_buf, 0,
-                        mm->weights, tensor_off(mm, &m->enc_b_tensor),
+                        ms->scratch0, off_xn, &m->enc_w_tensor,
+                        nil, 0, ms->enc_proj_buf, 0, &m->enc_b_tensor,
                         (uint32_t) T, (uint32_t) m->joint_hidden, (uint32_t) d,
                         (uint32_t) m->joint_hidden, 0);
         }
 
         [enc endEncoding];
+        if (!ore_session_gpu_allowed(s)) return -1;
         [cmd commit];
         [cmd waitUntilCompleted];
-        if (cmd.status != MTLCommandBufferStatusCompleted) return 0;
+        if (session_aborted(s)) return 0;
+        if (cmd.status != MTLCommandBufferStatusCompleted) return -1;
 
         *enc_out = (const float *) [ms->x_buf contents];
         *T_out   = T;

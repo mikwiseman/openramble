@@ -150,8 +150,23 @@ public protocol ASREngineAdapting: Sendable {
     /// Words the person taught, which the engine may lean toward while it
     /// decodes. An engine with no such mechanism ignores them.
     func setVocabulary(_ terms: [String]) async
+
+    /// Enables or disables GPU acceleration (for example, `false` while an iOS
+    /// app is in the background where Metal is forbidden).
+    func setGPUEnabled(_ enabled: Bool) async
+
+    /// Caps active CPU threads for subsequent CPU stages (0 restores the
+    /// machine default).
+    func setActiveCPUThreads(_ count: Int) async
+
+    /// Releases temporary scratch buffers and caches while keeping the mapped
+    /// model ready for the next run.
+    func trimMemory() async
 }
 
 extension ASREngineAdapting {
     public func setVocabulary(_ terms: [String]) async {}
+    public func setGPUEnabled(_ enabled: Bool) async {}
+    public func setActiveCPUThreads(_ count: Int) async {}
+    public func trimMemory() async {}
 }

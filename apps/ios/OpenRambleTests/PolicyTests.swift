@@ -220,3 +220,47 @@ final class IOSOnboardingTests: XCTestCase {
         }
     }
 }
+
+final class MobileComputePolicyTests: XCTestCase {
+    func testCPUThreadLimitStepsDownForLowPowerAndHighThermals() {
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: false, thermalState: .nominal), 0)
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: false, thermalState: .fair), 0)
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: false, thermalState: .serious), 1)
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: false, thermalState: .critical), 1)
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: true, thermalState: .nominal), 1)
+        XCTAssertEqual(MobileComputePolicy.cpuThreadLimit(lowPowerMode: true, thermalState: .fair), 1)
+    }
+
+    @MainActor
+    func testDictationForwardsLifecycleGPUToggleTrimAndComputePolicy() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+
+        rig.dictation.handleApplicationState(active: true)
+        rig.dictation.handleApplicationState(active: false)
+        rig.dictation.handleBackgrounded()
+        rig.dictation.handleMemoryWarning()
+        rig.dictation.applyComputePolicy(lowPowerMode: true, thermalState: .nominal)
+        rig.dictation.applyComputePolicy(lowPowerMode: false, thermalState: .nominal)
+
+        // Wait briefly for detached MainActor tasks to reach the actor double.
+        for _ in 0..<50 {
+            let trims = await rig.engine.trimCount
+            let limits = await rig.engine.cpuThreadLimits
+            let gpus = await rig.engine.gpuStates
+            if trims >= 2, limits.count >= 2, gpus.count >= 3 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        let gpuStates = await rig.engine.gpuStates
+        let trimCount = await rig.engine.trimCount
+        let cpuThreadLimits = await rig.engine.cpuThreadLimits
+
+        XCTAssertEqual(gpuStates.count, 3)
+        XCTAssertTrue(gpuStates.contains(true))
+        XCTAssertEqual(gpuStates.filter { !$0 }.count, 2)
+        XCTAssertEqual(trimCount, 2, "backgrounding and memory warning must both trim scratch")
+        XCTAssertTrue(rig.dictation.isModelOpen, "trimming must keep the mapped model open")
+        XCTAssertEqual(Set(cpuThreadLimits), [0, 1])
+    }
+}

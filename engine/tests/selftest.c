@@ -238,6 +238,24 @@ static void test_threads(void) {
             for (int i = 0; i < N; ++i) bad += hits[i] != (i < n);
         }
         CHECK(bad == 0, "threads: with %d threads, %d indexes were not done exactly once", threads, bad);
+        // Dynamically stepping active threads down and back up must stay exact.
+        if (threads >= 2) {
+            const int limits[] = { 1, threads, 2, 1, 0 };
+            for (size_t li = 0; li < sizeof(limits) / sizeof(limits[0]); ++li) {
+                ore_pool_set_active_threads(p, limits[li]);
+                const int want = (limits[li] <= 0 || limits[li] > threads) ? threads : limits[li];
+                CHECK(ore_pool_active_threads(p) == want, "threads: active limit %d != %d", ore_pool_active_threads(p), want);
+                int limit_bad = 0;
+                for (int job = 0; job < 200; ++job) {
+                    const int n = 1 + (int) (rnd_u32() % N), grain = 1 + (int) (rnd_u32() % 64);
+                    memset(hits, 0, sizeof hits);
+                    hit_ctx c = { hits, n };
+                    ore_parallel_for(p, n, grain, job_hit, &c);
+                    for (int i = 0; i < N; ++i) limit_bad += hits[i] != (i < n);
+                }
+                CHECK(limit_bad == 0, "threads: active=%d on pool=%d had %d bad indexes", want, threads, limit_bad);
+            }
+        }
         ore_pool_free(p);
     }
 }

@@ -282,7 +282,7 @@ static void job_transpose(void * vc, int c0, int c1, int thread) {
     }
 }
 
-#if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if ORE_IOS
 #define ORE_CPU_POS_CACHE_MAX 192
 #else
 #define ORE_CPU_POS_CACHE_MAX 384
@@ -635,19 +635,31 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
     s->oom                     = 0;
     s->dec.ext_enc_proj        = NULL;
 #if ORE_HAS_METAL
-    if (s->metal) {
-        const double t_m0 = ore_now_ms();
-        const int    T_mel = ore_mel_frames(&m->mel, n_samples);
-        if (T_mel < 3) return 0;
-        float * mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
-        if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
-        dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
-        s->t_mel += ore_now_ms() - t_m0;
-        const double t_e0 = ore_now_ms();
-        if (!ore_metal_encode(s, mel, T_mel, n_samples, enc, T_out)) return 0;
-        s->t_encode += ore_now_ms() - t_e0;
-        dump(s, "enc.final", *enc, *T_out, d);
-        return 1;
+    if (ore_session_gpu_allowed(s)) {
+        if (!s->metal && !m->metal_failed) {
+            ore_metal_model * mm = ore_metal_model_get(m);
+            if (mm) s->metal = ore_metal_session_create(m, mm);
+        }
+        if (s->metal) {
+            const double t_m0  = ore_now_ms();
+            const int    T_mel = ore_mel_frames(&m->mel, n_samples);
+            if (T_mel < 3) return 0;
+            float * mel = need(s, &s->mel, (size_t) m->n_mels * (size_t) T_mel);
+            if (!mel || !ore_mel_compute_pool(&m->mel, pcm, n_samples, mel, s->pool)) return 0;
+            dump(s, "enc.mel.in", mel, m->n_mels, T_mel);
+            s->t_mel += ore_now_ms() - t_m0;
+            const double t_e0 = ore_now_ms();
+            const int    mr   = ore_metal_encode(s, mel, T_mel, n_samples, enc, T_out);
+            if (mr > 0) {
+                s->t_encode += ore_now_ms() - t_e0;
+                dump(s, "enc.final", *enc, *T_out, d);
+                return 1;
+            }
+            if (mr == 0 || aborted(s) || s->oom) return 0;
+            // mr < 0: Metal unavailable or disallowed (e.g., iOS moved to
+            // background mid-take); fall through transparently to CPU NEON.
+            s->dec.ext_enc_proj = NULL;
+        }
     }
 #endif
     int T = 0, valid = 0;

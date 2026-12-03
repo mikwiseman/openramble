@@ -89,6 +89,19 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertFalse(loaded)
     }
 
+    func testControlCallsBeforeModelLoadAreSafeNoOps() async {
+        let adapter = OreAdapter(gpuEnabled: false)
+        adapter.setGPUEnabledImmediately(true)
+        await adapter.setGPUEnabled(false)
+        await adapter.setActiveCPUThreads(1)
+        await adapter.setActiveCPUThreads(0)
+        await adapter.trimMemory()
+        let kernels = await adapter.kernels
+        let threads = await adapter.activeThreads
+        XCTAssertNil(kernels)
+        XCTAssertNil(threads)
+    }
+
     func testAFileThatIsNotAModelFailsToLoadWithAReason() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ore-adapter-\(UUID().uuidString)", isDirectory: true)
@@ -187,6 +200,52 @@ final class OreAdapterTests: XCTestCase {
         try await adapter.loadModels(from: try modelDirectory())
         let result = try await adapter.transcribe(samples: [Float](repeating: 0, count: 200))
         XCTAssertEqual(result.audioDuration, 200.0 / 16_000, accuracy: 1e-9)
+        await adapter.unload()
+    }
+
+    /// Toggling Metal off and back on, trimming scratch memory, and stepping CPU
+    /// threads down to 1 and back to default must preserve transcription output
+    /// and taught vocabulary on the same open session.
+    func testDynamicGPUToggleTrimAndThreadCapPreserveOutput() async throws {
+        let directory = try modelDirectory()
+        let samples = Array(try audioSamples().prefix(8 * 16_000))
+
+        let adapter = OreAdapter(gpuEnabled: false)
+        try await adapter.loadModels(from: directory)
+        let cpuKernels = await adapter.kernels
+        XCTAssertNotEqual(cpuKernels, "metal")
+        let defaultThreads = await adapter.activeThreads ?? 0
+        XCTAssertGreaterThanOrEqual(defaultThreads, 1)
+
+        await adapter.setActiveCPUThreads(1)
+        let throttledThreads = await adapter.activeThreads
+        XCTAssertEqual(throttledThreads, 1)
+        let cpuResult = try await adapter.transcribe(samples: samples)
+        XCTAssertFalse(cpuResult.text.isEmpty)
+
+        await adapter.setActiveCPUThreads(0)
+        let restoredThreads = await adapter.activeThreads
+        XCTAssertEqual(restoredThreads, defaultThreads)
+
+        await adapter.trimMemory()
+        let stillLoaded = await adapter.isLoaded
+        XCTAssertTrue(stillLoaded)
+
+        adapter.setGPUEnabledImmediately(true)
+        #if (os(macOS) || os(iOS)) && arch(arm64)
+        let gpuKernels = await adapter.kernels
+        XCTAssertEqual(gpuKernels, "metal")
+        #endif
+        let gpuResult = try await adapter.transcribe(samples: samples)
+        XCTAssertFalse(gpuResult.text.isEmpty)
+
+        await adapter.trimMemory()
+        let afterTrimResult = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(afterTrimResult.text, gpuResult.text)
+
+        adapter.setGPUEnabledImmediately(false)
+        let backToCPU = try await adapter.transcribe(samples: samples)
+        XCTAssertEqual(backToCPU.text, cpuResult.text)
         await adapter.unload()
     }
 

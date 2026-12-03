@@ -2,6 +2,29 @@ import DictationCore
 import Foundation
 import LocalASR
 
+/// Pure iPhone compute policy for `ore` on Apple mobile silicon (2P + 4E cores).
+///
+/// Metal runs in the foreground (where iOS permits GPU work) and falls back
+/// automatically to NEON CPU in the background. When CPU stages run under Low
+/// Power Mode or serious/critical thermal pressure, active CPU threads step
+/// down to 1 to avoid throttling or battery spikes during long imports.
+enum MobileComputePolicy {
+    static func cpuThreadLimit(
+        lowPowerMode: Bool,
+        thermalState: ProcessInfo.ThermalState
+    ) -> Int {
+        if lowPowerMode { return 1 }
+        switch thermalState {
+        case .serious, .critical:
+            return 1
+        case .nominal, .fair:
+            return 0
+        @unknown default:
+            return 0
+        }
+    }
+}
+
 /// The Mac's cleanup, with the person's own words, as one value any task can use.
 ///
 /// The words pass through the same `TextPipeline` the Mac applies before it
@@ -26,10 +49,11 @@ struct Polish: Sendable, Equatable {
 /// Turns audio into the words the engine heard.
 ///
 /// The recognizer is the same `LocalTranscriber` the Mac uses, which on the
-/// iPhone runs our own engine (`OreAdapter`). Every answer comes with the time
-/// of each word, so the page can show which word is being played. Recordings
-/// longer than 30 seconds are cut at pauses by the planner the Mac and the
-/// server share.
+/// iPhone runs our own engine (`OreAdapter`): Metal GPU in the foreground and
+/// NEON CPU in the background where iOS forbids GPU work. Every answer comes
+/// with the time of each word, so the page can show which word is being played.
+/// Recordings longer than 30 seconds are cut at pauses by the planner the Mac
+/// and the server share.
 actor Writer {
     struct Words: Sendable, Equatable {
         /// What the person reads.
@@ -44,7 +68,7 @@ actor Writer {
         case notReady
     }
 
-    private let transcriber: LocalTranscriber
+    private nonisolated let transcriber: LocalTranscriber
     private(set) var isReady = false
 
     init(transcriber: LocalTranscriber = LocalTranscriber()) {
@@ -68,6 +92,23 @@ actor Writer {
     func unload() async {
         isReady = false
         await transcriber.unload()
+    }
+
+    /// Immediately toggles GPU execution without waiting on an in-flight take,
+    /// so iOS `willResignActive` / `didEnterBackground` cuts off Metal before
+    /// the next command buffer is submitted.
+    nonisolated func setGPUEnabledImmediately(_ enabled: Bool) {
+        transcriber.setGPUEnabledImmediately(enabled)
+    }
+
+    func setActiveCPUThreads(_ count: Int) async {
+        await transcriber.setActiveCPUThreads(count)
+    }
+
+    /// Drains any in-flight GPU work and frees temporary CPU/GPU scratch and
+    /// positional caches while keeping the mapped model open.
+    func trimMemory() async {
+        await transcriber.trimMemory()
     }
 
     /// The written forms of the person's dictionary, which the engine leans
