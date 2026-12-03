@@ -35,20 +35,22 @@ impl std::fmt::Display for DownloadError {
         match self {
             DownloadError::AllSourcesFailed(detail) => write!(
                 f,
-                "The speech model could not be downloaded: {detail}. \
+                "The voice model could not be downloaded: {detail}. \
                  Check the connection and try again."
             ),
             DownloadError::UnapprovedRedirect(host) => write!(
                 f,
                 "The download was redirected to an unexpected server ({host}) and was stopped."
             ),
-            DownloadError::Write(detail) => write!(f, "The model could not be saved: {detail}"),
+            DownloadError::Write(detail) => {
+                write!(f, "The voice model could not be saved: {detail}")
+            }
             DownloadError::Corrupt(detail) => write!(
                 f,
-                "The downloaded model did not match what was expected ({detail}). \
+                "The downloaded voice model did not match what was expected ({detail}). \
                  Nothing was installed."
             ),
-            DownloadError::Cancelled => write!(f, "The download was stopped."),
+            DownloadError::Cancelled => write!(f, "The download was cancelled."),
         }
     }
 }

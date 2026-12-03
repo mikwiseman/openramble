@@ -42,7 +42,7 @@ pub enum Outcome {
 pub enum Refusal {
     /// A take is already running.
     Busy,
-    /// There is no speech model to hear it with.
+    /// There is no voice model to hear it with.
     NoModel,
     /// The microphone could not be opened, in the audio stack's words.
     Microphone(String),
@@ -52,7 +52,7 @@ impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Refusal::Busy => write!(f, "A dictation is already in progress."),
-            Refusal::NoModel => write!(f, "The speech model is not installed yet."),
+            Refusal::NoModel => write!(f, "The voice model is not installed yet."),
             Refusal::Microphone(error) => write!(f, "{error}"),
         }
     }

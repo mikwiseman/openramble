@@ -57,7 +57,7 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
             // Said plainly, including why, because "needs repair" alone tells a
             // person nothing about what to do next.
             ModelState::NeedsRepair(reason) => Some(format!(
-                "The installed model is not usable ({reason}). Downloading it again will fix this."
+                "The installed voice model is not usable ({reason}). Downloading it again will fix this."
             )),
         },
         download_bytes: dictation.download_byte_count(),
@@ -237,7 +237,9 @@ pub fn install_model(
         DOWNLOADING.store(false, Ordering::SeqCst);
 
         let message = match result {
-            Ok(()) => None,
+            // Cancelling is not a failure: the window goes back to offering
+            // the download, with nothing to fix.
+            Ok(()) | Err(download::DownloadError::Cancelled) => None,
             Err(error) => Some(error.to_string()),
         };
         // Success and failure both reported: a download that stops saying

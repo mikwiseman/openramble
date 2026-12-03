@@ -14,7 +14,6 @@
         "height": 620,
         "resizable": true,
         "visible": false,
-        "transparent": true,
         "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true

@@ -77,30 +77,63 @@ pub fn picture_size(scale: f64) -> u32 {
 
 /// The bar the tray sits on.
 ///
-/// Windows says whether its taskbar is light. Linux has no common answer
-/// across desktops, so it gets the light bar's ink.
-pub fn bar() -> Bar {
+/// Windows says whether its taskbar is light. On Linux `theme` is the
+/// desktop's light or dark style, as the window reads it; see [`linux_bar`].
+pub fn bar(theme: Option<tauri::Theme>) -> Bar {
     #[cfg(windows)]
     {
+        let _ = theme;
         use winreg::enums::HKEY_CURRENT_USER;
         let light = winreg::RegKey::predef(HKEY_CURRENT_USER)
             .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
             .and_then(|key| key.get_value::<u32, _>("SystemUsesLightTheme"));
         // Missing means a Windows older than the setting: its taskbar is dark.
         if light.unwrap_or(0) == 0 {
-            return Bar::Dark;
+            Bar::Dark
+        } else {
+            Bar::Light
         }
     }
-    Bar::Light
+    #[cfg(target_os = "linux")]
+    {
+        linux_bar(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref(), theme)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = theme;
+        Bar::Light
+    }
 }
 
-/// What the tray says when pointed at.
-pub fn tooltip(state: TrayState, key: &str, model_ready: bool) -> String {
+/// The panel a Linux tray sits on.
+///
+/// Dark, unless the desktop says otherwise. GNOME's top bar is dark in every
+/// style, and so are Ubuntu's, Cinnamon's and elementary's; KDE Plasma is the
+/// one common desktop whose panel follows a light style, so only Plasma with
+/// a light style gets the light panel's pictures. `desktop` is
+/// `XDG_CURRENT_DESKTOP`, a colon-separated list such as `ubuntu:GNOME`.
+pub fn linux_bar(desktop: Option<&str>, theme: Option<tauri::Theme>) -> Bar {
+    let plasma = desktop.is_some_and(|names| {
+        names
+            .split(':')
+            .any(|name| name.eq_ignore_ascii_case("KDE"))
+    });
+    if plasma && theme == Some(tauri::Theme::Light) {
+        Bar::Light
+    } else {
+        Bar::Dark
+    }
+}
+
+/// What the tray says when pointed at: the state in words, so the picture is
+/// never the only place it is said.
+pub fn tooltip(state: TrayState, key: &str, model_ready: bool, microphone_missing: bool) -> String {
     match state {
         TrayState::Listening => "OpenRamble: listening".into(),
         TrayState::Writing => "OpenRamble: writing".into(),
-        TrayState::NeedsYou if !model_ready => "OpenRamble: the model is not installed".into(),
-        TrayState::NeedsYou => "OpenRamble: needs you".into(),
+        TrayState::NeedsYou if !model_ready => "OpenRamble: no voice model".into(),
+        TrayState::NeedsYou if microphone_missing => "OpenRamble: no microphone".into(),
+        TrayState::NeedsYou => "OpenRamble: your words are waiting".into(),
         TrayState::Ready => format!("OpenRamble: hold {key} to dictate"),
     }
 }
@@ -149,10 +182,29 @@ pub fn picture(state: TrayState, size: u32, bar: Bar) -> tauri::image::Image<'st
 /// The tray icon and what it remembers, kept by the app.
 #[derive(Default)]
 pub struct Tray {
-    memory: std::sync::Mutex<(TrayMemory, Option<TrayState>)>,
+    memory: std::sync::Mutex<Worn>,
+}
+
+#[derive(Default)]
+struct Worn {
+    take: TrayMemory,
+    /// The desktop's light or dark style, as last heard. Kept rather than
+    /// asked for: on Linux asking is a call to the desktop portal, and the
+    /// tray changes on the frame the dictation key goes down.
+    theme: Option<tauri::Theme>,
+    picture: Option<(TrayState, Bar)>,
 }
 
 impl Tray {
+    pub fn new(theme: Option<tauri::Theme>) -> Self {
+        Tray {
+            memory: std::sync::Mutex::new(Worn {
+                theme,
+                ..Worn::default()
+            }),
+        }
+    }
+
     /// Put on the picture for `block`, if it changed.
     pub fn show(&self, app: &tauri::AppHandle, block: &Block) {
         use tauri::Manager;
@@ -163,8 +215,9 @@ impl Tray {
             .memory
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let state = memory.0.state(block, model_ready);
-        if memory.1 == Some(state) {
+        let state = memory.take.state(block, model_ready);
+        let bar = bar(memory.theme);
+        if memory.picture == Some((state, bar)) {
             return;
         }
         let Some(icon) = app.tray_by_id(ID) else {
@@ -175,10 +228,21 @@ impl Tray {
             .ok()
             .flatten()
             .map_or(1.0, |monitor| monitor.scale_factor());
-        let _ = icon.set_icon(Some(picture(state, picture_size(scale), bar())));
+        let _ = icon.set_icon(Some(picture(state, picture_size(scale), bar)));
         let key = crate::adapters::hotkey::Hotkey::default().title();
-        let _ = icon.set_tooltip(Some(tooltip(state, key, model_ready)));
-        memory.1 = Some(state);
+        let missing = memory.take.microphone_missing;
+        let _ = icon.set_tooltip(Some(tooltip(state, key, model_ready, missing)));
+        memory.picture = Some((state, bar));
+    }
+
+    /// The desktop changed between light and dark, and the bar may have
+    /// changed with it.
+    pub fn follow_theme(&self, app: &tauri::AppHandle, theme: tauri::Theme) {
+        self.memory
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .theme = Some(theme);
+        refresh(app);
     }
 }
 
@@ -195,7 +259,7 @@ pub fn refresh(app: &tauri::AppHandle) {
     tray.memory
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .1 = None;
+        .picture = None;
     tray.show(app, &block);
 }
 
@@ -287,6 +351,39 @@ mod tests {
             TrayState::Listening
         );
         assert_eq!(tray.state(&Block::Hidden, true), TrayState::Ready);
+    }
+
+    /// GNOME's top bar, and Ubuntu's, stays dark when the style is light; a
+    /// Plasma panel follows the style.
+    #[test]
+    fn a_linux_panel_is_dark_unless_plasma_says_it_is_light() {
+        use tauri::Theme::{Dark, Light};
+        assert_eq!(linux_bar(Some("GNOME"), Some(Light)), Bar::Dark);
+        assert_eq!(linux_bar(Some("ubuntu:GNOME"), Some(Light)), Bar::Dark);
+        assert_eq!(linux_bar(Some("X-Cinnamon"), Some(Light)), Bar::Dark);
+        assert_eq!(linux_bar(None, Some(Light)), Bar::Dark);
+        assert_eq!(linux_bar(Some("KDE"), Some(Light)), Bar::Light);
+        assert_eq!(linux_bar(Some("kde"), Some(Light)), Bar::Light);
+        assert_eq!(linux_bar(Some("KDE"), Some(Dark)), Bar::Dark);
+        assert_eq!(linux_bar(Some("KDE"), None), Bar::Dark);
+    }
+
+    /// The words under the pointer name what needs the person.
+    #[test]
+    fn the_tooltip_says_what_needs_you() {
+        let key = Hotkey::default().title();
+        assert_eq!(
+            tooltip(TrayState::NeedsYou, key, false, false),
+            "OpenRamble: no voice model"
+        );
+        assert_eq!(
+            tooltip(TrayState::NeedsYou, key, true, true),
+            "OpenRamble: no microphone"
+        );
+        assert_eq!(
+            tooltip(TrayState::NeedsYou, key, true, false),
+            "OpenRamble: your words are waiting"
+        );
     }
 
     /// 16 pixels at 100 %, and the drawn size that fits each common scale.

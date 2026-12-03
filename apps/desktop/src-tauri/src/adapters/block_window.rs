@@ -11,7 +11,7 @@
 use crate::dictation::Dictation;
 use crate::take::{Block, Mark};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{Emitter, Manager};
 
@@ -95,6 +95,15 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// How long the block takes to leave: the page fades it and moves it 4 px,
+/// and the window goes once it has. `--capsule-out` in tokens.css.
+const LEAVE: Duration = Duration::from_millis(200);
+
+/// How many blocks have been drawn. A window waiting out the block's leaving
+/// stays if another was drawn meanwhile. A lock rather than an atomic, so the
+/// hide is sent before the next block is.
+static DRAWN: Mutex<u64> = Mutex::new(0);
+
 /// Hand the page what to draw.
 ///
 /// The window is not shown here. The page draws first and reports the size
@@ -104,8 +113,31 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
+    let drawn = {
+        let mut count = DRAWN
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *count = count.wrapping_add(1);
+        *count
+    };
     if *block == Block::Hidden {
-        let _ = window.hide();
+        // The page lets the block leave, and nothing under it is in the way
+        // of a click meanwhile. Then the window goes, unless a new take
+        // began while it left.
+        let _ = window.set_ignore_cursor_events(true);
+        let _ = window.emit_to(LABEL, EVENT, block);
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(LEAVE);
+            let count = DRAWN
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if *count == drawn {
+                if let Some(window) = app.get_webview_window(LABEL) {
+                    let _ = window.hide();
+                }
+            }
+        });
         return;
     }
     // The pointer passes through a block with nothing to click, so it never

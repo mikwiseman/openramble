@@ -61,14 +61,13 @@
   appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; position: relative;
   width: var(--size-icon-block); height: var(--size-icon-block); border-radius: var(--r);
   display: inline-grid; place-items: center; flex: none;
-  background: transparent; color: var(--ink);
+  background: var(--soft); color: var(--ink);
   transition: translate var(--release) var(--spring), background-color var(--quick);
 }
-.ibtn:hover { background: var(--soft); }
-.ibtn:active { background: var(--soft-2); translate: 0 var(--flat-travel); transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
-.ibtn.soft { background: var(--soft); }
-.ibtn.soft:hover { background: var(--soft-2); }
-.ibtn.soft:active { background: var(--soft-3); }
+.ibtn:hover { background: var(--soft-2); }
+.ibtn:active { background: var(--soft-3); translate: 0 var(--flat-travel); transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
+/* cannot: like a button, the block goes and the sign stays, in grey */
+.ibtn:disabled, .ibtn:disabled:hover, .ibtn:disabled:active { background: transparent; color: var(--grey); cursor: default; translate: none; }
 /* copied: the green done sign stands in the block for a second */
 .ibtn > .sg { display: none; width: var(--size-icon); height: var(--size-icon); }
 .ibtn.is-done > :not(.sg) { display: none; }
@@ -181,7 +180,7 @@
 
 /* ---------- Increase Contrast: every soft block gains an edge ---------- */
 @media (prefers-contrast: more) {
-  .btn.soft:not(:disabled), .ibtn.soft, .seg, .tog:not(:checked) {
+  .btn.soft:not(:disabled), .ibtn:not(:disabled), .seg, .tog:not(:checked) {
     box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge);
   }
   .field { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field)) 0 var(--grey); }
