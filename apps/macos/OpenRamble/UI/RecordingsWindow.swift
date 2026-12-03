@@ -42,14 +42,9 @@ struct RecordingsWindow: View {
             )
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
-                    Picker(L10n.tr("Show"), selection: $scope) {
-                        ForEach(LibraryScope.allCases) { scope in
-                            Text(scope.title).tag(scope)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.tr("Show"))
+                    BlockSwitcher(options: LibraryScope.allCases, selection: $scope, title: \.title)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(L10n.tr("Show"))
 
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
                         UnfinishedDictationsNote(state: state)
@@ -428,7 +423,7 @@ struct RecordingsPlaceholderView: View {
                 .frame(maxWidth: 420)
 
             if placeholder == .emptyLibrary {
-                HStack(spacing: 8) {
+                HStack(spacing: 24) {
                     if let hotkeyTitle {
                         hintChip(text: L10n.tr("Dictate anywhere")) {
                             KeyCap(title: hotkeyTitle)
@@ -452,15 +447,13 @@ struct RecordingsPlaceholderView: View {
     }
 
     private func hintChip<Icon: View>(text: String, @ViewBuilder icon: () -> Icon) -> some View {
-        HStack(spacing: 6) {
+        // A hint, not a push: the sign or key, then its label, on the page.
+        HStack(spacing: 8) {
             icon()
-            Text(text)
-                .bauspiel(Bauspiel.Typography.note)
+            LabelText(text)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 36)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        .fixedSize()
     }
 }

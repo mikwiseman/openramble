@@ -387,13 +387,11 @@ struct RecordingDetail: View {
 
             if let progress = state.audioExportProgress {
                 HStack(spacing: (3 * Bauspiel.grid)) {
-                    ProgressView(value: progress)
-                        .progressViewStyle(.linear)
-                        .tint(Bauspiel.Palette.ink)
-                        .frame(maxWidth: 200)
+                    BlockProgress(fraction: progress)
                     Text(L10n.tr("Preparing the audio…"))
                         .font(.detail.weight(.medium))
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
                     Spacer(minLength: (3 * Bauspiel.grid))
                     Button(L10n.tr("Cancel")) { state.cancelAudioExport() }
                         .buttonStyle(SoftButtonStyle())

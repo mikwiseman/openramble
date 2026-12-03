@@ -6054,7 +6054,7 @@ public final class AppState: ObservableObject {
                 // this a rejection rather than a missing model. The repair
                 // redownloads them anyway, so the volume has to be republished
                 // right here: without it the only control on the setup screen
-                // read "Redownload Model — 0 MB".
+                // read "Redownload Model · 0 MB".
                 let filesOnDisk = modelState
                 engineLoadFailure = detail
                 modelState = .repairRequired(detail)

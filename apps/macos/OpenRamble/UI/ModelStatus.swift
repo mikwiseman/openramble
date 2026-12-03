@@ -52,10 +52,10 @@ struct ModelStatus: Equatable {
         /// only the remainder - when the hint is downloaded after the update.
         func title(downloadMegabytes: Int) -> String {
             switch self {
-            case .install: return L10n.tr("Download Model — %@ MB", String(describing: downloadMegabytes))
+            case .install: return L10n.mac("Download Model · %@ MB", String(describing: downloadMegabytes))
             case .upgrade: return L10n.tr("Update Voice")
             case .retry: return L10n.tr("Try Again")
-            case .repair: return L10n.tr("Redownload Model — %@ MB", String(describing: downloadMegabytes))
+            case .repair: return L10n.mac("Redownload Model · %@ MB", String(describing: downloadMegabytes))
             case .cancel: return L10n.tr("Cancel Download")
             case .delete: return L10n.tr("Delete Model")
             case .keyboardSettings: return L10n.tr("Keyboard Settings…")
@@ -124,8 +124,8 @@ struct ModelStatus: Equatable {
     func title(for action: Action) -> String {
         guard isAddition else { return action.title(downloadMegabytes: downloadMegabytes) }
         switch action {
-        case .install: return L10n.tr("Download — %@ MB", String(describing: downloadMegabytes))
-        case .repair: return L10n.tr("Download Again — %@ MB", String(describing: downloadMegabytes))
+        case .install: return L10n.mac("Download · %@ MB", String(describing: downloadMegabytes))
+        case .repair: return L10n.mac("Download Again · %@ MB", String(describing: downloadMegabytes))
         case .delete: return L10n.tr("Remove")
         case .upgrade, .retry, .cancel, .keyboardSettings: return action.title(downloadMegabytes: downloadMegabytes)
         }

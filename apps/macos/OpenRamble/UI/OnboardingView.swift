@@ -181,6 +181,7 @@ struct OnboardingView: View {
                     detail: L10n.tr("No account, open source")
                 )
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, 8)
 
             HStack(alignment: .top, spacing: 12) {
@@ -213,8 +214,7 @@ struct OnboardingView: View {
             ToolIcon(symbol: symbol, size: 20)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .padding(.bottom, 2)
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
+            LabelText(title)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail)
@@ -385,10 +385,15 @@ struct OnboardingView: View {
             )
 
             HStack(spacing: 8) {
-                OnboardingPromptTray(selection: $selectedPrompt) {
+                BlockSwitcher(
+                    options: OnboardingTryOutPrompt.allCases,
+                    selection: $selectedPrompt,
+                    title: { $0.title() }
+                ) {
                     if !trialSucceeded { trial = "" }
                     trialFocused = true
                 }
+                .fixedSize()
                 .disabled(isDictationBusy)
                 Spacer()
                 if !trial.isEmpty {
@@ -703,49 +708,6 @@ private struct OnboardingProgressDots: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(step.progressAccessibilityLabel)
         .help(step.progressText)
-    }
-}
-
-/// The three practice prompts: a soft tray with the chosen one standing on
-/// the page. A choice among three, so it reads as one control.
-private struct OnboardingPromptTray: View {
-    @Binding var selection: OnboardingTryOutPrompt
-    let onChoose: () -> Void
-
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(OnboardingTryOutPrompt.allCases) { prompt in
-                let chosen = prompt == selection
-                Button {
-                    selection = prompt
-                    onChoose()
-                } label: {
-                    LabelText(prompt.title())
-                        .foregroundStyle(chosen ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                        .padding(.horizontal, Bauspiel.Size.segmentPadding)
-                        .frame(height: Bauspiel.Size.segment)
-                        .background {
-                            if chosen {
-                                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                    .fill(Bauspiel.Palette.page)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-            }
-        }
-        .padding(Bauspiel.Size.trayInset)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                    .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
-            }
-        }
     }
 }
 

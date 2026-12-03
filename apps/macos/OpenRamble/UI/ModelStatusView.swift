@@ -38,10 +38,7 @@ struct ModelStatusView: View {
             below: {
                 if let progress = status.progress {
                     HStack(spacing: 10) {
-                        ProgressView(value: progress)
-                            .tint(Bauspiel.Palette.ink)
-                            .accessibilityLabel(status.title)
-                            .accessibilityValue(status.progressLabel ?? "")
+                        BlockProgress(fraction: progress)
                         if let label = status.progressLabel {
                             Text(label)
                                 .font(.small.weight(.medium))
@@ -51,6 +48,9 @@ struct ModelStatusView: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(status.title)
+                    .accessibilityValue(status.progressLabel ?? "")
                     .padding(.top, 8)
                 }
                 if status.actions.count > 1 {
@@ -119,8 +119,7 @@ struct ModelStatusView: View {
             .padding(.top, 2)
             if let progress = supplement.progress {
                 HStack(spacing: 10) {
-                    ProgressView(value: progress)
-                        .tint(Bauspiel.Palette.ink)
+                    BlockProgress(fraction: progress)
                     if let label = supplement.progressLabel {
                         Text(label)
                             .font(.small.weight(.medium))

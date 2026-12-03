@@ -1,3 +1,4 @@
+import AppKit
 import DictationAudio
 import DictationCore
 import SwiftUI
@@ -21,6 +22,7 @@ struct RecordingsList: View {
                 LiveRecordingRow(state: state)
                     .tag(live.id)
                     .listRowSeparator(.hidden)
+                    .selectionBlock(selection.contains(live.id))
             }
             ForEach(days) { day in
                 Section {
@@ -30,29 +32,31 @@ struct RecordingsList: View {
                             DictationRow(entry: entry)
                                 .tag(entry.id)
                                 .listRowSeparator(.hidden)
+                                .selectionBlock(selection.contains(entry.id))
                                 .contextMenu {
                                     Button {
                                         state.copyHistoryEntry(entry)
                                     } label: {
-                                        Label(L10n.tr("Copy"), systemImage: "doc.on.doc")
+                                        MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
                                     }
                                     .disabled(entry.text.isEmpty)
 
                                     Button {
                                         state.setHistoryEntryKept(!entry.isKept, for: entry)
                                     } label: {
-                                        Label(
+                                        MenuLabel(
                                             entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
-                                            systemImage: entry.isKept ? "star.slash" : "star"
+                                            symbol: "tray"
                                         )
                                     }
 
                                     Divider()
 
-                                    Button(role: .destructive) {
+                                    // Delete is an ink word: red is your voice.
+                                    Button {
                                         onDelete([entry.id])
                                     } label: {
-                                        Label(L10n.tr("Delete"), systemImage: "trash")
+                                        MenuLabel(L10n.tr("Delete"), symbol: "trash")
                                     }
                                 }
                         case let .recording(recording):
@@ -75,6 +79,7 @@ struct RecordingsList: View {
                             )
                                 .tag(recording.id)
                                 .listRowSeparator(.hidden)
+                                .selectionBlock(selection.contains(recording.id))
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) {
                                     guard editingID == nil else { return }
@@ -85,13 +90,13 @@ struct RecordingsList: View {
                                     Button {
                                         beginRenaming(recording)
                                     } label: {
-                                        Label(L10n.tr("Rename…"), systemImage: "pencil")
+                                        MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
                                     }
                                     Divider()
-                                    Button(role: .destructive) {
+                                    Button {
                                         onDelete([recording.id])
                                     } label: {
-                                        Label(L10n.tr("Move to Trash"), systemImage: "trash")
+                                        MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
                                     }
                                 }
                         }
@@ -107,6 +112,7 @@ struct RecordingsList: View {
             }
         }
         .listStyle(.sidebar)
+        .background(ListPaintsNoSelection())
         .onKeyPress(.return) {
             guard editingID == nil else { return .ignored }
             guard selection.count == 1,
@@ -157,6 +163,69 @@ struct RecordingsList: View {
     }
 }
 
+extension View {
+    /// A selected row is a soft block with the 3 pt ink bar at its leading
+    /// edge, whether or not the window is in front.
+    func selectionBlock(_ isSelected: Bool) -> some View {
+        listRowBackground(
+            isSelected
+                ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
+                : nil
+        )
+    }
+}
+
+private struct SelectionBlock: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        shape
+            .fill(Bauspiel.Palette.soft)
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(Bauspiel.Palette.ink)
+                    .frame(width: Bauspiel.Line.selectionBar)
+            }
+            .clipShape(shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
+    }
+}
+
+/// The table under the list keeps selecting, by click and by key, and stops
+/// painting its own highlight, so the rows can draw the selection block.
+private struct ListPaintsNoSelection: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // The nearest table: the list this probe sits behind.
+            DispatchQueue.main.async { [weak self] in
+                var ancestor = self?.superview
+                while let view = ancestor {
+                    let tables = Self.tables(in: view)
+                    if !tables.isEmpty {
+                        tables.forEach { $0.selectionHighlightStyle = .none }
+                        return
+                    }
+                    ancestor = view.superview
+                }
+            }
+        }
+
+        private static func tables(in view: NSView) -> [NSTableView] {
+            if let table = view as? NSTableView { return [table] }
+            return view.subviews.flatMap(tables(in:))
+        }
+    }
+}
+
 /// A dictation in the list: the person's own words, two lines at most, and
 /// under them the time and, when it is kept, the keep tool.
 struct DictationRow: View {
@@ -167,12 +236,8 @@ struct DictationRow: View {
     }
 
     var body: some View {
+        // The meta line first, then the words on one line.
         VStack(alignment: .leading, spacing: 4) {
-            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-                .lineLimit(2)
-
             HStack(spacing: 6) {
                 Text(time)
                     .bauspiel(Bauspiel.Typography.meta)
@@ -182,6 +247,11 @@ struct DictationRow: View {
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
             }
+
+            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                .lineLimit(1)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 2)
@@ -263,12 +333,8 @@ struct RecordingRow: View {
                     .lineLimit(1)
 
                 if let fraction = importFraction {
-                    ProgressView(value: fraction)
-                        .progressViewStyle(.linear)
-                        .tint(Bauspiel.Palette.ink)
-                        .controlSize(.mini)
+                    BlockProgress(fraction: fraction)
                         .padding(.top, 2)
-                        .accessibilityHidden(true)
                 }
 
                 if let warning {

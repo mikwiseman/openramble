@@ -303,11 +303,7 @@ struct ImportStatusLine: View {
     var body: some View {
         HStack(spacing: 10) {
             if let fraction {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                    .tint(Bauspiel.Palette.ink)
-                    .frame(width: 110)
-                    .accessibilityHidden(true)
+                BlockProgress(fraction: fraction)
             } else {
                 WritingDots()
             }

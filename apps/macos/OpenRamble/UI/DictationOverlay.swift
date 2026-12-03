@@ -889,7 +889,7 @@ struct OverlayView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 if content.mark == .working {
-                    WritingDots()
+                    WritingDots(dot: 8)
                 } else {
                     SkylineSign(
                         levels: content.mark == .recording || content.mark == .handsFree
@@ -1148,19 +1148,41 @@ struct SkylineSign: View {
     var folds = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// After the fold the flat row goes too: by 300 ms after let-go the sign
+    /// is gone, and nothing is coloured until the dots or the capsule leaves.
+    @State private var isGone = false
+
+    /// The block, as the sign draws it at the capsule's size: 8 wide and
+    /// 0.55 of that tall, columns 0.28 apart and blocks 0.2 apart.
+    private static let block = CGSize(width: 8, height: 4.5)
+    private static let columnGap: CGFloat = 2
+    private static let rowGap: CGFloat = 1.5
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
+        HStack(alignment: .bottom, spacing: Self.columnGap) {
             ForEach(levels.indices, id: \.self) { column in
-                RoundedRectangle(cornerRadius: 0.5)
-                    .fill(colour)
-                    .frame(width: 4, height: 4 * CGFloat(levels[column]))
-                    .animation(animation(for: column), value: levels[column])
+                VStack(spacing: Self.rowGap) {
+                    ForEach(0..<Skyline.blocks, id: \.self) { row in
+                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                            .fill(colour)
+                            .frame(width: Self.block.width, height: Self.block.height)
+                            .opacity(Skyline.blocks - row <= levels[column] ? 1 : 0)
+                    }
+                }
+                .animation(animation(for: column), value: levels[column])
             }
         }
-        .padding(.bottom, 3)
-        .frame(width: 30, height: 24, alignment: .bottom)
         .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: colour)
+        .opacity(isGone ? 0 : 1)
+        .task(id: folds) {
+            isGone = false
+            guard folds else { return }
+            if !reduceMotion {
+                try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.skylinePack - 0.06))
+            }
+            guard !Task.isCancelled else { return }
+            withAnimation(.linear(duration: 0.06)) { isGone = true }
+        }
         .accessibilityHidden(true)
     }
 
@@ -1176,24 +1198,25 @@ struct SkylineSign: View {
 /// in 120 ms, then one at a time hops 3 pt, 300 ms each, in a 900 ms loop.
 /// Reduce Motion: the dots stay put and pulse, once a second.
 struct WritingDots: View {
+    /// A dot's width: 8 in the capsule, 6 beside a line of text.
+    var dot: CGFloat = 6
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             let time = timeline.date.timeIntervalSince(start)
-            HStack(spacing: 3) {
-                ForEach(0..<3, id: \.self) { dot in
+            HStack(spacing: dot / 2) {
+                ForEach(0..<3, id: \.self) { index in
                     Circle()
                         .fill(Bauspiel.Palette.blue)
-                        .frame(width: 6, height: 6)
-                        .offset(y: reduceMotion ? 0 : offset(dot: dot, at: time))
-                        .opacity(opacity(dot: dot, at: time))
+                        .frame(width: dot, height: dot)
+                        .offset(y: reduceMotion ? 0 : offset(dot: index, at: time))
+                        .opacity(opacity(dot: index, at: time))
                 }
             }
         }
-        .padding(.bottom, 3)
-        .frame(width: 30, height: 24, alignment: .bottom)
         .onAppear { start = Date() }
         .accessibilityHidden(true)
     }

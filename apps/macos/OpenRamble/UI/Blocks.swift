@@ -401,6 +401,11 @@ private struct GlassBlock: ViewModifier {
     }
 }
 
+extension EnvironmentValues {
+    /// Inside a soft block a soft push would vanish, so it stands on the page.
+    @Entry var isOnSoftBlock = false
+}
+
 private struct SoftBlock: ViewModifier {
     let radius: CGFloat
     let padding: CGFloat
@@ -410,6 +415,7 @@ private struct SoftBlock: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
+            .environment(\.isOnSoftBlock, true)
             .padding(padding)
             .background(Bauspiel.Palette.soft, in: shape)
             .overlay {
@@ -644,6 +650,98 @@ struct KeyCap: View {
     }
 }
 
+// MARK: - Switcher
+
+/// One tray; the chosen part is a page block that slides. Every part is a
+/// label, so the tray reads as the app talking.
+struct BlockSwitcher<Option: Hashable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    let title: (Option) -> String
+    var onChoose: () -> Void = {}
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @Namespace private var chosenBlock
+
+    var body: some View {
+        let tray = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        HStack(spacing: 0) {
+            ForEach(options, id: \.self) { option in
+                let chosen = option == selection
+                Button {
+                    withAnimation(reduceMotion ? nil : Bauspiel.Motion.slide) { selection = option }
+                    onChoose()
+                } label: {
+                    LabelText(title(option))
+                        .foregroundStyle(chosen && isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                        .lineLimit(1)
+                        .padding(.horizontal, Bauspiel.Size.segmentPadding)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Bauspiel.Size.segment)
+                        .background {
+                            if chosen {
+                                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                                    .fill(Bauspiel.Palette.page)
+                                    .overlay {
+                                        if contrast == .increased {
+                                            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                                                .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
+                                        }
+                                    }
+                                    .matchedGeometryEffect(id: "chosen", in: chosenBlock)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .padding(Bauspiel.Size.trayInset)
+        .background(Bauspiel.Palette.soft, in: tray)
+        .overlay {
+            if contrast == .increased {
+                tray.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Progress
+
+/// Ten blocks; the one in progress fills in proportion. A figure always
+/// stands beside it, so the blocks are hidden from VoiceOver and the caller
+/// labels the whole.
+struct BlockProgress: View {
+    let fraction: Double
+
+    private static let count = 10
+
+    var body: some View {
+        let filled = min(max(fraction, 0), 1) * Double(Self.count)
+        let side = Bauspiel.Size.progressBlock
+        let block = RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+        HStack(spacing: Bauspiel.Size.progressGap) {
+            ForEach(0..<Self.count, id: \.self) { index in
+                let part = min(max(filled - Double(index), 0), 1)
+                block.fill(Bauspiel.Palette.soft3)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Bauspiel.Palette.blue)
+                            .frame(width: side * part)
+                    }
+                    .clipShape(block)
+                    .frame(width: side, height: side)
+            }
+        }
+        .fixedSize()
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Buttons
 
 /// The one main action: a filled ink block.
@@ -677,6 +775,7 @@ private struct BlockButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.legibilityWeight) private var weight
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
     @State private var isHovered = false
 
     var body: some View {
@@ -719,13 +818,15 @@ private struct BlockButton: View {
         return kind == .ink ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink
     }
 
+    private var rest: Color { isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft }
+
     private func fill(pressed: Bool) -> Color {
         guard isEnabled else { return .clear }
         switch kind {
         case .ink:
             return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
         case .soft:
-            return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
+            return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : rest)
         case .quiet:
             return pressed ? Bauspiel.Palette.soft2 : (isHovered ? Bauspiel.Palette.soft : .clear)
         }
@@ -745,6 +846,7 @@ private struct IconBlockBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
     @State private var isHovered = false
 
     var body: some View {
@@ -769,7 +871,7 @@ private struct IconBlockBody: View {
 
     private func fill(pressed: Bool) -> Color {
         guard isEnabled else { return .clear }
-        return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
+        return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft)
     }
 }
 

@@ -15,6 +15,12 @@
 "Dictation works" = "Диктовка работает";
 "Press Escape to cancel" = "Нажмите Escape, чтобы отменить";
 
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Скачать модель · %@ МБ";
+"Redownload Model · %@ MB" = "Скачать модель заново · %@ МБ";
+"Download · %@ MB" = "Загрузить · %@ МБ";
+"Download Again · %@ MB" = "Загрузить заново · %@ МБ";
+
 /* The list of dictations and recordings is "history", never "Library". */
 "The file is copied into your history. Nothing leaves this Mac." = "Файл копируется в историю. С этого Mac ничего не уходит.";
 "Couldn't add “%@” to history." = "Не удалось добавить «%@» в историю.";

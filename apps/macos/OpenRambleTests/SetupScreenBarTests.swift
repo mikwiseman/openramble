@@ -182,7 +182,7 @@ final class SetupScreenBarTests: XCTestCase {
     /// Core ML refusing the model is a legitimate block: the screen says so and
     /// offers a button, and the person can press it — condition B, with a person
     /// rather than a timer as the thing in motion. But the button was labelled
-    /// "Redownload Model — 0 MB", because the number is computed from what is
+    /// "Redownload Model · 0 MB", because the number is computed from what is
     /// missing from disk and nothing is missing: the files are intact, the model
     /// would not load, and the repair redownloads both models anyway. Nobody
     /// decides about hotel Wi-Fi with a 0.
@@ -206,7 +206,7 @@ final class SetupScreenBarTests: XCTestCase {
         XCTAssertEqual(screen.card.actions, [.repair], "one control, and it is the way out")
         XCTAssertEqual(
             screen.card.title(for: .repair),
-            "Redownload Model — 500 MB",
+            "Redownload Model · 500 MB",
             "the repair fetches the model again, and the button says how much that is"
         )
     }

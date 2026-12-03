@@ -210,7 +210,7 @@ final class HebrewModelAppTests: XCTestCase {
             "Optional. For audio files in Hebrew, and for dictating or recording while your keyboard is set to Hebrew."
         )
         XCTAssertEqual(offer.actions, [.install])
-        XCTAssertEqual(offer.title(for: .install), "Download — 740 MB")
+        XCTAssertEqual(offer.title(for: .install), "Download · 740 MB")
         XCTAssertTrue(offer.isAddition)
 
         let installed = ModelState.ready(directory: URL(fileURLWithPath: "/models/he", isDirectory: true))

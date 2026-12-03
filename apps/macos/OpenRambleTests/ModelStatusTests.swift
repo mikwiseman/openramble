@@ -33,7 +33,7 @@ final class ModelStatusTests: XCTestCase {
         // Both models with one button: 483 MB recognition + 103 MB prompt.
         // The size is said once, on the button that spends it; the sentence
         // beside it says where the download comes from and what is true after.
-        XCTAssertEqual(status.title(for: .install), "Download Model — 500 MB")
+        XCTAssertEqual(status.title(for: .install), "Download Model · 500 MB")
         XCTAssertEqual(
             status.detail,
             "Downloaded once, from GitHub or Hugging Face. After that, recognition works without the network."
@@ -122,11 +122,11 @@ final class ModelStatusTests: XCTestCase {
 
         XCTAssertEqual(status.title, "Model needs repair")
         XCTAssertEqual(status.actions, [.repair])
-        XCTAssertEqual(status.title(for: .repair), "Redownload Model — 500 MB")
+        XCTAssertEqual(status.title(for: .repair), "Redownload Model · 500 MB")
         // Addition after update only names the remainder, not the full amount.
         XCTAssertEqual(
             ModelStatus.Action.repair.title(downloadMegabytes: 103),
-            "Redownload Model — 103 MB"
+            "Redownload Model · 103 MB"
         )
         XCTAssertEqual(status.detail?.contains("damaged"), true)
     }
