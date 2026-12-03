@@ -21,7 +21,7 @@ final class ScreenRecordingHUD {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: ScreenRecordingHUDView.width, height: GlassTokens.Block.unit),
+            contentRect: NSRect(x: 0, y: 0, width: ScreenRecordingHUDView.width, height: Bauspiel.Size.capsuleHeight),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -54,11 +54,10 @@ final class ScreenRecordingHUD {
     }
 }
 
-/// Concentric Liquid Glass capsule: 44pt height with 7pt trailing inset around
-/// the 30pt red Stop circle (`22 - 15 = 7pt`) for exact Apple concentricity.
+/// The glass capsule of a screen recording: the voice sign, what it is doing,
+/// the clock, and its transport. Stop is the stop block, on its rim.
 struct ScreenRecordingHUDView: View {
     @ObservedObject var state: AppState
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -67,35 +66,26 @@ struct ScreenRecordingHUDView: View {
     private var isPaused: Bool { state.meetingState == .paused }
 
     var body: some View {
-        HStack(spacing: 8) {
-            ZStack {
-                if !isPaused {
-                    Circle()
-                        .fill(StatusColorRole.recording.color.opacity(0.22))
-                        .frame(width: 20, height: 20)
-                }
-                StateGlyphView(glyph: isPaused ? .silent : .listening, size: 11)
-            }
-            .frame(width: 20, height: 20)
+        HStack(spacing: 12) {
+            StateGlyphView(glyph: isPaused ? .silent : .listening, size: 20)
 
-            Text(isPaused ? L10n.tr("Paused") : L10n.tr("Recording screen"))
-                .font(.system(size: 13.5, weight: .medium))
-                .lineLimit(1)
-                .fixedSize()
+            LabelText(
+                LabelCase.text(isPaused ? L10n.tr("Paused") : L10n.tr("Recording screen")),
+                role: Bauspiel.Typography.heading
+            )
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .lineLimit(1)
+            .fixedSize()
 
             Text(RecordingTime.clock(state.liveDuration))
-                .font(.system(size: 13, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.heading)
+                .monospacedDigit()
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
                 .fixedSize()
                 .contentTransition(reduceMotion ? .identity : .numericText())
 
             Spacer(minLength: 4)
-
-            Rectangle()
-                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(width: 0.75, height: 18)
-                .accessibilityHidden(true)
 
             HStack(spacing: 4) {
                 if state.screenRecordingOptions.cameraEnabled {
@@ -116,31 +106,26 @@ struct ScreenRecordingHUDView: View {
                     if isPaused { state.resumeRecording() } else { state.pauseRecording() }
                 }
 
-                Button {
+                Button(L10n.tr("Stop recording")) {
                     state.stopRecording()
-                } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 10.5, weight: .bold))
                 }
-                .buttonStyle(RecordingPillButtonStyle(height: 30, horizontalPadding: 0, isCircular: true))
+                .buttonStyle(RecordButtonStyle(isOn: true))
                 .help(L10n.tr("Stop recording"))
                 .accessibilityLabel(L10n.tr("Stop recording"))
             }
         }
         .padding(.leading, 14)
-        .padding(.trailing, 7)
-        .frame(width: Self.width, height: GlassTokens.Block.unit)
+        .padding(.trailing, 8)
+        .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
     }
 
     private func control(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.primary.opacity(0.75))
+            ToolIcon(symbol: symbol)
         }
-        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 30, isCircular: true))
+        .buttonStyle(IconBlockButtonStyle())
         .help(label)
         .accessibilityLabel(label)
     }

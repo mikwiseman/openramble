@@ -9,25 +9,23 @@ struct RevertToDefault: View {
     let revert: () -> Void
 
     @State private var isHovered = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: revert) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(isHovered && isChanged ? .primary : .secondary)
+            ToolIcon(symbol: "arrow.uturn.backward")
+                .foregroundStyle(isHovered && isChanged ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                 .frame(width: 24, height: 24)
                 .background(
-                    isHovered && isChanged ? SurfacePalette.hoverFill(for: colorScheme) : .clear,
-                    in: Circle()
+                    isHovered && isChanged ? Bauspiel.Palette.soft : .clear,
+                    in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
                 )
         }
         .buttonStyle(.plain)
         .disabled(!isChanged)
         .opacity(isChanged ? 1 : 0)
         .onHover { isHovered = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
         .accessibilityLabel(L10n.tr("Reset to default"))
         .accessibilityHidden(!isChanged)
         .help(L10n.tr("Reset to default"))

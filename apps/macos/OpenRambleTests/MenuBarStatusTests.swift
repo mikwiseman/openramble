@@ -10,67 +10,64 @@ import XCTest
 /// VoiceOver must still describe the current state even though the branded
 /// picture stays stable.
 final class MenuBarStatusTests: XCTestCase {
-    /// A meeting being recorded is the microphone capturing — the same red as
-    /// dictation, because the colour means one thing, and it stays red while a
-    /// dictation is transcribed: that microphone is still live.
-    func testAMeetingRecordingShowsTheRecordingDotAndSaysSo() {
+    /// A meeting being recorded is the microphone capturing: the same
+    /// listening sign as dictation, and it stays while a dictation is written
+    /// down, because that microphone is still live.
+    func testAMeetingRecordingShowsListeningAndSaysSo() {
         XCTAssertEqual(MenuBarStatus.activity(state: .idle, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .preparing, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .transcribing, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .idle, isRecordingMeeting: false), .hidden)
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isRecordingMeeting: true), .listening)
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: true, isRecordingMeeting: true),
             "OpenRamble: recording"
         )
-        XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: false, duration: 724), "Recording — 12:04")
-        XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: true, duration: 724), "Paused — 12:04")
+        XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: false, duration: 724), "Recording · 12:04")
+        XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: true, duration: 724), "Paused · 12:04")
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true),
-            "Recording — 12:04 — only your microphone"
+            "Recording · 12:04 · only your microphone"
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, microphoneMissing: true),
-            "Recording — 12:04 — not your microphone"
+            "Recording · 12:04 · not your microphone"
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true, microphoneMissing: true),
-            "Recording — 12:04 — nothing arriving"
+            "Recording · 12:04 · nothing arriving"
         )
     }
 
-    /// A meeting whose other side is missing wears orange, not red: red would
-    /// say everything is fine.
-    func testADegradedRecordingTurnsTheBadgeOrange() {
-        XCTAssertEqual(MenuBarStatus.badge(activity: .recording, recordingIsDegraded: true), .attention)
-        XCTAssertEqual(MenuBarStatus.badge(activity: .recording, recordingIsDegraded: false), .recording)
+    /// A meeting whose other side is missing needs you: listening would say
+    /// everything is fine.
+    func testADegradedRecordingNeedsYou() {
+        XCTAssertEqual(
+            MenuBarStatus.picture(state: .idle, isRecordingMeeting: true, recordingIsDegraded: true),
+            .needsYou
+        )
+        XCTAssertEqual(MenuBarStatus.picture(state: .idle, isRecordingMeeting: true), .listening)
     }
 
-    /// Two colors in the menu bar, one meaning each: red is a live
-    /// microphone, orange needs you. The blue "working" dot was a 0.2 s blink
-    /// after every take — a third color nobody could read.
-    func testTheMenuBarHasTwoColors() {
-        let states: [DictationState] = [.idle, .preparing, .listening, .transcribing, .inserting]
-        for state in states {
-            for meeting in [false, true] {
-                for attention in [false, true] {
-                    let badge = MenuBarStatus.badge(
-                        activity: MenuBarStatus.activity(state: state, isRecordingMeeting: meeting),
-                        needsAttention: attention
-                    )
-                    let microphoneLive = state == .listening || meeting
-                    XCTAssertEqual(badge == .recording, microphoneLive, "\(state), meeting \(meeting)")
-                    if !microphoneLive {
-                        XCTAssertEqual(badge, attention ? .attention : .hidden, "\(state)")
-                    }
-                }
-            }
-        }
+    /// One picture per state: the mark at rest, the family's sign while
+    /// something happens. No picture for done: done goes back to ready.
+    func testOnePicturePerState() {
+        XCTAssertEqual(MenuBarStatus.picture(state: .idle), .ready)
+        XCTAssertEqual(MenuBarStatus.picture(state: .preparing), .ready, "no sign before the microphone is live")
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening), .listening)
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing), .writing)
+        XCTAssertEqual(MenuBarStatus.picture(state: .inserting), .writing)
+        XCTAssertEqual(MenuBarStatus.picture(state: .idle, needsAttention: true), .needsYou)
+        // Needing you waits its turn: a live microphone or words being written
+        // outrank it, and two signals at once would mean neither is readable.
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, needsAttention: true), .listening)
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, needsAttention: true), .writing)
     }
 
     func testAPausedRecordingDoesNotClaimToBeCapturingOneSide() {
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: true, duration: 724, isDegraded: true, microphoneMissing: true),
-            "Paused — 12:04"
+            "Paused · 12:04"
         )
     }
 
@@ -107,7 +104,7 @@ final class MenuBarStatusTests: XCTestCase {
     func testScenario005() {
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .idle, isDictationReady: true, isHandsFreeActive: false, hotkeyTitle: "Right Command"),
-            "Ready — hold Right Command and speak"
+            "Ready. Hold Right Command and speak."
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .idle, isDictationReady: false, isHandsFreeActive: false, hotkeyTitle: "Right Command"),
@@ -119,11 +116,11 @@ final class MenuBarStatusTests: XCTestCase {
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .inserting, isDictationReady: true, isHandsFreeActive: false, hotkeyTitle: "Fn (🌐)"),
-            "Inserting…"
+            "Writing"
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .preparing, isDictationReady: true, isHandsFreeActive: false, hotkeyTitle: "Fn (🌐)"),
-            "Turning on the microphone…"
+            "Turning on the microphone"
         )
     }
 }
@@ -242,7 +239,7 @@ final class MenuRecoveryLineTests: XCTestCase {
     }
 
     func testScenario016() {
-        XCTAssertEqual(line(), "Ready — hold Right Command and speak")
+        XCTAssertEqual(line(), "Ready. Hold Right Command and speak.")
     }
 
     /// While the dictation is going on, the first line about it is: saved text
@@ -271,29 +268,22 @@ final class MenuBarRecoveryStatusTests: XCTestCase {
     }
 }
 
-/// The brand mark in the menu bar.
-final class MenuBarBrandIconTests: XCTestCase {
-    /// The asset name is what SwiftUI looks up; a typo shows an empty icon.
+/// The menu bar pictures.
+final class MenuBarPictureTests: XCTestCase {
+    /// The asset name is what the label looks up; a typo shows an empty icon.
     ///
     /// Loaded from this bundle rather than through `NSImage(named:)`, because
     /// these tests build without a host app — `Bundle.main` is then the xctest
     /// tool, and the lookup would fail for a reason that has nothing to do with
     /// whether the asset ships.
-    func testScenario030() {
-        XCTAssertEqual(MenuBarStatus.brandIconName, "BrandIconMenuBar")
-        XCTAssertNotNil(
-            Bundle(for: MenuBarBrandIconTests.self).image(forResource: MenuBarStatus.brandIconName),
-            "the asset must be in the bundle, or the menu bar goes blank"
-        )
-    }
-
-    /// A template asset takes the menu bar's own tint; a non-template one would
-    /// stay dark on a dark menu bar.
-    func testScenario031() throws {
-        let image = try XCTUnwrap(
-            Bundle(for: MenuBarBrandIconTests.self).image(forResource: MenuBarStatus.brandIconName)
-        )
-        XCTAssertTrue(image.isTemplate, "the icon must follow the menu bar's appearance")
+    func testEveryPictureShipsAsATemplate() throws {
+        for picture in MenuBarPicture.allCases {
+            let image = try XCTUnwrap(
+                Bundle(for: MenuBarPictureTests.self).image(forResource: picture.assetName),
+                "\(picture.assetName) must be in the bundle, or the menu bar goes blank"
+            )
+            XCTAssertTrue(image.isTemplate, "\(picture) must follow the menu bar's appearance, in one colour")
+        }
     }
 }
 
@@ -305,21 +295,6 @@ final class MenuBarActivityTests: XCTestCase {
         XCTAssertEqual(MenuBarStatus.activity(state: .listening), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .transcribing), .hidden)
         XCTAssertEqual(MenuBarStatus.activity(state: .inserting), .hidden)
-    }
-
-    func testScenario033() {
-        XCTAssertEqual(MenuBarStatus.badge(activity: .recording), .recording)
-        XCTAssertEqual(MenuBarStatus.badge(activity: .hidden), .hidden)
-        XCTAssertEqual(
-            MenuBarStatus.badge(activity: .hidden, needsAttention: true),
-            .attention
-        )
-        // Attention waits its turn: a live session outranks it, and two
-        // signals at once would mean neither is readable.
-        XCTAssertEqual(
-            MenuBarStatus.badge(activity: .recording, needsAttention: true),
-            .recording
-        )
     }
 
     func testScenario034() {
@@ -340,10 +315,11 @@ final class MenuBarActivityTests: XCTestCase {
         let recording = try renderLabel(state: .listening)
         let processing = try renderLabel(state: .transcribing)
 
-        XCTAssertEqual(preparing, idle, "the dot must not claim recording before audio flows")
-        XCTAssertNotEqual(recovery, idle, "recovered work must remain visible after the HUD disappears")
-        XCTAssertNotEqual(recording, idle, "recording must add an indicator to the rendered label")
-        XCTAssertEqual(processing, idle, "working on speech is not a third color: the label rests")
+        XCTAssertEqual(preparing, idle, "the label must not claim listening before audio flows")
+        XCTAssertNotEqual(recovery, idle, "recovered work must remain visible after the capsule leaves")
+        XCTAssertNotEqual(recording, idle, "listening must change the rendered label")
+        XCTAssertNotEqual(processing, idle, "writing has its own picture")
+        XCTAssertNotEqual(processing, recording)
     }
 
     @MainActor
@@ -370,32 +346,6 @@ final class MenuBarActivityTests: XCTestCase {
         )
         renderer.scale = 2
         return try XCTUnwrap(renderer.nsImage?.tiffRepresentation)
-    }
-}
-
-/// The pre-flattened label images that carry color through MenuBarExtra.
-///
-/// MenuBarExtra template-tints SwiftUI label content, so state colors survive
-/// only inside a single non-template NSImage. These assertions pin exactly
-/// the properties that keep that mechanism working.
-@MainActor
-final class MenuBarLabelArtTests: XCTestCase {
-    func testScenario037() {
-        XCTAssertNil(MenuBarLabelArt.image(badge: .hidden), "rest uses the plain template asset")
-        for badge in [MenuBarBadge.recording, .attention] {
-            let image = MenuBarLabelArt.image(badge: badge)
-            XCTAssertNotNil(image)
-            XCTAssertEqual(image?.size, NSSize(width: 22, height: 22))
-            XCTAssertEqual(
-                image?.isTemplate, false,
-                "a template composite would be tinted monochrome and lose the dot color"
-            )
-        }
-    }
-
-    /// Same state — same instance: the label swap costs nothing at render time.
-    func testScenario038() {
-        XCTAssertTrue(MenuBarLabelArt.image(badge: .recording) === MenuBarLabelArt.image(badge: .recording))
     }
 }
 

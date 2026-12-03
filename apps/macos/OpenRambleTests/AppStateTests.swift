@@ -1260,7 +1260,7 @@ final class AppStateTests: XCTestCase {
         monitor.onPress?()
 
         XCTAssertEqual(state.dictationState, .idle)
-        try await waitForNotice(containing: "microphone access")
+        try await waitForNotice(containing: "No microphone")
     }
 
     /// The same response to a gesture without holding: remain silent on a double tap

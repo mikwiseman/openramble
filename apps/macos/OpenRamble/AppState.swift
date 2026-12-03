@@ -2119,7 +2119,7 @@ public final class AppState: ObservableObject {
         case .unsupportedAudioFormat(let detail):
             return L10n.tr("Couldn't handle the selected microphone's audio format: %@", String(describing: detail))
         case .microphonePermissionDenied:
-            return L10n.tr("No microphone access. Open System Settings.")
+            return L10n.mac("No microphone")
         case .engineUnavailable(let detail):
             return L10n.tr("The microphone stopped responding: %@", String(describing: detail))
         case .diskFull:
@@ -4265,7 +4265,7 @@ public final class AppState: ObservableObject {
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
-                message = L10n.tr("Couldn't add “%@” to the Library.", name)
+                message = L10n.mac("Couldn't add “%@” to history.", name)
             }
             self?.notify(DictationNotice(kind: .failure, message: message, reason: .recordingImport))
         }

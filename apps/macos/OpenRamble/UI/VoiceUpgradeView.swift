@@ -15,15 +15,12 @@ struct VoiceUpgradeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                BrandMarkGlyph(size: 24)
-                    .foregroundStyle(.primary)
-                    .frame(width: 46, height: 46)
-                    .groupedCardSurface(cornerRadius: 13)
+                BrandMarkGlyph(size: 32)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
 
-                Text(L10n.tr("%@ is ready", state.availableUpgradeName))
-                    .displayHeading(25)
-                    .foregroundStyle(.primary)
+                PageTitle(L10n.tr("%@ is ready", state.availableUpgradeName), role: Bauspiel.Typography.title)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
 
@@ -33,9 +30,8 @@ struct VoiceUpgradeView: View {
                         String(describing: max(1, state.remainingDownloadMegabytes))
                     )
                 )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -53,9 +49,8 @@ struct VoiceUpgradeView: View {
                     text: L10n.tr("Smoother mixed files")
                 )
             }
-            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .groupedCardSurface()
+            .contentBlock(padding: 16)
 
             HStack {
                 Button(L10n.tr("Later")) {
@@ -81,6 +76,7 @@ struct VoiceUpgradeView: View {
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
         .background(SurfacePalette.canvas(for: colorScheme))
+        .tint(Bauspiel.Palette.ink)
         .onChange(of: state.isVoiceUpgradeOfferPresented) { _, presented in
             if !presented { dismiss() }
         }
@@ -91,10 +87,11 @@ struct VoiceUpgradeView: View {
 
     private func bulletRow(symbol: String, text: String) -> some View {
         HStack(spacing: 10) {
-            RowIconBadge(symbol: symbol, tint: .primary)
+            ToolIcon(symbol: symbol)
+                .foregroundStyle(Bauspiel.Palette.ink)
             Text(text)
-                .font(.callout.weight(.medium))
-                .foregroundStyle(.primary)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

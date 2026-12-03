@@ -99,7 +99,7 @@ struct RecordingsList: View {
                 } header: {
                     Text(day.title)
                         .font(.small.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .textCase(nil)
                         .padding(.top, 8)
                         .padding(.bottom, 2)
@@ -157,8 +157,8 @@ struct RecordingsList: View {
     }
 }
 
-/// A dictation in the list: the person's own serif words take full width,
-/// anchored by a quiet tabular timestamp and kept star underneath.
+/// A dictation in the list: the person's own words, two lines at most, and
+/// under them the time and, when it is kept, the keep tool.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -169,21 +169,17 @@ struct DictationRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                .font(entry.text.isEmpty ? .system(size: 13) : .words(14))
-                .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
-                .lineSpacing(2)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                 .lineLimit(2)
 
             HStack(spacing: 6) {
                 Text(time)
-                    .font(.small)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 if entry.isKept {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(StatusColorRole.attention.color)
-                        .accessibilityHidden(true)
+                    ToolIcon(symbol: "tray", size: 12)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                 }
             }
         }
@@ -256,31 +252,35 @@ struct RecordingRow: View {
                     Text(RecordingTime.clock(recording.duration))
                         .font(.small.weight(.medium))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
                 }
 
                 Text(importLine ?? startTime)
                     .font(.small)
                     .monospacedDigit()
-                    .foregroundStyle(importLine != nil ? StatusColorRole.processing.color : .secondary)
+                    .foregroundStyle(importLine != nil ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                     .lineLimit(1)
 
                 if let fraction = importFraction {
                     ProgressView(value: fraction)
                         .progressViewStyle(.linear)
-                        .tint(StatusColorRole.processing.color)
+                        .tint(Bauspiel.Palette.ink)
                         .controlSize(.mini)
                         .padding(.top, 2)
                         .accessibilityHidden(true)
                 }
 
                 if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.small)
-                        .foregroundStyle(StatusColorRole.attention.color)
-                        .lineLimit(2)
-                        .padding(.top, 1)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        SignView(sign: .need, size: 12)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                        Text(warning)
+                            .font(.small)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .lineLimit(2)
+                    }
+                    .padding(.top, 1)
                 }
             }
         }
@@ -310,28 +310,16 @@ struct LiveRecordingRow: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            ZStack {
-                if state.meetingState == .recording {
-                    Circle()
-                        .fill(StatusColorRole.recording.color.opacity(0.24))
-                        .frame(width: 16, height: 16)
-                }
-                Circle()
-                    .fill(state.meetingState == .paused ? Color.secondary : StatusColorRole.recording.color)
-                    .frame(width: 8, height: 8)
-            }
-            .frame(width: 16, height: 16)
-            .accessibilityHidden(true)
+            StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 16)
 
-            Text(state.meetingState == .paused ? L10n.tr("Paused") : L10n.tr("Recording"))
-                .font(.system(size: 13.5, weight: .semibold))
+            LabelText(state.meetingState == .paused ? L10n.tr("Paused") : L10n.tr("Recording"))
+                .foregroundStyle(Bauspiel.Palette.ink)
 
             Spacer(minLength: 6)
 
             Text(RecordingTime.clock(state.liveDuration))
-                .font(.small.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(state.meetingState == .paused ? .secondary : StatusColorRole.recording.color)
+                .bauspiel(Bauspiel.Typography.timer)
+                .foregroundStyle(Bauspiel.Palette.ink)
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 2)
@@ -353,9 +341,9 @@ struct LiveLevelMeters: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            meter(L10n.tr("You"), samples: you, color: youDegraded ? StatusColorRole.attention.color : .accentColor)
+            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.red, degraded: youDegraded)
             if showsOthers {
-                meter(L10n.tr("Others"), samples: others, color: othersDegraded ? StatusColorRole.attention.color : .secondary)
+                meter(L10n.tr("Others"), samples: others, color: Bauspiel.Palette.ink, degraded: othersDegraded)
             }
         }
         .onChange(of: levels) { _, levels in
@@ -367,13 +355,17 @@ struct LiveLevelMeters: View {
         .accessibilityHidden(true)
     }
 
-    private func meter(_ title: String, samples: [Float], color: Color) -> some View {
-        HStack(spacing: 7) {
-            Text(title)
-                .font(.small.weight(.medium))
-                .foregroundStyle(.secondary)
+    /// Your voice is red; the other side is ink. A side that is not arriving
+    /// wears the needs-you sign beside its name, not a colour on its line.
+    private func meter(_ title: String, samples: [Float], color: Color, degraded: Bool) -> some View {
+        HStack(spacing: 6) {
+            if degraded {
+                SignView(sign: .need, size: 16)
+            }
+            LabelText(LabelCase.text(title), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
-            RecordingWaveform(samples: samples, color: isPaused ? .secondary : color, height: 18)
+            RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.soft3 : color, height: 18)
                 .frame(width: 64, height: 18)
         }
     }

@@ -27,7 +27,7 @@ enum DictationReadiness {
             return L10n.tr("Dictation needs Accessibility access. Open Settings → Setup.")
         }
         guard microphoneGranted else {
-            return L10n.tr("Dictation needs microphone access. Open Settings → Setup.")
+            return L10n.mac("No microphone")
         }
 
         switch modelState {

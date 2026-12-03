@@ -23,7 +23,7 @@ struct ScreenRecordingSetup: View {
 
             Rectangle()
                 .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(height: GlassTokens.Stroke.hairline)
+                .frame(height: Bauspiel.Line.field)
                 .accessibilityHidden(true)
 
             footer
@@ -32,7 +32,7 @@ struct ScreenRecordingSetup: View {
         }
         .frame(width: 500, height: state.screenRecordingOptions.cameraEnabled ? 640 : 480)
         .background(SurfacePalette.canvas(for: colorScheme))
-        .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.08), value: state.screenRecordingOptions.cameraEnabled)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: state.screenRecordingOptions.cameraEnabled)
         .task {
             state.refreshScreenRecordingPermissions()
             await state.refreshScreenDisplays()
@@ -41,23 +41,22 @@ struct ScreenRecordingSetup: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L10n.tr("Screen recording"))
-                .displayHeading(28)
+            LabelText(L10n.tr("Screen recording"), role: Bauspiel.Typography.display)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(L10n.tr("Choose what to include."))
-                .font(.system(size: 13.5))
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.grey)
         }
     }
 
     private var displaySelection: some View {
         HStack(spacing: 14) {
-            RowIconBadge(symbol: "display", tint: .accentColor)
+            RowIconBadge(symbol: "display")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.tr("Display"))
-                    .font(.small.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                LabelText(L10n.tr("Display"), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 Text(selectedDisplayName)
                     .font(.system(size: 16, weight: .semibold))
                     .lineLimit(1)
@@ -86,7 +85,7 @@ struct ScreenRecordingSetup: View {
                 .menuIndicator(.hidden)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,9 +98,8 @@ struct ScreenRecordingSetup: View {
 
     private var captureControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.tr("Include"))
-                .font(.sectionTitle)
-                .foregroundStyle(.secondary)
+            LabelText(L10n.tr("Include"), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
@@ -153,7 +151,7 @@ struct ScreenRecordingSetup: View {
                     .padding(.top, 4)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: GlassTokens.Motion.surfaceChange), value: state.screenRecordingOptions.cameraEnabled)
+        .animation(reduceMotion ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.capsuleIn), value: state.screenRecordingOptions.cameraEnabled)
     }
 
     private var footer: some View {
@@ -164,15 +162,14 @@ struct ScreenRecordingSetup: View {
 
             Spacer()
 
-            Button {
+            Button(L10n.tr("Record")) {
                 state.startScreenRecording()
-            } label: {
-                Label(L10n.tr("Record"), systemImage: "record.circle.fill")
-                    .font(.system(size: 13.5, weight: .semibold))
             }
-            .buttonStyle(RecordingPillButtonStyle(height: 36, horizontalPadding: 18))
+            .buttonStyle(RecordButtonStyle())
             .disabled(!canStart)
             .keyboardShortcut(.defaultAction)
+            .help(L10n.tr("Record"))
+            .accessibilityLabel(L10n.tr("Record"))
         }
     }
 
@@ -252,7 +249,7 @@ struct ScreenRecordingSetup: View {
                         .font(.detail.weight(.semibold))
                     Text(permissionMessage(for: issue))
                         .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -260,25 +257,19 @@ struct ScreenRecordingSetup: View {
             HStack(spacing: 8) {
                 if issue.settingsTitle != nil {
                     Button(L10n.tr("Settings")) { openSettings(for: issue) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                 }
                 if issue == .screenPermission && state.screenRecordingRestartRequired {
                     Button(L10n.tr("Restart")) { state.relaunchForScreenRecording() }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                 }
                 Button(L10n.tr("Retry")) { state.retryScreenRecordingSetup() }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                    .buttonStyle(SoftButtonStyle())
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: 14)
+        .contentBlock(padding: 14)
         .accessibilityElement(children: .contain)
     }
 
@@ -313,16 +304,13 @@ private struct CaptureOptionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RowIconBadge(
-                symbol: symbol,
-                tint: isOn ? .accentColor : .secondary
-            )
+            RowIconBadge(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13.5, weight: .medium))
+                LabelText(title)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                 Text(subtitle)
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)

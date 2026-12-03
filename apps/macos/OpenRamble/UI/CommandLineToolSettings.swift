@@ -23,8 +23,7 @@ struct CommandLineToolSettings: View {
                         failure = error.localizedDescription
                     }
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(SoftButtonStyle())
             }
 
             if link != nil {
@@ -44,7 +43,7 @@ struct CommandLineToolSettings: View {
 
                         Text(L10n.tr("If your terminal says 'command not found', add this line to your shell startup file, such as ~/.zshrc, then open a new terminal:"))
                             .font(.detail)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text("export PATH=\"$HOME/.local/bin:$PATH\"")
@@ -65,11 +64,11 @@ struct CommandLineToolSettings: View {
                 BlockDivider(inset: 16)
                 BlockCell {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        StateGlyphView(glyph: .attention, size: 12)
-                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
+                        StateGlyphView(glyph: .attention, size: 16)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                         Text(failure)
                             .font(.detail)
-                            .foregroundStyle(StatusColorRole.attention.color)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
                     }
                 }

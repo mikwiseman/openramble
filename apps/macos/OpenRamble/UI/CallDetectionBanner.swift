@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Quiet floating Liquid Glass capsule offered when an active call is detected.
+/// The glass capsule offered when an active call is detected.
 ///
 /// Non-activating (never steals keyboard focus from the call), hidden from
 /// screen sharing (`sharingType = .none`), and dismissed with one click or
@@ -19,7 +19,7 @@ final class CallDetectionBanner {
             return
         }
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: CallDetectionBannerView.width, height: GlassTokens.Block.unit),
+            contentRect: NSRect(x: 0, y: 0, width: CallDetectionBannerView.width, height: Bauspiel.Size.capsuleHeight),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -69,43 +69,32 @@ struct CallDetectionBannerView: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .fill(StatusColorRole.recording.color.opacity(0.22))
-                    .frame(width: 20, height: 20)
-                Circle()
-                    .fill(StatusColorRole.recording.color)
-                    .frame(width: 8, height: 8)
-            }
-            .frame(width: 20, height: 20)
-            .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            ToolIcon(symbol: "person.2")
+                .foregroundStyle(Bauspiel.Palette.ink)
 
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
 
             Spacer(minLength: 4)
 
-            Button(action: onRecord) {
-                Text(L10n.tr("Record"))
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .buttonStyle(RecordingPillButtonStyle(height: 28, horizontalPadding: 12))
-            .help(L10n.tr("Record this call locally on your Mac"))
+            Button(L10n.tr("Record"), action: onRecord)
+                .buttonStyle(RecordButtonStyle())
+                .help(L10n.tr("Record this call locally on your Mac"))
+                .accessibilityLabel(L10n.tr("Record"))
 
             Button(action: onDismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                ToolIcon(symbol: "xmark")
             }
-            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 28, isCircular: true))
+            .buttonStyle(IconBlockButtonStyle())
             .help(L10n.tr("Dismiss"))
             .accessibilityLabel(L10n.tr("Dismiss"))
         }
         .padding(.leading, 14)
-        .padding(.trailing, 7)
-        .frame(width: Self.width, height: GlassTokens.Block.unit)
+        .padding(.trailing, 8)
+        .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
     }

@@ -186,10 +186,10 @@ struct OpenRambleApp: App {
         // visible in a screenshot and neither is anything the view itself asks
         // for. A `Window` gets the ordinary titlebar every other Mac app has,
         // which is all the sidebar ever needed.
-        // The library. A `Window` for the same reason Settings is one, sized
+        // History. A `Window` for the same reason Settings is one, sized
         // for content that is unbounded: a person decides how much of a
         // transcript to look at, not the window.
-        Window(L10n.tr("Library"), id: RecordingsWindow.windowID) {
+        Window(L10n.tr("History"), id: RecordingsWindow.windowID) {
             RecordingsWindow(state: state)
                 .environment(\.locale, L10n.shared.language.locale)
         }
@@ -223,7 +223,7 @@ struct OpenRambleApp: App {
                     WindowFronting.raiseOpenedWindow(id: Self.settingsWindowID)
                 }
                 .keyboardShortcut(",", modifiers: .command)
-                Button(L10n.tr("Library…")) {
+                Button(L10n.tr("History")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }

@@ -115,14 +115,16 @@ final class WaitingWordsTests: XCTestCase {
 
     // MARK: How it ends
 
-    /// Green is for the paste alone. Kept is not success and not waiting,
-    /// and a copy is neither: both are drawn in ink. The glass itself is
-    /// never tinted; the glyph is the one place a state has a color.
-    func testOnlyAPasteIsGreen() {
+    /// Green is done, and done is kept: the paste and the keep both wear the
+    /// done sign. A take history could not keep is not done: it needs the
+    /// person before they quit. The glass itself is never tinted; the sign is
+    /// the one place a state has a colour.
+    func testDoneIsGreen() {
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").glyph, .pasted)
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").glyph.colorRole, .success)
         XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").glyph, .kept)
-        XCTAssertNil(TakeOutcome.kept(chord: "⌃⌘V").glyph.colorRole)
+        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").glyph.colorRole, .success)
+        XCTAssertEqual(TakeOutcome.kept(inHistory: false, chord: "⌃⌘V").glyph, .attention)
     }
 
     func testOutcomesSayWhereTheWordsAre() {

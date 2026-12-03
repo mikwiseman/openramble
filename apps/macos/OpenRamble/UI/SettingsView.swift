@@ -44,6 +44,8 @@ struct SettingsView: View {
         detail
             .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 650)
             .background(SurfacePalette.canvas(for: colorScheme))
+            // System controls stay system controls, in ink: the accent is ink.
+            .tint(Bauspiel.Palette.ink)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker(L10n.tr("Settings"), selection: $pane) {
@@ -230,7 +232,7 @@ private struct GeneralSettings: View {
 
             BlockSection(
                 L10n.tr("History"),
-                footer: L10n.tr("Your dictations live in the Library, next to your recordings. Starred ones stay past the limit.")
+                footer: L10n.mac("Your dictations live in history, next to your recordings. Kept ones stay past the limit.")
             ) {
                 BlockRow(
                     title: L10n.tr("History keeps"),
@@ -259,14 +261,12 @@ private struct GeneralSettings: View {
                     symbol: "folder"
                 ) {
                     HStack(spacing: 8) {
-                        Button(L10n.tr("Show in Finder")) { state.revealHistoryAudio() }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                        Button { state.revealHistoryAudio() } label: { LabelText(L10n.tr("Show in Finder")) }
+                            .buttonStyle(SoftButtonStyle())
                             .disabled(state.history.isEmpty)
                             .accessibilityHint(L10n.tr("Opens the folder holding the audio kept with these dictations"))
                         Button(L10n.tr("Delete All"), role: .destructive) { showClearConfirmation = true }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                            .buttonStyle(QuietButtonStyle())
                             .disabled(state.history.isEmpty)
                     }
                 }
@@ -358,7 +358,7 @@ private struct GeneralSettings: View {
                                 state.setAppMode(nil, for: entry.key)
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
                             }
                             .buttonStyle(.plain)
                             .help(L10n.tr("Reset to automatic mode"))
@@ -434,7 +434,7 @@ private struct GeneralSettings: View {
             } else {
                 Text(L10n.tr("Hold to talk. Double-press for hands-free."))
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -473,29 +473,27 @@ private struct GeneralSettings: View {
 
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(isMicHovered ? .primary : .secondary)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .frame(width: 24, height: 24)
                         .background(
-                            isMicHovered
-                                ? SurfacePalette.hoverFill(for: colorScheme)
-                                : SurfacePalette.recessed(for: colorScheme),
-                            in: Circle()
+                            isMicHovered ? Bauspiel.Palette.soft2 : Bauspiel.Palette.page,
+                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
                         )
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background(
-                    isMicHovered ? SurfacePalette.recessed(for: colorScheme) : .clear,
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    isMicHovered ? Bauspiel.Palette.soft2 : .clear,
+                    in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .padding(.horizontal, -12)
             .onHover { isMicHovered = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isMicHovered)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isMicHovered)
             .accessibilityLabel(L10n.tr("Microphone"))
             .accessibilityValue(microphoneName)
             .accessibilityHint(L10n.tr("Which input to record through. The system default follows whatever your Mac is using."))
@@ -506,7 +504,7 @@ private struct GeneralSettings: View {
             } else {
                 Text(state.inputDeviceUID == nil ? L10n.tr("Follows your Mac.") : L10n.tr("Always this one, while it is connected."))
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -527,7 +525,7 @@ private struct GeneralSettings: View {
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
             Text(text)
                 .font(.detail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -589,7 +587,7 @@ enum PrivacySentence {
     }
 }
 
-/// A warm amber banner card that appears only while setup is incomplete.
+/// A soft block with the needs-you sign, shown only while setup is incomplete.
 struct SetupBlock: View {
     let reason: String
     let action: () -> Void
@@ -598,11 +596,11 @@ struct SetupBlock: View {
         HStack(spacing: 14) {
             SetupStateBadge(glyph: .attention)
             VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.tr("Almost ready"))
-                    .font(.small.weight(.semibold))
-                    .foregroundStyle(StatusColorRole.attention.color)
+                LabelText(LabelCase.text(L10n.tr("Almost ready")), role: Bauspiel.Typography.heading)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                 Text(reason)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
@@ -610,7 +608,7 @@ struct SetupBlock: View {
                 .buttonStyle(InkButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: 18)
+        .contentBlock(padding: 18)
         .accessibilityElement(children: .contain)
     }
 
@@ -729,7 +727,7 @@ private struct SetupSettings: View {
                                     .font(.system(size: 12))
                             }
                             .buttonStyle(.plain)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .help(L10n.tr("Remove saved Voiceprint"))
                             .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
                         }
@@ -772,14 +770,19 @@ private struct SetupSettings: View {
                 ) {
                     if needsAccessibilityRepair {
                         HStack(spacing: 8) {
-                            Button(L10n.tr("Show in Finder")) {
+                            Button {
                                 state.revealApplicationForAccessibility()
+                            } label: {
+                                LabelText(L10n.tr("Show in Finder"))
                             }
-                            Button(L10n.tr("Open System Settings")) {
+                            .buttonStyle(SoftButtonStyle())
+                            Button {
                                 state.openAccessibilitySettings()
+                            } label: {
+                                LabelText(L10n.tr("Open System Settings"))
                             }
+                            .buttonStyle(SoftButtonStyle())
                         }
-                        .controlSize(.small)
                         .padding(.top, 6)
                     }
                     if AccessibilityRepairLink.isShown(
@@ -896,9 +899,8 @@ private struct PermissionRow<Secondary: View>: View {
             spoken: (status.accessibilityLabel, status.accessibilityValue),
             action: {
                 if let title = status.actionTitle {
-                    Button(title, action: action)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                    Button(action: action) { LabelText(title) }
+                        .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(status.actionAccessibilityLabel ?? title)
                 } else if status.glyph == .pasted {
                     StatusPill(title: L10n.tr("Allowed"), role: .success)
@@ -935,12 +937,12 @@ private struct DictionarySettings: View {
                             .font(.system(size: 14, weight: .semibold))
                         Text(problem.message)
                             .font(.detail)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentBlock(.attention, padding: 16)
+                .contentBlock(padding: 16)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(L10n.tr("Dictionary can't be edited. %@", String(describing: problem.message)))
             }
@@ -953,14 +955,14 @@ private struct DictionarySettings: View {
                     VStack(spacing: 8) {
                         Image(systemName: "character.book.closed")
                             .font(.system(size: 24, weight: .light))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .accessibilityHidden(true)
                         Text(L10n.tr("No personal replacements yet"))
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("Add a pair below: what the model hears on the left, what should be written on the right."))
                             .font(.detail)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 380)
                             .fixedSize(horizontal: false, vertical: true)
@@ -989,7 +991,7 @@ private struct DictionarySettings: View {
                         .onSubmit(addReplacement)
                     Image(systemName: "arrow.right")
                         .font(.small.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .accessibilityHidden(true)
                     TextField(L10n.tr("Write as"), text: $written, prompt: Text(L10n.tr("Final spelling")))
                         .textFieldStyle(.roundedBorder)
@@ -997,25 +999,21 @@ private struct DictionarySettings: View {
                         .accessibilityLabel(L10n.tr("Write as"))
                         .onSubmit(addReplacement)
                     Button(L10n.tr("Add"), action: addReplacement)
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(InkButtonStyle())
                         .disabled(!canAddReplacement)
                         .accessibilityLabel(L10n.tr("Add replacement"))
                         .accessibilityHint(addReplacementHint)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(SurfacePalette.recessed(for: colorScheme).opacity(0.6))
             } accessory: {
                 HStack(spacing: 6) {
                     Button {
                         showImporter = true
                     } label: {
-                        Label(L10n.tr("Import…"), systemImage: "square.and.arrow.down")
-                            .font(.detail.weight(.medium))
+                        Text(LabelCase.text(L10n.tr("Import…"))).textCase(nil)
                     }
-                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(QuietButtonStyle())
                     .disabled(!state.isDictionaryEditable)
                     .accessibilityHint(L10n.tr("Adds phrases from an OpenRamble dictionary file"))
 
@@ -1024,11 +1022,9 @@ private struct DictionarySettings: View {
                         exportDocument = DictionaryTransferFile(data: data)
                         showExporter = true
                     } label: {
-                        Label(L10n.tr("Export…"), systemImage: "square.and.arrow.up")
-                            .font(.detail.weight(.medium))
+                        Text(LabelCase.text(L10n.tr("Export…"))).textCase(nil)
                     }
-                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(QuietButtonStyle())
                     .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
                     .accessibilityHint(L10n.tr("Saves all phrases and snippets to a file"))
 
@@ -1036,11 +1032,9 @@ private struct DictionarySettings: View {
                         syncLinkCopied = false
                         showPhoneSync.toggle()
                     } label: {
-                        Label(L10n.tr("Sync to iPhone"), systemImage: "iphone.and.arrow.forward")
-                            .font(.detail.weight(.medium))
+                        Text(LabelCase.text(L10n.tr("Sync to iPhone"))).textCase(nil)
                     }
-                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(QuietButtonStyle())
                     .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
                     .accessibilityHint(L10n.tr("Sync your words and snippets to iPhone without cloud storage"))
                     .popover(isPresented: $showPhoneSync, arrowEdge: .bottom) {
@@ -1060,14 +1054,14 @@ private struct DictionarySettings: View {
                     VStack(spacing: 8) {
                         Image(systemName: "text.badge.plus")
                             .font(.system(size: 24, weight: .light))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .accessibilityHidden(true)
                         Text(L10n.tr("No voice snippets yet"))
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("Add a trigger phrase on the left and the exact text or link to insert on the right."))
                             .font(.detail)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 380)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1096,7 +1090,7 @@ private struct DictionarySettings: View {
                         .onSubmit(addSnippet)
                     Image(systemName: "arrow.right")
                         .font(.small.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .accessibilityHidden(true)
                     TextField(L10n.tr("Insert text"), text: $snippetExpansion, prompt: Text(L10n.tr("Exact text, link, or template")))
                         .textFieldStyle(.roundedBorder)
@@ -1104,14 +1098,12 @@ private struct DictionarySettings: View {
                         .accessibilityLabel(L10n.tr("Insert text"))
                         .onSubmit(addSnippet)
                     Button(L10n.tr("Add"), action: addSnippet)
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(InkButtonStyle())
                         .disabled(!canAddSnippet)
                         .accessibilityLabel(L10n.tr("Add voice snippet"))
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(SurfacePalette.recessed(for: colorScheme).opacity(0.6))
             }
 
             BlockSection(
@@ -1241,13 +1233,13 @@ private struct VoiceSnippetRow: View {
         HStack(spacing: 10) {
             Text(snippet.trigger)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(SurfacePalette.recessed(for: colorScheme), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             Image(systemName: "arrow.right")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .accessibilityHidden(true)
             Text(snippet.expansion)
                 .font(.system(size: 13).monospaced())
@@ -1255,11 +1247,12 @@ private struct VoiceSnippetRow: View {
                 .truncationMode(.tail)
             Spacer(minLength: 8)
             Button(action: onDelete) {
-                Image(systemName: "minus.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(isHovered ? Color.secondary : Color.secondary.opacity(0.45))
+                ToolIcon(symbol: "trash")
+                    .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 26, isCircular: true))
+            .buttonStyle(.plain)
             .disabled(!isEditable)
             .accessibilityLabel(L10n.tr("Delete snippet “%@”", String(describing: snippet.trigger)))
         }
@@ -1283,31 +1276,31 @@ private struct DictionaryReplacementRow: View {
         HStack(spacing: 10) {
             Text(replacement.spoken)
                 .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(SurfacePalette.recessed(for: colorScheme), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             Image(systemName: "arrow.right")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .accessibilityHidden(true)
             Text(replacement.written)
                 .font(.system(size: 13.5, weight: .medium))
             Spacer(minLength: 8)
             if replacement.noAcousticBoost {
-                Text(L10n.tr("text only"))
-                    .font(.small)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2.5)
-                    .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+                LabelText(LabelCase.text(L10n.tr("text only")), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             }
             Button(action: onDelete) {
-                Image(systemName: "minus.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(isHovered ? Color.secondary : Color.secondary.opacity(0.45))
+                ToolIcon(symbol: "trash")
+                    .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 26, isCircular: true))
+            .buttonStyle(.plain)
             .disabled(!isEditable)
             .accessibilityLabel(
                 L10n.tr("Delete replacement “%@” to “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
@@ -1377,18 +1370,18 @@ struct DictionarySyncPopover: View {
                     .scaledToFit()
                     .frame(width: 176, height: 176)
                     .padding(12)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
+                    // A code reads only dark on light, in either theme.
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
 
                 Text(L10n.tr("Scan with iPhone Camera to merge your words and snippets offline."))
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(L10n.tr("Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff."))
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1399,12 +1392,10 @@ struct DictionarySyncPopover: View {
                         item: DictionaryTransferFile(data: data),
                         preview: SharePreview(L10n.tr("OpenRamble Dictionary"))
                     ) {
-                        Label(L10n.tr("Share…"), systemImage: "square.and.arrow.up")
-                            .font(.detail.weight(.medium))
+                        ToolLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
                             .fixedSize(horizontal: true, vertical: false)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.regular)
+                    .buttonStyle(InkButtonStyle())
                 }
 
                 Button {
@@ -1412,21 +1403,20 @@ struct DictionarySyncPopover: View {
                         syncLinkCopied = true
                     }
                 } label: {
-                    Label(
+                    ToolLabel(
                         syncLinkCopied ? L10n.tr("Copied") : L10n.tr("Copy Link"),
-                        systemImage: syncLinkCopied ? "checkmark" : "link"
+                        symbol: "doc.on.doc",
+                        done: syncLinkCopied
                     )
-                    .font(.detail.weight(.medium))
                     .fixedSize(horizontal: true, vertical: false)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
+                .buttonStyle(SoftButtonStyle())
                 .disabled(syncURL == nil)
             }
 
             Text(L10n.tr("Nearby iPhones signed into the same Apple Account can also pick this up through Handoff."))
                 .font(.small)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1502,64 +1492,44 @@ private struct AboutView: View {
 
     var body: some View {
         BlockPage {
-            // Hero identity card with real OpenRamble icon and tactile version badge.
+            // Who this is: the mark on the page, the name, the version.
             HStack(spacing: 18) {
                 BrandMarkGlyph(size: 40)
-                    .foregroundStyle(Color(white: 0.08))
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .frame(width: 68, height: 68)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
-                    }
-                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.10), radius: 8, y: 3)
+                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("OpenRamble")
-                        .displayHeading(28)
+                VStack(alignment: .leading, spacing: 6) {
+                    LabelText("OpenRamble", role: Bauspiel.Typography.display)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(L10n.tr("Private dictation and recording for your Mac"))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(.secondary)
-                    HStack(spacing: 6) {
+                        .bauspiel(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    HStack(spacing: 12) {
                         Button(action: copyVersion) {
-                            HStack(spacing: 5) {
-                                Image(systemName: versionCopied ? "checkmark" : "doc.on.doc")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
-                                    .contentTransition(.symbolEffect(.replace))
+                            HStack(spacing: 6) {
+                                if versionCopied {
+                                    SignView(sign: .done, size: 16)
+                                } else {
+                                    ToolIcon(symbol: "doc.on.doc")
+                                }
                                 Text(versionCopied ? L10n.tr("Version copied") : version)
-                                    .font(.small.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(versionCopied ? StatusColorRole.success.color : .secondary)
+                                    .bauspiel(Bauspiel.Typography.meta)
+                                    .textCase(nil)
                             }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3.5)
-                            .background(
-                                versionCopied
-                                    ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10)
-                                    : SurfacePalette.recessed(for: colorScheme),
-                                in: Capsule(style: .continuous)
-                            )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(SoftButtonStyle())
                         .help(L10n.tr("Copy version"))
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: versionCopied)
 
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark.shield.fill")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(StatusColorRole.success.color)
+                        HStack(spacing: 6) {
+                            ToolIcon(symbol: "laptopcomputer")
                             Text(L10n.tr("100% On-Device"))
-                                .font(.small.weight(.medium))
-                                .foregroundStyle(StatusColorRole.success.color)
+                                .bauspiel(Bauspiel.Typography.note)
                         }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3.5)
-                        .background(
-                            StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.18 : 0.10),
-                            in: Capsule(style: .continuous)
-                        )
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L10n.tr("100% On-Device"))
                     }
                     .padding(.top, 2)
@@ -1578,9 +1548,7 @@ private struct AboutView: View {
                         openWindow(id: FeatureGuideWindowView.windowID)
                         WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                    .buttonStyle(SoftButtonStyle())
                 }
                 BlockDivider(inset: 54)
                 BlockRow(
@@ -1592,9 +1560,7 @@ private struct AboutView: View {
                         openWindow(id: "onboarding")
                         WindowFronting.raiseOpenedWindow(id: "onboarding")
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                    .buttonStyle(SoftButtonStyle())
                 }
             }
 
@@ -1608,9 +1574,7 @@ private struct AboutView: View {
                 ) {
                     HStack(spacing: 10) {
                         Button(L10n.tr("Check Now"), action: updater.checkForUpdates)
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.small)
+                            .buttonStyle(SoftButtonStyle())
                             .disabled(!updater.canCheckForUpdates)
                         Toggle("", isOn: $updater.automaticChecksEnabled)
                             .labelsHidden()
@@ -1639,7 +1603,7 @@ private struct AboutView: View {
             ) {
                 BlockCell {
                     HStack(alignment: .top, spacing: 12) {
-                        RowIconBadge(symbol: "checkmark.shield.fill", tint: StatusColorRole.success.color)
+                        RowIconBadge(symbol: "laptopcomputer")
                         Text(PrivacySentence.text)
                             .font(.system(size: 13.5))
                             .lineSpacing(3)
@@ -1670,16 +1634,14 @@ private struct AboutView: View {
                                 systemImage: "doc.zipper"
                             )
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(SoftButtonStyle())
                         .disabled(isSavingReport)
                         .accessibilityHint(L10n.tr("Saves a ZIP with local technical events and available crash reports. Nothing is sent automatically."))
 
                         Button(action: revealSupportFolder) {
                             Label(L10n.tr("Reveal Support Folder"), systemImage: "folder")
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(L10n.tr("Reveal Support Folder"))
                         .accessibilityHint(L10n.tr("Opens the folder with downloaded models and any recordings kept after a failure"))
                     }
@@ -1696,7 +1658,7 @@ private struct AboutView: View {
                             Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))
                         }
                         .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .lineSpacing(2)
                         .padding(.top, 8)
                     }
@@ -1711,10 +1673,10 @@ private struct AboutView: View {
                         HStack(spacing: 4) {
                             Text("github.com/mikwiseman/openramble")
                                 .font(.detail)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                             Image(systemName: "arrow.up.right")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
                 }

@@ -21,8 +21,8 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
         case .cleanVerbatim: return "text.badge.checkmark"
         case .appsAndEdit: return "wand.and.stars"
         case .wordsAndSnippets: return "character.book.closed"
-        case .meetingsAndScreen: return "record.circle"
-        case .languagesAndPrivacy: return "lock.shield"
+        case .meetingsAndScreen: return "person.2"
+        case .languagesAndPrivacy: return "laptopcomputer"
         }
     }
 
@@ -89,7 +89,7 @@ struct FeatureGuideView: View {
             .scrollIndicators(.hidden)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selectedTopic)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: selectedTopic)
     }
 
     // MARK: - Topic rail
@@ -106,18 +106,16 @@ struct FeatureGuideView: View {
                 }
             }
         }
-        .padding(8)
-        .groupedCardSurface(cornerRadius: 16)
     }
 
     private var topicHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(selectedTopic.title())
-                .displayHeading(24)
+            PageTitle(selectedTopic.title(), role: Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(selectedTopic.summary())
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)
@@ -179,7 +177,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "tray.and.arrow.down",
                     title: L10n.tr("Auto-copied when no field is focused"),
-                    detail: L10n.tr("If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V — or find it later in the Library.")
+                    detail: L10n.mac("If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history.")
                 )
             }
 
@@ -211,7 +209,7 @@ struct FeatureGuideView: View {
                             .font(.system(size: 13.5, weight: .semibold))
                         Text(L10n.tr("Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you."))
                             .font(.detail)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
@@ -285,7 +283,7 @@ struct FeatureGuideView: View {
             HStack(spacing: 6) {
                 Text(tag)
                     .font(.small.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 Spacer()
                 StatusPill(
                     title: showCleanedExamples ? L10n.tr("Typed") : L10n.tr("Spoken"),
@@ -293,31 +291,25 @@ struct FeatureGuideView: View {
                 )
             }
             Text(showCleanedExamples ? cleaned : raw)
-                .font(.words(15))
-                .foregroundStyle(showCleanedExamples ? .primary : .secondary)
-                .lineSpacing(3)
+                .bauspiel(Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(showCleanedExamples ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: showCleanedExamples)
+                .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: showCleanedExamples)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(
-            showCleanedExamples
-                ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.10 : 0.05)
-                : SurfacePalette.recessed(for: colorScheme),
-            in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-        )
+        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
     }
 
     private func commandRow(spoken: String, effect: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(spoken)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Bauspiel.Palette.ink)
             Text(effect)
                 .font(.detail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)
@@ -353,7 +345,7 @@ struct FeatureGuideView: View {
                 HStack(spacing: 8) {
                     Text(L10n.tr("On-device Edit Mode"))
                         .font(.sectionTitle)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                     Spacer()
                     StatusPill(
                         title: state.isOnDeviceIntelligenceAvailable
@@ -440,7 +432,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "person.2",
                     title: L10n.tr("Speaker identification and Voiceprints"),
-                    detail: L10n.tr("The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in the Library to rename that person and optionally remember their voice locally for future recordings.")
+                    detail: L10n.mac("The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -450,7 +442,7 @@ struct FeatureGuideView: View {
                 )
             }
 
-            GuideCard(title: L10n.tr("Screen recording, Library, and file imports")) {
+            GuideCard(title: L10n.mac("Screen recording, history, and file imports")) {
                 GuideFeatureRow(
                     symbol: "rectangle.inset.filled",
                     title: L10n.tr("Record your screen with a camera bubble"),
@@ -460,8 +452,8 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "books.vertical",
-                    title: L10n.tr("Library, audio files, and Spotlight"),
-                    detail: L10n.tr("Open the Library to search all dictations and recordings with %@, tap any word to jump playback, star takes you want to keep, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘K"),
+                    title: L10n.mac("History, audio files, and Spotlight"),
+                    detail: L10n.mac("Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘K"),
                     badge: "⌘K"
                 )
             }
@@ -535,17 +527,17 @@ struct FeatureGuideWindowView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
-                    BrandMarkGlyph(size: 20)
-                        .foregroundStyle(.primary)
+                    BrandMarkGlyph(size: 32)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .frame(width: 36, height: 36)
-                        .groupedCardSurface(cornerRadius: 10)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.tr("OpenRamble Feature Guide"))
-                            .displayHeading(24)
+                        LabelText(L10n.tr("OpenRamble Feature Guide"), role: Bauspiel.Typography.title)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .accessibilityAddTraits(.isHeader)
                         Text(L10n.tr("Every shortcut, voice command, and local tool in one place."))
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
+                            .bauspiel(Bauspiel.Typography.body)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                     }
                     Spacer()
                 }
@@ -558,21 +550,20 @@ struct FeatureGuideWindowView: View {
                 .padding(.horizontal, 30)
                 .padding(.bottom, 12)
 
-            Rectangle()
-                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(height: GlassTokens.Stroke.hairline)
-                .accessibilityHidden(true)
+            BlockDivider(inset: 0)
 
             HStack(spacing: 10) {
-                Button(L10n.tr("Library…")) {
+                Button(L10n.tr("History")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }
                 .buttonStyle(QuietButtonStyle())
 
-                Button(L10n.tr("Settings…")) {
+                Button {
                     openWindow(id: "settings")
                     WindowFronting.raiseOpenedWindow(id: "settings")
+                } label: {
+                    LabelText(L10n.tr("Settings…"))
                 }
                 .buttonStyle(QuietButtonStyle())
 
@@ -581,19 +572,19 @@ struct FeatureGuideWindowView: View {
                 Button(L10n.tr("Done")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .prominentActionButtonStyle()
-                    .buttonBorderShape(.capsule)
             }
-            .controlSize(.large)
             .padding(.horizontal, 30)
             .padding(.vertical, 16)
         }
         .frame(width: 780, height: 680)
         .background(SurfacePalette.canvas(for: colorScheme))
+        .tint(Bauspiel.Palette.ink)
     }
 }
 
 // MARK: - Guide building blocks
 
+/// A chapter in the rail. The chosen one is soft with the 3 pt ink bar.
 private struct GuideTopicRow: View {
     let index: Int
     let topic: FeatureGuideTopic
@@ -601,54 +592,43 @@ private struct GuideTopicRow: View {
     let action: () -> Void
 
     @State private var isHovered = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: topic.symbol)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                    .frame(width: 22, height: 22)
-                    .background(
-                        isSelected
-                            ? Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.13)
-                            : SurfacePalette.recessed(for: colorScheme),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
-                    .accessibilityHidden(true)
+                ToolIcon(symbol: topic.symbol)
+                    .foregroundStyle(Bauspiel.Palette.ink)
 
-                Text(topic.title())
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
-                    .foregroundStyle(isSelected ? .primary : .secondary)
+                LabelText(topic.title())
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 9)
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(isSelected ? Bauspiel.Palette.soft : (isHovered ? Bauspiel.Palette.soft : .clear), in: shape)
+            .overlay(alignment: .leading) {
+                if isSelected {
+                    Rectangle()
+                        .fill(Bauspiel.Palette.ink)
+                        .frame(width: Bauspiel.Line.selectionBar)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isSelected)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isSelected)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
         .accessibilityLabel("\(index). \(topic.title())")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var background: Color {
-        if isSelected {
-            return colorScheme == .dark ? Color.white.opacity(0.095) : Color.black.opacity(0.06)
-        }
-        if isHovered {
-            return SurfacePalette.hoverFill(for: colorScheme)
-        }
-        return .clear
     }
 }
 
@@ -660,7 +640,7 @@ private struct GuideCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.sectionTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
@@ -688,7 +668,7 @@ private struct GuideFeatureRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
                         .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     if let badge {
@@ -697,7 +677,7 @@ private struct GuideFeatureRow: View {
                 }
                 Text(detail)
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }

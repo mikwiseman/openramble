@@ -242,7 +242,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     private func createPanel(sharingType: NSWindow.SharingType, ignoresMouseEvents: Bool) {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 244, height: GlassTokens.Block.unit),
+            contentRect: NSRect(x: 0, y: 0, width: 244, height: Bauspiel.Size.capsuleHeight),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -418,14 +418,8 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var state: DictationState = .idle
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var notice: DictationNotice?
-    /// Exactly as many samples as the waveform draws: publishing more would
-    /// mean half the buffer is never shown.
-    static let waveformSampleCount = 24
-    /// Recent microphone peaks (0...1), oldest first.
-    @Published private(set) var waveformSamples = Array(
-        repeating: Float(0),
-        count: OverlayModel.waveformSampleCount
-    )
+    /// The voice sign, live over the microphone's level.
+    @Published private(set) var skyline = Skyline()
     /// Whether the panel should be on the screen. Shown by its owner.
     @Published private(set) var isVisible = false
     var onVisibilityChange: ((Bool) -> Void)?
@@ -630,6 +624,10 @@ final class OverlayModel: ObservableObject {
             hasCuedThisTake = false
             hasCuedHandsFree = false
             livePreview = nil
+            // A new take starts at rest. Transcribing keeps the last shape
+            // until the capsule folds it, and the clock freezes at release:
+            // that is what says the microphone has closed.
+            skyline = Self.restingSkyline()
         }
         cancelAutoHide()
         dismissAfterNotice = false
@@ -647,12 +645,6 @@ final class OverlayModel: ObservableObject {
             hide()
             return
         }
-        // A new take starts flat. Transcribing keeps the last shape: the
-        // waveform and the clock freeze at release, which is what says the
-        // microphone has closed.
-        if state == .preparing || state == .listening {
-            waveformSamples = Array(repeating: 0, count: Self.waveformSampleCount)
-        }
         setElapsed(elapsed, ticking: state == .listening)
         setVisible(true)
         announceContent()
@@ -663,9 +655,16 @@ final class OverlayModel: ObservableObject {
 
     func updateInputLevel(_ level: Float) {
         guard state == .listening else { return }
-        let sample = min(1, max(0, level))
-        waveformSamples.removeFirst()
-        waveformSamples.append(sample)
+        var next = skyline
+        next.hear(level, at: ProcessInfo.processInfo.systemUptime)
+        // Publish only a change: most peaks leave every column where it was.
+        if next != skyline { skyline = next }
+    }
+
+    /// Reduce Motion slows the sign to one change a quarter second.
+    private static func restingSkyline() -> Skyline {
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        return Skyline(hold: reduceMotion ? Bauspiel.Motion.Seconds.skylineStep : Bauspiel.Motion.Seconds.skylineHold)
     }
 
     /// Show the message and remove it after the specified time.
@@ -837,9 +836,6 @@ final class OverlayModel: ObservableObject {
 
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let content = model.visibleContent {
@@ -849,17 +845,19 @@ struct OverlayView: View {
             // removing every animated and composited child from the retained
             // host view. In bottom placement, collapsing the height would put
             // the first expanded frame below the visible screen.
-            Color.clear.frame(width: model.content.panelWidth, height: GlassTokens.Block.unit)
+            Color.clear.frame(
+                width: model.content.panelWidth ?? Bauspiel.Size.capsuleMinWidth,
+                height: Bauspiel.Size.capsuleHeight
+            )
         }
     }
 
-    /// One piece of Liquid Glass. Single-line takes and brief outcomes wear a
-    /// true capsule for crisp curved optical lensing; waiting words grow into a
-    /// generous soft panel.
+    /// Regular glass, nearly opaque. One line is the capsule, as wide as what
+    /// it holds; more than a line is a panel.
+    @ViewBuilder
     private func block(_ content: OverlayContent) -> some View {
         let isWaiting = content.waiting != nil
-        let usesPanel = isWaiting || content.livePreview != nil
-        return Group {
+        let inner = Group {
             if let waiting = content.waiting {
                 waitingWords(waiting)
             } else if content.tone != nil || content.outcome != nil {
@@ -868,106 +866,118 @@ struct OverlayView: View {
                 take(content)
             }
         }
-        .frame(width: content.panelWidth, alignment: .leading)
-        .glassBlock(usesPanel ? .panel : .capsule)
+        Group {
+            if let width = content.panelWidth {
+                inner.frame(width: width, alignment: .leading)
+            } else {
+                inner
+                    .frame(minWidth: Bauspiel.Size.capsuleMinWidth, maxWidth: Bauspiel.Size.capsuleMaxWidth)
+                    .fixedSize()
+            }
+        }
+        .glassBlock(content.usesPanel ? .panel : .capsule)
         .accessibilityElement(children: isWaiting ? .contain : .ignore)
         .accessibilityLabel(model.accessibilityLabel)
     }
 
     // MARK: A take
 
-    /// Glyph, meter, clock: one poised capsule from key-down to text, expanding
-    /// smoothly with two lines of rolling editorial serif when live preview is active.
-    ///
-    /// Static on purpose, in every state: this block is visible while the
-    /// recognition result waits for the main actor, and an iterative effect
-    /// drove a RenderBox/CA commit on every display refresh through the glass.
+    /// Sign and clock: one capsule from key-down to text. The voice sign moves
+    /// with the microphone while it is live and folds right to left when it
+    /// closes; the dots move only on a long wait.
     private func take(_ content: OverlayContent) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 11) {
-                if let glyph = content.glyph {
-                    ZStack {
-                        if glyph == .listening || glyph == .handsFree {
-                            Circle()
-                                .fill(StatusColorRole.recording.color.opacity(0.22))
-                                .frame(width: 20, height: 20)
-                        }
-                        StateGlyphView(glyph: glyph, size: 12)
-                    }
-                    .frame(width: 20, height: 20)
+            HStack(spacing: 12) {
+                if content.mark == .working {
+                    WritingDots()
+                } else {
+                    SkylineSign(
+                        levels: content.mark == .recording || content.mark == .handsFree
+                            ? model.skyline.levels
+                            : Skyline.rest,
+                        colour: content.mark?.colorRole?.color ?? Bauspiel.Palette.soft3,
+                        folds: content.mark == .closed
+                    )
                 }
                 if let title = content.title {
-                    Text(title)
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(.primary.opacity(0.82))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
-                } else {
-                    RecordingWaveform(
-                        samples: model.waveformSamples,
-                        color: content.mark?.colorRole?.color ?? .secondary,
-                        height: 18
-                    )
-                    .frame(maxWidth: .infinity)
-                    Text(elapsedText)
-                        .font(.system(size: 13, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    LabelText(title, role: Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(1)
                         .fixedSize()
-                        .contentTransition(reduceMotion ? .identity : .numericText())
+                } else {
+                    Text(elapsedText)
+                        .bauspiel(Bauspiel.Typography.heading)
+                        .monospacedDigit()
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                if content.showsKeyCap {
+                    KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.leading, 14)
             .padding(.trailing, 16)
-            .frame(height: GlassTokens.Block.unit)
+            .frame(height: Bauspiel.Size.capsuleHeight)
 
             if let preview = content.livePreview, !preview.isEmpty {
                 Rectangle()
-                    .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                    .frame(height: GlassTokens.Stroke.hairline)
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(height: 1)
                     .padding(.horizontal, 16)
                     .accessibilityHidden(true)
 
                 Text(preview)
-                    .font(.words(15))
-                    .lineSpacing(3)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
                     .lineLimit(2)
                     .truncationMode(.head)
-                    .foregroundStyle(.primary.opacity(0.9))
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 13)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
             }
         }
     }
 
-    // MARK: A sentence
+    // MARK: A notice, or how waiting ended
 
-    /// A notice, or how a waiting take ended: one glyph and a clear phrase.
+    /// The sign and its words: "no microphone", "kept". A notice that is a
+    /// sentence is set as one, in the system face, in a panel.
+    @ViewBuilder
     private func line(_ content: OverlayContent) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        let words = content.title ?? content.outcome?.message ?? ""
+        HStack(alignment: content.titleIsLabel ? .center : .firstTextBaseline, spacing: 12) {
             if let glyph = content.glyph {
-                StateGlyphView(glyph: glyph, size: 12.5)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
+                if content.titleIsLabel {
+                    DoneOrSign(glyph: glyph)
+                } else {
+                    StateGlyphView(glyph: glyph, size: 16)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                }
             }
-            Text(content.outcome?.message ?? content.title ?? "")
-                .font(.system(size: 13.5, weight: .medium))
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            if content.titleIsLabel {
+                LabelText(words, role: Bauspiel.Typography.heading)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+                    .fixedSize()
+            } else {
+                Text(words)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .frame(minHeight: GlassTokens.Block.unit)
+        .padding(.leading, 14)
+        .padding(.trailing, 16)
+        .padding(.vertical, content.titleIsLabel ? 0 : 12)
+        .frame(minHeight: Bauspiel.Size.capsuleHeight)
     }
 
     // MARK: Words that wait
 
-    /// Auto-copied words get a compact, calm confirmation card with a green
-    /// clipboard badge, a tactile ⌘V keycap, and a three-line editorial serif
-    /// preview; uncopied fallback words keep the full interactive retry bar.
     @ViewBuilder
     private func waitingWords(_ waiting: WaitingWords) -> some View {
         if waiting.isCopied {
@@ -977,62 +987,49 @@ struct OverlayView: View {
         }
     }
 
+    /// Copied: the done sign and "copied", the key that pastes, a close
+    /// block; then the words, three lines at most.
     private func copiedWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(StatusColorRole.success.color.opacity(0.18))
-                        .frame(width: 20, height: 20)
-                    StateGlyphView(glyph: .copied, size: 11)
-                }
-                .frame(width: 20, height: 20)
-
-                HStack(spacing: 5) {
-                    Text(L10n.tr("Copied"))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.primary)
+                SignView(sign: .done, size: 18)
+                HStack(spacing: 6) {
+                    LabelText(L10n.tr("Copied"), role: Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize()
                     if let detail = waiting.copiedDetail {
-                        Text("·")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(.secondary.opacity(0.6))
-                            .accessibilityHidden(true)
                         Text(detail)
-                            .font(.system(size: 12.5, weight: .regular))
-                            .foregroundStyle(.secondary)
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
                 }
                 .accessibilityElement(children: .combine)
 
-                Spacer(minLength: 6)
+                Spacer(minLength: 8)
 
                 KeyCap(title: "⌘V")
                     .accessibilityHidden(true)
 
-                CopiedDismissButton {
+                Button {
                     model.onWaitingLater?()
+                } label: {
+                    ToolIcon(symbol: "xmark", size: Bauspiel.Size.icon)
                 }
+                .buttonStyle(IconBlockButtonStyle())
+                .accessibilityLabel(L10n.tr("Dismiss"))
+                .accessibilityHint(L10n.tr("Keeps the words on your clipboard and in History"))
             }
             .padding(.leading, 14)
-            .padding(.trailing, 12)
-            .padding(.top, 11)
-            .padding(.bottom, 10)
-
-            Rectangle()
-                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(height: GlassTokens.Stroke.hairline)
-                .padding(.horizontal, 16)
-                .accessibilityHidden(true)
+            .padding(.trailing, 8)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(waiting.words)
-                    .font(.words(16.5))
-                    .lineSpacing(3)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
                     .lineLimit(3)
-                    .foregroundStyle(.primary.opacity(0.92))
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     // Read aloud only on request: the label names the state, and
                     // the words belong to the person, not to the room.
@@ -1041,27 +1038,31 @@ struct OverlayView: View {
 
                 if let note = waiting.note {
                     Text(note)
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 13)
+            .padding(.bottom, 14)
         }
         .onHover { hovering in
             model.setWaitingHovered(hovering)
         }
     }
 
+    /// Not pasted: the reason first, in ink, beside the needs-you sign; the
+    /// words, three lines at most; then the one action on the dictation key
+    /// and the quiet way to keep them for later.
     private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            reasonLine(waiting)
+
+            VStack(alignment: .leading, spacing: 6) {
                 Text(waiting.words)
-                    .font(.words(19))
-                    .lineSpacing(4)
-                    .lineLimit(6)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
+                    .lineLimit(3)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     // Read aloud only on request: the label names the state, and
                     // the words belong to the person, not to the room.
@@ -1070,53 +1071,39 @@ struct OverlayView: View {
 
                 if let note = waiting.note {
                     Text(note)
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            .padding(.bottom, 14)
 
-            Rectangle()
-                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(height: GlassTokens.Stroke.hairline)
-                .padding(.horizontal, 20)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 12) {
-                reasonLine(waiting)
-                HStack(spacing: 6) {
-                    Button {
-                        model.onWaitingAction?()
-                    } label: {
-                        HStack(spacing: 8) {
-                            KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
-                            Text(waiting.actionVerb)
-                        }
+            HStack(spacing: Bauspiel.Size.buttonGap) {
+                Button {
+                    model.onWaitingAction?()
+                } label: {
+                    HStack(spacing: 8) {
+                        KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                        Text(waiting.actionVerb)
                     }
-                    .buttonStyle(InkButtonStyle())
-                    .accessibilityLabel(
-                        waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
-                    )
-                    Spacer(minLength: 0)
-                    laterButton
                 }
+                .buttonStyle(InkButtonStyle())
+                .accessibilityLabel(
+                    waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
+                )
+                laterButton
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
         }
+        .padding(16)
     }
 
     private func reasonLine(_ waiting: WaitingWords) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            StateGlyphView(glyph: waiting.glyph, size: 12)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
+            StateGlyphView(glyph: waiting.glyph, size: 16)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             Text(waiting.reason(key: model.key.shortTitle))
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -1134,47 +1121,108 @@ struct OverlayView: View {
     }
 }
 
-/// Quiet circular dismiss control for the auto-copied card.
-private struct CopiedDismissButton: View {
-    let action: () -> Void
-    @State private var isHovered = false
+/// The done sign arriving: from 0.8 scale on the release spring, and it holds.
+/// Reduce Motion lets it simply be there. Any other sign stands still.
+private struct DoneOrSign: View {
+    let glyph: StateGlyph
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+
+    var body: some View {
+        let isDone = glyph.colorRole == .success
+        StateGlyphView(glyph: glyph, size: isDone ? 18 : 20)
+            .scaleEffect(isDone && !arrived && !reduceMotion ? Bauspiel.Motion.doneScale : 1)
+            .opacity(isDone && !arrived && !reduceMotion ? 0 : 1)
+            .onAppear {
+                withAnimation(Bauspiel.Motion.doneIn) { arrived = true }
+            }
+    }
+}
+
+/// The voice sign, live: five solid columns, four points wide, standing on
+/// one line. Each column is one to five blocks tall. When the microphone
+/// closes the columns fold to rest from right to left within 0.3 s.
+struct SkylineSign: View {
+    let levels: [Int]
+    let colour: Color
+    var folds = false
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 9.5, weight: .semibold))
-                .foregroundStyle(isHovered ? .primary : .secondary)
-                .frame(width: 22, height: 22)
-                .background(
-                    Circle()
-                        .fill(isHovered ? Color.primary.opacity(0.09) : Color.clear)
-                )
-                .contentShape(Circle())
-        }
-        .buttonStyle(DismissPressButtonStyle(reduceMotion: reduceMotion))
-        .onHover { hovering in
-            if reduceMotion {
-                isHovered = hovering
-            } else {
-                withAnimation(.easeOut(duration: 0.14)) { isHovered = hovering }
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(levels.indices, id: \.self) { column in
+                RoundedRectangle(cornerRadius: 0.5)
+                    .fill(colour)
+                    .frame(width: 4, height: 4 * CGFloat(levels[column]))
+                    .animation(animation(for: column), value: levels[column])
             }
         }
-        .accessibilityLabel(L10n.tr("Dismiss"))
-        .accessibilityHint(L10n.tr("Keeps the words on your clipboard and in History"))
+        .padding(.bottom, 3)
+        .frame(width: 30, height: 24, alignment: .bottom)
+        .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: colour)
+        .accessibilityHidden(true)
+    }
+
+    private func animation(for column: Int) -> Animation? {
+        if reduceMotion { return nil }
+        guard folds else { return .linear(duration: 0.04) }
+        let step = Bauspiel.Motion.Seconds.skylinePack / Double(levels.count)
+        return .easeOut(duration: step).delay(Double(levels.count - 1 - column) * step)
     }
 }
 
-private struct DismissPressButtonStyle: ButtonStyle {
-    let reduceMotion: Bool
+/// Writing: three blue dots land left to right, 60 ms apart with a 4 pt drop
+/// in 120 ms, then one at a time hops 3 pt, 300 ms each, in a 900 ms loop.
+/// Reduce Motion: the dots stay put and pulse, once a second.
+struct WritingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var start = Date()
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.94 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+            let time = timeline.date.timeIntervalSince(start)
+            HStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { dot in
+                    Circle()
+                        .fill(Bauspiel.Palette.blue)
+                        .frame(width: 6, height: 6)
+                        .offset(y: reduceMotion ? 0 : offset(dot: dot, at: time))
+                        .opacity(opacity(dot: dot, at: time))
+                }
+            }
+        }
+        .padding(.bottom, 3)
+        .frame(width: 30, height: 24, alignment: .bottom)
+        .onAppear { start = Date() }
+        .accessibilityHidden(true)
+    }
+
+    private func offset(dot: Int, at time: TimeInterval) -> CGFloat {
+        let seconds = Bauspiel.Motion.Seconds.self
+        let landing = time - Double(dot) * seconds.dotsStagger
+        if landing < seconds.dotsLand {
+            let progress = max(0, landing) / seconds.dotsLand
+            return -Bauspiel.Motion.dotsDrop * CGFloat(1 - progress)
+        }
+        let hopStart = 2 * seconds.dotsLand + Double(dot) * seconds.dotsHop
+        guard time >= hopStart else { return 0 }
+        let phase = (time - hopStart).truncatingRemainder(dividingBy: seconds.dotsLoop)
+        guard phase < seconds.dotsHop else { return 0 }
+        return -Bauspiel.Motion.dotsHopHeight * CGFloat(sin(.pi * phase / seconds.dotsHop))
+    }
+
+    private func opacity(dot: Int, at time: TimeInterval) -> Double {
+        let seconds = Bauspiel.Motion.Seconds.self
+        if reduceMotion {
+            let phase = (time - Double(dot) * seconds.dotsPulse / 3) / seconds.dotsPulse
+            let low = Double(Bauspiel.Motion.pulseLow)
+            return low + (1 - low) * (0.5 + 0.5 * cos(2 * .pi * phase))
+        }
+        let landing = time - Double(dot) * seconds.dotsStagger
+        return min(1, max(0, landing / seconds.dotsLand))
     }
 }
-
 
 extension DictationOverlay: RecordingFeedbackPresenting {
     func updateInputLevel(_ level: Float) {

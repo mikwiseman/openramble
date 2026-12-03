@@ -8,31 +8,33 @@ enum MenuBarActivity: Equatable {
     case recording
 }
 
-/// The dot over the brand mark. One shape, one meaning per color — see
-/// `StatusColorRole`: red = the microphone is capturing, orange = something
-/// waits for the person. Nothing else: work on speech lasts a fraction of a
-/// second after release, and a dot that blinks blue for it was a third color
-/// nobody could read.
-enum MenuBarBadge: Equatable {
-    case hidden
-    case recording
-    case attention
+/// The one picture in the menu bar. The mark at rest; the family's sign
+/// while something happens. One colour, the menu bar's own, and never
+/// animated: macOS already draws its own microphone indicator in colour.
+/// Done has no picture: done goes back to ready.
+enum MenuBarPicture: Equatable, CaseIterable {
+    case ready
+    case listening
+    case writing
+    case needsYou
+
+    /// A template asset, so the menu bar tints it for light, dark and an open menu.
+    var assetName: String {
+        switch self {
+        case .ready: return "menubar-ready"
+        case .listening: return "menubar-listening"
+        case .writing: return "menubar-writing"
+        case .needsYou: return "menubar-needs"
+        }
+    }
 }
 
 /// The menu bar identity and what it says about the current app state.
 ///
 /// The icon is the only permanent presence of the application on the screen.
 /// A picture without a description does not exist at all for a blind person,
-/// so the brand mark is paired with a state-specific accessibility label below.
+/// so each picture is paired with a state-specific accessibility label below.
 enum MenuBarStatus {
-    /// The brand mark shown in every state.
-    ///
-    /// macOS already adds its own microphone privacy indicator while recording.
-    /// Swapping this mark for another microphone made one app look like two
-    /// microphone tools. The dot, menu copy and accessibility label report
-    /// state without replacing the app identity.
-    static let brandIconName = "BrandIconMenuBar"
-
     /// `isRecordingMeeting`: a meeting or voice note is being recorded. That
     /// is the microphone capturing, so it wears the same red as dictation.
     static func activity(state: DictationState, isRecordingMeeting: Bool = false) -> MenuBarActivity {
@@ -54,31 +56,32 @@ enum MenuBarStatus {
         isDegraded: Bool = false,
         microphoneMissing: Bool = false
     ) -> String {
-        let line = "\(isPaused ? L10n.tr("Paused") : L10n.tr("Recording")) — \(RecordingTime.clock(duration))"
+        let line = "\(isPaused ? L10n.tr("Paused") : L10n.tr("Recording")) · \(RecordingTime.clock(duration))"
         guard !isPaused else { return line }
-        if microphoneMissing, isDegraded { return line + L10n.tr(" — nothing arriving") }
-        if microphoneMissing { return line + L10n.tr(" — not your microphone") }
-        if isDegraded { return line + L10n.tr(" — only your microphone") }
+        if microphoneMissing, isDegraded { return line + " · " + L10n.mac("nothing arriving") }
+        if microphoneMissing { return line + " · " + L10n.mac("not your microphone") }
+        if isDegraded { return line + " · " + L10n.mac("only your microphone") }
         return line
     }
 
-    /// Recording and attention stay distinguishable without color through the
-    /// accessibility label and the menu's first line; the two dots also differ
-    /// strongly in luminance for color-blind users.
-    /// `recordingIsDegraded`: a meeting whose other side is not arriving. Orange
-    /// is already the app's word for "something waits for you and your work is
-    /// preserved" — which is exactly this: the audio is safe, half of it is
-    /// missing, and one change can still fix the rest of the meeting. It
-    /// outranks the steady red because the red would say everything is fine.
-    static func badge(
-        activity: MenuBarActivity,
+    /// Which picture the menu bar shows.
+    ///
+    /// Listening means audio is captured, never before: the capsule already
+    /// answers the key press. `recordingIsDegraded`, a meeting whose other
+    /// side is not arriving, needs you: the audio is safe, half of it is
+    /// missing, and one change can still fix the rest of the meeting.
+    /// Listening there would say everything is fine.
+    static func picture(
+        state: DictationState,
+        isRecordingMeeting: Bool = false,
         needsAttention: Bool = false,
         recordingIsDegraded: Bool = false
-    ) -> MenuBarBadge {
-        if recordingIsDegraded { return .attention }
-        switch activity {
-        case .recording: return .recording
-        case .hidden: return needsAttention ? .attention : .hidden
+    ) -> MenuBarPicture {
+        if recordingIsDegraded { return .needsYou }
+        if activity(state: state, isRecordingMeeting: isRecordingMeeting) == .recording { return .listening }
+        switch state {
+        case .transcribing, .inserting: return .writing
+        case .idle, .preparing, .listening: return needsAttention ? .needsYou : .ready
         }
     }
 
@@ -167,18 +170,17 @@ enum MenuBarStatus {
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.
             return isDictationReady
-                ? L10n.tr("Ready — hold %@ and speak", String(describing: hotkeyTitle))
+                ? L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
                 : L10n.tr("Setup needed")
-        case .preparing: return L10n.tr("Turning on the microphone…")
+        case .preparing: return L10n.tr("Turning on the microphone")
         case .listening:
             // In hands-free mode the key is released and recording continues.
             // Not saying so leaves the person with a live microphone and the
             // belief that it is already off.
             return isHandsFreeActive
-                ? L10n.tr("Listening — press %@ to finish", String(describing: hotkeyTitle))
+                ? L10n.mac("Listening. Press %@ to finish.", String(describing: hotkeyTitle))
                 : L10n.tr("Listening")
-        case .transcribing: return L10n.tr("Transcribing…")
-        case .inserting: return L10n.tr("Inserting…")
+        case .transcribing, .inserting: return L10n.mac("Writing")
         }
     }
 }

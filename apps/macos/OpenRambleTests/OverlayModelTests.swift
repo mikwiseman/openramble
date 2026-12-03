@@ -237,7 +237,7 @@ final class OverlayModelTests: XCTestCase {
         model.setHandsFree(finishKey: "Right Command")
 
         XCTAssertEqual(model.content.mark, .handsFree)
-        XCTAssertEqual(model.content.panelWidth, 244, "the same block as before the lock")
+        XCTAssertNil(model.content.panelWidth, "still the capsule; the key cap joins the clock")
         XCTAssertEqual(announcer.cues, 2)
         XCTAssertEqual(announcer.messages, [])
     }
@@ -264,23 +264,23 @@ final class OverlayModelTests: XCTestCase {
 
     // MARK: - One shape per take
 
-    /// Preparing, listening and transcribing are one panel: only the mark's
-    /// color moves, so the panel never changes size or re-centres mid-take.
+    /// Preparing, listening and transcribing are one capsule: only the sign's
+    /// colour moves, and the capsule is as wide as the sign and the clock.
     func testTheTakeKeepsOneShape() {
         model.show(.preparing, elapsed: 0)
         XCTAssertEqual(model.content.mark, .starting)
         XCTAssertNil(model.content.title)
-        XCTAssertEqual(model.content.panelWidth, 244)
+        XCTAssertNil(model.content.panelWidth)
 
         model.show(.listening, elapsed: 0)
         XCTAssertEqual(model.content.mark, .recording)
         XCTAssertNil(model.content.title)
-        XCTAssertEqual(model.content.panelWidth, 244)
+        XCTAssertNil(model.content.panelWidth)
 
         model.show(.transcribing, elapsed: 2)
         XCTAssertEqual(model.content.mark, .closed)
         XCTAssertNil(model.content.title)
-        XCTAssertEqual(model.content.panelWidth, 244)
+        XCTAssertNil(model.content.panelWidth)
     }
 
     /// A state that outlasts the delay earns its title, and only then words.
@@ -290,9 +290,9 @@ final class OverlayModelTests: XCTestCase {
 
         try await waitUntil { self.model.hasLingered }
 
-        XCTAssertEqual(model.content.title, "Writing it down…")
+        XCTAssertEqual(model.content.title, "writing")
         XCTAssertEqual(model.content.mark, .working)
-        XCTAssertEqual(model.content.panelWidth, 244)
+        XCTAssertNil(model.content.panelWidth)
         XCTAssertEqual(announcer.messages, ["Writing it down…"])
     }
 
@@ -301,12 +301,12 @@ final class OverlayModelTests: XCTestCase {
 
         try await waitUntil { self.model.hasLingered }
 
-        XCTAssertEqual(model.content.title, "Turning on the microphone…")
+        XCTAssertEqual(model.content.title, "turning on the microphone")
         XCTAssertEqual(announcer.messages, [], "the microphone is opening: nothing is said")
     }
 
-    /// A title takes the waveform's place at the waveform's height, so the
-    /// drawn panel keeps one size and nothing beside it moves.
+    /// A title takes the clock's place on the same line, so the capsule
+    /// keeps its height and only grows sideways.
     func testATitleKeepsThePanelsHeight() async throws {
         model.show(.transcribing, elapsed: 2)
         let before = NSHostingView(rootView: OverlayView(model: model)).fittingSize
@@ -314,8 +314,9 @@ final class OverlayModelTests: XCTestCase {
         try await waitUntil { self.model.hasLingered }
         let after = NSHostingView(rootView: OverlayView(model: model)).fittingSize
 
-        XCTAssertEqual(model.content.title, "Writing it down…")
-        XCTAssertEqual(after, before)
+        XCTAssertEqual(model.content.title, "writing")
+        XCTAssertEqual(after.height, before.height)
+        XCTAssertEqual(after.height, Bauspiel.Size.capsuleHeight)
     }
 
     /// Waiting for the model is news the moment it is true.
@@ -323,20 +324,21 @@ final class OverlayModelTests: XCTestCase {
         model.show(.transcribing, elapsed: 2)
         model.setWaitingForEngine(true)
 
-        XCTAssertEqual(model.content.title, "Getting ready…")
+        XCTAssertEqual(model.content.title, "getting ready")
         XCTAssertEqual(announcer.messages, ["Waiting for the speech model to load"])
     }
 
-    /// The waveform and the clock freeze at release: that is what says the
-    /// microphone closed.
-    func testTheWaveformAndClockFreezeAtRelease() {
+    /// The voice sign and the clock freeze at release: that is what says
+    /// the microphone closed.
+    func testTheVoiceSignAndClockFreezeAtRelease() {
         model.show(.listening, elapsed: 4)
         model.updateInputLevel(0.5)
+        let heard = model.skyline
 
         model.show(.transcribing, elapsed: 4)
         model.updateInputLevel(0.9)
 
-        XCTAssertEqual(model.waveformSamples.last, 0.5)
+        XCTAssertEqual(model.skyline, heard)
         XCTAssertFalse(model.isTicking)
         XCTAssertEqual(model.elapsed, 4)
     }
@@ -349,7 +351,7 @@ final class OverlayModelTests: XCTestCase {
 
         model.show(.preparing, elapsed: 0)
 
-        XCTAssertTrue(model.waveformSamples.allSatisfy { $0 == 0 })
+        XCTAssertEqual(model.skyline.levels, Skyline.rest)
     }
 
     /// VoiceOver never speaks while the microphone is open — not the state,
@@ -438,32 +440,32 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 1)
     }
 
-    // MARK: - Waveform
+    // MARK: - The voice sign
 
     func testScenario024() {
         model.show(.listening, elapsed: 0)
 
-        XCTAssertEqual(model.waveformSamples.count, OverlayModel.waveformSampleCount)
-        XCTAssertTrue(model.waveformSamples.allSatisfy { $0 == 0 })
+        XCTAssertEqual(model.skyline.levels, Skyline.rest)
 
         model.updateInputLevel(-1)
         model.updateInputLevel(0.25)
         model.updateInputLevel(2)
 
-        XCTAssertEqual(model.waveformSamples.count, OverlayModel.waveformSampleCount)
-        XCTAssertEqual(Array(model.waveformSamples.suffix(3)), [0, 0.25, 1])
+        XCTAssertEqual(model.skyline.levels.count, Skyline.blocks)
+        XCTAssertTrue(model.skyline.levels.allSatisfy { (1...Skyline.blocks).contains($0) })
+        XCTAssertGreaterThan(model.skyline.levels.max() ?? 0, 1, "a voice raises the sign")
     }
 
     func testScenario025() {
         model.show(.listening, elapsed: 0)
         model.updateInputLevel(0.5)
-        XCTAssertEqual(model.waveformSamples.last, 0.5)
+        XCTAssertNotEqual(model.skyline.levels, Skyline.rest)
 
         model.hide()
         model.show(.listening, elapsed: 0)
 
-        XCTAssertTrue(
-            model.waveformSamples.allSatisfy { $0 == 0 },
+        XCTAssertEqual(
+            model.skyline.levels, Skyline.rest,
             "a new dictation must not begin with the previous voice shape"
         )
     }
@@ -722,14 +724,14 @@ final class OverlayModelWaitingTests: XCTestCase {
         model.setWaiting(waiting)
         let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(size.width, 384)
-        XCTAssertGreaterThan(size.height, GlassTokens.Block.unit * 2, "the words, the reason and the action")
+        XCTAssertGreaterThan(size.height, Bauspiel.Size.capsuleHeight * 2, "the words, the reason and the action")
 
         var copied = waiting
         copied.isCopied = true
         model.setWaiting(copied)
         let copiedSize = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(copiedSize.width, 356)
-        XCTAssertGreaterThan(copiedSize.height, GlassTokens.Block.unit, "the header and the words preview")
+        XCTAssertGreaterThan(copiedSize.height, Bauspiel.Size.capsuleHeight, "the header and the words preview")
 
         if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_COPIED_SHOTS"]
             ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_COPIED_SHOTS"] {
@@ -801,7 +803,7 @@ final class OverlayPanelSizeTests: XCTestCase {
     /// picture so nothing appears on the screen of whoever runs the suite.
     private func panel(_ model: OverlayModel) -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 244, height: GlassTokens.Block.unit),
+            contentRect: NSRect(x: 0, y: 0, width: 244, height: Bauspiel.Size.capsuleHeight),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -831,8 +833,8 @@ final class OverlayPanelSizeTests: XCTestCase {
 
         model.show(.listening, elapsed: 2)
         try await settle()
-        XCTAssertEqual(panel.frame.width, 244, accuracy: 1)
-        XCTAssertEqual(panel.frame.height, GlassTokens.Block.unit, accuracy: 1, "a take is one unit tall")
+        XCTAssertEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth, accuracy: 1, "the sign and the clock")
+        XCTAssertEqual(panel.frame.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "a take is one unit tall")
 
         model.hide()
         model.setWaiting(WaitingWords(
@@ -841,11 +843,12 @@ final class OverlayPanelSizeTests: XCTestCase {
         ))
         try await settle()
         XCTAssertEqual(panel.frame.width, 384, accuracy: 1)
-        XCTAssertGreaterThan(panel.frame.height, 2 * GlassTokens.Block.unit, "the words, the reason and the action")
+        XCTAssertGreaterThan(panel.frame.height, 2 * Bauspiel.Size.capsuleHeight, "the words, the reason and the action")
 
         model.showOutcome(.pasted(into: "Notes"))
         try await settle()
-        XCTAssertEqual(panel.frame.width, 320, accuracy: 1)
-        XCTAssertEqual(panel.frame.height, GlassTokens.Block.unit, accuracy: 1, "one line again")
+        XCTAssertLessThan(panel.frame.width, 384, "the capsule again, as wide as its words")
+        XCTAssertGreaterThanOrEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth - 1)
+        XCTAssertEqual(panel.frame.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "one line again")
     }
 }

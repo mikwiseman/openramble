@@ -140,13 +140,28 @@ enum TakeOutcome: Equatable {
     /// History could not keep: then the chord is the only way back.
     case kept(inHistory: Bool = true, chord: String?)
 
+    /// Done is green: pasted, kept. A take history could not keep needs the
+    /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {
         case .pasted: return .pasted
-        case .kept: return .kept
+        case .kept(true, _): return .kept
+        case .kept(false, _): return .attention
         }
     }
 
+    /// What the capsule shows beside the done sign: "kept", "pasted". The
+    /// rare take history could not keep says its sentence instead, because
+    /// "kept" would not be true.
+    var title: String {
+        switch self {
+        case .pasted: return LabelCase.text(L10n.mac("Pasted"))
+        case .kept(true, _): return LabelCase.text(L10n.tr("Kept"))
+        case .kept(false, _): return message
+        }
+    }
+
+    /// The whole of it, for VoiceOver and for the rare sentence.
     var message: String {
         switch self {
         case let .pasted(app?): return L10n.tr("Pasted into %@.", app)

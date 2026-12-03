@@ -31,14 +31,14 @@ struct AIWorkflowSettings: View {
             BlockCell {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 12) {
-                        RowIconBadge(symbol: "sparkles", tint: .secondary)
+                        RowIconBadge(symbol: "sparkles")
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(L10n.tr("Connect Antigravity, Claude, and Codex"))
                                 .font(.system(size: 13.5, weight: .semibold))
                             Text(connectionSubtitle)
                                 .font(.detail)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -54,9 +54,7 @@ struct AIWorkflowSettings: View {
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(InkButtonStyle())
                         .disabled(isWorking)
                     }
 
@@ -65,20 +63,18 @@ struct AIWorkflowSettings: View {
                             let connected = snapshot.connectedApps.contains(app)
                             let detected = snapshot.detectedApps.contains(app)
                             HStack(spacing: 4) {
-                                Image(systemName: connected ? "checkmark.circle.fill" : (detected ? "circle.dotted" : "circle"))
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(connected ? StatusColorRole.success.color : .secondary)
+                                if connected {
+                                    SignView(sign: .done, size: 12)
+                                }
                                 Text(app.displayName)
                                     .font(.small.weight(.medium))
-                                    .foregroundStyle(connected ? .primary : .secondary)
+                                    .foregroundStyle(connected || detected ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
                             .background(
-                                connected
-                                    ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.16 : 0.10)
-                                    : SurfacePalette.recessed(for: colorScheme),
-                                in: Capsule(style: .continuous)
+                                Bauspiel.Palette.page,
+                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
                             )
                         }
 
@@ -93,15 +89,14 @@ struct AIWorkflowSettings: View {
                                 }
                             }
                         } label: {
-                            Label(
+                            ToolLabel(
                                 promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy Personalize Prompt"),
-                                systemImage: promptCopied ? "checkmark" : "doc.on.doc"
+                                symbol: "doc.on.doc",
+                                done: promptCopied
                             )
-                            .font(.small.weight(.medium))
                             .fixedSize(horizontal: true, vertical: false)
                         }
-                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
-                        .foregroundStyle(.secondary)
+                        .buttonStyle(SoftButtonStyle())
                         .help(L10n.tr("Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary"))
                     }
                     .padding(.leading, 40)
@@ -180,28 +175,25 @@ struct AIWorkflowSettings: View {
                         } label: {
                             if isTestingPublish {
                                 HStack(spacing: 6) {
-                                    ProgressView().controlSize(.small)
-                                    Text(L10n.tr("Publishing latest…"))
+                                    WritingDots()
+                                    LabelText(L10n.tr("Publishing latest…"))
                                 }
                             } else {
-                                Label(L10n.tr("Test on Latest Recording"), systemImage: "play.circle")
+                                ToolLabel(L10n.tr("Test on Latest Recording"), symbol: "play.fill")
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                         .disabled(isWorking || isTestingPublish)
 
                         if let rawURL = snapshot.lastPublishedURL, let url = URL(string: rawURL) {
                             Button {
                                 NSWorkspace.shared.open(url)
                             } label: {
-                                Label(L10n.tr("Open Last Link"), systemImage: "arrow.up.forward.app")
+                                ToolLabel(L10n.tr("Open Last Link"), symbol: "arrow.up.forward.app")
                                     .fixedSize(horizontal: true, vertical: false)
                             }
-                            .buttonStyle(TactilePillButtonStyle(horizontalPadding: 10, height: 24))
-                            .foregroundStyle(.secondary)
+                            .buttonStyle(SoftButtonStyle())
                         }
 
                         Spacer()
@@ -215,7 +207,7 @@ struct AIWorkflowSettings: View {
                 BlockCell {
                     Text(statusMessage)
                         .font(.detail)
-                        .foregroundStyle(StatusColorRole.success.color)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 40)
                 }
@@ -226,7 +218,7 @@ struct AIWorkflowSettings: View {
                 BlockCell {
                     Text(errorMessage)
                         .font(.detail)
-                        .foregroundStyle(StatusColorRole.attention.color)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 40)
                 }
@@ -359,17 +351,15 @@ struct AIQuickConnectRow: View {
                     if isWorking {
                         ProgressView().controlSize(.small)
                     } else {
-                        Label(
+                        ToolLabel(
                             snapshot.isConnected ? L10n.tr("Connected to AI apps") : L10n.tr("Set Up Automatically"),
-                            systemImage: snapshot.isConnected ? "checkmark.circle.fill" : "sparkles"
+                            symbol: snapshot.isConnected ? nil : "sparkles",
+                            done: snapshot.isConnected
                         )
-                        .font(.detail.weight(.medium))
                         .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
+                .buttonStyle(InkButtonStyle())
                 .disabled(isWorking)
 
                 if snapshot.isConnected {
@@ -382,19 +372,18 @@ struct AIQuickConnectRow: View {
                             }
                         }
                     } label: {
-                        Label(
+                        ToolLabel(
                             promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy Personalize Prompt"),
-                            systemImage: promptCopied ? "checkmark" : "doc.on.doc"
+                            symbol: "doc.on.doc",
+                            done: promptCopied
                         )
-                        .font(.small.weight(.medium))
                         .fixedSize(horizontal: true, vertical: false)
                     }
-                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 9, height: 24))
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(SoftButtonStyle())
 
                     Text(snapshot.connectedApps.map(\.displayName).joined(separator: " · "))
                         .font(.small)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -403,7 +392,7 @@ struct AIQuickConnectRow: View {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.small)
-                    .foregroundStyle(StatusColorRole.attention.color)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
