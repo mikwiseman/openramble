@@ -4,6 +4,7 @@ import XCTest
 /// One icon family in every app. The windows name system symbols and
 /// `ToolIcon` hands them the family's drawing, so a name the catalog does not
 /// hold would show nothing at all.
+@MainActor
 final class IconFamilyTests: XCTestCase {
     func testEveryToolTheWindowsNameIsDrawnAtBothSizes() {
         for name in Set(ToolIcon.family.values).sorted() {
