@@ -726,7 +726,7 @@ private struct IOSGuideRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.body.weight(.semibold))
+                .typeset(Bauspiel.Typography.label)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail)

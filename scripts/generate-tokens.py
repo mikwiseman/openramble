@@ -185,15 +185,27 @@ enum Bauspiel {{
     # type
     faces = tokens["type"]["faces"]
     label = faces["label"]
-    w(f"""    /// Two faces. The label face is the app talking: short, bold, lowercase
+    # A platform may set its words in the label face's own family: one family for the whole app.
+    text = None if mac else faces["text"].get("iphone")
+    text_faces = "" if text is None else f"""        /// {text["family"]} Light, the text face: one family for the app's words and the person's.
+        static let textFace = "{text["postscript"]}"
+        /// {text["family"]} Medium: the text face when Bold Text is on.
+        static let textFaceBoldText = "{text["postscriptBoldText"]}"
+"""
+    intro = """    /// Two faces. The label face is the app talking: short, bold, lowercase
     /// labels and titles. The text face is the platform's own, for the person's
     /// words, the app's sentences and small facts.
-    enum Typography {{
+""" if text is None else """    /// One family in two voices. The label face is the app talking: short,
+    /// bold, lowercase labels and titles. The text face is the same family in
+    /// Light, for the person's words, the app's sentences and small facts.
+"""
+    w(intro)
+    w(f"""    enum Typography {{
         /// {label["family"]} Bold, the label face.
         static let labelFace = "{label["postscript"]}"
         /// {label["family"]} ExtraBold: the label face when Bold Text is on.
         static let labelFaceBoldText = "{label["postscriptBoldText"]}"
-
+{text_faces}
         struct Role: Sendable {{
             enum Face: Sendable {{ case label, text }}
 
@@ -226,7 +238,7 @@ enum Bauspiel {{
         body = """
             /// The font, scaled with Dynamic Type. `boldText` is
             /// `legibilityWeight == .bold`: the label face turns ExtraBold, and the
-            /// text face follows Bold Text by itself.
+            /// text face BOLD_TEXT.
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label:
@@ -234,11 +246,15 @@ enum Bauspiel {{
                         boldText ? Typography.labelFaceBoldText : Typography.labelFace,
                         size: size, relativeTo: textStyle
                     )
-                case .text: .system(textStyle)
+                case .text:TEXT_CASE
                 }
                 return tabular ? font.monospacedDigit() : font
             }
-"""
+""".replace("TEXT_CASE", " .system(textStyle)" if text is None else """
+                    .custom(
+                        boldText ? Typography.textFaceBoldText : Typography.textFace,
+                        size: size, relativeTo: textStyle
+                    )""").replace("BOLD_TEXT", "follows Bold Text by itself" if text is None else "turns Medium")
     w(body)
     w("        }\n\n")
     key = "mac" if mac else "iphone"

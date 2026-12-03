@@ -6,7 +6,7 @@ import SwiftUI
 
 extension View {
     /// Sets text in one of Bauspiel's roles: its face, size, tracking and
-    /// line height, scaled with Dynamic Type, ExtraBold under Bold Text.
+    /// line height, scaled with Dynamic Type, a weight heavier under Bold Text.
     func typeset(_ role: Bauspiel.Typography.Role) -> some View {
         modifier(Typeset(role: role))
     }
@@ -17,9 +17,9 @@ private struct Typeset: ViewModifier {
     @Environment(\.legibilityWeight) private var weight
 
     func body(content: Content) -> some View {
-        // A face's own line is 1.25 of its size for Geologica and about 1.2
-        // for the system face; the rest of the role's line is spacing.
-        let natural = role.size * (role.face == .label ? 1.25 : 1.2)
+        // Both faces are Geologica, whose own line is 1.25 of its size; the
+        // rest of the role's line is spacing.
+        let natural = role.size * 1.25
         content
             .font(role.font(boldText: weight == .bold))
             .tracking(role.size * role.tracking)

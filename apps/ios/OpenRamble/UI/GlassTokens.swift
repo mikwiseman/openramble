@@ -178,14 +178,18 @@ enum Bauspiel {
         static let capsuleMinWidth: CGFloat = 192
     }
 
-    /// Two faces. The label face is the app talking: short, bold, lowercase
-    /// labels and titles. The text face is the platform's own, for the person's
-    /// words, the app's sentences and small facts.
+    /// One family in two voices. The label face is the app talking: short,
+    /// bold, lowercase labels and titles. The text face is the same family in
+    /// Light, for the person's words, the app's sentences and small facts.
     enum Typography {
         /// Geologica Bauspiel Bold, the label face.
         static let labelFace = "GeologicaBauspiel-Bold"
         /// Geologica Bauspiel ExtraBold: the label face when Bold Text is on.
         static let labelFaceBoldText = "GeologicaBauspiel-ExtraBold"
+        /// Geologica Bauspiel Light, the text face: one family for the app's words and the person's.
+        static let textFace = "GeologicaBauspiel-Light"
+        /// Geologica Bauspiel Medium: the text face when Bold Text is on.
+        static let textFaceBoldText = "GeologicaBauspiel-Medium"
 
         struct Role: Sendable {
             enum Face: Sendable { case label, text }
@@ -204,7 +208,7 @@ enum Bauspiel {
 
             /// The font, scaled with Dynamic Type. `boldText` is
             /// `legibilityWeight == .bold`: the label face turns ExtraBold, and the
-            /// text face follows Bold Text by itself.
+            /// text face turns Medium.
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label:
@@ -212,7 +216,11 @@ enum Bauspiel {
                         boldText ? Typography.labelFaceBoldText : Typography.labelFace,
                         size: size, relativeTo: textStyle
                     )
-                case .text: .system(textStyle)
+                case .text:
+                    .custom(
+                        boldText ? Typography.textFaceBoldText : Typography.textFace,
+                        size: size, relativeTo: textStyle
+                    )
                 }
                 return tabular ? font.monospacedDigit() : font
             }

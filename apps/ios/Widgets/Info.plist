@@ -29,6 +29,8 @@
 	<array>
 		<string>GeologicaBauspiel-Bold.ttf</string>
 		<string>GeologicaBauspiel-ExtraBold.ttf</string>
+		<string>GeologicaBauspiel-Light.ttf</string>
+		<string>GeologicaBauspiel-Medium.ttf</string>
 	</array>
 </dict>
 </plist>
