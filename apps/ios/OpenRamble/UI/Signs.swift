@@ -1,7 +1,8 @@
 import SwiftUI
 
 // The parts of Bauspiel the app shares with its keyboard, share and widget
-// extensions: the two faces set at their roles, and the six signs.
+// extensions: the two faces set at their roles, the six signs, and the
+// record block.
 
 extension View {
     /// Sets text in one of Bauspiel's roles: its face, size, tracking and
@@ -116,5 +117,51 @@ struct WritingDots: View {
         guard inLoop >= hopStart, inLoop < hopStart + Seconds.dotsHop else { return (0, 1) }
         let t = (inLoop - hopStart) / Seconds.dotsHop
         return (-Bauspiel.Motion.dotsHopHeight * sin(t * .pi), 1)
+    }
+}
+
+/// The record block: the thing you push to speak. A red disc on a darker rim
+/// that is how far it travels; while you speak it is the stop block, the same
+/// block squared at 6/7 the size. It never greys out: when something stands
+/// in the way, pressing it starts the fix.
+struct RecordBlock: View {
+    let recording: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            EmptyView()
+        }
+        .buttonStyle(RecordBlockStyle(recording: recording))
+        .accessibilityLabel(recording ? "Stop" : "Record")
+        .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
+    }
+}
+
+private struct RecordBlockStyle: ButtonStyle {
+    let recording: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let side = recording ? Bauspiel.Size.stop : Bauspiel.Size.record
+        let rim = recording ? Bauspiel.Size.stopRim : Bauspiel.Size.recordRim
+        let radius = recording ? Bauspiel.Size.stopRadius : Bauspiel.Size.record / 2
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        // Under Reduce Motion the face stays and takes the rim's colour.
+        let travel = pressed && !reduceMotion ? rim : 0
+        ZStack {
+            shape.fill(Bauspiel.Palette.redRim)
+                .frame(width: side, height: side)
+                .offset(y: rim)
+            shape.fill(pressed && reduceMotion ? Bauspiel.Palette.redRim : Bauspiel.Palette.red)
+                .frame(width: side, height: side)
+                .offset(y: travel)
+        }
+        .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
+        .padding(.bottom, Bauspiel.Size.recordRim)
+        .contentShape(.rect)
+        .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+        .animation(reduceMotion ? .linear(duration: Bauspiel.Motion.Seconds.crossFade) : Bauspiel.Motion.move, value: recording)
     }
 }

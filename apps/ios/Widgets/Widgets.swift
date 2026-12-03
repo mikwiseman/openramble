@@ -12,13 +12,14 @@ struct OpenRambleWidgets: WidgetBundle {
     }
 }
 
-/// One tap from Control Center, the Lock Screen or the Action button: record a
-/// take without opening the app.
+/// One press from Control Center, the Lock Screen or the Action button: record
+/// a take without opening the app. A control draws only a system symbol, so
+/// the record sign is the filled circle.
 struct DictateControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "is.waiwai.dictation.dictate") {
             ControlWidgetButton(action: DictateIntent()) {
-                Label("Dictate", systemImage: "waveform")
+                Label("dictate", systemImage: "circle.fill")
             }
         }
         .displayName("Dictate")
@@ -26,119 +27,152 @@ struct DictateControl: ControlWidget {
     }
 }
 
-private let red = Color(red: 1, green: 0.231, blue: 0.188)
-
-/// The take while it is recorded and written.
+/// The take while it is recorded and written. The island says only two
+/// things, each with its sign: listening, with the time, and writing.
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
             LockScreenTake(state: context.state)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
-                .activityBackgroundTint(nil)
+                .activityBackgroundTint(Bauspiel.Palette.page)
+                .activitySystemActionForegroundColor(Bauspiel.Palette.ink)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    StageMark(stage: context.state.stage)
-                        .padding(.leading, 6)
+                    StageSign(stage: context.state.stage, size: 20)
+                        .frame(height: Bauspiel.Size.target)
+                        .padding(.leading, 8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Elapsed(state: context.state)
-                        .font(.title3.monospacedDigit())
-                        .padding(.trailing, 6)
+                        .typeset(Bauspiel.Typography.timer)
+                        .foregroundStyle(.white)
+                        .frame(height: Bauspiel.Size.target)
+                        .padding(.trailing, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
+                    HStack(spacing: 12) {
                         Text(Self.headline(context.state))
-                            .font(.headline.weight(.regular))
-                        Spacer()
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(.white)
+                        Spacer(minLength: 0)
                         if context.state.stage == .listening {
-                            Button(intent: StopDictationIntent()) {
-                                Label("Stop", systemImage: "stop.fill")
-                                    .font(.subheadline.weight(.medium))
-                            }
-                            .tint(red)
+                            StopBlock()
                         }
                     }
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                StageMark(stage: context.state.stage)
+                CompactSign(stage: context.state.stage)
             } compactTrailing: {
-                Elapsed(state: context.state)
-                    .font(.caption.monospacedDigit())
-                    .frame(maxWidth: 44)
+                if context.state.stage == .listening {
+                    Elapsed(state: context.state)
+                        .typeset(Bauspiel.Typography.timer)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: 52)
+                }
             } minimal: {
-                StageMark(stage: context.state.stage)
+                CompactSign(stage: context.state.stage)
             }
-            .keylineTint(red)
         }
     }
 
+    /// A state is a short label: lowercase, no ellipsis.
     static func headline(_ state: DictationActivityAttributes.ContentState) -> String {
         switch state.stage {
-        case .listening: "Listening"
-        case .writing: "Writing"
+        case .listening: "listening"
+        case .writing: "writing"
+        case .written: "kept"
+        case .failed: "not written"
+        }
+    }
+
+    /// The small facts under the headline: the length, the words, copied.
+    static func facts(_ state: DictationActivityAttributes.ContentState) -> String? {
+        switch state.stage {
+        case .listening, .writing:
+            return nil
         case .written:
-            state.copied ? "Written and copied" : "Written"
-        case .failed: "Not written. Open OpenRamble to try again."
+            var parts: [String] = []
+            if let words = state.wordCount { parts.append(words == 1 ? "1 word" : "\(words) words") }
+            if state.copied { parts.append("copied") }
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        case .failed:
+            return "Open OpenRamble to try again."
         }
     }
 }
 
+/// On the Lock Screen: the sign, the state, the time, and the stop block
+/// while listening.
 private struct LockScreenTake: View {
     let state: DictationActivityAttributes.ContentState
 
     var body: some View {
-        HStack(spacing: 14) {
-            StageMark(stage: state.stage)
+        HStack(spacing: 12) {
+            StageSign(stage: state.stage, size: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(DictationLiveActivity.headline(state))
-                    .font(.system(.title3, design: .serif))
-                if let words = state.wordCount, state.stage == .written {
-                    Text(words == 1 ? "1 word" : "\(words) words")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    .typeset(Bauspiel.Typography.label)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                if let facts = DictationLiveActivity.facts(state) {
+                    Text(facts)
+                        .typeset(Bauspiel.Typography.meta)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                 }
             }
-            Spacer()
+            Spacer(minLength: 8)
             Elapsed(state: state)
-                .font(.title3.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .typeset(Bauspiel.Typography.timer)
+                .foregroundStyle(Bauspiel.Palette.ink)
             if state.stage == .listening {
-                Button(intent: StopDictationIntent()) {
-                    Image(systemName: "stop.fill")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.white)
-                .background(red, in: .circle)
-                .accessibilityLabel("Stop")
+                StopBlock()
             }
         }
     }
 }
 
-private struct StageMark: View {
+/// The stop block: the one thing on the card you push.
+private struct StopBlock: View {
+    var body: some View {
+        Button(intent: StopDictationIntent()) {
+            SignView(sign: .stop, size: 32)
+                .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop")
+    }
+}
+
+/// The take's sign at full size: listening, writing, kept, or needs you.
+private struct StageSign: View {
+    let stage: DictationActivityAttributes.ContentState.Stage
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            switch stage {
+            case .listening: SignView(sign: .listening, size: size)
+            case .writing: SignView(sign: .writing, size: size)
+            case .written: SignView(sign: .done, size: size)
+            case .failed: SignView(sign: .needsYou, size: size)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(DictationLiveActivity.headline(.init(stage: stage, startedAt: .now, copied: false)))
+    }
+}
+
+/// The compact island: the listening sign or the writing dots, and nothing
+/// else. A finished take leaves the island at once, so its sign is a fallback.
+private struct CompactSign: View {
     let stage: DictationActivityAttributes.ContentState.Stage
 
     var body: some View {
-        switch stage {
-        case .listening:
-            Circle().fill(red).frame(width: 12, height: 12)
-                .accessibilityLabel("Recording")
-        case .writing:
-            Image(systemName: "ellipsis")
-                .symbolEffect(.variableColor.iterative)
-                .accessibilityLabel("Writing")
-        case .written:
-            Image(systemName: "checkmark")
-                .accessibilityLabel("Written")
-        case .failed:
-            Image(systemName: "exclamationmark")
-                .accessibilityLabel("Not written")
-        }
+        StageSign(stage: stage, size: 16)
+            .padding(.leading, 2)
     }
 }
 

@@ -126,6 +126,11 @@ targets:
     platform: iOS
     sources:
       - path: Keyboard
+      # Bauspiel's tokens and signs, and the catalog that holds the signs'
+      # drawings, compiled into this extension as well as the app.
+      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Signs.swift
+      - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
       - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
         buildPhase: resources
@@ -167,6 +172,11 @@ targets:
     platform: iOS
     sources:
       - path: Share
+      # Bauspiel's tokens and signs, and the catalog that holds the signs'
+      # drawings, compiled into this extension as well as the app.
+      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Signs.swift
+      - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
       - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
         buildPhase: resources
@@ -216,6 +226,11 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
+      # Bauspiel's tokens and signs, and the catalog that holds the signs'
+      # drawings, compiled into this extension as well as the app.
+      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Signs.swift
+      - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
       - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
         buildPhase: resources

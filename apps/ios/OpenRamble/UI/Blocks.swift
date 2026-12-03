@@ -141,52 +141,6 @@ struct GlassCircle: View {
     }
 }
 
-/// The record block: the thing you push to speak. A red disc on a darker rim
-/// that is how far it travels; while you speak it is the stop block, the same
-/// block squared at 6/7 the size. It never greys out: when something stands
-/// in the way, pressing it starts the fix.
-struct RecordBlock: View {
-    let recording: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            EmptyView()
-        }
-        .buttonStyle(RecordBlockStyle(recording: recording))
-        .accessibilityLabel(recording ? "Stop" : "Record")
-        .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
-    }
-}
-
-private struct RecordBlockStyle: ButtonStyle {
-    let recording: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let side = recording ? Size.stop : Size.record
-        let rim = recording ? Size.stopRim : Size.recordRim
-        let radius = recording ? Size.stopRadius : Size.record / 2
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        // Under Reduce Motion the face stays and takes the rim's colour.
-        let travel = pressed && !reduceMotion ? rim : 0
-        ZStack {
-            shape.fill(Palette.redRim)
-                .frame(width: side, height: side)
-                .offset(y: rim)
-            shape.fill(pressed && reduceMotion ? Palette.redRim : Palette.red)
-                .frame(width: side, height: side)
-                .offset(y: travel)
-        }
-        .frame(width: Size.record, height: Size.record)
-        .padding(.bottom, Size.recordRim)
-        .contentShape(.rect)
-        .animation(pressed ? Motion.press : Motion.release, value: pressed)
-        .animation(reduceMotion ? .linear(duration: Motion.Seconds.crossFade) : Motion.move, value: recording)
-    }
-}
-
 /// The listening sign while you speak: five columns of red blocks that the
 /// voice builds. Before the microphone is live the row is soft.
 struct LiveSkyline: View {
