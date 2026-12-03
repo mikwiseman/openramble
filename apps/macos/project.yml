@@ -81,8 +81,6 @@ targets:
         buildPhase: resources
       - path: ../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json
         buildPhase: resources
-      - path: OpenRamble/Resources/AppIcon.icns
-        buildPhase: resources
       # Bauspiel's label face, made by design/fonts/make.py and registered
       # by ATSApplicationFontsPath below; its licence travels with it.
       - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
@@ -125,6 +123,10 @@ targets:
         # applications were assembled without a gate, and three isolation violations once
         # were already hiding behind exactly such a hole.
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        # From Assets.xcassets, which also writes AppIcon.icns and the
+        # Info.plist keys. A bare .icns is taken for a legacy icon on macOS
+        # 26 and later and darkened wrongly under the dark icon style.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev
@@ -136,7 +138,6 @@ targets:
         CFBundleDisplayName: "$(PRODUCT_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        CFBundleIconFile: AppIcon
         # The fonts above sit at the top of Resources and are registered for
         # this process only.
         ATSApplicationFontsPath: "."
