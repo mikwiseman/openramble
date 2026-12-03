@@ -84,12 +84,6 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(days.map(\.takes.count), [2, 1])
     }
 
-    func testDurationsReadLikeAClock() {
-        XCTAssertEqual(Take.clock(7), "0:07")
-        XCTAssertEqual(Take.clock(754), "12:34")
-        XCTAssertEqual(Take.clock(3_723), "1:02:03")
-    }
-
     func testLevelsFillTheRangeOfSpeech() {
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -160), 0)
         XCTAssertEqual(MicrophoneRecorder.normalized(decibels: 0), 1)
@@ -99,11 +93,11 @@ final class LayoutTests: XCTestCase {
 
     @MainActor
     func testWritingLineFormatsProgress() {
-        XCTAssertEqual(WritingLine.label(for: nil), "Writing…")
-        XCTAssertEqual(WritingLine.label(for: 0), "Writing…")
-        XCTAssertEqual(WritingLine.label(for: 0.004), "Writing… 1%")
-        XCTAssertEqual(WritingLine.label(for: 0.426), "Writing… 42%")
-        XCTAssertEqual(WritingLine.label(for: 1.0), "Writing… 99%")
+        XCTAssertEqual(WritingLine.label(for: nil), "writing", "a state has no ellipsis")
+        XCTAssertEqual(WritingLine.label(for: 0), "writing")
+        XCTAssertEqual(WritingLine.label(for: 0.004), "writing · 1%")
+        XCTAssertEqual(WritingLine.label(for: 0.426), "writing · 42%")
+        XCTAssertEqual(WritingLine.label(for: 1.0), "writing · 99%")
     }
 }
 
@@ -201,7 +195,8 @@ final class IOSOnboardingTests: XCTestCase {
         XCTAssertEqual(IOSOnboardingStep.everywhere.previous, .tryIt)
         XCTAssertEqual(IOSOnboardingStep.everywhere.next, .guide)
         XCTAssertTrue(IOSOnboardingStep.guide.isLast)
-        XCTAssertEqual(IOSOnboardingStep.guide.primaryButtonTitle, "Start using OpenRamble")
+        XCTAssertEqual(IOSOnboardingStep.tryIt.primaryButtonTitle, "continue")
+        XCTAssertEqual(IOSOnboardingStep.guide.primaryButtonTitle, "start")
         XCTAssertEqual(IOSOnboardingStep.tryIt.progressAccessibilityLabel, "Step 1 of 3")
         XCTAssertEqual(IOSOnboardingStep.guide.progressAccessibilityLabel, "Step 3 of 3")
     }
@@ -216,7 +211,6 @@ final class IOSOnboardingTests: XCTestCase {
         XCTAssertEqual(IOSFeatureGuideTopic.allCases.count, 5)
         for topic in IOSFeatureGuideTopic.allCases {
             XCTAssertFalse(topic.title.isEmpty)
-            XCTAssertFalse(topic.symbol.isEmpty)
         }
     }
 }

@@ -4,11 +4,11 @@ import LocalASR
 import OpenRambleKit
 import SwiftUI
 
-/// One take on its own page: editorial serif words to read, send on, and refine;
-/// paired with the recording behind them to hear what was said.
+/// One take on its own page: the words to read, send on, and refine, set as
+/// large as their length allows; with the recording behind them.
 ///
 /// The words and the sound are one thing here. Play the take and each word
-/// turns to full ink as it is spoken; tap any word and the take plays from it.
+/// turns from grey to ink as it is spoken; tap any word and the take plays from it.
 /// So a word the model misheard is one tap from the truth.
 struct TakeView: View {
     let id: Take.ID
@@ -16,6 +16,7 @@ struct TakeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @State private var loaded = false
     @State private var editing = false
@@ -35,14 +36,19 @@ struct TakeView: View {
         if let take = store.take(id) {
             page(take)
         } else {
-            ContentUnavailableView("Deleted", systemImage: "trash")
+            Text("deleted")
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Bauspiel.Palette.page)
         }
     }
 
     private func page(_ take: Take) -> some View {
         content(take)
-            .background(Color(.systemBackground))
+            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Bauspiel.Palette.page, for: .navigationBar)
             .onAppear {
                 guard !loaded else { return }
                 text = take.text
@@ -72,60 +78,8 @@ struct TakeView: View {
                 NoticeView().padding(.bottom, 12)
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if previousBeforeRewrite != nil || workingIntelligence || intelligenceError != nil {
-                    VStack(spacing: 8) {
-                        if workingIntelligence {
-                            HStack(spacing: 8) {
-                                ProgressView().controlSize(.small)
-                                Text("Working on this iPhone…")
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                            }
-                            .padding(.horizontal, Theme.margin)
-                            .padding(.vertical, 10)
-                            .background(.ultraThinMaterial)
-                        } else if let original = previousBeforeRewrite {
-                            HStack(spacing: 10) {
-                                Image(systemName: "sparkles")
-                                    .foregroundStyle(.tint)
-                                Text("Rewritten on this iPhone.")
-                                    .font(.footnote.weight(.medium))
-                                Spacer()
-                                Button("Restore") {
-                                    text = original
-                                    previousBeforeRewrite = nil
-                                    save()
-                                    align()
-                                }
-                                .font(.footnote.weight(.semibold))
-                                Button {
-                                    previousBeforeRewrite = nil
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.horizontal, Theme.margin)
-                            .padding(.vertical, 10)
-                            .background(.ultraThinMaterial)
-                        } else if let err = intelligenceError {
-                            HStack(spacing: 10) {
-                                Text(err)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Button("Dismiss") { intelligenceError = nil }
-                                    .font(.footnote.weight(.semibold))
-                            }
-                            .padding(.horizontal, Theme.margin)
-                            .padding(.vertical, 10)
-                            .background(.ultraThinMaterial)
-                        }
-                    }
-                }
+                banner
+                    .animation(reduceMotion ? nil : Bauspiel.Motion.capsuleIn, value: workingIntelligence)
             }
             .sheet(item: Binding(
                 get: { activeSummary.map { SummarySheetItem(summary: $0) } },
@@ -140,15 +94,77 @@ struct TakeView: View {
             }
     }
 
+    /// One line above the words while a rewrite works, after it, or when it failed.
+    @ViewBuilder private var banner: some View {
+        if workingIntelligence {
+            bannerRow {
+                WritingDots(dot: 4)
+                Text("working on this iPhone")
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 0)
+            }
+        } else if let original = previousBeforeRewrite {
+            bannerRow {
+                Text("Rewritten on this iPhone.")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 8)
+                Button("original") {
+                    text = original
+                    previousBeforeRewrite = nil
+                    save()
+                    align()
+                }
+                .buttonStyle(.quiet)
+                closeButton { previousBeforeRewrite = nil }
+            }
+        } else if let err = intelligenceError {
+            bannerRow {
+                SignView(sign: .needsYou, size: 16)
+                Text(err)
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                closeButton { intelligenceError = nil }
+            }
+        }
+    }
+
+    private func bannerRow(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: 8) { content() }
+            .padding(.leading, 16)
+            .padding(.trailing, 4)
+            .frame(minHeight: Bauspiel.Size.control)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+            .padding(.horizontal, 12)
+            .padding(.bottom, 4)
+            .transition(.opacity)
+    }
+
+    private func closeButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image("ic-close-16")
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+    }
+
     @ToolbarContentBuilder private func toolbar(_ take: Take) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            VStack(spacing: 1) {
-                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()))
-                    .font(.subheadline.weight(.medium))
+            VStack(spacing: 0) {
+                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()).lowercased())
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                 Text(details(take))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
             }
+            .lineLimit(1)
             .accessibilityElement(children: .combine)
         }
         if take.state == .written {
@@ -156,7 +172,9 @@ struct TakeView: View {
                 if editing {
                     Button("Done", systemImage: "checkmark") { endEditing() }
                 } else {
-                    Button("Edit", systemImage: "pencil") { beginEditing() }
+                    Button { beginEditing() } label: {
+                        Label { Text("Edit") } icon: { Image("ic-edit") }
+                    }
                 }
             }
         }
@@ -165,11 +183,11 @@ struct TakeView: View {
                 Button {
                     player.toggle(audio)
                 } label: {
-                    Label(
-                        player.isPlaying ? "Pause" : "Play",
-                        systemImage: player.isPlaying ? "pause.fill" : "play.fill"
-                    )
-                    .contentTransition(.symbolEffect(.replace))
+                    Label {
+                        Text(player.isPlaying ? "Pause" : "Play")
+                    } icon: {
+                        Image(player.isPlaying ? "ic-pause" : "ic-play")
+                    }
                 }
             }
         }
@@ -182,41 +200,45 @@ struct TakeView: View {
                     dictation.copy(current)
                     copied = true
                     Task {
-                        try? await Task.sleep(for: .milliseconds(1200))
+                        try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                         copied = false
                     }
                 } label: {
-                    Label(
-                        copied ? "Copied" : "Copy",
-                        systemImage: copied ? "checkmark" : "doc.on.doc"
-                    )
-                    .foregroundStyle(copied ? Theme.success : .primary)
-                    .contentTransition(.symbolEffect(.replace))
-                }
-                ShareLink(item: text)
-                if OnDeviceIntelligence.isAvailable {
-                    Menu {
-                        Section("Rewrite On-Device") {
-                            ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
-                                Button(preset.title, systemImage: preset.symbol) {
-                                    Task { await runRewrite(preset) }
-                                }
-                            }
+                    Label {
+                        Text(copied ? "Copied" : "Copy")
+                    } icon: {
+                        if copied {
+                            Sign.done.image(size: 20).renderingMode(.original)
+                        } else {
+                            Image("ic-copy")
                         }
-                        Divider()
-                        Button("Summarize", systemImage: "text.alignleft") {
-                            Task { await runSummarize() }
-                        }
-                    } label: {
-                        Label("Transform", systemImage: "wand.and.stars")
                     }
-                    .disabled(workingIntelligence)
+                }
+                ShareLink(item: text) {
+                    Label { Text("Share") } icon: { Image("ic-share") }
                 }
             }
-            Menu("More", systemImage: "ellipsis") {
+            Menu {
+                if take.hasWords, OnDeviceIntelligence.isAvailable {
+                    Menu {
+                        ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
+                            Button(preset.title, systemImage: preset.symbol) {
+                                Task { await runRewrite(preset) }
+                            }
+                        }
+                    } label: {
+                        Label("Rewrite", systemImage: "wand.and.stars")
+                    }
+                    .disabled(workingIntelligence)
+                    Button("Summarize", systemImage: "text.alignleft") {
+                        Task { await runSummarize() }
+                    }
+                    .disabled(workingIntelligence)
+                    Divider()
+                }
                 if let audio = store.audioURL(for: take) {
-                    ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
-                        Label("Share Audio", systemImage: "waveform")
+                    ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
+                        Label { Text("Share Audio") } icon: { Image("ic-sound") }
                     }
                     if diarization.isReady, take.state == .written {
                         Button("Identify Speakers", systemImage: "person.2.wave.2") {
@@ -228,11 +250,16 @@ struct TakeView: View {
                 if store.audioURL(for: take) != nil, take.state != .writing {
                     Button("Write Again", systemImage: "arrow.clockwise") { confirmsWritingAgain = true }
                 }
-                Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+                // Delete is an ink word: red here means your voice, never danger.
+                Button { confirmsDelete = true } label: {
+                    Label { Text("Delete") } icon: { Image("ic-delete") }
+                }
+            } label: {
+                Label { Text("More") } icon: { Image("ic-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
             .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take", role: .destructive) {
+                Button("Delete Take") {
                     player.stop()
                     dictation.delete(id)
                     dismiss()
@@ -252,19 +279,22 @@ struct TakeView: View {
     }
 
     @ViewBuilder private func content(_ take: Take) -> some View {
+        let role = WordsSize.for(text).role
         switch take.state {
         case .written:
             if editing {
                 TextEditor(text: $text)
                     .focused($editorFocused)
-                    .font(Theme.page)
-                    .lineSpacing(Theme.leading + 1)
+                    .typeset(role)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .tint(Bauspiel.Palette.ink)
                     .scrollContentBackground(.hidden)
-                    .padding(.horizontal, Theme.margin - 5)
+                    .padding(.horizontal, Self.margin - 5)
                     .padding(.top, 10)
             } else {
                 Reader(
                     lines: lines,
+                    role: role,
                     // Before the take is played every word is in full ink.
                     spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                     tappable: timeline != nil && store.audioURL(for: take) != nil
@@ -275,45 +305,59 @@ struct TakeView: View {
             }
         case .writing:
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    WritingLine(progress: dictation.progress[take.id])
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        WritingDots(dot: 4)
+                        Text(WritingLine.label(for: dictation.progress[take.id]))
+                            .typeset(Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                    }
+                    .accessibilityElement(children: .combine)
                     if let draft = dictation.drafts[take.id], !draft.isEmpty {
                         Text(draft)
-                            .font(Theme.page)
-                            .lineSpacing(Theme.leading)
-                            .foregroundStyle(.secondary)
+                            .typeset(WordsSize.for(draft).role)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, Self.margin)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
             }
         case .silent:
             status {
-                Text("No words heard in this recording.")
-                    .font(Theme.page.italic())
-                    .foregroundStyle(.secondary)
+                Text("nothing heard")
+                    .typeset(Bauspiel.Typography.heading)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                Text("No words were heard in this recording.")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
             }
         case let .failed(reason):
             status {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Not written.")
-                        .font(Theme.page.italic())
-                    Text(reason)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Button("Try again") { Task { await dictation.write(take.id) } }
-                        .buttonStyle(.glass)
+                HStack(spacing: 8) {
+                    SignView(sign: .needsYou, size: 20)
+                    Text("not written")
+                        .typeset(Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                 }
+                Text(reason)
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("try again") { Task { await dictation.write(take.id) } }
+                    .buttonStyle(.ink)
+                    .padding(.top, 8)
             }
         }
     }
 
+    static let margin: CGFloat = 20
+
     private func status(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
+        VStack(alignment: .leading, spacing: 8) { content() }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, Theme.margin)
+            .padding(.horizontal, Self.margin)
             .padding(.top, 18)
     }
 
@@ -416,7 +460,7 @@ struct TakeView: View {
 
     private func details(_ take: Take) -> String {
         var parts: [String] = []
-        if take.duration > 0 { parts.append(Take.clock(take.duration)) }
+        if take.duration >= 0.5 { parts.append(Take.length(take.duration)) }
         if take.hasWords {
             let count = take.wordCount
             parts.append(count == 1 ? "1 word" : "\(count) words")
@@ -429,7 +473,7 @@ struct TakeView: View {
         if let seconds = take.writtenIn, take.state == .written {
             parts.append("written in \(seconds.formatted(.number.precision(.fractionLength(1)))) s")
         }
-        return parts.joined(separator: "  ·  ")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -439,6 +483,7 @@ struct TakeView: View {
 /// and the rest are lighter. Without playback every word is in full ink.
 private struct Reader: View {
     let lines: [Reading.Line]
+    let role: Bauspiel.Typography.Role
     let spoken: Int?
     let tappable: Bool
     let hear: (Int) -> Void
@@ -451,7 +496,7 @@ private struct Reader: View {
                     ForEach(lines) { line in
                         if line.words.isEmpty {
                             // The air between two paragraphs.
-                            Color.clear.frame(height: 22)
+                            Color.clear.frame(height: role.lineHeight * 0.75)
                         } else {
                             ReaderLine(line: line, inked: inked(line), tappable: tappable)
                                 .equatable()
@@ -459,10 +504,9 @@ private struct Reader: View {
                         }
                     }
                 }
-                .font(Theme.page)
-                .lineSpacing(Theme.leading)
+                .typeset(role)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, TakeView.margin)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
             }
@@ -474,7 +518,7 @@ private struct Reader: View {
             .onChange(of: line(holding: spoken, in: lines)) { _, current in
                 // The page follows the voice.
                 guard let current else { return }
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) {
+                withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
                     proxy.scrollTo(current, anchor: .center)
                 }
             }
@@ -515,7 +559,7 @@ private struct ReaderLine: View, Equatable {
         var result = AttributedString()
         for (offset, word) in line.words.enumerated() {
             var run = AttributedString(offset + 1 < line.words.count ? word + " " : word)
-            run.foregroundColor = offset < inked ? .primary : .secondary
+            run.foregroundColor = offset < inked ? Bauspiel.Palette.ink : Bauspiel.Palette.grey
             if tappable { run.link = URL(string: "\(Self.scheme):\(line.first + offset)") }
             result.append(run)
         }
@@ -682,62 +726,89 @@ private struct TakeSummarySheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 28) {
                     if !summary.overview.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Overview")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            heading("overview")
                             Text(summary.overview)
-                                .font(Theme.page)
-                                .lineSpacing(Theme.leading)
+                                .typeset(Bauspiel.Typography.words)
+                                .foregroundStyle(Bauspiel.Palette.ink)
                                 .textSelection(.enabled)
                         }
                     }
-                    bulletSection("Decisions", items: summary.decisions, symbol: "checkmark.seal")
-                    bulletSection("Action Items", items: summary.actionItems, symbol: "checklist")
-                    bulletSection("Open Questions", items: summary.openQuestions, symbol: "questionmark.circle")
+                    bulletSection("decisions", items: summary.decisions)
+                    bulletSection("action items", items: summary.actionItems)
+                    bulletSection("open questions", items: summary.openQuestions)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, TakeView.margin)
                 .padding(.vertical, 16)
             }
-            .navigationTitle("Summary")
+            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("summary")
+                        .typeset(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
                         Task {
-                            try? await Task.sleep(for: .milliseconds(1200))
+                            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copied = false
+                        }
+                    } label: {
+                        Label {
+                            Text(copied ? "Copied" : "Copy")
+                        } icon: {
+                            if copied {
+                                Sign.done.image(size: 20).renderingMode(.original)
+                            } else {
+                                Image("ic-copy")
+                            }
                         }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
-                        ShareLink(item: summary.markdown)
+                        ShareLink(item: summary.markdown) {
+                            Label { Text("Share") } icon: { Image("ic-share") }
+                        }
                         Button("Done", systemImage: "checkmark") { dismiss() }
                     }
                 }
             }
         }
+        .tint(Bauspiel.Palette.ink)
         .presentationDetents([.medium, .large])
     }
 
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .typeset(Bauspiel.Typography.smallLabel)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder
-    private func bulletSection(_ title: String, items: [String], symbol: String) -> some View {
+    private func bulletSection(_ title: String, items: [String]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label(title, systemImage: symbol)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                heading(title)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("•").foregroundStyle(.tertiary)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                            .fill(Bauspiel.Palette.ink)
+                            .frame(width: 6, height: 6)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                            .accessibilityHidden(true)
                         Text(item)
-                            .font(.body)
+                            .typeset(Bauspiel.Typography.body)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
                     }
                 }
