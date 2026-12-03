@@ -149,71 +149,101 @@ struct PageTitle: View {
 // MARK: - The mark
 
 /// OpenRamble's mark: one disc, its left half solid red (your voice), its
-/// right half three ink bars (the words), apart by even gaps. Drawn from the
-/// mark's own paths (design/marks, `mark.svg`), the same as the app icon.
+/// right half three ink bars (the words), apart by even gaps. The app icon's
+/// drawing (design/marks), made again on this screen's own pixels, as the
+/// small app icons are: the gaps are whole pixels, so they stay sharp.
 struct BrandMarkGlyph: View {
     var size: CGFloat = 28
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         ZStack {
-            BrandMarkShape(part: .voice).fill(Bauspiel.Palette.red)
-            BrandMarkShape(part: .words).fill(Bauspiel.Palette.ink)
+            BrandMarkShape(part: .voice, pixels: displayScale).fill(Bauspiel.Palette.red)
+            BrandMarkShape(part: .words, pixels: displayScale).fill(Bauspiel.Palette.ink)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }
 
-/// One half of the mark, scaled from its 1024 canvas into the frame. The disc
-/// is centred at 512 with radius 304; the gaps are 40 and the corners 12.
+/// One half of the mark, as `design/marks/make.py` draws it small. On the
+/// 1024 canvas the disc is 608 across, its gaps 40 and its corners 12; here
+/// the disc and its gaps are rounded to whole pixels, and the pixels three
+/// equal lines leave over go to the top and bottom lines, an odd one to the
+/// middle.
 struct BrandMarkShape: Shape {
     enum Part { case voice, words }
     let part: Part
-
-    /// The disc's box on the 1024 canvas.
-    private static let box = CGRect(x: 208, y: 208, width: 608, height: 608)
+    /// Screen pixels to a point.
+    var pixels: CGFloat = 2
 
     func path(in rect: CGRect) -> Path {
-        let side = min(rect.width, rect.height)
+        // Everything below is in pixels, from the disc's top left corner.
+        let across = max(3, (min(rect.width, rect.height) * pixels).rounded())
+        var gap = max(1, (across * 40 / 608).rounded())
+        if (across - gap).truncatingRemainder(dividingBy: 2) != 0 { gap += 1 }
+        let corner = across * 12 / 608 < 0.5 ? 0 : across * 12 / 608
+        let radius = across / 2
+        let inner = radius - corner
+        let outward = radius / inner
+        // From a corner's centre out to the circle.
+        func onCircle(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: radius + (x - radius) * outward, y: radius + (y - radius) * outward)
+        }
+        func reach(_ offset: CGFloat) -> CGFloat { max(0, inner * inner - offset * offset).squareRoot() }
+
         var pen = Pen(
-            scale: side / Self.box.width,
-            origin: CGPoint(x: rect.midX - side / 2 - Self.box.minX * side / Self.box.width,
-                            y: rect.midY - side / 2 - Self.box.minY * side / Self.box.width)
+            scale: 1 / pixels,
+            origin: CGPoint(x: rect.midX - radius / pixels, y: rect.midY - radius / pixels)
         )
         switch part {
         case .voice:
-            pen.move(492, 802.24)
-            pen.line(492, 221.76)
-            pen.arc(478.68, 209.83, radius: 12, sweep: false)
-            pen.arc(478.68, 814.17, radius: 304, sweep: false)
-            pen.arc(492, 802.24, radius: 12, sweep: false)
+            let edge = (across - gap) / 2
+            let rise = reach(edge - corner - radius)
+            let top = onCircle(edge - corner, radius - rise), bottom = onCircle(edge - corner, radius + rise)
+            pen.move(edge, radius + rise)
+            pen.line(edge, radius - rise)
+            pen.arc(top.x, top.y, radius: corner, sweep: false)
+            pen.arc(bottom.x, bottom.y, radius: radius, sweep: false)
+            pen.arc(edge, radius + rise, radius: corner, sweep: false)
             pen.close()
         case .words:
-            pen.move(532, 221.76)
-            pen.arc(545.32, 209.83, radius: 12, sweep: true)
-            pen.arc(778.78, 366.25, radius: 304, sweep: true)
-            pen.arc(768.25, 384, radius: 12, sweep: true)
-            pen.line(544, 384)
-            pen.arc(532, 372, radius: 12, sweep: true)
-            pen.close()
-
-            pen.move(532, 436)
-            pen.arc(544, 424, radius: 12, sweep: true)
-            pen.line(793.94, 424)
-            pen.arc(805.52, 432.88, radius: 12, sweep: true)
-            pen.arc(805.52, 591.12, radius: 304, sweep: true)
-            pen.arc(793.94, 600, radius: 12, sweep: true)
-            pen.line(544, 600)
-            pen.arc(532, 588, radius: 12, sweep: true)
-            pen.close()
-
-            pen.move(532, 652)
-            pen.arc(544, 640, radius: 12, sweep: true)
-            pen.line(768.25, 640)
-            pen.arc(778.78, 657.75, radius: 12, sweep: true)
-            pen.arc(545.32, 814.17, radius: 304, sweep: true)
-            pen.arc(532, 802.24, radius: 12, sweep: true)
-            pen.close()
+            let edge = (across + gap) / 2
+            let free = across - 2 * gap
+            let even = (free / 3).rounded(.down), left = free - 3 * even
+            let heights = [even + (left == 2 ? 1 : 0), even + (left == 1 ? 1 : 0), even + (left == 2 ? 1 : 0)]
+            var top: CGFloat = 0
+            for (index, height) in heights.enumerated() {
+                let bottom = top + height
+                if index == 0 {                 // the cut meets the circle: no top edge
+                    let y = radius - reach(edge + corner - radius)
+                    let start = onCircle(edge + corner, y)
+                    pen.move(edge, y)
+                    pen.arc(start.x, start.y, radius: corner, sweep: true)
+                } else {
+                    let x = radius + reach(top + corner - radius)
+                    let start = onCircle(x, top + corner)
+                    pen.move(edge, top + corner)
+                    pen.arc(edge + corner, top, radius: corner, sweep: true)
+                    pen.line(x, top)
+                    pen.arc(start.x, start.y, radius: corner, sweep: true)
+                }
+                if index == heights.count - 1 { // and no bottom edge
+                    let y = radius + reach(edge + corner - radius)
+                    let end = onCircle(edge + corner, y)
+                    pen.arc(end.x, end.y, radius: radius, sweep: true)
+                    pen.arc(edge, y, radius: corner, sweep: true)
+                } else {
+                    let x = radius + reach(bottom - corner - radius)
+                    let end = onCircle(x, bottom - corner)
+                    pen.arc(end.x, end.y, radius: radius, sweep: true)
+                    pen.arc(x, bottom, radius: corner, sweep: true)
+                    pen.line(edge + corner, bottom)
+                    pen.arc(edge, bottom - corner, radius: corner, sweep: true)
+                }
+                pen.close()
+                top = bottom + gap
+            }
         }
         return pen.path
     }
@@ -249,6 +279,7 @@ struct BrandMarkShape: Shape {
         /// SVG `A r r 0 0 sweep x y`: the shorter arc of a circle. `sweep`
         /// is SVG's: true turns clockwise on screen.
         mutating func arc(_ x: CGFloat, _ y: CGFloat, radius: CGFloat, sweep: Bool) {
+            guard radius > 0 else { return line(x, y) }     // a corner too small to round
             let end = point(x, y)
             let r = radius * scale
             let dx = end.x - current.x, dy = end.y - current.y
@@ -350,8 +381,8 @@ struct ToolIcon: View {
         "waveform.badge.mic": "ic-microphone",
         "keyboard": "ic-key", "command": "ic-key",
         "folder": "ic-folder", "folder.fill": "ic-folder",
-        "doc.on.doc": "ic-copy", "doc.on.clipboard": "ic-copy",
-        "doc.on.clipboard.fill": "ic-paste", "clipboard": "ic-paste",
+        "doc.on.doc": "ic-copy",
+        "doc.on.clipboard": "ic-paste", "doc.on.clipboard.fill": "ic-paste", "clipboard": "ic-paste",
         "trash": "ic-delete", "trash.fill": "ic-delete",
         "square.and.arrow.up": "ic-share",
         "square.and.arrow.down": "ic-download", "arrow.down.circle": "ic-download",
@@ -372,15 +403,20 @@ struct ToolIcon: View {
         "video": "ic-camera", "video.fill": "ic-camera", "camera": "ic-camera", "camera.fill": "ic-camera",
         "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-sound",
         "waveform.circle": "ic-sound", "waveform.path": "ic-sound",
-        "text.quote": "ic-words", "text.badge.checkmark": "ic-words", "character.cursor.ibeam": "ic-words",
+        "text.quote": "ic-words", "character.book.closed": "ic-words", "character.cursor.ibeam": "ic-words",
         "text.cursor": "ic-words", "textformat": "ic-words",
         "chevron.left": "ic-back", "arrow.uturn.backward": "ic-back", "arrow.left": "ic-back",
         "chevron.right": "ic-forward", "arrow.right": "ic-forward",
         "xmark": "ic-close", "xmark.circle": "ic-close",
         "tray": "ic-keep", "tray.full": "ic-keep", "tray.and.arrow.down": "ic-keep",
         "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-device",
-        "arrow.up.forward.app": "ic-open", "arrow.up.right.square": "ic-open", "arrow.up.forward": "ic-open",
+        // A link leaves, so it is the arrow. The chevron opens a list in place.
+        "arrow.up.forward.app": "ic-forward", "arrow.up.forward": "ic-forward",
+        "arrow.up.right.square": "ic-share",
+        "chevron.down": "ic-open",
+        // Clean Verbatim keeps your own wording, so it is the quotation marks, as on Windows and Linux.
         "text.append": "ic-snippets", "text.badge.plus": "ic-snippets", "list.bullet.rectangle": "ic-snippets",
+        "text.badge.checkmark": "ic-snippets",
     ]
 }
 

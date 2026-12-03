@@ -124,39 +124,23 @@ struct IconBlockStyle: ButtonStyle {
     }
 }
 
-/// A tool's drawing. The iPhone keeps the system's own search, copy, share
-/// and delete; every other tool, more included, is Bauspiel's.
+/// A tool's drawing. One family on every platform: search, copy, share and
+/// delete are Bauspiel's here too, the known signs made into blocks.
 enum Tool {
-    static func symbol(for name: String) -> String? {
-        switch name {
-        case "ic-search": "magnifyingglass"
-        case "ic-copy": "doc.on.doc"
-        case "ic-share": "square.and.arrow.up"
-        case "ic-delete": "trash"
-        default: nil
-        }
-    }
-
     /// For a menu or a list row, where the system sizes it.
     static func image(_ name: String) -> Image {
-        symbol(for: name).map { Image(systemName: $0) } ?? Image(name)
+        Image(name)
     }
 }
 
-/// A tool at the icon size, whichever family draws it.
+/// A tool at the icon size.
 struct ToolImage: View {
     let name: String
 
     var body: some View {
-        if let symbol = Tool.symbol(for: name) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: Size.icon, height: Size.icon)
-        } else {
-            Image(name)
-                .resizable()
-                .frame(width: Size.icon, height: Size.icon)
-        }
+        Image(name)
+            .resizable()
+            .frame(width: Size.icon, height: Size.icon)
     }
 }
 
