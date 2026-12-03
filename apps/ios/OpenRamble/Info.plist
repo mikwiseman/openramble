@@ -75,6 +75,11 @@
 		<string>is.waiwai.dictation.take</string>
 		<string>is.waiwai.dictation.dictionary</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>GeologicaBauspiel-Bold.ttf</string>
+		<string>GeologicaBauspiel-ExtraBold.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
