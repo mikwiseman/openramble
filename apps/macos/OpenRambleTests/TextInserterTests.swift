@@ -813,6 +813,11 @@ final class TextInserterTests: XCTestCase {
         XCTAssertTrue(gatedPasteboard.hasFinishedRestore)
         XCTAssertEqual(gatedPasteboard.contents, "ORIGINAL")
     }
+
+    func testDefaultReadLimitDetectsNoTextFieldUnderOneSecond() {
+        XCTAssertEqual(TextInserter.readLimit, .milliseconds(700))
+        XCTAssertLessThan(TextInserter.insertionDeadline, .seconds(5))
+    }
 }
 
 /// Models the non-atomic system pasteboard sequence inside

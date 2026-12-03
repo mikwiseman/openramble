@@ -190,17 +190,24 @@ struct WaitingTakePin: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: GlassTokens.Space.inline)
-                Button(L10n.tr("Later")) { state.keepWaitingWordsForLater() }
-                    .buttonStyle(QuietButtonStyle())
-                    .accessibilityHint(L10n.tr("Keeps the words in History"))
-                Button(L10n.tr("Copy")) { state.copyLastDictation() }
-                    .buttonStyle(InkButtonStyle())
+                if waiting.isCopied {
+                    Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }
+                        .buttonStyle(QuietButtonStyle())
+                    Button(L10n.tr("Copy")) { state.copyLastDictation() }
+                        .buttonStyle(QuietButtonStyle())
+                } else {
+                    Button(L10n.tr("Later")) { state.keepWaitingWordsForLater() }
+                        .buttonStyle(QuietButtonStyle())
+                        .accessibilityHint(L10n.tr("Keeps the words in History"))
+                    Button(L10n.tr("Copy")) { state.copyLastDictation() }
+                        .buttonStyle(InkButtonStyle())
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: 18)
+        .contentBlock(waiting.isCopied ? .success : .attention, padding: 18)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.tr("Words waiting."))
+        .accessibilityLabel(waiting.isCopied ? L10n.tr("Copied") : L10n.tr("Words waiting."))
     }
 }
 

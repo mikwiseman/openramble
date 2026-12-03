@@ -212,6 +212,10 @@ public struct AppEnvironment {
     /// How long the key is held over waiting words before it means "dictate
     /// again" instead of "do what the block says".
     public var waitingTapLimit: Duration
+    /// How long auto-copied words stay on the take block before fading away.
+    public var copiedDismissDelay: Duration
+    /// How long the copied block lingers after the pointer leaves it.
+    public var copiedHoverResumeDelay: Duration
     /// The languages of this Mac's keyboards. Injectable because the real
     /// answer is whatever keyboard the developer running the suite has on.
     public var keyboardLanguages: @MainActor () -> KeyboardLanguages
@@ -308,6 +312,8 @@ public struct AppEnvironment {
         typingProtectionPollInterval: Duration = .milliseconds(700),
         copyText: @escaping @MainActor (String) throws -> Void = { try HostOnlyPasteboard().copyHostOnly($0) },
         waitingTapLimit: Duration = .milliseconds(600),
+        copiedDismissDelay: Duration = .seconds(5),
+        copiedHoverResumeDelay: Duration = .milliseconds(1800),
         keyboardLanguages: @escaping @MainActor () -> KeyboardLanguages = { KeyboardLanguages.system() },
         keyboardNotifications: NotificationCenter = DistributedNotificationCenter.default(),
     ) {
@@ -356,6 +362,8 @@ public struct AppEnvironment {
         self.typingProtectionPollInterval = typingProtectionPollInterval
         self.copyText = copyText
         self.waitingTapLimit = waitingTapLimit
+        self.copiedDismissDelay = copiedDismissDelay
+        self.copiedHoverResumeDelay = copiedHoverResumeDelay
         self.keyboardLanguages = keyboardLanguages
         self.keyboardNotifications = keyboardNotifications
         self.announcer = announcer
@@ -604,7 +612,11 @@ public final class AppState: ObservableObject {
             guard oldValue != waitingWords else { return }
             waitingPresenter?.setWaiting(waitingWords, key: hotkey)
             watchTypingProtection()
-            if waitingWords?.isCopied != true { copiedDismissal?.cancel() }
+            if waitingWords?.isCopied != true {
+                copiedDismissal?.cancel()
+                copiedDismissal = nil
+                isWaitingHovered = false
+            }
         }
     }
 
@@ -616,6 +628,7 @@ public final class AppState: ObservableObject {
     private var waitingKeyHold: Task<Void, Never>?
     private var typingProtectionWatch: Task<Void, Never>?
     private var copiedDismissal: Task<Void, Never>?
+    private var isWaitingHovered = false
     /// The History entry holding the words behind Insert Last. Nil while the
     /// entry is not written yet, or could not be: then nothing deletes them.
     private var recoveredEntryID: HistoryEntry.ID?
@@ -1243,6 +1256,8 @@ public final class AppState: ObservableObject {
     private let typingProtectionPollInterval: Duration
     private let copyText: @MainActor (String) throws -> Void
     private let waitingTapLimit: Duration
+    private let copiedDismissDelay: Duration
+    private let copiedHoverResumeDelay: Duration
     private let announcer: any AccessibilityAnnouncing
     private let openSystemAudioSettingsPane: @MainActor () -> Void
     private let playSystemAudioProbe: @Sendable () -> Void
@@ -1479,6 +1494,8 @@ public final class AppState: ObservableObject {
         typingProtectionPollInterval = environment.typingProtectionPollInterval
         copyText = environment.copyText
         waitingTapLimit = environment.waitingTapLimit
+        copiedDismissDelay = environment.copiedDismissDelay
+        copiedHoverResumeDelay = environment.copiedHoverResumeDelay
         keyboardLanguages = environment.keyboardLanguages
         keyboardNotifications = environment.keyboardNotifications
         announcer = environment.announcer
@@ -1578,6 +1595,7 @@ public final class AppState: ObservableObject {
         idleUnloadTask?.cancel()
         recordingRecoveryMaintenanceTask?.cancel()
         engineReadinessTask?.cancel()
+        copiedDismissal?.cancel()
         for observer in systemObservers {
             observer.center.removeObserver(observer.token)
         }
@@ -2528,8 +2546,8 @@ public final class AppState: ObservableObject {
         paste(words)
     }
 
-    /// The block's copy: a paste was sent, nobody read it, and typing is
-    /// protected. The person's own ⌘V gets through whatever stopped ours.
+    /// The block's copy: put the words on this Mac's clipboard and fade the
+    /// block away calmly once the person has had a moment to see it.
     private func copyWaitingWords() {
         guard let waiting = waitingWords else { return }
         do {
@@ -2539,33 +2557,69 @@ public final class AppState: ObservableObject {
             return
         }
         waitingWords?.isCopied = true
-        // The words are on the clipboard and in History. The block has said
-        // so; it does not need to stay in the way of the ⌘V it asked for.
-        copiedDismissal?.cancel()
-        copiedDismissal = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(6))
-            guard let self, !Task.isCancelled, self.waitingWords?.isCopied == true else { return }
-            self.waitingWords = nil
-        }
+        scheduleCopiedDismissal(after: copiedDismissDelay)
     }
 
-    /// The words did not land: keep them on the block, with the reason.
+    /// The words did not land: copy them straight to this Mac's clipboard so
+    /// ⌘V works anywhere, and show a calm preview on the take block. When the
+    /// clipboard itself cannot be written, keep the words waiting with their
+    /// retry action so nothing is ever lost.
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
         keptNowhereElse: Bool? = nil
     ) {
-        // What the paste reported is the reason. It names protected typing
-        // only for a paste that was sent and that nobody read; every other
-        // failure is tried again by the key, protected or not.
         let cause = WaitingWords.Cause(failure, protectedBy: typingProtection().holder)
         if recoveredText != words { recoveredText = words }
+        var isCopied = false
+        if failure != .clipboardWriteFailed {
+            do {
+                try copyText(words)
+                isCopied = true
+            } catch {
+                isCopied = false
+            }
+        }
+        isWaitingHovered = false
         waitingWords = WaitingWords(
             words: words,
             cause: cause,
+            isCopied: isCopied,
             // A paste tried again changes the reason, not where the words are.
             isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false
         )
+        if isCopied {
+            scheduleCopiedDismissal(after: copiedDismissDelay)
+        }
+    }
+
+    private func scheduleCopiedDismissal(after delay: Duration) {
+        copiedDismissal?.cancel()
+        guard waitingWords?.isCopied == true, !isWaitingHovered else {
+            copiedDismissal = nil
+            return
+        }
+        copiedDismissal = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled, !self.isWaitingHovered,
+                  self.waitingWords?.isCopied == true
+            else { return }
+            self.waitingWords = nil
+        }
+    }
+
+    /// Pause auto-dismiss while the pointer rests on the copied card, and
+    /// resume with a gentle tail when it leaves.
+    public func setWaitingHovered(_ hovered: Bool) {
+        guard isWaitingHovered != hovered else { return }
+        isWaitingHovered = hovered
+        guard waitingWords?.isCopied == true else { return }
+        if hovered {
+            copiedDismissal?.cancel()
+            copiedDismissal = nil
+        } else {
+            scheduleCopiedDismissal(after: copiedHoverResumeDelay)
+        }
     }
 
     /// A tap of the dictation key, or a click on the block's first button.
@@ -2577,11 +2631,15 @@ public final class AppState: ObservableObject {
         }
     }
 
-    /// Later, or Escape: the block leaves and the words stay in History, one
-    /// chord away.
+    /// Dismiss, Later, or Escape: when the words are already on the clipboard,
+    /// leave quietly; otherwise confirm they stay in History, one chord away.
     public func keepWaitingWordsForLater() {
         guard let waiting = waitingWords else { return }
+        copiedDismissal?.cancel()
+        copiedDismissal = nil
+        isWaitingHovered = false
         waitingWords = nil
+        guard !waiting.isCopied else { return }
         waitingPresenter?.showOutcome(
             .kept(inHistory: !waiting.isKeptNowhereElse, chord: lastTakeShortcut?.displayString)
         )
@@ -3233,6 +3291,9 @@ public final class AppState: ObservableObject {
         waitingPresenter?.onWaitingLater = { [weak self] in
             self?.keepWaitingWordsForLater()
         }
+        waitingPresenter?.onWaitingHoverChange = { [weak self] hovered in
+            self?.setWaitingHovered(hovered)
+        }
         screenRecordingShortcutMonitor?.onPress = { [weak self] in
             self?.handleScreenRecordingShortcut()
         }
@@ -3285,6 +3346,9 @@ public final class AppState: ObservableObject {
             guard self.waitingKeyHold == nil else {
                 self.keyCameUpOverWaitingWords()
                 return
+            }
+            if self.waitingWords?.isCopied == true {
+                self.waitingWords = nil
             }
             guard self.waitingWords == nil else { return }
 

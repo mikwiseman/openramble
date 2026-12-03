@@ -1106,3 +1106,13 @@
 "Connected to AI apps" = "Connected to AI apps";
 "Personalize automatically with AI" = "Personalize automatically with AI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.";
+"No text field" = "No text field";
+"%@ protects typing" = "%@ protects typing";
+"Typing protected" = "Typing protected";
+"Copied — no text field. Press ⌘V to paste." = "Copied — no text field. Press ⌘V to paste.";
+"Copied — %@ protects typing. Press ⌘V to paste." = "Copied — %@ protects typing. Press ⌘V to paste.";
+"Copied — typing protected. Press ⌘V to paste." = "Copied — typing protected. Press ⌘V to paste.";
+"Dismiss" = "Dismiss";
+"Keeps the words on your clipboard and in History" = "Keeps the words on your clipboard and in History";
+"Auto-copied when no field is focused" = "Auto-copied when no field is focused";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V — or find it later in the Library." = "If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V — or find it later in the Library.";

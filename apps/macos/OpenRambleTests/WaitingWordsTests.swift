@@ -53,14 +53,25 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(WaitingWords.Cause(nil), .notPasted, "a paste that timed out reports nothing")
     }
 
-    /// Once copied, nothing is left to press: the block says what to do with
-    /// the person's own hands, and the sign is the copy sign, in ink.
+    /// Once copied, nothing is left to press: the block names the reason and
+    /// signals ⌘V, with a green clipboard glyph.
     func testCopiedWordsSayToPressPaste() {
-        var waiting = WaitingWords(words: words, cause: .typingProtected(by: "Terminal"))
-        waiting.isCopied = true
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Copied. Press ⌘V to paste.")
-        XCTAssertEqual(waiting.glyph, .copied)
-        XCTAssertNil(waiting.glyph.colorRole, "the words still wait, but nothing here is an alarm")
+        var protected = WaitingWords(words: words, cause: .typingProtected(by: "Terminal"))
+        protected.isCopied = true
+        XCTAssertEqual(protected.copiedDetail, "Terminal protects typing")
+        XCTAssertEqual(protected.reason(key: "Right ⌘"), "Copied — Terminal protects typing. Press ⌘V to paste.")
+        XCTAssertEqual(protected.glyph, .copied)
+        XCTAssertEqual(protected.glyph.colorRole, .success)
+
+        var noField = WaitingWords(words: words, cause: .noTextField, isCopied: true)
+        XCTAssertEqual(noField.copiedDetail, "No text field")
+        XCTAssertEqual(noField.reason(key: "Right ⌘"), "Copied — no text field. Press ⌘V to paste.")
+        XCTAssertEqual(noField.accessibilityLabel(keyName: "Right Command", key: "Right ⌘"), "Copied — no text field. Press ⌘V to paste.")
+        XCTAssertFalse(noField.accessibilityLabel(keyName: "Right Command", key: "Right ⌘").contains("deploy"))
+
+        noField.cause = .notPasted
+        XCTAssertNil(noField.copiedDetail)
+        XCTAssertEqual(noField.reason(key: "Right ⌘"), "Copied. Press ⌘V to paste.")
     }
 
     /// The moment typing works again, the key pastes again.
@@ -91,6 +102,9 @@ final class WaitingWordsTests: XCTestCase {
         let blocked = WaitingWords(words: words, cause: .typingProtected(by: "Терминал"))
         XCTAssertEqual(blocked.reason(key: "Правый ⌘"), "Не вставилось, пока Терминал защищает ввод.")
         XCTAssertEqual(blocked.actionVerb, "скопирует")
+        let copiedNoField = WaitingWords(words: words, cause: .noTextField, isCopied: true)
+        XCTAssertEqual(copiedNoField.copiedDetail, "Нет поля ввода")
+        XCTAssertEqual(copiedNoField.reason(key: "Правый ⌘"), "Скопировано — нет поля ввода. Нажмите ⌘V.")
         XCTAssertEqual(DictationHotkey.rightCommand.shortTitle, "Правый ⌘")
         XCTAssertEqual(
             TakeOutcome.kept(chord: "⌃⌘V").message,
@@ -160,6 +174,16 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(block.glyph?.colorRole, .attention)
         XCTAssertEqual(block.panelWidth, 384)
         XCTAssertTrue(block.showsDictatedWords)
+        let copied = WaitingWords(words: words, cause: .noTextField, isCopied: true)
+        let copiedBlock = content(waiting: copied)
+        XCTAssertEqual(copiedBlock.glyph, .copied)
+        XCTAssertEqual(copiedBlock.glyph?.colorRole, .success)
+        XCTAssertEqual(copiedBlock.panelWidth, 356)
+        XCTAssertTrue(copiedBlock.showsDictatedWords)
+        XCTAssertEqual(
+            copiedBlock.voice,
+            .speech("Copied — no text field. Press ⌘V to paste.", urgent: false)
+        )
         XCTAssertFalse(content(state: .listening).showsDictatedWords)
         XCTAssertFalse(content(outcome: .kept(chord: nil)).showsDictatedWords)
     }

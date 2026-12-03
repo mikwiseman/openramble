@@ -349,7 +349,7 @@ enum StateGlyph: Equatable {
     /// An orange bar: words wait for the person. Never a dot, so it cannot
     /// pass for the system's orange microphone indicator.
     case waiting
-    /// The copy sign, in ink: the words are on the clipboard and still wait.
+    /// A green clipboard sign: the words are safely copied to the clipboard.
     case copied
     /// A green check: the words landed or succeeded.
     case pasted
@@ -367,8 +367,8 @@ enum StateGlyph: Equatable {
         case .listening, .handsFree: return .recording
         case .working, .info: return .processing
         case .waiting, .attention: return .attention
-        case .pasted: return .success
-        case .silent, .copied, .kept, .nothing: return nil
+        case .pasted, .copied: return .success
+        case .silent, .kept, .nothing: return nil
         }
     }
 }
@@ -409,7 +409,7 @@ struct StateGlyphView: View {
                 .fill(color)
                 .frame(width: size, height: size * 0.44)
         case .copied:
-            symbol("square.on.square")
+            symbol("doc.on.clipboard")
         case .pasted:
             symbol("checkmark")
         case .kept:

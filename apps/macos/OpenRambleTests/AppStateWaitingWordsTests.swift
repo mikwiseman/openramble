@@ -7,6 +7,7 @@ import XCTest
 final class RecordingWaitingOverlay: OverlayPresenting, WaitingWordsPresenting {
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
+    var onWaitingHoverChange: ((Bool) -> Void)?
     private(set) var shown: [WaitingWords?] = []
     private(set) var outcomes: [TakeOutcome] = []
     private(set) var keyDown: [Bool] = []
@@ -87,6 +88,15 @@ final class AppStateWaitingWordsTests: XCTestCase {
         return state
     }
 
+    /// A take whose paste fails with `failure` while clipboard writing also
+    /// fails, exercising the uncopied interactive fallback block.
+    private func takeThatWaitsUncopied(_ failure: TextInsertionError) async throws -> AppState {
+        harness.copyFailure = TextInsertionError.clipboardWriteFailed
+        let state = try await takeThatCannotLand(failure)
+        harness.copyFailure = nil
+        return state
+    }
+
     private func tap() async {
         harness.monitor.onPress?()
         await settle(4)
@@ -94,29 +104,98 @@ final class AppStateWaitingWordsTests: XCTestCase {
         await settle()
     }
 
-    // MARK: The words stay
+    // MARK: Auto-copy when paste cannot land
 
-    func testWordsThatCannotLandWaitOnTheBlock() async throws {
+    func testNoTextFieldAutoCopiesToClipboardAndShowsCopiedCard() async throws {
+        let state = try await takeThatCannotLand(.pasteNotRead)
+
+        XCTAssertEqual(
+            state.waitingWords,
+            WaitingWords(words: "Ping test", cause: .noTextField, isCopied: true)
+        )
+        XCTAssertEqual(block.shown.last, state.waitingWords)
+        XCTAssertEqual(harness.copied, ["Ping test"], "auto-copied straight to this Mac's clipboard")
+        XCTAssertEqual(state.lastTakeText, "Ping test")
+        XCTAssertEqual(state.history.first?.text, "Ping test", "and already in History")
+    }
+
+    func testProtectedTypingAutoCopiesToClipboardImmediately() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
         let state = try await takeThatCannotLand(.secureInputActive)
 
         XCTAssertEqual(
             state.waitingWords,
-            WaitingWords(words: "Ping test", cause: .typingProtected(by: "Terminal"))
+            WaitingWords(words: "Ping test", cause: .typingProtected(by: "Terminal"), isCopied: true)
         )
-        XCTAssertEqual(block.shown.last, state.waitingWords, "on the block, in full")
-        XCTAssertEqual(block.key, .rightCommand, "with the key the person uses")
+        XCTAssertEqual(block.shown.last, state.waitingWords)
+        XCTAssertEqual(block.key, .rightCommand)
+        XCTAssertEqual(harness.copied, ["Ping test"])
         XCTAssertEqual(state.lastTakeText, "Ping test")
-        XCTAssertEqual(state.history.first?.text, "Ping test", "and already in History")
-        XCTAssertEqual(harness.copied, [], "nothing reaches the clipboard unasked")
+        XCTAssertEqual(state.history.first?.text, "Ping test")
     }
+
+    func testAutoCopiedCardDismissesQuietlyOnEscapeOrClose() async throws {
+        let state = try await takeThatCannotLand(.pasteNotRead)
+        XCTAssertEqual(state.waitingWords?.isCopied, true)
+
+        harness.monitor.onEscape?()
+
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(block.outcomes, [], "no redundant Kept toast when already copied")
+        XCTAssertEqual(harness.copied, ["Ping test"])
+        XCTAssertEqual(state.lastTakeText, "Ping test")
+    }
+
+    func testAutoCopiedCardFadesAutomaticallyAndPausesWhileHovered() async throws {
+        harness.copiedDismissDelay = .milliseconds(80)
+        harness.copiedHoverResumeDelay = .milliseconds(80)
+        let state = try await takeThatCannotLand(.pasteNotRead)
+        XCTAssertEqual(state.waitingWords?.isCopied, true)
+
+        // Hover pauses auto-dismiss past the initial delay.
+        block.onWaitingHoverChange?(true)
+        try await Task.sleep(for: .milliseconds(160))
+        XCTAssertNotNil(state.waitingWords, "hover keeps the preview visible while reading")
+
+        // Leaving hover resumes dismissal cleanly.
+        block.onWaitingHoverChange?(false)
+        for _ in 0..<200 where state.waitingWords != nil {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(block.outcomes, [])
+    }
+
+    func testAfterAutoCopyTheKeyDictatesAgainImmediately() async throws {
+        let state = try await takeThatCannotLand(.pasteNotRead)
+        XCTAssertEqual(state.waitingWords?.isCopied, true)
+        await harness.inserter.setError(nil)
+
+        harness.monitor.onPress?()
+        await settle()
+
+        XCTAssertNil(state.waitingWords)
+        let takes = await harness.capture.startCount
+        XCTAssertEqual(takes, 2, "no half-second hold delay: starts dictating at once")
+        harness.monitor.onRelease?()
+        await settle()
+    }
+
+    func testClipboardWriteFailureFallsBackToUncopiedWaitingWords() async throws {
+        let state = try await takeThatCannotLand(.clipboardWriteFailed)
+        XCTAssertEqual(state.waitingWords?.cause, .notPasted)
+        XCTAssertEqual(state.waitingWords?.isCopied, false)
+        XCTAssertEqual(harness.copied, [])
+    }
+
+    // MARK: Uncopied fallback when clipboard write fails
 
     /// What the paste reported is the reason. Protected typing alone decides
     /// nothing: a paste lands while it is on, so the key tries the paste again
     /// unless the paste itself was sent and went unread.
     func testProtectedTypingAloneDoesNotTurnTheKeyIntoACopy() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
-        let state = try await takeThatCannotLand(.targetChanged)
+        let state = try await takeThatWaitsUncopied(.targetChanged)
         XCTAssertEqual(state.waitingWords?.cause, .notPasted)
         XCTAssertEqual(state.waitingWords?.action, .paste)
 
@@ -153,10 +232,10 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertFalse(journal.contains("Ping"), "the words stay out of the journal")
     }
 
-    // MARK: A tap
+    // MARK: A tap (uncopied fallback)
 
     func testATapPastesOnceThereIsAField() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         XCTAssertEqual(state.waitingWords?.cause, .noTextField)
 
         await harness.inserter.setError(nil)
@@ -174,7 +253,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
     func testATapCopiesWhileTypingIsProtected() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
-        let state = try await takeThatCannotLand(.secureInputActive)
+        let state = try await takeThatWaitsUncopied(.secureInputActive)
 
         await tap()
 
@@ -187,7 +266,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
     /// The drawn key answers the real one.
     func testTheKeyCapGoesDownWithTheKey() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
         harness.monitor.onPress?()
@@ -202,7 +281,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// The moment typing works again, the same key pastes.
     func testTypingThatWorksAgainTurnsCopyIntoPaste() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
-        let state = try await takeThatCannotLand(.secureInputActive)
+        let state = try await takeThatWaitsUncopied(.secureInputActive)
 
         harness.typingProtection = .off
         for _ in 0..<200 where state.waitingWords?.cause != .typingWorksAgain {
@@ -223,9 +302,10 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// A tap that fails again leaves the words where they are, with the
     /// reason that is true now.
     func testATapThatFailsKeepsTheWordsWithTheNewReason() async throws {
-        let state = try await takeThatCannotLand(.accessibilityPermissionDenied)
+        let state = try await takeThatWaitsUncopied(.accessibilityPermissionDenied)
         XCTAssertEqual(state.waitingWords?.cause, .notPasted)
 
+        harness.copyFailure = TextInsertionError.clipboardWriteFailed
         await harness.inserter.setError(.pasteNotRead)
         await tap()
 
@@ -240,7 +320,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// no hold is left running to open a microphone with the key up.
     func testADoubleTapIsATapAndNeverHandsFree() async throws {
         harness.waitingTapLimit = .milliseconds(100)
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
         // Nothing suspends between the press and the second tap, so the hold
@@ -265,7 +345,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// History; the new take is the news.
     func testAHoldStartsANewTake() async throws {
         harness.waitingTapLimit = .milliseconds(50)
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
         harness.monitor.onPress?()
@@ -291,7 +371,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// A chord over the held key is a shortcut, not a tap and not a take.
     func testAChordOverWaitingWordsDoesNothing() async throws {
         harness.waitingTapLimit = .milliseconds(100)
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
         // Nothing suspends between the press and the chord, so the hold cannot
@@ -313,7 +393,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// Copied words have nothing left to press: the key dictates at once.
     func testAfterACopyTheKeyDictatesAgain() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
-        let state = try await takeThatCannotLand(.secureInputActive)
+        let state = try await takeThatWaitsUncopied(.secureInputActive)
         await tap()
         XCTAssertEqual(state.waitingWords?.isCopied, true)
 
@@ -330,7 +410,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     // MARK: Later
 
     func testLaterKeepsTheWordsOneChordAway() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
 
         block.onWaitingLater?()
 
@@ -346,9 +426,9 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertEqual(block.outcomes, [.kept(chord: "⌃⌘V")], "a paste that was not waited for lands in silence")
     }
 
-    /// Escape is Later, wherever it can be heard.
+    /// Escape is Later on uncopied waiting words.
     func testEscapeIsLater() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         harness.monitor.onEscape?()
         XCTAssertNil(state.waitingWords)
         XCTAssertEqual(block.outcomes, [.kept(chord: "⌃⌘V")])
@@ -357,7 +437,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
     /// With the chord cleared, Later does not promise one.
     func testLaterWithoutAChordDoesNotNameOne() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         state.lastTakeShortcut = nil
         state.keepWaitingWordsForLater()
         XCTAssertEqual(block.outcomes, [.kept(chord: nil)])
@@ -365,7 +445,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
     /// The click on the block's first button is the tap.
     func testClickingTheBlockIsTheTap() async throws {
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
         block.onWaitingAction?()
@@ -377,11 +457,11 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
     // MARK: The chord
 
-    /// ⌃⌘V is always a paste, whatever the block offers: it is named "Paste
-    /// last take", and a paste lands while typing is protected.
+    /// ⌃⌘V is always a paste, even after the words were auto-copied.
     func testTheChordPastesEvenOverProtectedWords() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
         let state = try await takeThatCannotLand(.secureInputActive)
+        XCTAssertEqual(harness.copied, ["Ping test"])
         await harness.inserter.setError(nil)
 
         harness.copyMonitor.onPress?()
@@ -391,7 +471,6 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ping test"])
-        XCTAssertEqual(harness.copied, [], "nothing was copied")
         XCTAssertNil(state.waitingWords)
         XCTAssertEqual(block.outcomes, [.pasted(into: "Notes")])
     }
@@ -425,7 +504,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     func testATakeHistoryCouldNotKeepSaysSoOnTheBlock() async throws {
         let support = try AppPaths(root: harness.root).support()
         FileManager.default.createFile(atPath: support.appending(path: "History").path, contents: Data())
-        let state = try await takeThatCannotLand(.pasteNotRead)
+        let state = try await takeThatWaitsUncopied(.pasteNotRead)
 
         XCTAssertEqual(state.waitingWords?.isKeptNowhereElse, true)
         XCTAssertEqual(state.waitingWords?.note, "This dictation couldn't be saved to History.")

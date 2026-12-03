@@ -1106,3 +1106,13 @@
 "Connected to AI apps" = "ИИ-приложения подключены";
 "Personalize automatically with AI" = "Автоматическая настройка словаря с ИИ";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Подключите Antigravity, Claude или Codex в один клик в Настройках в разделе «Настройка». Попросите настроить OpenRamble — ИИ соберёт имена и компании из ваших проектов и контактов, загрузит их на Mac и покажет QR-код для iPhone.";
+"No text field" = "Нет поля ввода";
+"%@ protects typing" = "%@ защищает ввод";
+"Typing protected" = "Ввод защищён";
+"Copied — no text field. Press ⌘V to paste." = "Скопировано — нет поля ввода. Нажмите ⌘V.";
+"Copied — %@ protects typing. Press ⌘V to paste." = "Скопировано — %@ защищает ввод. Нажмите ⌘V.";
+"Copied — typing protected. Press ⌘V to paste." = "Скопировано — ввод защищён. Нажмите ⌘V.";
+"Dismiss" = "Скрыть";
+"Keeps the words on your clipboard and in History" = "Оставляет текст в буфере обмена и в Истории";
+"Auto-copied when no field is focused" = "Автокопирование, если поле не выбрано";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V — or find it later in the Library." = "Если курсор не в поле ввода, OpenRamble сразу копирует текст в буфер обмена этого Mac и показывает аккуратное превью. Кликните в любое поле и нажмите ⌘V — или откройте запись позже в Библиотеке.";

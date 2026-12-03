@@ -109,7 +109,7 @@ struct OverlayContent: Equatable {
     /// needs room for a sentence, a live preview expands calmly to show rolling
     /// words, and waiting words need room to be read in full.
     var panelWidth: Double {
-        if waiting != nil { return 384 }
+        if let waiting { return waiting.isCopied ? 356 : 384 }
         if outcome != nil { return 320 }
         if let livePreview, !livePreview.isEmpty { return 360 }
         return tone == nil ? 244 : 320
@@ -180,9 +180,9 @@ struct OverlayContent: Equatable {
             let label = waiting.accessibilityLabel(keyName: key.title, key: key.shortTitle)
             return OverlayContent(
                 accessibilityLabel: label,
-                // The person is looking at the app the words were meant for,
-                // so this interrupts, like every other failed landing.
-                voice: .speech(label, urgent: true),
+                // Copied words are already safe on the clipboard, so speak
+                // calmly; uncopied words need immediate attention.
+                voice: .speech(label, urgent: !waiting.isCopied),
                 waiting: waiting
             )
         }

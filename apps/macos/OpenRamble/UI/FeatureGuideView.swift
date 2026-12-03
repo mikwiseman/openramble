@@ -178,8 +178,8 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "tray.and.arrow.down",
-                    title: L10n.tr("Words wait when a field is not focused"),
-                    detail: L10n.tr("If no text field receives the paste, your words stay on the dictation panel. Click a text field and tap %@ to paste them, or choose Later to keep them in the Library.", state.hotkey.shortTitle)
+                    title: L10n.tr("Auto-copied when no field is focused"),
+                    detail: L10n.tr("If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V — or find it later in the Library.")
                 )
             }
 

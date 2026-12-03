@@ -710,6 +710,10 @@ final class AppHarness {
     var copyFailure: (any Error)?
     /// How long a press over waiting words is still a tap.
     var waitingTapLimit: Duration = .milliseconds(120)
+    /// How long auto-copied words remain visible before fading away.
+    var copiedDismissDelay: Duration = .seconds(30)
+    /// How long auto-copied words linger after hover exits.
+    var copiedHoverResumeDelay: Duration = .milliseconds(80)
     /// The Mac's keyboards. English only, as on most desks, so no suite sees
     /// Hebrew unless it asks.
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
@@ -818,6 +822,8 @@ final class AppHarness {
                     self?.copied.append(text)
                 },
                 waitingTapLimit: waitingTapLimit,
+                copiedDismissDelay: copiedDismissDelay,
+                copiedHoverResumeDelay: copiedHoverResumeDelay,
                 keyboardLanguages: { [weak self] in
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },

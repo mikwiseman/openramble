@@ -64,8 +64,10 @@ public protocol LivePreviewPresenting: AnyObject {
 protocol WaitingWordsPresenting: AnyObject {
     /// A tap of the key, or a click on the block's first button.
     var onWaitingAction: (() -> Void)? { get set }
-    /// Later, on the block.
+    /// Later or dismiss, on the block.
     var onWaitingLater: (() -> Void)? { get set }
+    /// Pointer entered or left the waiting block (pauses auto-dismiss while reading).
+    var onWaitingHoverChange: ((Bool) -> Void)? { get set }
     /// The words that wait, or `nil` once they no longer do.
     func setWaiting(_ waiting: WaitingWords?, key: DictationHotkey)
     func showOutcome(_ outcome: TakeOutcome)
@@ -92,6 +94,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     var onWaitingLater: (() -> Void)? {
         get { model.onWaitingLater }
         set { model.onWaitingLater = newValue }
+    }
+    var onWaitingHoverChange: ((Bool) -> Void)? {
+        get { model.onWaitingHoverChange }
+        set { model.onWaitingHoverChange = newValue }
     }
     /// Synchronous issue-order fence shared with nonisolated protocol calls.
     private nonisolated let commandOrder = OverlayCommandOrder()
@@ -463,8 +469,13 @@ final class OverlayModel: ObservableObject {
     @Published var isKeyDown = false
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
+    var onWaitingHoverChange: ((Bool) -> Void)?
     /// The block started or stopped showing dictated words.
     var onWordsShownChange: (() -> Void)?
+
+    func setWaitingHovered(_ hovered: Bool) {
+        onWaitingHoverChange?(hovered)
+    }
 
     var content: OverlayContent {
         OverlayContent.make(
@@ -954,9 +965,97 @@ struct OverlayView: View {
 
     // MARK: Words that wait
 
-    /// The words first, set as literary serif text; a delicate hairline
-    /// separates them from the status explanation and the decisive action bar.
+    /// Auto-copied words get a compact, calm confirmation card with a green
+    /// clipboard badge, a tactile ⌘V keycap, and a three-line editorial serif
+    /// preview; uncopied fallback words keep the full interactive retry bar.
+    @ViewBuilder
     private func waitingWords(_ waiting: WaitingWords) -> some View {
+        if waiting.isCopied {
+            copiedWords(waiting)
+        } else {
+            uncopiedWaitingWords(waiting)
+        }
+    }
+
+    private func copiedWords(_ waiting: WaitingWords) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(StatusColorRole.success.color.opacity(0.18))
+                        .frame(width: 20, height: 20)
+                    StateGlyphView(glyph: .copied, size: 11)
+                }
+                .frame(width: 20, height: 20)
+
+                HStack(spacing: 5) {
+                    Text(L10n.tr("Copied"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .fixedSize()
+                    if let detail = waiting.copiedDetail {
+                        Text("·")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(.secondary.opacity(0.6))
+                            .accessibilityHidden(true)
+                        Text(detail)
+                            .font(.system(size: 12.5, weight: .regular))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                Spacer(minLength: 6)
+
+                KeyCap(title: "⌘V")
+                    .accessibilityHidden(true)
+
+                CopiedDismissButton {
+                    model.onWaitingLater?()
+                }
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 12)
+            .padding(.top, 11)
+            .padding(.bottom, 10)
+
+            Rectangle()
+                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
+                .frame(height: GlassTokens.Stroke.hairline)
+                .padding(.horizontal, 16)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(waiting.words)
+                    .font(.words(16.5))
+                    .lineSpacing(3)
+                    .lineLimit(3)
+                    .foregroundStyle(.primary.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Read aloud only on request: the label names the state, and
+                    // the words belong to the person, not to the room.
+                    .accessibilityLabel(L10n.tr("Your words"))
+                    .accessibilityValue(waiting.words)
+
+                if let note = waiting.note {
+                    Text(note)
+                        .font(.detail)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 13)
+        }
+        .onHover { hovering in
+            model.setWaitingHovered(hovering)
+        }
+    }
+
+    private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(waiting.words)
@@ -987,30 +1086,22 @@ struct OverlayView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 12) {
-                if waiting.isCopied {
-                    HStack(spacing: 8) {
-                        reasonLine(waiting)
-                        Spacer(minLength: 8)
-                        laterButton
-                    }
-                } else {
-                    reasonLine(waiting)
-                    HStack(spacing: 6) {
-                        Button {
-                            model.onWaitingAction?()
-                        } label: {
-                            HStack(spacing: 8) {
-                                KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
-                                Text(waiting.actionVerb)
-                            }
+                reasonLine(waiting)
+                HStack(spacing: 6) {
+                    Button {
+                        model.onWaitingAction?()
+                    } label: {
+                        HStack(spacing: 8) {
+                            KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                            Text(waiting.actionVerb)
                         }
-                        .buttonStyle(InkButtonStyle())
-                        .accessibilityLabel(
-                            waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
-                        )
-                        Spacer(minLength: 0)
-                        laterButton
                     }
+                    .buttonStyle(InkButtonStyle())
+                    .accessibilityLabel(
+                        waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
+                    )
+                    Spacer(minLength: 0)
+                    laterButton
                 }
             }
             .padding(.horizontal, 20)
@@ -1040,6 +1131,47 @@ struct OverlayView: View {
     private var elapsedText: String {
         let total = Int(max(0, model.elapsed).rounded(.down))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Quiet circular dismiss control for the auto-copied card.
+private struct CopiedDismissButton: View {
+    let action: () -> Void
+    @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(isHovered ? .primary : .secondary)
+                .frame(width: 22, height: 22)
+                .background(
+                    Circle()
+                        .fill(isHovered ? Color.primary.opacity(0.09) : Color.clear)
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(DismissPressButtonStyle(reduceMotion: reduceMotion))
+        .onHover { hovering in
+            if reduceMotion {
+                isHovered = hovering
+            } else {
+                withAnimation(.easeOut(duration: 0.14)) { isHovered = hovering }
+            }
+        }
+        .accessibilityLabel(L10n.tr("Dismiss"))
+        .accessibilityHint(L10n.tr("Keeps the words on your clipboard and in History"))
+    }
+}
+
+private struct DismissPressButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.94 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

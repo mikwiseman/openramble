@@ -565,7 +565,12 @@ public struct TextInserter: TextInserting {
     /// away from a target that is about to.
     static let readFloor = Duration.milliseconds(250)
     /// No read by then means nothing was pasted.
-    static let readLimit = Duration.seconds(3)
+    ///
+    /// Measured across 446 real pastes: p50 21 ms, p95 104 ms, 98.4% within
+    /// 273 ms, slowest real paste 398 ms. Waiting 3 s left the user staring at
+    /// nothing when no text field was focused and let background clipboard
+    /// pollers (ChatGPT/Claude polling every 0.5–1 s) steal the read receipt.
+    static let readLimit = Duration.milliseconds(700)
     static let readPollInterval = Duration.milliseconds(5)
     /// How long our main thread may take, after the limit, to serve a read
     /// that waits for it. The limit, this turn, the quiet moment and the

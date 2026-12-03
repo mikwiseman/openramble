@@ -718,11 +718,79 @@ final class OverlayModelWaitingTests: XCTestCase {
     }
 
     /// The drawn block is as wide as its content says, in every kind.
-    func testTheDrawnBlockMatchesItsWidth() {
+    func testTheDrawnBlockMatchesItsWidth() throws {
         model.setWaiting(waiting)
         let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(size.width, 384)
         XCTAssertGreaterThan(size.height, GlassTokens.Block.unit * 2, "the words, the reason and the action")
+
+        var copied = waiting
+        copied.isCopied = true
+        model.setWaiting(copied)
+        let copiedSize = NSHostingView(rootView: OverlayView(model: model)).fittingSize
+        XCTAssertEqual(copiedSize.width, 356)
+        XCTAssertGreaterThan(copiedSize.height, GlassTokens.Block.unit, "the header and the words preview")
+
+        if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_COPIED_SHOTS"]
+            ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_COPIED_SHOTS"] {
+            let dir = URL(fileURLWithPath: outDir, isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let originalLanguage = L10n.shared.language
+            defer { L10n.shared.language = originalLanguage }
+            let samples: [(String, AppLanguage, WaitingWords)] = [
+                ("copied-no-field", .english, WaitingWords(
+                    words: "The deploy passed. Let's ship the clipboard fix and update the landing page.",
+                    cause: .noTextField,
+                    isCopied: true
+                )),
+                ("copied-protected", .english, WaitingWords(
+                    words: "Short dictation when Terminal has Secure Keyboard Entry enabled.",
+                    cause: .typingProtected(by: "Terminal"),
+                    isCopied: true
+                )),
+                ("copied-ru", .russian, WaitingWords(
+                    words: "Если курсор не в поле ввода, текст сразу копируется в буфер обмена.",
+                    cause: .noTextField,
+                    isCopied: true
+                )),
+                ("waiting-fallback", .english, WaitingWords(
+                    words: "Fallback when clipboard write failed.",
+                    cause: .noTextField,
+                    isCopied: false
+                )),
+            ]
+            for (name, language, sample) in samples {
+                L10n.shared.language = language
+                model.setWaiting(sample)
+                for (theme, appearanceName, bgColor) in [
+                    ("light", NSAppearance.Name.aqua, NSColor(white: 0.94, alpha: 1)),
+                    ("dark", NSAppearance.Name.darkAqua, NSColor(white: 0.12, alpha: 1)),
+                ] {
+                    let wrapped = OverlayView(model: model)
+                        .padding(24)
+                        .background(Color(nsColor: bgColor))
+                    let host = NSHostingView(rootView: wrapped)
+                    host.appearance = NSAppearance(named: appearanceName)
+                    let fit = host.fittingSize
+                    host.frame = NSRect(origin: .zero, size: fit)
+                    host.layoutSubtreeIfNeeded()
+                    if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                        host.cacheDisplay(in: host.bounds, to: rep)
+                        if let png = rep.representation(using: .png, properties: [:]) {
+                            try png.write(to: dir.appending(path: "\(name)-\(theme).png"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testWaitingHoverForwardsToOwner() {
+        var events: [Bool] = []
+        model.onWaitingHoverChange = { events.append($0) }
+        model.setWaitingHovered(true)
+        model.setWaitingHovered(false)
+        XCTAssertEqual(events, [true, false])
     }
 }
 

@@ -63,9 +63,34 @@ struct WaitingWords: Equatable {
 
     var glyph: StateGlyph { isCopied ? .copied : .waiting }
 
+    /// Short secondary context beside "Copied" on the take block, or `nil`.
+    var copiedDetail: String? {
+        switch cause {
+        case .noTextField:
+            return L10n.tr("No text field")
+        case let .typingProtected(holder?):
+            return L10n.tr("%@ protects typing", holder)
+        case .typingProtected(nil):
+            return L10n.tr("Typing protected")
+        case .typingWorksAgain, .notPasted:
+            return nil
+        }
+    }
+
     /// Why, in about eight words. `key` is the dictation key's short name.
     func reason(key: String) -> String {
-        if isCopied { return L10n.tr("Copied. Press ⌘V to paste.") }
+        if isCopied {
+            switch cause {
+            case .noTextField:
+                return L10n.tr("Copied — no text field. Press ⌘V to paste.")
+            case let .typingProtected(holder?):
+                return L10n.tr("Copied — %@ protects typing. Press ⌘V to paste.", holder)
+            case .typingProtected(nil):
+                return L10n.tr("Copied — typing protected. Press ⌘V to paste.")
+            case .typingWorksAgain, .notPasted:
+                return L10n.tr("Copied. Press ⌘V to paste.")
+            }
+        }
         switch cause {
         case let .typingProtected(holder?):
             return L10n.tr("Didn't paste while %@ protects typing.", holder)
@@ -98,7 +123,7 @@ struct WaitingWords: Equatable {
     /// The whole block, for VoiceOver: state, reason, then what the key does.
     /// Never the words themselves: they would be read aloud to the room.
     func accessibilityLabel(keyName: String, key: String) -> String {
-        if isCopied { return L10n.tr("Words waiting.") + " " + reason(key: key) }
+        if isCopied { return reason(key: key) }
         let job = action == .copy
             ? L10n.tr("%@ copies.", keyName)
             : L10n.tr("%@ pastes.", keyName)
