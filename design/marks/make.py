@@ -4,8 +4,10 @@
     python3 design/marks/make.py
 
 The drawings are research/design-system-2026-12/v2/marks/make.py's, kept line
-for line: the app icon is designed on a 1024 canvas with a module of 36 and
-drawn again on its own pixel grid at every size up to 200 px; the menu bar
+for line. The mark is a disc: its left half your voice in red, its right half
+three ink lines, what you said written. The app icon is designed on a 1024
+canvas with a module of 32 and drawn again on its own pixel grid at every size
+up to 200 px; the menu bar
 and tray pictures are drawn on their own pixel grids, one per state (ready,
 listening, writing, needs), never animated. Colours come from
 design/tokens.json. Writes
@@ -62,18 +64,6 @@ def squircle(x, y, w, h, R, xi=0.6):
             f"c0 {F(-a)} 0 {F(-(a + b))} {F(d)} {F(-(a + b + c))}a{F(R)} {F(R)} 0 0 1 {F(arc)} {F(-arc)}c{F(c)} {F(-d)} {F(b + c)} {F(-d)} {F(a + b + c)} {F(-d)}Z")
 
 
-def rrect(x0, y0, x1, y1, r=0, top_only=False):
-    r = max(0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))
-    if r < 0.05:
-        return f"M{f(x0)} {f(y0)}H{f(x1)}V{f(y1)}H{f(x0)}Z"
-    if top_only:
-        return (f"M{f(x0)} {f(y1)}V{f(y0 + r)}A{f(r)} {f(r)} 0 0 1 {f(x0 + r)} {f(y0)}H{f(x1 - r)}"
-                f"A{f(r)} {f(r)} 0 0 1 {f(x1)} {f(y0 + r)}V{f(y1)}Z")
-    return (f"M{f(x0 + r)} {f(y0)}H{f(x1 - r)}A{f(r)} {f(r)} 0 0 1 {f(x1)} {f(y0 + r)}V{f(y1 - r)}"
-            f"A{f(r)} {f(r)} 0 0 1 {f(x1 - r)} {f(y1)}H{f(x0 + r)}A{f(r)} {f(r)} 0 0 1 {f(x0)} {f(y1 - r)}"
-            f"V{f(y0 + r)}A{f(r)} {f(r)} 0 0 1 {f(x0 + r)} {f(y0)}Z")
-
-
 def circle(cx, cy, r):
     return f"M{f(cx - r)} {f(cy)}a{f(r)} {f(r)} 0 1 0 {f(2 * r)} 0a{f(r)} {f(r)} 0 1 0 {f(-2 * r)} 0Z"
 
@@ -94,19 +84,8 @@ def _corners(pts, r):
     return out
 
 
-def rpoly(pts, r):
-    """A convex polygon with every corner rounded by r."""
-    cs = _corners(pts, r)
-    d = f"M{f(cs[0][0][0])} {f(cs[0][0][1])}"
-    for i, (a, b, rr, sw, _, _) in enumerate(cs):
-        if i:
-            d += f"L{f(a[0])} {f(a[1])}"
-        d += f"A{f(rr)} {f(rr)} 0 0 {sw} {f(b[0])} {f(b[1])}" if rr > 0.05 else f"L{f(b[0])} {f(b[1])}"
-    return d + "Z"
-
-
 def rpoly_pts(pts, r, steps=12):
-    """The same rounded polygon as points, for the pixel renderer."""
+    """A convex polygon with every corner rounded by r, as points for the pixel renderer."""
     out = []
     for a, b, rr, sw, p, th in _corners(pts, r):
         if rr < 0.05:
@@ -139,9 +118,58 @@ def inset(pts, d):
     return out
 
 
-def edge_dist(p, a, b):
-    """Distance from point p to the line through a and b."""
-    return abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / math.hypot(b[0] - a[0], b[1] - a[1])
+# ---------------------------------------------------------------- the disc, cut: exact arcs
+def _arc(r, p, sweep):
+    return f"A{f(r)} {f(r)} 0 0 {sweep} {f(p[0])} {f(p[1])}" if r > 0 else f"L{f(p[0])} {f(p[1])}"
+
+
+def voice_half(cx, cy, R, a, p=0):
+    """The part of a disc left of the line x = a (a at or left of the centre), its two corners rounded by p."""
+    dx = a - p - cx
+    dy = math.sqrt(max(0.0, (R - p) ** 2 - dx * dx))
+    q = R / (R - p)
+    ct, cb = (cx + dx * q, cy - dy * q), (cx + dx * q, cy + dy * q)
+    return f"M{f(a)} {f(cy + dy)}V{f(cy - dy)}" + _arc(p, ct, 0) + _arc(R, cb, 0) + _arc(p, (a, cy + dy), 0) + "Z"
+
+
+def line_slice(cx, cy, R, a, y0, y1, p=0):
+    """The part of a disc right of x = a and between y0 and y1: flat on the left, top and bottom, the circle on the
+    right, every corner rounded by p."""
+    s = math.sqrt(max(0.0, R * R - (a - cx) ** 2))
+    q = R / (R - p)
+    on = lambda x, y: (cx + (x - cx) * q, cy + (y - cy) * q)      # from a corner's centre out to the circle
+    if y0 <= cy - s:                                               # the cut meets the circle: no top edge
+        yc = cy - math.sqrt(max(0.0, (R - p) ** 2 - (a + p - cx) ** 2))
+        d = f"M{f(a)} {f(yc)}" + _arc(p, on(a + p, yc), 1)
+    else:
+        xc = cx + math.sqrt(max(0.0, (R - p) ** 2 - (y0 + p - cy) ** 2))
+        d = f"M{f(a)} {f(y0 + p)}" + _arc(p, (a + p, y0), 1) + f"H{f(xc)}" + _arc(p, on(xc, y0 + p), 1)
+    if y1 >= cy + s:
+        yc = cy + math.sqrt(max(0.0, (R - p) ** 2 - (a + p - cx) ** 2))
+        return d + _arc(R, on(a + p, yc), 1) + _arc(p, (a, yc), 1) + "Z"
+    xc = cx + math.sqrt(max(0.0, (R - p) ** 2 - (y1 - p - cy) ** 2))
+    return d + _arc(R, on(xc, y1 - p), 1) + _arc(p, (xc, y1), 1) + f"H{f(a + p)}" + _arc(p, (a, y1 - p), 1) + "Z"
+
+
+def disc_pts(cx, cy, R, x0, x1, y0, y1, steps=256):
+    """The disc inside the box x0..x1, y0..y1, as points for the pixel renderer."""
+    pts = [(cx + R * math.cos(2 * math.pi * k / steps), cy + R * math.sin(2 * math.pi * k / steps)) for k in range(steps)]
+    def clip(poly, inside, cut):
+        out = []
+        for i in range(len(poly)):
+            p, q = poly[i - 1], poly[i]
+            if inside(q):
+                if not inside(p): out.append(cut(p, q))
+                out.append(q)
+            elif inside(p):
+                out.append(cut(p, q))
+        return out
+    xcut = lambda v: (lambda p, q: (v, p[1] + (q[1] - p[1]) * (v - p[0]) / (q[0] - p[0])))
+    ycut = lambda v: (lambda p, q: (p[0] + (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]), v))
+    for inside, cut in ((lambda p: p[0] >= x0, xcut(x0)), (lambda p: p[0] <= x1, xcut(x1)),
+                        (lambda p: p[1] >= y0, ycut(y0)), (lambda p: p[1] <= y1, ycut(y1))):
+        pts = clip(pts, inside, cut)
+    return pts
 
 
 # ---------------------------------------------------------------- the app icon
@@ -160,84 +188,47 @@ def boost(tile_px):
     return 1 + 0.18 * max(0.0, min(1.0, (72 - tile_px) / 46))
 
 
-# The triangle, in modules of 36 on the 1024 canvas. Equilateral, base 19 modules, points softened by one module.
-# Three columns 2.5 modules wide and 0.75 apart rise from the triangle's own ground line: short, tall, medium.
-# In the mark the tall column runs out through the point and stands RISE modules above it (3 of 24 units), so the
-# outline is no warning sign. The short and medium columns are 4 and 6 modules: 6 is the tallest the medium can be
-# while keeping 1.25 modules of wall beside its top.
-MOD = 36
-TRI = dict(base=7.5, W=19, rc=1.0, colw=2.5, gap=0.75, hs=(4, 9, 6), colr=0.3, wall=1.25, closed_lift=2, closed_hs=(3, 7, 5))
-RISE = 2.0
-TOP_SHARE = 0.38       # of the tile's spare height, the part above the column (the rest below the ground line)
-MARK_BOOST = 0.65      # the mark grows at small sizes only this much of the full boost: its column needs the headroom
+# The mark: a disc, said and written. On the 1024 canvas, module 32: a disc 19 modules across (608), cut down the
+# middle by a gap of 1.25 modules (40). The left half is your voice, red. The right half is cut by two more gaps of
+# the same 40 into three lines 5.5 modules tall (176), ink: what you said, written. Every corner is rounded by 0.375
+# module (12), as the toy's blocks are. Drawn again at every size up to 200 px: each gap a whole pixel, at least one;
+# the pixels left over go to the top and bottom lines, which lose the most to the curve (an odd one to the middle).
+DISC = dict(R=304, gap=40, lines=3, round=12)
 
 
-def tri_geom(t, closed=False, through=False):
-    g = TRI
-    b = (boost(t.S) if not through else 1 + (boost(t.S) - 1) * MARK_BOOST) if t.snap else 1.0
-    k = t.k * b * MOD                                   # output units per module
-    cx, cy = t.X(512), t.Y(512)
-    base = g["base"]
-    if through:                                         # grown at small sizes, the margins keep their ratio
-        half, tall = 512 / MOD, (g["W"] * math.sqrt(3) / 2 + RISE) * b
-        base = (-half + TOP_SHARE * (2 * half - tall) + tall) / b
-    yb = cy + base * k
-    w, gp = g["colw"] * k, g["gap"] * k
-    lift = g["closed_lift"] * k if closed else 0
-    hs = [h * k for h in (g["closed_hs"] if closed else g["hs"])]
-    minwall = g["wall"] * k
+def disc_geom(t):
+    b = boost(t.S) if t.snap else 1.0
+    k = t.k * b
+    R, g, p = DISC["R"] * k, DISC["gap"] * k, DISC["round"] * k
+    cx, cy, n = t.X(512), t.Y(512), DISC["lines"]
     if t.snap:
-        w = max(1, round(w)); gp = max(1, round(gp)); lift = round(lift)
-        tot = 3 * w + 2 * gp
-        left = round(cx - tot / 2); cx = left + tot / 2
-        yb = round(yb)
-        hs = [max(1, round(h)) for h in hs]
-        minwall = max(0.9, minwall)
-    left = cx - (3 * w + 2 * gp) / 2
-    W = g["W"] * k; H = W * math.sqrt(3) / 2
-    apex, bl, br = (cx, yb - H), (cx - W / 2, yb), (cx + W / 2, yb)
-    bottom = yb - lift
-    cols = []
-    for i, h in enumerate(hs):
-        x0 = left + i * (w + gp); x1 = x0 + w
-        if through and i == 1:                          # out through the point
-            top = apex[1] - RISE * k
-            if t.snap: top = math.floor(top)
-            cols.append([x0, x1, bottom - top]); continue
-        while h > 1 and min(edge_dist((x0, bottom - h), apex, bl), edge_dist((x1, bottom - h), apex, br)) < minwall:
-            h -= 1 if t.snap else 0.5                   # keep a wall beside the top of every column
-        cols.append([x0, x1, h])
-    if t.snap and not through:                          # keep short < medium < tall where the pixels allow it
-        if cols[2][2] >= cols[1][2]: cols[2][2] = max(1, cols[1][2] - 1)
-    if t.snap and cols[0][2] >= cols[2][2] and cols[2][2] > 1: cols[0][2] = max(1, cols[2][2] - 1)
-    cr = g["colr"] * k if (not t.snap or g["colr"] * k >= 0.6) else 0
-    rc = max(g["rc"] * k, 0.8 if t.snap else 0)
-    return dict(apex=apex, bl=bl, br=br, rc=rc, bottom=bottom, cols=cols, cr=cr, w=w, gp=gp, k=k, closed=closed)
+        g = max(1, round(g)); D = round(2 * R); R = D / 2
+        top = round(cy - R); cy = top + R
+        a0 = round(cx - g / 2); cx = a0 + g / 2
+        h, extra = divmod(D - (n - 1) * g, n)
+        hs = [h] * n
+        if extra == 1: hs[n // 2] += 1
+        elif extra == 2: hs[0] += 1; hs[-1] += 1
+        if p < 0.5: p = 0
+    else:
+        top = cy - R
+        hs = [(2 * R - (n - 1) * g) / n] * n
+    bands, y = [], top
+    for h in hs:
+        bands.append((y, y + h)); y += h + g
+    return dict(cx=cx, cy=cy, R=R, a0=cx - g / 2, a1=cx + g / 2, bands=bands, p=p)
 
 
-def art_triangle(t, look, closed=False, stacked=False, through=False):
-    G = tri_geom(t, closed, through)
-    tri = rpoly([G["apex"], G["br"], G["bl"]], G["rc"])
-    cols = []
-    for x0, x1, h in G["cols"]:
-        if stacked:   # the same columns as stacked squares, a quarter module apart
-            s, gq = G["w"], G["k"] * 0.5
-            n = max(1, round((h + gq) / (s + gq)))
-            for j in range(n):
-                y1 = G["bottom"] - j * (s + gq)
-                cols.append(rrect(x0, y1 - s, x1, y1, G["cr"]))
-        else:
-            cols.append(rrect(x0, G["bottom"] - h, x1, G["bottom"], G["cr"], top_only=not closed))
-    cols = "".join(cols)
+def art_mark(t, look):
+    G = disc_geom(t)
+    voice = voice_half(G["cx"], G["cy"], G["R"], G["a0"], G["p"])
+    lines = "".join(line_slice(G["cx"], G["cy"], G["R"], G["a1"], y0, y1, G["p"]) for y0, y1 in G["bands"])
     if look == "mono":   # Apple's rule for the mono layer: the most recognisable part white, the rest grey
-        return [("lo", tri, None), ("hi", cols, None)]
-    return [("ink", tri, None), ("red", cols, None)]
-
-
-def art_mark(t, look): return art_triangle(t, look, through=True)
+        return [("hi", voice, None), ("lo", lines, None)]
+    return [("red", voice, None), ("ink", lines, None)]
 
 # ---------------------------------------------------------------- the app icon's appearances
-# default and dark are drawn; tinted is the mono layer (the columns white, the triangle grey) on black, which the
+# default and dark are drawn; tinted is the mono layer (your voice white, the lines grey) on black, which the
 # system tints as it does every icon
 LOOKS = {
     "default": dict(tile=PAGE, art="full", map={"ink": INK, "red": RED}),
@@ -269,30 +260,31 @@ def icon(px, look="default", mac=False):
 
 # ---------------------------------------------------------------- menu bar and tray: one picture per state
 # Each size is its own drawing on its own pixel grid: every edge that can sit on a whole pixel does, only the
-# triangle's slopes are smoothed. Mac numbers are points (the 2x file draws the same numbers twice as fine);
+# curves and slopes are smoothed. Mac numbers are points (the 2x file draws the same numbers twice as fine);
 # Windows and GNOME numbers are pixels. At rest: the mark in one colour. The family's own signs say the rest:
 # listening the five columns, writing the three dots lying down, needs you the yellow warning sign on its ink edge.
-#   mark: apex, half the base, ground, the columns as (left, right, top); the middle one runs out through the point.
-#         At 16 tall only the tall column stays: the short and medium ones fill in (16 pixels is its own drawing).
+#   mark: the disc's centre and radius, the cut down the middle (left, right), the three lines (top, bottom). The disc
+#         is as tall as the box, a round shape's overshoot; the cut and the gaps are 2 wide, and at 20 the top and
+#         bottom lines are a pixel taller than the middle one, which loses nothing to the curve.
 #   sky: left edge, column width, gap, heights. dots: left edge, size, gap, top. need: apex, half base, ground, edge, the !
 GLYPHS = {
     "mac": dict(box=(18, 16),
-                mark=dict(apex=(9, 2), half=8, ground=16, cols=((8, 10, 0),)),
+                mark=dict(c=(9, 8), R=8, cut=(8, 10), lines=((0, 4), (6, 10), (12, 16))),
                 sky=dict(x=0, w=2, gap=2, hs=(8, 16, 11, 13, 5), ground=16),
                 dots=dict(x=0, d=4, gap=3, y=12),
                 need=dict(apex=(9, 0.5), half=9, ground=16, edge=1, bar=(8, 5, 10, 10), dot=(8, 11, 10, 13))),
     "16": dict(box=(16, 16),
-               mark=dict(apex=(8, 2), half=7, ground=15, cols=((7, 9, 0),)),
+               mark=dict(c=(8, 8), R=8, cut=(7, 9), lines=((0, 4), (6, 10), (12, 16))),
                sky=dict(x=1, w=2, gap=1, hs=(7, 15, 10, 12, 5), ground=15),
                dots=dict(x=0, d=4, gap=2, y=11),
                need=dict(apex=(8, 1), half=8, ground=15, edge=1, bar=(7, 5, 9, 10), dot=(7, 11, 9, 13))),
     "20": dict(box=(20, 20),
-               mark=dict(apex=(10, 3), half=10, ground=19, cols=((6, 8, 16), (9, 11, 0), (12, 14, 14))),
+               mark=dict(c=(10, 10), R=9, cut=(9, 11), lines=((1, 6), (8, 12), (14, 19))),
                sky=dict(x=1, w=2, gap=2, hs=(9, 19, 13, 16, 6), ground=19),
                dots=dict(x=1, d=4, gap=3, y=15),
                need=dict(apex=(10, 1.5), half=10, ground=19, edge=1, bar=(9, 7, 11, 13), dot=(9, 14, 11, 16))),
     "24": dict(box=(24, 24),
-               mark=dict(apex=(12, 3), half=12, ground=23, cols=((8, 10, 17), (11, 13, 0), (14, 16, 14))),
+               mark=dict(c=(12, 12), R=11, cut=(11, 13), lines=((1, 7), (9, 15), (17, 23))),
                sky=dict(x=0, w=3, gap=2, hs=(12, 23, 15, 19, 8), ground=23),
                dots=dict(x=0, d=6, gap=3, y=17),
                need=dict(apex=(12, 2), half=12, ground=23, edge=1.5, floor=2, bar=(11, 8, 13, 15), dot=(11, 17, 13, 19))),
@@ -304,13 +296,10 @@ def glyph_ops(kind, state, coloured):
     """The drawing as layers: (shape, geometry, role). A later layer covers the ones before it; 'cut' clears."""
     g = GLYPHS[kind]
     if state == "ready":
-        m = g["mark"]; (ax, ay), hw, gr = m["apex"], m["half"], m["ground"]
-        ops = [("poly", rpoly_pts([(ax, ay), (ax + hw, gr), (ax - hw, gr)], 0.75), "fg")]
-        for x0, x1, top in m["cols"]:
-            ops.append(("rect", (x0 - 1, -1 if top == 0 else top - 1, x1 + 1, gr + 1), "cut"))
-        for x0, x1, top in m["cols"]:
-            ops.append(("rect", (x0, top, x1, gr), "fg"))
-        return ops
+        m = g["mark"]; (cx, cy), R, (a0, a1) = m["c"], m["R"], m["cut"]
+        far = cx + cy + 2 * R
+        return ([("poly", disc_pts(cx, cy, R, -far, a0, -far, far), "fg")]
+                + [("poly", disc_pts(cx, cy, R, a1, far, y0, y1), "fg") for y0, y1 in m["lines"]])
     if state == "listening":
         s = g["sky"]
         return [("rect", (s["x"] + i * (s["w"] + s["gap"]), s["ground"] - h, s["x"] + i * (s["w"] + s["gap"]) + s["w"], s["ground"]),
@@ -388,7 +377,7 @@ def write_json(path, value):
 
 def write_mac_icon():
     """In an asset catalog, not as a bare .icns: macOS 26 and later take a bare .icns for a legacy icon and, under
-    the dark icon style, swap its warm white tile for black, which the ink triangle then disappears into. An
+    the dark icon style, swap its warm white tile for black, which the ink lines then disappear into. An
     icon from the asset catalog is shown as drawn."""
     shutil.rmtree(MAC_ICON, ignore_errors=True)
     MAC_ICON.mkdir(parents=True)
@@ -441,7 +430,7 @@ def write_iphone_icon():
 
 
 def write_desktop():
-    """Windows and Linux keep the warm white tile behind the triangle: an ink mark alone vanishes on a dark taskbar."""
+    """Windows and Linux keep the warm white tile behind the mark: its ink lines alone vanish on a dark taskbar."""
     app_icon(512).save(DESKTOP / "icon.png")
     sizes = (16, 20, 24, 32, 40, 48, 64, 128, 256)
     drawn = [app_icon(px) for px in sizes]
