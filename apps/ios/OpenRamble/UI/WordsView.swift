@@ -9,8 +9,7 @@ import UniformTypeIdentifiers
 /// cleanly between Mac and iPhone via AirDrop or Files.
 struct WordsView: View {
     @Environment(WordBook.self) private var book
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab: Tab = .words
     @State private var written = ""
     @State private var spoken = ""
@@ -26,8 +25,8 @@ struct WordsView: View {
         var id: Self { self }
         var title: String {
             switch self {
-            case .words: "Words"
-            case .snippets: "Snippets"
+            case .words: "words"
+            case .snippets: "snippets"
             }
         }
     }
@@ -41,70 +40,66 @@ struct WordsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(tab == .words ? "Your words" : "Voice snippets")
-                        .font(Theme.display)
-                        .tracking(-0.6)
+                    Text(tab == .words ? "your words" : "voice snippets")
+                        .typeset(Bauspiel.Typography.title)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(
                         tab == .words
                             ? "Teach OpenRamble a name or a term once. It listens for it, and writes it your way in every take."
-                            : "Say a short trigger phrase such as “my calendar” to expand it into a link, e-mail, or template."
+                            : "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template."
                     )
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineSpacing(2)
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 4)
 
-                Picker("Section", selection: $tab) {
-                    ForEach(Tab.allCases) { item in
-                        Text(item.title).tag(item)
-                    }
-                }
-                .pickerStyle(.segmented)
+                Switcher(options: Tab.allCases.map { ($0, $0.title) }, selection: $tab, label: "Section")
 
                 if tab == .words {
-                    wordsEditorCard
+                    wordsEditor
                 } else {
-                    snippetsEditorCard
+                    snippetsEditor
                 }
 
                 if let failure = message ?? book.failure {
                     Text(failure)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
                 }
 
                 if tab == .words {
-                    wordsListCard
+                    wordsList
                 } else {
-                    snippetsListCard
+                    snippetsList
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Bauspiel.Palette.page)
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("More", systemImage: "ellipsis") {
-                    Button("Add from a File", systemImage: "square.and.arrow.down") { choosesFile = true }
+                Menu {
+                    Button { choosesFile = true } label: {
+                        Label { Text("Add from a File") } icon: { Image("ic-download") }
+                    }
                     if let file = try? book.exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
                         ShareLink(
                             item: WordsFile(data: file),
                             preview: SharePreview("OpenRamble Dictionary")
                         ) {
-                            Label("Share as a File", systemImage: "square.and.arrow.up")
+                            Label { Text("Share as a File") } icon: { Tool.image("ic-share") }
                         }
                     }
+                } label: {
+                    Label { Text("More") } icon: { Image("ic-more") }
                 }
             }
         }
@@ -122,168 +117,95 @@ struct WordsView: View {
                 activity.userInfo = ["bundle": payload]
             }
         }
-        .animation(.smooth(duration: 0.3), value: book.entries)
-        .animation(.smooth(duration: 0.3), value: book.snippets)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.entries)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.snippets)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: tab)
     }
 
-    private var wordsEditorCard: some View {
+    private var wordsEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("A word, written your way", text: $written)
-                .font(Theme.words)
-                .focused($focus, equals: .written)
-                .submitLabel(.next)
-                .autocorrectionDisabled()
-                .onSubmit { focus = .spoken }
-
-            Divider()
-
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                TextField("Heard as (if it comes out differently)", text: $spoken)
-                    .font(.subheadline)
+            FieldBlock(focused: focus == .written) {
+                TextField("A word, written your way", text: $written)
+                    .focused($focus, equals: .written)
+                    .submitLabel(.next)
+                    .autocorrectionDisabled()
+                    .onSubmit { focus = .spoken }
+            }
+            FieldBlock(focused: focus == .spoken) {
+                TextField("Heard as, if it comes out differently", text: $spoken)
                     .focused($focus, equals: .spoken)
                     .submitLabel(.done)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .onSubmit(addWord)
-                Button("Add", action: addWord)
-                    .font(.subheadline.weight(.semibold))
-                    .disabled(written.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            Button("add", action: addWord)
+                .buttonStyle(.soft)
+                .disabled(written.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .padding(16)
-        .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
-            }
-        }
+        .tint(Bauspiel.Palette.ink)
     }
 
-    private var snippetsEditorCard: some View {
+    private var snippetsEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("When I say (e.g. my calendar)", text: $trigger)
-                .font(Theme.words)
-                .focused($focus, equals: .trigger)
-                .submitLabel(.next)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .onSubmit { focus = .expansion }
-
-            Divider()
-
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            FieldBlock(focused: focus == .trigger) {
+                TextField("When I say, for example my calendar", text: $trigger)
+                    .focused($focus, equals: .trigger)
+                    .submitLabel(.next)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .onSubmit { focus = .expansion }
+            }
+            FieldBlock(focused: focus == .expansion) {
                 TextField("Insert exact text or link", text: $expansion, axis: .vertical)
-                    .font(.subheadline)
                     .lineLimit(1...4)
                     .focused($focus, equals: .expansion)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                Button("Add", action: addSnippet)
-                    .font(.subheadline.weight(.semibold))
-                    .disabled(trigger.trimmingCharacters(in: .whitespaces).isEmpty || expansion.isEmpty)
+                    .padding(.vertical, 11)
             }
+            Button("add", action: addSnippet)
+                .buttonStyle(.soft)
+                .disabled(trigger.trimmingCharacters(in: .whitespaces).isEmpty || expansion.isEmpty)
         }
-        .padding(16)
-        .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
-            }
-        }
+        .tint(Bauspiel.Palette.ink)
     }
 
     @ViewBuilder
-    private var wordsListCard: some View {
+    private var wordsList: some View {
         if !book.entries.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                let reversed = Array(book.entries.reversed())
-                ForEach(Array(reversed.enumerated()), id: \.element.id) { index, entry in
-                    HStack(alignment: .center, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(entry.written)
-                                .font(Theme.words)
-                            if entry.spoken.compare(entry.written, options: .caseInsensitive) != .orderedSame {
-                                Text("heard as “\(entry.spoken)”")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(book.entries.reversed()) { entry in
+                    ListRow(remove: "Remove \(entry.written)", action: { book.remove(entry.id) }) {
+                        Text(entry.written)
+                            .typeset(Bauspiel.Typography.words)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        if entry.spoken.compare(entry.written, options: .caseInsensitive) != .orderedSame {
+                            Text("heard as “\(entry.spoken)”")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                         }
-                        Spacer()
-                        Button {
-                            book.remove(entry.id)
-                        } label: {
-                            Image(systemName: "minus.circle")
-                                .font(.body)
-                                .foregroundStyle(.tertiary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Remove \(entry.written)")
                     }
-                    .padding(.vertical, 12)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 6)
-
-                    if index + 1 < reversed.count {
-                        Divider().padding(.leading, 16)
-                    }
-                }
-            }
-            .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                if contrast == .increased {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private var snippetsListCard: some View {
+    private var snippetsList: some View {
         if !book.snippets.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                let reversed = Array(book.snippets.reversed())
-                ForEach(Array(reversed.enumerated()), id: \.element.id) { index, snippet in
-                    HStack(alignment: .center, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("“\(snippet.trigger)”")
-                                .font(.subheadline.weight(.semibold))
-                            Text(snippet.expansion)
-                                .font(.footnote.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(3)
-                        }
-                        Spacer()
-                        Button {
-                            book.removeSnippet(snippet.id)
-                        } label: {
-                            Image(systemName: "minus.circle")
-                                .font(.body)
-                                .foregroundStyle(.tertiary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Remove \(snippet.trigger)")
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(book.snippets.reversed()) { snippet in
+                    ListRow(remove: "Remove \(snippet.trigger)", action: { book.removeSnippet(snippet.id) }) {
+                        Text("“\(snippet.trigger)”")
+                            .typeset(Bauspiel.Typography.body)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Text(snippet.expansion)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .lineLimit(3)
                     }
-                    .padding(.vertical, 12)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 6)
-
-                    if index + 1 < reversed.count {
-                        Divider().padding(.leading, 16)
-                    }
-                }
-            }
-            .background(Theme.card(for: colorScheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                if contrast == .increased {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
                 }
             }
         }
@@ -323,6 +245,29 @@ struct WordsView: View {
         case (0, _): updated == 1 ? "1 entry changed." : "\(updated) entries changed."
         default: "\(added) added, \(updated) changed."
         }
+    }
+}
+
+/// One entry: its words, and a grey cross that removes it.
+private struct ListRow<Content: View>: View {
+    let remove: String
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: action) {
+                Image("ic-close-16")
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(remove)
+        }
+        .padding(.vertical, 8)
     }
 }
 

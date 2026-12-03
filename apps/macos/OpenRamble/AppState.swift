@@ -2119,7 +2119,7 @@ public final class AppState: ObservableObject {
         case .unsupportedAudioFormat(let detail):
             return L10n.tr("Couldn't handle the selected microphone's audio format: %@", String(describing: detail))
         case .microphonePermissionDenied:
-            return L10n.tr("No microphone access. Open System Settings.")
+            return L10n.mac("No microphone")
         case .engineUnavailable(let detail):
             return L10n.tr("The microphone stopped responding: %@", String(describing: detail))
         case .diskFull:
@@ -2372,8 +2372,8 @@ public final class AppState: ObservableObject {
                         self.notify(DictationNotice(
                             kind: .info,
                             message: heard
-                                ? L10n.tr("Nothing left after cleanup — the text was kept.")
-                                : L10n.tr("Nothing new was recognized — the text was kept.")
+                                ? L10n.tr("Nothing left after cleanup, so the text was kept.")
+                                : L10n.tr("Nothing new was recognized, so the text was kept.")
                         ))
                         return
                     }
@@ -2469,7 +2469,7 @@ public final class AppState: ObservableObject {
         }
         do {
             try copyText(text)
-            notify(DictationNotice(kind: .info, message: L10n.tr("Copied — to this Mac only.")))
+            notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
         }
@@ -2513,7 +2513,7 @@ public final class AppState: ObservableObject {
         guard takes.indices.contains(index) else { return }
         do {
             try copyText(takes[index])
-            notify(DictationNotice(kind: .info, message: L10n.tr("Copied — to this Mac only.")))
+            notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
         }
@@ -2870,7 +2870,7 @@ public final class AppState: ObservableObject {
             // What was said before bed has already been written down. Let's recognize it and not throw it away.
             noticeAfterSession = DictationNotice(
                 kind: .info,
-                message: L10n.tr("The Mac went to sleep — recording had to stop.")
+                message: L10n.tr("The Mac went to sleep, so recording had to stop.")
             )
             stopCurrentRecording()
         case .preparing:
@@ -4265,7 +4265,7 @@ public final class AppState: ObservableObject {
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
-                message = L10n.tr("Couldn't add “%@” to the Library.", name)
+                message = L10n.mac("Couldn't add “%@” to history.", name)
             }
             self?.notify(DictationNotice(kind: .failure, message: message, reason: .recordingImport))
         }
@@ -4562,7 +4562,7 @@ public final class AppState: ObservableObject {
         let intelligence = self.intelligence
         isEditingSelection = true
         controller?.transformBeforeInsert = { [weak self] instruction, _ in
-            (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac…"))
+            (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
             return try await intelligence.rewrite(text: selected, instruction: instruction)
         }
         controller?.begin(
@@ -4570,7 +4570,7 @@ public final class AppState: ObservableObject {
             isEnabled: isDictationReady,
             isModelReady: modelState.isReady
         )
-        (overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Say how to edit the selection…"))
+        (overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Say how to edit the selection"))
     }
 
     // MARK: - Leaving the Mac
@@ -6054,7 +6054,7 @@ public final class AppState: ObservableObject {
                 // this a rejection rather than a missing model. The repair
                 // redownloads them anyway, so the volume has to be republished
                 // right here: without it the only control on the setup screen
-                // read "Redownload Model — 0 MB".
+                // read "Redownload Model · 0 MB".
                 let filesOnDisk = modelState
                 engineLoadFailure = detail
                 modelState = .repairRequired(detail)
@@ -6369,7 +6369,7 @@ public final class AppState: ObservableObject {
         notify(
             DictationNotice(
                 kind: .info,
-                message: L10n.tr("No new terms to learn — only term-like corrections become replacements.")
+                message: L10n.tr("No new terms to learn. Only term-like corrections become replacements.")
             )
         )
     }
@@ -6539,7 +6539,7 @@ public final class AppState: ObservableObject {
             notify(
                 DictationNotice(
                     kind: .info,
-                    message: L10n.tr("Nothing to import — every phrase in the file is already in the dictionary.")
+                    message: L10n.tr("Nothing to import. Every phrase in the file is already in the dictionary.")
                 )
             )
             return

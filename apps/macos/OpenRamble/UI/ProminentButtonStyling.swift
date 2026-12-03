@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// The screen's one decisive primary action: high-contrast architectural ink
-/// capsule that stays crisp and unmistakable in Light, Dark, active, and
-/// unfocused windows.
+/// The screen's one main action: a filled ink block.
 extension View {
     func prominentActionButtonStyle() -> some View {
-        buttonStyle(InkButtonStyle(prominent: true))
+        buttonStyle(InkButtonStyle())
     }
 }

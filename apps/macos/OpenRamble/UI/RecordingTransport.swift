@@ -1,17 +1,13 @@
 import SwiftUI
 
-/// Precision audio playback deck for a finished recording.
-///
-/// A custom scrubbing bar expands smoothly on hover or drag for effortless
-/// seeking, paired with a tactile circular play button and tabular clocks.
+/// Playback for a finished recording: back, play, forward, the clocks and a
+/// flat track. Play is the one ink block; the rest are soft.
 struct RecordingTransport: View {
     @ObservedObject var player: RecordingPlayer
     @State private var scrubPosition: TimeInterval?
     @State private var wasPlayingBeforeScrub = false
     @State private var isScrubbing = false
     @State private var isTrackHovered = false
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var position: TimeInterval { scrubPosition ?? player.currentTime }
@@ -24,95 +20,66 @@ struct RecordingTransport: View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 Button { player.skip(by: -RecordingPlayer.skipInterval) } label: {
-                    Image(systemName: "gobackward.15")
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    ToolIcon(symbol: "gobackward.15")
                 }
-                .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 30, isCircular: true))
+                .buttonStyle(IconBlockButtonStyle())
                 .accessibilityLabel(L10n.tr("Skip back 15 seconds"))
 
                 Button { player.toggle() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-                        .offset(x: player.isPlaying ? 0 : 1)
-                        .frame(width: 34, height: 34)
-                        .background(
-                            colorScheme == .dark ? Color.white : Color(white: 0.12),
-                            in: Circle()
-                        )
-                        .contentTransition(.symbolEffect(.replace))
+                    ToolIcon(symbol: player.isPlaying ? "pause.fill" : "play.fill")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InkIconBlockStyle())
                 .accessibilityLabel(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play"))
 
                 Button { player.skip(by: RecordingPlayer.skipInterval) } label: {
-                    Image(systemName: "goforward.15")
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    ToolIcon(symbol: "goforward.15")
                 }
-                .buttonStyle(TactilePillButtonStyle(horizontalPadding: 0, height: 30, isCircular: true))
+                .buttonStyle(IconBlockButtonStyle())
                 .accessibilityLabel(L10n.tr("Skip forward 15 seconds"))
             }
             .disabled(player.duration == 0)
-            .opacity(player.duration == 0 ? 0.4 : 1)
 
             Text(RecordingTime.clock(position))
-                .font(.small.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .frame(minWidth: 40, alignment: .trailing)
 
             scrubber
                 .disabled(player.duration == 0)
 
             Text(RecordingTime.clock(player.duration))
-                .font(.small.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(minWidth: 40, alignment: .leading)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(
-            SurfacePalette.recessed(for: colorScheme),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(
-                    SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased),
-                    lineWidth: contrast == .increased ? GlassTokens.Stroke.emphasised : GlassTokens.Stroke.hairline
-                )
-        }
+        .contentBlock(padding: 8)
         .frame(maxWidth: 748)
         .frame(maxWidth: .infinity)
     }
 
     private var scrubber: some View {
         let expanded = isTrackHovered || isScrubbing
-        let trackHeight: CGFloat = expanded ? 6 : 4
-        let thumbDiameter: CGFloat = isScrubbing ? 13 : (isTrackHovered ? 11 : 0)
+        let trackHeight: CGFloat = 4
+        let thumbHeight: CGFloat = isScrubbing ? 16 : (isTrackHovered ? 12 : 0)
 
         return GeometryReader { geometry in
             let width = max(1, geometry.size.width)
             let filledWidth = width * progress
 
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.10))
+                Rectangle()
+                    .fill(Bauspiel.Palette.soft3)
                     .frame(height: trackHeight)
 
-                Capsule(style: .continuous)
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.88) : Color(white: 0.15))
-                    .frame(width: max(trackHeight, filledWidth), height: trackHeight)
+                Rectangle()
+                    .fill(Bauspiel.Palette.ink)
+                    .frame(width: filledWidth, height: trackHeight)
 
-                if thumbDiameter > 0 && player.duration > 0 {
-                    Circle()
-                        .fill(colorScheme == .dark ? Color.white : Color(white: 0.12))
-                        .frame(width: thumbDiameter, height: thumbDiameter)
-                        .shadow(color: .black.opacity(0.22), radius: 2.5, y: 1)
-                        .offset(x: min(max(0, filledWidth - thumbDiameter / 2), width - thumbDiameter))
+                if thumbHeight > 0 && player.duration > 0 {
+                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small)
+                        .fill(Bauspiel.Palette.ink)
+                        .frame(width: 4, height: thumbHeight)
+                        .offset(x: min(max(0, filledWidth - 2), width - 4))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,8 +107,8 @@ struct RecordingTransport: View {
                     }
             )
             .onHover { isTrackHovered = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: expanded)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: thumbDiameter)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: expanded)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: thumbHeight)
         }
         .frame(height: 24)
         .accessibilityRepresentation {
@@ -155,5 +122,40 @@ struct RecordingTransport: View {
             .accessibilityLabel(L10n.tr("Position"))
             .accessibilityValue(L10n.tr("Position %@ of %@", String(describing: RecordingTime.spoken(position)), String(describing: RecordingTime.spoken(player.duration))))
         }
+    }
+}
+
+/// Play: the transport's one ink block. With no audio to play the block goes
+/// and the sign stays, grey, as on every push that cannot act.
+private struct InkIconBlockStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        InkIconBlock(configuration: configuration)
+    }
+}
+
+private struct InkIconBlock: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    var body: some View {
+        let pressed = configuration.isPressed && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        configuration.label
+            .foregroundStyle(isEnabled ? Bauspiel.Palette.onInk : Bauspiel.Palette.grey)
+            .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
+            .background(fill(pressed: pressed), in: shape)
+            .offset(y: pressed && !reduceMotion ? Bauspiel.Motion.flatTravel : 0)
+            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+            .animation(Bauspiel.Motion.quick, value: isHovered)
+            .contentShape(shape)
+            .onHover { isHovered = $0 }
+    }
+
+    private func fill(pressed: Bool) -> Color {
+        guard isEnabled else { return .clear }
+        return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
     }
 }

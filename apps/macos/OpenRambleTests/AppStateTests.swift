@@ -1260,7 +1260,7 @@ final class AppStateTests: XCTestCase {
         monitor.onPress?()
 
         XCTAssertEqual(state.dictationState, .idle)
-        try await waitForNotice(containing: "microphone access")
+        try await waitForNotice(containing: "No microphone")
     }
 
     /// The same response to a gesture without holding: remain silent on a double tap
@@ -2490,7 +2490,7 @@ final class RecoveredFileTests: XCTestCase {
         harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The Mac went to sleep — recording had to stop. This dictation couldn't be saved to History."
+        let joined = "The Mac went to sleep, so recording had to stop. This dictation couldn't be saved to History."
         XCTAssertEqual(state.lastNotice?.message, joined)
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)

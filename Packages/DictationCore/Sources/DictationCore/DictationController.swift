@@ -1284,7 +1284,7 @@ public final class DictationController {
             case .reportSilentInput:
                 let notice = DictationNotice(
                     kind: .failure,
-                    message: L10n.tr("The microphone recorded nothing — check that the right input device is selected and not muted."),
+                    message: L10n.tr("The microphone recorded nothing. Check that the right input device is selected and not muted."),
                     reason: .silentInput
                 )
                 await report(notice, session: session)
@@ -1691,7 +1691,7 @@ public final class DictationController {
                 notice = DictationNotice(
                     kind: .warning,
                     message: microphoneName?().map { L10n.tr("Heard only silence from %@.", $0) }
-                        ?? L10n.tr("Nothing was recognized — nothing was inserted."),
+                        ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
                     wordsDidNotLand: true
                 )
             } else {
@@ -1734,12 +1734,12 @@ public final class DictationController {
                 let message: String
                 switch kept {
                 case true?:
-                    message = L10n.tr("Nothing was recognized — the recording is in History.")
+                    message = L10n.tr("Nothing was recognized. The recording is in History.")
                 case false?:
-                    message = L10n.tr("Nothing was recognized — nothing was inserted.")
+                    message = L10n.tr("Nothing was recognized, so nothing was inserted.")
                         + L10n.tr(" The local take will be checked for automatic recovery on the next launch.")
                 case nil:
-                    message = L10n.tr("Nothing was recognized — nothing was inserted.")
+                    message = L10n.tr("Nothing was recognized, so nothing was inserted.")
                 }
                 notice = DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
             }

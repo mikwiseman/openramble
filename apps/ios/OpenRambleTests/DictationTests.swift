@@ -31,6 +31,17 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(rig.dictation.notice, .copied)
     }
 
+    func testTheTakeJustWrittenIsNamedSoItsRowCanSayKept() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        XCTAssertNil(rig.dictation.lastWritten)
+
+        await rig.dictation.start()
+        await rig.dictation.finish()
+
+        XCTAssertEqual(rig.dictation.lastWritten, rig.store.takes.last?.id)
+    }
+
     func testCopyingCanBeTurnedOff() async throws {
         let rig = await Rig()
         defer { rig.clean() }

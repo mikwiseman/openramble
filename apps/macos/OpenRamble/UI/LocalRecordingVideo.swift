@@ -77,20 +77,20 @@ struct LocalRecordingVideoPlaceholder: View {
     let detail: String
 
     var body: some View {
-        VStack(spacing: GlassTokens.Space.inline) {
+        VStack(spacing: (3 * Bauspiel.grid)) {
             Image(systemName: "video.slash")
                 .font(.title2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
             Text(title)
                 .font(.headline)
             Text(detail)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: 180)
-        .padding(GlassTokens.Space.section)
-        .contentSurface(RoundedRectangle(cornerRadius: GlassTokens.Radius.surface, style: .continuous))
+        .padding((6 * Bauspiel.grid))
+        .contentSurface(RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

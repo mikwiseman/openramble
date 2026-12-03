@@ -35,7 +35,8 @@ enum ShortcutRecording {
     }
 }
 
-/// Tactile keycap-styled shortcut recorder: click once, press the keys you want.
+/// A shortcut field: click once, press the keys you want. While it listens
+/// for keys its edge is the 3 pt ink line of a focused field.
 struct ShortcutRecorder: View {
     @Binding var shortcut: KeyCombination?
     /// Shortcuts already spoken for elsewhere, with the name to blame.
@@ -45,7 +46,6 @@ struct ShortcutRecorder: View {
     @State private var isHovered = false
     @State private var problem: String?
     @FocusState private var isFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -55,23 +55,21 @@ struct ShortcutRecorder: View {
                 isRecording.toggle()
                 problem = nil
             } label: {
-                Text(label)
-                    .font(.system(size: 12.5, weight: shortcut != nil || isRecording ? .semibold : .medium).monospacedDigit())
-                    .tracking(shortcut != nil && !isRecording ? 0.6 : 0)
+                LabelText(label)
                     .foregroundStyle(labelColor)
-                    .padding(.horizontal, 12)
-                    .frame(minWidth: 82, minHeight: 28)
+                    .padding(.horizontal, Bauspiel.Size.fieldPadding)
+                    .frame(minWidth: 82, minHeight: Bauspiel.Size.control)
                     .background(pillBackground, in: shape)
                     .overlay {
-                        shape.strokeBorder(pillBorder, lineWidth: isRecording ? 1.5 : 0.75)
+                        shape.strokeBorder(pillBorder, lineWidth: isRecording ? Bauspiel.Line.fieldFocus : Bauspiel.Line.field)
                     }
                     .contentShape(shape)
             }
             .buttonStyle(.plain)
             .focused($isFocused)
             .onHover { isHovered = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isRecording)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isRecording)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
             .accessibilityLabel(L10n.tr("Shortcut"))
             .accessibilityValue(shortcut?.displayString ?? L10n.tr("None"))
             .accessibilityHint(
@@ -83,7 +81,7 @@ struct ShortcutRecorder: View {
             if let problem {
                 Text(problem)
                     .font(.detail)
-                    .foregroundStyle(StatusColorRole.attention.color)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -95,35 +93,26 @@ struct ShortcutRecorder: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
     }
 
     private var pillBackground: Color {
-        if isRecording {
-            return Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.12)
-        }
-        if isHovered {
-            return SurfacePalette.hoverFill(for: colorScheme)
-        }
-        return SurfacePalette.recessed(for: colorScheme)
+        isHovered && !isRecording ? Bauspiel.Palette.soft : Bauspiel.Palette.page
     }
 
     private var pillBorder: Color {
-        if isRecording { return .accentColor }
-        if contrast == .increased { return .primary.opacity(0.45) }
-        return colorScheme == .dark
-            ? Color.white.opacity(isHovered ? 0.18 : 0.11)
-            : Color.black.opacity(isHovered ? 0.15 : 0.09)
+        if isRecording { return Bauspiel.Palette.ink }
+        return contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.soft3
     }
 
     private var label: String {
-        if isRecording { return L10n.tr("Press keys…") }
+        if isRecording { return L10n.tr("Press keys") }
         return shortcut?.displayString ?? L10n.tr("Off")
     }
 
     private var labelColor: Color {
-        if isRecording { return .accentColor }
-        return shortcut == nil ? .secondary : .primary
+        if isRecording { return Bauspiel.Palette.ink }
+        return shortcut == nil ? Bauspiel.Palette.grey : Bauspiel.Palette.ink
     }
 
     private func handle(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {

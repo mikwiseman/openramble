@@ -2,88 +2,70 @@ import AVFoundation
 import DictationCore
 import SwiftUI
 
-/// One dictation as an editorial manuscript page: generous margins, luminous
-/// New York serif words, and a cohesive tactile action strip underneath.
+/// One dictation: when, the words in the system face, and the soft blocks
+/// that act on it.
 struct DictationDetail: View {
     @ObservedObject var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
 
     @State private var copied = false
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var audioURL: URL? { state.historyAudioURL(for: entry) }
     private var isPlaying: Bool { player.playingID == entry.id }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 6 * Bauspiel.grid) {
+                HStack(spacing: 6) {
                     Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, locale: L10n.shared.language.locale)))
-                        .font(.detail.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.meta)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                     if entry.isKept {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 10))
-                            .foregroundStyle(StatusColorRole.attention.color)
-                            .accessibilityHidden(true)
+                        ToolIcon(symbol: "tray", size: 12)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                     }
                 }
 
-                // What was said: luminous serif with print-grade leading and measure.
+                // What was said, in the system face: the person's words.
                 if entry.text.isEmpty {
                     Text(L10n.tr("Nothing recognized"))
-                        .font(.words(28))
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.wordsLarge)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                 } else {
                     Text(entry.text)
-                        .font(.words(28))
-                        .tracking(-0.25)
-                        .lineSpacing(9)
+                        .bauspiel(Bauspiel.Typography.wordsLarge)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                // Cohesive tactile action strip anchored beneath the words.
-                HStack(spacing: 8) {
+                HStack(spacing: Bauspiel.Size.buttonGap) {
                     if let audioURL {
                         Button {
                             player.toggle(entry.id, url: audioURL)
                         } label: {
-                            Label(
-                                isPlaying ? L10n.tr("Stop") : L10n.tr("Play"),
-                                systemImage: isPlaying ? "stop.fill" : "play.fill"
-                            )
-                            .font(.system(size: 13, weight: .medium))
+                            if isPlaying {
+                                SignView(sign: .stop, size: 12, ink: Bauspiel.Palette.ink)
+                            } else {
+                                ToolIcon(symbol: "play.fill")
+                            }
                         }
-                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 13, height: 32))
-                        .background(
-                            isPlaying
-                                ? Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.12)
-                                : SurfacePalette.recessed(for: colorScheme),
-                            in: Capsule(style: .continuous)
-                        )
-                        .foregroundStyle(isPlaying ? Color.accentColor : .primary)
+                        .buttonStyle(IconBlockButtonStyle())
+                        .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
                         .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
 
-                        Button {
+                        Button(L10n.tr("Recognize again")) {
                             state.retranscribeHistoryEntry(entry)
-                        } label: {
-                            Label(L10n.tr("Recognize again"), systemImage: "arrow.clockwise")
-                                .font(.system(size: 13, weight: .medium))
                         }
-                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
-                        .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
-                        .foregroundStyle(.secondary)
+                        .buttonStyle(SoftButtonStyle())
                         .disabled(state.isRetranscribing)
                         .help(L10n.tr("Recognize this recording again"))
                         .accessibilityLabel(L10n.tr("Recognize this recording again"))
                     } else {
                         Text(L10n.tr("Recording no longer on disk"))
-                            .font(.detail)
-                            .foregroundStyle(.tertiary)
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                     }
 
                     Spacer(minLength: 8)
@@ -93,59 +75,46 @@ struct DictationDetail: View {
                             state.copyHistoryEntry(entry)
                             copied = true
                             Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(1200))
+                                try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                                 copied = false
                             }
                         } label: {
-                            Label(
-                                copied ? L10n.tr("Copied") : L10n.tr("Copy"),
-                                systemImage: copied ? "checkmark" : "doc.on.doc"
-                            )
-                            .font(.system(size: 13, weight: .medium))
-                            .contentTransition(.symbolEffect(.replace))
+                            HStack(spacing: 6) {
+                                if copied {
+                                    SignView(sign: .done, size: 16)
+                                } else {
+                                    ToolIcon(symbol: "doc.on.doc")
+                                }
+                                Text(copied ? L10n.tr("Copied") : L10n.tr("Copy"))
+                            }
                         }
-                        .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
-                        .background(
-                            copied
-                                ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.20 : 0.11)
-                                : SurfacePalette.recessed(for: colorScheme),
-                            in: Capsule(style: .continuous)
-                        )
-                        .foregroundStyle(copied ? StatusColorRole.success.color : .primary)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: copied)
+                        .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(L10n.tr("Copy this dictation"))
                     }
 
                     Button {
                         state.setHistoryEntryKept(!entry.isKept, for: entry)
                     } label: {
-                        Label(
-                            L10n.tr("Keep"),
-                            systemImage: entry.isKept ? "star.fill" : "star"
-                        )
-                        .font(.system(size: 13, weight: .medium))
+                        HStack(spacing: 6) {
+                            if entry.isKept {
+                                SignView(sign: .done, size: 16)
+                            } else {
+                                ToolIcon(symbol: "tray")
+                            }
+                            Text(entry.isKept ? L10n.tr("Kept") : L10n.tr("Keep"))
+                        }
                     }
-                    .buttonStyle(TactilePillButtonStyle(horizontalPadding: 12, height: 32))
-                    .background(
-                        entry.isKept
-                            ? StatusColorRole.attention.color.opacity(colorScheme == .dark ? 0.20 : 0.12)
-                            : SurfacePalette.recessed(for: colorScheme),
-                        in: Capsule(style: .continuous)
-                    )
-                    .foregroundStyle(entry.isKept ? StatusColorRole.attention.color : .secondary)
+                    .buttonStyle(SoftButtonStyle())
                     .help(entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"))
                     .accessibilityLabel(entry.isKept ? L10n.tr("Kept. Stop keeping") : L10n.tr("Keep this dictation"))
                 }
-                .padding(.top, 8)
+                .padding(.top, 4 * Bauspiel.grid)
                 .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                        .frame(height: GlassTokens.Stroke.hairline)
-                        .offset(y: -8)
+                    BlockDivider()
                 }
             }
-            .frame(maxWidth: GlassTokens.Block.column, alignment: .leading)
-            .padding(.horizontal, GlassTokens.Block.page + 8)
+            .frame(maxWidth: 620, alignment: .leading)
+            .padding(.horizontal, (13 * Bauspiel.grid))
             .padding(.top, 42)
             .padding(.bottom, 100)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,7 +123,7 @@ struct DictationDetail: View {
     }
 }
 
-/// The waiting take, pinned cleanly to the top of the Library detail pane.
+/// The waiting take, pinned to the top of the history detail pane.
 struct WaitingTakePin: View {
     @ObservedObject var state: AppState
     let waiting: WaitingWords
@@ -162,34 +131,35 @@ struct WaitingTakePin: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                StateGlyphView(glyph: waiting.glyph, size: 12)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
+                StateGlyphView(glyph: waiting.glyph, size: 16)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                 Text(waiting.reason(key: state.hotkey.shortTitle))
-                    .font(.system(size: 13, weight: .semibold))
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
 
             Text(waiting.words)
-                .font(.words(19))
-                .lineSpacing(4)
+                .bauspiel(Bauspiel.Typography.words)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(4)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(alignment: .center, spacing: GlassTokens.Space.inline) {
+            HStack(alignment: .center, spacing: (3 * Bauspiel.grid)) {
                 if let fix = waiting.lastingFix {
                     Text(fix)
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let note = waiting.note {
                     Text(note)
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: GlassTokens.Space.inline)
+                Spacer(minLength: (3 * Bauspiel.grid))
                 if waiting.isCopied {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }
                         .buttonStyle(QuietButtonStyle())
@@ -205,40 +175,42 @@ struct WaitingTakePin: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(waiting.isCopied ? .success : .attention, padding: 18)
+        .contentBlock(padding: 18)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(waiting.isCopied ? L10n.tr("Copied") : L10n.tr("Words waiting."))
     }
 }
 
-/// Audio kept after an interrupted dictation: quiet attention banner on top of the sidebar.
+/// Audio kept after an interrupted dictation: a soft block with the
+/// needs-you sign on top of the sidebar.
 struct UnfinishedDictationsNote: View {
     @ObservedObject var state: AppState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                StateGlyphView(glyph: .attention, size: 11)
+                StateGlyphView(glyph: .attention, size: 16)
                 Text(state.recordingRecoveryStorageFaulted
                     ? L10n.tr("Keeping interrupted recordings is switched off")
                     : L10n.tr("Unfinished dictations: %@", String(describing: state.recoveredRecordingCount)))
                     .font(.detail.weight(.semibold))
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(state.recordingRecoveryStorageFaulted
                 ? L10n.tr("The app could not record what is safe to delete, so it stops rather than guess about your voice data.")
                 : L10n.tr("Their audio was kept so nothing was lost. It is deleted within seven days."))
                 .font(.small)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.tr("Show in Finder")) { state.revealRecoveredRecordings() }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
+            Button { state.revealRecoveredRecordings() } label: {
+                Text(LabelCase.text(L10n.tr("Show in Finder"))).textCase(nil)
+            }
+                .buttonStyle(SoftButtonStyle())
                 .accessibilityHint(L10n.tr("Opens the folder holding the kept audio"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(.attention, padding: 12)
+        .contentBlock(padding: 12)
         .accessibilityElement(children: .contain)
     }
 }

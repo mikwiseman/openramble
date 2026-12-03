@@ -112,7 +112,7 @@ final class MenuTakesTests: XCTestCase {
         XCTAssertEqual(harness.copied, ["First thought."])
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["First thought.", "Second thought."], "only the two takes themselves")
-        XCTAssertEqual(state.lastNotice?.message, "Copied — to this Mac only.")
+        XCTAssertEqual(state.lastNotice?.message, "Copied to this Mac only.")
     }
 
     /// Not a second history: a take leaves the menu with its History entry,

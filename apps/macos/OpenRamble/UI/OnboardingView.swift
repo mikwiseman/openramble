@@ -3,11 +3,11 @@ import DictationCore
 import LocalASR
 import SwiftUI
 
-/// First launch: from installation to a verified dictation and full feature guide.
+/// First launch: from installation to a verified dictation and the feature
+/// guide.
 ///
-/// Four focused steps on a calm architectural canvas: a physical keycap that
-/// answers your hand, one unified setup checklist card, an interactive try-out
-/// playground, and a complete feature guide you can revisit anytime.
+/// Four steps on the page: the key that answers your hand, one setup block,
+/// a try-out where the first words land, and the guide.
 struct OnboardingView: View {
     @ObservedObject var state: AppState
     let onFinish: () -> Void
@@ -52,11 +52,7 @@ struct OnboardingView: View {
                         : .push(from: movingForward ? .trailing : .leading)
                 )
 
-            // Subtle architectural seam separating step content from footer navigation.
-            Rectangle()
-                .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                .frame(height: GlassTokens.Stroke.hairline)
-                .accessibilityHidden(true)
+            BlockDivider(inset: 0)
 
             VStack(spacing: 8) {
                 ZStack {
@@ -72,13 +68,12 @@ struct OnboardingView: View {
                         Spacer()
                         nextButton
                     }
-                    .controlSize(.large)
                 }
 
                 // Centered below the step indicator so the footer stays optically balanced.
                 Text(navigationBlockReason ?? " ")
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -91,6 +86,7 @@ struct OnboardingView: View {
         }
         .frame(width: 760, height: 700)
         .background(SurfacePalette.canvas(for: colorScheme))
+        .tint(Bauspiel.Palette.ink)
         .confirmationDialog(
             L10n.tr("Repair Accessibility access?"),
             isPresented: $showAccessibilityRepairConfirmation,
@@ -117,63 +113,54 @@ struct OnboardingView: View {
 
     // MARK: - Step 1: Welcome
 
-    /// One physical centerpiece: the machined keycap in its well. Pressing the
-    /// real key depresses it and confirms the hand's landing spot.
+    /// One thing on the screen: the key. Pressing the real key presses the cap
+    /// and says that it is the one.
     private var welcome: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 4)
 
-            BrandMarkGlyph(size: 26)
-                .foregroundStyle(.primary)
-                .frame(width: 50, height: 50)
-                .groupedCardSurface(cornerRadius: 14)
-                .padding(.bottom, 18)
+            BrandMarkGlyph(size: 44)
+                .frame(width: 56, height: 56)
+                .padding(.bottom, 20)
+                .accessibilityHidden(true)
 
-            Text(L10n.tr("Hold a key, speak, let go."))
-                .displayHeading(36)
+            LabelText(L10n.mac("Hold, speak, let go"), role: Bauspiel.Typography.display)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
             Text(L10n.tr("The words appear at your cursor, in any app."))
-                .font(.system(size: 15.5))
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
 
             KeyCap(title: state.hotkey.shortTitle, size: .hero, isPressed: keyEcho.isDown)
-                .padding(.top, 30)
+                .padding(.top, 32)
 
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 if keyEcho.wasPressed {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(StatusColorRole.success.color)
+                    SignView(sign: .done, size: 16)
+                        .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                 }
                 Text(keyEcho.wasPressed
                     ? L10n.tr("That is your dictation key.")
                     : L10n.tr("Press %@ to find it.", String(describing: state.hotkey.title)))
-                    .font(.system(size: 12.5, weight: keyEcho.wasPressed ? .medium : .regular))
-                    .foregroundStyle(keyEcho.wasPressed ? .primary : .secondary)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(keyEcho.wasPressed ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background(
-                keyEcho.wasPressed
-                    ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.16 : 0.10)
-                    : SurfacePalette.recessed(for: colorScheme),
-                in: Capsule(style: .continuous)
-            )
+            .frame(height: 20)
             .padding(.top, 16)
-            .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.2), value: keyEcho.wasPressed)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: keyEcho.wasPressed)
             .accessibilityHidden(true)
 
             Spacer(minLength: 18)
 
-            // Four concrete pillars so the person sees the full scope before setup.
-            HStack(spacing: 10) {
+            // The whole scope, before setup.
+            HStack(spacing: 8) {
                 welcomePillar(
-                    symbol: "waveform",
+                    symbol: "mic",
                     title: L10n.tr("Dictation anywhere"),
                     detail: L10n.tr("Hold or double-press in any app")
                 )
@@ -183,40 +170,29 @@ struct OnboardingView: View {
                     detail: L10n.tr("Removes fillers without rewriting")
                 )
                 welcomePillar(
-                    symbol: "record.circle",
+                    symbol: "person.2",
                     title: L10n.tr("Meetings and screen"),
                     detail: L10n.tr("Local speakers and summaries")
                 )
                 welcomePillar(
-                    symbol: "lock.shield",
+                    symbol: "laptopcomputer",
                     title: L10n.tr("100% offline"),
                     detail: L10n.tr("No account, open source")
                 )
             }
-            .padding(.bottom, 12)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 8)
 
-            // The privacy promise, calm and transparent.
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 1)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(PrivacySentence.text)
-                        .font(.detail)
-                        .foregroundStyle(.primary.opacity(0.84))
-                        .lineSpacing(1.5)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(L10n.tr("No account. Free and open source."))
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
-                }
+            HStack(alignment: .top, spacing: 12) {
+                ToolIcon(symbol: "laptopcomputer")
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Text(PrivacySentence.text)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .groupedCardSurface(cornerRadius: 14)
+            .contentBlock(padding: 12)
             .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity)
@@ -229,20 +205,19 @@ struct OnboardingView: View {
 
     private func welcomePillar(symbol: String, title: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            RowIconBadge(symbol: symbol)
-            Text(title)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(.primary)
+            ToolIcon(symbol: symbol, size: 20)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .padding(.bottom, 2)
+            LabelText(title)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail)
-                .font(.small)
-                .foregroundStyle(.secondary)
-                .lineSpacing(1.5)
+                .bauspiel(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .groupedCardSurface(cornerRadius: 14)
+        .contentBlock(padding: 12)
     }
 
     // MARK: - Step 2: Setup
@@ -254,7 +229,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 0) {
                 OnboardingStepHeader(
                     title: L10n.tr("Set up OpenRamble"),
-                    subtitle: L10n.tr("One download, two permissions — speech never leaves this Mac.")
+                    subtitle: L10n.tr("One download, two permissions. Speech never leaves this Mac.")
                 )
                 .padding(.bottom, 26)
 
@@ -304,14 +279,18 @@ struct OnboardingView: View {
                     ) {
                         if needsAccessibilityRepair {
                             HStack(spacing: 8) {
-                                Button(L10n.tr("Show the app in Finder")) {
+                                Button {
                                     state.revealApplicationForAccessibility()
+                                } label: {
+                                    LabelText(L10n.tr("Show the app in Finder"))
                                 }
-                                Button(L10n.tr("Open System Settings")) {
+                                Button {
                                     state.openAccessibilitySettings()
+                                } label: {
+                                    LabelText(L10n.tr("Open System Settings"))
                                 }
                             }
-                            .controlSize(.small)
+                            .buttonStyle(SoftButtonStyle())
                             .padding(.top, 6)
                         }
                         if AccessibilityRepairLink.isShown(
@@ -336,21 +315,18 @@ struct OnboardingView: View {
                             }
                         }
                         .labelsHidden()
+                        .tint(Bauspiel.Palette.ink)
                         .accessibilityLabel(L10n.tr("Dictation key"))
                     }
                 }
                 .groupedCardSurface()
 
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 2)
-                        .accessibilityHidden(true)
+                    ToolIcon(symbol: "keyboard", size: 16)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                     Text(L10n.tr("Accessibility is used only to notice your dictation key and insert finished text. Other keystrokes are never logged or stored. Input Monitoring is not needed."))
-                        .font(.detail)
-                        .foregroundStyle(.secondary)
-                        .lineSpacing(2)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 6)
@@ -393,8 +369,8 @@ struct OnboardingView: View {
 
     // MARK: - Step 3: Interactive Try-Out Playground
 
-    /// Teach by doing: three switchable practice prompts over an editorial paper
-    /// surface where the person's first spoken words arrive.
+    /// Teach by doing: three practice prompts over a soft block where the
+    /// person's first spoken words land.
     private var tryIt: some View {
         VStack(alignment: .leading, spacing: 16) {
             OnboardingStepHeader(
@@ -402,39 +378,17 @@ struct OnboardingView: View {
                 subtitle: L10n.tr("Let go when you are done. The words land in the note below.")
             )
 
-            // Switchable scenario pills so the person can try Clean Verbatim,
-            // hands-free lists, or terminal commands right away.
             HStack(spacing: 8) {
-                ForEach(OnboardingTryOutPrompt.allCases) { prompt in
-                    Button {
-                        selectedPrompt = prompt
-                        if !trialSucceeded { trial = "" }
-                        trialFocused = true
-                    } label: {
-                        Text(prompt.title())
-                            .font(.system(size: 12.5, weight: selectedPrompt == prompt ? .semibold : .medium))
-                            .foregroundStyle(selectedPrompt == prompt ? .primary : .secondary)
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 6)
-                            .background(
-                                selectedPrompt == prompt
-                                    ? SurfacePalette.card(for: colorScheme)
-                                    : SurfacePalette.recessed(for: colorScheme),
-                                in: Capsule(style: .continuous)
-                            )
-                            .overlay {
-                                if selectedPrompt == prompt {
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(
-                                            SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
-                                            lineWidth: 0.75
-                                        )
-                                }
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isDictationBusy)
+                BlockSwitcher(
+                    options: OnboardingTryOutPrompt.allCases,
+                    selection: $selectedPrompt,
+                    title: { $0.title() }
+                ) {
+                    if !trialSucceeded { trial = "" }
+                    trialFocused = true
                 }
+                .fixedSize()
+                .disabled(isDictationBusy)
                 Spacer()
                 if !trial.isEmpty {
                     Button(L10n.tr("Clear")) {
@@ -442,176 +396,125 @@ struct OnboardingView: View {
                         trialFocused = true
                     }
                     .buttonStyle(QuietButtonStyle())
-                    .controlSize(.small)
                     .disabled(isDictationBusy)
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selectedPrompt)
 
             if let line = modelCard.setupLine {
                 HStack(spacing: 8) {
                     if state.isPreparingEngine {
                         ProgressView()
                             .controlSize(.small)
+                            .tint(Bauspiel.Palette.ink)
                             .accessibilityHidden(true)
                     }
                     Text(line)
-                        .font(.detail.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
                 .frame(maxWidth: .infinity, alignment: .center)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(modelCard.announcement)
             }
 
-            // Editorial manuscript paper card.
+            // Where the first words land: the person's words, in the system face.
             ZStack(alignment: .topTrailing) {
-                VStack(alignment: .leading, spacing: 0) {
-                    TextEditor(text: $trial)
-                        .font(.words(21))
-                        .lineSpacing(6)
-                        .frame(minHeight: 130, maxHeight: .infinity)
-                        .focused($trialFocused)
-                        .scrollContentBackground(.hidden)
-                        .onAppear { trialFocused = true }
-                        .accessibilityLabel(L10n.tr("Trial dictation field"))
-                        .overlay(alignment: .topLeading) {
-                            if trial.isEmpty {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(L10n.tr("Try saying"))
-                                        .font(.small.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
-                                    Text(selectedPrompt.phrase())
-                                        .font(.words(21))
-                                        .lineSpacing(5)
-                                        .foregroundStyle(.tertiary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .padding(.leading, 5)
-                                .padding(.top, 1)
-                                .allowsHitTesting(false)
-                                .accessibilityElement(children: .combine)
+                TextEditor(text: $trial)
+                    .font(Bauspiel.Typography.words.font())
+                    .lineSpacing(Bauspiel.Typography.words.lineHeight - Bauspiel.Typography.words.size * 1.2)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .frame(minHeight: 130, maxHeight: .infinity)
+                    .focused($trialFocused)
+                    .scrollContentBackground(.hidden)
+                    .onAppear { trialFocused = true }
+                    .accessibilityLabel(L10n.tr("Trial dictation field"))
+                    .overlay(alignment: .topLeading) {
+                        if trial.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                LabelText(L10n.tr("Try saying"), role: Bauspiel.Typography.smallLabel)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                Text(selectedPrompt.phrase())
+                                    .bauspiel(Bauspiel.Typography.words)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
+                            .padding(.leading, 5)
+                            .padding(.top, 1)
+                            .allowsHitTesting(false)
+                            .accessibilityElement(children: .combine)
                         }
-                }
-                .padding(22)
+                    }
+                    .padding(20)
 
-                if trialSucceeded {
-                    HStack(spacing: 6) {
-                        StateGlyphView(glyph: .pasted, size: 11)
-                        Text(L10n.tr("Done — dictation works"))
-                            .font(.small.weight(.semibold))
+                Group {
+                    if trialSucceeded {
+                        trialState(sign: .done, title: L10n.mac("Dictation works"))
+                    } else if isListening {
+                        trialState(sign: .sky, title: L10n.tr("Listening"))
                     }
-                    .foregroundStyle(StatusColorRole.success.color)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 5)
-                    .background(
-                        StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.20 : 0.12),
-                        in: Capsule(style: .continuous)
-                    )
-                    .padding(14)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                    .accessibilityHidden(true)
-                } else if isListening {
-                    HStack(spacing: 6) {
-                        StateGlyphView(glyph: .listening, size: 9)
-                        Text(L10n.tr("Listening"))
-                            .font(.small.weight(.semibold))
-                    }
-                    .foregroundStyle(StatusColorRole.recording.color)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 5)
-                    .background(
-                        StatusColorRole.recording.color.opacity(colorScheme == .dark ? 0.20 : 0.12),
-                        in: Capsule(style: .continuous)
-                    )
-                    .padding(14)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                    .accessibilityHidden(true)
                 }
+                .padding(14)
+                .accessibilityHidden(true)
             }
-            .background(
-                SurfacePalette.card(for: colorScheme),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(
-                        trialSucceeded
-                            ? StatusColorRole.success.color.opacity(colorScheme == .dark ? 0.08 : 0.045)
-                            : .clear
-                    )
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(
-                        trialBorder,
-                        lineWidth: trialSucceeded || isListening ? 1.25 : 0.75
-                    )
-            }
-            .shadow(color: SurfacePalette.cardShadow(for: colorScheme), radius: 5, y: 1.5)
-            .animation(reduceMotion ? nil : .spring(duration: 0.30, bounce: 0.18), value: trialSucceeded)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isListening)
+            .contentBlock(padding: 0)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: trialSucceeded)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isListening)
 
             Text(selectedPrompt.note(hotkeyTitle: state.hotkey.title))
-                .font(.detail)
-                .foregroundStyle(.secondary)
-                .lineSpacing(1.8)
+                .bauspiel(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
 
-            // Tactile key strip beneath the manuscript.
-            HStack(alignment: .center, spacing: GlassTokens.Space.stack) {
+            // The key, and what it does now.
+            HStack(alignment: .center, spacing: (4 * Bauspiel.grid)) {
                 DictationKeyMenu(
                     hotkey: $state.hotkey,
                     isPressed: isListening && !state.isHandsFreeActive
                 )
                 .disabled(isDictationBusy)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     if trialSucceeded {
-                        HStack(spacing: 7) {
-                            StateGlyphView(glyph: .pasted, size: 13)
-                            Text(L10n.tr("Done — dictation works"))
-                                .font(.system(size: 14, weight: .semibold))
+                        HStack(spacing: 8) {
+                            SignView(sign: .done, size: 16)
+                            LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.heading)
+                                .foregroundStyle(Bauspiel.Palette.ink)
                         }
                         .accessibilityElement(children: .combine)
                         Text(L10n.tr("Continue to see all shortcuts, voice commands, and local meeting tools."))
-                            .font(.detail)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(1.5)
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else if isListening {
-                        HStack(spacing: 7) {
-                            StateGlyphView(glyph: .listening, size: 12)
-                            Text(L10n.tr("Listening"))
-                                .font(.system(size: 14, weight: .semibold))
+                    } else if isDictationBusy {
+                        // Escape cancels while the take listens or writes.
+                        HStack(spacing: 8) {
+                            StateGlyphView(glyph: isListening ? .listening : .working, size: 16)
+                            LabelText(isListening ? L10n.tr("Listening") : L10n.mac("Writing"), role: Bauspiel.Typography.heading)
+                                .foregroundStyle(Bauspiel.Palette.ink)
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(L10n.tr("Recording"))
+                        .accessibilityLabel(isListening ? L10n.tr("Recording") : L10n.mac("Writing"))
+                        EscapeHint()
                     } else if let warning = state.hotkeyWarning {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            StateGlyphView(glyph: .attention, size: 12)
-                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                            StateGlyphView(glyph: .attention, size: 16)
+                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                             Text(warning)
-                                .font(.detail)
-                                .foregroundStyle(.secondary)
+                                .bauspiel(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
                     } else {
-                        Text(L10n.tr("Hold to talk. Double-press for hands-free."))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.primary.opacity(0.85))
-                        Text(L10n.tr("Click the key to choose another."))
-                            .font(.detail)
-                            .foregroundStyle(.secondary)
+                        LabelText(L10n.mac("Hold, speak, let go"), role: Bauspiel.Typography.heading)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Text(L10n.tr("Hold to talk. Double-press for hands-free.") + " " + L10n.tr("Click the key to choose another."))
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 10)
@@ -620,7 +523,7 @@ struct OnboardingView: View {
                     HStack(spacing: 8) {
                         if isDictationBusy {
                             Button(L10n.tr("Cancel Dictation")) { state.cancelCurrentDictation() }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(SoftButtonStyle())
                                 .accessibilityHint(L10n.tr("Stops the current dictation so you can continue setup."))
                         }
                         Button(L10n.tr("Skip the try-out")) { forward() }
@@ -633,9 +536,19 @@ struct OnboardingView: View {
                     .fixedSize()
                 }
             }
-            .frame(minHeight: KeyCap.Size.large.height + KeyCap.Size.large.travel + KeyCap.Size.large.wellInset * 2)
+            .frame(minHeight: KeyCap.Size.large.height + KeyCap.Size.large.travel)
             .padding(.bottom, 4)
         }
+    }
+
+    /// A state beside the words: its sign and its label. No colour behind it.
+    private func trialState(sign: Sign, title: String) -> some View {
+        HStack(spacing: 6) {
+            SignView(sign: sign, size: 16)
+            LabelText(title, role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+        }
+        .transition(.opacity)
     }
 
     // MARK: - Step 4: Feature Guide
@@ -643,28 +556,18 @@ struct OnboardingView: View {
     private var guide: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.tr("Everything OpenRamble can do"))
-                    .displayHeading(28)
+                LabelText(L10n.tr("Everything OpenRamble can do"), role: Bauspiel.Typography.display)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(L10n.tr("OpenRamble lives in your menu bar at the top of the screen. You can open this guide again anytime from Settings or the Help menu."))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 2)
 
             FeatureGuideView(state: state, selectedTopic: $guideTopic)
         }
-    }
-
-    private var trialBorder: AnyShapeStyle {
-        if trialSucceeded {
-            return AnyShapeStyle(StatusColorRole.success.color.opacity(0.45))
-        }
-        if isListening {
-            return AnyShapeStyle(StatusColorRole.recording.color.opacity(0.42))
-        }
-        return AnyShapeStyle(SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased))
     }
 
     private var isListening: Bool {
@@ -674,10 +577,7 @@ struct OnboardingView: View {
     // MARK: - Navigation
 
     private var nextButton: some View {
-        Button(step.continueTitle(
-            modelState: state.modelState,
-            downloadMegabytes: state.remainingDownloadMegabytes
-        )) {
+        Button {
             if step.isLast {
                 finishOnboarding()
             } else {
@@ -686,12 +586,16 @@ struct OnboardingView: View {
                 }
                 forward()
             }
+        } label: {
+            LabelText(step.continueTitle(
+                modelState: state.modelState,
+                downloadMegabytes: state.remainingDownloadMegabytes
+            ))
         }
         .keyboardShortcut(.defaultAction)
         .disabled(navigationBlockReason != nil)
         .accessibilityHint(navigationBlockReason ?? "")
         .prominentActionButtonStyle()
-        .buttonBorderShape(.capsule)
     }
 
     private var navigationBlockReason: String? {
@@ -723,7 +627,7 @@ struct OnboardingView: View {
     }
 
     private var stepTransition: Animation? {
-        reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.0)
+        reduceMotion ? nil : Bauspiel.Motion.slide
     }
 
     private func finishOnboarding() {
@@ -753,23 +657,24 @@ extension OnboardingConditions {
     }
 }
 
-/// Step header: calibrated optical-tracked serif title and quiet subtitle.
+/// Step header. A short title is a label, in the label face; a sentence is
+/// set as one, in the system face.
 private struct OnboardingStepHeader: View {
     let title: String
     let subtitle: String?
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(title)
-                .displayHeading(30)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            PageTitle(title)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 480)
                     .fixedSize(horizontal: false, vertical: true)
@@ -779,23 +684,37 @@ private struct OnboardingStepHeader: View {
     }
 }
 
-/// Animated capsule progress dots centered in the onboarding footer.
+/// Where the steps are: one ink block for this step, soft squares for the
+/// others. Blocks, not dots.
 private struct OnboardingProgressDots: View {
     let step: OnboardingStep
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Bauspiel.Size.progressGap) {
             ForEach(OnboardingStep.allCases, id: \.self) { candidate in
-                Capsule(style: .continuous)
-                    .fill(candidate == step ? Color.accentColor : Color.secondary.opacity(0.28))
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    .fill(candidate == step ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
                     .frame(width: candidate == step ? 20 : 6, height: 6)
             }
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.15), value: step)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: step)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(step.progressAccessibilityLabel)
         .help(step.progressText)
+    }
+}
+
+/// The way out of a take, drawn: the escape key cap, then "cancel".
+struct EscapeHint: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            KeyCap(title: "esc")
+            LabelText(L10n.tr("Cancel"), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.mac("Press Escape to cancel"))
     }
 }
 
@@ -827,12 +746,12 @@ private struct OnboardingPermission<Secondary: View>: View {
             spoken: (status.accessibilityLabel, status.accessibilityValue),
             action: {
                 if let title = status.actionTitle {
-                    Button(title, action: action)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                    Button(action: action) { LabelText(title) }
+                        .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(status.actionAccessibilityLabel ?? title)
                 } else if status.glyph == .pasted {
-                    StatusPill(title: L10n.tr("Allowed"), role: .success)
+                    // The leading sign already says done.
+                    StatusPill(title: L10n.tr("Allowed"))
                         .accessibilityHidden(true)
                 }
             },

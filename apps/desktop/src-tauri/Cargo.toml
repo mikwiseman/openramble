@@ -36,13 +36,14 @@ tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
-window-vibrancy = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 # arboard cannot set the formats that keep dictated text out of Cloud Clipboard
 # and clipboard history, and that exclusion is a product promise rather than a
 # nicety.
 clipboard-win = "5"
+# Whether the taskbar is light, so the tray picture is drawn in the right ink.
+winreg = "0.55"
 
 [lints]
 workspace = true

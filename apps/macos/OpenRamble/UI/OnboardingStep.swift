@@ -181,14 +181,14 @@ enum OnboardingGate {
             // Permissions and the local model are one setup job.
             switch (conditions.microphoneGranted, conditions.accessibilityGranted) {
             case (true, true): break
-            case (false, false): return L10n.tr("Two permissions left to grant — Microphone and Accessibility.")
+            case (false, false): return L10n.tr("Two permissions left to grant: Microphone and Accessibility.")
             case (false, true): return L10n.tr("Microphone is still needed.")
             case (true, false): return L10n.tr("Accessibility is still needed.")
             }
 
             switch conditions.modelState {
             case .ready: return nil
-            case .notInstalled: return L10n.tr("Download the model first — without it there is nothing to recognize with.")
+            case .notInstalled: return L10n.tr("Download the model first. Without it there is nothing to recognize with.")
             case .downloading: return L10n.tr("Wait for the download to finish.")
             case .verifying: return L10n.tr("The download is being verified.")
             case .repairRequired: return L10n.tr("The model is damaged. Redownload it explicitly.")

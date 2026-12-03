@@ -40,6 +40,8 @@ final class Dictation {
     private(set) var notice: Notice?
     /// Changes each time a take's words arrive, for the haptic.
     private(set) var wordsArrived = 0
+    /// The take whose words arrived last, which the history marks as kept.
+    private(set) var lastWritten: Take.ID?
     private(set) var isModelOpen = false
     /// The page being written while the person speaks.
     private(set) var live: LiveWriting?
@@ -443,6 +445,7 @@ final class Dictation {
                 show(.message("Ready for your keyboard. Return to your app to insert."))
             }
             wordsArrived += 1
+            if current.hasWords { lastWritten = current.id }
             liveActivity?.written(wordCount: Self.wordCount(current.text), copied: copied, duration: current.duration)
         } catch {
             // If deleted mid-write or paused because iOS background time ran out,

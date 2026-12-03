@@ -1,8 +1,8 @@
 import DictationCore
 import SwiftUI
 
-/// A calm editorial reading column with frosted sticky speaker headers,
-/// hover-reactive seekable timestamps, and crisp active-playback tracking.
+/// The words as a reading column: a speaker's name above each turn, times
+/// that seek, and the turn playing now marked with the selection bar.
 struct TranscriptView: View {
     let utterances: [MeetingUtterance]
     var currentTime: TimeInterval?
@@ -72,17 +72,13 @@ struct TranscriptView: View {
                 if followsLive && !follow.followsLatest {
                     Button {
                         follow.returnToLatest()
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: GlassTokens.Motion.surfaceChange)) {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.capsuleIn)) {
                             proxy.scrollTo(bottomID, anchor: .bottom)
                         }
                     } label: {
-                        Label(L10n.tr("Jump to Latest"), systemImage: "arrow.down")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
+                        ToolLabel(L10n.tr("Jump to Latest"), symbol: "arrow.down")
                     }
-                    .buttonStyle(.plain)
-                    .glassBlock(.capsule)
+                    .buttonStyle(SoftButtonStyle())
                     .padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
@@ -113,13 +109,9 @@ struct TranscriptView: View {
         return MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue
     }
 
+    /// Red is your voice; every other speaker is told apart by name.
     private func speakerColor(for section: TranscriptSection) -> Color {
-        guard let id = section.speakerID else {
-            return section.channel == .microphone ? Color.accentColor : Color.secondary.opacity(0.65)
-        }
-        let palette: [Color] = [.teal, .indigo, .orange, .pink, .green, .purple, .mint]
-        let number = Int(id.split(separator: " ").last ?? "") ?? abs(id.hashValue)
-        return palette[max(0, number - 1) % palette.count]
+        section.channel == .microphone ? Bauspiel.Palette.red : Bauspiel.Palette.ink
     }
 }
 
@@ -149,27 +141,26 @@ private struct SpeakerSectionHeader: View {
                 .help(L10n.tr("Rename speaker or save local Voiceprint"))
                 .popover(isPresented: $isEditing) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(L10n.tr("Name this speaker"))
-                            .font(.sectionTitle)
+                        LabelText(L10n.tr("Name this speaker"), role: Bauspiel.Typography.heading)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                         TextField(speakerID ?? displayName, text: $draftName)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit(commit)
                         if canSaveVoiceprint {
                             Toggle(L10n.tr("Remember this voice locally"), isOn: $saveAsVoiceprint)
-                                .toggleStyle(.checkbox)
-                                .font(.detail)
+                                .toggleStyle(BlockSwitchStyle(showsLabel: true))
                         }
                         HStack {
                             Spacer()
                             Button(L10n.tr("Cancel")) { isEditing = false }
-                                .controlSize(.small)
+                                .buttonStyle(QuietButtonStyle())
                             Button(L10n.tr("Save"), action: commit)
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
+                                .buttonStyle(InkButtonStyle())
                         }
                     }
                     .padding(14)
                     .frame(width: 250)
+                    .tint(Bauspiel.Palette.ink)
                 }
             } else {
                 pillLabel(interactive: false)
@@ -178,25 +169,23 @@ private struct SpeakerSectionHeader: View {
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Bauspiel.Palette.page)
         .padding(.top, 6)
         .padding(.bottom, 2)
     }
 
     private func pillLabel(interactive: Bool) -> some View {
         HStack(spacing: 7) {
-            Circle()
+            Rectangle()
                 .fill(dotColor)
-                .frame(width: 7.5, height: 7.5)
+                .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             Text(displayName)
                 .font(.sectionTitle)
-                .foregroundStyle(.primary.opacity(0.82))
+                .foregroundStyle(Bauspiel.Palette.ink)
             if interactive {
-                Image(systemName: "pencil")
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
+                ToolIcon(symbol: "pencil", size: 12)
+                    .foregroundStyle(Bauspiel.Palette.grey)
             }
         }
     }
@@ -220,7 +209,6 @@ struct TranscriptTurnView: View {
     var speakerNames: [String: String] = [:]
 
     @State private var isTimeHovered = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -247,14 +235,14 @@ struct TranscriptTurnView: View {
                 if utterance.isFailed {
                     Text(L10n.tr("Couldn't transcribe this part"))
                         .italic()
-                        .foregroundStyle(StatusColorRole.attention.color)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                 } else {
                     Text(utterance.text)
                         .textSelection(.enabled)
                 }
             }
-            .font(.system(size: 15))
-            .lineSpacing(5)
+            .bauspiel(Bauspiel.Typography.wordsSmall)
+            .foregroundStyle(Bauspiel.Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(
@@ -265,35 +253,37 @@ struct TranscriptTurnView: View {
         .padding(.vertical, 9)
         .padding(.horizontal, 12)
         .background(
-            isCurrent
-                ? Color.accentColor.opacity(contrast == .increased ? 0.28 : (colorScheme == .dark ? 0.16 : 0.085))
-                : .clear,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            isCurrent ? Bauspiel.Palette.soft : .clear,
+            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
         )
         .overlay(alignment: .leading) {
             if isCurrent {
-                Capsule(style: .continuous)
-                    .fill(Color.accentColor)
-                    .frame(width: 3)
-                    .padding(.vertical, 7)
-                    .padding(.leading, 3)
+                Rectangle()
+                    .fill(Bauspiel.Palette.ink)
+                    .frame(width: Bauspiel.Line.selectionBar)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isCurrent)
+        .overlay {
+            if isCurrent, contrast == .increased {
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                    .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+            }
+        }
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isCurrent)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     private var timestamp: some View {
         Text(RecordingTime.clock(utterance.start))
-            .font(.small.weight(isCurrent || isTimeHovered ? .semibold : .regular))
+            .bauspiel(Bauspiel.Typography.meta)
             .monospacedDigit()
-            .foregroundStyle(isCurrent || isTimeHovered ? Color.accentColor : .secondary)
+            .foregroundStyle(isCurrent || isTimeHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
-                isTimeHovered ? SurfacePalette.hoverFill(for: colorScheme) : .clear,
-                in: Capsule(style: .continuous)
+                isTimeHovered ? Bauspiel.Palette.soft2 : .clear,
+                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
             )
             .fixedSize()
     }
@@ -303,36 +293,28 @@ enum TranscriptStatusPolicy {
     static let backlogVisibleAfter: TimeInterval = 3
 }
 
-/// Sleek recessed status strip while an imported file's words are being decoded.
+/// A soft strip while an imported file's words are being written.
 struct ImportStatusLine: View {
     let text: String
     let fraction: Double?
 
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 10) {
             if let fraction {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                    .tint(StatusColorRole.processing.color)
-                    .frame(width: 110)
-                    .accessibilityHidden(true)
+                BlockProgress(fraction: fraction)
             } else {
-                Image(systemName: "clock")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StatusColorRole.processing.color)
-                    .accessibilityHidden(true)
+                WritingDots()
             }
             Text(text)
                 .font(.detail.weight(.medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         .padding(.horizontal, 36)
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -341,30 +323,24 @@ struct ImportStatusLine: View {
 
 struct TranscriptStatusLine: View {
     @ObservedObject var state: AppState
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let line {
             HStack(spacing: 10) {
-                Image(systemName: line.symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(line.role.color)
-                    .accessibilityHidden(true)
+                SignView(sign: line.role.sign, size: 16)
                 Text(line.text)
-                    .font(.detail.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if state.isTranscriptionPaused {
                     Spacer(minLength: 8)
                     Button(L10n.tr("Retry")) { state.resumeTranscription() }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             .padding(.horizontal, 36)
             .padding(.vertical, 6)
             .accessibilityElement(children: .contain)
@@ -382,7 +358,7 @@ struct TranscriptStatusLine: View {
             return ("waveform", .processing, L10n.tr("Transcription paused while you dictate."))
         }
         if state.transcriptBacklogSeconds >= TranscriptStatusPolicy.backlogVisibleAfter {
-            return ("waveform", .processing, L10n.tr("Transcribing — about %@ seconds behind.", String(describing: Int(state.transcriptBacklogSeconds.rounded()))))
+            return ("waveform", .processing, L10n.tr("Transcribing, about %@ seconds behind.", String(describing: Int(state.transcriptBacklogSeconds.rounded()))))
         }
         return nil
     }

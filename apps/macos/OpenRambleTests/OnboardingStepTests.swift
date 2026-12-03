@@ -171,7 +171,7 @@ final class OnboardingStepTests: XCTestCase {
 
     func testScenario007() {
         let text = reason(.setup, microphone: false, accessibility: false)
-        XCTAssertEqual(text, "Two permissions left to grant — Microphone and Accessibility.")
+        XCTAssertEqual(text, "Two permissions left to grant: Microphone and Accessibility.")
     }
 
     func testScenario008() {
@@ -212,7 +212,7 @@ final class OnboardingStepTests: XCTestCase {
     func testScenario011() {
         XCTAssertEqual(
             reason(.setup, model: .notInstalled),
-            "Download the model first — without it there is nothing to recognize with."
+            "Download the model first. Without it there is nothing to recognize with."
         )
         XCTAssertEqual(
             reason(.setup, model: .downloading(receivedBytes: 1, totalBytes: 2)),

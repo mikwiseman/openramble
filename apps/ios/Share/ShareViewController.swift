@@ -1,5 +1,6 @@
 import Foundation
 import OpenRambleKit
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -10,43 +11,26 @@ import UniformTypeIdentifiers
 @MainActor
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
-    private let spinner = UIActivityIndicatorView(style: .medium)
-    private let messageLabel = UILabel()
-    private let doneButton = UIButton(configuration: .tinted())
+    private let status = ShareStatus()
     private var started = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = Bauspiel.UIPalette.page
 
-        spinner.startAnimating()
-        spinner.translatesAutoresizingMaskIntoConstraints = false
-
-        messageLabel.text = "Opening in OpenRamble…"
-        messageLabel.font = .preferredFont(forTextStyle: .body)
-        messageLabel.textColor = .secondaryLabel
-        messageLabel.textAlignment = .center
-        messageLabel.numberOfLines = 0
-        messageLabel.adjustsFontForContentSizeCategory = true
-
-        doneButton.configuration?.title = "Done"
-        doneButton.isHidden = true
-        doneButton.addAction(UIAction { [weak self] _ in
+        let host = UIHostingController(rootView: ShareStatusView(status: status) { [weak self] in
             self?.finish()
-        }, for: .primaryActionTriggered)
-
-        let stack = UIStackView(arrangedSubviews: [spinner, messageLabel, doneButton])
-        stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = 16
-        stack.translatesAutoresizingMaskIntoConstraints = false
-
-        view.addSubview(stack)
+        })
+        host.view.backgroundColor = .clear
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
         NSLayoutConstraint.activate([
-            stack.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
-            stack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 32),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -32),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
@@ -166,11 +150,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func showFailure(_ message: String) {
-        spinner.stopAnimating()
-        spinner.isHidden = true
-        messageLabel.text = message
-        messageLabel.textColor = .label
-        doneButton.isHidden = false
+        status.failure = message
     }
 
     private func finish() {
@@ -208,5 +188,52 @@ final class ShareViewController: UIViewController {
             return "There isn’t enough free space on this phone."
         }
         return "That file could not be opened in OpenRamble."
+    }
+}
+
+@MainActor
+@Observable
+private final class ShareStatus {
+    /// Set when nothing could be handed to OpenRamble.
+    var failure: String?
+}
+
+/// The writing dots and "opening in OpenRamble" while the file is handed
+/// over; the needs-you sign, one sentence and "done" when it cannot be.
+private struct ShareStatusView: View {
+    let status: ShareStatus
+    let done: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let failure = status.failure {
+                SignView(sign: .needsYou, size: 32)
+                Text(failure)
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: done) {
+                    Text("done")
+                        .typeset(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.onInk)
+                        .padding(.horizontal, Bauspiel.Size.buttonPadding)
+                        .frame(minWidth: Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
+                        .background(
+                            Bauspiel.Palette.ink,
+                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            } else {
+                WritingDots(dot: 6)
+                Text("opening in OpenRamble")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            }
+        }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Bauspiel.Palette.page)
     }
 }

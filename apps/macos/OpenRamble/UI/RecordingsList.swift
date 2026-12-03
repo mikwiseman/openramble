@@ -1,3 +1,4 @@
+import AppKit
 import DictationAudio
 import DictationCore
 import SwiftUI
@@ -21,6 +22,7 @@ struct RecordingsList: View {
                 LiveRecordingRow(state: state)
                     .tag(live.id)
                     .listRowSeparator(.hidden)
+                    .selectionBlock(selection.contains(live.id))
             }
             ForEach(days) { day in
                 Section {
@@ -30,29 +32,31 @@ struct RecordingsList: View {
                             DictationRow(entry: entry)
                                 .tag(entry.id)
                                 .listRowSeparator(.hidden)
+                                .selectionBlock(selection.contains(entry.id))
                                 .contextMenu {
                                     Button {
                                         state.copyHistoryEntry(entry)
                                     } label: {
-                                        Label(L10n.tr("Copy"), systemImage: "doc.on.doc")
+                                        MenuLabel(L10n.tr("Copy"), symbol: "doc.on.doc")
                                     }
                                     .disabled(entry.text.isEmpty)
 
                                     Button {
                                         state.setHistoryEntryKept(!entry.isKept, for: entry)
                                     } label: {
-                                        Label(
+                                        MenuLabel(
                                             entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
-                                            systemImage: entry.isKept ? "star.slash" : "star"
+                                            symbol: "tray"
                                         )
                                     }
 
                                     Divider()
 
-                                    Button(role: .destructive) {
+                                    // Delete is an ink word: red is your voice.
+                                    Button {
                                         onDelete([entry.id])
                                     } label: {
-                                        Label(L10n.tr("Delete"), systemImage: "trash")
+                                        MenuLabel(L10n.tr("Delete"), symbol: "trash")
                                     }
                                 }
                         case let .recording(recording):
@@ -75,6 +79,7 @@ struct RecordingsList: View {
                             )
                                 .tag(recording.id)
                                 .listRowSeparator(.hidden)
+                                .selectionBlock(selection.contains(recording.id))
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) {
                                     guard editingID == nil else { return }
@@ -85,13 +90,13 @@ struct RecordingsList: View {
                                     Button {
                                         beginRenaming(recording)
                                     } label: {
-                                        Label(L10n.tr("Rename…"), systemImage: "pencil")
+                                        MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
                                     }
                                     Divider()
-                                    Button(role: .destructive) {
+                                    Button {
                                         onDelete([recording.id])
                                     } label: {
-                                        Label(L10n.tr("Move to Trash"), systemImage: "trash")
+                                        MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
                                     }
                                 }
                         }
@@ -99,7 +104,7 @@ struct RecordingsList: View {
                 } header: {
                     Text(day.title)
                         .font(.small.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .textCase(nil)
                         .padding(.top, 8)
                         .padding(.bottom, 2)
@@ -107,6 +112,7 @@ struct RecordingsList: View {
             }
         }
         .listStyle(.sidebar)
+        .background(ListPaintsNoSelection())
         .onKeyPress(.return) {
             guard editingID == nil else { return .ignored }
             guard selection.count == 1,
@@ -157,8 +163,75 @@ struct RecordingsList: View {
     }
 }
 
-/// A dictation in the list: the person's own serif words take full width,
-/// anchored by a quiet tabular timestamp and kept star underneath.
+extension View {
+    /// A selected row is a soft block with the 3 pt ink bar at its leading
+    /// edge, whether or not the window is in front.
+    func selectionBlock(_ isSelected: Bool) -> some View {
+        listRowBackground(
+            isSelected
+                ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
+                : nil
+        )
+    }
+}
+
+private struct SelectionBlock: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        shape
+            // The sidebar is darker than the page in light and lighter in
+            // dark, nearly as light as the soft block, which would vanish on
+            // it. In dark the block steps up one.
+            .fill(colorScheme == .dark ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(Bauspiel.Palette.ink)
+                    .frame(width: Bauspiel.Line.selectionBar)
+            }
+            .clipShape(shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
+    }
+}
+
+/// The table under the list keeps selecting, by click and by key, and stops
+/// painting its own highlight, so the rows can draw the selection block.
+private struct ListPaintsNoSelection: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // The nearest table: the list this probe sits behind.
+            DispatchQueue.main.async { [weak self] in
+                var ancestor = self?.superview
+                while let view = ancestor {
+                    let tables = Self.tables(in: view)
+                    if !tables.isEmpty {
+                        tables.forEach { $0.selectionHighlightStyle = .none }
+                        return
+                    }
+                    ancestor = view.superview
+                }
+            }
+        }
+
+        private static func tables(in view: NSView) -> [NSTableView] {
+            if let table = view as? NSTableView { return [table] }
+            return view.subviews.flatMap(tables(in:))
+        }
+    }
+}
+
+/// A dictation in the list: the person's own words, two lines at most, and
+/// under them the time and, when it is kept, the keep tool.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -167,25 +240,22 @@ struct DictationRow: View {
     }
 
     var body: some View {
+        // The meta line first, then the words on one line.
         VStack(alignment: .leading, spacing: 4) {
-            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                .font(entry.text.isEmpty ? .system(size: 13) : .words(14))
-                .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
-                .lineSpacing(2)
-                .lineLimit(2)
-
             HStack(spacing: 6) {
                 Text(time)
-                    .font(.small)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .bauspiel(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 if entry.isKept {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(StatusColorRole.attention.color)
-                        .accessibilityHidden(true)
+                    ToolIcon(symbol: "tray", size: 12)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                 }
             }
+
+            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                .lineLimit(1)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 2)
@@ -250,37 +320,38 @@ struct RecordingRow: View {
                     } else {
                         Text(recording.title ?? kind)
                             .font(.system(size: 13.5, weight: .medium))
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 6)
                     Text(RecordingTime.clock(recording.duration))
                         .font(.small.weight(.medium))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
                 }
 
                 Text(importLine ?? startTime)
                     .font(.small)
                     .monospacedDigit()
-                    .foregroundStyle(importLine != nil ? StatusColorRole.processing.color : .secondary)
+                    .foregroundStyle(importLine != nil ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                     .lineLimit(1)
 
                 if let fraction = importFraction {
-                    ProgressView(value: fraction)
-                        .progressViewStyle(.linear)
-                        .tint(StatusColorRole.processing.color)
-                        .controlSize(.mini)
+                    BlockProgress(fraction: fraction)
                         .padding(.top, 2)
-                        .accessibilityHidden(true)
                 }
 
                 if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.small)
-                        .foregroundStyle(StatusColorRole.attention.color)
-                        .lineLimit(2)
-                        .padding(.top, 1)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        SignView(sign: .need, size: 12)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                        Text(warning)
+                            .font(.small)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .lineLimit(2)
+                    }
+                    .padding(.top, 1)
                 }
             }
         }
@@ -310,28 +381,16 @@ struct LiveRecordingRow: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            ZStack {
-                if state.meetingState == .recording {
-                    Circle()
-                        .fill(StatusColorRole.recording.color.opacity(0.24))
-                        .frame(width: 16, height: 16)
-                }
-                Circle()
-                    .fill(state.meetingState == .paused ? Color.secondary : StatusColorRole.recording.color)
-                    .frame(width: 8, height: 8)
-            }
-            .frame(width: 16, height: 16)
-            .accessibilityHidden(true)
+            StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 16)
 
-            Text(state.meetingState == .paused ? L10n.tr("Paused") : L10n.tr("Recording"))
-                .font(.system(size: 13.5, weight: .semibold))
+            LabelText(state.meetingState == .paused ? L10n.tr("Paused") : L10n.tr("Recording"))
+                .foregroundStyle(Bauspiel.Palette.ink)
 
             Spacer(minLength: 6)
 
             Text(RecordingTime.clock(state.liveDuration))
-                .font(.small.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(state.meetingState == .paused ? .secondary : StatusColorRole.recording.color)
+                .bauspiel(Bauspiel.Typography.timer)
+                .foregroundStyle(Bauspiel.Palette.ink)
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 2)
@@ -353,9 +412,9 @@ struct LiveLevelMeters: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            meter(L10n.tr("You"), samples: you, color: youDegraded ? StatusColorRole.attention.color : .accentColor)
+            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.red, degraded: youDegraded)
             if showsOthers {
-                meter(L10n.tr("Others"), samples: others, color: othersDegraded ? StatusColorRole.attention.color : .secondary)
+                meter(L10n.tr("Others"), samples: others, color: Bauspiel.Palette.ink, degraded: othersDegraded)
             }
         }
         .onChange(of: levels) { _, levels in
@@ -367,13 +426,17 @@ struct LiveLevelMeters: View {
         .accessibilityHidden(true)
     }
 
-    private func meter(_ title: String, samples: [Float], color: Color) -> some View {
-        HStack(spacing: 7) {
-            Text(title)
-                .font(.small.weight(.medium))
-                .foregroundStyle(.secondary)
+    /// Your voice is red; the other side is ink. A side that is not arriving
+    /// wears the needs-you sign beside its name, not a colour on its line.
+    private func meter(_ title: String, samples: [Float], color: Color, degraded: Bool) -> some View {
+        HStack(spacing: 6) {
+            if degraded {
+                SignView(sign: .need, size: 16)
+            }
+            LabelText(LabelCase.text(title), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
-            RecordingWaveform(samples: samples, color: isPaused ? .secondary : color, height: 18)
+            RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.soft3 : color, height: 18)
                 .frame(width: 64, height: 18)
         }
     }

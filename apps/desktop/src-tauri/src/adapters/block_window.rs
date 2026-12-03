@@ -8,7 +8,11 @@
 //! The material is the platform's own: an opaque block the page draws with a
 //! solid fill. Nothing here imitates Liquid Glass.
 
-use crate::take::Block;
+use crate::dictation::Dictation;
+use crate::take::{Block, Mark};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{Emitter, Manager};
 
 /// The window's label, and the name its capability file grants events to.
@@ -16,6 +20,9 @@ pub const LABEL: &str = "take";
 
 /// What the page listens for.
 pub const EVENT: &str = "take-block";
+
+/// How loud the microphone is, from 0 to 1, while it is open.
+pub const LEVEL: &str = "take-level";
 
 /// Which corner of the screen the block is held to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +95,15 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// How long the block takes to leave: the page fades it and moves it 4 px,
+/// and the window goes once it has. `--capsule-out` in tokens.css.
+const LEAVE: Duration = Duration::from_millis(200);
+
+/// How many blocks have been drawn. A window waiting out the block's leaving
+/// stays if another was drawn meanwhile. A lock rather than an atomic, so the
+/// hide is sent before the next block is.
+static DRAWN: Mutex<u64> = Mutex::new(0);
+
 /// Hand the page what to draw.
 ///
 /// The window is not shown here. The page draws first and reports the size
@@ -97,8 +113,31 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
+    let drawn = {
+        let mut count = DRAWN
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *count = count.wrapping_add(1);
+        *count
+    };
     if *block == Block::Hidden {
-        let _ = window.hide();
+        // The page lets the block leave, and nothing under it is in the way
+        // of a click meanwhile. Then the window goes, unless a new take
+        // began while it left.
+        let _ = window.set_ignore_cursor_events(true);
+        let _ = window.emit_to(LABEL, EVENT, block);
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(LEAVE);
+            let count = DRAWN
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if *count == drawn {
+                if let Some(window) = app.get_webview_window(LABEL) {
+                    let _ = window.hide();
+                }
+            }
+        });
         return;
     }
     // The pointer passes through a block with nothing to click, so it never
@@ -107,6 +146,46 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
     // Dictated words stay out of screenshots and screen shares.
     let _ = window.set_content_protected(block.shows_words());
     let _ = window.emit_to(LABEL, EVENT, block);
+    if matches!(
+        block,
+        Block::Take {
+            mark: Mark::Recording,
+            ..
+        }
+    ) {
+        follow_the_voice(app);
+    }
+}
+
+/// Whether a thread is already sending the page the microphone's level.
+static FOLLOWING: AtomicBool = AtomicBool::new(false);
+
+/// Send the page how loud the microphone is, fifteen times a second, for as
+/// long as it is open. The sign moves with the voice, so it cannot claim to
+/// hear what it does not.
+fn follow_the_voice(app: &tauri::AppHandle) {
+    if FOLLOWING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(dictation) = app.try_state::<Arc<Dictation>>().map(|d| Arc::clone(&d)) else {
+            FOLLOWING.store(false, Ordering::SeqCst);
+            return;
+        };
+        loop {
+            while let Some(level) = dictation.level() {
+                let _ = app.emit_to(LABEL, LEVEL, level);
+                std::thread::sleep(Duration::from_millis(66));
+            }
+            FOLLOWING.store(false, Ordering::SeqCst);
+            // A take that opened the microphone between the two lines above
+            // found the flag still raised and left this thread to follow it.
+            if dictation.level().is_none() || FOLLOWING.swap(true, Ordering::SeqCst) {
+                break;
+            }
+        }
+    });
 }
 
 /// Size the window to the block the page drew, put it in its corner, show it.

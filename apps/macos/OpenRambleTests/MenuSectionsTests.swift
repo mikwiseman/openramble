@@ -12,7 +12,7 @@ import XCTest
 ///   "Copy Last Dictation" and "Recent Dictations": three answers to one
 ///   question. The answer is the words themselves: the newest takes lead the
 ///   menu, one row each, three at most. A click pastes and Option-click
-///   copies, so there is no verb row. Older takes live in the Library. Do
+///   copies, so there is no verb row. Older takes live in history. Do
 ///   not re-add delete items.
 final class MenuSectionsTests: XCTestCase {
     private func sections(

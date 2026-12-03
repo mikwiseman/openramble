@@ -1,66 +1,80 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The one page: everything you have said, newest at the bottom by your thumb,
-/// and the Liquid Glass controls floating effortlessly above your words.
+/// The one page: your history, newest at the bottom by your thumb, and the
+/// red record block under it.
 ///
-/// The page shows one thing at a time. At rest, your takes. While you speak,
-/// only the words you are saying. While you search, only what was found.
+/// While you speak, the take is the newest line of the history and the voice
+/// builds red columns above the stop block. While you search, only what was
+/// found is on the page.
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var path: [Take.ID] = []
     @State private var showsSettings = false
+    @State private var showsGuide = false
     @State private var choosesFile = false
     @State private var searching = false
     @State private var query = ""
+    /// The take just kept, and when its words reached the clipboard.
+    @State private var kept: Kept?
     @FocusState private var searchFocused: Bool
-    @Namespace private var glass
+
+    struct Kept: Equatable {
+        let id: Take.ID
+        let copiedAt: Date?
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                if dictation.isRecording {
-                    LivePage(live: dictation.live, levels: dictation.levels)
-                        .transition(.opacity)
-                } else if searching, !TakeSearch.terms(query).isEmpty {
+                if searching, !TakeSearch.terms(query).isEmpty {
                     SearchResults(query: query)
                         .transition(.opacity)
                 } else {
-                    TakeList()
+                    TakeList(kept: kept)
                         .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // The glass floats over the words, which scroll beneath it. An
-            // inset rather than a bar: a bar stays under the keyboard, and
-            // the search field must ride above it.
+            // An inset rather than a bar: the search field must ride above
+            // the keyboard, and the history scrolls up from behind it.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 16) {
                     NoticeView()
+                    if dictation.isRecording {
+                        LiveSkyline(levels: dictation.levels)
+                            .transition(.opacity)
+                    }
                     if searching {
-                        SearchBar(query: $query, focused: $searchFocused, glass: glass, close: endSearch)
+                        SearchBar(query: $query, focused: $searchFocused, close: endSearch)
                     } else {
                         RecordControls(
-                            glass: glass,
                             search: beginSearch,
                             openFile: { choosesFile = true },
+                            guide: { showsGuide = true },
                             settings: { showsSettings = true }
                         )
                     }
                 }
                 .padding(.top, 12)
-                .padding(.bottom, 8)
+                .padding(.bottom, 4)
+                .frame(maxWidth: .infinity)
+                .background(Bauspiel.Palette.page)
             }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: dictation.isRecording)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: searching)
-            .background(Color(.systemBackground))
+            .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: dictation.isRecording)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: searching)
+            .background(Bauspiel.Palette.page)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Take.ID.self) { id in
                 TakeView(id: id)
             }
             .sheet(isPresented: $showsSettings) {
                 SettingsView()
+            }
+            .sheet(isPresented: $showsGuide) {
+                IOSFeatureGuideSheet()
             }
             .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio, .movie, .audiovisualContent]) { result in
                 switch result {
@@ -77,7 +91,17 @@ struct HomeView: View {
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         .onChange(of: dictation.isRecording) { _, recording in
             // A take started from the Action button while searching.
-            if recording { endSearch() }
+            if recording {
+                endSearch()
+                kept = nil
+            }
+        }
+        .onChange(of: dictation.lastWritten) { _, id in
+            guard let id, store.take(id)?.hasWords == true else { return }
+            // The row says it: kept, and the copy block shows the tick.
+            let copied = dictation.notice == .copied
+            if copied { dictation.dismissNotice() }
+            kept = Kept(id: id, copiedAt: copied ? .now : nil)
         }
         .onChange(of: dictation.pendingSpotlightTakeID) { _, id in
             guard let id else { return }
@@ -99,60 +123,12 @@ struct HomeView: View {
     }
 }
 
-/// The words of the take being spoken, as they are heard.
-///
-/// Before the first words the voice has the page to itself. When words come,
-/// the voice moves down to make room, and the page rises line by line with the
-/// newest words always just above it. Words that are settled are in full ink;
-/// the ones still being heard are lighter and may change.
-struct LivePage: View {
-    let live: LiveWriting?
-    let levels: [Float]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let settled = live?.settled ?? ""
-        let tentative = live?.tentative ?? ""
-        let hasWords = !settled.isEmpty || !tentative.isEmpty
-        VStack(spacing: 0) {
-            if hasWords {
-                ScrollView {
-                    Text(Self.words(settled: settled, tentative: tentative))
-                        .font(Theme.words)
-                        .lineSpacing(Theme.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Theme.margin)
-                        .padding(.vertical, 24)
-                }
-                .defaultScrollAnchor(.bottom)
-                .defaultScrollAnchor(.bottom, for: .sizeChanges)
-                .transition(.opacity)
-            }
-            VoiceView(levels: levels)
-                .frame(height: hasWords ? 44 : 140)
-                .padding(.horizontal, Theme.margin)
-                .padding(.bottom, hasWords ? 4 : 0)
-                .frame(maxHeight: hasWords ? nil : .infinity)
-        }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: hasWords)
-    }
-
-    /// Settled words in full ink, the ones still being heard in light ink.
-    static func words(settled: String, tentative: String) -> AttributedString {
-        var kept = AttributedString(settled)
-        kept.foregroundColor = .primary
-        var heard = AttributedString((settled.isEmpty || tentative.isEmpty ? "" : " ") + tentative)
-        heard.foregroundColor = .secondary
-        return kept + heard
-    }
-}
-
-/// Takes grouped by day, in the person's own serif words.
+/// Your history, grouped by day, the newest take at the bottom.
 struct TakeList: View {
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let kept: HomeView.Kept?
 
     private var shown: [Take] {
         store.takes.filter { $0.id != dictation.recordingID }
@@ -160,40 +136,44 @@ struct TakeList: View {
 
     var body: some View {
         let takes = shown
-        if takes.isEmpty {
+        let live = dictation.live
+        let hasLiveWords = !(live?.settled ?? "").isEmpty || !(live?.tentative ?? "").isEmpty
+        if takes.isEmpty, !hasLiveWords {
             EmptyPage()
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 34) {
+                LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(Self.days(takes), id: \.day) { group in
-                        VStack(alignment: .leading, spacing: 22) {
-                            HStack(spacing: 10) {
-                                Text(Self.title(for: group.day))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .accessibilityAddTraits(.isHeader)
-                                Rectangle()
-                                    .fill(Theme.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-                                    .frame(height: GlassTokens.Stroke.hairline)
-                                    .accessibilityHidden(true)
+                        Text(Self.title(for: group.day))
+                            .typeset(Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 20)
+                        ForEach(group.takes) { take in
+                            NavigationLink(value: take.id) {
+                                TakeRow(take: take, kept: kept?.id == take.id ? kept : nil)
                             }
-
-                            ForEach(group.takes) { take in
-                                NavigationLink(value: take.id) {
-                                    TakeRow(take: take)
-                                }
-                                .buttonStyle(.plain)
-                                .id(take.id)
-                            }
+                            .buttonStyle(RowStyle())
+                            .id(take.id)
                         }
                     }
+                    if dictation.isRecording, hasLiveWords, case let .recording(since) = dictation.phase {
+                        LiveRow(since: since, settled: live?.settled ?? "", tentative: live?.tentative ?? "")
+                            .id("live")
+                    }
                 }
-                .padding(.horizontal, Theme.margin)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 8)
             }
             .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            // A new text size lays the list out afresh at the newest take:
+            // kept across the change, the lazy stack's old row heights left
+            // it scrolled past its end, a blank page.
+            .id(dynamicTypeSize)
+            // Older takes slide up under the status bar.
+            .fadesAtTop()
         }
     }
 
@@ -215,19 +195,55 @@ struct TakeList: View {
         return groups
     }
 
+    /// "today", "yesterday", "monday, 30 november": a label, so lowercase.
     nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        if calendar.isDateInToday(day) { return "today" }
+        if calendar.isDateInYesterday(day) { return "yesterday" }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
         return day.formatted(sameYear
             ? .dateTime.weekday(.wide).day().month(.wide)
-            : .dateTime.day().month(.wide).year())
+            : .dateTime.day().month(.wide).year()).lowercased()
     }
 }
 
-/// What a search found: each take around the first place the words are, with
-/// the found words in full ink and the rest lighter. Newest first, from the
-/// top, because the keyboard has the bottom.
+/// The take being spoken, as the newest line of the history: the words that
+/// are settled in ink, the ones still being heard in grey.
+private struct LiveRow: View {
+    let since: Date
+    let settled: String
+    let tentative: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(since.formatted(date: .omitted, time: .shortened))
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .frame(minHeight: 28, alignment: .leading)
+            Text(LivePage.words(settled: settled, tentative: tentative))
+                .typeset(Bauspiel.Typography.wordsSmall)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+        }
+        .padding(.top, 8)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+    }
+}
+
+enum LivePage {
+    /// Settled words in ink, the ones still being heard in grey.
+    static func words(settled: String, tentative: String) -> AttributedString {
+        var kept = AttributedString(settled)
+        kept.foregroundColor = Bauspiel.Palette.ink
+        var heard = AttributedString((settled.isEmpty || tentative.isEmpty ? "" : " ") + tentative)
+        heard.foregroundColor = Bauspiel.Palette.grey
+        return kept + heard
+    }
+}
+
+/// What a search found: each take around the first place the words are, the
+/// found words on an ink block. Newest first, from the top, because the
+/// keyboard has the bottom.
 struct SearchResults: View {
     @Environment(TakeStore.self) private var store
     let query: String
@@ -235,242 +251,325 @@ struct SearchResults: View {
     var body: some View {
         let hits = TakeSearch.hits(for: query, in: store.takes)
         if hits.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Not in your takes.")
-                    .font(Theme.display)
-                Text("Every word you type has to be in the take, in any order.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+            // Scrolls, so at the largest text it never pushes the field
+            // under the keyboard.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("not in history.")
+                        .typeset(Bauspiel.Typography.title)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    Text("Every word you type has to be in the take, in any order.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 32)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, Theme.margin)
-            .padding(.top, 32)
+            .scrollDismissesKeyboard(.interactively)
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.takeSpacing) {
+                LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(hits) { hit in
                         NavigationLink(value: hit.take.id) {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Text(Self.caption(hit.take))
-                                    .font(Theme.caption)
-                                    .foregroundStyle(.secondary)
-                                Text(Self.marked(hit))
-                                    .font(Theme.words)
-                                    .lineSpacing(Theme.leading)
+                                    .typeset(Bauspiel.Typography.meta)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                    .frame(minHeight: 28, alignment: .leading)
+                                Self.marked(hit)
+                                    .typeset(Bauspiel.Typography.wordsSmall)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
                                     .lineLimit(5)
+                                    .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
+                            .padding(.top, 8)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 12)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RowStyle())
                         .accessibilityLabel(hit.snippet)
                     }
                 }
-                .padding(.horizontal, Theme.margin)
-                .padding(.vertical, 24)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
         }
     }
 
-    /// "Monday, 9:41 PM · 0:12": a found take is not under its day's heading.
+    /// "monday · 9:41 · 12 s": a found take is not under its day's heading.
     static func caption(_ take: Take) -> String {
         let day = TakeList.title(for: Calendar.current.startOfDay(for: take.recordedAt))
-        return "\(day), \(take.caption)"
+        return "\(day) · \(take.meta)"
     }
 
-    static func marked(_ hit: TakeSearch.Hit) -> AttributedString {
-        var text = AttributedString(hit.snippet)
-        text.foregroundColor = .secondary
-        for match in hit.matches {
-            guard let lower = AttributedString.Index(match.lowerBound, within: text),
-                  let upper = AttributedString.Index(match.upperBound, within: text) else { continue }
-            text[lower..<upper].foregroundColor = .primary
+    /// The found words stay regular, so the line never reflows while you
+    /// type; they stand on an ink block that `FoundWordBlocks` draws. The
+    /// block's 2 pt of air either side is set as space in the line itself,
+    /// on the character before a found word and on its last one, so the
+    /// words around it, and the punctuation after it, stay clear of the ink.
+    static func marked(_ hit: TakeSearch.Hit) -> Text {
+        let snippet = hit.snippet
+        let air = FoundWordBlocks.air
+        var text = Text(verbatim: "")
+        var cursor = snippet.startIndex
+        func append(_ part: Text) { text = Text("\(text)\(part)") }
+        func plain(_ range: Range<String.Index>) {
+            guard !range.isEmpty else { return }
+            let last = snippet.index(before: range.upperBound)
+            append(Text(verbatim: String(snippet[range.lowerBound..<last])))
+            append(Text(verbatim: String(snippet[last])).kerning(air))
         }
+        for (index, match) in hit.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
+            plain(cursor..<match.lowerBound)
+            let last = snippet.index(before: match.upperBound)
+            let found = FoundWord(index: index)
+            append(Text(verbatim: String(snippet[match.lowerBound..<last]))
+                .foregroundStyle(Bauspiel.Palette.onInk)
+                .customAttribute(found))
+            append(Text(verbatim: String(snippet[last]))
+                .kerning(air)
+                .foregroundStyle(Bauspiel.Palette.onInk)
+                .customAttribute(found))
+            cursor = match.upperBound
+        }
+        append(Text(verbatim: String(snippet[cursor...])))
         return text
     }
 }
 
-/// Before the first take: serene typographic invitation.
-struct EmptyPage: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var showsGuide = false
+/// Marks the runs of one found word.
+struct FoundWord: TextAttribute {
+    let index: Int
+}
 
-    var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 26, weight: .light))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 56, height: 56)
-                        .background(Theme.recessed(for: colorScheme), in: Circle())
-                        .padding(.bottom, 4)
-                        .accessibilityHidden(true)
+/// Draws each found word on an ink block: the small radius, 2 pt of air
+/// either side, and a word that breaks across lines gets a block on each.
+struct FoundWordBlocks: TextRenderer {
+    static let air: CGFloat = 2
+    let ink: Color
 
-                    Text("Say anything.")
-                        .font(Theme.display)
-                        .tracking(-0.7)
-                        .fixedSize(horizontal: false, vertical: true)
+    var displayPadding: EdgeInsets {
+        EdgeInsets(top: 0, leading: Self.air, bottom: 0, trailing: Self.air)
+    }
 
-                    Text("Tap the button and talk. Your words appear here as you say them, written on this iPhone, and are copied, ready to paste.")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Button {
-                        showsGuide = true
-                    } label: {
-                        Label("Feature Guide", systemImage: "book.pages")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Theme.recessed(for: colorScheme), in: Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 6)
-                }
-                .padding(.horizontal, Theme.margin)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .leading)
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            var blocks: [Int: CGRect] = [:]
+            for run in line {
+                guard let found = run[FoundWord.self] else { continue }
+                let rect = run.typographicBounds.rect
+                blocks[found.index] = blocks[found.index].map { $0.union(rect) } ?? rect
             }
-            .scrollBounceBehavior(.basedOnSize)
+            for rect in blocks.values {
+                // The last character's advance already carries the trailing air.
+                let block = CGRect(x: rect.minX - Self.air, y: rect.minY, width: rect.width + Self.air, height: rect.height)
+                context.fill(
+                    Path(roundedRect: block, cornerRadius: Bauspiel.Radius.small, style: .continuous),
+                    with: .color(ink)
+                )
+            }
         }
-        .sheet(isPresented: $showsGuide) {
-            IOSFeatureGuideSheet()
+        for line in layout {
+            context.draw(line)
         }
     }
 }
 
-/// One take in the list: caption with one-tap Copy pill and editorial serif body.
+/// Before the first take: two words and one line, just above the block.
+struct EmptyPage: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 0)
+            Text("say anything.")
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("Press, speak, press again. Your words are written on this iPhone.")
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 24)
+    }
+}
+
+/// One take in the history: its facts on one line, then its words.
 struct TakeRow: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The state's sign grows with the words beside it.
+    @ScaledMetric(relativeTo: .footnote) private var sign: CGFloat = 16
     let take: Take
-    @State private var copied = false
+    /// Set on the take just kept.
+    var kept: HomeView.Kept?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .center, spacing: 8) {
-                Text(take.caption)
-                    .font(Theme.caption)
-                    .foregroundStyle(.secondary)
-
-                Spacer(minLength: 8)
-
-                if take.hasWords {
-                    Button {
-                        dictation.copy(take)
-                        copied = true
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(1200))
-                            copied = false
+        VStack(alignment: .leading, spacing: 0) {
+            // One line of facts; at the largest sizes the state takes a line
+            // of its own rather than breaking the time in two.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Text(take.meta)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                if showsState {
+                    HStack(spacing: 8) {
+                        state
+                        Spacer(minLength: 8)
+                        if let kept, take.hasWords {
+                            CopyBlock(text: take.text, copiedAt: kept.copiedAt)
+                                .padding(.vertical, -8)
                         }
-                    } label: {
-                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(copied ? Theme.success : .secondary)
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 28, height: 28)
-                            .background(
-                                copied
-                                    ? Theme.success.opacity(colorScheme == .dark ? 0.20 : 0.12)
-                                    : Theme.recessed(for: colorScheme),
-                                in: Circle()
-                            )
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Copy")
                 }
             }
-
+            .frame(minHeight: 28)
             content
-                .transition(.arriving(reduceMotion: reduceMotion))
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
         .contentShape(.rect)
-        .animation(.smooth(duration: 0.45), value: take.state)
         .contextMenu {
             if take.hasWords {
-                Button("Copy", systemImage: "doc.on.doc") { dictation.copy(take) }
+                Button { dictation.copy(take) } label: {
+                    Label { Text("Copy") } icon: { Tool.image("ic-copy") }
+                }
                 ShareLink(item: take.text) {
-                    Label("Share Text", systemImage: "square.and.arrow.up")
+                    Label { Text("Share Text") } icon: { Tool.image("ic-share") }
                 }
             }
             if let audio = store.audioURL(for: take) {
-                ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.caption)")) {
-                    Label("Share Audio", systemImage: "waveform")
+                ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
+                    Label { Text("Share Audio") } icon: { Image("ic-sound") }
                 }
             }
         }
+    }
+
+    /// A written take says nothing beside its facts, unless it was just kept.
+    private var showsState: Bool {
+        if case .written = take.state { return kept != nil }
+        return true
+    }
+
+    /// What the take is doing, beside its facts.
+    @ViewBuilder private var state: some View {
+        switch take.state {
+        case .written where kept != nil:
+            SignView(sign: .done, size: sign)
+                .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+            stateWord("kept")
+        case .writing:
+            WritingDots(dot: sign / 4)
+            stateWord(WritingLine.label(for: dictation.progress[take.id]))
+        case .silent:
+            stateWord("nothing heard", grey: true)
+        case .failed:
+            SignView(sign: .needsYou, size: sign)
+            stateWord("not written")
+        case .written:
+            EmptyView()
+        }
+    }
+
+    private func stateWord(_ word: String, grey: Bool = false) -> some View {
+        Text(word)
+            .typeset(Bauspiel.Typography.smallLabel)
+            .foregroundStyle(grey ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+            .lineLimit(1)
     }
 
     @ViewBuilder private var content: some View {
         switch take.state {
         case .written:
             Text(take.text)
-                .font(Theme.words)
-                .lineSpacing(Theme.leading)
+                .typeset(Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(8)
-                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
         case .writing:
-            if let draft = dictation.drafts[take.id] {
-                // What the page showed when the take stopped, or arriving words
-                // from a long file, in light ink until the final words settle it.
-                VStack(alignment: .leading, spacing: 6) {
-                    if let progress = dictation.progress[take.id] {
-                        WritingLine(progress: progress)
-                    }
-                    Text(draft)
-                        .font(Theme.words)
-                        .lineSpacing(Theme.leading)
-                        .lineLimit(8)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("Writing. \(draft)")
-                }
-            } else {
-                WritingLine(progress: dictation.progress[take.id])
+            // What the page showed when the take stopped, or arriving words
+            // from a long file, in grey until the final words settle it.
+            if let draft = dictation.drafts[take.id], !draft.isEmpty {
+                Text(draft)
+                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .lineLimit(8)
+                    .multilineTextAlignment(.leading)
             }
         case .silent:
-            Text("No words heard.")
-                .font(Theme.words.italic())
-                .foregroundStyle(.tertiary)
+            EmptyView()
         case .failed:
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("Not written.")
-                    .font(Theme.words.italic())
-                    .foregroundStyle(.secondary)
-                Button("Try again") { Task { await dictation.write(take.id) } }
-                    .font(.callout.weight(.medium))
+            HStack(alignment: .center, spacing: 12) {
+                Text("The recording is kept.")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                Spacer(minLength: 0)
+                Button("try again") { Task { await dictation.write(take.id) } }
+                    .buttonStyle(.soft)
             }
+            .padding(.top, 4)
         }
     }
 }
 
-/// "Writing", breathing quietly while the engine works.
-struct WritingLine: View {
-    var progress: Double? = nil
+/// Copies a take's words; the green done sign stands in the block for a
+/// second after.
+struct CopyBlock: View {
+    let text: String
+    var copiedAt: Date?
+    @State private var copied = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let label = Self.label(for: progress)
-        Text(label)
-            .font(Theme.words.italic().monospacedDigit())
-            .foregroundStyle(.secondary)
-            .phaseAnimator([0.35, 0.9]) { view, opacity in
-                view.opacity(reduceMotion ? 0.6 : opacity)
-            } animation: { _ in
-                .easeInOut(duration: 0.8)
+        Button {
+            Clipboard.copy(text)
+            show()
+        } label: {
+            ZStack {
+                if copied {
+                    SignView(sign: .done, size: 20)
+                        .transition(reduceMotion ? .identity : .scale(scale: Bauspiel.Motion.doneScale))
+                } else {
+                    ToolImage(name: "ic-copy")
+                }
             }
+            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: copied)
+        }
+        .buttonStyle(.iconBlock)
+        .accessibilityLabel(copied ? "Copied" : "Copy")
+        .onAppear { if copiedAt != nil { show() } }
+        .onChange(of: copiedAt) { _, at in if at != nil { show() } }
+        .sensoryFeedback(.success, trigger: copied) { _, now in now }
     }
 
+    private func show() {
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
+            copied = false
+        }
+    }
+}
+
+/// The writing state's word, and how far a long file has come.
+enum WritingLine {
     static func label(for progress: Double?) -> String {
-        guard let progress, progress > 0 else { return "Writing…" }
+        guard let progress, progress > 0 else { return "writing" }
         let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
-        return "Writing… \(percent)%"
+        return "writing · \(percent)%"
     }
 }

@@ -143,7 +143,7 @@ for the check.
     keyboard there and confirm the row changes to "Hebrew is ready" without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
-21. Importing a file. Drop an M4A on the Library window: the window dims and
+21. Importing a file. Drop an M4A on the History window: the window dims and
     says "Drop to transcribe", the file appears as a recording under its own
     name and plays at once, and its words arrive with a progress line. No
     paragraph is labelled You. Click the import button and choose an MP4 and
@@ -161,12 +161,12 @@ for the check.
     menu: the three newest are its first rows, as their own words, the newest
     first with ⌃⌘V in the shortcut column. Click the second: it is pasted into
     the app in front. Hold Option with the menu open: each of the three reads
-    Copy, and clicking one copies it. Delete one of them in the Library and
-    confirm it leaves the menu. Library…, Settings… and Quit OpenRamble show
-    no shortcut, and ⌘, and ⌘Q still work with the Library window in front.
+    Copy, and clicking one copies it. Delete one of them in History and
+    confirm it leaves the menu. History, Settings… and Quit OpenRamble show
+    no shortcut, and ⌘, and ⌘Q still work with the History window in front.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
-    Library opens on the screen recording choices, and Return starts. With
+    History window opens on the screen recording choices, and Return starts. With
     Terminal's Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a
     recording. In Settings → General, set Record screen to the chord Record
     uses and confirm it is refused by name; clear it and confirm the menu row

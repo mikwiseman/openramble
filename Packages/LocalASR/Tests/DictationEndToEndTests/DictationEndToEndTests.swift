@@ -446,6 +446,6 @@ final class DictationEndToEndTests: EndToEndScenario {
         await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.info])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized — the recording is in History."])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
     }
 }

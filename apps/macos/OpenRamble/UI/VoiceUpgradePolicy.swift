@@ -56,11 +56,11 @@ enum VoiceUpgradeMenuCue: Equatable, Sendable {
             }
             let percent = max(0, min(100, Int((fraction * 100).rounded())))
             return .updating(
-                title: L10n.tr("Updating Voice… %@", "\(percent)%"),
+                title: L10n.tr("Updating Voice · %@", "\(percent)%"),
                 fraction: fraction
             )
         case .verifying, .ready:
-            return .updating(title: L10n.tr("Finishing Voice update…"), fraction: nil)
+            return .updating(title: L10n.tr("Finishing Voice update"), fraction: nil)
         case .failed, .repairRequired:
             return .failed(title: L10n.tr("Retry %@ update", upgradeName))
         case .deleting:

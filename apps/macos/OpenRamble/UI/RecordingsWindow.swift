@@ -3,8 +3,8 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Library: true native macOS Tahoe floating Liquid Glass sidebar on the
-/// left, calm editorial manuscript & recording studio on the right.
+/// History: every dictation and recording in a native sidebar on the left,
+/// the one you chose on the page on the right.
 struct RecordingsWindow: View {
     static let windowID = "recordings"
 
@@ -41,15 +41,11 @@ struct RecordingsWindow: View {
                 onDelete: deleteItems
             )
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: GlassTokens.Space.inline) {
-                    Picker(L10n.tr("Show"), selection: $scope) {
-                        ForEach(LibraryScope.allCases) { scope in
-                            Text(scope.title).tag(scope)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.tr("Show"))
+                VStack(spacing: (3 * Bauspiel.grid)) {
+                    BlockSwitcher(options: LibraryScope.allCases, selection: $scope, title: \.title)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(L10n.tr("Show"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
                         UnfinishedDictationsNote(state: state)
@@ -76,29 +72,30 @@ struct RecordingsWindow: View {
             VStack(spacing: 0) {
                 if let waiting = state.waitingWords {
                     WaitingTakePin(state: state, waiting: waiting)
-                        .padding([.horizontal, .top], GlassTokens.Space.stack)
+                        .padding([.horizontal, .top], (4 * Bauspiel.grid))
                 }
                 detail
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             // The floating record capsule rests cleanly over the content column.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: GlassTokens.Space.inline) {
+                VStack(spacing: (3 * Bauspiel.grid)) {
                     if state.meetingState == .recording || state.meetingState == .paused {
                         CaptureHealthStrip(state: state)
                     }
                     RecordBar(state: state)
                 }
-                .padding(.horizontal, GlassTokens.Space.section)
+                .padding(.horizontal, (6 * Bauspiel.grid))
                 .padding(.top, 6)
                 .padding(.bottom, 16)
             }
             .frame(minWidth: 440)
-            .background(Color(nsColor: .textBackgroundColor))
+            .background(Bauspiel.Palette.page)
             .clipped()
         }
         .frame(minWidth: 860, minHeight: 560)
-        .navigationTitle(L10n.tr("Library"))
+        .tint(Bauspiel.Palette.ink)
+        .navigationTitle(L10n.tr("History"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -108,7 +105,7 @@ struct RecordingsWindow: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        Label(L10n.tr("Import Audio or Video…"), systemImage: "square.and.arrow.down")
+                        MenuLabel(L10n.tr("Import Audio or Video…"), symbol: "square.and.arrow.down")
                     }
                 }
                 .help(L10n.tr("Import audio or video to transcribe"))
@@ -128,7 +125,7 @@ struct RecordingsWindow: View {
                         state.revealRecording(id)
                     }
                 } label: {
-                    Label(L10n.tr("Open in Finder"), systemImage: "folder")
+                    MenuLabel(L10n.tr("Open in Finder"), symbol: "folder")
                 }
                 .help(selectedDictation == nil ? L10n.tr("Open recording in Finder") : L10n.tr("Show in Finder"))
                 .accessibilityLabel(L10n.tr("Open in Finder"))
@@ -143,12 +140,15 @@ struct RecordingsWindow: View {
                     }
                     flashCopyConfirmation()
                 } label: {
-                    Label(
-                        copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy Transcript") : L10n.tr("Copy")),
-                        systemImage: copiedToolbarItem ? "checkmark" : "doc.on.doc"
-                    )
-                    .foregroundStyle(copiedToolbarItem ? StatusColorRole.success.color : .primary)
-                    .contentTransition(.symbolEffect(.replace))
+                    Label {
+                        Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy Transcript") : L10n.tr("Copy")))
+                    } icon: {
+                        if copiedToolbarItem {
+                            Image("sg-done-16", bundle: .app)
+                        } else {
+                            Image("ic-copy-16", bundle: .app).renderingMode(.template)
+                        }
+                    }
                 }
                 .help(selectedDictation == nil ? L10n.tr("Copy all text transcribed so far") : L10n.tr("Copy"))
                 .accessibilityLabel(selectedDictation == nil ? L10n.tr("Copy Transcript") : L10n.tr("Copy this dictation"))
@@ -156,8 +156,8 @@ struct RecordingsWindow: View {
                 .disabled(isCopyDisabled)
 
                 if !selection.isEmpty {
-                    Button(role: .destructive, action: { deleteItems(selection) }) {
-                        Label(deleteTitle, systemImage: "trash")
+                    Button(action: { deleteItems(selection) }) {
+                        MenuLabel(deleteTitle, symbol: "trash")
                     }
                     .help(deleteTitle)
                     .accessibilityLabel(deleteTitle)
@@ -265,7 +265,7 @@ struct RecordingsWindow: View {
     private func flashCopyConfirmation() {
         copiedToolbarItem = true
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(1200))
+            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
             copiedToolbarItem = false
         }
     }
@@ -365,33 +365,30 @@ enum ImportLanguageQuestion {
     }
 }
 
-/// Shown over the Library while a file is held above it.
+/// Shown over history while a file is held above it.
 struct ImportDropOverlay: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            VStack(spacing: 14) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 28, weight: .light))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 60, height: 60)
-                    .background(SurfacePalette.recessed(for: colorScheme), in: Circle())
-                Text(L10n.tr("Drop to transcribe"))
-                    .displayHeading(28)
-                Text(L10n.tr("The file is copied into your Library. Nothing leaves this Mac."))
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(.secondary)
+            Rectangle().fill(Bauspiel.Palette.page.opacity(0.88))
+            VStack(spacing: 12) {
+                ToolIcon(symbol: "square.and.arrow.down", size: 20)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .frame(width: 48, height: 48)
+                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
+                LabelText(L10n.tr("Drop to transcribe"), role: Bauspiel.Typography.display)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Text(L10n.mac("The file is copied into your history. Nothing leaves this Mac."))
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.grey)
             }
             .padding(.horizontal, 40)
             .padding(.vertical, 32)
-            .groupedCardSurface(cornerRadius: 24)
+            .contentBlock(padding: 0)
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
                     .strokeBorder(
-                        Color.accentColor.opacity(0.45),
-                        style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
+                        Bauspiel.Palette.ink,
+                        style: StrokeStyle(lineWidth: Bauspiel.Line.field, dash: [6, 4])
                     )
             }
         }
@@ -405,75 +402,59 @@ struct RecordingsPlaceholderView: View {
     let placeholder: RecordingsPlaceholder
     var hotkeyTitle: String? = nil
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: placeholder.symbol)
-                .font(.system(size: 24, weight: .light))
-                .foregroundStyle(.secondary)
-                .frame(width: 54, height: 54)
-                .background(SurfacePalette.recessed(for: colorScheme), in: Circle())
+            ToolIcon(symbol: placeholder.symbol, size: 20)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .frame(width: 48, height: 48)
+                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                 .accessibilityHidden(true)
 
-            Text(placeholder.title)
-                .displayHeading(28)
+            PageTitle(placeholder.title)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
+                .padding(.top, 4)
 
             Text(placeholder.detail)
-                .font(.system(size: 13.5))
-                .foregroundStyle(.secondary)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
-                .lineSpacing(2.5)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
 
             if placeholder == .emptyLibrary {
-                HStack(spacing: 8) {
+                HStack(spacing: 24) {
                     if let hotkeyTitle {
                         hintChip(text: L10n.tr("Dictate anywhere")) {
-                            Text(hotkeyTitle)
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(
-                                    colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                )
+                            KeyCap(title: hotkeyTitle)
                         }
                     }
                     hintChip(text: L10n.tr("Record audio or screen")) {
-                        Circle()
-                            .fill(StatusColorRole.recording.color)
-                            .frame(width: 7, height: 7)
+                        SignView(sign: .rec, size: 16)
                     }
                     hintChip(text: L10n.tr("Drop audio or video")) {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(.secondary)
+                        ToolIcon(symbol: "square.and.arrow.down")
+                            .foregroundStyle(Bauspiel.Palette.ink)
                     }
                 }
-                .padding(.top, 10)
+                .padding(.top, 12)
                 .accessibilityHidden(true)
             }
         }
-        .padding(GlassTokens.Space.page)
+        .padding((7 * Bauspiel.grid))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
     }
 
     private func hintChip<Icon: View>(text: String, @ViewBuilder icon: () -> Icon) -> some View {
-        HStack(spacing: 6) {
+        // A hint, not a push: the sign or key, then its label, on the page.
+        HStack(spacing: 8) {
             icon()
-            Text(text)
-                .font(.small.weight(.medium))
-                .foregroundStyle(.secondary)
+            LabelText(text)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 6)
-        .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+        .fixedSize()
     }
 }

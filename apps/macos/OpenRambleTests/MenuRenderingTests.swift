@@ -95,7 +95,7 @@ final class MenuRenderingTests: XCTestCase {
 
         // The places: no shortcut printed, because none works from another app.
         XCTAssertEqual(Array(shown.suffix(3)), [
-            Row(title: "Library…", shortcut: ""),
+            Row(title: "History", shortcut: ""),
             Row(title: "Settings…", shortcut: ""),
             Row(title: "Quit OpenRamble", shortcut: ""),
         ])

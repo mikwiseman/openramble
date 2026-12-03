@@ -1,72 +1,74 @@
 import DictationCore
 import Foundation
 
-/// What is written on the take block.
+/// What is written on the capsule.
 ///
-/// The block is the only feedback channel during dictation: the app has no
+/// The capsule is the only feedback channel during dictation: the app has no
 /// window of its own at that moment. Therefore its contents are collected as a
 /// separate type and checked by the state table, not by looking at the screen.
 ///
-/// A take has one shape from key-down to text: the same block with a glyph, a
-/// meter and a clock, and no words. Its job is to show that dictation is
-/// working without asking to be read. The glyph carries the state — a hollow
-/// ring while the microphone starts, a red disc while it records, a red lock
-/// while it records hands-free, a blue ring while the words are written down
-/// — and color only confirms it. Most takes finish inside half a second of
-/// release, so a title appears only when a state outlasts that, and it is
-/// set quietly.
+/// A take has one shape from key-down to text: the capsule with a sign and a
+/// clock, and no words. Its job is to show that dictation is working without
+/// asking to be read. The sign carries the state: the five-column voice sign
+/// lying grey while the microphone starts, moving in red while it records,
+/// grey again after release, three blue dots while the words are written
+/// down. Colour only confirms it. Most takes finish inside half a second of
+/// release, so a word appears only when a state outlasts that.
 ///
-/// When the words cannot land the block grows to hold them, in full, with the
-/// reason and the one action that works now. See `WaitingWords`.
+/// When the words cannot land the capsule grows into a panel to hold them, in
+/// full, with the reason and the one action that works now. See `WaitingWords`.
 struct OverlayContent: Equatable {
-    /// What a notice is. Notices are the only thing drawn with an icon.
+    /// What a notice is.
     enum Tone: Equatable {
         case info
         case warning
         case failure
 
-        /// The status color the panel paints this tone with. Failure joins
-        /// `.attention` deliberately: every failure here is recoverable by the
-        /// never-silently-discard rule, so it is "attention + work preserved",
-        /// not a destructive red — red stays reserved for the live microphone.
-        /// The warning/failure difference survives in copy and announcement
-        /// urgency.
-        var colorRole: StatusColorRole {
+        /// The sign colour this tone wears. Failure joins `.attention`
+        /// deliberately: every failure here is recoverable by the
+        /// never-silently-discard rule, so it is "needs you, work preserved",
+        /// not a red that would cry wolf — red is your voice alone. The
+        /// warning/failure difference survives in copy and announcement
+        /// urgency. Information wears no sign.
+        var colorRole: StatusColorRole? {
             switch self {
-            case .info: return .processing
+            case .info: return nil
             case .warning, .failure: return .attention
-            }
-        }
-
-        var iconName: String {
-            switch self {
-            case .info: return "info.circle.fill"
-            case .warning, .failure: return "exclamationmark.triangle.fill"
             }
         }
     }
 
-    /// The take's one mark, in the same place for the whole take.
+    /// The take's one sign, in the same place for the whole take.
     enum Mark: Equatable {
-        /// Gray: the key is down, the microphone is not live yet.
+        /// Grey voice sign: the key is down, the microphone is not live yet.
         case starting
-        /// Red: the microphone is capturing.
+        /// Red voice sign, moving: the microphone is capturing.
         case recording
-        /// A red lock: capturing with the key let go, until it is pressed
-        /// again — the locked-recording sign of voice messages.
+        /// Red voice sign with the key let go, until it is pressed again; its
+        /// key cap stands beside the clock as the way out.
         case handsFree
-        /// Gray: the microphone has closed. Nine takes in ten end here, so no
-        /// color announces work that is over before it could be read.
+        /// Grey voice sign: the microphone has closed. Nine takes in ten end
+        /// here, so no colour announces work that is over before it could be
+        /// read.
         case closed
-        /// Blue: the words are being written down, and it is taking a while.
+        /// Grey resting row: the microphone has closed and the speech model
+        /// is still loading. Nothing is being written yet, and blue means
+        /// writing, so the wait wears no colour.
+        case loading
+        /// Three blue dots: the words are being written down, and it is
+        /// taking a while.
         case working
 
         var colorRole: StatusColorRole? { glyph.colorRole }
 
-        /// The shape this state wears.
+        /// The voice sign lies flat on the capsule's axis: no sound has
+        /// arrived yet, or the take waits for the model.
+        var rests: Bool { self == .starting || self == .loading }
+
+        /// The sign this state wears.
         var glyph: StateGlyph {
             switch self {
-            case .starting, .closed: return .silent
+            case .starting, .closed, .loading: return .silent
             case .recording: return .listening
             case .handsFree: return .handsFree
             case .working: return .working
@@ -74,7 +76,8 @@ struct OverlayContent: Equatable {
         }
     }
 
-    /// Words on the panel, or `nil` while the take's shape says enough.
+    /// Words on the capsule, or `nil` while the take's sign says enough. A
+    /// label is already lowercase; a sentence keeps its case.
     var title: String?
     /// Notices only.
     var tone: Tone?
@@ -104,22 +107,38 @@ struct OverlayContent: Equatable {
         case speech(String, urgent: Bool)
     }
 
-    /// One width per kind: every take state shares the recording layout,
-    /// hands-free included, so the block never re-centres mid-take; a notice
-    /// needs room for a sentence, a live preview expands calmly to show rolling
-    /// words, and waiting words need room to be read in full.
-    var panelWidth: Double {
-        if let waiting { return waiting.isCopied ? 356 : 384 }
-        if outcome != nil { return 320 }
-        if let livePreview, !livePreview.isEmpty { return 360 }
-        return tone == nil ? 244 : 320
+    /// Whether the title is the app's own short label, set in the label face,
+    /// or a sentence, set in the system face.
+    var titleIsLabel: Bool { title.map(Self.isLabel) ?? false }
+
+    /// A label is at most four words and does not end a sentence.
+    static func isLabel(_ text: String) -> Bool {
+        text.split(separator: " ").count <= 4 && !text.hasSuffix(".")
     }
 
-    /// The one glyph the block shows.
+    /// The dictation key's cap stands beside the clock: the way out of a
+    /// take that runs with the key let go.
+    var showsKeyCap: Bool { mark == .handsFree }
+
+    /// A fixed width, or `nil` for the capsule, which is as wide as what it
+    /// holds, between its least and greatest width. A sentence needs room to
+    /// wrap, a live preview expands calmly to show rolling words, and waiting
+    /// words need room to be read in full.
+    var panelWidth: Double? {
+        if let waiting { return waiting.isCopied ? 356 : 384 }
+        if let livePreview, !livePreview.isEmpty { return 360 }
+        if title != nil, !titleIsLabel { return 320 }
+        return nil
+    }
+
+    /// More than a line: the capsule becomes a panel.
+    var usesPanel: Bool { panelWidth != nil }
+
+    /// The one sign the capsule shows.
     var glyph: StateGlyph? {
         if let waiting { return waiting.glyph }
         if let outcome { return outcome.glyph }
-        if let tone { return tone == .info ? .info : .attention }
+        if let tone { return tone.colorRole == nil ? nil : .attention }
         return mark?.glyph
     }
 
@@ -129,7 +148,7 @@ struct OverlayContent: Equatable {
         waiting != nil || !(livePreview ?? "").isEmpty
     }
 
-    /// How long a state lasts before it earns a title or a spoken word.
+    /// How long a state lasts before it earns a word or a spoken line.
     static let titleDelay: Duration = .milliseconds(500)
 
     /// - Parameters:
@@ -155,6 +174,7 @@ struct OverlayContent: Equatable {
         // How the waiting ended is the last word on it.
         if let outcome {
             return OverlayContent(
+                title: outcome.title,
                 accessibilityLabel: outcome.message,
                 voice: .speech(outcome.message, urgent: false),
                 outcome: outcome
@@ -164,7 +184,7 @@ struct OverlayContent: Equatable {
         // The message is more important than the state: it is shown instead.
         if let notice {
             return OverlayContent(
-                title: notice.message,
+                title: isLabel(notice.message) ? LabelCase.text(notice.message) : notice.message,
                 tone: tone(for: notice.kind),
                 accessibilityLabel: notice.message,
                 // The message comes exactly when something goes wrong.
@@ -198,7 +218,7 @@ struct OverlayContent: Equatable {
 
         case .preparing:
             return OverlayContent(
-                title: hasLingered ? L10n.tr("Turning on the microphone…") : nil,
+                title: hasLingered ? LabelCase.text(L10n.tr("Turning on the microphone")) : nil,
                 mark: .starting,
                 accessibilityLabel: L10n.tr("Turning on the microphone"),
                 // Said while the microphone opens, so it would be dictated.
@@ -210,11 +230,10 @@ struct OverlayContent: Equatable {
             let visiblePreview = (preview?.isEmpty == false) ? preview : nil
             let seconds = spokenSeconds(elapsed)
             if let handsFreeFinishKey {
-                // The lock is the whole message. The way out is the key the
-                // person just pressed twice, pressed once more; a key cap and
-                // a word for it made the block wider and louder than the take
-                // it describes. VoiceOver reads it on demand: said aloud it
-                // would be said into the open microphone.
+                // The key cap beside the clock is the way out, drawn: the key
+                // the person just pressed twice, pressed once more. VoiceOver
+                // reads it on demand: said aloud it would be said into the
+                // open microphone.
                 return OverlayContent(
                     mark: .handsFree,
                     accessibilityLabel: L10n.tr(
@@ -242,13 +261,13 @@ struct OverlayContent: Equatable {
             // difference between a panel that is working and a panel that is
             // waiting. A model that has to be loaded costs seconds, and on a
             // short take there is no speech for that load to hide under, so
-            // "Transcribing…" would spend the whole wait describing work that
-            // has not started. Nothing is lost and nothing is at risk here —
-            // say what is actually happening, and say it at once.
+            // "writing" would spend the whole wait describing work that has
+            // not started. Nothing is lost and nothing is at risk here — say
+            // what is actually happening, and say it at once.
             if isWaitingForEngine {
                 return OverlayContent(
-                    title: L10n.tr("Getting ready…"),
-                    mark: .working,
+                    title: LabelCase.text(L10n.tr("Getting ready")),
+                    mark: .loading,
                     accessibilityLabel: L10n.tr("Recording stopped, waiting for the speech model to load")
                         + ". " + L10n.tr("Your words are waiting, not lost."),
                     voice: .speech(L10n.tr("Waiting for the speech model to load"), urgent: false),
@@ -256,10 +275,10 @@ struct OverlayContent: Equatable {
                 )
             }
             return OverlayContent(
-                title: hasLingered ? L10n.tr("Writing it down…") : nil,
+                title: hasLingered ? LabelCase.text(L10n.mac("Writing")) : nil,
                 mark: hasLingered ? .working : .closed,
                 accessibilityLabel: L10n.tr("Recording stopped, transcribing speech"),
-                voice: hasLingered ? .speech(L10n.tr("Writing it down…"), urgent: false) : nil,
+                voice: hasLingered ? .speech(L10n.tr("Writing it down"), urgent: false) : nil,
                 livePreview: visiblePreview
             )
 

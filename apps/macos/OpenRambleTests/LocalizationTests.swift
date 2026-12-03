@@ -85,6 +85,18 @@ final class LocalizationTests: XCTestCase {
             .contains("нужен микрофон"))
     }
 
+    /// A push names its size after a middle dot, never a dash, in both languages.
+    func testDownloadPushesNameTheirSizeAfterADot() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .russian
+        XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 500), "Скачать модель · 500 МБ")
+        XCTAssertEqual(ModelStatus.Action.repair.title(downloadMegabytes: 103), "Скачать модель заново · 103 МБ")
+        let hebrew = ModelStatus.hebrew(state: .notInstalled, place: .settings, downloadMegabytes: 740, hasKeyboard: true)
+        XCTAssertEqual(hebrew.title(for: .install), "Загрузить · 740 МБ")
+        XCTAssertEqual(hebrew.title(for: .repair), "Загрузить заново · 740 МБ")
+    }
+
     private func withDefaults(_ body: (UserDefaults, String) -> Void) {
         let suite = "OpenRamble.LocalizationTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

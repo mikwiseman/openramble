@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OpenRamble",
-  "version": "0.50.1",
+  "version": "0.51.0",
   "identifier": "is.waiwai.dictation.desktop",
   "build": {
     "frontendDist": "../ui"
@@ -14,7 +14,6 @@
         "height": 620,
         "resizable": true,
         "visible": false,
-        "transparent": true,
         "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true
@@ -22,11 +21,6 @@
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'"
-    },
-    "trayIcon": {
-      "id": "main",
-      "iconPath": "icons/tray.png",
-      "iconAsTemplate": true
     },
     "withGlobalTauri": true,
     "macOSPrivateApi": true

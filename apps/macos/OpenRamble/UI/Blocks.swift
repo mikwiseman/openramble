@@ -1,119 +1,80 @@
 import AppKit
 import SwiftUI
 
-/// The parts every OpenRamble surface is built from.
+/// The parts every OpenRamble surface is built from: Bauspiel.
 ///
-/// Four principles, applied across every window and floating control:
-///
-/// - **Glass floats, content rests.** Floating surfaces — the dictation block,
-///   the recording dock, the screen-recording HUD — are true Liquid Glass on
-///   macOS 26+ (capsule for a single line, continuous panel when holding more).
-///   Content never wears glass.
-/// - **Layered architectural calm.** Windows use a serene adaptive canvas with
-///   crisp elevated grouped cards, concentric curvature, and inset hairlines so
-///   hierarchy is felt immediately without visual noise.
-/// - **Your words are set in a serif.** The instrument speaks in optically
-///   calibrated SF Pro and tabular SF Mono; what you said is set in New York,
-///   wherever it appears.
-/// - **Physical tactility.** The dictation key sits in a machined key-well and
-///   depresses with the real key; every interactive control acknowledges hover
-///   and press cleanly while respecting Reduced Motion.
+/// - **Blocks on a page.** Ink on a warm page; soft blocks hold what can be
+///   pushed or grouped. No cards, no shadows, no gradients. Increase Contrast
+///   gives every soft block a 1 pt edge.
+/// - **Four colours, only as signs.** Red is your voice, blue is writing, green
+///   is done, yellow needs you. Each fills a sign and nothing else: no word is
+///   printed in a colour or on one, and red never means danger.
+/// - **Two faces.** The app's own short labels are set lowercase in the label
+///   face, Geologica Bauspiel; the person's words and every sentence are set in
+///   the system face.
+/// - **One press.** A pushed block travels 1 pt and its fill steps away from
+///   the page; Reduce Motion keeps it still. Only what you push to speak has a
+///   rim: the record block and the key cap.
+
+// MARK: - Bundle
+
+extension Bundle {
+    /// The bundle that holds the app's assets: the app itself, or the test
+    /// bundle when these sources are compiled into one.
+    static let app = Bundle(for: AppBundleAnchor.self)
+}
+
+private final class AppBundleAnchor {}
 
 // MARK: - Surface Palette
 
+/// The page and its blocks, by the names the windows were written with.
 enum SurfacePalette {
-    /// Calm layered window canvas (Settings, Onboarding, Sheets).
-    static func canvas(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color(red: 0.088, green: 0.088, blue: 0.096)
-            : Color(red: 0.961, green: 0.961, blue: 0.970)
-    }
+    /// The window's page.
+    static func canvas(for scheme: ColorScheme) -> Color { Bauspiel.Palette.page }
 
-    /// Clean manuscript reading surface (Library detail, trial editor).
-    static func paper(for scheme: ColorScheme) -> Color {
-        Color(nsColor: .textBackgroundColor)
-    }
+    /// Where the person's words are read.
+    static func paper(for scheme: ColorScheme) -> Color { Bauspiel.Palette.page }
 
-    /// Elevated grouped card resting on `canvas`.
-    static func card(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color(red: 0.135, green: 0.135, blue: 0.146)
-            : Color.white
-    }
+    /// A soft block resting on the page: a group of rows.
+    static func card(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft }
 
-    /// Subtle interactive hover fill for clickable cards.
-    static func cardHover(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color(red: 0.165, green: 0.165, blue: 0.178)
-            : Color(red: 0.992, green: 0.992, blue: 0.996)
-    }
+    /// A soft block under the pointer.
+    static func cardHover(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft2 }
 
-    /// Recessed surface inside a card or paper (key wells, code blocks, tracks).
-    static func recessed(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color.white.opacity(0.055)
-            : Color.black.opacity(0.036)
-    }
+    /// A soft block on the page: chips, wells, tracks.
+    static func recessed(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft }
 
-    /// Subtle control hover pill fill.
-    static func hoverFill(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color.white.opacity(0.085)
-            : Color.black.opacity(0.055)
-    }
+    /// What a quiet control shows under the pointer.
+    static func hoverFill(for scheme: ColorScheme) -> Color { Bauspiel.Palette.soft }
 
-    /// Crisp adaptive hairline divider.
+    /// A rule between rows.
     static func hairline(for scheme: ColorScheme, increasedContrast: Bool) -> Color {
-        if increasedContrast {
-            return scheme == .dark ? Color.white.opacity(0.38) : Color.black.opacity(0.32)
-        }
-        return scheme == .dark ? Color.white.opacity(0.085) : Color.black.opacity(0.075)
+        increasedContrast ? Bauspiel.Palette.edge : Bauspiel.Palette.soft3
     }
 
-    /// Top-lit card border gradient: crisp specular rim in dark mode, delicate
-    /// grounded edge in light mode.
+    /// A block's edge: only under Increase Contrast.
     static func cardStroke(for scheme: ColorScheme, increasedContrast: Bool) -> LinearGradient {
-        if increasedContrast {
-            let color = scheme == .dark ? Color.white.opacity(0.48) : Color.black.opacity(0.42)
-            return LinearGradient(colors: [color, color], startPoint: .top, endPoint: .bottom)
-        }
-        if scheme == .dark {
-            return LinearGradient(
-                colors: [Color.white.opacity(0.14), Color.white.opacity(0.06)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        return LinearGradient(
-            colors: [Color.black.opacity(0.06), Color.black.opacity(0.095)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        let color = increasedContrast ? Bauspiel.Palette.edge : Color.clear
+        return LinearGradient(colors: [color, color], startPoint: .top, endPoint: .bottom)
     }
 
-    /// Soft grounded elevation shadow under Light mode cards.
-    static func cardShadow(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.28) : Color.black.opacity(0.045)
-    }
+    /// Blocks rest flat on the page.
+    static func cardShadow(for scheme: ColorScheme) -> Color { .clear }
 }
 
 // MARK: - Type
 
 extension Font {
-    /// What the person said. Regular weight, New York serif, room between lines.
+    /// What the person said: the system face, regular.
     static func words(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular, design: .serif)
+        .system(size: size, weight: .regular)
     }
 
-    /// A page's one headline: the same serif, larger, never bold.
-    static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular, design: .serif)
-    }
-
-    /// Clean title-case section header above a grouped card.
+    /// A section's name in a system-owned window.
     static let sectionTitle = Font.system(size: 12, weight: .semibold)
 
-    /// The sentence under a name, and every gray line read as a sentence.
+    /// The sentence under a name, and every line read as a sentence.
     static let detail = Font.system(size: 12)
 
     /// The smallest type the app sets, for a time or a count beside something larger.
@@ -121,57 +82,266 @@ extension Font {
 }
 
 extension View {
-    /// Display serif with calibrated negative optical tracking.
+    /// Sets this text in one of the type roles: face, size, line height,
+    /// tracking and figures. The label face follows Bold Text.
+    func bauspiel(_ role: Bauspiel.Typography.Role) -> some View {
+        modifier(RoleType(role: role))
+    }
+
+    /// A page's one title, in the label face. `size` picks the nearest role.
     func displayHeading(_ size: CGFloat) -> some View {
-        self
-            .font(.display(size))
-            .tracking(-size * 0.022)
+        bauspiel(size >= 26 ? Bauspiel.Typography.display : Bauspiel.Typography.title)
     }
 }
 
-// MARK: - Brand Mark
+private struct RoleType: ViewModifier {
+    let role: Bauspiel.Typography.Role
+    @Environment(\.legibilityWeight) private var weight
 
-/// OpenRamble's geometric triangle-and-waveform emblem, rendered as crisp
-/// vector paths so Welcome and About stay sharp at every DPI and appearance.
-struct BrandMarkGlyph: View {
-    var size: CGFloat = 28
+    func body(content: Content) -> some View {
+        content
+            .font(role.font(boldText: weight == .bold))
+            .tracking(role.size * role.tracking)
+            .lineSpacing(max(0, role.lineHeight - role.size * 1.2))
+    }
+}
+
+/// The app talking: a short label, lowercase, in the label face. Names keep
+/// their capitals (see `LabelCase`).
+struct LabelText: View {
+    let text: String
+    var role: Bauspiel.Typography.Role
+
+    init(_ text: String, role: Bauspiel.Typography.Role = Bauspiel.Typography.label) {
+        self.text = text
+        self.role = role
+    }
 
     var body: some View {
-        Canvas { context, canvasSize in
-            let w = canvasSize.width
-            let h = canvasSize.height
-            let apex = CGPoint(x: w * 0.5, y: h * 0.10)
-            let bottomLeft = CGPoint(x: w * 0.05, y: h * 0.88)
-            let bottomRight = CGPoint(x: w * 0.95, y: h * 0.88)
+        Text(LabelCase.text(text))
+            .textCase(nil)
+            .bauspiel(role)
+    }
+}
 
-            var triangle = Path()
-            triangle.move(to: apex)
-            triangle.addLine(to: bottomRight)
-            triangle.addLine(to: bottomLeft)
-            triangle.closeSubpath()
+/// A page's title. Up to four words it is the app's label, in the label
+/// face; longer, it is a sentence, set as one in the system face.
+struct PageTitle: View {
+    let text: String
+    var role = Bauspiel.Typography.display
 
-            context.drawLayer { layer in
-                layer.fill(triangle, with: .foreground)
+    init(_ text: String, role: Bauspiel.Typography.Role = Bauspiel.Typography.display) {
+        self.text = text
+        self.role = role
+    }
 
-                // Cut crisp rising soundwave pills out of the triangle base,
-                // faithful to OpenRamble's geometric AppIcon mark.
-                layer.blendMode = .destinationOut
-                let heights: [CGFloat] = size <= 30
-                    ? [0.16, 0.28, 0.35, 0.23, 0.39, 0.45, 0.18]
-                    : [0.14, 0.26, 0.34, 0.27, 0.20, 0.36, 0.44, 0.37, 0.16]
-                let barCount = CGFloat(heights.count)
-                let span = w * 0.68
-                let startX = (w - span) / 2
-                let step = span / barCount
-                let barWidth = step * 0.58
-                let baseY = h * 0.835
+    var body: some View {
+        if OverlayContent.isLabel(text) {
+            LabelText(text, role: role)
+        } else {
+            Text(text)
+                .bauspiel(Bauspiel.Typography.wordsLarge)
+                .fontWeight(.semibold)
+        }
+    }
+}
 
-                for (index, ratio) in heights.enumerated() {
-                    let barHeight = max(barWidth, h * ratio)
-                    let x = startX + CGFloat(index) * step + (step - barWidth) / 2
-                    let rect = CGRect(x: x, y: baseY - barHeight, width: barWidth, height: barHeight)
-                    layer.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(.white))
+// MARK: - The mark
+
+/// OpenRamble's mark: one disc, its left half solid red (your voice), its
+/// right half three ink bars (the words), apart by even gaps. The app icon's
+/// drawing (design/marks), made again on this screen's own pixels, as the
+/// small app icons are: the gaps are whole pixels, so they stay sharp.
+struct BrandMarkGlyph: View {
+    var size: CGFloat = 28
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        ZStack {
+            BrandMarkShape(part: .voice, pixels: displayScale).fill(Bauspiel.Palette.red)
+            BrandMarkShape(part: .words, pixels: displayScale).fill(Bauspiel.Palette.ink)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One half of the mark, as `design/marks/make.py` draws it small. On the
+/// 1024 canvas the disc is 608 across, its gaps 40 and its corners 12; here
+/// the disc and its gaps are rounded to whole pixels, and the pixels three
+/// equal lines leave over go to the top and bottom lines, an odd one to the
+/// middle.
+struct BrandMarkShape: Shape {
+    enum Part { case voice, words }
+    let part: Part
+    /// Screen pixels to a point.
+    var pixels: CGFloat = 2
+
+    func path(in rect: CGRect) -> Path {
+        // Everything below is in pixels, from the disc's top left corner.
+        let across = max(3, (min(rect.width, rect.height) * pixels).rounded())
+        var gap = max(1, (across * 40 / 608).rounded())
+        if (across - gap).truncatingRemainder(dividingBy: 2) != 0 { gap += 1 }
+        let corner = across * 12 / 608 < 0.5 ? 0 : across * 12 / 608
+        let radius = across / 2
+        let inner = radius - corner
+        let outward = radius / inner
+        // From a corner's centre out to the circle.
+        func onCircle(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: radius + (x - radius) * outward, y: radius + (y - radius) * outward)
+        }
+        func reach(_ offset: CGFloat) -> CGFloat { max(0, inner * inner - offset * offset).squareRoot() }
+
+        var pen = Pen(
+            scale: 1 / pixels,
+            origin: CGPoint(x: rect.midX - radius / pixels, y: rect.midY - radius / pixels)
+        )
+        switch part {
+        case .voice:
+            let edge = (across - gap) / 2
+            let rise = reach(edge - corner - radius)
+            let top = onCircle(edge - corner, radius - rise), bottom = onCircle(edge - corner, radius + rise)
+            pen.move(edge, radius + rise)
+            pen.line(edge, radius - rise)
+            pen.arc(top.x, top.y, radius: corner, sweep: false)
+            pen.arc(bottom.x, bottom.y, radius: radius, sweep: false)
+            pen.arc(edge, radius + rise, radius: corner, sweep: false)
+            pen.close()
+        case .words:
+            let edge = (across + gap) / 2
+            let free = across - 2 * gap
+            let even = (free / 3).rounded(.down), left = free - 3 * even
+            let heights = [even + (left == 2 ? 1 : 0), even + (left == 1 ? 1 : 0), even + (left == 2 ? 1 : 0)]
+            var top: CGFloat = 0
+            for (index, height) in heights.enumerated() {
+                let bottom = top + height
+                if index == 0 {                 // the cut meets the circle: no top edge
+                    let y = radius - reach(edge + corner - radius)
+                    let start = onCircle(edge + corner, y)
+                    pen.move(edge, y)
+                    pen.arc(start.x, start.y, radius: corner, sweep: true)
+                } else {
+                    let x = radius + reach(top + corner - radius)
+                    let start = onCircle(x, top + corner)
+                    pen.move(edge, top + corner)
+                    pen.arc(edge + corner, top, radius: corner, sweep: true)
+                    pen.line(x, top)
+                    pen.arc(start.x, start.y, radius: corner, sweep: true)
                 }
+                if index == heights.count - 1 { // and no bottom edge
+                    let y = radius + reach(edge + corner - radius)
+                    let end = onCircle(edge + corner, y)
+                    pen.arc(end.x, end.y, radius: radius, sweep: true)
+                    pen.arc(edge, y, radius: corner, sweep: true)
+                } else {
+                    let x = radius + reach(bottom - corner - radius)
+                    let end = onCircle(x, bottom - corner)
+                    pen.arc(end.x, end.y, radius: radius, sweep: true)
+                    pen.arc(x, bottom, radius: corner, sweep: true)
+                    pen.line(edge + corner, bottom)
+                    pen.arc(edge, bottom - corner, radius: corner, sweep: true)
+                }
+                pen.close()
+                top = bottom + gap
+            }
+        }
+        return pen.path
+    }
+
+    /// The SVG path commands the mark uses: move, line, a small circular arc.
+    private struct Pen {
+        let scale: CGFloat
+        let origin: CGPoint
+        var path = Path()
+        private var current = CGPoint.zero
+
+        init(scale: CGFloat, origin: CGPoint) {
+            self.scale = scale
+            self.origin = origin
+        }
+
+        private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: origin.x + x * scale, y: origin.y + y * scale)
+        }
+
+        mutating func move(_ x: CGFloat, _ y: CGFloat) {
+            current = point(x, y)
+            path.move(to: current)
+        }
+
+        mutating func line(_ x: CGFloat, _ y: CGFloat) {
+            current = point(x, y)
+            path.addLine(to: current)
+        }
+
+        mutating func close() { path.closeSubpath() }
+
+        /// SVG `A r r 0 0 sweep x y`: the shorter arc of a circle. `sweep`
+        /// is SVG's: true turns clockwise on screen.
+        mutating func arc(_ x: CGFloat, _ y: CGFloat, radius: CGFloat, sweep: Bool) {
+            guard radius > 0 else { return line(x, y) }     // a corner too small to round
+            let end = point(x, y)
+            let r = radius * scale
+            let dx = end.x - current.x, dy = end.y - current.y
+            let chord = max(hypot(dx, dy), .ulpOfOne)
+            let rise = (max(0, r * r - chord * chord / 4)).squareRoot()
+            // The centre sits beside the chord's middle; for the shorter arc,
+            // on the side opposite the way it turns.
+            let side: CGFloat = sweep ? 1 : -1
+            let centre = CGPoint(
+                x: (current.x + end.x) / 2 - side * rise * dy / chord,
+                y: (current.y + end.y) / 2 + side * rise * dx / chord
+            )
+            path.addArc(
+                center: centre,
+                radius: r,
+                startAngle: .radians(atan2(current.y - centre.y, current.x - centre.x)),
+                endAngle: .radians(atan2(end.y - centre.y, end.x - centre.x)),
+                clockwise: !sweep
+            )
+            current = end
+        }
+    }
+}
+
+// MARK: - Signs and tools
+
+/// The family's signs. Each wears one of the four colours, or the ink.
+enum Sign: String, CaseIterable {
+    /// A red disc: record.
+    case rec
+    /// A red square: stop.
+    case stop
+    /// Five red columns: your voice, listening.
+    case sky
+    /// Three blue dots: writing.
+    case dots
+    /// A green disc with a tick: done, kept.
+    case done
+    /// A yellow triangle with an ink mark: needs you.
+    case need
+}
+
+/// A sign at a size. `ink` draws the one-colour drawing in that colour
+/// instead: grey before the microphone is live, ink where colour would shout.
+struct SignView: View {
+    let sign: Sign
+    var size: CGFloat = 16
+    var ink: Color?
+
+    var body: some View {
+        let small = size <= 16 ? "-16" : ""
+        Group {
+            if let ink {
+                Image("sg-\(sign.rawValue)-mono\(small)", bundle: .app)
+                    .renderingMode(.template)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .foregroundStyle(ink)
+            } else {
+                Image("sg-\(sign.rawValue)\(small)", bundle: .app)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
             }
         }
         .frame(width: size, height: size)
@@ -179,43 +349,136 @@ struct BrandMarkGlyph: View {
     }
 }
 
+/// A tool icon: the family's drawing where it has one, the system symbol
+/// where it does not. Ink, one colour, at 16 or 20 points.
+struct ToolIcon: View {
+    let symbol: String
+    var size: CGFloat = 16
+
+    var body: some View {
+        Group {
+            if let name = Self.family[symbol] {
+                Image(size <= 16 ? "\(name)-16" : name, bundle: .app)
+                    .renderingMode(.template)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size, height: size)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.8, weight: .semibold))
+                    .frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Whether the family draws this symbol.
+    static func hasFamilyDrawing(_ symbol: String) -> Bool { family[symbol] != nil }
+
+    /// System symbol names, as the windows were written, to the family's tools.
+    static let family: [String: String] = [
+        "mic": "ic-microphone", "mic.fill": "ic-microphone", "mic.circle": "ic-microphone",
+        "waveform.badge.mic": "ic-microphone",
+        "keyboard": "ic-key", "command": "ic-key",
+        "folder": "ic-folder", "folder.fill": "ic-folder",
+        "doc.on.doc": "ic-copy",
+        "doc.on.clipboard": "ic-paste", "doc.on.clipboard.fill": "ic-paste", "clipboard": "ic-paste",
+        "trash": "ic-delete", "trash.fill": "ic-delete",
+        "square.and.arrow.up": "ic-share",
+        "square.and.arrow.down": "ic-download", "arrow.down.circle": "ic-download",
+        "arrow.down.circle.fill": "ic-download", "arrow.down.to.line": "ic-download",
+        "arrow.up.doc": "ic-export", "square.and.arrow.up.on.square": "ic-export",
+        "magnifyingglass": "ic-search",
+        "gearshape": "ic-settings", "gearshape.fill": "ic-settings", "gear": "ic-settings",
+        "books.vertical": "ic-history", "clock.arrow.circlepath": "ic-history", "clock": "ic-history",
+        "info.circle": "ic-info", "info.circle.fill": "ic-info",
+        "play": "ic-play", "play.fill": "ic-play", "play.circle": "ic-play",
+        "pause": "ic-pause", "pause.fill": "ic-pause", "pause.circle": "ic-pause",
+        "pencil": "ic-edit", "square.and.pencil": "ic-edit",
+        "ellipsis": "ic-more", "ellipsis.circle": "ic-more",
+        "doc": "ic-file", "doc.text": "ic-file", "doc.badge.plus": "ic-file",
+        "person.2": "ic-meeting", "person.2.fill": "ic-meeting", "person.2.wave.2": "ic-meeting",
+        "display": "ic-screen", "rectangle.inset.filled": "ic-screen",
+        "rectangle.dashed.badge.record": "ic-screen", "menubar.dock.rectangle": "ic-screen",
+        "video": "ic-camera", "video.fill": "ic-camera", "camera": "ic-camera", "camera.fill": "ic-camera",
+        "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-sound",
+        "waveform.circle": "ic-sound", "waveform.path": "ic-sound",
+        "text.quote": "ic-words", "character.book.closed": "ic-words", "character.cursor.ibeam": "ic-words",
+        "text.cursor": "ic-words", "textformat": "ic-words",
+        "chevron.left": "ic-back", "arrow.uturn.backward": "ic-back", "arrow.left": "ic-back",
+        "chevron.right": "ic-forward", "arrow.right": "ic-forward",
+        "xmark": "ic-close", "xmark.circle": "ic-close",
+        "tray": "ic-keep", "tray.full": "ic-keep", "tray.and.arrow.down": "ic-keep",
+        "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-device",
+        // A link leaves, so it is the arrow. The chevron opens a list in place.
+        "arrow.up.forward.app": "ic-forward", "arrow.up.forward": "ic-forward",
+        "arrow.up.right.square": "ic-share",
+        "chevron.down": "ic-open",
+        // Clean Verbatim keeps your own wording, so it is the quotation marks, as on Windows and Linux.
+        "text.append": "ic-snippets", "text.badge.plus": "ic-snippets", "list.bullet.rectangle": "ic-snippets",
+        "text.badge.checkmark": "ic-snippets",
+    ]
+}
+
+/// A menu or toolbar row: the family's drawing where it has one, the system
+/// symbol where it does not. Menus and toolbars draw images, not views, so
+/// this hands them the image itself.
+struct MenuLabel: View {
+    let title: String
+    let symbol: String
+
+    init(_ title: String, symbol: String) {
+        self.title = title
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        if let name = ToolIcon.family[symbol] {
+            Label {
+                Text(title)
+            } icon: {
+                Image("\(name)-16", bundle: .app)
+                    .renderingMode(.template)
+            }
+        } else {
+            Label(title, systemImage: symbol)
+        }
+    }
+}
+
 // MARK: - Glass
 
 /// The two shapes a floating block takes.
 enum GlassShape {
-    /// One line: a capsule, one unit tall.
+    /// One line: the capsule, 44 tall.
     case capsule
-    /// More than a line: a panel with the surface radius.
+    /// More than a line: a panel with the pane radius.
     case panel
 
     var shape: AnyShape {
         switch self {
         case .capsule: return AnyShape(Capsule(style: .continuous))
-        case .panel: return AnyShape(RoundedRectangle(cornerRadius: GlassTokens.Radius.surface, style: .continuous))
+        case .panel: return AnyShape(RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
         }
     }
 }
 
 extension View {
-    /// One piece of Liquid Glass around this content.
+    /// Regular glass, nearly opaque: the page at 88% over a blur, with a thin
+    /// ink line inside. Reduce Transparency and Increase Contrast turn it
+    /// solid, with the page inside one edge line.
     func glassBlock(_ shape: GlassShape = .capsule) -> some View {
         modifier(GlassBlock(shape: shape))
     }
 
-    /// An elevated architectural card inside a window, for objects and hero tiles.
-    func contentBlock(padding: CGFloat = GlassTokens.Block.padding) -> some View {
-        modifier(ContentBlock(padding: padding, tint: nil))
+    /// A soft block inside a window, for an object or a group.
+    func contentBlock(padding: CGFloat = 4 * Bauspiel.grid) -> some View {
+        modifier(SoftBlock(radius: Bauspiel.Radius.large, padding: padding))
     }
 
-    /// A card carrying a semantic status tint: orange for waiting/attention,
-    /// green for verified completion.
-    func contentBlock(_ tint: StatusColorRole, padding: CGFloat = GlassTokens.Block.padding) -> some View {
-        modifier(ContentBlock(padding: padding, tint: tint))
-    }
-
-    /// Calm elevated grouped card surface used by sections and checklists.
-    func groupedCardSurface(cornerRadius: CGFloat = GlassTokens.Radius.card) -> some View {
-        modifier(GroupedCardSurface(cornerRadius: cornerRadius))
+    /// A group of rows: one soft block.
+    func groupedCardSurface(cornerRadius: CGFloat = Bauspiel.Radius.large) -> some View {
+        modifier(SoftBlock(radius: Bauspiel.Radius.large, padding: 0))
     }
 }
 
@@ -224,136 +487,72 @@ private struct GlassBlock: ViewModifier {
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var colorScheme
 
     @ViewBuilder
     func body(content: Content) -> some View {
         let outline = shape.shape
-        if reduceTransparency {
+        if reduceTransparency || contrast == .increased {
             content
-                .background(SurfacePalette.card(for: colorScheme), in: outline)
-                .overlay { outline.stroke(.primary.opacity(0.42), lineWidth: GlassTokens.Stroke.emphasised) }
-        } else if #available(macOS 26.0, *) {
-            // Host Liquid Glass as the backing layer so semantic status colors
-            // (recording red, working blue, waiting orange, success green) and
-            // solid interactive pills keep full fidelity rather than being
-            // vibrancy-stripped inside NSGlassEffectView's template pass.
-            content
-                .background {
-                    Color.clear
-                        .glassEffect(.regular, in: outline)
-                }
-                .overlay {
-                    if contrast == .increased {
-                        outline.stroke(.primary.opacity(0.42), lineWidth: GlassTokens.Stroke.emphasised)
-                    }
-                }
+                .background(Bauspiel.Palette.page, in: outline)
+                .overlay { outline.stroke(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.capsuleEdge * 2).clipShape(outline) }
         } else {
             content
-                .background(.regularMaterial, in: outline)
-                .overlay {
-                    outline.stroke(
-                        .primary.opacity(GlassTokens.Stroke.opacity(increasedContrast: contrast == .increased)),
-                        lineWidth: GlassTokens.Stroke.hairline
-                    )
+                .background {
+                    ZStack {
+                        outline.fill(.regularMaterial)
+                        outline.fill(Bauspiel.Palette.page.opacity(0.88))
+                    }
                 }
+                .overlay { outline.stroke(Bauspiel.Palette.ink.opacity(0.14), lineWidth: 2).clipShape(outline) }
         }
     }
 }
 
-private struct ContentBlock: ViewModifier {
+extension EnvironmentValues {
+    /// Inside a soft block a soft push would vanish, so it stands on the page.
+    @Entry var isOnSoftBlock = false
+}
+
+private struct SoftBlock: ViewModifier {
+    let radius: CGFloat
     let padding: CGFloat
-    let tint: StatusColorRole?
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
-    }
-
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
+            .environment(\.isOnSoftBlock, true)
             .padding(padding)
-            .background(fill, in: shape)
-            .clipShape(shape)
+            .background(Bauspiel.Palette.soft, in: shape)
             .overlay {
-                if let tint {
-                    shape.strokeBorder(
-                        tint.color.opacity(contrast == .increased ? 0.65 : (colorScheme == .dark ? 0.30 : 0.22)),
-                        lineWidth: contrast == .increased ? GlassTokens.Stroke.emphasised : 0.75
-                    )
-                } else {
-                    shape.strokeBorder(
-                        SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
-                        lineWidth: contrast == .increased ? GlassTokens.Stroke.emphasised : 0.75
-                    )
+                if contrast == .increased {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
                 }
             }
-            .shadow(
-                color: tint == nil ? SurfacePalette.cardShadow(for: colorScheme) : .clear,
-                radius: colorScheme == .dark ? 6 : 4,
-                y: 1.5
-            )
-    }
-
-    private var fill: AnyShapeStyle {
-        if let tint {
-            return AnyShapeStyle(tint.color.opacity(colorScheme == .dark ? 0.14 : 0.085))
-        }
-        return AnyShapeStyle(SurfacePalette.card(for: colorScheme))
     }
 }
 
-private struct GroupedCardSurface: ViewModifier {
-    let cornerRadius: CGFloat
+// MARK: - State signs
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .background(SurfacePalette.card(for: colorScheme), in: shape)
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(
-                    SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
-                    lineWidth: contrast == .increased ? GlassTokens.Stroke.emphasised : 0.75
-                )
-            }
-            .shadow(
-                color: SurfacePalette.cardShadow(for: colorScheme),
-                radius: colorScheme == .dark ? 5 : 3,
-                y: 1
-            )
-    }
-}
-
-// MARK: - State glyph & Status Pill
-
-/// The shape each state wears. Shape and word carry the state; color only
-/// confirms it, so every state reads in grayscale and under any color filter.
+/// The sign each state wears. Shape and word carry the state; colour only
+/// confirms it, so every state reads in greyscale and under any colour filter.
 enum StateGlyph: Equatable {
-    /// A hollow gray ring: the key is down and no sound has arrived. Silence is never red.
+    /// The voice sign in grey: the key is down and no sound has arrived.
     case silent
-    /// A red disc: the microphone is capturing. Red means nothing else.
+    /// The voice sign in red: the microphone is capturing.
     case listening
-    /// A red lock: capturing with the key let go.
+    /// The voice sign in red, with the key let go.
     case handsFree
-    /// An open blue ring: the words are being written down.
+    /// Three blue dots: the words are being written down.
     case working
-    /// An orange bar: words wait for the person. Never a dot, so it cannot
-    /// pass for the system's orange microphone indicator.
+    /// The yellow sign: words wait for the person.
     case waiting
-    /// A green clipboard sign: the words are safely copied to the clipboard.
+    /// Done: the words are on the clipboard.
     case copied
-    /// A green check: the words landed or succeeded.
+    /// Done: the words landed.
     case pasted
-    /// An outlined tray, in ink: the words are kept in History.
+    /// Done: the words are kept in history.
     case kept
     /// A flat line, in ink: nothing was heard.
     case nothing
@@ -365,17 +564,17 @@ enum StateGlyph: Equatable {
     var colorRole: StatusColorRole? {
         switch self {
         case .listening, .handsFree: return .recording
-        case .working, .info: return .processing
+        case .working: return .processing
         case .waiting, .attention: return .attention
-        case .pasted, .copied: return .success
-        case .silent, .kept, .nothing: return nil
+        case .pasted, .copied, .kept: return .success
+        case .silent, .nothing, .info: return nil
         }
     }
 }
 
 struct StateGlyphView: View {
     let glyph: StateGlyph
-    var size: CGFloat = 14
+    var size: CGFloat = 16
 
     var body: some View {
         mark
@@ -383,182 +582,96 @@ struct StateGlyphView: View {
             .accessibilityHidden(true)
     }
 
-    private var color: Color { glyph.colorRole?.color ?? .primary }
-
     @ViewBuilder
     private var mark: some View {
         switch glyph {
         case .silent:
-            Circle()
-                .strokeBorder(.secondary, lineWidth: max(1.25, size / 8.5))
-                .padding(size / 14)
-        case .listening:
-            Circle()
-                .fill(color)
-                .padding(size / 14)
-        case .handsFree:
-            symbol("lock.fill")
-        case .working:
-            Circle()
-                .trim(from: 0.12, to: 0.88)
-                .stroke(color, style: StrokeStyle(lineWidth: max(1.5, size / 6.8), lineCap: .round))
-                .rotationEffect(.degrees(90))
-                .padding(size / 7)
-        case .waiting:
-            RoundedRectangle(cornerRadius: size / 5, style: .continuous)
-                .fill(color)
-                .frame(width: size, height: size * 0.44)
-        case .copied:
-            symbol("doc.on.clipboard")
-        case .pasted:
-            symbol("checkmark")
-        case .kept:
-            symbol("tray")
+            SignView(sign: .sky, size: size, ink: Bauspiel.Palette.soft3)
         case .nothing:
-            Capsule()
-                .fill(.secondary)
-                .frame(width: size, height: max(1.5, size / 8))
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.small)
+                .fill(Bauspiel.Palette.ink)
+                .frame(width: size, height: max(2, size / 8))
         case .info:
-            symbol("info.circle.fill")
-        case .attention:
-            symbol("exclamationmark.triangle.fill")
+            ToolIcon(symbol: "info.circle", size: size)
+                .foregroundStyle(Bauspiel.Palette.ink)
+        default:
+            if let role = glyph.colorRole {
+                SignView(sign: role.sign, size: size)
+            }
         }
-    }
-
-    private func symbol(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: size * 0.86, weight: .bold))
-            .foregroundStyle(glyph.colorRole == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(color))
     }
 }
 
-/// Tactile circular medallion for setup checklist rows.
+/// The leading sign of a setup row: done, needs you, working, or the row's tool.
 struct SetupStateBadge: View {
     let glyph: StateGlyph
     var symbol: String? = nil
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(background)
-                .overlay {
-                    Circle()
-                        .strokeBorder(border, lineWidth: 0.75)
-                }
-
+        Group {
             switch glyph {
-            case .pasted:
-                Image(systemName: "checkmark")
-                    .font(.system(size: 11.5, weight: .bold))
-                    .foregroundStyle(.white)
-            case .attention:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StatusColorRole.attention.color)
-            case .working:
-                StateGlyphView(glyph: .working, size: 14)
+            case .pasted, .attention, .working, .copied, .kept, .waiting:
+                StateGlyphView(glyph: glyph, size: 20)
+                    .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
             default:
-                if let symbol {
-                    Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                } else {
-                    Circle()
-                        .strokeBorder(.secondary.opacity(0.65), lineWidth: 1.5)
-                        .frame(width: 12, height: 12)
-                }
+                RowIconBadge(symbol: symbol ?? "circle")
             }
         }
-        .frame(width: 28, height: 28)
         .accessibilityHidden(true)
-    }
-
-    private var background: Color {
-        switch glyph {
-        case .pasted:
-            return StatusColorRole.success.color
-        case .attention:
-            return StatusColorRole.attention.color.opacity(colorScheme == .dark ? 0.20 : 0.14)
-        case .working:
-            return StatusColorRole.processing.color.opacity(colorScheme == .dark ? 0.20 : 0.12)
-        default:
-            return SurfacePalette.recessed(for: colorScheme)
-        }
-    }
-
-    private var border: Color {
-        switch glyph {
-        case .pasted:
-            return StatusColorRole.success.color.opacity(0.25)
-        case .attention:
-            return StatusColorRole.attention.color.opacity(0.30)
-        case .working:
-            return StatusColorRole.processing.color.opacity(0.28)
-        default:
-            return colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.08)
-        }
     }
 }
 
-/// Subtle leading rounded-square icon badge for settings and setup rows.
+/// A row's tool in a soft square: the icon block, not pushable.
 struct RowIconBadge: View {
     let symbol: String
     var tint: Color = .secondary
     var prominent: Bool = false
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(prominent ? .white : tint)
-            .frame(width: 26, height: 26)
-            .background(
-                prominent
-                    ? AnyShapeStyle(tint.gradient)
-                    : AnyShapeStyle(
-                        tint == .secondary
-                            ? SurfacePalette.recessed(for: colorScheme)
-                            : tint.opacity(colorScheme == .dark ? 0.20 : 0.13)
-                    ),
-                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-            )
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        ToolIcon(symbol: symbol, size: Bauspiel.Size.icon)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
+            .background(Bauspiel.Palette.soft, in: shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
             .accessibilityHidden(true)
     }
 }
 
-/// Quiet semantic status capsule (e.g., "Allowed", "Ready").
+/// A short state beside a thing: its sign, then its word in ink ("allowed",
+/// "ready"). Never a coloured word or a tinted pill.
 struct StatusPill: View {
     let title: String
     var role: StatusColorRole? = nil
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        Text(title)
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(role?.color ?? .secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3.5)
-            .background(
-                (role?.color ?? .primary).opacity(colorScheme == .dark ? 0.16 : 0.10),
-                in: Capsule(style: .continuous)
-            )
+        HStack(spacing: 6) {
+            if let role {
+                SignView(sign: role.sign, size: 16)
+            }
+            LabelText(title)
+                .foregroundStyle(role == nil ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+        }
+        .fixedSize()
     }
 }
 
 // MARK: - Key cap
 
-/// A key, machined as the physical object a finger rests on.
+/// A key: the picture of the key you hold to talk, not a button.
 ///
-/// The dictation key is the one physical gesture the app owns, so it sits in a
-/// sculpted keyboard well with a lit concave face, a crisp specular top edge,
-/// and physical travel that responds directly to the real key.
+/// Its rim is the outline's heavier lower edge, in the outline's colour, and
+/// it is how far the key goes down. Reduce Motion keeps it still and swaps
+/// the face to the rim colour instead.
 struct KeyCap: View {
     enum Size {
-        /// Inside a line of text or a button.
+        /// In a line of text or a button: the Mac's key.
         case inline
         /// A setting's current value.
         case large
@@ -567,34 +680,43 @@ struct KeyCap: View {
 
         var height: CGFloat {
             switch self {
-            case .inline: return 22
-            case .large: return 58
-            case .hero: return 126
+            case .inline: return Bauspiel.Size.keyCap
+            case .large: return 40
+            case .hero: return 64
             }
         }
 
         var radius: CGFloat {
             switch self {
-            case .inline: return 6
-            case .large: return 13
-            case .hero: return 24
+            case .inline: return Bauspiel.Radius.block
+            case .large, .hero: return Bauspiel.Radius.large
             }
         }
 
-        /// How far the cap travels, and how much of its side shows at rest.
+        /// How far the cap travels, and how much rim shows at rest.
         var travel: CGFloat {
             switch self {
-            case .inline: return 1.5
-            case .large: return 4
-            case .hero: return 7
+            case .inline: return Bauspiel.Size.keyCapRim
+            case .large: return 3
+            case .hero: return 4
             }
         }
 
-        var wellInset: CGFloat {
+        /// The keys no longer sit in a well; kept for layouts that reserve room.
+        var wellInset: CGFloat { 0 }
+
+        var role: Bauspiel.Typography.Role {
             switch self {
-            case .inline: return 0
-            case .large: return 4
-            case .hero: return 7
+            case .inline, .large: return Bauspiel.Typography.label
+            case .hero: return Bauspiel.Typography.title
+            }
+        }
+
+        var padding: CGFloat {
+            switch self {
+            case .inline: return Bauspiel.Size.keyCapPadding
+            case .large: return 12
+            case .hero: return 20
             }
         }
     }
@@ -602,433 +724,445 @@ struct KeyCap: View {
     let title: String
     var size: Size = .inline
     var isPressed = false
-    /// Drawn on the ink of a primary button rather than on a surface.
+    /// Drawn on an ink button: the rim would vanish into the ink, so it goes.
     var onInk = false
-    /// Subtle hover highlight when the cap acts as a clickable control.
+    /// The cap acts as a control: the face steps toward the page's soft.
     var isHovered = false
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Group {
-            if size == .inline || onInk {
-                capBody
-            } else {
-                // Machined recessed keyboard well surrounding large/hero keys.
-                let wellRadius = size.radius + size.wellInset
-                capBody
-                    .padding(.horizontal, size.wellInset)
-                    .padding(.top, size.wellInset)
-                    .padding(.bottom, size.wellInset)
-                    .background(
-                        RoundedRectangle(cornerRadius: wellRadius, style: .continuous)
-                            .fill(wellFill)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: wellRadius, style: .continuous)
-                                    .strokeBorder(wellBorder, lineWidth: 1)
-                            }
-                    )
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-    }
+        let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
+        let rim = onInk ? 0 : size.travel
+        let travels = isPressed && !reduceMotion
+        let swaps = isPressed && reduceMotion
 
-    private var capBody: some View {
-        label
-            .frame(minWidth: minWidth, minHeight: size.height, maxHeight: size.height)
-            .background(face, in: shape)
-            .overlay {
-                // Crisp specular top highlight that makes the key read as machined hardware.
-                shape.strokeBorder(edgeGradient, lineWidth: size == .inline ? 0.75 : 1)
-            }
-            .offset(y: isPressed ? size.travel : 0)
+        LabelText(title, role: size.role)
+            .foregroundStyle(swaps ? Bauspiel.Palette.onKeyEdge : Bauspiel.Palette.ink)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, size.padding)
+            .padding(.bottom, 1)
+            .frame(minWidth: size.height, minHeight: size.height, maxHeight: size.height)
+            .background(swaps ? Bauspiel.Palette.keyEdge : (isHovered ? Bauspiel.Palette.soft : Bauspiel.Palette.keyFace), in: shape)
+            .overlay { shape.strokeBorder(Bauspiel.Palette.keyEdge, lineWidth: 1) }
             .background {
-                // Physical key-skirt visible below the cap at rest, disappearing on travel.
-                shape.fill(side).offset(y: size.travel)
+                shape.fill(Bauspiel.Palette.keyEdge).offset(y: travels ? 0 : rim)
             }
-            .padding(.bottom, size.travel)
-            .shadow(
-                color: shadow,
-                radius: isPressed ? shadowRadius * 0.3 : shadowRadius,
-                y: isPressed ? 1 : shadowOffsetY
-            )
-            .animation(reduceMotion ? nil : .spring(duration: 0.13, bounce: 0.18), value: isPressed)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
+            .offset(y: travels ? rim : 0)
+            .padding(.bottom, rim)
+            .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
     }
+}
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: size.radius, style: .continuous)
+// MARK: - Switcher
+
+/// One tray; the chosen part is a page block with an ink edge that slides.
+/// Every part is a label sized by its word, so the tray reads as the app
+/// talking and never cuts a word short.
+struct BlockSwitcher<Option: Hashable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    let title: (Option) -> String
+    var onChoose: () -> Void = {}
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @Namespace private var chosenBlock
+
+    var body: some View {
+        let tray = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        let part = RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+        HStack(spacing: 0) {
+            ForEach(options, id: \.self) { option in
+                let chosen = option == selection
+                Button {
+                    withAnimation(reduceMotion ? nil : Bauspiel.Motion.slide) { selection = option }
+                    onChoose()
+                } label: {
+                    LabelText(title(option))
+                        .foregroundStyle(isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, Bauspiel.Size.segmentPadding)
+                        .frame(height: Bauspiel.Size.segment)
+                        .background {
+                            // A page block with the one line colour: an ink
+                            // block, or an ink outline, would read as the main
+                            // action.
+                            if chosen {
+                                part.fill(Bauspiel.Palette.page)
+                                    .overlay {
+                                        part.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
+                                    }
+                                    .matchedGeometryEffect(id: "chosen", in: chosenBlock)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .padding(Bauspiel.Size.trayInset)
+        .background(Bauspiel.Palette.soft, in: tray)
+        .overlay {
+            if contrast == .increased {
+                tray.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+            }
+        }
+        .fixedSize()
     }
+}
 
-    private var minWidth: CGFloat {
-        switch size {
-        case .inline: return size.height
-        case .large: return 126
-        case .hero: return 248
+// MARK: - Switch
+
+/// The switch: a block that slides in a slot. Off, a soft slot and a grey
+/// block; on, an ink slot and a page block. Never a meaning colour. Held, the
+/// block stretches a quarter of its height toward the side it would go to.
+/// VoiceOver and the keyboard meet the system switch underneath.
+struct BlockSwitchStyle: ToggleStyle {
+    /// The label stands before the slot; most rows name the switch themselves.
+    var showsLabel = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            if showsLabel {
+                configuration.label
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 12)
+            }
+            Button {
+                configuration.isOn.toggle()
+            } label: {
+                EmptyView()
+            }
+            .buttonStyle(BlockSwitchSlot(isOn: configuration.isOn))
+        }
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
         }
     }
+}
 
-    @ViewBuilder
-    private var label: some View {
-        switch size {
-        case .inline:
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 7)
-        case .large:
-            Text(title)
-                .font(.system(size: 19, weight: .medium))
-                .tracking(-0.2)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 20)
-        case .hero:
-            Text(title)
-                .font(.system(size: 34, weight: .medium))
-                .tracking(-0.6)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 38)
+private struct BlockSwitchSlot: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        BlockSwitchBody(isOn: isOn, isPressed: configuration.isPressed)
+    }
+}
+
+private struct BlockSwitchBody: View {
+    let isOn: Bool
+    let isPressed: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
+    @State private var isHovered = false
+
+    var body: some View {
+        let width = Bauspiel.Size.switchWidth
+        let height = Bauspiel.Size.switchHeight
+        let inset = Bauspiel.Size.switchInset
+        let side = height - 2 * inset
+        let held = isPressed && isEnabled
+        let blockWidth = side + (held ? height / 4 : 0)
+        let slot = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        ZStack(alignment: .leading) {
+            slot.fill(slotFill)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                .fill(isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.grey)
+                .frame(width: blockWidth, height: side)
+                .offset(x: isOn ? width - inset - blockWidth : inset)
         }
+        .frame(width: width, height: height)
+        .overlay {
+            if contrast == .increased, !isOn {
+                slot.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+            }
+        }
+        .opacity(isEnabled ? 1 : 0.35)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: isOn)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.press, value: held)
+        .animation(Bauspiel.Motion.quick, value: isHovered)
+        .contentShape(slot)
+        .onHover { isHovered = $0 }
     }
 
-    private var isDark: Bool { colorScheme == .dark }
-
-    private var wellFill: LinearGradient {
-        if isDark {
-            return LinearGradient(
-                colors: [Color(white: 0.045), Color(white: 0.085)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        return LinearGradient(
-            colors: [Color.black.opacity(0.085), Color.black.opacity(0.045)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+    private var slotFill: Color {
+        let hovered = isHovered && isEnabled
+        if isOn { return hovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink }
+        if hovered { return Bauspiel.Palette.soft2 }
+        // On a soft group the soft slot would vanish: it stands on the page.
+        return isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft
     }
+}
 
-    private var wellBorder: Color {
-        if contrast == .increased { return .primary.opacity(0.35) }
-        return isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.08)
-    }
+// MARK: - Progress
 
-    /// Lit from above: subtle matte keycap dish with hover brightness lift.
-    private var face: LinearGradient {
-        let colors: [Color]
-        if onInk {
-            colors = isDark
-                ? [Color.black.opacity(0.07), Color.black.opacity(0.12)]
-                : [Color.white.opacity(0.22), Color.white.opacity(0.14)]
-        } else if isDark {
-            let top = isHovered ? 0.30 : 0.265
-            let bottom = isHovered ? 0.235 : 0.205
-            colors = [Color(white: top), Color(white: bottom)]
-        } else {
-            let top = isHovered ? 1.0 : 0.995
-            let bottom = isHovered ? 0.975 : 0.952
-            colors = [Color(white: top), Color(white: bottom)]
+/// Ten blocks; the one in progress fills in proportion. A figure always
+/// stands beside it, so the blocks are hidden from VoiceOver and the caller
+/// labels the whole.
+struct BlockProgress: View {
+    let fraction: Double
+
+    private static let count = 10
+
+    var body: some View {
+        let filled = min(max(fraction, 0), 1) * Double(Self.count)
+        let side = Bauspiel.Size.progressBlock
+        let block = RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+        HStack(spacing: Bauspiel.Size.progressGap) {
+            ForEach(0..<Self.count, id: \.self) { index in
+                let part = min(max(filled - Double(index), 0), 1)
+                block.fill(Bauspiel.Palette.soft3)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Bauspiel.Palette.blue)
+                            .frame(width: side * part)
+                    }
+                    .clipShape(block)
+                    .frame(width: side, height: side)
+            }
         }
-        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
-    }
-
-    private var edgeGradient: LinearGradient {
-        if onInk {
-            let color = isDark ? Color.black.opacity(0.30) : Color.white.opacity(0.45)
-            return LinearGradient(colors: [color, color.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-        }
-        if contrast == .increased {
-            let color = Color.primary.opacity(0.55)
-            return LinearGradient(colors: [color, color], startPoint: .top, endPoint: .bottom)
-        }
-        if isDark {
-            return LinearGradient(
-                colors: [Color.white.opacity(isHovered ? 0.32 : 0.24), Color.white.opacity(0.07)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        return LinearGradient(
-            colors: [Color.white, Color.black.opacity(0.10)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    private var side: Color {
-        if onInk { return .clear }
-        return isDark ? Color(white: 0.115) : Color(white: 0.81)
-    }
-
-    private var shadow: Color {
-        guard !onInk, size != .inline else { return .clear }
-        return .black.opacity(isDark ? 0.45 : 0.14)
-    }
-
-    private var shadowRadius: CGFloat {
-        switch size {
-        case .inline: return 0
-        case .large: return 4
-        case .hero: return 9
-        }
-    }
-
-    private var shadowOffsetY: CGFloat {
-        switch size {
-        case .inline: return 0
-        case .large: return 2.5
-        case .hero: return 5
-        }
+        .fixedSize()
+        .accessibilityHidden(true)
     }
 }
 
 // MARK: - Buttons
 
-/// The one decisive action a block or step offers: crisp high-contrast ink capsule.
+/// The one main action: a filled ink block.
 struct InkButtonStyle: ButtonStyle {
-    var prominent: Bool = false
-
     func makeBody(configuration: Configuration) -> some View {
-        InkButtonBody(configuration: configuration, prominent: prominent)
+        BlockButton(configuration: configuration, kind: .ink)
     }
 }
 
-private struct InkButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let prominent: Bool
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    var body: some View {
-        let dark = colorScheme == .dark
-        let baseFill = dark ? Color.white : Color(white: 0.10)
-        let fillOpacity: Double = configuration.isPressed ? 0.82 : (isHovered && isEnabled ? 0.91 : 1.0)
-
-        configuration.label
-            .font(.system(size: prominent ? 13.5 : 13, weight: .semibold))
-            .foregroundStyle(dark ? Color.black : Color.white)
-            .padding(.horizontal, prominent ? 20 : 15)
-            .frame(minHeight: prominent ? 38 : 34)
-            .background(baseFill.opacity(fillOpacity), in: Capsule(style: .continuous))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        dark ? Color.black.opacity(0.08) : Color.white.opacity(0.16),
-                        lineWidth: 0.5
-                    )
-            }
-            .shadow(
-                color: prominent && isEnabled ? Color.black.opacity(dark ? 0.25 : 0.14) : .clear,
-                radius: isHovered ? 6 : 3,
-                y: 1.5
-            )
-            .opacity(isEnabled ? 1 : 0.38)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.16, bounce: 0.2), value: configuration.isPressed)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
-            .contentShape(Capsule(style: .continuous))
-            .onHover { isHovered = $0 }
+/// Any other push: a soft block with a bold ink word.
+struct SoftButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        BlockButton(configuration: configuration, kind: .soft)
     }
 }
 
-/// The quiet exit or secondary action: words that reveal a soft capsule on hover.
+/// A quiet action — later, back, delete: a bold word on a 2 pt ink slab.
 struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        QuietButtonBody(configuration: configuration)
+        BlockButton(configuration: configuration, kind: .quiet)
     }
 }
 
-private struct QuietButtonBody: View {
+private struct BlockButton: View {
+    enum Kind { case ink, soft, quiet }
+
     let configuration: ButtonStyleConfiguration
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    var body: some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(isHovered && isEnabled ? .primary : .secondary)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 34)
-            .background(
-                fillColor,
-                in: Capsule(style: .continuous)
-            )
-            .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
-            .animation(reduceMotion ? nil : .spring(duration: 0.15, bounce: 0.15), value: configuration.isPressed)
-            .contentShape(Capsule(style: .continuous))
-            .onHover { isHovered = $0 }
-    }
-
-    private var fillColor: Color {
-        if configuration.isPressed { return Color.primary.opacity(0.11) }
-        if isHovered && isEnabled { return SurfacePalette.hoverFill(for: colorScheme) }
-        return .clear
-    }
-}
-
-/// Tactile hover-reactive pill or circular icon button used in transports and HUDs.
-struct TactilePillButtonStyle: ButtonStyle {
-    var horizontalPadding: CGFloat = 12
-    var height: CGFloat = 34
-    var isCircular: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        TactilePillButtonBody(
-            configuration: configuration,
-            horizontalPadding: horizontalPadding,
-            height: height,
-            isCircular: isCircular
-        )
-    }
-}
-
-private struct TactilePillButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let horizontalPadding: CGFloat
-    let height: CGFloat
-    let isCircular: Bool
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    var body: some View {
-        let shape = isCircular ? AnyShape(Circle()) : AnyShape(Capsule(style: .continuous))
-        configuration.label
-            .padding(.horizontal, isCircular ? 0 : horizontalPadding)
-            .frame(minWidth: isCircular ? height : nil, minHeight: height, maxHeight: height)
-            .background(background, in: shape)
-            .opacity(isEnabled ? 1 : 0.38)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
-            .animation(reduceMotion ? nil : .spring(duration: 0.15, bounce: 0.2), value: configuration.isPressed)
-            .contentShape(shape)
-            .onHover { isHovered = $0 }
-    }
-
-    private var background: Color {
-        if configuration.isPressed { return Color.primary.opacity(0.13) }
-        if isHovered && isEnabled { return SurfacePalette.hoverFill(for: colorScheme) }
-        return .clear
-    }
-}
-
-/// Tactile recording red primary capsule/circle button (Record / Stop).
-struct RecordingPillButtonStyle: ButtonStyle {
-    var height: CGFloat = 38
-    var horizontalPadding: CGFloat = 16
-    var isCircular: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        RecordingPillButtonBody(
-            configuration: configuration,
-            height: height,
-            horizontalPadding: horizontalPadding,
-            isCircular: isCircular
-        )
-    }
-}
-
-private struct RecordingPillButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let height: CGFloat
-    let horizontalPadding: CGFloat
-    let isCircular: Bool
+    let kind: Kind
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.legibilityWeight) private var weight
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
     @State private var isHovered = false
 
     var body: some View {
-        let shape = isCircular ? AnyShape(Circle()) : AnyShape(Capsule(style: .continuous))
+        let pressed = configuration.isPressed && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        let role = Bauspiel.Typography.label
+
         configuration.label
-            .foregroundStyle(.white)
-            .padding(.horizontal, isCircular ? 0 : horizontalPadding)
-            .frame(minWidth: isCircular ? height : nil, minHeight: height, maxHeight: height)
-            .background(StatusColorRole.recording.color, in: shape)
-            .overlay {
-                if configuration.isPressed {
-                    shape.fill(Color.black.opacity(0.14))
-                } else if isHovered && isEnabled {
-                    shape.fill(Color.white.opacity(0.08))
+            .font(role.font(boldText: weight == .bold))
+            .tracking(role.size * role.tracking)
+            .textCase(.lowercase)
+            .lineLimit(1)
+            .foregroundStyle(foreground)
+            .overlay(alignment: .bottom) {
+                if kind == .quiet, isEnabled {
+                    Rectangle()
+                        .fill(Bauspiel.Palette.ink)
+                        .frame(height: Bauspiel.Line.quietUnderline)
+                        .offset(y: 3)
                 }
             }
+            .padding(.horizontal, kind == .quiet ? Bauspiel.Size.quietPadding : Bauspiel.Size.buttonPadding)
+            .padding(.bottom, 1)
+            .frame(minWidth: kind == .quiet ? nil : Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
+            .background(fill(pressed: pressed), in: shape)
             .overlay {
-                shape.stroke(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.28), Color.clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 0.75
-                )
+                if contrast == .increased, kind == .soft, isEnabled {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
             }
-            .shadow(
-                color: StatusColorRole.recording.color.opacity(isHovered && isEnabled ? 0.34 : 0.22),
-                radius: isHovered ? 7 : 4,
-                y: 1.5
-            )
-            .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.16, bounce: 0.25), value: configuration.isPressed)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+            .offset(y: pressed && !reduceMotion ? Bauspiel.Motion.flatTravel : 0)
+            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+            .animation(Bauspiel.Motion.quick, value: isHovered)
             .contentShape(shape)
             .onHover { isHovered = $0 }
     }
-}
 
-/// A control that floats on content: Liquid Glass on macOS 26, bordered before it.
-extension View {
-    @ViewBuilder
-    func floatingButtonStyle() -> some View {
-        if #available(macOS 26.0, *) {
-            buttonStyle(.glass).buttonBorderShape(.capsule)
-        } else {
-            buttonStyle(.bordered).buttonBorderShape(.capsule)
+    private var foreground: Color {
+        guard isEnabled else { return Bauspiel.Palette.grey }
+        return kind == .ink ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink
+    }
+
+    private var rest: Color { isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft }
+
+    private func fill(pressed: Bool) -> Color {
+        guard isEnabled else { return .clear }
+        switch kind {
+        case .ink:
+            return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
+        case .soft:
+            return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : rest)
+        case .quiet:
+            return pressed ? Bauspiel.Palette.soft2 : (isHovered ? Bauspiel.Palette.soft : .clear)
         }
     }
 }
 
-/// Compact rounded-square type emblem for recording rows in the Library sidebar.
+/// One sign in a soft square, 28 points: copy, play, close.
+struct IconBlockButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        IconBlockBody(configuration: configuration)
+    }
+}
+
+private struct IconBlockBody: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
+    @State private var isHovered = false
+
+    var body: some View {
+        let pressed = configuration.isPressed && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        configuration.label
+            .labelStyle(.iconOnly)
+            .foregroundStyle(isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+            .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
+            .background(fill(pressed: pressed), in: shape)
+            .overlay {
+                if contrast == .increased, isEnabled {
+                    shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
+            .offset(y: pressed && !reduceMotion ? Bauspiel.Motion.flatTravel : 0)
+            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+            .animation(Bauspiel.Motion.quick, value: isHovered)
+            .contentShape(shape)
+            .onHover { isHovered = $0 }
+    }
+
+    private func fill(pressed: Bool) -> Color {
+        guard isEnabled else { return .clear }
+        return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft)
+    }
+}
+
+/// A push's word with its tool before it. `done` shows the done sign in the
+/// tool's place for a moment: copied, kept. The word is a label: lowercase,
+/// names keep their capitals, no ellipsis.
+struct ToolLabel: View {
+    let title: String
+    var symbol: String?
+    var done = false
+
+    init(_ title: String, symbol: String? = nil, done: Bool = false) {
+        self.title = title
+        self.symbol = symbol
+        self.done = done
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if done {
+                SignView(sign: .done, size: 16)
+            } else if let symbol {
+                ToolIcon(symbol: symbol)
+            }
+            LabelText(title)
+        }
+    }
+}
+
+/// The record block: a red disc on its rim that starts your voice, squared
+/// into stop while it runs. It is never grey: without a microphone it stays
+/// red, and pressing it starts the fix. Its label is spoken, not drawn.
+struct RecordButtonStyle: ButtonStyle {
+    var isOn = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        RecordBlock(isOn: isOn, isPressed: configuration.isPressed)
+            .overlay { configuration.label.opacity(0).accessibilityHidden(true) }
+            .contentShape(Rectangle())
+    }
+}
+
+private struct RecordBlock: View {
+    let isOn: Bool
+    let isPressed: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    var body: some View {
+        let face = isOn ? Bauspiel.Size.stop : Bauspiel.Size.record
+        let restingRim = isOn ? Bauspiel.Size.stopRim : Bauspiel.Size.recordRim
+        let lift = Bauspiel.Size.recordLift
+        let rim: CGFloat = reduceMotion ? restingRim : (isPressed ? 0 : (isHovered ? restingRim + lift : restingRim))
+        let rise: CGFloat = reduceMotion ? 0 : (isPressed ? restingRim : (isHovered ? -lift : 0))
+        let shape = isOn
+            ? AnyShape(RoundedRectangle(cornerRadius: Bauspiel.Size.stopRadius, style: .continuous))
+            : AnyShape(Circle())
+
+        ZStack {
+            shape
+                .fill(Bauspiel.Palette.redRim)
+                .frame(width: face, height: face)
+                .offset(y: rise + rim)
+            shape
+                .fill(isPressed && reduceMotion ? Bauspiel.Palette.redRim : Bauspiel.Palette.red)
+                .frame(width: face, height: face)
+                .offset(y: rise)
+        }
+        .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
+        .padding(.bottom, Bauspiel.Size.recordRim)
+        .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
+        .animation(Bauspiel.Motion.release, value: isHovered)
+        .animation(reduceMotion ? .linear(duration: Bauspiel.Motion.Seconds.crossFade) : Bauspiel.Motion.move, value: isOn)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// A recording's kind in a list: its tool in a small soft square.
 struct RowDisc: View {
     let symbol: String
     var tint: Color = .secondary
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 11.5, weight: .semibold))
-            .foregroundStyle(tint)
+        ToolIcon(symbol: symbol, size: Bauspiel.Size.icon)
+            .foregroundStyle(Bauspiel.Palette.ink)
             .frame(width: 24, height: 24)
-            .background(
-                tint == .secondary
-                    ? SurfacePalette.recessed(for: colorScheme)
-                    : tint.opacity(colorScheme == .dark ? 0.20 : 0.12),
-                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-            )
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
 // MARK: - Labels
 
-/// Quiet uppercase-free label above an instrument tile or section.
+/// A quiet name above a tile or section, with its tool.
 struct BlockLabel: View {
     let text: String
     var symbol: String? = nil
@@ -1041,39 +1175,36 @@ struct BlockLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             if let symbol {
-                Image(systemName: symbol)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                ToolIcon(symbol: symbol, size: 16)
             }
             Text(text)
                 .font(.sectionTitle)
-                .foregroundStyle(.secondary)
         }
+        .foregroundStyle(Bauspiel.Palette.grey)
     }
 }
 
 // MARK: - A page
 
-/// A page of settings: one centred reading column over a serene canvas.
+/// A page of settings: one reading column on the page.
 struct BlockPage<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 7 * Bauspiel.grid) {
                 content()
             }
-            .frame(maxWidth: GlassTokens.Block.column, alignment: .leading)
-            .padding(.horizontal, 40)
-            .padding(.vertical, 32)
+            .frame(maxWidth: 620, alignment: .leading)
+            .padding(.horizontal, 10 * Bauspiel.grid)
+            .padding(.vertical, 8 * Bauspiel.grid)
             .frame(maxWidth: .infinity)
         }
     }
 }
 
-/// A grouped settings section: title above, elevated card holding its rows,
-/// calm explanatory footer beneath.
+/// A grouped section: its name above, a soft block holding its rows, a
+/// sentence beneath.
 struct BlockSection<Content: View, Accessory: View>: View {
     let title: String?
     let footer: String?
@@ -1099,7 +1230,7 @@ struct BlockSection<Content: View, Accessory: View>: View {
                     if let title {
                         Text(title)
                             .font(.sectionTitle)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .accessibilityAddTraits(.isHeader)
                     }
                     Spacer(minLength: 8)
@@ -1118,11 +1249,11 @@ struct BlockSection<Content: View, Accessory: View>: View {
             if let footer {
                 Text(footer)
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
-                    .padding(.top, 9)
+                    .padding(.top, 8)
             }
         }
     }
@@ -1138,7 +1269,7 @@ extension BlockSection where Accessory == EmptyView {
     }
 }
 
-/// Rows with no heading, grouped in a single elevated card.
+/// Rows with no heading.
 struct BlockRows<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -1147,7 +1278,7 @@ struct BlockRows<Content: View>: View {
     }
 }
 
-/// One row inside a grouped card: optional leading icon, name on the left, control on the right.
+/// One row inside a group: its tool, its name, its control on the right.
 struct BlockRow<Control: View>: View {
     let title: String
     var detail: String?
@@ -1160,16 +1291,16 @@ struct BlockRow<Control: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             if let symbol {
-                RowIconBadge(symbol: symbol, tint: symbolTint)
+                RowIconBadge(symbol: symbol)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
                         .font(.detail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1186,7 +1317,7 @@ struct BlockRow<Control: View>: View {
     }
 }
 
-/// One line of a setup list: status badge, title + detail, and right-aligned action or status.
+/// One line of a setup list: its sign, title and sentence, and its action.
 struct SetupRow<Action: View, Below: View>: View {
     let glyph: StateGlyph
     let title: String
@@ -1197,9 +1328,8 @@ struct SetupRow<Action: View, Below: View>: View {
     @ViewBuilder var below: () -> Below
 
     var body: some View {
-        HStack(alignment: .top, spacing: 13) {
+        HStack(alignment: .top, spacing: 12) {
             SetupStateBadge(glyph: glyph, symbol: symbol)
-                .padding(.top, 1)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center, spacing: 12) {
@@ -1208,14 +1338,15 @@ struct SetupRow<Action: View, Below: View>: View {
                     action()
                         .fixedSize()
                 }
+                .frame(minHeight: Bauspiel.Size.iconBlock)
                 below()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(minHeight: 54)
+        .padding(.vertical, 12)
+        .frame(minHeight: 52)
     }
 }
 
@@ -1224,12 +1355,12 @@ extension SetupRow {
     private var words: some View {
         let text = VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
             if let detail {
                 Text(detail)
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                     .lineSpacing(1.8)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1245,23 +1376,22 @@ extension SetupRow {
     }
 }
 
-/// Inset hairline divider between rows inside a grouped card.
+/// A rule between rows inside a group.
 struct BlockDivider: View {
     var inset: CGFloat = 16
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Rectangle()
-            .fill(SurfacePalette.hairline(for: colorScheme, increasedContrast: contrast == .increased))
-            .frame(height: contrast == .increased ? GlassTokens.Stroke.emphasised : GlassTokens.Stroke.hairline)
+            .fill(contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.page)
+            .frame(height: contrast == .increased ? 1 : Bauspiel.Line.field)
             .padding(.leading, inset)
             .accessibilityHidden(true)
     }
 }
 
-/// Free-form content inside a grouped card, matching row horizontal insets.
+/// Free-form content inside a group, on the rows' insets.
 struct BlockCell<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -1269,14 +1399,14 @@ struct BlockCell<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .frame(minHeight: 48)
     }
 }
 
 // MARK: - The dictation key, as a control
 
-/// The dictation key drawn as a machined keycap that opens the list of keys.
+/// The dictation key drawn as its key cap, opening the list of keys.
 struct DictationKeyMenu: View {
     @Binding var hotkey: DictationHotkey
     var size: KeyCap.Size = .large

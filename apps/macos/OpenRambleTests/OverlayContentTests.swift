@@ -31,10 +31,12 @@ final class OverlayContentTests: XCTestCase {
     /// the wait, and the wait can reach the preparation deadline.
     func testWaitingForTheModelIsNotCalledTranscribing() {
         let waiting = content(.transcribing, isWaitingForEngine: true)
-        XCTAssertEqual(waiting.title, "Getting ready…", "said at once, not after the delay")
+        XCTAssertEqual(waiting.title, "getting ready", "said at once, not after the delay")
         XCTAssertNotEqual(waiting.title, content(.transcribing, hasLingered: true).title)
-        // Still work, still not a failure: the words are safe either way.
-        XCTAssertEqual(waiting.mark, .working)
+        // Not writing yet, and not a failure: the words are safe either way.
+        // Blue means writing and nothing else, so the wait wears no colour.
+        XCTAssertEqual(waiting.mark, .loading)
+        XCTAssertNil(waiting.mark?.colorRole)
         XCTAssertNil(waiting.tone)
         XCTAssertTrue(
             waiting.accessibilityLabel.contains("Your words are waiting, not lost."),
@@ -76,23 +78,26 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(content(.preparing).title)
         XCTAssertNil(content(.listening).title)
         XCTAssertNil(content(.transcribing).title)
-        XCTAssertEqual(content(.preparing, hasLingered: true).title, "Turning on the microphone…")
-        XCTAssertNil(content(.listening, hasLingered: true).title, "the waveform is the title")
-        XCTAssertEqual(content(.transcribing, hasLingered: true).title, "Writing it down…")
+        XCTAssertEqual(content(.preparing, hasLingered: true).title, "turning on the microphone")
+        XCTAssertNil(content(.listening, hasLingered: true).title, "the voice sign is the title")
+        XCTAssertEqual(content(.transcribing, hasLingered: true).title, "writing")
+        XCTAssertTrue(content(.transcribing, hasLingered: true).titleIsLabel, "a state is a label: lowercase, no ellipsis")
         XCTAssertNil(content(.idle).title)
         XCTAssertNil(content(.inserting).title)
     }
 
-    /// Gray, then red, then gray again — the mark is the only thing that
-    /// moves. Blue comes only when the writing outlasts the delay: nine takes
-    /// in ten are done by then, and a color that flashed for them said
-    /// nothing anyone could read.
+    /// Grey, then red, then grey again — the sign is the only thing that
+    /// moves. After release there is no colour for half a second: blue comes
+    /// only when the writing outlasts the delay. Nine takes in ten are done
+    /// by then, and a colour that flashed for them said nothing anyone could
+    /// read.
     func testScenario002() {
         XCTAssertEqual(content(.preparing).mark, .starting)
         XCTAssertEqual(content(.listening).mark, .recording)
         XCTAssertEqual(content(.transcribing).mark, .closed)
         XCTAssertEqual(content(.transcribing, hasLingered: true).mark, .working)
-        XCTAssertEqual(content(.transcribing, isWaitingForEngine: true).mark, .working)
+        XCTAssertEqual(content(.transcribing, isWaitingForEngine: true).mark, .loading)
+        XCTAssertNil(OverlayContent.Mark.loading.colorRole)
         XCTAssertNil(OverlayContent.Mark.closed.colorRole)
         XCTAssertEqual(OverlayContent.Mark.closed.glyph, .silent)
         // No words while the microphone is open: the red disc, the moving
@@ -103,26 +108,26 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(OverlayContent.Mark.recording.colorRole, .recording)
         XCTAssertEqual(OverlayContent.Mark.working.colorRole, .processing)
         for state in [DictationState.preparing, .listening, .transcribing] {
-            XCTAssertEqual(content(state).panelWidth, 244, "\(state) shares the recording layout")
+            XCTAssertNil(content(state).panelWidth, "\(state) is the capsule, as wide as what it holds")
+            XCTAssertFalse(content(state).usesPanel)
             XCTAssertNil(content(state).tone)
         }
     }
 
     // MARK: - Hands-free
 
-    /// The key is up and the microphone is still live. A red lock where the
-    /// dot was says so — the locked-recording sign people know from voice
-    /// messages — and red keeps its one meaning. Nothing else changes: no
-    /// key cap, no word, the same width, so the block shows that it works
-    /// and asks for no attention. The way out is in the label VoiceOver
-    /// reads on demand: nothing is spoken into the open microphone.
-    func testHandsFreeIsARedLockWithTheWayOutInTheLabel() {
+    /// The key is up and the microphone is still live. The voice sign stays
+    /// red, and the key cap beside the clock is the way out, drawn: press it
+    /// once more. The same way out is in the label VoiceOver reads on demand:
+    /// nothing is spoken into the open microphone.
+    func testHandsFreeShowsTheKeyAsTheWayOut() {
         let handsFree = content(.listening, elapsed: 3, handsFreeFinishKey: "Right Command")
 
         XCTAssertEqual(handsFree.mark, .handsFree)
         XCTAssertEqual(OverlayContent.Mark.handsFree.colorRole, .recording)
+        XCTAssertTrue(handsFree.showsKeyCap)
+        XCTAssertFalse(content(.listening, elapsed: 3).showsKeyCap, "a held key needs no way out")
         XCTAssertNil(handsFree.title)
-        XCTAssertEqual(handsFree.panelWidth, content(.listening, elapsed: 3).panelWidth, "it never re-centres mid-take")
         XCTAssertEqual(
             handsFree.accessibilityLabel,
             "Recording hands-free, 3 seconds. Press Right Command to finish."
@@ -184,7 +189,7 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(content(.transcribing).voice, "a quick take says nothing after its tone")
         XCTAssertEqual(
             content(.transcribing, hasLingered: true).voice,
-            .speech("Writing it down…", urgent: false)
+            .speech("Writing it down", urgent: false)
         )
         XCTAssertNil(content(.inserting).voice)
         XCTAssertNil(content(.preparing).voice, "said while the microphone opens, so never said")
@@ -201,11 +206,27 @@ final class OverlayContentTests: XCTestCase {
         let notice = DictationNotice(kind: .warning, message: "Text not inserted: secure input is active.")
         let content = content(.listening, notice: notice, elapsed: 9)
 
-        XCTAssertEqual(content.title, notice.message)
+        XCTAssertEqual(content.title, notice.message, "a sentence keeps its case and its full stop")
+        XCTAssertFalse(content.titleIsLabel)
         XCTAssertNil(content.mark)
         XCTAssertEqual(content.panelWidth, 320)
+        XCTAssertTrue(content.usesPanel)
+        XCTAssertEqual(content.glyph, .attention)
         XCTAssertEqual(content.tone, .warning)
         XCTAssertEqual(content.voice, .speech(notice.message, urgent: true))
+    }
+
+    /// Needs you: the yellow sign and two words. The fix lives in the menu bar.
+    func testNoMicrophoneIsTwoWords() {
+        let notice = DictationNotice(kind: .failure, message: "No microphone")
+        let content = content(.idle, notice: notice)
+
+        XCTAssertEqual(content.title, "no microphone")
+        XCTAssertTrue(content.titleIsLabel)
+        XCTAssertNil(content.panelWidth)
+        XCTAssertFalse(content.usesPanel)
+        XCTAssertEqual(content.glyph, .attention)
+        XCTAssertEqual(content.accessibilityLabel, "No microphone")
     }
 
     func testScenario011() {
@@ -235,20 +256,35 @@ final class OverlayContentTests: XCTestCase {
 
     // MARK: - Tone rendering policy
 
-    /// One meaning per color, pinned: blue for info, orange for anything that
-    /// needs the person. Failure wears orange, not red — every failure here
-    /// keeps the work recoverable, and red is the live microphone alone.
+    /// One meaning per colour, pinned: yellow for anything that needs the
+    /// person. Failure wears yellow, not red — every failure here keeps the
+    /// work recoverable, and red is your voice alone. Information is a
+    /// sentence with no sign: blue means writing, and nothing else.
     func testScenario014() {
-        XCTAssertEqual(OverlayContent.Tone.info.colorRole, .processing)
+        XCTAssertNil(OverlayContent.Tone.info.colorRole)
         XCTAssertEqual(OverlayContent.Tone.warning.colorRole, .attention)
         XCTAssertEqual(OverlayContent.Tone.failure.colorRole, .attention)
     }
 
-    /// Failure and warning share the triangle: both mean "look here, your
-    /// work is preserved". The old xmark read as a destructive dead end.
+    /// Failure and warning share the needs-you sign: both mean "look here,
+    /// your work is preserved".
     func testScenario015() {
-        XCTAssertEqual(OverlayContent.Tone.failure.iconName, "exclamationmark.triangle.fill")
-        XCTAssertEqual(OverlayContent.Tone.warning.iconName, "exclamationmark.triangle.fill")
-        XCTAssertEqual(OverlayContent.Tone.info.iconName, "info.circle.fill")
+        let notice = { (kind: DictationNotice.Kind) in
+            OverlayContent.make(state: .idle, notice: DictationNotice(kind: kind, message: "Look here."), elapsed: 0)
+        }
+        XCTAssertEqual(notice(.failure).glyph, .attention)
+        XCTAssertEqual(notice(.warning).glyph, .attention)
+        XCTAssertNil(notice(.info).glyph)
+    }
+
+    /// Kept, said once, as a label beside the green sign. The way back is in
+    /// what VoiceOver hears.
+    func testAKeptTakeSaysKept() {
+        let kept = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .kept(chord: "⌃⌘V"))
+        XCTAssertEqual(kept.title, "kept")
+        XCTAssertTrue(kept.titleIsLabel)
+        XCTAssertEqual(kept.glyph, .kept)
+        XCTAssertNil(kept.panelWidth)
+        XCTAssertEqual(kept.accessibilityLabel, "Kept in History. ⌃⌘V pastes it.")
     }
 }

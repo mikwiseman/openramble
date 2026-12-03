@@ -103,6 +103,22 @@ The DMG includes the complete license texts as `ore-NOTICE.txt` and
 The CC BY 4.0 text for the model weights is included as
 `Parakeet-CC-BY-4.0.txt`.
 
+## Fonts bundled with the applications
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [Geologica](https://github.com/googlefonts/geologica) | 1.010 | SIL Open Font License 1.1 | The label face |
+
+Copyright 2020 The Geologica Project Authors. The Mac app, the iPhone app and
+its extensions carry two static instances made from the variable font by
+`design/fonts/make.py`: `GeologicaBauspiel-Bold.ttf` (weight 700) and
+`GeologicaBauspiel-ExtraBold.ttf` (weight 800), each with the round forms on,
+no sharpness and upright, Latin and Cyrillic merged into one file. The Windows
+and Linux app carries the same two as WOFF2. They are renamed "Geologica
+Bauspiel", as the license asks of modified versions. The license text travels
+with them as `Geologica-OFL.txt` (`licenses/Geologica-OFL.txt`) and, in the
+desktop app, as `fonts/OFL.txt`.
+
 ## Not covered by the source license
 
 The OpenRamble name and application icon are not covered by the source-code

@@ -23,11 +23,9 @@ struct ModelStatusView: View {
             symbol: symbol,
             action: {
                 HStack(spacing: 8) {
+                    // The leading sign already says done: the pill is a word.
                     if let badge = status.badge, status.actions.isEmpty || status.actions.first == .delete {
-                        StatusPill(title: badge.title, role: pillRole(for: badge.role))
-                            .accessibilityHidden(true)
-                    } else if status.tone == .success && (status.actions.isEmpty || status.actions.first == .delete) {
-                        StatusPill(title: L10n.tr("Ready"), role: .success)
+                        StatusPill(title: badge.title)
                             .accessibilityHidden(true)
                     }
                     if let first = status.actions.first {
@@ -38,19 +36,19 @@ struct ModelStatusView: View {
             below: {
                 if let progress = status.progress {
                     HStack(spacing: 10) {
-                        ProgressView(value: progress)
-                            .tint(StatusColorRole.processing.color)
-                            .accessibilityLabel(status.title)
-                            .accessibilityValue(status.progressLabel ?? "")
+                        BlockProgress(fraction: progress)
                         if let label = status.progressLabel {
                             Text(label)
                                 .font(.small.weight(.medium))
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                                 .fixedSize()
                                 .accessibilityHidden(true)
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(status.title)
+                    .accessibilityValue(status.progressLabel ?? "")
                     .padding(.top, 8)
                 }
                 if status.actions.count > 1 {
@@ -59,7 +57,6 @@ struct ModelStatusView: View {
                             button(for: action)
                         }
                     }
-                    .controlSize(.small)
                     .padding(.top, 8)
                 }
                 if let supplement = status.supplement {
@@ -83,13 +80,6 @@ struct ModelStatusView: View {
         }
     }
 
-    private func pillRole(for role: ModelStatus.BadgeRole) -> StatusColorRole {
-        switch role {
-        case .active: return .success
-        case .previous: return .attention
-        }
-    }
-
     @ViewBuilder
     private func supplementView(_ supplement: ModelStatus.Supplement) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -101,7 +91,7 @@ struct ModelStatusView: View {
                     if let detail = supplement.detail {
                         Text(detail)
                             .font(.small)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -109,28 +99,23 @@ struct ModelStatusView: View {
                 if let actionTitle = supplement.actionTitle, let actionRole = supplement.actionRole {
                     switch actionRole {
                     case .install:
-                        Button(actionTitle, action: install)
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.small)
+                        Button(action: install) { LabelText(actionTitle) }
+                            .buttonStyle(SoftButtonStyle())
                     case .cancel:
-                        Button(actionTitle, role: .cancel, action: cancel)
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.small)
+                        Button(role: .cancel, action: cancel) { LabelText(actionTitle) }
+                            .buttonStyle(SoftButtonStyle())
                     }
                 }
             }
             .padding(.top, 2)
             if let progress = supplement.progress {
                 HStack(spacing: 10) {
-                    ProgressView(value: progress)
-                        .tint(StatusColorRole.processing.color)
+                    BlockProgress(fraction: progress)
                     if let label = supplement.progressLabel {
                         Text(label)
                             .font(.small.weight(.medium))
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize()
                     }
                 }
@@ -142,33 +127,29 @@ struct ModelStatusView: View {
     private func button(for action: ModelStatus.Action) -> some View {
         switch action {
         case .install where status.isAddition:
-            Button(status.title(for: action), action: install)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+            Button(action: install) { LabelText(status.title(for: action)) }
+                .buttonStyle(SoftButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         case .upgrade:
-            Button(status.title(for: action), action: install)
+            Button(action: install) { LabelText(status.title(for: action)) }
                 .prominentActionButtonStyle()
                 .accessibilityHint(status.hint(for: action))
         case .install, .retry, .repair:
-            Button(status.title(for: action), action: install)
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+            Button(action: install) { LabelText(status.title(for: action)) }
+                .buttonStyle(InkButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         case .cancel:
-            Button(status.title(for: action), role: .cancel, action: cancel)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+            Button(role: .cancel, action: cancel) { LabelText(status.title(for: action)) }
+                .buttonStyle(SoftButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         case .delete:
-            Button(status.title(for: action), role: .destructive, action: delete)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+            // Delete is an ink word: red is your voice.
+            Button(role: .destructive, action: delete) { LabelText(status.title(for: action)) }
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         case .keyboardSettings:
-            Button(status.title(for: action), action: openKeyboardSettings)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+            Button(action: openKeyboardSettings) { LabelText(status.title(for: action)) }
+                .buttonStyle(SoftButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         }
     }

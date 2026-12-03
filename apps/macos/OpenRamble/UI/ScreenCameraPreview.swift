@@ -3,7 +3,7 @@ import AppKit
 import DictationCore
 import SwiftUI
 
-/// A dark studio preview stage for positioning the live camera bubble directly.
+/// The display as a soft block, with the live camera bubble to drag into place.
 struct ScreenCameraPreview: View {
     let cameraAvailable: Bool
     let bubbleScale: Double
@@ -11,6 +11,8 @@ struct ScreenCameraPreview: View {
     let onPositionChanged: (NormalizedPoint) -> Void
     @State private var dragStartPosition: NormalizedPoint?
     @State private var isDragging = false
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -21,38 +23,30 @@ struct ScreenCameraPreview: View {
             let y = position.y * size.height
 
             ZStack {
-                RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(red: 0.08, green: 0.09, blue: 0.11), Color(red: 0.04, green: 0.04, blue: 0.055)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
+                    .fill(Bauspiel.Palette.soft)
                     .overlay {
-                        RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
-                            .strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
+                        if contrast == .increased {
+                            RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
+                                .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                        }
                     }
                     .overlay {
                         VStack(spacing: 6) {
-                            Image(systemName: "display")
-                                .font(.system(size: 20, weight: .light))
-                                .foregroundStyle(.white.opacity(0.28))
-                            Text(L10n.tr("Your display"))
-                                .font(.small.weight(.medium))
-                                .foregroundStyle(.white.opacity(0.38))
+                            ToolIcon(symbol: "display", size: 20)
+                            LabelText(L10n.tr("Your display"), role: Bauspiel.Typography.smallLabel)
                         }
+                        .foregroundStyle(Bauspiel.Palette.grey)
                     }
                     .overlay(alignment: .topTrailing) {
-                        Text(L10n.tr("Drag to position"))
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.62))
-                            .padding(.horizontal, 9)
+                        LabelText(L10n.tr("Drag to position"), role: Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(.white.opacity(0.08), in: Capsule(style: .continuous))
+                            .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous))
                             .padding(10)
                             .opacity(isDragging ? 0 : 1)
-                            .animation(.easeOut(duration: 0.15), value: isDragging)
+                            .animation(Bauspiel.Motion.quick, value: isDragging)
                     }
 
                 Group {
@@ -61,17 +55,16 @@ struct ScreenCameraPreview: View {
                             .clipShape(Circle())
                     } else {
                         Circle()
-                            .fill(Color.white.opacity(0.14))
+                            .fill(Bauspiel.Palette.soft3)
                             .overlay {
-                                Image(systemName: "video.slash")
-                                    .foregroundStyle(.white.opacity(0.68))
+                                ToolIcon(symbol: "video.slash")
+                                    .foregroundStyle(Bauspiel.Palette.ink)
                             }
                     }
                 }
                 .frame(width: diameter, height: diameter)
-                .overlay(Circle().stroke(.white.opacity(isDragging ? 0.98 : 0.82), lineWidth: isDragging ? 2 : 1.5))
-                .shadow(color: .black.opacity(0.42), radius: isDragging ? 12 : 8, y: isDragging ? 5 : 3)
-                .scaleEffect(isDragging ? 1.04 : 1)
+                .overlay(Circle().strokeBorder(Bauspiel.Palette.ink, lineWidth: isDragging ? 3 : Bauspiel.Line.field))
+                .scaleEffect(isDragging && !reduceMotion ? 1.04 : 1)
                 .contentShape(Circle())
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .named("screen-preview"))
@@ -95,8 +88,8 @@ struct ScreenCameraPreview: View {
                         }
                 )
                 .position(x: x, y: y)
-                .animation(.easeOut(duration: 0.12), value: diameter)
-                .animation(.spring(duration: 0.18, bounce: 0.2), value: isDragging)
+                .animation(Bauspiel.Motion.quick, value: diameter)
+                .animation(reduceMotion ? nil : Bauspiel.Motion.release, value: isDragging)
             }
         }
         .frame(maxWidth: .infinity)

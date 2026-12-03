@@ -33,7 +33,7 @@ final class ModelStatusTests: XCTestCase {
         // Both models with one button: 483 MB recognition + 103 MB prompt.
         // The size is said once, on the button that spends it; the sentence
         // beside it says where the download comes from and what is true after.
-        XCTAssertEqual(status.title(for: .install), "Download Model — 500 MB")
+        XCTAssertEqual(status.title(for: .install), "Download Model · 500 MB")
         XCTAssertEqual(
             status.detail,
             "Downloaded once, from GitHub or Hugging Face. After that, recognition works without the network."
@@ -44,7 +44,7 @@ final class ModelStatusTests: XCTestCase {
     func testScenario002() {
         let status = status(.downloading(receivedBytes: 120_000_000, totalBytes: 483_000_000))
 
-        XCTAssertEqual(status.title, "Downloading model…")
+        XCTAssertEqual(status.title, "Downloading model")
         XCTAssertEqual(status.progressLabel, "120 of 483 MB")
         XCTAssertEqual(status.progress ?? 0, 0.248, accuracy: 0.01)
         // The only action is to honestly stop the download and remove partial.
@@ -55,7 +55,7 @@ final class ModelStatusTests: XCTestCase {
     func testScenario003() {
         let status = status(.verifying(checked: 3, total: 12))
 
-        XCTAssertEqual(status.title, "Verifying download…")
+        XCTAssertEqual(status.title, "Verifying download")
         XCTAssertEqual(status.progressLabel, "File 3 of 12")
         XCTAssertEqual(status.progress ?? 0, 0.25, accuracy: 0.001)
         XCTAssertEqual(status.actions, [])
@@ -98,7 +98,7 @@ final class ModelStatusTests: XCTestCase {
         )
         XCTAssertEqual(working.title, "Preparing the model")
         XCTAssertEqual(working.tone, .neutral)
-        XCTAssertEqual(working.progressLabel, "Step 1 of 2 · Loading the recognizer… 7 s")
+        XCTAssertEqual(working.progressLabel, "Step 1 of 2 · Loading the recognizer · 7 s")
         XCTAssertEqual(working.progress ?? -1, 0, accuracy: 0.001)
 
         // Nothing running: the card must not narrate work that does not exist.
@@ -122,11 +122,11 @@ final class ModelStatusTests: XCTestCase {
 
         XCTAssertEqual(status.title, "Model needs repair")
         XCTAssertEqual(status.actions, [.repair])
-        XCTAssertEqual(status.title(for: .repair), "Redownload Model — 500 MB")
+        XCTAssertEqual(status.title(for: .repair), "Redownload Model · 500 MB")
         // Addition after update only names the remainder, not the full amount.
         XCTAssertEqual(
             ModelStatus.Action.repair.title(downloadMegabytes: 103),
-            "Redownload Model — 103 MB"
+            "Redownload Model · 103 MB"
         )
         XCTAssertEqual(status.detail?.contains("damaged"), true)
     }
@@ -134,7 +134,7 @@ final class ModelStatusTests: XCTestCase {
     func testScenario009() {
         let status = status(.deleting)
 
-        XCTAssertEqual(status.title, "Deleting model…")
+        XCTAssertEqual(status.title, "Deleting model")
         XCTAssertEqual(status.actions, [])
         XCTAssertNil(status.progress)
     }
@@ -229,11 +229,11 @@ final class ModelStatusTests: XCTestCase {
 
         XCTAssertEqual(
             onboarding.detail,
-            "Keep going — grant the permissions below while it downloads."
+            "Keep going. Grant the permissions below while it downloads."
         )
         XCTAssertEqual(
             settings.detail,
-            "You can keep working — the download won't be interrupted."
+            "You can keep working. The download won't be interrupted."
         )
     }
 }

@@ -2,7 +2,8 @@ import OpenRambleKit
 import SwiftUI
 import UIKit
 
-/// Minimal, tactile, 100% local voice dictation keyboard for iPhone.
+/// The dictation keyboard: the red record block and the word "speak", recent
+/// takes and snippets above, soft keys below, on the page colour.
 ///
 /// Opens the main OpenRamble app to run the full on-device Parakeet engine
 /// (iOS limits keyboard extensions to ~50 MB RAM) and automatically inserts the
@@ -31,7 +32,7 @@ final class KeyboardViewController: UIInputViewController {
         )
 
         let host = UIHostingController(rootView: rootView)
-        host.view.backgroundColor = .clear
+        host.view.backgroundColor = Bauspiel.UIPalette.page
         host.view.translatesAutoresizingMaskIntoConstraints = false
 
         addChild(host)
@@ -76,7 +77,7 @@ final class KeyboardViewController: UIInputViewController {
         state.snippets = snapshot.snippets
         state.isModelReady = snapshot.isModelReady
         if let pending = KeyboardBridge.consumePendingInsertion() {
-            insert(pending, announce: "Inserted your dictation")
+            insert(pending, announce: "Your words are in.")
         }
     }
 
@@ -129,7 +130,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = "Enable Allow Full Access in Settings → Keyboards"
+            state.statusBanner = "Turn on Allow Full Access in Settings, Keyboards."
             return
         }
         var responder: UIResponder? = self
@@ -147,8 +148,8 @@ final class KeyboardViewController: UIInputViewController {
 @Observable
 private final class KeyboardState {
     enum StripMode: String, CaseIterable {
-        case recent = "Recent"
-        case snippets = "Snippets"
+        case recent
+        case snippets
     }
 
     var stripMode: StripMode = .recent
@@ -172,105 +173,80 @@ private struct KeyboardBarView: View {
     let onBackspacePressChanged: (Bool) -> Void
     let onNextKeyboard: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             topStrip
-                .frame(height: 36)
+                .frame(height: Bauspiel.Size.target)
 
-            Spacer(minLength: 2)
-
-            if let banner = state.statusBanner {
-                Text(banner)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-            } else if !state.hasFullAccess {
-                Text("Allow Full Access in Settings → Keyboards to insert local dictations.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-            }
-
-            Button(action: onDictate) {
-                HStack(spacing: 10) {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Color(red: 1, green: 0.231, blue: 0.188))
-                    Text("Speak with OpenRamble")
-                        .font(.system(size: 16, weight: .semibold))
+            HStack(spacing: 16) {
+                RecordBlock(recording: false, action: onDictate)
+                    .accessibilityLabel("Speak with OpenRamble")
+                    .accessibilityHint("Opens OpenRamble to listen, then brings your words back here.")
+                Group {
+                    if let banner = state.statusBanner {
+                        Text(banner)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                    } else if !state.hasFullAccess {
+                        Text("Allow Full Access in Settings, Keyboards, to bring your words back here.")
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    } else {
+                        Text("speak")
+                            .typeset(Bauspiel.Typography.heading)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .padding(.horizontal, 26)
-                .frame(height: 54)
+                .lineLimit(3)
+                .frame(maxWidth: 200, alignment: .leading)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .accessibilityLabel("Speak with OpenRamble")
-
-            Spacer(minLength: 2)
+            .frame(maxWidth: .infinity)
 
             utilityRow
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 8)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+        .background(Bauspiel.Palette.page)
     }
 
     @ViewBuilder
     private var topStrip: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             if !state.snippets.isEmpty {
                 Button {
                     state.stripMode = state.stripMode == .recent ? .snippets : .recent
                 } label: {
-                    Image(systemName: state.stripMode == .recent ? "text.quote" : "clock")
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(width: 32, height: 32)
-                        .background(pillFill, in: Circle())
+                    Image(state.stripMode == .recent ? "ic-snippets" : "ic-history")
+                        .resizable()
+                        .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
+                        .background(Bauspiel.Palette.soft, in: block)
+                        .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(state.stripMode == .recent ? "Show voice snippets" : "Show recent takes")
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     if state.stripMode == .recent {
                         if state.recentTakes.isEmpty {
-                            Text("Recent dictations appear here for one-tap paste")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 6)
+                            Text("Your recent takes appear here, one press to insert.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .padding(.horizontal, 8)
                         } else {
                             ForEach(state.recentTakes) { take in
-                                Button {
-                                    onInsert(take.text)
-                                } label: {
-                                    Text(preview(take.text))
-                                        .font(.system(.footnote, design: .serif))
-                                        .lineLimit(1)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(pillFill, in: Capsule(style: .continuous))
-                                }
-                                .buttonStyle(.plain)
+                                chip(preview(take.text)) { onInsert(take.text) }
                             }
                         }
                     } else {
                         ForEach(state.snippets) { snippet in
-                            Button {
-                                onInsert(snippet.expansion)
-                            } label: {
-                                Text(snippet.trigger)
-                                    .font(.footnote.weight(.medium))
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(pillFill, in: Capsule(style: .continuous))
-                            }
-                            .buttonStyle(.plain)
+                            chip(snippet.trigger) { onInsert(snippet.expansion) }
                         }
                     }
                 }
@@ -279,37 +255,45 @@ private struct KeyboardBarView: View {
         }
     }
 
+    private func chip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(height: Bauspiel.Size.iconBlock)
+                .background(Bauspiel.Palette.soft, in: block)
+                .frame(height: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var utilityRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if state.showsGlobe {
-                keyButton(systemImage: "globe", label: "Next keyboard", width: 46, action: onNextKeyboard)
+                key(width: 46, label: "Next keyboard", action: onNextKeyboard) {
+                    Image(systemName: "globe")
+                }
             }
             if state.lastInsertedCount > 0 {
-                Button(action: onUndo) {
-                    Label("Undo", systemImage: "arrow.uturn.backward")
-                        .font(.subheadline.weight(.medium))
+                key(label: "Undo", action: onUndo) {
+                    Text("undo")
+                        .typeset(Bauspiel.Typography.labelCompact)
                         .padding(.horizontal, 12)
-                        .frame(height: 42)
-                        .background(keyFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
-                .buttonStyle(.plain)
             }
-            Button(action: onSpace) {
+            key(width: nil, label: "Space", action: onSpace) {
                 Text("space")
-                    .font(.subheadline)
+                    .typeset(Bauspiel.Typography.labelCompact)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 42)
-                    .background(keyFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
-            .buttonStyle(.plain)
-
-            keyButton(systemImage: "return", label: "Return", width: 54, action: onReturn)
-
+            key(width: 54, label: "Return", action: onReturn) {
+                Image(systemName: "return")
+            }
             Button(action: onBackspaceTap) {
-                Image(systemName: "delete.left")
-                    .font(.system(size: 16, weight: .medium))
-                    .frame(width: 48, height: 42)
-                    .background(keyFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                keyFace(width: 48) { Image(systemName: "delete.left") }
             }
             .buttonStyle(.plain)
             .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
@@ -319,23 +303,31 @@ private struct KeyboardBarView: View {
         }
     }
 
-    private func keyButton(systemImage: String, label: String, width: CGFloat, action: @escaping () -> Void) -> some View {
+    private func key(
+        width: CGFloat? = nil, label: String, action: @escaping () -> Void,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: width, height: 42)
-                .background(keyFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            keyFace(width: width, content: content)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
-    private var pillFill: Color {
-        colorScheme == .dark ? Color.white.opacity(0.11) : Color.black.opacity(0.065)
+    /// A soft key: no glass, no shadow, the word in ink.
+    private func keyFace(width: CGFloat?, @ViewBuilder content: () -> some View) -> some View {
+        content()
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .frame(width: width)
+            .frame(maxWidth: width == nil ? .infinity : nil)
+            .frame(height: Bauspiel.Size.control)
+            .background(Bauspiel.Palette.soft, in: block)
+            .contentShape(block)
     }
 
-    private var keyFill: Color {
-        colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.88)
+    private var block: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
     }
 
     private func preview(_ text: String) -> String {

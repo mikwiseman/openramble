@@ -1,215 +1,185 @@
 import SwiftUI
 
-/// Everything the page can do, in one group of Liquid Glass at the thumb.
-///
-/// The record button is in the middle, with a sculpted red mark in it: the one
-/// red thing in the app. A smaller piece of glass sits on each side. At rest they
-/// are Search and More; while a take records the same two pieces become Discard
-/// and the running time, so nothing on the screen moves except what the pieces mean.
+/// Everything the page can do, at the thumb: the red record block in the
+/// middle, search and more in the system's glass beside it. While a take
+/// records the block is the stop block, the cross on the left throws the take
+/// away, and the running time stands on the right.
 struct RecordControls: View {
     @Environment(Dictation.self) private var dictation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let glass: Namespace.ID
     let search: () -> Void
     let openFile: () -> Void
+    let guide: () -> Void
     let settings: () -> Void
 
     var body: some View {
-        let recording = dictation.isRecording
-        GlassEffectContainer(spacing: 22) {
-            HStack(spacing: 22) {
-                Button {
-                    if recording { dictation.discard() } else { search() }
-                } label: {
-                    Image(systemName: recording ? "xmark" : "magnifyingglass")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: Theme.sideSize, height: Theme.sideSize)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .glassEffectID("left", in: glass)
-                .accessibilityLabel(recording ? "Discard" : "Search")
-                .accessibilityHint(recording ? "Stops recording and throws this take away." : "Finds a take by its words.")
+        if dictation.isRecording {
+            listening
+        } else {
+            ready
+        }
+    }
 
-                Button {
-                    Task { await dictation.toggle() }
-                } label: {
-                    RecordMark(recording: recording)
-                        .frame(width: Theme.recordSize, height: Theme.recordSize)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .glassEffectID("record", in: glass)
-                .disabled(dictation.phase == .starting)
-                .accessibilityLabel(recording ? "Stop" : "Record")
-                .accessibilityHint(recording ? "Stops recording and writes your words." : "Starts listening.")
-
-                // One piece of glass, two meanings: the time while recording,
-                // More at rest. The same id lets the glass carry over.
-                if case let .recording(since) = dictation.phase {
-                    Text(timerInterval: since...since.addingTimeInterval(24 * 3600), countsDown: false)
-                        .font(.subheadline.weight(.medium).monospacedDigit())
-                        // It lives inside a small circle; past this size
-                        // the time is read from the Dynamic Island instead.
-                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .frame(width: Theme.sideSize, height: Theme.sideSize)
-                        .glassEffect(.regular, in: .circle)
-                        .glassEffectID("right", in: glass)
-                        .accessibilityLabel("Recording time")
-                } else {
-                    Menu {
-                        Button("Open Audio File", systemImage: "waveform", action: openFile)
-                        Button("Settings", systemImage: "gearshape", action: settings)
-                    } label: {
-                        Label("More", systemImage: "ellipsis")
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .frame(width: Theme.sideSize, height: Theme.sideSize)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .glassEffectID("right", in: glass)
-                }
+    private var ready: some View {
+        // While the microphone is off, the block alone: pressing it is the fix.
+        let alone = dictation.notice == .microphoneDenied
+        return HStack(alignment: .top, spacing: 16) {
+            beside(alone) {
+                GlassCircle(tool: "ic-search", label: "Search", action: search)
+                    .accessibilityHint("Finds a take by its words.")
+            }
+            record
+            beside(alone) {
+                MoreMenu(items: [
+                    .init(title: "Open Audio File", image: "ic-file", action: openFile),
+                    .init(title: "How It Works", image: "ic-info", action: guide),
+                    .init(title: "Settings", image: "ic-settings", action: settings),
+                ])
             }
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.22), value: recording)
+    }
+
+    /// A control beside the block or, while the block stands alone, only its
+    /// place: gone for touch and for VoiceOver, and the block does not move.
+    private func beside(_ alone: Bool, @ViewBuilder _ control: () -> some View) -> some View {
+        Group {
+            if alone {
+                Color.clear
+            } else {
+                control()
+            }
+        }
+        .frame(width: 52, height: 52)
+        .padding(.top, (Bauspiel.Size.record - 52) / 2)
+    }
+
+    /// Three equal thirds: the cross at the leading edge, stop in the middle,
+    /// the time centred in the last third.
+    private var listening: some View {
+        HStack(alignment: .top, spacing: 0) {
+            GlassCircle(tool: "ic-close", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
+                .accessibilityHint("Stops listening and throws this take away.")
+                .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            record
+            RunningTime()
+                .frame(height: Bauspiel.Size.record)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var record: some View {
+        RecordBlock(recording: dictation.isRecording) {
+            Task { await dictation.toggle() }
+        }
     }
 }
 
-/// Red disc to record, rounded red square to stop: the one red mark in the app.
-struct RecordMark: View {
-    let recording: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// More, beside the record block: the system's own glass button holding the
+/// system's own menu. A SwiftUI `Menu` with a drawn label reaches VoiceOver
+/// twice, as the menu and as an unnamed button inside it; this is one
+/// button, named once.
+struct MoreMenu: UIViewRepresentable {
+    struct Item {
+        let title: String
+        let image: String
+        let action: () -> Void
+    }
+
+    let items: [Item]
+
+    func makeUIView(context: Context) -> UIButton {
+        var configuration = UIButton.Configuration.glass()
+        // At the tool size, as `ToolImage` draws it.
+        let side = Bauspiel.Size.icon
+        configuration.image = UIImage(named: "ic-more").map { drawing in
+            UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                drawing.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            }
+            .withRenderingMode(.alwaysTemplate)
+        }
+        configuration.cornerStyle = .capsule
+        configuration.contentInsets = .zero
+        let button = UIButton(configuration: configuration)
+        button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = "More"
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        button.configuration?.baseForegroundColor = Bauspiel.UIPalette.ink
+        button.menu = UIMenu(children: items.map { item in
+            UIAction(title: item.title, image: UIImage(named: item.image)) { _ in item.action() }
+        })
+        button.isEnabled = context.environment.isEnabled
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 52, height: proposal.height ?? 52)
+    }
+}
+
+/// The time a take has run, in the label face with its figures in columns.
+struct RunningTime: View {
+    @Environment(Dictation.self) private var dictation
+
+    static let role = Bauspiel.Typography.Role(
+        face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
+    )
 
     var body: some View {
-        RoundedRectangle(cornerRadius: recording ? 8 : 16, style: .continuous)
-            .fill(Theme.recording.gradient)
-            .overlay {
-                RoundedRectangle(cornerRadius: recording ? 8 : 16, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.28), Color.clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.75
-                    )
-            }
-            .shadow(color: Theme.recording.opacity(0.28), radius: recording ? 8 : 6, y: 2)
-            .frame(width: recording ? 26 : 32, height: recording ? 26 : 32)
-            .animation(reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.28), value: recording)
+        if case let .recording(since) = dictation.phase {
+            Text(timerInterval: since...since.addingTimeInterval(24 * 3600), countsDown: false)
+                .typeset(Self.role)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .accessibilityLabel("Recording time")
+        }
     }
 }
 
-/// The field that replaces the controls while the person searches.
+/// The field that stands in for the controls while the person searches.
 struct SearchBar: View {
     @Binding var query: String
     var focused: FocusState<Bool>.Binding
-    let glass: Namespace.ID
     let close: () -> Void
 
     var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("Search your words", text: $query)
-                        .focused(focused)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                    if !query.isEmpty {
-                        Button {
-                            query = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.tertiary)
-                                .frame(width: 32, height: Theme.sideSize)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Clear")
+        HStack(spacing: 12) {
+            FieldBlock(focused: focused.wrappedValue) {
+                ToolImage(name: "ic-search")
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .accessibilityHidden(true)
+                TextField(text: $query) {
+                    Text("search what you said").foregroundStyle(Bauspiel.Palette.grey)
+                }
+                .focused(focused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .tint(Bauspiel.Palette.ink)
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image("ic-close-16")
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                            .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
                 }
-                .padding(.leading, 18)
-                .padding(.trailing, query.isEmpty ? 18 : 8)
-                .frame(minHeight: Theme.sideSize)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .glassEffectID("left", in: glass)
-
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: Theme.sideSize, height: Theme.sideSize)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .glassEffectID("right", in: glass)
-                .accessibilityLabel("Close search")
             }
-            .padding(.horizontal, 20)
+            GlassCircle(tool: "ic-close", label: "Close search", action: close)
         }
+        .padding(.horizontal, 20)
     }
 }
 
-/// The voice while it speaks: organic edge-tapered bars matching macOS craft.
-struct VoiceView: View {
-    let levels: [Float]
-
-    var body: some View {
-        Canvas { context, size in
-            let count = levels.count
-            guard count > 0 else { return }
-            let gap: CGFloat = 3.5
-            let width = max(2, (size.width - gap * CGFloat(count - 1)) / CGFloat(count))
-            for (index, level) in levels.enumerated() {
-                let window = edgeWindow(index: index, count: count)
-                let height = max(width, CGFloat(level) * size.height * window)
-                let rect = CGRect(
-                    x: CGFloat(index) * (width + gap),
-                    y: (size.height - height) / 2,
-                    width: width,
-                    height: height
-                )
-                let age = Double(index + 1) / Double(count)
-                let energy = level > 0.03 ? 1.0 : 0.65
-                context.fill(
-                    Path(roundedRect: rect, cornerRadius: width / 2),
-                    with: .color(.primary.opacity((0.20 + 0.80 * age) * energy))
-                )
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Listening")
-    }
-
-    private func edgeWindow(index: Int, count: Int) -> CGFloat {
-        guard count >= 8 else { return 1 }
-        let dist = min(index, count - 1 - index)
-        switch dist {
-        case 0: return 0.52
-        case 1: return 0.74
-        case 2: return 0.90
-        default: return 1.0
-        }
-    }
-}
-
-/// A short Liquid Glass pill above the controls: "Copied", or what went wrong.
+/// What there is to say above the controls: that the microphone is off,
+/// that something was copied, or one sentence about what went wrong.
 struct NoticeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
@@ -222,36 +192,60 @@ struct NoticeView: View {
         ZStack {
             if let notice {
                 content(notice)
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 11)
-                    .glassEffect(.regular, in: .capsule)
-                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace).combined(with: .offset(y: 8)))
+                    .transition(reduceMotion
+                        ? .opacity
+                        : .opacity.combined(with: .offset(y: Bauspiel.Motion.capsuleTravel)))
                     .id(notice)
             }
         }
-        .padding(.horizontal, Theme.margin)
-        .animation(.smooth(duration: 0.32), value: notice)
+        .padding(.horizontal, 24)
+        .animation(Bauspiel.Motion.capsuleIn, value: notice)
     }
 
     @ViewBuilder private func content(_ notice: Dictation.Notice) -> some View {
         switch notice {
         case .copied:
-            Label("Copied", systemImage: "checkmark")
-                .foregroundStyle(Theme.success)
+            HStack(spacing: 8) {
+                SignView(sign: .done, size: 16)
+                Text("copied")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+            .accessibilityElement(children: .combine)
         case .microphoneDenied:
-            HStack(spacing: 14) {
-                Text("OpenRamble can’t hear you.")
-                Button("Allow") {
+            // Shown only after the system has asked and been told no, so the
+            // one way back is Settings.
+            VStack(spacing: 12) {
+                // The sign and its sentence are read once, as the sentence.
+                VStack(spacing: 12) {
+                    SignView(sign: .needsYou, size: 32)
+                    Text("The microphone is off for OpenRamble.")
+                        .typeset(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .multilineTextAlignment(.center)
+                }
+                .accessibilityElement(children: .combine)
+                Button("open settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     dictation.dismissNotice()
                 }
-                .fontWeight(.semibold)
+                .buttonStyle(.ink)
+                .padding(.top, 4)
             }
+            .fixedSize(horizontal: false, vertical: true)
         case let .message(text):
             Text(text)
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(minHeight: Bauspiel.Size.capsuleHeight)
+                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         }
     }
 }

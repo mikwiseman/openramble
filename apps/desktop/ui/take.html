@@ -6,297 +6,254 @@
     <title>OpenRamble</title>
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
+    <script>
+      // Linux takes its own sizes from tokens.css. Set before the first paint.
+      document.documentElement.classList.toggle("is-linux", /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent));
+    </script>
     <style>
-      /* The take block: what a person sees from key-down to text.
+      /* The capsule: what a person sees from key-down to text, over another
+       * app. It cannot be clicked; it only shows.
        *
-       * One surface, sized by what it holds. A line of it is a capsule one
-       * unit tall, because a panel that short has nothing left but its
-       * corners; holding the person's words, the same shape is a soft panel.
-       * On the Mac that surface is Liquid Glass. Here it is the platform's
-       * own solid fill, and nothing imitates glass.
+       *   listening  five red columns that move with the voice, and a clock
+       *   let go     no colour for half a second: the columns go grey and drop
+       *   writing    three blue dots, only on a long wait
+       *   kept       the green disc, only when the cursor cannot show it
+       *   needs you  the yellow sign and "no microphone"
        *
-       * Shape and word carry each state, and color only confirms it, in the
-       * glyph and nowhere else:
-       *   a red disc    only while the microphone captures,
-       *   an orange bar only while words wait,
-       *   a green check only for a paste that landed.
-       * So every state reads in grayscale and in a forced-colors theme.
+       * Words that could not land grow it into a panel: the reason, the
+       * words, one action on the dictation key, and a way out.
        *
-       * The app speaks in the system sans. What the person said is set in a
-       * serif: speech became text, and it looks like text.
-       *
-       * Sizes come from tokens.css. The type sizes are the Mac's.
+       * Windows: a solid soft block above the taskbar. Linux: flat, the page
+       * colour inside one line. Both follow light and dark.
        */
-      :root {
-        color-scheme: light dark;
-
-        /* n units across are n units and the gaps between them. */
-        --four-units: calc(4 * var(--block-unit) + 3 * var(--block-gap));
-        --eight-units: calc(8 * var(--block-unit) + 7 * var(--block-gap));
-        /* A control inside a block, and the key drawn inside a control. */
-        --control: calc(var(--block-unit) - var(--space-inline));
-        --key: calc(var(--control) - 2 * var(--space-tight));
-        --key-travel: calc(2 * var(--stroke-emphasised));
-        --glyph: 12px;
-        --leading: 1.3;
-        /* A glyph this far in sits at the centre of the capsule's round end. */
-        --line-inset: calc((var(--block-unit) - var(--glyph)) / 2);
-        /* One line of text, centred, makes a block exactly one unit tall. */
-        --line-pad: calc((var(--block-unit) - var(--leading) * 1em) / 2);
-
-        --surface: #f9f9f9;
-        --text: #1b1b1d;
-        --text-2: rgba(0, 0, 0, 0.56);
-        --edge: rgba(0, 0, 0, var(--stroke-opacity));
-        --press: rgba(0, 0, 0, 0.08);
-        --shade: rgba(0, 0, 0, 0.18);
-        /* The one thing to press: near-black on light, white on dark. */
-        --ink: #171717;
-        --on-ink: #ffffff;
-
-        --red: #ff3b30;
-        --orange: #ff9500;
-        --green: #34c759;
-        --blue: #007aff;
-
-        --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-        /* The system's own serif where the web view knows it, then one each
-           platform ships. Every one of them has Cyrillic. */
-        --serif: ui-serif, Georgia, Cambria, "Noto Serif", "DejaVu Serif", "Liberation Serif", serif;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --surface: #2c2c2c;
-          --text: #f5f5f7;
-          --text-2: rgba(255, 255, 255, 0.6);
-          --edge: rgba(255, 255, 255, var(--stroke-opacity));
-          --press: rgba(255, 255, 255, 0.12);
-          --shade: rgba(0, 0, 0, 0.5);
-          --ink: #ffffff;
-          --on-ink: #000000;
-
-          --red: #ff453a;
-          --orange: #ff9f0a;
-          --green: #30d158;
-          --blue: #0a84ff;
-        }
-      }
-
-      @media (prefers-contrast: more) {
-        :root { --stroke-opacity: var(--stroke-opacity-contrast); }
-      }
-
+      :root { color-scheme: light dark; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
 
-      html, body {
-        margin: 0;
-        /* The window is the block and nothing else. */
-        background: transparent;
-        overflow: hidden;
-      }
-
+      html, body { margin: 0; background: transparent; overflow: hidden; }
       body {
-        color: var(--text);
-        font: 500 14px/var(--leading) var(--sans);
+        color: var(--ink);
+        font: var(--t-body);
         -webkit-font-smoothing: antialiased;
         cursor: default;
         -webkit-user-select: none;
         user-select: none;
       }
 
-      /* Measured, and the window is made exactly this size. Its margin keeps
-         the block clear of the taskbar and the screen edge, and holds the
-         shadow. Laid out on its own, so the window's size never decides it. */
-      #stage {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: max-content;
-        padding: var(--space-stack);
-      }
+      /* Measured, and the window is made exactly this size. The margin keeps
+         the capsule clear of the taskbar and the screen edge, and holds its
+         shadow. */
+      #stage { position: absolute; top: 0; left: 0; width: max-content; padding: calc(6 * var(--grid)); }
 
-      /* One radius for every size. One unit tall, it closes into a capsule. */
-      .block {
-        border-radius: var(--radius-surface);
-        background: var(--surface);
-        box-shadow:
-          0 0 0 var(--stroke-hairline) var(--edge),
-          0 var(--space-tight) var(--space-section) var(--shade);
-        animation: arrive var(--motion-control) ease-out;
-      }
-      .block[data-kind="take"] { width: var(--four-units); }
-      .block[data-kind="ending"] {
-        width: max-content;
-        min-width: var(--four-units);
-        max-width: var(--eight-units);
-      }
-      .block[data-kind="waiting"] { width: var(--eight-units); }
-
-      @keyframes arrive {
-        from { opacity: 0; transform: scale(0.96); }
-      }
-
-      /* A forced-colors theme paints every fill with its own canvas. The
-         block gets a border there, and the glyphs keep their shapes. */
-      @media (forced-colors: active) {
-        .block { border: var(--stroke-emphasised) solid CanvasText; box-shadow: none; }
-      }
-
-      .glyph {
-        flex: none;
-        width: var(--glyph);
-        height: var(--glyph);
-        color: var(--text);
-        fill: currentColor;
-        stroke: currentColor;
-      }
-      .glyph[data-glyph="silent"], .glyph[data-glyph="nothing"] { color: var(--text-2); }
-      .glyph[data-glyph="listening"] { color: var(--red); }
-      .glyph[data-glyph="working"] { color: var(--blue); }
-      .glyph[data-glyph="waiting"] { color: var(--orange); }
-      .glyph[data-glyph="pasted"] { color: var(--green); }
-
-      /* A take: glyph, word, clock. One line, one unit tall. */
-      .take {
+      /* ---------- the capsule ---------- */
+      .caps {
         display: flex;
         align-items: center;
-        gap: var(--space-inline);
-        height: var(--block-unit);
-        padding: 0 var(--line-inset);
+        gap: calc(3 * var(--grid));
+        height: var(--size-capsule-height);
+        min-width: var(--size-capsule-min-width);
+        max-width: var(--size-capsule-max-width);
+        padding: 0 calc(4 * var(--grid)) 0 14px;
+        border-radius: var(--size-capsule-radius);
+        background: var(--soft);
+        box-shadow:
+          inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+          0 8px 20px color-mix(in srgb, #000 12%, transparent);
+        white-space: nowrap;
+        animation: caps-in var(--capsule-in) var(--out) both;
       }
-      .take .word { white-space: nowrap; }
-      .take .clock {
-        margin-left: auto;
-        color: var(--text-2);
-        font-weight: 400;
-        font-variant-numeric: tabular-nums;
+      :root.is-linux .caps { background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
+      @keyframes caps-in { from { opacity: 0; translate: 0 var(--capsule-travel); } }
+      /* it leaves the way it came: fading, 4 px down, a little slower */
+      .caps.is-leaving, .panel.is-leaving { animation: caps-out var(--capsule-out) var(--out) forwards; }
+      @keyframes caps-out { to { opacity: 0; translate: 0 var(--capsule-travel); } }
+
+      .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
+      .clock { font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
+
+      /* ---------- the skyline: five columns of whole blocks ---------- */
+      .sky { display: inline-flex; align-items: flex-end; gap: 2px; height: 28px; flex: none; transition: opacity 60ms linear; }
+      .sky u { display: flex; flex-direction: column-reverse; gap: 2px; text-decoration: none; }
+      .sky i {
+        display: block; width: 8px; height: 4px; border-radius: var(--r-s); background: var(--red);
+        transform-origin: bottom; scale: 1 0; transition: scale 240ms cubic-bezier(.4, 0, 1, 1);
       }
+      .sky i.on { scale: 1 1; transition: scale 80ms cubic-bezier(0, 0, .2, 1); }
+      .sky u i:first-child { scale: 1 1; }
+      /* the microphone is not open yet, or has just closed: no colour */
+      .sky.is-grey i { background: var(--soft-3); }
+      :root.is-linux .sky.is-grey i { background: var(--soft-2); }
+      .sky.is-grey.is-packing i { transition: scale 100ms cubic-bezier(.4, 0, 1, 1); }
+      .sky.is-gone { opacity: 0; }
 
-      /* One glyph and one sentence. When the sentence wraps, the glyph stays
-         beside its first line. */
-      .sentence { display: flex; align-items: flex-start; gap: var(--space-inline); }
-      .sentence .glyph { margin-top: calc((var(--leading) * 1em - var(--glyph)) / 2); }
+      /* ---------- writing: three blue dots ---------- */
+      .dots { display: inline-flex; gap: 4px; align-items: center; flex: none; }
+      .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+      .dots i { animation: dot-land var(--dots-land) var(--press-in) backwards, dot-hop var(--dots-loop) var(--out) 240ms infinite; }
+      .dots i:nth-child(2) { animation-delay: 60ms, 540ms; }
+      .dots i:nth-child(3) { animation-delay: 120ms, 840ms; }
+      @keyframes dot-land { from { translate: 0 calc(0px - var(--dots-drop)); opacity: 0; } }
+      @keyframes dot-hop { 0%, 33.3%, 100% { translate: 0 0; } 16.6% { translate: 0 calc(0px - var(--dots-hop-height)); } }
+      @keyframes dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pulse-low); } }
 
-      /* How it ended. */
-      .line { padding: var(--line-pad) var(--line-inset); }
+      /* ---------- the signs ---------- */
+      .sg { flex: none; display: block; --sg-done: var(--green); --sg-edge: var(--yellow-edge); --sg-fill: var(--yellow); --sg-mark: var(--on-yellow); }
+      .caps .sg { width: 18px; height: 18px; }
+      .caps .sg.need { width: 20px; height: 20px; }
+      .sg.is-new { animation: done-in var(--done-in) var(--spring) both; }
+      @keyframes done-in { from { scale: var(--done-scale); opacity: 0; } }
 
-      /* Words that wait. The words first, set as written text: they are what
-         the person is afraid of losing. Then why, then the one thing to do. */
-      .waiting {
+      /* ---------- words that wait ---------- */
+      .panel {
+        width: var(--size-capsule-max-width);
+        border-radius: var(--size-capsule-radius);
+        background: var(--soft);
+        box-shadow:
+          inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+          0 8px 20px color-mix(in srgb, #000 12%, transparent);
+        padding: calc(4 * var(--grid));
         display: grid;
-        gap: 0;
-        padding: 0;
+        gap: calc(3 * var(--grid));
+        animation: caps-in var(--capsule-in) var(--out) both;
       }
+      :root.is-linux .panel { border-radius: var(--r-box); background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
+      /* the reason comes first, in ink, beside its sign: yellow when the
+         words still need you, green when they are on the clipboard */
+      .say { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); margin: 0; font: var(--t-body); }
+      .say .sg { width: 16px; height: 16px; margin-top: 0.5px; }
+      .said { display: grid; gap: 6px; }
       .words {
-        font: 400 19px/1.42 var(--serif);
+        margin: 0;
+        font: var(--t-words-s);
+        color: var(--ink);
         overflow-wrap: anywhere;
         display: -webkit-box;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 6;
+        -webkit-line-clamp: 3;
         overflow: hidden;
-        margin: 0;
-        padding: 20px 20px 14px;
       }
-      .note { font-size: 12px; font-weight: 400; color: var(--text-2); margin: 0; padding: 0 20px 12px; }
+      /* what else you must know, in ink: it is not a footnote */
+      .note { margin: 0; font: var(--t-note); color: var(--ink); }
+      /* the action, then the way out beside it, on the panel's left edge */
+      .actions { display: flex; align-items: center; gap: var(--size-button-gap); }
+      #act[hidden] + .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
 
-      .foot {
-        display: grid;
-        gap: 12px;
-        padding: 12px 20px 16px;
-        border-top: var(--stroke-hairline) solid var(--edge);
+      /* one flat block for the one action; a word on a slab for the way out */
+      .btn {
+        appearance: none; border: 0; margin: 0; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--size-button-gap);
+        height: var(--size-control); min-width: var(--size-button-min-width); padding: 0 var(--size-button-padding) 1px;
+        border-radius: var(--r); background: var(--ink); color: var(--on-ink);
+        font: var(--t-label); letter-spacing: var(--t-label-tracking); white-space: nowrap;
+        transition: translate var(--release) var(--spring), background-color var(--quick), color var(--quick);
       }
-      .foot[data-copied] { grid-template-columns: 1fr auto; align-items: center; }
-      .foot .sentence {
-        gap: var(--block-gap);
-        font-size: 12.5px;
-        font-weight: 500;
-        color: var(--text-2);
+      .btn:hover { background: var(--ink-2); }
+      .btn:active { background: var(--ink-3); translate: 0 var(--flat-travel); transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
+      .btn.quiet {
+        background: transparent; color: var(--ink); min-width: 0; padding-inline: var(--size-quiet-padding);
+        text-decoration: underline var(--line-quiet-underline) var(--ink); text-decoration-skip-ink: none;
+        text-underline-position: under; text-underline-offset: 1px;
       }
-      .actions { display: flex; align-items: center; justify-content: space-between; }
+      .btn.quiet:hover { background: var(--soft-2); }
+      :root.is-linux .btn.quiet:hover { background: var(--soft); }
+      .btn.quiet:active { background: var(--soft-3); }
+      .btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
 
-      button {
-        font: 13px/var(--leading) var(--sans);
-        min-height: var(--control);
-        border: 0;
-        border-radius: var(--control);
-        cursor: pointer;
-      }
-      :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-
-      /* The one action: an ink capsule with the key drawn inside it. */
-      .ink {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--block-gap);
-        padding: 0 var(--space-stack);
-        background: var(--ink);
-        color: var(--on-ink);
-        font-weight: 600;
-        transition: opacity var(--motion-control) ease-out, transform var(--motion-control) ease-out;
-      }
-      .ink:hover { opacity: 0.91; }
-      .ink:active { opacity: 0.82; transform: scale(0.97); }
-
-      /* The way out: words alone. */
-      .quiet {
-        padding: 0 var(--space-inline);
-        background: transparent;
-        color: var(--text-2);
-        font-weight: 500;
-        transition: background var(--motion-control) ease-out, color var(--motion-control) ease-out;
-      }
-      .quiet:hover, .quiet:active { background: var(--press); color: var(--text); }
-
-      /* The dictation key, drawn. It goes down when the real one does. */
+      /* the dictation key, drawn on the action. On ink its rim would vanish,
+         so it has none, and when the real key goes down its face goes dark */
       kbd {
-        font: inherit;
-        font-size: 12px;
-        white-space: nowrap;
-        padding: 0 var(--radius-chip);
-        line-height: var(--key);
-        border-radius: var(--space-tight);
-        background: color-mix(in srgb, currentColor 18%, transparent);
-        box-shadow: 0 0 0 var(--stroke-emphasised) color-mix(in srgb, currentColor 45%, transparent);
-        transition: transform calc(var(--motion-control) / 2) ease-out;
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: var(--size-key-cap); height: var(--size-key-cap); padding: 0 var(--size-key-cap-padding) 1px;
+        border-radius: var(--r); background: var(--key-face); color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--key-edge);
+        font: var(--t-cap); letter-spacing: var(--t-cap-tracking);
+        transition: background-color var(--release), color var(--release);
       }
-      kbd[data-down] { transform: translateY(var(--key-travel)); }
+      kbd[data-down] {
+        background: var(--key-edge); color: var(--on-key-edge);
+        transition: background-color var(--press) var(--press-in), color var(--press) var(--press-in);
+      }
 
+      /* ---------- Increase Contrast: the soft block gains an edge ---------- */
+      @media (prefers-contrast: more) {
+        .caps, .panel { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), 0 8px 20px color-mix(in srgb, #000 12%, transparent); }
+        :root.is-linux .caps, :root.is-linux .panel { box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
+        .btn.quiet { text-decoration-color: var(--ink); }
+      }
+
+      /* ---------- Reduce Motion: nothing travels ---------- */
       @media (prefers-reduced-motion: reduce) {
-        .ink:active { transform: none; }
+        .caps, .panel { animation: fade-in var(--cross-fade) linear both; }
+        .caps.is-leaving, .panel.is-leaving { animation: fade-out var(--cross-fade) linear forwards; }
+        .sky i, .sky i.on, .sky.is-grey.is-packing i { transition: none; }
+        .dots i { animation: dot-pulse var(--dots-pulse) ease-in-out infinite !important; }
+        .dots i:nth-child(2) { animation-delay: 333ms !important; }
+        .dots i:nth-child(3) { animation-delay: 666ms !important; }
+        .sg.is-new { animation: none; }
+        .btn, .btn:active, kbd, kbd[data-down] { transition: none; translate: none; }
+      }
+      @keyframes fade-in { from { opacity: 0; } }
+      @keyframes fade-out { to { opacity: 0; } }
+
+      /* ---------- a forced-colours theme: the system's two colours, every shape kept ---------- */
+      @media (forced-colors: active) {
+        .caps, .panel { border: 1px solid CanvasText; box-shadow: none; }
+        .sky, .dots, .sg { forced-color-adjust: none; }
+        .sky i, .dots i { background: CanvasText; }
+        .sky.is-grey i { background: GrayText; }
+        .sg { --sg-done: CanvasText; --sg-edge: CanvasText; --sg-fill: Canvas; --sg-mark: CanvasText; }
+        .btn { border: 1px solid ButtonText; }
+        .btn.quiet { border: 0; text-decoration-color: ButtonText; }
+        kbd { border: 1px solid ButtonText; }
+        kbd[data-down] { forced-color-adjust: none; background: ButtonText; color: ButtonFace; }
       }
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="done-cut"><path d="M-4 -4H28V28H-4ZM9.805 16.566A0.5 0.5 0 0 0 10.513 16.566L16.523 10.555A0.5 0.5 0 0 0 16.523 9.848L15.109 8.434A0.5 0.5 0 0 0 14.402 8.434L10.159 12.677L9.098 11.616A0.5 0.5 0 0 0 8.391 11.616L6.977 13.03A0.5 0.5 0 0 0 6.977 13.737Z"/></clipPath>
+        <clipPath id="done-cut-16"><path d="M-4 -4V20H20V-4ZM4 6L7 9L12 4L12 7L7 12L4 9Z"/></clipPath>
+      </defs>
+      <symbol id="sg-done" viewBox="0 0 24 24"><g clip-path="url(#done-cut)"><path d="M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z" style="fill: var(--sg-done)"/></g></symbol>
+      <symbol id="sg-done-16" viewBox="0 0 16 16"><g clip-path="url(#done-cut-16)"><path d="M2 8A6 6 0 1 0 14 8A6 6 0 1 0 2 8Z" style="fill: var(--sg-done)"/></g></symbol>
+      <symbol id="sg-need" viewBox="0 0 24 24">
+        <path d="M10.246 4.203A2 2 0 0 1 13.754 4.203L21.879 19.039A2 2 0 0 1 20.125 22L3.875 22A2 2 0 0 1 2.121 19.039Z" style="fill: var(--sg-edge)"/>
+        <path d="M11.561 4.924A0.5 0.5 0 0 1 12.439 4.924L20.563 19.76A0.5 0.5 0 0 1 20.125 20.5L3.875 20.5A0.5 0.5 0 0 1 3.437 19.76Z" style="fill: var(--sg-fill)"/>
+        <path d="M10.5 9.5A0.5 0.5 0 0 1 11 9L13 9A0.5 0.5 0 0 1 13.5 9.5L13.5 14A0.5 0.5 0 0 1 13 14.5L11 14.5A0.5 0.5 0 0 1 10.5 14ZM10.5 18A1.5 1.5 0 1 0 13.5 18A1.5 1.5 0 1 0 10.5 18Z" style="fill: var(--sg-mark)"/>
+      </symbol>
+      <symbol id="sg-need-16" viewBox="0 0 16 16">
+        <path d="M6.698 3.279A1.5 1.5 0 0 1 9.302 3.279L14.718 12.756A1.5 1.5 0 0 1 13.415 15L2.585 15A1.5 1.5 0 0 1 1.282 12.756Z" style="fill: var(--sg-edge)"/>
+        <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" style="fill: var(--sg-fill)"/>
+        <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" style="fill: var(--sg-mark)"/>
+      </symbol>
+    </svg>
+
     <main id="stage">
-      <div class="block" id="block" hidden>
-        <div class="take" id="take" hidden>
-          <svg class="glyph" id="take-glyph" viewBox="0 0 14 14" aria-hidden="true"></svg>
-          <span class="word" id="take-word"></span>
-          <span class="clock" id="take-clock"></span>
-        </div>
+      <!-- a take, and how it ended: one line -->
+      <div class="caps" id="caps" role="status" hidden>
+        <span class="sky" id="sky" aria-hidden="true"></span>
+        <span class="dots" id="dots" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+        <svg class="sg done" id="done" aria-hidden="true" hidden><use href="#sg-done" /></svg>
+        <svg class="sg need" id="need" aria-hidden="true" hidden><use href="#sg-need" /></svg>
+        <span class="word" id="word"></span>
+        <span class="clock" id="clock"></span>
+      </div>
 
-        <div class="line" id="line" hidden>
-          <div class="sentence" role="status">
-            <svg class="glyph" id="line-glyph" viewBox="0 0 14 14" aria-hidden="true"></svg>
-            <span id="line-text"></span>
-          </div>
-        </div>
-
-        <div class="waiting" id="waiting" hidden>
+      <!-- words that wait -->
+      <div class="panel" id="panel" hidden>
+        <p class="say" role="status">
+          <svg class="sg need" id="reason-need" aria-hidden="true"><use href="#sg-need-16" /></svg>
+          <svg class="sg done" id="reason-done" aria-hidden="true" hidden><use href="#sg-done-16" /></svg>
+          <span id="reason"></span>
+        </p>
+        <div class="said">
           <p class="words" id="words"></p>
           <p class="note" id="note" hidden></p>
-          <div class="foot" id="foot">
-            <div class="sentence" role="status">
-              <svg class="glyph" id="reason-glyph" viewBox="0 0 14 14" aria-hidden="true"></svg>
-              <span id="reason-text"></span>
-            </div>
-            <div class="actions">
-              <button class="ink" id="act"><kbd id="key"></kbd><span id="verb"></span></button>
-              <button class="quiet" id="later"></button>
-            </div>
-          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="act"><kbd id="key"></kbd><span id="verb"></span></button>
+          <button class="btn quiet" id="later"></button>
         </div>
       </div>
     </main>
@@ -306,74 +263,115 @@
       const listen = window.__TAURI__.event.listen;
 
       const el = (id) => document.getElementById(id);
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-      // Every sentence the block can say, in English and in Russian, side by
-      // side so that one cannot be written without the other. The wording is
-      // the Mac's, with this platform's key and its paste shortcut.
+      // Every word the block can say, in English and in Russian, side by side
+      // so that one cannot be written without the other. The app's own words
+      // are lowercase; sentences, names and the keys' own legends keep their
+      // capitals.
       const words = {
-        listening: ["Listening", "Слушаю"],
-        writing: ["Writing it down…", "Записываю…"],
+        writing: ["writing", "записываю"],
         notPasted: ["Not pasted.", "Не вставлено."],
         copied: ["Copied. Press Ctrl+V to paste.", "Скопировано. Нажмите Ctrl+V, чтобы вставить."],
         notKept: [
-          "This dictation couldn't be saved to History.",
+          "This dictation couldn’t be saved to history.",
           "Не удалось сохранить эту диктовку в истории.",
         ],
         pastes: ["pastes", "вставит"],
         copies: ["copies", "скопирует"],
-        paste: ["Paste", "Вставить"],
-        copy: ["Copy", "Скопировать"],
-        later: ["Later", "Позже"],
-        laterKeeps: ["Keeps the words in History", "Сохраняет слова в истории"],
-        pasted: ["Pasted.", "Вставлено."],
-        kept: ["Kept in History.", "Сохранено в истории."],
-        nothingHeard: ["Nothing heard.", "Ничего не слышно."],
-        // The dictation key, as it is drawn on its cap.
-        rightControl: ["Right Ctrl", "Правый Ctrl"],
-        rightAlt: ["Right Alt", "Правый Alt"],
-        rightShift: ["Right Shift", "Правый Shift"],
-        leftControl: ["Left Ctrl", "Левый Ctrl"],
+        paste: ["paste", "вставить"],
+        copy: ["copy", "скопировать"],
+        later: ["later", "позже"],
+        laterKeeps: ["Keeps the words in history", "Сохраняет слова в истории"],
+        pasted: ["pasted", "вставлено"],
+        copiedShort: ["copied · Ctrl+V pastes", "скопировано · Ctrl+V вставит"],
+        kept: ["kept", "сохранено"],
+        noMicrophone: ["no microphone", "нет микрофона"],
+        listening: ["listening", "слушаю"],
+        // The dictation key, as it is drawn on its cap: the side in
+        // lowercase, the key as its own legend.
+        rightControl: ["right Ctrl", "правый Ctrl"],
+        rightAlt: ["right Alt", "правый Alt"],
+        rightShift: ["right Shift", "правый Shift"],
+        leftControl: ["left Ctrl", "левый Ctrl"],
       };
 
       // Read each time, so the block follows the system's language.
       const russian = () => (navigator.language || "en").toLowerCase().startsWith("ru");
       const say = (name) => words[name][russian() ? 1 : 0];
 
-      // The shape each state wears, drawn in a 14 by 14 box.
-      const shapes = {
-        // A hollow ring: the microphone is not capturing. Silence is never red.
-        silent: '<circle cx="7" cy="7" r="5.2" fill="none" stroke-width="1.6"/>',
-        // A disc: the microphone is capturing.
-        listening: '<circle cx="7" cy="7" r="6" stroke="none"/>',
-        // An open ring: the words are being written down.
-        working:
-          '<circle cx="7" cy="7" r="5" fill="none" stroke-width="2" stroke-linecap="round" ' +
-          'stroke-dasharray="23.9 31.4" transform="rotate(133 7 7)"/>',
-        // A bar, never a dot: words wait for the person.
-        waiting: '<rect y="3.5" width="14" height="7" rx="2.3" stroke="none"/>',
-        // Two sheets: the words are on the clipboard.
-        copied:
-          '<rect x="1.2" y="4.3" width="8.5" height="8.5" rx="2" fill="none" stroke-width="1.6"/>' +
-          '<path d="M5 1.9h5.6a2 2 0 0 1 2 2v5.6" fill="none" stroke-width="1.6" stroke-linecap="round"/>',
-        // A check: the words landed.
-        pasted:
-          '<path d="M2.2 7.6l3.3 3.3 6.3-7.2" fill="none" stroke-width="2.2" ' +
-          'stroke-linecap="round" stroke-linejoin="round"/>',
-        // A tray: the words are kept in History.
-        kept:
-          '<path d="M1.6 8.6 3.5 3h7l1.9 5.6v2.5a.7.7 0 0 1-.7.7H2.3a.7.7 0 0 1-.7-.7z' +
-          'M1.6 8.6h3.1a2.3 2.3 0 0 0 4.6 0h3.1" fill="none" stroke-width="1.5" stroke-linejoin="round"/>',
-        // A flat line: nothing was heard.
-        nothing: '<rect y="6.1" width="14" height="1.8" rx="0.9" stroke="none"/>',
-      };
+      // ---------- the skyline ----------
+      // Five columns of five blocks, moved by the microphone's level. A block
+      // that appears stays at least 180 ms and one that leaves stays away as
+      // long, so nothing flickers; a column grows and shrinks only at its top.
+      // Silence is one flat row. With Reduce Motion it steps four times a second.
+      const COLS = 5, ROWS = 5, HOLD = 180;
+      const sky = el("sky");
+      for (let c = 0; c < COLS; c++) {
+        const u = document.createElement("u");
+        for (let r = 0; r < ROWS; r++) u.appendChild(document.createElement("i"));
+        sky.appendChild(u);
+      }
+      const cells = [...sky.children].map((u) => [...u.children]);
+      const since = cells.map((col) => col.map(() => -1e9));
+      const height = cells.map(() => 1);
+      // The centre stands tallest, as a voice sounds in its middle.
+      const shape = cells.map((_, c) => 0.35 + 0.65 * Math.sin(((c + 1) / (COLS + 1)) * Math.PI));
+      let level = 0, heard = 0, wobble = cells.map(() => 1), wobbleAt = 0, timer, after = [];
 
-      function wear(glyph, shape) {
-        glyph.dataset.glyph = shape;
-        glyph.innerHTML = shapes[shape];
+      function rest() {
+        clearInterval(timer);
+        after.forEach(clearTimeout);
+        after = [];
+        sky.classList.remove("is-gone", "is-packing");
+        cells.forEach((col, c) => {
+          height[c] = 1;
+          col.forEach((b, r) => { b.classList.toggle("on", r === 0); since[c][r] = -1e9; });
+        });
+        level = heard = 0;
+      }
+      function grow(c, want, now) {
+        while (height[c] < want && now - since[c][height[c]] >= HOLD) {
+          cells[c][height[c]].classList.add("on");
+          since[c][height[c]] = now;
+          height[c]++;
+        }
+        while (height[c] > want && now - since[c][height[c] - 1] >= HOLD) {
+          height[c]--;
+          cells[c][height[c]].classList.remove("on");
+          since[c][height[c]] = now;
+        }
+      }
+      function listenToVoice() {
+        if (timer !== undefined && sky.dataset.live) return;
+        sky.dataset.live = "1";
+        clearInterval(timer);
+        timer = setInterval(() => {
+          const now = performance.now();
+          // Rises at once, falls over a few frames: a word's tail still shows.
+          level = Math.max(heard, level * 0.8);
+          if (now - wobbleAt >= HOLD) {
+            wobble = cells.map(() => 0.6 + 0.4 * Math.random());
+            wobbleAt = now;
+          }
+          cells.forEach((_, c) => grow(c, 1 + Math.round(level * (ROWS - 1) * shape[c] * wobble[c]), now));
+        }, still.matches ? 250 : 40);
+      }
+      // After the key comes up: no colour at once, the columns drop right to
+      // left 20 ms apart, and the row goes by 240 ms.
+      function packAway() {
+        clearInterval(timer);
+        delete sky.dataset.live;
+        sky.classList.add("is-grey", "is-packing");
+        cells.forEach((col, c) =>
+          after.push(setTimeout(() => col.forEach((b, r) => r && b.classList.remove("on")), still.matches ? 0 : (COLS - 1 - c) * 20)),
+        );
+        after.push(setTimeout(() => sky.classList.add("is-gone"), still.matches ? 0 : 240));
       }
 
-      // The clock runs here while the microphone is open, so it does not
-      // depend on a message arriving every second.
+      // ---------- the clock ----------
+      // It runs here while the microphone is open, so it does not depend on a
+      // message arriving every second.
       let ticking;
       const minutes = (ms) => {
         const seconds = Math.floor(Math.max(0, ms) / 1000);
@@ -385,20 +383,60 @@
       }
       function runClock(elapsed) {
         const began = performance.now() - elapsed;
-        ticking = setInterval(() => {
-          el("take-clock").textContent = minutes(performance.now() - began);
-        }, 500);
+        ticking = setInterval(() => (el("clock").textContent = minutes(performance.now() - began)), 250);
       }
 
-      function drawTake({ mark, elapsedMs }) {
-        const glyph = { starting: "silent", recording: "listening", closed: "silent", working: "working" };
-        wear(el("take-glyph"), glyph[mark]);
-        // "Listening" for as long as the microphone is open. "Writing it
-        // down…" takes the clock's place, so nothing beside it moves.
-        const word = { recording: "listening", working: "writing" }[mark];
-        el("take-word").textContent = word ? say(word) : "";
-        el("take-clock").textContent = mark === "working" ? "" : minutes(elapsedMs);
-        if (mark === "recording") runClock(elapsedMs);
+      // ---------- drawing ----------
+      function only(...shown) {
+        for (const id of ["sky", "dots", "done", "need", "word", "clock"]) el(id).toggleAttribute("hidden", !shown.includes(id));
+      }
+
+      let mark = "";
+      function drawTake({ mark: next, elapsedMs }) {
+        el("caps").setAttribute("aria-label", say("listening"));
+        if (next === "working") {
+          // Still writing after half a second: the blue dots land, and the word.
+          only("dots", "word");
+          el("word").textContent = say("writing");
+          el("caps").setAttribute("aria-label", say("writing"));
+          const dots = el("dots");
+          dots.style.animation = "none";
+          void dots.offsetWidth;
+          dots.style.animation = "";
+        } else {
+          only("sky", "clock");
+          el("clock").textContent = minutes(elapsedMs);
+          if (next === "starting") {
+            rest();
+            sky.classList.add("is-grey");
+          } else if (next === "recording") {
+            if (mark !== "recording") {
+              if (mark !== "starting") rest();
+              sky.classList.remove("is-grey");
+            }
+            runClock(elapsedMs);
+            listenToVoice();
+          } else if (next === "closed" && mark === "recording") {
+            packAway();
+          } else if (next === "closed") {
+            rest();
+            sky.classList.add("is-grey", "is-gone");
+          }
+        }
+        mark = next;
+      }
+
+      function drawEnding({ ending }) {
+        mark = "";
+        rest();
+        const needs = ending === "noMicrophone";
+        only(needs ? "need" : "done", "word");
+        const sign = el(needs ? "need" : "done");
+        sign.classList.remove("is-new");
+        void sign.getBoundingClientRect();
+        sign.classList.add("is-new");
+        el("word").textContent = say(ending === "copied" ? "copiedShort" : ending);
+        el("caps").setAttribute("aria-label", el("word").textContent);
       }
 
       function drawWaiting({ words: said, copied, job, keptNowhereElse, key, keyDown }) {
@@ -406,9 +444,11 @@
         el("words").textContent = said;
         el("note").hidden = !keptNowhereElse;
         el("note").textContent = say("notKept");
-        wear(el("reason-glyph"), copied ? "copied" : "waiting");
-        el("reason-text").textContent = say(copied ? "copied" : "notPasted");
-        el("foot").toggleAttribute("data-copied", copied);
+        // On the clipboard the words are safe: the green sign, and only the
+        // way out. Otherwise the yellow one, and the key that lands them.
+        el("reason").textContent = say(copied ? "copied" : "notPasted");
+        el("reason-need").toggleAttribute("hidden", copied);
+        el("reason-done").toggleAttribute("hidden", !copied);
         el("act").hidden = copied;
         el("act").setAttribute("aria-label", say(job));
         el("key").textContent = say(key);
@@ -418,40 +458,62 @@
         el("later").title = say("laterKeeps");
       }
 
-      function drawEnding({ ending }) {
-        const glyph = { pasted: "pasted", copied: "copied", kept: "kept", nothingHeard: "nothing" };
-        wear(el("line-glyph"), glyph[ending]);
-        el("line-text").textContent = say(ending);
-      }
-
       let shown = "hidden";
+
+      // ---------- leaving ----------
+      // The block fades and sinks, and only then is it emptied; the window
+      // goes when it has. A take that begins meanwhile brings it back.
+      const ms = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+      let leaving;
+      function leave() {
+        mark = "";
+        if (shown === "hidden") return;
+        shown = "hidden";
+        for (const id of ["caps", "panel"]) el(id).classList.add("is-leaving");
+        clearTimeout(leaving);
+        leaving = setTimeout(gone, ms(still.matches ? "--cross-fade" : "--capsule-out"));
+      }
+      function gone() {
+        clearTimeout(leaving);
+        leaving = undefined;
+        for (const id of ["caps", "panel"]) {
+          el(id).classList.remove("is-leaving");
+          el(id).hidden = true;
+        }
+        // What a person said does not stay in a page nobody is looking at.
+        el("words").textContent = "";
+        rest();
+      }
 
       function draw(block) {
         stopClock();
         document.documentElement.lang = russian() ? "ru" : "en";
         const kind = block.kind;
-        // What a person said does not stay in a page nobody is looking at.
-        if (kind !== "waiting") el("words").textContent = "";
-        el("block").hidden = kind === "hidden";
-        el("take").hidden = kind !== "take";
-        el("line").hidden = kind !== "ending";
-        el("waiting").hidden = kind !== "waiting";
+        if (kind !== "take") {
+          clearInterval(timer);
+          delete sky.dataset.live;
+        }
         if (kind === "hidden") {
-          shown = kind;
+          leave();
           return;
         }
-        el("block").dataset.kind = kind;
+        if (leaving !== undefined) gone();
+        if (kind !== "waiting") el("words").textContent = "";
+        el("caps").hidden = kind === "waiting";
+        el("panel").hidden = kind !== "waiting";
         if (kind === "take") drawTake(block);
         if (kind === "waiting") drawWaiting(block);
         if (kind === "ending") drawEnding(block);
 
-        if (kind !== shown) {
-          // A new kind of block arrives; the same kind only changes.
-          el("block").style.animation = "none";
-          void el("block").offsetWidth;
-          el("block").style.animation = "";
-          shown = kind;
+        // The capsule arrives once; after that it only changes.
+        const surface = el(kind === "waiting" ? "panel" : "caps");
+        const wasCapsule = shown === "take" || shown === "ending";
+        if (kind !== shown && !(kind !== "waiting" && wasCapsule)) {
+          surface.style.animation = "none";
+          void surface.offsetWidth;
+          surface.style.animation = "";
         }
+        shown = kind;
 
         // The window is made the size the block came to, and shown then.
         const box = el("stage").getBoundingClientRect();
@@ -463,16 +525,21 @@
       // The web view's own menu has nothing to offer a block.
       addEventListener("contextmenu", (event) => event.preventDefault());
 
+      // How loud the microphone is, while it is open. Only drawn, never kept.
+      listen("take-level", ({ payload }) => {
+        heard = Math.min(1, Math.max(0, Number(payload) || 0));
+      });
+
       // What the block shows arrives as it changes. A take that began before
       // this page was ready is asked for once, and only counts if nothing
       // newer has arrived by the time the answer does.
-      let heard = false;
+      let arrived = false;
       listen("take-block", ({ payload }) => {
-        heard = true;
+        arrived = true;
         draw(payload);
       });
       invoke("take_block").then((block) => {
-        if (!heard) draw(block);
+        if (!arrived) draw(block);
       });
     </script>
   </body>

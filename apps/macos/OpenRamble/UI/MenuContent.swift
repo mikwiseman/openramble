@@ -49,10 +49,12 @@ struct MenuContent: View {
             }
 
         case .cancelDictation:
-            Button(role: .destructive) {
+            // Not destructive: red is your voice, and cancelling loses nothing
+            // the person meant to keep.
+            Button {
                 state.cancelCurrentDictation()
             } label: {
-                Label(L10n.tr("Cancel Dictation"), systemImage: "xmark.circle")
+                Self.label(L10n.tr("Cancel Dictation"), asset: "ic-close-16")
             }
 
         case .setupHints:
@@ -113,8 +115,8 @@ struct MenuContent: View {
 
         case .recordingLine:
             switch state.meetingState {
-            case .starting: Text(L10n.tr("Starting recording…"))
-            case .stopping: Text(L10n.tr("Saving recording…"))
+            case .starting: Text(L10n.tr("Starting recording"))
+            case .stopping: Text(L10n.tr("Saving recording"))
             case .idle, .recording, .paused:
                 Text(MenuBarStatus.recordingLine(
                     isPaused: state.meetingState == .paused,
@@ -126,7 +128,7 @@ struct MenuContent: View {
 
         case .startRecording:
             Button { state.startRecording() } label: {
-                Label(L10n.tr("Start Recording"), systemImage: "record.circle")
+                Self.label(L10n.tr("Start Recording"), asset: "sg-rec-mono-16")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(
@@ -141,7 +143,7 @@ struct MenuContent: View {
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 state.prepareScreenRecording()
             } label: {
-                Label(L10n.tr("Record Screen…"), systemImage: "rectangle.inset.filled")
+                Self.label(L10n.tr("Record Screen…"), asset: "ic-screen-16")
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
@@ -155,22 +157,22 @@ struct MenuContent: View {
                     }
                 }
             } label: {
-                Label(L10n.tr("Microphone"), systemImage: "mic")
+                Self.label(L10n.tr("Microphone"), asset: "ic-microphone-16")
             }
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
-                Label(L10n.tr("Pause Recording"), systemImage: "pause.circle")
+                Self.label(L10n.tr("Pause Recording"), asset: "ic-pause-16")
             }
 
         case .resumeRecording:
             Button { state.resumeRecording() } label: {
-                Label(L10n.tr("Resume Recording"), systemImage: "play.circle")
+                Self.label(L10n.tr("Resume Recording"), asset: "ic-play-16")
             }
 
         case .stopRecording:
             Button { state.stopRecording() } label: {
-                Label(L10n.tr("Stop Recording"), systemImage: "stop.circle")
+                Self.label(L10n.tr("Stop Recording"), asset: "sg-stop-mono-16")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
@@ -180,7 +182,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                Label(L10n.tr("Library…"), systemImage: "books.vertical")
+                Self.label(L10n.tr("History"), asset: "ic-history-16")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
@@ -194,13 +196,23 @@ struct MenuContent: View {
                 // it has to be raised once it exists. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "settings")
             } label: {
-                Label(L10n.tr("Settings…"), systemImage: "gearshape")
+                Self.label(L10n.tr("Settings…"), asset: "ic-settings-16")
             }
 
         case .quit:
             Button { NSApplication.shared.terminate(nil) } label: {
                 Label(L10n.tr("Quit OpenRamble"), systemImage: "power")
             }
+        }
+    }
+
+    /// A row with the family's drawing, one colour, as the menu draws text.
+    static func label(_ title: String, asset: String) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(asset, bundle: .app)
+                .renderingMode(.template)
         }
     }
 
@@ -225,7 +237,7 @@ struct MenuContent: View {
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
-                Text(L10n.tr("Repairing Accessibility access…"))
+                Text(L10n.tr("Repairing Accessibility access"))
             case .granted:
                 EmptyView()
             }
@@ -285,13 +297,13 @@ struct MenuContent: View {
                     openWindow(id: "settings")
                     WindowFronting.raiseOpenedWindow(id: "settings")
                 } label: {
-                    Label(title, systemImage: "arrow.down.circle")
+                    Self.label(title, asset: "ic-download-16")
                 }
             case .failed(let title):
                 Button {
                     state.installModel()
                 } label: {
-                    Label(title, systemImage: "exclamationmark.triangle")
+                    Self.label(title, asset: "sg-need-mono-16")
                 }
             }
         }

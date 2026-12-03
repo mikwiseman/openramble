@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
     @State private var showingWalkthrough = false
 
@@ -23,8 +24,10 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.4), value: setup.isReady)
-        .animation(.smooth(duration: 0.35), value: showingWalkthrough)
+        .background(Bauspiel.Palette.page)
+        .tint(Bauspiel.Palette.ink)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: setup.isReady)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: showingWalkthrough)
         .onChange(of: setup.isReady, initial: true) { _, ready in
             guard ready else { return }
             if IOSOnboardingPolicy.shouldShowWalkthrough(
@@ -37,226 +40,180 @@ struct RootView: View {
     }
 }
 
-/// The first screen: iconic editorial arrival and the one on-device model download.
+/// The first screen: two words, one line, the download, and the red block
+/// already under the thumb. Pressing the block starts what it needs.
 struct SetupView: View {
     @Environment(ModelSetup.self) private var setup
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ScaledMetric(relativeTo: .largeTitle) private var headline: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pace = DownloadPace()
     @State private var showsGuide = false
 
     var body: some View {
-        GeometryReader { geometry in
+        VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Spacer(minLength: 36)
-
-                    // Sculptural OpenRamble brand medallion.
-                    BrandMarkGlyph(size: 30)
-                        .foregroundStyle(Color(white: 0.08))
-                        .frame(width: 56, height: 56)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
-                        }
-                        .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.09), radius: 8, y: 3)
-                        .padding(.bottom, 26)
-
-                    Text("Your words,\nwritten here.")
-                        .font(.system(size: headline, weight: .regular, design: .serif))
-                        .tracking(-headline * 0.022)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    Text("say anything.")
+                        .typeset(Bauspiel.Typography.title)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-
-                    Text("OpenRamble turns speech into text on this iPhone. Nothing you say is sent anywhere.")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .lineSpacing(3)
-                        .padding(.top, 16)
+                    Text("The voice model is downloaded once and stays on this iPhone.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
-
-                    // Quiet promise strip: private, offline, multilingual.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            promiseChip(icon: "lock.shield.fill", text: "100% on-device")
-                            promiseChip(icon: "airplane", text: "Works offline")
-                            promiseChip(icon: "globe", text: "25 languages")
-                        }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                promiseChip(icon: "lock.shield.fill", text: "100% on-device")
-                                promiseChip(icon: "airplane", text: "Works offline")
-                            }
-                            promiseChip(icon: "globe", text: "25 languages")
-                        }
-                    }
-                    .padding(.top, 22)
-                    .accessibilityHidden(true)
-
-                    Spacer(minLength: 36)
-
-                    model
-                        .padding(20)
-                        .background(
-                            Theme.card(for: colorScheme),
-                            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .strokeBorder(
-                                    Theme.hairline(for: colorScheme, increasedContrast: contrast == .increased),
-                                    lineWidth: 0.75
-                                )
-                        }
-
-                    Button {
-                        showsGuide = true
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "book.pages")
-                                .font(.footnote.weight(.semibold))
-                            Text("Explore features while you wait")
-                                .font(.footnote.weight(.medium))
-                        }
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 14)
-                    }
-                    .buttonStyle(.plain)
+                    state
+                        .padding(.top, 16)
                 }
-                .padding(.horizontal, Theme.margin)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 320)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .leading)
             }
+            .defaultScrollAnchor(.bottom)
             .scrollBounceBehavior(.basedOnSize)
+            .fadesAtTop()
+
+            RecordBlock(recording: false) { setup.download() }
+                .accessibilityHint("Downloads the voice model.")
+                .padding(.top, 12)
+                .padding(.bottom, 4)
         }
-        .background(Color(.systemGroupedBackground))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Bauspiel.Palette.page)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: setup.phase)
+        .onChange(of: setup.phase, initial: true) { _, phase in
+            if case let .downloading(received, _) = phase {
+                pace.note(received: received, at: Date.now.timeIntervalSinceReferenceDate)
+            } else {
+                pace = DownloadPace()
+            }
+        }
         .sheet(isPresented: $showsGuide) {
             IOSFeatureGuideSheet()
         }
     }
 
-    private func promiseChip(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(.secondary)
-            Text(text)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+    @ViewBuilder private var state: some View {
+        switch setup.phase {
+        case .checking, .removing, .ready:
+            WritingDots(dot: 6)
+                .frame(height: Bauspiel.Size.controlWide)
+                .accessibilityLabel("Getting ready")
+        case .absent:
+            Button { setup.download() } label: {
+                // At the largest sizes the size takes its own line, rather
+                // than leaving the dot at the end of the first.
+                ViewThatFits(in: .horizontal) {
+                    Text("download · \(DownloadPace.size(setup.byteCount))")
+                    Text("download\n\(DownloadPace.size(setup.byteCount))")
+                }
+            }
+            .buttonStyle(.ink)
+            .accessibilityLabel("Download, \(DownloadPace.size(setup.byteCount))")
+        case let .downloading(received, total):
+            downloading(received: received, total: total)
+        case .verifying:
+            HStack(spacing: 8) {
+                WritingDots(dot: 6)
+                Text("getting ready")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            }
+            .frame(height: Bauspiel.Size.controlWide)
+            .accessibilityElement(children: .combine)
+        case let .failed(message, detail):
+            VStack(spacing: 12) {
+                SignView(sign: .needsYou, size: 32)
+                Text(message)
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("try again") { setup.download() }
+                    .buttonStyle(.ink)
+                if let detail {
+                    FailureDetail(text: detail)
+                }
+            }
         }
-        .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .background(Theme.recessed(for: colorScheme), in: Capsule(style: .continuous))
     }
 
-    @ViewBuilder private var model: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            switch setup.phase {
-            case .checking, .removing:
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 110)
-            case .absent:
-                about
-                wide("Download") { setup.download() }
-                    .padding(.top, 6)
-            case let .downloading(received, total):
-                about
-                progress(Double(received) / Double(max(total, 1)))
+    private func downloading(received: Int64, total: Int64) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let now = context.date.timeIntervalSinceReferenceDate
+            let stalled = pace.isStalled(at: now)
+            VStack(spacing: 8) {
                 ViewThatFits(in: .horizontal) {
-                    HStack {
-                        progressLabel(received, of: total)
-                        Spacer()
-                        cancel
+                    HStack(spacing: 12) {
+                        ProgressBlocks(fraction: Double(received) / Double(max(total, 1)), stalled: stalled)
+                        sizes(received, total)
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        progressLabel(received, of: total)
-                        cancel
+                    VStack(spacing: 8) {
+                        ProgressBlocks(fraction: Double(received) / Double(max(total, 1)), stalled: stalled)
+                        sizes(received, total)
                     }
                 }
-                Text("You can leave the app. The download carries on.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            case .verifying:
-                about
-                progress(1)
-                Text("Checking every byte…")
-                    .font(Theme.caption)
-                    .foregroundStyle(.secondary)
-            case let .failed(message):
-                Text(message)
-                    .font(.callout)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Voice model")
+                .accessibilityValue(DownloadPace.sizes(received: received, total: total)
+                    + (stalled ? ", waiting for the network" : ""))
+                if stalled {
+                    Text("waiting for the network")
+                        .typeset(Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                } else if let left = pace.left(total: total, at: now) {
+                    Text(left)
+                        .typeset(Bauspiel.Typography.meta)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                } else {
+                    Text("You can leave the app. The download carries on.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { downloadActions }
+                    VStack(spacing: 0) { downloadActions }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    @ViewBuilder private var downloadActions: some View {
+        Button("cancel") { setup.cancel() }
+            .buttonStyle(.quiet)
+        Button("how it works") { showsGuide = true }
+            .buttonStyle(.quiet)
+    }
+
+    private func sizes(_ received: Int64, _ total: Int64) -> some View {
+        Text(DownloadPace.sizes(received: received, total: total))
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
+/// What the system said about a failure, behind one quiet word: there for
+/// whoever wants it, selectable to paste into a report, never in the way of
+/// the sentence above it.
+struct FailureDetail: View {
+    let text: String
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button(shown ? "hide details" : "details") { shown.toggle() }
+                .buttonStyle(.quiet)
+            if shown {
+                Text(text)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                wide("Try Again") { setup.download() }
-                    .padding(.top, 6)
-            case .ready:
-                EmptyView()
             }
         }
-        .animation(.smooth, value: setup.phase)
-    }
-
-    private func progressLabel(_ received: Int64, of total: Int64) -> some View {
-        Text(received == 0
-             ? "Starting…"
-             : "\(received.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))")
-            .font(Theme.caption)
-            .foregroundStyle(.secondary)
-            .contentTransition(.numericText())
-    }
-
-    private var cancel: some View {
-        Button("Cancel") { setup.cancel() }
-            .font(.footnote.weight(.medium))
-    }
-
-    private func wide(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .fontWeight(.semibold)
-                // The fill is the app's ink, near black in light and near
-                // white in dark, so the label takes the page's colour.
-                .foregroundStyle(Color(.systemBackground))
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        .controlSize(.extraLarge)
-    }
-
-    private var about: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
-                Image(systemName: "waveform.circle.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(.secondary)
-                Text("First, the voice model")
-                    .font(.headline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text("\(setup.modelName), \(setup.totalByteCount.formatted(.byteCount(style: .file))). Downloaded once; after that OpenRamble works offline.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func progress(_ fraction: Double) -> some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
-                Capsule().fill(.primary)
-                    .frame(width: max(4, geometry.size.width * min(1, fraction)))
-            }
-        }
-        .frame(height: 4)
-        .animation(.linear(duration: 0.2), value: fraction)
-        .accessibilityElement()
-        .accessibilityLabel("Download progress")
-        .accessibilityValue("\(Int(fraction * 100)) percent")
     }
 }

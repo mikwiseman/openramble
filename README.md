@@ -40,7 +40,7 @@ OpenRamble's voice typing works in any app that accepts text, from Mail, Slack a
 - **Words wait where you work.** If a paste cannot land, the words stay on the dictation panel with the reason and one action. Tap the dictation key to paste them once you are in a text field. A password field or a terminal that protects typing does not stop a paste. If one still goes unread while typing is protected, the tap copies the words instead, and your own ⌘V pastes. Later keeps them in History, and holding the key starts a new dictation.
 - **Your last takes, one click away.** The OpenRamble menu starts with your three newest dictations, as their own words. Click one to paste it into the app in front, or hold Option and click to copy it. ⌃⌘V pastes the newest from any app.
 - **Four shortcuts that work from any app.** ⌃⌘V pastes the last take, ⌃⌘E edits selected text on-device, ⌃⌘R starts and stops a recording, and ⌃⇧⌘R opens the screen recording choices. You can change or clear each one in Settings → General. The menu prints only these, because they are the ones that work wherever you are.
-- **Library and optional Spotlight search.** One window holds everything you said: your recent dictations and your recordings, by day, with one search (⌘K). Replay, copy, delete, or recognize a dictation again. You can also turn on optional Spotlight indexing in Settings → General so macOS Spotlight can find your local transcripts on this Mac only. Turning Spotlight indexing off clears all OpenRamble items from Spotlight immediately.
+- **History and optional Spotlight search.** One window holds everything you said: your recent dictations and your recordings, by day, with one search (⌘K). Replay, copy, delete, or recognize a dictation again. You can also turn on optional Spotlight indexing in Settings → General so macOS Spotlight can find your local transcripts on this Mac only. Turning Spotlight indexing off clears all OpenRamble items from Spotlight immediately.
 - **VoiceOver.** With VoiceOver on, OpenRamble plays a short tone when the microphone opens instead of a spoken announcement, so VoiceOver's speech does not end up in your dictation.
 
 ### Clean Verbatim removes filler words without rewording you
@@ -117,7 +117,7 @@ Choose Record Screen, or press Control-Shift-Command-R (⌃⇧⌘R) in any app, 
 
 ### Transcribe an audio or video file
 
-Drop a file on the Library window, or click the import button in its toolbar. OpenRamble copies the file's sound into the Library as a recording and transcribes it on your Mac. You can play it at once, and the words appear as they are read.
+Drop a file on the History window, or click the import button in its toolbar. OpenRamble copies the file's sound into History as a recording and transcribes it on your Mac. You can play it at once, and the words appear as they are read.
 
 - It reads the audio and video files macOS can decode: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg and Opus voice notes on recent macOS, and the sound of MP4 and MOV videos. It does not read WebM, MKV or WMA. It keeps a video's sound, not its picture.
 - The language is recognized without asking, in any of the model's 25 languages. Only if you installed the optional Hebrew model does an import ask one question, whether the file is in Hebrew.
@@ -304,7 +304,7 @@ Yes. OpenRamble records your microphone and what your Mac plays, and it transcri
 
 ### Can OpenRamble transcribe audio files or make subtitles?
 
-Yes. Drop an audio or video file on the Library window, or use the import button there, and OpenRamble transcribes it on your Mac. For subtitles and scripts, the `openramble` command-line tool comes with the app and writes plain text, JSON with word timestamps, SRT or VTT. For example, `openramble interview.m4a --format srt > interview.srt` writes a subtitle file. The tool uses the model the app already installed and downloads nothing.
+Yes. Drop an audio or video file on the History window, or use the import button there, and OpenRamble transcribes it on your Mac. For subtitles and scripts, the `openramble` command-line tool comes with the app and writes plain text, JSON with word timestamps, SRT or VTT. For example, `openramble interview.m4a --format srt > interview.srt` writes a subtitle file. The tool uses the model the app already installed and downloads nothing.
 
 ### How accurate and how fast is OpenRamble?
 
@@ -320,7 +320,7 @@ OpenRamble needs Microphone access to hear you and Accessibility access to notic
 
 ### Does OpenRamble work on Windows or Linux?
 
-An early Windows and Linux version is in [`apps/desktop`](apps/desktop), and its latest installers are in the [desktop-v0.50.1 release](https://github.com/mikwiseman/openramble/releases/tag/desktop-v0.50.1) from December 2026. It shows the same dictation panel as the Mac, and words that cannot be pasted wait on it. Automated checks build and test this version on both systems; nobody has yet tried it by hand on either. It needs Windows 10 or later on x86_64, or Linux with X11 or Wayland. It recognizes speech on the processor with OpenRamble's own engine, about three times as fast as the version before it. A processor without AVX2, older than Intel Core from 2013 or AMD from 2015, still recognizes, more slowly, and the settings window says so. It has no meeting or screen recorder and no automatic updates. Its only network use is the model download you start.
+An early Windows and Linux version is in [`apps/desktop`](apps/desktop), and its latest installers are in the [desktop-v0.51.0 release](https://github.com/mikwiseman/openramble/releases/tag/desktop-v0.51.0) from December 2026. It shows the same dictation panel as the Mac, and words that cannot be pasted wait on it. Automated checks build and test this version on both systems; nobody has yet tried it by hand on either. It needs Windows 10 or later on x86_64, or Linux with X11 or Wayland. It recognizes speech on the processor with OpenRamble's own engine, about three times as fast as the version before it. A processor without AVX2, older than Intel Core from 2013 or AMD from 2015, still recognizes, more slowly, and the settings window says so. It has no meeting or screen recorder and no automatic updates. Its only network use is the model download you start.
 
 ### Is there an OpenRamble for iPhone?
 

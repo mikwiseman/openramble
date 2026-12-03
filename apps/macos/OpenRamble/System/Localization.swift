@@ -1,5 +1,30 @@
 import DictationCore
+import Foundation
 
 // AppKit-only files use the same strings and preference as dictation notices.
 typealias L10n = DictationCore.L10n
 typealias AppLanguage = DictationCore.AppLanguage
+
+extension DictationCore.L10n {
+    /// A word only the Mac app says. The app's own `Glossary` table is read
+    /// first, then the shared one, so the Mac can name things its own way
+    /// without changing what the other apps say.
+    static func mac(_ key: String, _ arguments: CVarArg..., language: AppLanguage? = nil) -> String {
+        let selected = language ?? shared.language
+        let format = MacGlossary.format(for: key, language: selected) ?? tr(key, language: selected)
+        return arguments.isEmpty ? format : String(format: format, locale: selected.locale, arguments: arguments)
+    }
+}
+
+private enum MacGlossary {
+    private final class Anchor {}
+    private static let missing = "\u{0}"
+
+    static func format(for key: String, language: AppLanguage) -> String? {
+        let resources = Bundle(for: Anchor.self)
+        guard let path = resources.path(forResource: language.rawValue, ofType: "lproj"),
+              let bundle = Bundle(path: path) else { return nil }
+        let value = bundle.localizedString(forKey: key, value: missing, table: "Glossary")
+        return value == missing ? nil : value
+    }
+}

@@ -37,6 +37,27 @@ pub enum Outcome {
     Failed(String),
 }
 
+/// Why a take did not start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    /// A take is already running.
+    Busy,
+    /// There is no voice model to hear it with.
+    NoModel,
+    /// The microphone could not be opened, in the audio stack's words.
+    Microphone(String),
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refusal::Busy => write!(f, "A dictation is already in progress."),
+            Refusal::NoModel => write!(f, "The voice model is not installed yet."),
+            Refusal::Microphone(error) => write!(f, "{error}"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

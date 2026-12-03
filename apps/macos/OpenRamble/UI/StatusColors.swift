@@ -1,21 +1,16 @@
 import AppKit
 import SwiftUI
 
-/// One meaning per color, everywhere in the app.
+/// One meaning per colour, everywhere in the app.
 ///
-/// Status colors are a vocabulary, not decoration: the same red that fills the
-/// menu bar dot fills the overlay's recording indicator, so a person learns
-/// each color exactly once. Decorative accents use `Color.accentColor` and
-/// never borrow from this table.
+/// The four colours are signs, not decoration: each fills a sign and nothing
+/// else. No word is printed in them and no word sits on them, and none of them
+/// tints a block. Everything else is ink on the page.
 ///
-/// - `recording` — the microphone is capturing. Nothing else may be red.
-/// - `processing` — the app is working on speech: the dictation panel's mark
-///   after release, and informational notices. Never in the menu bar, where
-///   that work is too brief to read.
-/// - `success` — a good outcome: permission granted, model ready, trial passed.
-/// - `attention` — something waits for the person, and their work is preserved.
-///   Failures here are recoverable by design, so they wear orange, not a
-///   destructive red that would cry wolf.
+/// - `recording` — red: your voice, the microphone capturing. Never danger.
+/// - `processing` — blue: words being written down.
+/// - `success` — green: done, kept, allowed.
+/// - `attention` — yellow: something needs you, and your work is safe.
 enum StatusColorRole: CaseIterable, Equatable {
     case recording
     case processing
@@ -24,19 +19,29 @@ enum StatusColorRole: CaseIterable, Equatable {
 
     var color: Color {
         switch self {
-        case .recording: return .red
-        case .processing: return .blue
-        case .success: return .green
-        case .attention: return .orange
+        case .recording: return Bauspiel.Palette.red
+        case .processing: return Bauspiel.Palette.blue
+        case .success: return Bauspiel.Palette.green
+        case .attention: return Bauspiel.Palette.yellow
         }
     }
 
     var nsColor: NSColor {
         switch self {
-        case .recording: return .systemRed
-        case .processing: return .systemBlue
-        case .success: return .systemGreen
-        case .attention: return .systemOrange
+        case .recording: return Bauspiel.NSPalette.red
+        case .processing: return Bauspiel.NSPalette.blue
+        case .success: return Bauspiel.NSPalette.green
+        case .attention: return Bauspiel.NSPalette.yellow
+        }
+    }
+
+    /// The sign that carries this colour.
+    var sign: Sign {
+        switch self {
+        case .recording: return .sky
+        case .processing: return .dots
+        case .success: return .done
+        case .attention: return .need
         }
     }
 }

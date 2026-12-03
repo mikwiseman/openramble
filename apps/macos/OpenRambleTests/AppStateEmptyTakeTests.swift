@@ -53,7 +53,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(entry.text, "")
         XCTAssertNotNil(state.historyAudioURL(for: entry), "with its audio, to play and recognize again")
         XCTAssertEqual(state.lastNotice?.kind, .info)
-        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized — the recording is in History.")
+        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in History.")
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
@@ -76,7 +76,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing was recognized — nothing was inserted. The local take will be checked for automatic recovery on the next launch.",
+            "Nothing was recognized, so nothing was inserted. The local take will be checked for automatic recovery on the next launch.",
             "never points at a row that is not there"
         )
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
@@ -119,7 +119,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         let name = chosen?.name ?? AudioInputDevices.recordingName(of: nil)
         XCTAssertEqual(
             state.lastNotice?.message,
-            name.map { "Heard only silence from \($0)." } ?? "Nothing was recognized — nothing was inserted."
+            name.map { "Heard only silence from \($0)." } ?? "Nothing was recognized, so nothing was inserted."
         )
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)

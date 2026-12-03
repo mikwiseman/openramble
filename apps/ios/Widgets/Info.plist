@@ -25,5 +25,10 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>GeologicaBauspiel-Bold.ttf</string>
+		<string>GeologicaBauspiel-ExtraBold.ttf</string>
+	</array>
 </dict>
 </plist>

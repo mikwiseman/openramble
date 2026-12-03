@@ -51,11 +51,11 @@ struct RecordingDetail: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { beginRenaming() } label: {
-                        Label(L10n.tr("Rename…"), systemImage: "pencil")
+                        MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
                     }
                     if state.isDiarizationModelAvailable {
                         Button { state.diarizeRecording(recording.id) } label: {
-                            Label(L10n.tr("Identify Speakers"), systemImage: "person.2.wave.2")
+                            MenuLabel(L10n.tr("Identify Speakers"), symbol: "person.2.wave.2")
                         }
                         .disabled(
                             state.transcript(for: recording.id).isEmpty
@@ -73,36 +73,36 @@ struct RecordingDetail: View {
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
                     Button { state.copyForAgent(recording.id) } label: {
-                        Label(L10n.tr("Copy for Agent"), systemImage: "terminal")
+                        MenuLabel(L10n.tr("Copy for Agent"), symbol: "terminal")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     Button { saveTranscript() } label: {
-                        Label(L10n.tr("Save Transcript…"), systemImage: "doc.text")
+                        MenuLabel(L10n.tr("Save Transcript…"), symbol: "doc.text")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     Button { saveAudio() } label: {
-                        Label(L10n.tr("Save Audio…"), systemImage: "waveform")
+                        MenuLabel(L10n.tr("Save Audio…"), symbol: "waveform")
                     }
                     .disabled(state.recordingAudioURL(recording.id) == nil || state.audioExportProgress != nil)
                     if recording.captureKind == .screen {
                         Button { saveVideo() } label: {
-                            Label(L10n.tr("Save Video…"), systemImage: "film")
+                            MenuLabel(L10n.tr("Save Video…"), symbol: "film")
                         }
                         .disabled(state.recordingVideoURL(recording.id) == nil)
                     }
                     Divider()
                     Button { state.revealRecording(recording.id) } label: {
-                        Label(L10n.tr("Show in Finder"), systemImage: "folder")
+                        MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
                     }
                     Button { showsInfo = true } label: {
-                        Label(L10n.tr("Recording Details…"), systemImage: "info.circle")
+                        MenuLabel(L10n.tr("Recording Details…"), symbol: "info.circle")
                     }
                     Divider()
-                    Button(role: .destructive) { state.trashRecording(recording.id) } label: {
-                        Label(L10n.tr("Move to Trash"), systemImage: "trash")
+                    Button { state.trashRecording(recording.id) } label: {
+                        MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
                     }
                 } label: {
-                    Label(L10n.tr("More recording actions"), systemImage: "ellipsis.circle")
+                    MenuLabel(L10n.tr("More recording actions"), symbol: "ellipsis.circle")
                 }
                 .help(L10n.tr("Recording details and actions"))
                 .accessibilityLabel(L10n.tr("More recording actions"))
@@ -112,7 +112,7 @@ struct RecordingDetail: View {
                             .font(.system(size: 14, weight: .semibold))
                         Text(metadataLine)
                             .font(.detail)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .lineSpacing(3)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -133,7 +133,8 @@ struct RecordingDetail: View {
                     prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
                 )
                 .textFieldStyle(.plain)
-                .displayHeading(26)
+                .bauspiel(Bauspiel.Typography.wordsLarge)
+                .fontWeight(.semibold)
                 .focused($titleIsFocused)
                 .onSubmit(commitRename)
                 .onExitCommand(perform: cancelRename)
@@ -141,13 +142,15 @@ struct RecordingDetail: View {
                 .task { titleIsFocused = true }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    // The recording's name is the person's: the system face.
                     Text(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
-                        .displayHeading(26)
+                        .bauspiel(Bauspiel.Typography.wordsLarge)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
                     if isTitleHovered {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.tertiary)
+                        ToolIcon(symbol: "pencil")
+                            .foregroundStyle(Bauspiel.Palette.grey)
                             .transition(.opacity)
                             .accessibilityHidden(true)
                     }
@@ -160,12 +163,11 @@ struct RecordingDetail: View {
             }
 
             HStack(spacing: 8) {
-                Text(RecordingsPlaceholder.kind(of: recording))
-                    .font(.small.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2.5)
-                    .background(SurfacePalette.recessed(for: colorScheme), in: Capsule(style: .continuous))
+                LabelText(RecordingsPlaceholder.kind(of: recording), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
 
                 Text(recording.title == nil
                      ? RecordingTime.brief(recording.duration)
@@ -173,7 +175,7 @@ struct RecordingDetail: View {
                         + " · " + RecordingTime.brief(recording.duration))
                     .font(.detail)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Bauspiel.Palette.grey)
 
                 Spacer(minLength: 8)
 
@@ -181,46 +183,38 @@ struct RecordingDetail: View {
                    !state.transcript(for: recording.id).isEmpty,
                    state.recordingAudioURL(recording.id) != nil {
                     if state.diarizingRecordingID == recording.id {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text(L10n.tr("Identifying speakers…"))
-                                .font(.detail.weight(.medium))
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            WritingDots()
+                            LabelText(L10n.tr("Identifying speakers"))
+                                .foregroundStyle(Bauspiel.Palette.ink)
                         }
+                        .accessibilityElement(children: .combine)
                     } else if recording.speakerEmbeddings.isEmpty {
                         Button {
                             state.diarizeRecording(recording.id)
                         } label: {
-                            Label(L10n.tr("Identify Speakers"), systemImage: "person.2.wave.2")
-                                .font(.detail.weight(.medium))
+                            ToolLabel(L10n.tr("Identify Speakers"), symbol: "person.2.wave.2")
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                         .help(L10n.tr("Identify separate speakers on this Mac"))
                     }
                 }
 
                 if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
                     if state.summarizingRecordingID == recording.id {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text(L10n.tr("Summarizing…"))
-                                .font(.detail.weight(.medium))
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            WritingDots()
+                            LabelText(L10n.tr("Summarizing"))
+                                .foregroundStyle(Bauspiel.Palette.ink)
                         }
+                        .accessibilityElement(children: .combine)
                     } else if recording.summary == nil {
                         Button {
                             state.summarizeRecording(recording.id)
                         } label: {
-                            Label(L10n.tr("Summarize"), systemImage: "sparkles")
-                                .font(.detail.weight(.medium))
+                            ToolLabel(L10n.tr("Summarize"), symbol: "sparkles")
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                         .help(L10n.tr("Summarize locally with Apple Intelligence"))
                     }
                 }
@@ -243,12 +237,12 @@ struct RecordingDetail: View {
                         HStack(spacing: 6) {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Bauspiel.Palette.ink)
                             Text(L10n.tr("Summary"))
                                 .font(.sectionTitle)
                             Image(systemName: isSummaryExpanded ? "chevron.down" : "chevron.right")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
                     .buttonStyle(.plain)
@@ -259,30 +253,27 @@ struct RecordingDetail: View {
                         state.copySummary(recording.id)
                         copiedSummary = true
                         Task {
-                            try? await Task.sleep(for: .milliseconds(1200))
+                            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copiedSummary = false
                         }
                     } label: {
-                        Label(
+                        ToolLabel(
                             copiedSummary ? L10n.tr("Copied") : L10n.tr("Copy Summary"),
-                            systemImage: copiedSummary ? "checkmark" : "doc.on.doc"
+                            symbol: "doc.on.doc",
+                            done: copiedSummary
                         )
-                        .font(.small.weight(.medium))
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.mini)
+                    .buttonStyle(SoftButtonStyle())
 
                     if state.isOnDeviceIntelligenceAvailable {
                         Button {
                             state.summarizeRecording(recording.id)
                         } label: {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 11, weight: .medium))
+                            ToolIcon(symbol: "arrow.clockwise")
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .buttonStyle(IconBlockButtonStyle())
                         .help(L10n.tr("Regenerate Summary"))
+                        .accessibilityLabel(L10n.tr("Regenerate Summary"))
                         .disabled(state.summarizingRecordingID != nil)
                     }
                 }
@@ -290,8 +281,8 @@ struct RecordingDetail: View {
                 if isSummaryExpanded {
                     if !summary.overview.isEmpty {
                         Text(summary.overview)
-                            .font(.system(size: 13.5))
-                            .lineSpacing(3.5)
+                            .bauspiel(Bauspiel.Typography.body)
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -311,13 +302,14 @@ struct RecordingDetail: View {
     private func summaryList(title: String, items: [String], symbol: String) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-                Label(title, systemImage: symbol)
-                    .font(.small.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                LabelText(title, role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("•")
-                            .foregroundStyle(.tertiary)
+                        Rectangle()
+                            .fill(Bauspiel.Palette.ink)
+                            .frame(width: 4, height: 4)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
                         Text(item)
                             .font(.detail)
                             .lineSpacing(2.5)
@@ -363,15 +355,10 @@ struct RecordingDetail: View {
                                     .overlay { ProgressView() }
                             }
                             Button { player.toggle() } label: {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .offset(x: 1.5)
+                                ToolIcon(symbol: "play.fill", size: 20)
+                                    .foregroundStyle(Bauspiel.Palette.onInk)
                                     .frame(width: 56, height: 56)
-                                    .background(.black.opacity(0.48), in: Circle())
-                                    .overlay {
-                                        Circle().strokeBorder(.white.opacity(0.32), lineWidth: 1)
-                                    }
+                                    .background(Bauspiel.Palette.ink, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(L10n.tr("Play"))
@@ -379,15 +366,14 @@ struct RecordingDetail: View {
                     }
                     .frame(maxWidth: 748)
                     .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: GlassTokens.Radius.card, style: .continuous)
+                        RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
                             .strokeBorder(
-                                SurfacePalette.cardStroke(for: colorScheme, increasedContrast: contrast == .increased),
-                                lineWidth: 0.75
+                                contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.soft3,
+                                lineWidth: Bauspiel.Line.contrastEdge
                             )
                     }
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 10, y: 3)
                     .padding(.horizontal, 36)
                     .accessibilityLabel(L10n.tr("Screen recording video"))
                 } else if player.videoFailedToLoad {
@@ -400,19 +386,15 @@ struct RecordingDetail: View {
             }
 
             if let progress = state.audioExportProgress {
-                HStack(spacing: GlassTokens.Space.inline) {
-                    ProgressView(value: progress)
-                        .progressViewStyle(.linear)
-                        .tint(StatusColorRole.processing.color)
-                        .frame(maxWidth: 200)
-                    Text(L10n.tr("Preparing the audio…"))
+                HStack(spacing: (3 * Bauspiel.grid)) {
+                    BlockProgress(fraction: progress)
+                    Text(L10n.tr("Preparing the audio"))
                         .font(.detail.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: GlassTokens.Space.inline)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
+                    Spacer(minLength: (3 * Bauspiel.grid))
                     Button(L10n.tr("Cancel")) { state.cancelAudioExport() }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.small)
+                        .buttonStyle(SoftButtonStyle())
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -426,14 +408,15 @@ struct RecordingDetail: View {
             if let note = RecordingsPlaceholder.endNote(for: recording.endReason)
                 ?? RecordingsPlaceholder.degradedNote(for: recording) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    StateGlyphView(glyph: .attention, size: 12)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1.5 }
+                    StateGlyphView(glyph: .attention, size: 16)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                     Text(note)
                         .font(.detail)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentBlock(.attention, padding: 14)
+                .contentBlock(padding: 14)
                 .padding(.horizontal, 36)
             }
 
@@ -539,8 +522,8 @@ struct RecordingDetail: View {
     }
 }
 
-/// The live recording document: quiet centered listening prompt that yields
-/// seamlessly to live utterances as you speak.
+/// The live recording: the voice sign and a line while nothing is said, then
+/// the words as they arrive.
 struct LiveRecordingDetail: View {
     @ObservedObject var state: AppState
 
@@ -548,13 +531,13 @@ struct LiveRecordingDetail: View {
         VStack(alignment: .leading, spacing: 0) {
             if state.liveTranscript.isEmpty {
                 VStack(spacing: 10) {
-                    StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 12)
+                    StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
                     Text(RecordingsPlaceholder.listening.detail)
-                        .font(.words(20))
-                        .foregroundStyle(.secondary)
+                        .bauspiel(Bauspiel.Typography.words)
+                        .foregroundStyle(Bauspiel.Palette.grey)
                         .multilineTextAlignment(.center)
                 }
-                .padding(GlassTokens.Space.page)
+                .padding((7 * Bauspiel.grid))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)

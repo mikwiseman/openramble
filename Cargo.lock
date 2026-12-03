@@ -2900,7 +2900,6 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation",
- "objc2-quartz-core",
 ]
 
 [[package]]
@@ -3146,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-cli"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "httparse",
  "ramble-engine",
@@ -3160,7 +3159,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-desktop"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "arboard",
  "clipboard-win",
@@ -3181,7 +3180,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
- "window-vibrancy 0.8.0",
+ "winreg 0.55.0",
 ]
 
 [[package]]
@@ -3617,7 +3616,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ramble-audio"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "hound",
  "rubato",
@@ -3626,7 +3625,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3634,7 +3633,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-engine"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "cc",
  "ramble-audio",
@@ -3644,7 +3643,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-ffi"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "ramble-core",
  "ramble-history",
@@ -3656,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-history"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "ramble-model",
  "serde",
@@ -3666,7 +3665,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-model"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3676,7 +3675,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-text"
-version = "0.50.1"
+version = "0.51.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4704,7 +4703,7 @@ dependencies = [
  "url",
  "webkit2gtk",
  "webview2-com",
- "window-vibrancy 0.6.0",
+ "window-vibrancy",
  "windows 0.61.3",
 ]
 
@@ -5908,22 +5907,6 @@ dependencies = [
  "objc2-foundation",
  "raw-window-handle",
  "windows-sys 0.59.0",
- "windows-version",
-]
-
-[[package]]
-name = "window-vibrancy"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe6461139557c2245c3b9b34de2092e7af39460bf97ef4723bc5feb0cf66f831"
-dependencies = [
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-foundation",
- "objc2-quartz-core",
- "raw-window-handle",
- "windows-sys 0.60.2",
  "windows-version",
 ]
 

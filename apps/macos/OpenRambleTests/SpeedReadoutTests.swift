@@ -21,11 +21,11 @@ final class EnginePreparationStateTests: XCTestCase {
     func testScenario008() {
         XCTAssertEqual(
             EnginePreparationState.make(phase: .loadingRecognizer, elapsed: 14).title,
-            "Loading the recognizer… 14 s"
+            "Loading the recognizer · 14 s"
         )
         XCTAssertEqual(
             EnginePreparationState.make(phase: .warmingUp, elapsed: 3).title,
-            "Warming up recognition… 3 s"
+            "Warming up recognition · 3 s"
         )
     }
 
@@ -73,7 +73,7 @@ final class EnginePreparationWiringTests: XCTestCase {
             isEngineReady: false,
             isPreparingEngine: true
         )
-        XCTAssertEqual(status.progressLabel, "Step 1 of 2 · Loading the recognizer… 9 s")
+        XCTAssertEqual(status.progressLabel, "Step 1 of 2 · Loading the recognizer · 9 s")
     }
 
     /// The warm-up is the step after loading, and the count names only steps
@@ -86,7 +86,7 @@ final class EnginePreparationWiringTests: XCTestCase {
             isEngineReady: false,
             isPreparingEngine: true
         )
-        XCTAssertEqual(status.progressLabel, "Step 2 of 2 · Warming up recognition… 2 s")
+        XCTAssertEqual(status.progressLabel, "Step 2 of 2 · Warming up recognition · 2 s")
         XCTAssertEqual(status.progress ?? -1, 1.0 / 2.0, accuracy: 0.001)
     }
 
