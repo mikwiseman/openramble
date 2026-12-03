@@ -16,7 +16,6 @@ struct VoiceUpgradeView: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 BrandMarkGlyph(size: 32)
-                    .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
 
                 PageTitle(L10n.tr("%@ is ready", state.availableUpgradeName), role: Bauspiel.Typography.title)

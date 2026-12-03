@@ -106,7 +106,7 @@ struct ShortcutRecorder: View {
     }
 
     private var label: String {
-        if isRecording { return L10n.tr("Press keys…") }
+        if isRecording { return L10n.tr("Press keys") }
         return shortcut?.displayString ?? L10n.tr("Off")
     }
 

@@ -562,7 +562,7 @@ private struct GeneralSettings: View {
         ) {
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(BlockSwitchStyle())
                 .accessibilityLabel(title)
                 .accessibilityHint(hint)
         }
@@ -903,7 +903,8 @@ private struct PermissionRow<Secondary: View>: View {
                         .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(status.actionAccessibilityLabel ?? title)
                 } else if status.glyph == .pasted {
-                    StatusPill(title: L10n.tr("Allowed"), role: .success)
+                    // The leading sign already says done.
+                    StatusPill(title: L10n.tr("Allowed"))
                         .accessibilityHidden(true)
                 }
             },
@@ -1116,7 +1117,7 @@ private struct DictionarySettings: View {
                 ) {
                     Toggle("", isOn: $state.learnFromEdits)
                         .labelsHidden()
-                        .toggleStyle(.switch)
+                        .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
                         .accessibilityHint(L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"))
                 }
@@ -1126,7 +1127,7 @@ private struct DictionarySettings: View {
                 ) {
                     Toggle("", isOn: $state.useFieldContext)
                         .labelsHidden()
-                        .toggleStyle(.switch)
+                        .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Use focused field context"))
                         .accessibilityHint(L10n.tr("Reads the active text field at dictation start to bias names and code terms for that take only"))
                 }
@@ -1495,7 +1496,6 @@ private struct AboutView: View {
             // Who this is: the mark on the page, the name, the version.
             HStack(spacing: 18) {
                 BrandMarkGlyph(size: 40)
-                    .foregroundStyle(Bauspiel.Palette.ink)
                     .frame(width: 68, height: 68)
                     .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                     .accessibilityHidden(true)
@@ -1578,7 +1578,7 @@ private struct AboutView: View {
                             .disabled(!updater.canCheckForUpdates)
                         Toggle("", isOn: $updater.automaticChecksEnabled)
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(BlockSwitchStyle())
                             .accessibilityLabel(L10n.tr("Check for updates automatically"))
                             .accessibilityHint(L10n.tr("The only switch that changes the app's network behavior"))
                             .disabled(updater.startupFailure != nil)
@@ -1619,7 +1619,7 @@ private struct AboutView: View {
                 ) {
                     Toggle("", isOn: $detailedLogging)
                         .labelsHidden()
-                        .toggleStyle(.switch)
+                        .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Keep local diagnostics"))
                         .accessibilityHint(
                             L10n.tr("Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal.")
@@ -1630,7 +1630,7 @@ private struct AboutView: View {
                     HStack(spacing: 10) {
                         Button(action: saveErrorReport) {
                             Label(
-                                isSavingReport ? L10n.tr("Saving Report…") : L10n.tr("Save Error Report…"),
+                                isSavingReport ? L10n.tr("Saving Report") : L10n.tr("Save Error Report…"),
                                 systemImage: "doc.zipper"
                             )
                         }

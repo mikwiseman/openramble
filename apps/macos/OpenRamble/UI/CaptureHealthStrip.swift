@@ -57,12 +57,12 @@ struct CaptureHealthStrip: View {
                         .buttonStyle(SoftButtonStyle())
                         .disabled(state.isRecordingInProgress)
                         .help(state.isRecordingInProgress
-                            ? L10n.tr("Finish the current recording first — relaunching now would end it.")
+                            ? L10n.tr("Finish the current recording first. Relaunching now would end it.")
                             : L10n.tr("Relaunch so macOS applies the permission to the new process"))
                 }
                 .padding(.leading, 38)
                 if state.isRecordingInProgress {
-                    Text(L10n.tr("Finish the current recording first — relaunching now would end it."))
+                    Text(L10n.tr("Finish the current recording first. Relaunching now would end it."))
                         .font(.detail)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .padding(.leading, 38)

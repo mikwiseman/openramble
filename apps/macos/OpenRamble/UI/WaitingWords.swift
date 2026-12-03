@@ -82,11 +82,11 @@ struct WaitingWords: Equatable {
         if isCopied {
             switch cause {
             case .noTextField:
-                return L10n.tr("Copied — no text field. Press ⌘V to paste.")
+                return L10n.tr("Copied. No text field here. Press ⌘V to paste.")
             case let .typingProtected(holder?):
-                return L10n.tr("Copied — %@ protects typing. Press ⌘V to paste.", holder)
+                return L10n.tr("Copied. %@ protects typing. Press ⌘V to paste.", holder)
             case .typingProtected(nil):
-                return L10n.tr("Copied — typing protected. Press ⌘V to paste.")
+                return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
             case .typingWorksAgain, .notPasted:
                 return L10n.tr("Copied. Press ⌘V to paste.")
             }

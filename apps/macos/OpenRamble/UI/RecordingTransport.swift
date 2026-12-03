@@ -27,14 +27,8 @@ struct RecordingTransport: View {
 
                 Button { player.toggle() } label: {
                     ToolIcon(symbol: player.isPlaying ? "pause.fill" : "play.fill")
-                        .foregroundStyle(Bauspiel.Palette.onInk)
-                        .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
-                        .background(
-                            Bauspiel.Palette.ink,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                        )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InkIconBlockStyle())
                 .accessibilityLabel(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play"))
 
                 Button { player.skip(by: RecordingPlayer.skipInterval) } label: {
@@ -128,5 +122,40 @@ struct RecordingTransport: View {
             .accessibilityLabel(L10n.tr("Position"))
             .accessibilityValue(L10n.tr("Position %@ of %@", String(describing: RecordingTime.spoken(position)), String(describing: RecordingTime.spoken(player.duration))))
         }
+    }
+}
+
+/// Play: the transport's one ink block. With no audio to play the block goes
+/// and the sign stays, grey, as on every push that cannot act.
+private struct InkIconBlockStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        InkIconBlock(configuration: configuration)
+    }
+}
+
+private struct InkIconBlock: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    var body: some View {
+        let pressed = configuration.isPressed && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        configuration.label
+            .foregroundStyle(isEnabled ? Bauspiel.Palette.onInk : Bauspiel.Palette.grey)
+            .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
+            .background(fill(pressed: pressed), in: shape)
+            .offset(y: pressed && !reduceMotion ? Bauspiel.Motion.flatTravel : 0)
+            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+            .animation(Bauspiel.Motion.quick, value: isHovered)
+            .contentShape(shape)
+            .onHover { isHovered = $0 }
+    }
+
+    private func fill(pressed: Bool) -> Color {
+        guard isEnabled else { return .clear }
+        return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
     }
 }

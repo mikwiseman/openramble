@@ -118,7 +118,7 @@ struct ModelStatus: Equatable {
     /// opinion to drift.
     var setupLine: String? {
         guard tone != .success else { return nil }
-        return progressLabel.map { "\(title) — \($0)" } ?? title
+        return progressLabel.map { "\(title) · \($0)" } ?? title
     }
 
     func title(for action: Action) -> String {
@@ -157,23 +157,23 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             status = ModelStatus(
-                title: L10n.tr("Updating to %@…", modelName),
+                title: L10n.tr("Updating to %@", modelName),
                 detail: L10n.tr("Dictation keeps using the current model until verification finishes."),
                 progress: total > 0 ? Double(received) / Double(total) : nil,
                 progressLabel: label,
                 actions: [.cancel],
                 tone: .neutral,
-                announcement: L10n.tr("Updating to %@…", modelName)
+                announcement: L10n.tr("Updating to %@", modelName)
             )
         case let .verifying(checked, total):
             status = ModelStatus(
-                title: L10n.tr("Verifying %@…", modelName),
+                title: L10n.tr("Verifying %@", modelName),
                 detail: nil,
                 progress: total > 0 ? Double(checked) / Double(total) : nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Verifying %@…", modelName)
+                announcement: L10n.tr("Verifying %@", modelName)
             )
         case .failed, .repairRequired:
             status = ModelStatus(
@@ -215,23 +215,23 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             status = ModelStatus(
-                title: L10n.tr("Downloading Hebrew…"),
+                title: L10n.tr("Downloading Hebrew"),
                 detail: L10n.tr("Dictation keeps working while it downloads."),
                 progress: total > 0 ? Double(received) / Double(total) : nil,
                 progressLabel: label,
                 actions: [.cancel],
                 tone: .neutral,
-                announcement: L10n.tr("Downloading Hebrew…")
+                announcement: L10n.tr("Downloading Hebrew")
             )
         case let .verifying(checked, total):
             status = ModelStatus(
-                title: L10n.tr("Checking Hebrew…"),
+                title: L10n.tr("Checking Hebrew"),
                 detail: nil,
                 progress: total > 0 ? Double(checked) / Double(total) : nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Checking Hebrew…")
+                announcement: L10n.tr("Checking Hebrew")
             )
         case .ready where !hasKeyboard:
             // Downloaded, and nothing will use it yet: not a success to tick
@@ -278,13 +278,13 @@ struct ModelStatus: Equatable {
             )
         case .deleting:
             status = ModelStatus(
-                title: L10n.tr("Removing Hebrew…"),
+                title: L10n.tr("Removing Hebrew"),
                 detail: nil,
                 progress: nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Removing Hebrew…")
+                announcement: L10n.tr("Removing Hebrew")
             )
         case .notInstalled:
             status = ModelStatus(
@@ -369,13 +369,13 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             return ModelStatus(
-                title: L10n.tr("Downloading model…"),
+                title: L10n.tr("Downloading model"),
                 // The same fact serves two different moments: in onboarding the
                 // person is mid-checklist and the download must not read as a
                 // blocker; in settings they are just visiting.
                 detail: place == .onboarding
-                    ? L10n.tr("Keep going — grant the permissions below while it downloads.")
-                    : L10n.tr("You can keep working — the download won't be interrupted."),
+                    ? L10n.tr("Keep going. Grant the permissions below while it downloads.")
+                    : L10n.tr("You can keep working. The download won't be interrupted."),
                 progress: state.progress,
                 progressLabel: label,
                 actions: [.cancel],
@@ -389,7 +389,7 @@ struct ModelStatus: Equatable {
         case let .verifying(checked, total):
             let label = L10n.tr("File %@ of %@", String(describing: checked), String(describing: total))
             return ModelStatus(
-                title: L10n.tr("Verifying download…"),
+                title: L10n.tr("Verifying download"),
                 detail: L10n.tr("Checking every file against its checksum."),
                 progress: state.progress,
                 progressLabel: label,
@@ -491,7 +491,7 @@ struct ModelStatus: Equatable {
 
         case .deleting:
             return ModelStatus(
-                title: L10n.tr("Deleting model…"),
+                title: L10n.tr("Deleting model"),
                 detail: nil,
                 progress: nil,
                 progressLabel: nil,
@@ -541,13 +541,13 @@ struct ModelStatus: Equatable {
                 detail: L10n.tr("Identifies separate speakers in meetings and audio files."),
                 progress: nil,
                 progressLabel: nil,
-                actionTitle: L10n.tr("Download (%@ MB)", String(describing: megabytes)),
+                actionTitle: L10n.mac("Download · %@ MB", String(describing: megabytes)),
                 actionRole: .install
             )
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
             return Supplement(
-                title: L10n.tr("Downloading speaker identification…"),
+                title: L10n.tr("Downloading speaker identification"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: label,
@@ -556,7 +556,7 @@ struct ModelStatus: Equatable {
             )
         case .verifying:
             return Supplement(
-                title: L10n.tr("Verifying speaker identification…"),
+                title: L10n.tr("Verifying speaker identification"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: nil,
@@ -569,7 +569,7 @@ struct ModelStatus: Equatable {
                 detail: L10n.tr("Dictation keeps working without it."),
                 progress: nil,
                 progressLabel: nil,
-                actionTitle: L10n.tr("Retry (%@ MB)", String(describing: megabytes)),
+                actionTitle: L10n.mac("Retry · %@ MB", String(describing: megabytes)),
                 actionRole: .install
             )
         }

@@ -185,7 +185,7 @@ struct RecordingDetail: View {
                     if state.diarizingRecordingID == recording.id {
                         HStack(spacing: 8) {
                             WritingDots()
-                            LabelText(L10n.tr("Identifying speakers…"))
+                            LabelText(L10n.tr("Identifying speakers"))
                                 .foregroundStyle(Bauspiel.Palette.ink)
                         }
                         .accessibilityElement(children: .combine)
@@ -204,7 +204,7 @@ struct RecordingDetail: View {
                     if state.summarizingRecordingID == recording.id {
                         HStack(spacing: 8) {
                             WritingDots()
-                            LabelText(L10n.tr("Summarizing…"))
+                            LabelText(L10n.tr("Summarizing"))
                                 .foregroundStyle(Bauspiel.Palette.ink)
                         }
                         .accessibilityElement(children: .combine)
@@ -388,7 +388,7 @@ struct RecordingDetail: View {
             if let progress = state.audioExportProgress {
                 HStack(spacing: (3 * Bauspiel.grid)) {
                     BlockProgress(fraction: progress)
-                    Text(L10n.tr("Preparing the audio…"))
+                    Text(L10n.tr("Preparing the audio"))
                         .font(.detail.weight(.medium))
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))

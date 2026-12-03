@@ -54,7 +54,7 @@ enum DictationReadiness {
             // ready, an unloaded engine (residency gave its memory back) must
             // not stop the press: recording starts instantly and the reload
             // rides under the voice.
-            return L10n.tr("The model is getting ready for this Mac — usually 20–40 seconds, and only once.")
+            return L10n.tr("The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.")
         }
 
         return nil

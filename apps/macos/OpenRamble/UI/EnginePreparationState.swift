@@ -57,7 +57,7 @@ public struct EnginePreparationState: Equatable {
         case .loadingRecognizer:
             return EnginePreparationState(
                 phase: phase, elapsed: elapsed,
-                title: L10n.tr("Loading the recognizer… %@ s", String(describing: seconds)),
+                title: L10n.tr("Loading the recognizer · %@ s", String(describing: seconds)),
                 // The formulation is correct both on a cold and on a warm start, so
                 // branches are not needed and the promise cannot be broken.
                 detail: L10n.tr("macOS is compiling the model for this Mac. Up to about ")
@@ -67,7 +67,7 @@ public struct EnginePreparationState: Equatable {
         case .warmingUp:
             return EnginePreparationState(
                 phase: phase, elapsed: elapsed,
-                title: L10n.tr("Warming up recognition… %@ s", String(describing: seconds)),
+                title: L10n.tr("Warming up recognition · %@ s", String(describing: seconds)),
                 detail: L10n.tr("One silent recognition, so your first real dictation is fast.")
             )
         case .ready:

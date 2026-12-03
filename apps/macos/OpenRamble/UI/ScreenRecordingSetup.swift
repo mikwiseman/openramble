@@ -316,7 +316,7 @@ private struct CaptureOptionRow: View {
             Spacer(minLength: 8)
             Toggle("", isOn: $isOn)
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(BlockSwitchStyle())
                 .onChange(of: isOn) { _, _ in onChange?() }
                 .disabled(isDisabled)
         }

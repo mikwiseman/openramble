@@ -115,8 +115,8 @@ struct MenuContent: View {
 
         case .recordingLine:
             switch state.meetingState {
-            case .starting: Text(L10n.tr("Starting recording…"))
-            case .stopping: Text(L10n.tr("Saving recording…"))
+            case .starting: Text(L10n.tr("Starting recording"))
+            case .stopping: Text(L10n.tr("Saving recording"))
             case .idle, .recording, .paused:
                 Text(MenuBarStatus.recordingLine(
                     isPaused: state.meetingState == .paused,
@@ -237,7 +237,7 @@ struct MenuContent: View {
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
-                Text(L10n.tr("Repairing Accessibility access…"))
+                Text(L10n.tr("Repairing Accessibility access"))
             case .granted:
                 EmptyView()
             }

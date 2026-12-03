@@ -73,7 +73,7 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.kind, .info)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing to import — every phrase in the file is already in the dictionary."
+            "Nothing to import. Every phrase in the file is already in the dictionary."
         )
     }
 

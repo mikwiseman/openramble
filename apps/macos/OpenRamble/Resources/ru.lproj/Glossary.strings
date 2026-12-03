@@ -20,6 +20,7 @@
 "Redownload Model · %@ MB" = "Скачать модель заново · %@ МБ";
 "Download · %@ MB" = "Загрузить · %@ МБ";
 "Download Again · %@ MB" = "Загрузить заново · %@ МБ";
+"Retry · %@ MB" = "Повторить · %@ МБ";
 
 /* The list of dictations and recordings is "history", never "Library". */
 "The file is copied into your history. Nothing leaves this Mac." = "Файл копируется в историю. С этого Mac ничего не уходит.";

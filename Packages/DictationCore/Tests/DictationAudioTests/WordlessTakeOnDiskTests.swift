@@ -43,7 +43,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(5)) { !self.archived.isEmpty }
         XCTAssertEqual(archived, [32_001], "History gets the whole take")
         XCTAssertEqual(failures, [], "a slow disk did not lose the take")
-        XCTAssertEqual(notices, ["Nothing was recognized — nothing was inserted."], "no claim the take was lost")
+        XCTAssertEqual(notices, ["Nothing was recognized, so nothing was inserted."], "no claim the take was lost")
         try await waitUntil(.seconds(2)) {
             !FileManager.default.fileExists(atPath: self.directory.appending(path: "take.wav").path)
         }
@@ -61,7 +61,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(5)) { !self.failures.isEmpty }
         XCTAssertEqual(failures, [.readableFile])
         XCTAssertEqual(archived, [])
-        XCTAssertEqual(notices, ["Nothing was recognized — nothing was inserted."])
+        XCTAssertEqual(notices, ["Nothing was recognized, so nothing was inserted."])
         // The writer finishes after everyone gave up on it; its file stays.
         try await Task.sleep(for: .seconds(2))
         let take = directory.appending(path: "take.wav")

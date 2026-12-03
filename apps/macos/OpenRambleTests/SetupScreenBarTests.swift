@@ -128,7 +128,7 @@ final class SetupScreenBarTests: XCTestCase {
         XCTAssertFalse(state.modelState.isReady, "the run starts with no model on disk")
         XCTAssertEqual(
             screen.footer,
-            "Download the model first — without it there is nothing to recognize with.",
+            "Download the model first. Without it there is nothing to recognize with.",
             "before the download the screen blocks on the person, which is honest"
         )
 
@@ -307,7 +307,7 @@ final class SetupScreenBarTests: XCTestCase {
         )
         XCTAssertEqual(
             preparing.setupLine,
-            "Preparing the model — Step 1 of 2 · Loading the recognizer… 1 s"
+            "Preparing the model · Step 1 of 2 · Loading the recognizer · 1 s"
         )
 
         // Everything the person must act on still has its line and its button.

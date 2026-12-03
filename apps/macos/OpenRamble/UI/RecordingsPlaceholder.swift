@@ -12,7 +12,7 @@ struct RecordingsPlaceholder: Equatable {
     let detail: String
 
     static var emptyLibrary: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "waveform",
+        symbol: "mic",
         title: L10n.tr("Nothing said yet"),
         detail: L10n.tr("Hold your dictation key to dictate, press the red button to record, or drop an audio file here. Everything stays on this Mac.")
     ) }
@@ -155,7 +155,7 @@ struct RecordingsPlaceholder: Equatable {
     ) -> String? {
         if activity.transcribing == id {
             if isDictating { return L10n.tr("Transcription paused while you dictate.") }
-            return L10n.tr("Transcribing — %@ percent.", String(describing: Int((activity.fraction * 100).rounded(.down))))
+            return L10n.tr("Transcribing, %@ percent done.", String(describing: Int((activity.fraction * 100).rounded(.down))))
         }
         guard activity.waiting.contains(id) else { return nil }
         // Only the first in line waits for a model; the rest wait for it.

@@ -485,7 +485,7 @@ final class RecordingImporterTests: XCTestCase {
 
         XCTAssertEqual(
             RecordingsPlaceholder.importLine(for: a, activity: activity, isDictating: false),
-            "Transcribing — 42 percent."
+            "Transcribing, 42 percent done."
         )
         XCTAssertEqual(
             RecordingsPlaceholder.importLine(for: a, activity: activity, isDictating: true),

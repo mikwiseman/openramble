@@ -148,57 +148,128 @@ struct PageTitle: View {
 
 // MARK: - The mark
 
-/// OpenRamble's mark: an ink triangle and three red columns, the middle one
-/// rising past its peak. Drawn from the same geometry as the app icon.
+/// OpenRamble's mark: one disc, its left half solid red (your voice), its
+/// right half three ink bars (the words), apart by even gaps. Drawn from the
+/// mark's own paths (design/marks, `mark.svg`), the same as the app icon.
 struct BrandMarkGlyph: View {
     var size: CGFloat = 28
-    /// The columns in red. Off, the whole mark takes the foreground style.
-    var colour = true
-
-    // The mark's geometry, in its own 684 × 664 units.
-    private nonisolated static let box = CGRect(x: 170, y: 136.66, width: 684, height: 664.36)
-    private nonisolated static let triangle = [
-        CGPoint(x: 512, y: 208.66), CGPoint(x: 854, y: 801.02), CGPoint(x: 170, y: 801.02),
-    ]
-    private nonisolated static let columns: [(x: CGFloat, top: CGFloat)] = [(350, 657.02), (467, 136.66), (584, 585.02)]
 
     var body: some View {
-        Canvas { context, canvas in
-            let scale = canvas.width / Self.box.width
-            let lift = (canvas.height - Self.box.height * scale) / 2
-            func point(_ p: CGPoint) -> CGPoint {
-                CGPoint(x: (p.x - Self.box.minX) * scale, y: (p.y - Self.box.minY) * scale + lift)
-            }
-
-            var triangle = Path()
-            let corners = Self.triangle.map(point)
-            let radius = 36 * scale
-            triangle.move(to: CGPoint(x: (corners[2].x + corners[0].x) / 2, y: (corners[2].y + corners[0].y) / 2))
-            for index in 0..<3 {
-                triangle.addArc(
-                    tangent1End: corners[index],
-                    tangent2End: corners[(index + 1) % 3],
-                    radius: radius
-                )
-            }
-            triangle.closeSubpath()
-            context.fill(triangle, with: .foreground)
-
-            let bottom = 801.02
-            for column in Self.columns {
-                let rect = CGRect(
-                    origin: point(CGPoint(x: column.x, y: column.top)),
-                    size: CGSize(width: 90 * scale, height: (bottom - column.top) * scale)
-                )
-                let shape = UnevenRoundedRectangle(
-                    topLeadingRadius: 10.8 * scale,
-                    topTrailingRadius: 10.8 * scale
-                ).path(in: rect)
-                context.fill(shape, with: colour ? .color(Bauspiel.Palette.red) : .foreground)
-            }
+        ZStack {
+            BrandMarkShape(part: .voice).fill(Bauspiel.Palette.red)
+            BrandMarkShape(part: .words).fill(Bauspiel.Palette.ink)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// One half of the mark, scaled from its 1024 canvas into the frame. The disc
+/// is centred at 512 with radius 304; the gaps are 40 and the corners 12.
+struct BrandMarkShape: Shape {
+    enum Part { case voice, words }
+    let part: Part
+
+    /// The disc's box on the 1024 canvas.
+    private static let box = CGRect(x: 208, y: 208, width: 608, height: 608)
+
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        var pen = Pen(
+            scale: side / Self.box.width,
+            origin: CGPoint(x: rect.midX - side / 2 - Self.box.minX * side / Self.box.width,
+                            y: rect.midY - side / 2 - Self.box.minY * side / Self.box.width)
+        )
+        switch part {
+        case .voice:
+            pen.move(492, 802.24)
+            pen.line(492, 221.76)
+            pen.arc(478.68, 209.83, radius: 12, sweep: false)
+            pen.arc(478.68, 814.17, radius: 304, sweep: false)
+            pen.arc(492, 802.24, radius: 12, sweep: false)
+            pen.close()
+        case .words:
+            pen.move(532, 221.76)
+            pen.arc(545.32, 209.83, radius: 12, sweep: true)
+            pen.arc(778.78, 366.25, radius: 304, sweep: true)
+            pen.arc(768.25, 384, radius: 12, sweep: true)
+            pen.line(544, 384)
+            pen.arc(532, 372, radius: 12, sweep: true)
+            pen.close()
+
+            pen.move(532, 436)
+            pen.arc(544, 424, radius: 12, sweep: true)
+            pen.line(793.94, 424)
+            pen.arc(805.52, 432.88, radius: 12, sweep: true)
+            pen.arc(805.52, 591.12, radius: 304, sweep: true)
+            pen.arc(793.94, 600, radius: 12, sweep: true)
+            pen.line(544, 600)
+            pen.arc(532, 588, radius: 12, sweep: true)
+            pen.close()
+
+            pen.move(532, 652)
+            pen.arc(544, 640, radius: 12, sweep: true)
+            pen.line(768.25, 640)
+            pen.arc(778.78, 657.75, radius: 12, sweep: true)
+            pen.arc(545.32, 814.17, radius: 304, sweep: true)
+            pen.arc(532, 802.24, radius: 12, sweep: true)
+            pen.close()
+        }
+        return pen.path
+    }
+
+    /// The SVG path commands the mark uses: move, line, a small circular arc.
+    private struct Pen {
+        let scale: CGFloat
+        let origin: CGPoint
+        var path = Path()
+        private var current = CGPoint.zero
+
+        init(scale: CGFloat, origin: CGPoint) {
+            self.scale = scale
+            self.origin = origin
+        }
+
+        private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: origin.x + x * scale, y: origin.y + y * scale)
+        }
+
+        mutating func move(_ x: CGFloat, _ y: CGFloat) {
+            current = point(x, y)
+            path.move(to: current)
+        }
+
+        mutating func line(_ x: CGFloat, _ y: CGFloat) {
+            current = point(x, y)
+            path.addLine(to: current)
+        }
+
+        mutating func close() { path.closeSubpath() }
+
+        /// SVG `A r r 0 0 sweep x y`: the shorter arc of a circle. `sweep`
+        /// is SVG's: true turns clockwise on screen.
+        mutating func arc(_ x: CGFloat, _ y: CGFloat, radius: CGFloat, sweep: Bool) {
+            let end = point(x, y)
+            let r = radius * scale
+            let dx = end.x - current.x, dy = end.y - current.y
+            let chord = max(hypot(dx, dy), .ulpOfOne)
+            let rise = (max(0, r * r - chord * chord / 4)).squareRoot()
+            // The centre sits beside the chord's middle; for the shorter arc,
+            // on the side opposite the way it turns.
+            let side: CGFloat = sweep ? 1 : -1
+            let centre = CGPoint(
+                x: (current.x + end.x) / 2 - side * rise * dy / chord,
+                y: (current.y + end.y) / 2 + side * rise * dx / chord
+            )
+            path.addArc(
+                center: centre,
+                radius: r,
+                startAngle: .radians(atan2(current.y - centre.y, current.x - centre.x)),
+                endAngle: .radians(atan2(end.y - centre.y, end.x - centre.x)),
+                clockwise: !sweep
+            )
+            current = end
+        }
     }
 }
 
@@ -683,10 +754,13 @@ struct BlockSwitcher<Option: Hashable>: View {
                         .padding(.horizontal, Bauspiel.Size.segmentPadding)
                         .frame(height: Bauspiel.Size.segment)
                         .background {
+                            // A page block with the one line colour: an ink
+                            // block, or an ink outline, would read as the main
+                            // action.
                             if chosen {
                                 part.fill(Bauspiel.Palette.page)
                                     .overlay {
-                                        part.strokeBorder(isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey, lineWidth: Bauspiel.Line.segmentEdge)
+                                        part.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
                                     }
                                     .matchedGeometryEffect(id: "chosen", in: chosenBlock)
                             }
@@ -705,6 +779,94 @@ struct BlockSwitcher<Option: Hashable>: View {
             }
         }
         .fixedSize()
+    }
+}
+
+// MARK: - Switch
+
+/// The switch: a block that slides in a slot. Off, a soft slot and a grey
+/// block; on, an ink slot and a page block. Never a meaning colour. Held, the
+/// block stretches a quarter of its height toward the side it would go to.
+/// VoiceOver and the keyboard meet the system switch underneath.
+struct BlockSwitchStyle: ToggleStyle {
+    /// The label stands before the slot; most rows name the switch themselves.
+    var showsLabel = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            if showsLabel {
+                configuration.label
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 12)
+            }
+            Button {
+                configuration.isOn.toggle()
+            } label: {
+                EmptyView()
+            }
+            .buttonStyle(BlockSwitchSlot(isOn: configuration.isOn))
+        }
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+        }
+    }
+}
+
+private struct BlockSwitchSlot: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        BlockSwitchBody(isOn: isOn, isPressed: configuration.isPressed)
+    }
+}
+
+private struct BlockSwitchBody: View {
+    let isOn: Bool
+    let isPressed: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isOnSoftBlock) private var isOnSoftBlock
+    @State private var isHovered = false
+
+    var body: some View {
+        let width = Bauspiel.Size.switchWidth
+        let height = Bauspiel.Size.switchHeight
+        let inset = Bauspiel.Size.switchInset
+        let side = height - 2 * inset
+        let held = isPressed && isEnabled
+        let blockWidth = side + (held ? height / 4 : 0)
+        let slot = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        ZStack(alignment: .leading) {
+            slot.fill(slotFill)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                .fill(isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.grey)
+                .frame(width: blockWidth, height: side)
+                .offset(x: isOn ? width - inset - blockWidth : inset)
+        }
+        .frame(width: width, height: height)
+        .overlay {
+            if contrast == .increased, !isOn {
+                slot.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+            }
+        }
+        .opacity(isEnabled ? 1 : 0.35)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: isOn)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.press, value: held)
+        .animation(Bauspiel.Motion.quick, value: isHovered)
+        .contentShape(slot)
+        .onHover { isHovered = $0 }
+    }
+
+    private var slotFill: Color {
+        let hovered = isHovered && isEnabled
+        if isOn { return hovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink }
+        if hovered { return Bauspiel.Palette.soft2 }
+        // On a soft group the soft slot would vanish: it stands on the page.
+        return isOnSoftBlock ? Bauspiel.Palette.page : Bauspiel.Palette.soft
     }
 }
 

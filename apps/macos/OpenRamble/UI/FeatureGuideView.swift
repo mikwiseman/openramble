@@ -17,7 +17,7 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     var symbol: String {
         switch self {
-        case .dictation: return "waveform"
+        case .dictation: return "mic"
         case .cleanVerbatim: return "text.badge.checkmark"
         case .appsAndEdit: return "wand.and.stars"
         case .wordsAndSnippets: return "character.book.closed"
@@ -528,7 +528,6 @@ struct FeatureGuideWindowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
                     BrandMarkGlyph(size: 32)
-                        .foregroundStyle(Bauspiel.Palette.ink)
                         .frame(width: 36, height: 36)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {

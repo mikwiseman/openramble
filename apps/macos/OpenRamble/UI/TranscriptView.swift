@@ -148,8 +148,7 @@ private struct SpeakerSectionHeader: View {
                             .onSubmit(commit)
                         if canSaveVoiceprint {
                             Toggle(L10n.tr("Remember this voice locally"), isOn: $saveAsVoiceprint)
-                                .toggleStyle(.checkbox)
-                                .font(.detail)
+                                .toggleStyle(BlockSwitchStyle(showsLabel: true))
                         }
                         HStack {
                             Spacer()
@@ -359,7 +358,7 @@ struct TranscriptStatusLine: View {
             return ("waveform", .processing, L10n.tr("Transcription paused while you dictate."))
         }
         if state.transcriptBacklogSeconds >= TranscriptStatusPolicy.backlogVisibleAfter {
-            return ("waveform", .processing, L10n.tr("Transcribing — about %@ seconds behind.", String(describing: Int(state.transcriptBacklogSeconds.rounded()))))
+            return ("waveform", .processing, L10n.tr("Transcribing, about %@ seconds behind.", String(describing: Int(state.transcriptBacklogSeconds.rounded()))))
         }
         return nil
     }

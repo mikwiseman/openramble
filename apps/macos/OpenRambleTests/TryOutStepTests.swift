@@ -21,7 +21,7 @@ import XCTest
 final class TryOutStepTests: XCTestCase {
     private let ready = ModelState.ready(directory: URL(fileURLWithPath: "/tmp/model"))
     private let firstLoad =
-        "The model is getting ready for this Mac — usually 20–40 seconds, and only once."
+        "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once."
 
     // MARK: - The footer says what the key press would say
 
@@ -173,7 +173,7 @@ final class TryOutStepTests: XCTestCase {
         XCTAssertEqual(screen.footer, firstLoad)
         XCTAssertEqual(
             screen.statusLine,
-            "Preparing the model — Step 1 of 2 · \(state.enginePreparation.title)",
+            "Preparing the model · Step 1 of 2 · \(state.enginePreparation.title)",
             "the step shows the same live milestone the setup screen shows"
         )
 

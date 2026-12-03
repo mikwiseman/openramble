@@ -896,7 +896,8 @@ struct OverlayView: View {
                             ? model.skyline.levels
                             : Skyline.rest,
                         colour: content.mark?.colorRole?.color ?? Bauspiel.Palette.soft3,
-                        folds: content.mark == .closed
+                        folds: content.mark == .closed,
+                        rests: content.mark?.rests ?? false
                     )
                 }
                 if let title = content.title {
@@ -1139,39 +1140,51 @@ private struct DoneOrSign: View {
     }
 }
 
-/// The voice sign, live: five solid columns, four points wide, standing on
-/// one line. Each column is one to five blocks tall. When the microphone
-/// closes the columns fold to rest from right to left within 0.3 s.
+/// The voice sign, live: the family's five solid columns, drawn at the
+/// capsule's scale (the 30 × 24 sign at 4/3, the size of the writing dots).
+/// Each column stands one to five steps tall on one line, and the tallest
+/// fills the sign's box, so a full sign sits on the capsule's axis. At rest,
+/// before sound arrives or while the model loads, the five lie flat and grey
+/// on that axis. When the microphone closes the columns fold to rest from
+/// right to left within 0.3 s.
 struct SkylineSign: View {
     let levels: [Int]
     let colour: Color
     var folds = false
+    /// The flat grey row on the axis, in place of the live columns.
+    var rests = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     /// After the fold the flat row goes too: by 300 ms after let-go the sign
     /// is gone, and nothing is coloured until the dots or the capsule leaves.
     @State private var isGone = false
 
-    /// The block, as the sign draws it at the capsule's size: 8 wide and
-    /// 0.55 of that tall, columns 0.28 apart and blocks 0.2 apart.
-    private static let block = CGSize(width: 8, height: 4.5)
-    private static let columnGap: CGFloat = 2
-    private static let rowGap: CGFloat = 1.5
+    /// Grey, not a colour; Increase Contrast darkens it to the grey of words.
+    private var restColour: Color {
+        contrast == .increased ? Bauspiel.Palette.grey : Bauspiel.Palette.soft3
+    }
+
+    /// One unit of the family's 30 × 24 drawing, at the capsule's size.
+    private static let unit: CGFloat = 4.0 / 3.0
+    /// A column is 4 units wide, 2 apart, and 3 units taller per level.
+    private static let columnWidth = 4 * unit
+    private static let columnGap = 2 * unit
+    private static let step = 3 * unit
+    private static let radius = 0.5 * unit
+    /// The tallest column, level five: the sign's box.
+    private static let boxHeight = CGFloat(Skyline.blocks + 1) * step
+    private static let boxWidth = 5 * columnWidth + 4 * columnGap
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: Self.columnGap) {
-            ForEach(levels.indices, id: \.self) { column in
-                VStack(spacing: Self.rowGap) {
-                    ForEach(0..<Skyline.blocks, id: \.self) { row in
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(colour)
-                            .frame(width: Self.block.width, height: Self.block.height)
-                            .opacity(Skyline.blocks - row <= levels[column] ? 1 : 0)
-                    }
-                }
-                .animation(animation(for: column), value: levels[column])
-            }
+        ZStack {
+            row(Skyline.rest, colour: restColour, alignment: .center)
+                .opacity(rests ? 1 : 0)
+            row(levels, colour: colour, alignment: .bottom, animated: true)
+                .opacity(rests ? 0 : 1)
         }
+        .frame(width: Self.boxWidth, height: Self.boxHeight)
+        .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: rests)
         .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: colour)
         .opacity(isGone ? 0 : 1)
         .task(id: folds) {
@@ -1184,6 +1197,18 @@ struct SkylineSign: View {
             withAnimation(.linear(duration: 0.06)) { isGone = true }
         }
         .accessibilityHidden(true)
+    }
+
+    private func row(_ levels: [Int], colour: Color, alignment: VerticalAlignment, animated: Bool = false) -> some View {
+        HStack(alignment: alignment, spacing: Self.columnGap) {
+            ForEach(levels.indices, id: \.self) { column in
+                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                    .fill(colour)
+                    .frame(width: Self.columnWidth, height: CGFloat(levels[column] + 1) * Self.step)
+                    .animation(animated ? animation(for: column) : nil, value: levels[column])
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: Alignment(horizontal: .center, vertical: alignment))
     }
 
     private func animation(for column: Int) -> Animation? {

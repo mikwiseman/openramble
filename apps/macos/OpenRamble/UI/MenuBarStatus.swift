@@ -123,10 +123,10 @@ enum MenuBarStatus {
         microphoneMissing: Bool = false
     ) -> String {
         if isRecordingMeeting, microphoneMissing {
-            return L10n.tr("OpenRamble: recording — your microphone isn't being captured")
+            return L10n.tr("OpenRamble: recording, but your microphone isn't being captured")
         }
         if isRecordingMeeting, recordingIsDegraded {
-            return L10n.tr("OpenRamble: recording — the other side isn't being captured")
+            return L10n.tr("OpenRamble: recording, but the other side isn't being captured")
         }
         switch state {
         case .listening: return L10n.tr("OpenRamble: recording")

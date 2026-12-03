@@ -9,10 +9,10 @@ import Foundation
 ///
 /// A take has one shape from key-down to text: the capsule with a sign and a
 /// clock, and no words. Its job is to show that dictation is working without
-/// asking to be read. The sign carries the state — the five-column voice sign
-/// in grey while the microphone starts, moving in red while it records, grey
-/// again after release, three blue dots while the words are written down —
-/// and colour only confirms it. Most takes finish inside half a second of
+/// asking to be read. The sign carries the state: the five-column voice sign
+/// lying grey while the microphone starts, moving in red while it records,
+/// grey again after release, three blue dots while the words are written
+/// down. Colour only confirms it. Most takes finish inside half a second of
 /// release, so a word appears only when a state outlasts that.
 ///
 /// When the words cannot land the capsule grows into a panel to hold them, in
@@ -51,16 +51,24 @@ struct OverlayContent: Equatable {
         /// here, so no colour announces work that is over before it could be
         /// read.
         case closed
+        /// Grey resting row: the microphone has closed and the speech model
+        /// is still loading. Nothing is being written yet, and blue means
+        /// writing, so the wait wears no colour.
+        case loading
         /// Three blue dots: the words are being written down, and it is
         /// taking a while.
         case working
 
         var colorRole: StatusColorRole? { glyph.colorRole }
 
+        /// The voice sign lies flat on the capsule's axis: no sound has
+        /// arrived yet, or the take waits for the model.
+        var rests: Bool { self == .starting || self == .loading }
+
         /// The sign this state wears.
         var glyph: StateGlyph {
             switch self {
-            case .starting, .closed: return .silent
+            case .starting, .closed, .loading: return .silent
             case .recording: return .listening
             case .handsFree: return .handsFree
             case .working: return .working
@@ -258,8 +266,8 @@ struct OverlayContent: Equatable {
             // what is actually happening, and say it at once.
             if isWaitingForEngine {
                 return OverlayContent(
-                    title: LabelCase.text(L10n.tr("Getting ready…")),
-                    mark: .working,
+                    title: LabelCase.text(L10n.tr("Getting ready")),
+                    mark: .loading,
                     accessibilityLabel: L10n.tr("Recording stopped, waiting for the speech model to load")
                         + ". " + L10n.tr("Your words are waiting, not lost."),
                     voice: .speech(L10n.tr("Waiting for the speech model to load"), urgent: false),
@@ -270,7 +278,7 @@ struct OverlayContent: Equatable {
                 title: hasLingered ? LabelCase.text(L10n.mac("Writing")) : nil,
                 mark: hasLingered ? .working : .closed,
                 accessibilityLabel: L10n.tr("Recording stopped, transcribing speech"),
-                voice: hasLingered ? .speech(L10n.tr("Writing it down…"), urgent: false) : nil,
+                voice: hasLingered ? .speech(L10n.tr("Writing it down"), urgent: false) : nil,
                 livePreview: visiblePreview
             )
 

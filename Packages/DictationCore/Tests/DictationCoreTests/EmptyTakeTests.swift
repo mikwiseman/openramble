@@ -105,7 +105,7 @@ final class EmptyTakeTests: XCTestCase {
         return names.filter { $0.hasPrefix("memory-recovery-") && $0.hasSuffix(".wav") }
     }
 
-    private static let leftForRecovery = "Nothing was recognized — nothing was inserted."
+    private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
         + " The local take will be checked for automatic recovery on the next launch."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
@@ -122,7 +122,7 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertEqual(archived.map(\.url.lastPathComponent), ["fake-take.wav"])
         XCTAssertEqual(notices.count, 1, "\(notices)")
         XCTAssertEqual(notices.first?.kind, .info)
-        XCTAssertEqual(notices.first?.message, "Nothing was recognized — the recording is in History.", "says where the take went")
+        XCTAssertEqual(notices.first?.message, "Nothing was recognized. The recording is in History.", "says where the take went")
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         XCTAssertEqual(plays, 1)
     }
@@ -152,7 +152,7 @@ final class EmptyTakeTests: XCTestCase {
             "History gets the whole take while it still exists"
         )
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized — the recording is in History."])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
         try await waitUntil {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: takes.path)) ?? []
             return !names.contains { $0.hasPrefix("memory-recovery-") }
@@ -292,7 +292,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertEqual(archived.map(\.text), [""])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized — the recording is in History."])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
     }
 
     func testAnEmptyTakeOfSilenceNamesTheMicrophoneAndKeepsNothing() async throws {
@@ -324,7 +324,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertTrue(archived.isEmpty)
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized — nothing was inserted."])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized, so nothing was inserted."])
         XCTAssertEqual(notices.first?.kind, .warning)
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
     }
@@ -356,7 +356,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertEqual(archived.map(\.text), [""])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized — the recording is in History."])
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
     }
 
     /// Escape while the wordless take is being handed to History is the

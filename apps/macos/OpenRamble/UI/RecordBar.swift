@@ -111,17 +111,14 @@ struct RecordBar: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: isRecording)
     }
 
-    private static let ellipsis = CharacterSet(charactersIn: "….")
-
     private var line: String {
         switch state.meetingState {
         case .idle:
             return state.systemAudioMode == .enabled ? L10n.tr("Records you and the other side") : L10n.tr("Records your voice")
-        // A state, so no ellipsis: the sign beside it says it is moving.
-        case .starting: return L10n.tr("Starting…").trimmingCharacters(in: Self.ellipsis)
-        case .recording: return L10n.tr("Recording — %@", String(describing: RecordingTime.clock(state.liveDuration)))
-        case .paused: return L10n.tr("Paused — %@", String(describing: RecordingTime.clock(state.liveDuration)))
-        case .stopping: return L10n.tr("Saving…").trimmingCharacters(in: Self.ellipsis)
+        case .starting: return L10n.tr("Starting")
+        case .recording: return L10n.tr("Recording · %@", String(describing: RecordingTime.clock(state.liveDuration)))
+        case .paused: return L10n.tr("Paused · %@", String(describing: RecordingTime.clock(state.liveDuration)))
+        case .stopping: return L10n.tr("Saving")
         }
     }
 }

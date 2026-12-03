@@ -293,7 +293,7 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(model.content.title, "writing")
         XCTAssertEqual(model.content.mark, .working)
         XCTAssertNil(model.content.panelWidth)
-        XCTAssertEqual(announcer.messages, ["Writing it down…"])
+        XCTAssertEqual(announcer.messages, ["Writing it down"])
     }
 
     func testASlowMicrophoneEarnsATitleButNoWords() async throws {
@@ -434,7 +434,7 @@ final class OverlayModelTests: XCTestCase {
         model.show(.preparing, elapsed: 0)
         model.setHandsFree(finishKey: "Right Command")
         model.show(.listening, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .info, message: "Copied — to this Mac only."))
+        model.showNotice(DictationNotice(kind: .info, message: "Copied to this Mac only."))
         try await waitForNoticeToHide()
 
         XCTAssertEqual(announcer.cues, 1)

@@ -33,8 +33,10 @@ final class OverlayContentTests: XCTestCase {
         let waiting = content(.transcribing, isWaitingForEngine: true)
         XCTAssertEqual(waiting.title, "getting ready", "said at once, not after the delay")
         XCTAssertNotEqual(waiting.title, content(.transcribing, hasLingered: true).title)
-        // Still work, still not a failure: the words are safe either way.
-        XCTAssertEqual(waiting.mark, .working)
+        // Not writing yet, and not a failure: the words are safe either way.
+        // Blue means writing and nothing else, so the wait wears no colour.
+        XCTAssertEqual(waiting.mark, .loading)
+        XCTAssertNil(waiting.mark?.colorRole)
         XCTAssertNil(waiting.tone)
         XCTAssertTrue(
             waiting.accessibilityLabel.contains("Your words are waiting, not lost."),
@@ -94,7 +96,8 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(content(.listening).mark, .recording)
         XCTAssertEqual(content(.transcribing).mark, .closed)
         XCTAssertEqual(content(.transcribing, hasLingered: true).mark, .working)
-        XCTAssertEqual(content(.transcribing, isWaitingForEngine: true).mark, .working)
+        XCTAssertEqual(content(.transcribing, isWaitingForEngine: true).mark, .loading)
+        XCTAssertNil(OverlayContent.Mark.loading.colorRole)
         XCTAssertNil(OverlayContent.Mark.closed.colorRole)
         XCTAssertEqual(OverlayContent.Mark.closed.glyph, .silent)
         // No words while the microphone is open: the red disc, the moving
@@ -186,7 +189,7 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(content(.transcribing).voice, "a quick take says nothing after its tone")
         XCTAssertEqual(
             content(.transcribing, hasLingered: true).voice,
-            .speech("Writing it down…", urgent: false)
+            .speech("Writing it down", urgent: false)
         )
         XCTAssertNil(content(.inserting).voice)
         XCTAssertNil(content(.preparing).voice, "said while the microphone opens, so never said")

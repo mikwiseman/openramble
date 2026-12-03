@@ -119,7 +119,7 @@ struct AIWorkflowSettings: View {
                     }
                 ))
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(BlockSwitchStyle())
                 .disabled(isWorking)
                 .accessibilityLabel(L10n.tr("Auto-publish finished recordings"))
             }
@@ -162,7 +162,7 @@ struct AIWorkflowSettings: View {
                         }
                     ))
                     .labelsHidden()
-                    .toggleStyle(.switch)
+                    .toggleStyle(BlockSwitchStyle())
                     .disabled(isWorking)
                     .accessibilityLabel(L10n.tr("Open link automatically"))
                 }
@@ -177,7 +177,7 @@ struct AIWorkflowSettings: View {
                             if isTestingPublish {
                                 HStack(spacing: 6) {
                                     WritingDots()
-                                    LabelText(L10n.tr("Publishing latest…"))
+                                    LabelText(L10n.tr("Publishing latest"))
                                 }
                             } else {
                                 ToolLabel(L10n.tr("Test on Latest Recording"), symbol: "play.fill")

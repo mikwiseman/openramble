@@ -120,7 +120,6 @@ struct OnboardingView: View {
             Spacer(minLength: 4)
 
             BrandMarkGlyph(size: 44)
-                .foregroundStyle(Bauspiel.Palette.ink)
                 .frame(width: 56, height: 56)
                 .padding(.bottom, 20)
                 .accessibilityHidden(true)
@@ -161,7 +160,7 @@ struct OnboardingView: View {
             // The whole scope, before setup.
             HStack(spacing: 8) {
                 welcomePillar(
-                    symbol: "waveform",
+                    symbol: "mic",
                     title: L10n.tr("Dictation anywhere"),
                     detail: L10n.tr("Hold or double-press in any app")
                 )
@@ -235,7 +234,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 0) {
                 OnboardingStepHeader(
                     title: L10n.tr("Set up OpenRamble"),
-                    subtitle: L10n.tr("One download, two permissions — speech never leaves this Mac.")
+                    subtitle: L10n.tr("One download, two permissions. Speech never leaves this Mac.")
                 )
                 .padding(.bottom, 26)
 
@@ -756,7 +755,8 @@ private struct OnboardingPermission<Secondary: View>: View {
                         .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(status.actionAccessibilityLabel ?? title)
                 } else if status.glyph == .pasted {
-                    StatusPill(title: L10n.tr("Allowed"), role: .success)
+                    // The leading sign already says done.
+                    StatusPill(title: L10n.tr("Allowed"))
                         .accessibilityHidden(true)
                 }
             },

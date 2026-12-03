@@ -23,11 +23,9 @@ struct ModelStatusView: View {
             symbol: symbol,
             action: {
                 HStack(spacing: 8) {
+                    // The leading sign already says done: the pill is a word.
                     if let badge = status.badge, status.actions.isEmpty || status.actions.first == .delete {
-                        StatusPill(title: badge.title, role: pillRole(for: badge.role))
-                            .accessibilityHidden(true)
-                    } else if status.tone == .success && (status.actions.isEmpty || status.actions.first == .delete) {
-                        StatusPill(title: L10n.tr("Ready"), role: .success)
+                        StatusPill(title: badge.title)
                             .accessibilityHidden(true)
                     }
                     if let first = status.actions.first {
@@ -79,13 +77,6 @@ struct ModelStatusView: View {
         case .success: return .pasted
         case .failure: return .attention
         case .neutral: return status.progress == nil ? .silent : .working
-        }
-    }
-
-    private func pillRole(for role: ModelStatus.BadgeRole) -> StatusColorRole {
-        switch role {
-        case .active: return .success
-        case .previous: return .attention
         }
     }
 

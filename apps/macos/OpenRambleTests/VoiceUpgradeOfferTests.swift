@@ -81,14 +81,14 @@ final class VoiceUpgradeOfferTests: XCTestCase {
                 upgradeState: .downloading(receivedBytes: 210, totalBytes: 500),
                 upgradeName: "OpenRamble Voice v2"
             ),
-            .updating(title: "Updating Voice… 42%", fraction: 0.42)
+            .updating(title: "Updating Voice · 42%", fraction: 0.42)
         )
         XCTAssertEqual(
             VoiceUpgradeMenuCue.make(
                 upgradeState: .verifying(checked: 1, total: 11),
                 upgradeName: "OpenRamble Voice v2"
             ),
-            .updating(title: "Finishing Voice update…", fraction: nil)
+            .updating(title: "Finishing Voice update", fraction: nil)
         )
         XCTAssertEqual(
             VoiceUpgradeMenuCue.make(
@@ -181,7 +181,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             speakerMegabytes: 14
         )
         XCTAssertEqual(missingSpeaker.badge, ModelStatus.Badge(title: "Active", role: .active))
-        XCTAssertEqual(missingSpeaker.supplement?.actionTitle, "Download (14 MB)")
+        XCTAssertEqual(missingSpeaker.supplement?.actionTitle, "Download · 14 MB")
         XCTAssertEqual(missingSpeaker.supplement?.actionRole, .install)
     }
 

@@ -177,11 +177,15 @@ extension View {
 
 private struct SelectionBlock: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
         shape
-            .fill(Bauspiel.Palette.soft)
+            // The sidebar is darker than the page in light and lighter in
+            // dark, nearly as light as the soft block, which would vanish on
+            // it. In dark the block steps up one.
+            .fill(colorScheme == .dark ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
             .overlay(alignment: .leading) {
                 Rectangle()
                     .fill(Bauspiel.Palette.ink)
@@ -316,6 +320,7 @@ struct RecordingRow: View {
                     } else {
                         Text(recording.title ?? kind)
                             .font(.system(size: 13.5, weight: .medium))
+                            .foregroundStyle(Bauspiel.Palette.ink)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 6)
