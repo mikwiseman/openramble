@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.50.1</title>
-      <pubDate>Thu, 03 Dec 2026 10:12:26 +0300</pubDate>
-      <sparkle:version>99</sparkle:version>
-      <sparkle:shortVersionString>0.50.1</sparkle:shortVersionString>
+      <title>0.50.2</title>
+      <pubDate>Thu, 03 Dec 2026 11:22:48 +0300</pubDate>
+      <sparkle:version>100</sparkle:version>
+      <sparkle:shortVersionString>0.50.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.50.1&lt;/h2&gt;&lt;p&gt;One-click AI app setup and reliable automatic post-meeting publishing, with zero terminal commands required.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**One-click AI setup on Mac.** Settings under Setup and the onboarding Feature Guide now include a single Set Up Automatically button that bundles and installs the OpenRamble plugin across Antigravity, Claude Code, and Codex together with the local command-line tool. Copy the ready-to-paste personalize prompt to teach OpenRamble your names and companies and show a QR code for iPhone sync.&lt;/li&gt;&lt;li&gt;**One-toggle automatic meeting publishing.** Enable auto-publish directly in Settings under Setup and choose Codex Sites, ChatGPT Pages, Antigravity Artifacts, Claude Artifacts, or an offline HTML page. Completed live meetings and imported recordings write a local completion marker so long recordings trigger publishing right when transcription finishes, with automatic fallback to an offline HTML page when offline.&lt;/li&gt;&lt;li&gt;**Updated onboarding across Mac, iPhone, and desktop.** The Mac Feature Guide, iPhone onboarding, and Windows/Linux desktop Feature Guide now explain automatic AI personalization, offline QR dictionary sync, and post-meeting publishing clearly.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;OpenRamble itself remains completely offline with no cloud account.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.50.1/OpenRamble-0.50.1.dmg" length="12696883" type="application/octet-stream" sparkle:edSignature="XTL+VrTqjx3+xfLlpBGvDTnG0uviWRKIuJqP8j7Eep/obD83LBod5g9kJ3mFcEKYkcDwDO2CwMvFpi+dww7nBw==" />
+      <description>&lt;h2&gt;OpenRamble 0.50.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.50.2 adds GPU speech recognition on iPhone and lowers memory use on both Mac and iPhone.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**GPU acceleration on iPhone.** OpenRamble&amp;#x27;s recognition engine now runs on the iPhone GPU while the app is open. When you record in the background or lock the screen, the engine switches to the processor automatically.&lt;/li&gt;&lt;li&gt;**Lower graphics memory use on Mac and iPhone.** The engine now reuses two shared graphics scratch buffers instead of holding separate buffers for each layer, which cuts peak memory use during recognition. On iPhone, the engine also maps large model files in overlapping windows so 4 GB devices stay inside the 256 MB Metal buffer limit without copying weights.&lt;/li&gt;&lt;li&gt;**Automatic memory cleanup and thermal throttling on iPhone.** When the app moves to the background or iOS warns of memory pressure, the engine frees its temporary buffers while keeping the model ready. Processor fallback uses two performance cores by default and drops to one thread in Low Power Mode or when the phone gets warm.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;OpenRamble remains completely offline with no cloud account.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.50.2/OpenRamble-0.50.2.dmg" length="12715885" type="application/octet-stream" sparkle:edSignature="zEN6BtXHk3DT9bAFZTovXj2XRw4K0beyB4m20NRH03MeNp9DIllY2UYGibZKzU9JxQiP6QhCDcYiSHRKtHFbBw==" />
     </item>
   </channel>
 </rss>
