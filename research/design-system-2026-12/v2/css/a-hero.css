@@ -1,0 +1,31 @@
+/* the hero and its live block */
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.kicker { color: var(--grey); font: 700 13px/18px var(--face); margin: 0 0 22px; }
+h1 { font: 800 clamp(64px, 11vw, 148px)/.86 var(--face); letter-spacing: -.05em; margin: 0 0 0 -.07em; }   /* the B's stem sits on the kicker's edge */
+.motto { font: 400 28px/36px var(--text); margin: 24px 0 0; max-width: 17em; text-wrap: balance; }
+
+/* the play panel: words, the stage, the block, one state line */
+.play { display: grid; gap: 16px; justify-items: center; background: var(--soft); border-radius: var(--r-box); padding: 24px 20px 22px; min-width: 0; }
+.pwords { min-height: 56px; text-align: center; max-width: 21em; display: grid; align-content: start; }
+.pwords p { margin: 0; text-wrap: balance; }
+/* before the first take the words' place holds the one instruction, in grey, the way a field holds its placeholder */
+.phelp { font: 400 20px/28px var(--text); color: var(--grey); text-wrap: balance; }
+.phelp .key { margin-left: 6px; vertical-align: 1px; }
+/* the stage: five columns of five blocks, the listening sign as a building set. at rest one grey block per column waits */
+.stage { height: 152px; display: flex; align-items: flex-end; justify-content: center; width: 100%; }
+.stage .sky { height: auto; gap: 12px; }
+.stage .sky u { gap: 8px; }
+.stage .sky i { width: 52px; height: 24px; border-radius: var(--r); transform: scaleY(0); transform-origin: bottom;
+  transition: transform 120ms var(--spring), background-color 120ms linear; }
+.stage .sky i.on { transform: none; }
+.stage .sky.wait i { background: var(--soft-3); }   /* no colour: before the microphone is live, after you let go, and at rest */
+
+.pstate { margin: 0; font: 700 15px/24px var(--face); min-height: 24px; text-align: center; }
+.pstate .sg { margin-right: 8px; vertical-align: -2px; }
+.pclock { margin-left: 8px; color: var(--grey); }
+.hero-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a phone has no space bar to hold */
+@media (hover: none) and (pointer: coarse) { .pkeys { display: none; } }
+@media (prefers-reduced-motion: reduce) { .stage .sky i { transition: none; } }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .motto { font-size: 20px; line-height: 28px; } }
+@media (max-width: 600px) { .stage { height: 124px; } .stage .sky { gap: 10px; } .stage .sky u { gap: 6px; } .stage .sky i { width: 48px; height: 20px; } }

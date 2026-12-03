@@ -1,0 +1,317 @@
+/* Bauspiel v2: the system itself. Everything a platform needs to port: colour, type, shape, and each control
+   with every state. Forced-state classes (.is-hover, .is-pressed, .is-focus, .is-disabled) exist so a specimen can show a
+   state without a pointer; they must always match the real pseudo-class beside them.
+   Sizes: the plain class is the iPhone size, `.s` is the Mac size. Numbers are points, drawn here as CSS pixels.
+   A block is 44 tall on iPhone, 28 on Mac, 32 on Windows and 34 on Linux. */
+
+:root {
+  /* ground and ink */
+  --page: #FBFAF6; --ink: #161616; --grey: #615F59; --soft: #E9E5DA; --soft-2: #DDD8CB; --soft-3: #D0CABC;
+  --ink-2: #33322F; --ink-3: #45433E;   /* an ink block under the pointer, and pressed */
+  --edge: #85817A;                       /* the one line colour: 3:1 on page and on soft, in both themes */
+  /* one colour, one meaning */
+  --red: #E03A26; --red-rim: #A82616;    /* your voice */
+  --blue: #2456C8;                       /* the app is working */
+  --green: #2F8F5B;                      /* done */
+  --yellow: #F4C21C; --yellow-rim: #C99A0A; /* the app needs you */
+  --on-ink: #FBFAF6; --on-yellow: #161616; --yellow-edge: #161616; /* yellow is weak on a light page, so its block stands on an ink block */
+  /* the dictation key cap: its outline and its rim are one colour, darker than its face */
+  --key-face: #FBFAF6; --key-edge: #161616; --on-key-edge: #FBFAF6;
+  /* Increase Contrast: the same meanings, darker in light and brighter in dark */
+  --red-hc: #B82A19; --red-rim-hc: #7A1A0E; --blue-hc: #1B46A8; --green-hc: #1F6B41; --grey-hc: #45433E; --edge-hc: #6B6962;
+  /* type */
+  --face: 'Geologica', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;   /* the app's voice: short bold lowercase labels and titles */
+  --text: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', 'Adwaita Sans', 'Cantarell', sans-serif; /* your words, the app's sentences, small facts: the platform's own face */
+  /* shape: radius by the block's short side. up to 12: --r-s; 12 to 56: --r; over 56: --r-l. a pane is its window's radius minus its inset */
+  --r-s: 1.5px; --r: 3px; --r-l: 6px; --r-box: 12px;
+  /* time. no single move is longer than 300 ms. a press goes down in 90 ms and comes back on a spring in 150.
+     the skyline and the writing dots are loops: they run while their state lasts */
+  --press: 90ms; --press-in: cubic-bezier(.2, 0, 0, 1); --release: 150ms; --spring: cubic-bezier(.34, 1.4, .64, 1);
+  --quick: 140ms; --slide: 150ms; --move: 220ms; --out: cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #161616; --ink: #FBFAF6; --grey: #A5A29A; --soft: #302F2B; --soft-2: #3B3A36; --soft-3: #474641; --edge: #7F7C75; --yellow-edge: #F7CD3A;
+  --ink-2: #EDEAE2; --ink-3: #D9D5CB;
+  --red: #F0503A; --red-rim: #B5382A; --blue: #4C7BEA; --green: #45AE74; --yellow: #F7CD3A; --yellow-rim: #C9A21F;
+  --on-ink: #161616; --key-face: #474641; --key-edge: #000000;
+  --red-hc: #FF6B57; --red-rim-hc: #C0402D; --blue-hc: #7FA2F2; --green-hc: #5FC78D; --grey-hc: #C9C6BE; --edge-hc: #A5A29A;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --page: #161616; --ink: #FBFAF6; --grey: #A5A29A; --soft: #302F2B; --soft-2: #3B3A36; --soft-3: #474641; --edge: #7F7C75; --yellow-edge: #F7CD3A;
+  --ink-2: #EDEAE2; --ink-3: #D9D5CB;
+  --red: #F0503A; --red-rim: #B5382A; --blue: #4C7BEA; --green: #45AE74; --yellow: #F7CD3A; --yellow-rim: #C9A21F;
+  --on-ink: #161616; --key-face: #474641; --key-edge: #000000;
+  --red-hc: #FF6B57; --red-rim-hc: #C0402D; --blue-hc: #7FA2F2; --green-hc: #5FC78D; --grey-hc: #C9C6BE; --edge-hc: #A5A29A;
+  color-scheme: dark }
+/* Increase Contrast swaps in the -hc values. The id-less :not(#hc) only lifts the rule above both theme rules. */
+@media (prefers-contrast: more) { :root:not(#hc) {
+  --red: var(--red-hc); --red-rim: var(--red-rim-hc); --blue: var(--blue-hc); --green: var(--green-hc); --grey: var(--grey-hc); --edge: var(--edge-hc); } }
+
+/* ---------- type: two faces. bold lowercase Geologica is the app talking; the platform's own face is everything you said ---------- */
+/* Geologica's round forms (single-storey a, built like the blocks: a circle and a bar) are an axis of the font; the font shorthand resets it, so it is set once here. */
+*, ::before, ::after { font-variation-settings: 'CRSV' 1 !important; }
+/* label face: always 700, 800 with Bold Text. tracking -2% from 28 up, +2% below 15 */
+.t-display { font: 700 40px/42px var(--face); letter-spacing: -.02em; }
+.t-title   { font: 700 28px/1.143 var(--face); letter-spacing: -.02em; }   /* 28/32 */
+.t-head    { font: 700 20px/1.2 var(--face); }                           /* 20/24 */
+.t-label   { font: 700 17px/1.294 var(--face); }                         /* 17/22 */
+.t-cap     { font: 700 13px/1.385 var(--face); letter-spacing: .02em; color: var(--grey); }   /* 13/18 */
+/* system face: 400 for words, notes and facts. every number in tabular figures */
+.t-time    { font-family: var(--face); font-weight: 700; font-variant-numeric: tabular-nums; }   /* a running time is the app talking: its digits stand in columns */
+.t-words-l { font: 400 28px/1.286 var(--text); }   /* 28/36 */
+.t-words   { font: 400 20px/1.4 var(--text); }     /* 20/28 */
+.t-words-s { font: 400 17px/1.53 var(--text); }    /* 17/26 */
+.t-note    { font: 400 15px/1.333 var(--text); color: var(--grey); }   /* 15/20 */
+.t-meta    { font: 400 13px/1.385 var(--text); color: var(--grey); font-variant-numeric: tabular-nums; }   /* 13/18 */
+.heard     { color: var(--grey); }        /* words still being heard: the grey token, never lighter */
+/* a search match: the word stays regular, so the line never reflows while you type */
+.hit { background: var(--ink); color: var(--on-ink); font-weight: 400; padding: 0 2px; border-radius: var(--r-s); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* ---------- the signs as blocks (shape first, colour second). --s is the size. css/icons.css refines the drawings ---------- */
+.sg { --s: 20px; display: inline-block; width: var(--s); height: var(--s); position: relative; vertical-align: middle; flex: none; }
+.sg::after { content: ""; position: absolute; inset: 0; }
+.sg.done { background: var(--green); border-radius: 50%; }   /* a green disc; icons.css cuts the tick through it */
+/* the done sign arriving: 0.8 scale on the release spring */
+.sg.done.is-new { animation: done-in var(--release) var(--spring) both; }
+@keyframes done-in { from { scale: .8; opacity: 0; } }
+:root {
+  --m-updown: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M0 5 4 0l4 5zM0 7l4 5 4-5z'/%3E%3C/svg%3E");
+}
+
+/* ---------- focus: one ring everywhere, 2 px ink, 2 px clear of the block, never in a meaning colour. a field shows focus with its own ink line ---------- */
+.btn:focus-visible, .rec:focus-visible, .tog:focus-visible, .seg button:focus-visible,
+.pop:focus-visible, .row:focus-visible, .ibtn:focus-visible, .is-focus {
+  outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- one press for every flat block: 1 px down in 90 ms, the fill one step further from the page, back on the spring ---------- */
+.btn, .ibtn, .pop, .seg button, .row {
+  transition: translate var(--release) var(--spring), background-color var(--quick), color var(--quick); }
+:is(.btn, .ibtn, .pop, .seg button, .row):is(:active, .is-pressed) {
+  translate: 0 1px; transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
+
+/* ---------- button: a flat block. ink = the one main action; soft = the others; quiet = a word on a slab ---------- */
+.btn { appearance: none; border: 0; margin: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative;
+  gap: 8px; height: 44px; min-width: 72px; padding: 0 16px 1px; border-radius: var(--r); font: 700 17px/1 var(--face); white-space: nowrap;
+  background: var(--ink); color: var(--on-ink); -webkit-tap-highlight-color: transparent; user-select: none; }
+@media (hover: hover) { .btn:hover { background: var(--ink-2); } .btn.soft:hover { background: var(--soft-2); } .btn.quiet:hover { background: var(--soft); } }
+.btn.is-hover { background: var(--ink-2); }
+.btn:active, .btn.is-pressed { background: var(--ink-3); }
+.btn.soft { background: var(--soft); color: var(--ink); }
+.btn.soft.is-hover { background: var(--soft-2); }
+.btn.soft:active, .btn.soft.is-pressed { background: var(--soft-3); }
+/* quiet: a bold word standing on a 2 px ink slab as wide as the word. delete is a quiet action too, never red.
+   min-width off, so the slab never outgrows the word */
+.btn.quiet { background: transparent; color: var(--ink); min-width: 0; padding-inline: 8px;
+  text-decoration: underline 2px var(--ink); text-decoration-skip-ink: none; text-underline-position: under; text-underline-offset: 2px; }
+.btn.quiet.is-hover { background: var(--soft); }
+.btn.quiet:active, .btn.quiet.is-pressed { background: var(--soft-2); }
+/* sizes: iPhone 44 (52 across the screen), Mac 28 with the label at 13 */
+.btn.s { height: 28px; min-width: 56px; padding: 0 12px 1px; font-size: 13px; }
+.btn.s.quiet { min-width: 0; padding-inline: 6px; text-decoration-thickness: 2px; text-underline-offset: 1px; }
+.btn.l { height: 52px; padding: 0 24px 1px; font-size: 17px; }
+/* cannot: the block (or slab) goes and the word stays, in grey. nothing to push, nothing moves */
+.btn:disabled, .btn.is-disabled, .btn:disabled:hover, .btn:disabled:active {
+  background: transparent; color: var(--grey); text-decoration-color: transparent; cursor: default; translate: none; }
+/* working: the block keeps its size, turns soft and holds the three blue dots; it cannot be pushed */
+.btn.is-busy, .btn.is-busy:hover, .btn.is-busy:active { background: var(--soft); color: transparent; cursor: default; translate: none; }
+.btn.quiet.is-busy, .btn.quiet.is-busy:hover { background: transparent; text-decoration-color: var(--ink); }
+.btn.is-busy::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: var(--blue); box-shadow: -12px 0 0 var(--blue), 12px 0 0 var(--blue); animation: dots 900ms infinite var(--out); }
+.btn.s.is-busy::after { width: 4px; height: 4px; margin: -2px 0 0 -2px; box-shadow: -8px 0 0 var(--blue), 8px 0 0 var(--blue); animation: none; }
+/* one dot at a time hops 3 px, 300 ms each, a 900 ms loop. no tints: the dots are always full blue */
+@keyframes dots {
+  0%, 33.3%, 66.6%, 100% { translate: 0 0; box-shadow: -12px 0 0 var(--blue), 12px 0 0 var(--blue); }
+  16.6% { box-shadow: -12px -3px 0 var(--blue), 12px 0 0 var(--blue); }
+  50%   { translate: 0 -3px; box-shadow: -12px 3px 0 var(--blue), 12px 3px 0 var(--blue); }
+  83.3% { box-shadow: -12px 0 0 var(--blue), 12px -3px 0 var(--blue); } }
+
+/* icon block: a soft square for one sign. iPhone 36 seen inside a 44 target; Mac 28 */
+.ibtn { appearance: none; border: 0; margin: 0; cursor: pointer; width: 36px; height: 36px; border-radius: var(--r); display: inline-grid; place-items: center;
+  position: relative; background: var(--soft); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.ibtn::before { content: ""; position: absolute; inset: -4px; }
+@media (hover: hover) { .ibtn:hover { background: var(--soft-2); } }
+.ibtn.is-hover { background: var(--soft-2); } .ibtn:active, .ibtn.is-pressed { background: var(--soft-3); }
+.ibtn.s { width: 28px; height: 28px; } .ibtn.s::before { inset: 0; }
+.ibtn svg, .ibtn .ic { width: 20px; height: 20px; display: block; } .ibtn.s svg, .ibtn.s .ic { width: 16px; height: 16px; }
+/* cannot: like a button, the block goes and the sign stays, in grey */
+.ibtn:disabled, .ibtn.is-disabled, .ibtn:disabled:hover { background: transparent; color: var(--grey); cursor: default; translate: none; }
+/* copied: the green done sign stands in the block for a second */
+.ibtn > .sg.done { --s: 20px; display: none; } .ibtn.s > .sg.done { --s: 16px; }
+.ibtn.is-done > :not(.sg) { display: none; } .ibtn.is-done > .sg.done { display: block; animation: done-in var(--release) var(--spring) both; }
+
+/* ---------- the record block: the thing you push to speak. the rim is 7% of the block, at least 2, and it is how far the block travels ---------- */
+.rec { --d: 84px; --rim: 6px; --lift: 2px; --sr: 7px; --now: var(--rim); --ring: 2px; position: relative;
+  appearance: none; border: 0; margin: 0 0 var(--rim); padding: 0; cursor: pointer; width: var(--d); height: var(--d);
+  border-radius: 50%; background: var(--red); box-shadow: 0 var(--rim) 0 var(--red-rim); display: inline-block; vertical-align: top; flex: none;
+  transition: translate var(--release) var(--spring), box-shadow var(--release) var(--spring), border-radius var(--move) var(--spring), scale var(--move) var(--spring), background-color var(--quick);
+  -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .rec:hover { --now: calc(var(--rim) + var(--lift)); translate: 0 calc(0px - var(--lift)); box-shadow: 0 calc(var(--rim) + var(--lift)) 0 var(--red-rim); } }
+.rec.is-hover { --now: calc(var(--rim) + var(--lift)); translate: 0 calc(0px - var(--lift)); box-shadow: 0 calc(var(--rim) + var(--lift)) 0 var(--red-rim); }   /* over: it rises, and the rim it will travel grows with it */
+.rec:active, .rec.is-pressed { --now: 0px; translate: 0 var(--rim); box-shadow: 0 0 0 var(--red-rim);
+  transition: translate var(--press) var(--press-in), box-shadow var(--press) var(--press-in), border-radius var(--move) var(--spring), scale var(--move) var(--spring); }
+/* stop: the same block squared at 6/7 the size (84 to 72, 56 to 48, 28 to 24). its own rim is 7% too (5, 3, 2).
+   --sr and --rs are written before the 0.857 scale, so the drawn radius is 6, 3, 3 and the drawn rim 5, 3, 2 */
+.rec { --rs: 5.83px; }
+.rec.is-on { --now: var(--rs); --ring: 2.333px; border-radius: var(--sr); scale: .857; box-shadow: 0 var(--rs) 0 var(--red-rim); }
+@media (hover: hover) { .rec.is-on:hover { --now: calc(var(--rs) + var(--lift) / .857); box-shadow: 0 calc(var(--rs) + var(--lift) / .857) 0 var(--red-rim); } }
+.rec.is-on.is-hover { --now: calc(var(--rs) + var(--lift) / .857); box-shadow: 0 calc(var(--rs) + var(--lift) / .857) 0 var(--red-rim); }
+.rec.is-on:active, .rec.is-on.is-pressed { --now: 0px; translate: 0 calc(var(--rs) * .857); box-shadow: 0 0 0 var(--red-rim); }
+.rec.m { --d: 56px; --rim: 4px; --lift: 1px; --sr: 3.5px; --rs: 3.5px; } .rec.s { --d: 28px; --rim: 2px; --lift: 1px; --sr: 3.5px; --rs: 2.33px; }
+/* the Mac stop is drawn at 24 but still takes 28 */
+.rec.s.is-on::before { content: ""; position: absolute; inset: -2.33px; }
+/* its focus ring hugs the face and the rim as one shape: 2 clear of it all the way round, and it follows the rim as it grows and goes */
+.rec:focus-visible, .rec.is-focus { outline: 0; }
+.rec:focus-visible::after, .rec.is-focus::after { content: ""; position: absolute; pointer-events: none;
+  inset: calc(0px - 2 * var(--ring)); bottom: calc(0px - var(--now) - 2 * var(--ring));
+  border: var(--ring) solid var(--ink); border-radius: calc(var(--d) / 2 + 2 * var(--ring)); }
+.rec.is-on:focus-visible::after, .rec.is-on.is-focus::after { border-radius: calc(var(--sr) + 2 * var(--ring)); }
+/* the record block has no disabled state: without a microphone or a voice it stays red, and pressing it starts the fix */
+.rec:disabled, .rec.is-disabled { background: var(--red); box-shadow: 0 var(--rim) 0 var(--red-rim); cursor: pointer; }
+
+/* needs you: the yellow sign and one sentence in ink, then one ink action, then the red block, all on one left edge */
+.needs { display: grid; justify-items: start; gap: 12px; }
+.needs .say { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 17px/22px var(--text); color: var(--ink); }
+.needs .say .sg { --s: 20px; }
+
+/* ---------- key cap: the key you hold to talk. a picture of the key, not a button.
+   its rim is the outline's heavier lower edge, in the outline's colour, and it is how far the key goes down ---------- */
+.key { --rim: 3px; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 12px; border-radius: var(--r-l);
+  font: 700 15px/1 var(--face); background: var(--key-face); color: var(--ink); box-shadow: inset 0 0 0 1px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
+  margin-bottom: var(--rim); white-space: nowrap; vertical-align: middle;
+  transition: translate var(--release) var(--spring), box-shadow var(--release) var(--spring); }
+.key.is-pressed { translate: 0 var(--rim); box-shadow: inset 0 0 0 1px var(--key-edge), 0 0 0 var(--key-edge);
+  transition: translate var(--press) var(--press-in), box-shadow var(--press) var(--press-in); }
+.key.m { --rim: 2px; min-width: 28px; height: 28px; padding: 0 8px 1px; font-size: 13px; border-radius: var(--r); }   /* iPhone */
+.key.s { --rim: 2px; min-width: 24px; height: 24px; padding: 0 7px 1px; font-size: 13px; border-radius: var(--r); vertical-align: baseline; }   /* Mac, and in a line of text: its word sits on the line's baseline */
+
+/* ---------- switch: a block that slides in a slot. off: soft slot, grey block. on: ink slot, page block. never a meaning colour.
+   held, the block stretches a quarter of its height toward the side it would go to ---------- */
+.tog { --w: 52px; --h: 32px; appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; width: var(--w); height: var(--h); border-radius: var(--r); position: relative;
+  background: var(--soft); transition: background-color var(--slide); vertical-align: middle; flex: none; -webkit-tap-highlight-color: transparent; }
+.tog::before { content: ""; position: absolute; inset: -6px -4px; }   /* 44 tall on iPhone; the whole row is the target there */
+.tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: calc(var(--h) - 6px); height: calc(var(--h) - 6px); border-radius: var(--r-s); background: var(--grey);
+  transition: translate var(--slide) var(--out), background-color var(--slide), width var(--press) var(--press-in); }
+@media (hover: hover) { .tog:hover { background: var(--soft-2); } .tog[aria-checked="true"]:hover { background: var(--ink-2); } }
+.tog.is-hover { background: var(--soft-2); } .tog[aria-checked="true"].is-hover { background: var(--ink-2); }
+.tog:active::after, .tog.is-pressed::after { width: calc(var(--h) * 1.25 - 6px); }
+.tog[aria-checked="true"] { background: var(--ink); }
+.tog[aria-checked="true"]::after { translate: calc(var(--w) - var(--h)) 0; background: var(--on-ink); }
+.tog[aria-checked="true"]:active::after, .tog[aria-checked="true"].is-pressed::after { translate: calc(var(--w) - var(--h) * 1.25) 0; }
+.tog.s { --w: 40px; --h: 24px; } .tog.s::before { inset: -2px 0; }
+.tog:disabled, .tog.is-disabled { opacity: .35; cursor: default; } .tog:disabled::after { width: calc(var(--h) - 6px); }
+
+/* ---------- switcher: one soft tray, segments touching. the chosen one is a page block with a 1 px edge, and it slides.
+   it is never ink: ink is the one main action. iPhone 44 (segments 40), Mac 28 (24) ---------- */
+.seg { display: inline-flex; position: relative; isolation: isolate; padding: 2px; gap: 0; border-radius: var(--r); background: var(--soft); vertical-align: middle; }
+.seg button { appearance: none; border: 0; margin: 0; cursor: pointer; height: 40px; padding: 0 16px 1px; border-radius: var(--r-s); font: 700 15px/1 var(--face);
+  background: transparent; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .seg button:not([aria-pressed="true"]):hover { background: var(--soft-2); } }
+.seg button.is-hover { background: var(--soft-2); }
+.seg button:not([aria-pressed="true"]):active, .seg button.is-pressed { background: var(--soft-3); }
+.seg button[aria-pressed="true"] { background: var(--page); box-shadow: inset 0 0 0 1px var(--edge); cursor: default; }
+/* js/found.js measures the chosen segment and adds .is-live; the page block then slides in 150 ms */
+.seg.is-live::before { content: ""; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 0; width: var(--sw, 0); translate: var(--sx, 0) 0;
+  border-radius: var(--r-s); background: var(--page); box-shadow: inset 0 0 0 1px var(--edge); transition: translate var(--slide) var(--out), width var(--slide) var(--out); }
+.seg.is-live button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.seg.s button { height: 24px; padding: 0 10px 1px; font-size: 13px; }
+/* cannot: the tray and the chosen block stay, every word turns grey, nothing answers the pointer */
+.seg.is-disabled button, .seg button:disabled { color: var(--grey); cursor: default; background: transparent; translate: none; }
+.seg.is-disabled button[aria-pressed="true"], .seg button[aria-pressed="true"]:disabled { background: var(--page); }
+.seg.is-live.is-disabled button[aria-pressed="true"], .seg.is-live button[aria-pressed="true"]:disabled { background: transparent; }
+
+/* ---------- field: a soft block with a writing line along its lower edge. you are in it when the line turns 3 px of ink ---------- */
+.field { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: var(--r) var(--r) 0 0; background: var(--soft);
+  box-shadow: inset 0 -1.5px 0 var(--grey); color: var(--ink); transition: box-shadow var(--quick); cursor: text; }
+.field input { appearance: none; border: 0; outline: 0; background: transparent; color: inherit; font: 400 17px/1 var(--text); min-width: 0; flex: 1; padding: 0; caret-color: var(--ink); }
+.field input::placeholder { color: var(--grey); opacity: 1; }
+.field svg { width: 20px; height: 20px; flex: none; }
+.field:focus-within, .field.is-focus { box-shadow: inset 0 -3px 0 var(--ink); outline: 0; }
+.field.is-focus .caret { display: inline-block; width: 2px; height: 22px; background: var(--ink); margin-left: 1px; vertical-align: middle; }
+/* wrong: never by colour alone. the line stays as it was, the yellow sign stands at the end, and one sentence in ink says why (.fmsg) */
+.field .sg.need { --s: 16px; }
+.fmsg { margin: 8px 0 0; font: 400 15px/20px var(--text); color: var(--ink); }
+.fmsg.s { margin-top: 6px; font-size: 13px; line-height: 18px; }
+/* cannot: the soft block goes, the line stays in the edge colour, the words turn grey */
+.field.is-disabled, .field:has(input:disabled) { background: transparent; box-shadow: inset 0 -1.5px 0 var(--edge); color: var(--grey); cursor: default; }
+.field.s { height: 28px; padding: 0 8px; gap: 6px; } .field.s input { font-size: 13px; } .field.s .caret { height: 16px; } .field.s .sg.need { --s: 14px; }
+
+/* ---------- pop-up: a soft block, the value in the system face, a pair of small triangles. the open menu is always the system's ---------- */
+.pop { appearance: none; border: 0; margin: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding: 0 10px 0 12px;
+  border-radius: var(--r); font: 400 17px/1 var(--text); background: var(--soft); color: var(--ink); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.pop::after { content: ""; flex: none; width: 8px; height: 12px; background: currentColor; -webkit-mask: var(--m-updown) center / 100% no-repeat; mask: var(--m-updown) center / 100% no-repeat; }
+@media (hover: hover) { .pop:hover { background: var(--soft-2); } }
+.pop.is-hover { background: var(--soft-2); } .pop:active, .pop.is-pressed { background: var(--soft-3); }
+.pop:disabled, .pop.is-disabled, .pop:disabled:hover { background: transparent; color: var(--grey); cursor: default; translate: none; }
+.pop.s { height: 28px; padding: 0 8px 0 10px; gap: 8px; font-size: 13px; } .pop.s::after { width: 6px; height: 9px; }
+
+/* ---------- progress: ten blocks. the one in progress fills in proportion; a figure always stands beside it ---------- */
+.prog { --b: 16px; --fill: var(--blue); display: inline-flex; gap: 4px; vertical-align: middle; flex: none; }
+.prog i { width: var(--b); height: var(--b); border-radius: var(--r); background: var(--soft-3); }
+.prog i.on { background: var(--fill); }
+.prog i.part { background: linear-gradient(90deg, var(--fill) calc(var(--p, 0) * 100%), var(--soft-3) 0); }
+.prog:dir(rtl) i.part { background: linear-gradient(-90deg, var(--fill) calc(var(--p, 0) * 100%), var(--soft-3) 0); }
+.prog.s { --b: 12px; } .prog.s i { border-radius: var(--r-s); }
+/* stalled: no bytes for 10 s, so nothing is working: the filled blocks turn grey, quieter than going in both themes */
+.prog.is-stalled { --fill: var(--grey); }
+
+/* ---------- the signs ---------- */
+.sky { display: inline-flex; align-items: flex-end; gap: calc(var(--b, 10px) * .28); height: calc(var(--b, 10px) * 4.2); vertical-align: bottom; }
+.sky u { display: flex; flex-direction: column-reverse; gap: calc(var(--b, 10px) * .2); text-decoration: none; }
+.sky i { display: block; width: var(--b, 10px); height: calc(var(--b, 10px) * .55); border-radius: var(--r-s); background: var(--red); }
+.sky.ink i { background: var(--ink); }
+.dots3 { display: inline-flex; gap: calc(var(--b, 10px) * .5); align-items: center; }
+.dots3 i { width: var(--b, 10px); height: var(--b, 10px); border-radius: 50%; background: var(--blue); }
+/* writing: the dots land left to right 60 ms apart (a 4 px drop in 120 ms), then one at a time hops 3 px, 300 ms each */
+.dots3.is-live i { animation: dot-land 120ms var(--press-in) backwards, dot-hop 900ms var(--out) 240ms infinite; }
+.dots3.is-live i:nth-child(2) { animation-delay: 60ms, 540ms; } .dots3.is-live i:nth-child(3) { animation-delay: 120ms, 840ms; }
+@keyframes dot-land { from { translate: 0 -4px; opacity: 0; } }
+@keyframes dot-hop { 0%, 33.3%, 100% { translate: 0 0; } 16.6% { translate: 0 -3px; } }
+@keyframes dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+.sign { display: inline-block; vertical-align: middle; }
+
+/* ---------- a take in history: plain text at rest; chosen = soft block plus a 3 px ink bar at the leading edge ---------- */
+.row { display: grid; gap: 2px; min-height: 44px; padding: 12px 16px; border-radius: var(--r); cursor: default; }
+@media (hover: hover) { .row:hover { background: var(--soft); } }
+.row.is-hover { background: var(--soft); } .row:active, .row.is-pressed { background: var(--soft-2); }
+.row.is-selected { background: var(--soft); box-shadow: inset 3px 0 0 var(--ink); }
+.row.is-selected:dir(rtl) { box-shadow: inset -3px 0 0 var(--ink); }
+.row.s { min-height: 28px; padding: 6px 8px; gap: 0; }
+
+/* ---------- the capsule: the app while you talk into another app ---------- */
+.caps { display: inline-flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px 0 14px; border-radius: 22px; background: var(--page);
+  box-shadow: inset 0 0 0 1.5px var(--edge); font: 700 15px/1 var(--face); color: var(--ink); }
+.caps.glass { background: color-mix(in srgb, var(--page) 88%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 8px 24px color-mix(in srgb, #000 16%, transparent); }
+.caps.island { background: #000; color: #FBFAF6; box-shadow: none; }
+.caps.flat { border-radius: var(--r-box); }
+
+/* ---------- Reduce Transparency: glass turns solid, the page colour inside the one line ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .caps.glass, .caps.sc-gl { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1.5px var(--edge); }
+}
+
+/* ---------- Increase Contrast: every soft block gains a 1 px edge ---------- */
+@media (prefers-contrast: more) {
+  .btn.soft:not(:disabled, .is-disabled), .ibtn:not(:disabled, .is-disabled), .pop:not(:disabled, .is-disabled), .seg, .tog:not([aria-checked="true"]), .row.is-selected { box-shadow: inset 0 0 0 1px var(--edge-hc); }
+  .row.is-selected { box-shadow: inset 0 0 0 1px var(--edge-hc), inset 3px 0 0 var(--ink); }
+  .field { box-shadow: inset 0 0 0 1px var(--edge-hc), inset 0 -1.5px 0 var(--grey); }
+  .field:focus-within, .field.is-focus { box-shadow: inset 0 0 0 1px var(--edge-hc), inset 0 -3px 0 var(--ink); }
+}
+
+/* ---------- Reduce Motion: nothing travels. a press swaps the face to the rim colour, shapes cross-fade in 120 ms,
+   and the writing dots pulse in place instead of hopping ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .ibtn, .pop, .seg button, .row, .rec, .key, .tog::after, .seg.is-live::before { transition-duration: 1ms !important; }
+  :is(.btn, .ibtn, .pop, .seg button, .row):is(:active, .is-pressed), .rec.is-hover, .rec:hover { translate: none !important; }
+  .rec.is-hover, .rec:hover { --now: var(--rim); } .rec.is-on.is-hover, .rec.is-on:hover { --now: var(--rs); }
+  .rec:active, .rec.is-pressed { --now: var(--rim); translate: none; background: var(--red-rim); box-shadow: 0 var(--rim) 0 var(--red-rim); }
+  .rec.is-on:active, .rec.is-on.is-pressed { --now: var(--rs); translate: none; background: var(--red-rim); box-shadow: 0 var(--rs) 0 var(--red-rim); }
+  .rec.is-hover, .rec:hover { box-shadow: 0 var(--rim) 0 var(--red-rim); } .rec.is-on.is-hover, .rec.is-on:hover { box-shadow: 0 var(--rs) 0 var(--red-rim); }
+  .rec.is-on { animation: xfade-a 120ms linear; } .rec:not(.is-on) { animation: xfade-b 120ms linear; }
+  .key.is-pressed { translate: none; background: var(--key-edge); color: var(--on-key-edge); box-shadow: inset 0 0 0 1px var(--key-edge), 0 var(--rim) 0 var(--key-edge); }
+  .sg.done.is-new, .ibtn.is-done > .sg.done { animation: none !important; }
+  .dots3.is-live i { animation: dot-pulse 1s ease-in-out infinite !important; }
+  .dots3.is-live i:nth-child(2) { animation-delay: 333ms !important; } .dots3.is-live i:nth-child(3) { animation-delay: 666ms !important; }
+  .btn.is-busy::after { animation: dot-pulse 1s ease-in-out infinite !important; }
+}
+@keyframes xfade-a { from { opacity: .3; } } @keyframes xfade-b { from { opacity: .3; } }

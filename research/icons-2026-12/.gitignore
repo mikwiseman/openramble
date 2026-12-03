@@ -1,0 +1,7 @@
+# Pictures and built pages are made again by the scripts here, so they stay
+# on the machine that made them.
+/out/
+/bench/*.html
+/port/*.html
+*.png
+*.jpg

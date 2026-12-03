@@ -1,0 +1,19 @@
+# Pictures and built pages are made again by the scripts here, so they stay
+# on the machine that made them.
+/out/
+/out-v1/
+/out-bauspiel-first/
+/site/
+/site-bauspiel/
+/app-shots/
+/status/
+/status2/
+/st3/
+/review/contact/
+/marks-v3/*.html
+/marks-v3/*.png
+/v2/dist/
+/v2/shots/
+/v2/marks/png/
+/v2/icons/review.html
+*.jpg
