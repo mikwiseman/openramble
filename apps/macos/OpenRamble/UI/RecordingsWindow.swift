@@ -45,6 +45,7 @@ struct RecordingsWindow: View {
                     BlockSwitcher(options: LibraryScope.allCases, selection: $scope, title: \.title)
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(L10n.tr("Show"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
                         UnfinishedDictationsNote(state: state)

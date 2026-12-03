@@ -652,8 +652,9 @@ struct KeyCap: View {
 
 // MARK: - Switcher
 
-/// One tray; the chosen part is a page block that slides. Every part is a
-/// label, so the tray reads as the app talking.
+/// One tray; the chosen part is a page block with an ink edge that slides.
+/// Every part is a label sized by its word, so the tray reads as the app
+/// talking and never cuts a word short.
 struct BlockSwitcher<Option: Hashable>: View {
     let options: [Option]
     @Binding var selection: Option
@@ -667,6 +668,7 @@ struct BlockSwitcher<Option: Hashable>: View {
 
     var body: some View {
         let tray = RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+        let part = RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
         HStack(spacing: 0) {
             ForEach(options, id: \.self) { option in
                 let chosen = option == selection
@@ -675,20 +677,16 @@ struct BlockSwitcher<Option: Hashable>: View {
                     onChoose()
                 } label: {
                     LabelText(title(option))
-                        .foregroundStyle(chosen && isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                        .foregroundStyle(isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                         .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, Bauspiel.Size.segmentPadding)
-                        .frame(maxWidth: .infinity)
                         .frame(height: Bauspiel.Size.segment)
                         .background {
                             if chosen {
-                                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                    .fill(Bauspiel.Palette.page)
+                                part.fill(Bauspiel.Palette.page)
                                     .overlay {
-                                        if contrast == .increased {
-                                            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                                .strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
-                                        }
+                                        part.strokeBorder(isEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey, lineWidth: Bauspiel.Line.segmentEdge)
                                     }
                                     .matchedGeometryEffect(id: "chosen", in: chosenBlock)
                             }
@@ -703,10 +701,10 @@ struct BlockSwitcher<Option: Hashable>: View {
         .background(Bauspiel.Palette.soft, in: tray)
         .overlay {
             if contrast == .increased {
-                tray.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
+                tray.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
     }
 }
 
