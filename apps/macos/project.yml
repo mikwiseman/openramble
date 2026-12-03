@@ -83,6 +83,14 @@ targets:
         buildPhase: resources
       - path: OpenRamble/Resources/AppIcon.icns
         buildPhase: resources
+      # Bauspiel's label face, made by design/fonts/make.py and registered
+      # by ATSApplicationFontsPath below; its licence travels with it.
+      - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-ExtraBold.ttf
+        buildPhase: resources
+      - path: ../../licenses/Geologica-OFL.txt
+        buildPhase: resources
       - path: ../../plugins/openramble
         type: folder
         buildPhase: resources
@@ -129,6 +137,9 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleIconFile: AppIcon
+        # The fonts above sit at the top of Resources and are registered for
+        # this process only.
+        ATSApplicationFontsPath: "."
         # Empty in every distributable build. A diagnostics build stamps the
         # condition name here so the switch is verifiable on the artifact
         # itself rather than on the environment that produced it, which is

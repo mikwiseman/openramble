@@ -481,7 +481,8 @@ jobs:
             LICENSE NOTICE THIRD_PARTY_LICENSES.md \
             model-manifest.json Sparkle-LICENSE.txt \
             ore-NOTICE.txt \
-            Parakeet-CC-BY-4.0.txt
+            Parakeet-CC-BY-4.0.txt \
+            GeologicaBauspiel-Bold.ttf GeologicaBauspiel-ExtraBold.ttf Geologica-OFL.txt
           do
             test -s "$RESOURCES/$file" || { echo "No required resource: $file" >&2; exit 1; }
           done
