@@ -47,7 +47,9 @@ struct InkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .typeset(Bauspiel.Typography.label)
-            .lineLimit(1)
+            // One line, two at the largest text sizes rather than cut short.
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? Palette.onInk : Palette.grey)
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
@@ -66,7 +68,9 @@ struct SoftButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .typeset(Bauspiel.Typography.label)
-            .lineLimit(1)
+            // One line, two at the largest text sizes rather than cut short.
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
@@ -86,7 +90,9 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .typeset(Bauspiel.Typography.label)
-            .lineLimit(1)
+            // One line, two at the largest text sizes rather than cut short.
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
             .padding(.bottom, 2)
             .overlay(alignment: .bottom) {
@@ -118,8 +124,44 @@ struct IconBlockStyle: ButtonStyle {
     }
 }
 
-/// A tool beside the record block: the system's own glass, round, with one of
-/// our tools in ink. Under Reduce Transparency the system makes it solid.
+/// A tool's drawing. The iPhone keeps the system's own search, copy, share
+/// and delete; every other tool, more included, is Bauspiel's.
+enum Tool {
+    static func symbol(for name: String) -> String? {
+        switch name {
+        case "ic-search": "magnifyingglass"
+        case "ic-copy": "doc.on.doc"
+        case "ic-share": "square.and.arrow.up"
+        case "ic-delete": "trash"
+        default: nil
+        }
+    }
+
+    /// For a menu or a list row, where the system sizes it.
+    static func image(_ name: String) -> Image {
+        symbol(for: name).map { Image(systemName: $0) } ?? Image(name)
+    }
+}
+
+/// A tool at the icon size, whichever family draws it.
+struct ToolImage: View {
+    let name: String
+
+    var body: some View {
+        if let symbol = Tool.symbol(for: name) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: Size.icon, height: Size.icon)
+        } else {
+            Image(name)
+                .resizable()
+                .frame(width: Size.icon, height: Size.icon)
+        }
+    }
+}
+
+/// A tool beside the record block: the system's own glass, round, with a
+/// tool in ink. Under Reduce Transparency the system makes it solid.
 struct GlassCircle: View {
     let tool: String
     var diameter: CGFloat = 52
@@ -128,9 +170,7 @@ struct GlassCircle: View {
 
     var body: some View {
         Button(action: action) {
-            Image(tool)
-                .resizable()
-                .frame(width: Size.icon, height: Size.icon)
+            ToolImage(name: tool)
                 .foregroundStyle(Palette.ink)
                 .frame(width: diameter, height: diameter)
                 .contentShape(.circle)

@@ -46,7 +46,8 @@ enum Sign: String {
     /// asked (a template that takes the ink around it).
     func image(size: CGFloat, mono: Bool = false) -> Image {
         let name = "sg-\(rawValue)\(mono ? "-mono" : "")\(size <= 18 ? "-16" : "")"
-        return Image(name)
+        // A sign always stands beside its word, so it says nothing itself.
+        return Image(decorative: name)
     }
 }
 
@@ -130,7 +131,8 @@ struct RecordBlock: View {
 
     var body: some View {
         Button(action: action) {
-            EmptyView()
+            // The style draws the block; the label only gives it its size.
+            Color.clear.frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record + Bauspiel.Size.recordRim)
         }
         .buttonStyle(RecordBlockStyle(recording: recording))
         .accessibilityLabel(recording ? "Stop" : "Record")

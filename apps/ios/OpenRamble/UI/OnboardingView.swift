@@ -243,6 +243,7 @@ struct IOSOnboardingFlowView: View {
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: dictation.isRecording)
             .padding(.top, 8)
+            .padding(.bottom, 12)
         }
     }
 
@@ -457,7 +458,7 @@ struct IOSFeatureGuideContent: View {
 
     private var dictationCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "Live words and background recording") {
+            IOSGuideCard(title: "live words") {
                 IOSGuideRow(
                     title: "Words appear while you speak",
                     detail: "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece."
@@ -472,7 +473,7 @@ struct IOSFeatureGuideContent: View {
                 )
             }
 
-            IOSGuideCard(title: "Clean Verbatim removes fillers without rewriting") {
+            IOSGuideCard(title: "Clean Verbatim") {
                 Text("Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
@@ -503,7 +504,7 @@ struct IOSFeatureGuideContent: View {
                 }
             }
 
-            IOSGuideCard(title: "Spoken commands") {
+            IOSGuideCard(title: "spoken commands") {
                 IOSGuideRow(
                     title: "\"Scratch that\" or \"отмена\"",
                     detail: "Removes the phrase or sentence you said right before it."
@@ -548,7 +549,7 @@ struct IOSFeatureGuideContent: View {
 
     private var playbackAndNotesCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "Playback and editing") {
+            IOSGuideCard(title: "playback") {
                 IOSGuideRow(
                     title: "Tap any word to hear it",
                     detail: "Every take keeps its recording. Open a take and tap any word to jump playback straight to that moment."
@@ -559,7 +560,7 @@ struct IOSFeatureGuideContent: View {
                 )
             }
 
-            IOSGuideCard(title: "Transcribe voice messages and speakers") {
+            IOSGuideCard(title: "voice messages") {
                 IOSGuideRow(
                     title: "Share from Telegram, WhatsApp, or Files",
                     detail: "Share any audio or video message to OpenRamble from another app's Share sheet, or press more and choose Open Audio File."
@@ -576,7 +577,7 @@ struct IOSFeatureGuideContent: View {
 
     private var rewriteAndMacCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "On-device rewrite and summaries") {
+            IOSGuideCard(title: "rewrite") {
                 IOSGuideRow(
                     title: "Rewrite or summarize any take",
                     detail: "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
@@ -587,7 +588,7 @@ struct IOSFeatureGuideContent: View {
                 )
             }
 
-            IOSGuideCard(title: "Words, snippets, and Mac Handoff") {
+            IOSGuideCard(title: "words and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
                     detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
@@ -603,7 +604,7 @@ struct IOSFeatureGuideContent: View {
     // MARK: - Topic 5: Privacy
 
     private var privacyCards: some View {
-        IOSGuideCard(title: "Zero cloud, verified in code") {
+        IOSGuideCard(title: "zero cloud") {
             IOSGuideRow(
                 title: "Everything stays on this iPhone",
                 detail: "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry."
@@ -678,7 +679,7 @@ private struct IOSKeyboardSetupCard: View {
 /// Action button, Control Center, Dynamic Island, and Siri.
 private struct IOSQuickTriggersCard: View {
     var body: some View {
-        IOSGuideCard(title: "Start a take from anywhere") {
+        IOSGuideCard(title: "from anywhere") {
             IOSGuideRow(
                 title: "Action button",
                 detail: "Open iOS Settings, tap Action Button, choose Controls, and pick Dictate to start recording with one press."
@@ -699,8 +700,8 @@ private struct IOSQuickTriggersCard: View {
     }
 }
 
-/// A group of the guide: a sentence as its heading, in the text face, then
-/// its rows with air between them. No card, no dividers.
+/// A group of the guide: a short label as its heading, then its rows with
+/// air between them. No card, no dividers.
 private struct IOSGuideCard<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -708,7 +709,7 @@ private struct IOSGuideCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title)
-                .font(.title3.weight(.semibold))
+                .typeset(Bauspiel.Typography.heading)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)

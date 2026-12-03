@@ -102,9 +102,7 @@ struct SearchBar: View {
     var body: some View {
         HStack(spacing: 12) {
             FieldBlock(focused: focused.wrappedValue) {
-                Image("ic-search")
-                    .resizable()
-                    .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
+                ToolImage(name: "ic-search")
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
                 TextField(text: $query) {

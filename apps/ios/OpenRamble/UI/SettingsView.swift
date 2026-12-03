@@ -206,7 +206,7 @@ struct SettingsView: View {
         Label {
             Text(title)
         } icon: {
-            Image(tool)
+            Tool.image(tool)
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
     }

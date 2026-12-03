@@ -210,27 +210,28 @@ struct TakeView: View {
                         if copied {
                             Sign.done.image(size: 20).renderingMode(.original)
                         } else {
-                            Image("ic-copy")
+                            Tool.image("ic-copy")
                         }
                     }
                 }
                 ShareLink(item: text) {
-                    Label { Text("Share") } icon: { Image("ic-share") }
+                    Label { Text("Share") } icon: { Tool.image("ic-share") }
                 }
             }
             Menu {
                 if take.hasWords, OnDeviceIntelligence.isAvailable {
                     Menu {
                         ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
-                            Button(preset.title, systemImage: preset.symbol) {
+                            Button(preset.title) {
                                 Task { await runRewrite(preset) }
                             }
                         }
                     } label: {
-                        Label("Rewrite", systemImage: "wand.and.stars")
+                        // No Bauspiel drawing for these: the word wins.
+                        Text("Rewrite")
                     }
                     .disabled(workingIntelligence)
-                    Button("Summarize", systemImage: "text.alignleft") {
+                    Button("Summarize") {
                         Task { await runSummarize() }
                     }
                     .disabled(workingIntelligence)
@@ -241,18 +242,18 @@ struct TakeView: View {
                         Label { Text("Share Audio") } icon: { Image("ic-sound") }
                     }
                     if diarization.isReady, take.state == .written {
-                        Button("Identify Speakers", systemImage: "person.2.wave.2") {
-                            Task { await runDiarization(audio: audio) }
+                        Button { Task { await runDiarization(audio: audio) } } label: {
+                            Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
                         }
                         .disabled(workingIntelligence)
                     }
                 }
                 if store.audioURL(for: take) != nil, take.state != .writing {
-                    Button("Write Again", systemImage: "arrow.clockwise") { confirmsWritingAgain = true }
+                    Button("Write Again") { confirmsWritingAgain = true }
                 }
                 // Delete is an ink word: red here means your voice, never danger.
                 Button { confirmsDelete = true } label: {
-                    Label { Text("Delete") } icon: { Image("ic-delete") }
+                    Label { Text("Delete") } icon: { Tool.image("ic-delete") }
                 }
             } label: {
                 Label { Text("More") } icon: { Image("ic-more") }
@@ -768,7 +769,7 @@ private struct TakeSummarySheet: View {
                             if copied {
                                 Sign.done.image(size: 20).renderingMode(.original)
                             } else {
-                                Image("ic-copy")
+                                Tool.image("ic-copy")
                             }
                         }
                     }
@@ -776,7 +777,7 @@ private struct TakeSummarySheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
                         ShareLink(item: summary.markdown) {
-                            Label { Text("Share") } icon: { Image("ic-share") }
+                            Label { Text("Share") } icon: { Tool.image("ic-share") }
                         }
                         Button("Done", systemImage: "checkmark") { dismiss() }
                     }

@@ -95,7 +95,7 @@ struct WordsView: View {
                             item: WordsFile(data: file),
                             preview: SharePreview("OpenRamble Dictionary")
                         ) {
-                            Label { Text("Share as a File") } icon: { Image("ic-share") }
+                            Label { Text("Share as a File") } icon: { Tool.image("ic-share") }
                         }
                     }
                 } label: {

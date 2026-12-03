@@ -147,7 +147,7 @@ struct TakeList: View {
                             .typeset(Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .accessibilityAddTraits(.isHeader)
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 16)
                             .padding(.top, 20)
                         ForEach(group.takes) { take in
                             NavigationLink(value: take.id) {
@@ -223,10 +223,11 @@ private struct LiveRow: View {
             Text(LivePage.words(settled: settled, tentative: tentative))
                 .typeset(Bauspiel.Typography.wordsSmall)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
         }
         .padding(.top, 8)
         .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(.bottom, 16)
     }
 }
 
@@ -340,38 +341,51 @@ struct TakeRow: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The state's sign grows with the words beside it.
+    @ScaledMetric(relativeTo: .footnote) private var sign: CGFloat = 16
     let take: Take
     /// Set on the take just kept.
     var kept: HomeView.Kept?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+            // One line of facts; at the largest sizes the state takes a line
+            // of its own rather than breaking the time in two.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Text(take.meta)
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
-                state
-                Spacer(minLength: 8)
-                if let kept, take.hasWords {
-                    CopyBlock(text: take.text, copiedAt: kept.copiedAt)
-                        .padding(.vertical, -8)
+                if showsState {
+                    HStack(spacing: 8) {
+                        state
+                        Spacer(minLength: 8)
+                        if let kept, take.hasWords {
+                            CopyBlock(text: take.text, copiedAt: kept.copiedAt)
+                                .padding(.vertical, -8)
+                        }
+                    }
                 }
             }
             .frame(minHeight: 28)
             content
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
         .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(.bottom, 16)
         .contentShape(.rect)
         .contextMenu {
             if take.hasWords {
                 Button { dictation.copy(take) } label: {
-                    Label { Text("Copy") } icon: { Image("ic-copy") }
+                    Label { Text("Copy") } icon: { Tool.image("ic-copy") }
                 }
                 ShareLink(item: take.text) {
-                    Label { Text("Share Text") } icon: { Image("ic-share") }
+                    Label { Text("Share Text") } icon: { Tool.image("ic-share") }
                 }
             }
             if let audio = store.audioURL(for: take) {
@@ -382,20 +396,26 @@ struct TakeRow: View {
         }
     }
 
+    /// A written take says nothing beside its facts, unless it was just kept.
+    private var showsState: Bool {
+        if case .written = take.state { return kept != nil }
+        return true
+    }
+
     /// What the take is doing, beside its facts.
     @ViewBuilder private var state: some View {
         switch take.state {
         case .written where kept != nil:
-            SignView(sign: .done, size: 16)
+            SignView(sign: .done, size: sign)
                 .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
             stateWord("kept")
         case .writing:
-            WritingDots(dot: 4)
+            WritingDots(dot: sign / 4)
             stateWord(WritingLine.label(for: dictation.progress[take.id]))
         case .silent:
             stateWord("nothing heard", grey: true)
         case .failed:
-            SignView(sign: .needsYou, size: 16)
+            SignView(sign: .needsYou, size: sign)
             stateWord("not written")
         case .written:
             EmptyView()
@@ -461,9 +481,7 @@ struct CopyBlock: View {
                     SignView(sign: .done, size: 20)
                         .transition(reduceMotion ? .identity : .scale(scale: Bauspiel.Motion.doneScale))
                 } else {
-                    Image("ic-copy")
-                        .resizable()
-                        .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
+                    ToolImage(name: "ic-copy")
                 }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: copied)

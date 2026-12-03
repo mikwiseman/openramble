@@ -44,6 +44,7 @@ struct RootView: View {
 /// already under the thumb. Pressing the block starts what it needs.
 struct SetupView: View {
     @Environment(ModelSetup.self) private var setup
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pace = DownloadPace()
     @State private var showsGuide = false
@@ -64,7 +65,7 @@ struct SetupView: View {
                         .padding(.top, 16)
                 }
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 320)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
@@ -99,7 +100,7 @@ struct SetupView: View {
                 .frame(height: Bauspiel.Size.controlWide)
                 .accessibilityLabel("Getting ready")
         case .absent:
-            Button("download · \(DownloadPace.size(setup.totalByteCount))") { setup.download() }
+            Button("download · \(DownloadPace.size(setup.byteCount))") { setup.download() }
                 .buttonStyle(.ink)
         case let .downloading(received, total):
             downloading(received: received, total: total)

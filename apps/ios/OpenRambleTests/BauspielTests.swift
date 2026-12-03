@@ -96,3 +96,18 @@ final class DownloadPaceTests: XCTestCase {
         XCTAssertEqual(pace.left(total: 400_000_000, at: 20), "less than a minute left")
     }
 }
+
+final class ToolTests: XCTestCase {
+    func testTheIPhoneKeepsTheSystemsSearchCopyShareAndDelete() {
+        XCTAssertEqual(Tool.symbol(for: "ic-search"), "magnifyingglass")
+        XCTAssertEqual(Tool.symbol(for: "ic-copy"), "doc.on.doc")
+        XCTAssertEqual(Tool.symbol(for: "ic-share"), "square.and.arrow.up")
+        XCTAssertEqual(Tool.symbol(for: "ic-delete"), "trash")
+    }
+
+    func testEveryOtherToolIsBauspielsMoreIncluded() {
+        for name in ["ic-more", "ic-close", "ic-play", "ic-edit", "ic-settings", "ic-snippets"] {
+            XCTAssertNil(Tool.symbol(for: name), name)
+        }
+    }
+}
