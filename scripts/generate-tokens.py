@@ -279,52 +279,7 @@ enum Bauspiel {{
         for name, v in entries(motion[group]):
             w(doc(comment(v), "        "))
             w(f"        static let {name}: CGFloat = {number(v['value'])}\n")
-    w("    }\n}\n\n")
-
-    # legacy
-    legacy = tokens["legacy"]
-    r, b, s, k, m = (legacy[x] for x in ("radius", "block", "space", "stroke", "motion"))
-    w(f"""/// The Liquid Glass tokens the current screens still read. Delete each one
-/// when its last reader is restyled in `Bauspiel`, then this enum.
-enum GlassTokens {{
-    enum Radius {{
-        static let surface: CGFloat = {number(r["surface"])}
-        static let card: CGFloat = {number(r["card"])}
-        static let control: CGFloat = {number(r["control"])}
-        static let chip: CGFloat = {number(r["chip"])}
-    }}
-
-    enum Block {{
-        static let unit: CGFloat = {number(b["unit"])}
-        static let gap: CGFloat = {number(b["gap"])}
-        static let padding: CGFloat = {number(b["padding"])}
-        static let page: CGFloat = {number(b["page"])}
-        static let column: CGFloat = {number(b["column"])}
-    }}
-
-    enum Space {{
-        static let tight: CGFloat = {number(s["tight"])}
-        static let inline: CGFloat = {number(s["inline"])}
-        static let stack: CGFloat = {number(s["stack"])}
-        static let section: CGFloat = {number(s["section"])}
-        static let page: CGFloat = {number(s["page"])}
-    }}
-
-    enum Stroke {{
-        static let hairline: CGFloat = {number(k["hairline"])}
-        static let emphasised: CGFloat = {number(k["emphasised"])}
-
-        static func opacity(increasedContrast: Bool) -> Double {{
-            increasedContrast ? {number(k["opacityIncreasedContrast"])} : {number(k["opacityNormal"])}
-        }}
-    }}
-
-    enum Motion {{
-        static let controlFeedback: Double = {number(m["controlFeedback"])} / 1000
-        static let surfaceChange: Double = {number(m["surfaceChange"])} / 1000
-    }}
-}}
-""")
+    w("    }\n}\n")
     return "".join(out)
 
 
@@ -409,22 +364,6 @@ def css(tokens: dict) -> str:
             unit = "px" if group == "distances" else ""
             w(f"  --{kebab(name)}: {number(v['value'])}{unit};\n")
 
-    legacy = tokens["legacy"]
-    w("\n  /* Liquid Glass tokens the current screens still read. Delete each one\n"
-      "     when its last reader is restyled in Bauspiel. */\n")
-    for name, v in legacy["radius"].items():
-        w(f"  --radius-{kebab(name)}: {number(v)}px;\n")
-    for name, v in legacy["block"].items():
-        w(f"  --block-{kebab(name)}: {number(v)}px;\n")
-    for name, v in legacy["space"].items():
-        w(f"  --space-{kebab(name)}: {number(v)}px;\n")
-    k = legacy["stroke"]
-    w(f"  --stroke-hairline: {number(k['hairline'])}px;\n")
-    w(f"  --stroke-emphasised: {number(k['emphasised'])}px;\n")
-    w(f"  --stroke-opacity: {number(k['opacityNormal'])};\n")
-    w(f"  --stroke-opacity-contrast: {number(k['opacityIncreasedContrast'])};\n")
-    w(f"  --motion-control: {number(legacy['motion']['controlFeedback'])}ms;\n")
-    w(f"  --motion-surface: {number(legacy['motion']['surfaceChange'])}ms;\n")
     w("}\n")
 
     linux = [(n, v) for n, v in entries(tokens["size"]["linux"]) if tokens["size"]["windows"][n] != v]
@@ -449,16 +388,6 @@ def css(tokens: dict) -> str:
             w(f"    --{kebab(name)}: var(--{kebab(name)}-hc);\n")
     w("  }\n}\n")
 
-    w("""
-/* "Reduced Motion decreases the intensity of some effects and disables any
-   elastic properties for the material." Zero, not merely shorter. */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-control: 0ms;
-    --motion-surface: 0ms;
-  }
-}
-""")
     return "".join(out)
 
 
