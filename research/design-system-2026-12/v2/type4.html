@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>label face, last round</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:CRSV,SHRP,wght@0..1,0..100,100..900&family=Jost:wght@100..900&family=Unbounded:wght@200..900&family=Montserrat:wght@100..900&display=swap">
+<style>
+body{margin:28px;background:#FBFAF6;color:#161616;font:400 15px/1.4 system-ui}
+.r{display:grid;grid-template-columns:150px 1fr 1fr;gap:26px;align-items:end;padding:18px 0;border-top:1px solid #DCD7CB}
+.n{font:12px ui-monospace,monospace;color:#6B6962}
+.d{font-size:64px;line-height:.98;font-weight:800;letter-spacing:-.03em}
+.l{font-size:17px;font-weight:700;margin-top:10px} .s{font-size:12px;font-weight:700;color:#6B6962;margin-top:6px}
+.b{display:inline-flex;height:44px;padding:0 18px;align-items:center;background:#161616;color:#FBFAF6;border-radius:4px;font-size:17px;font-weight:700;margin-right:8px}
+.b.q{background:#F1EEE6;color:#161616}
+</style>
+<script>
+const F=[["Geologica 800","'Geologica'","'CRSV' 0,'SHRP' 0"],["Geologica, cursive","'Geologica'","'CRSV' 1,'SHRP' 0"],["Geologica, cursive .5","'Geologica'","'CRSV' .5,'SHRP' 0"],["Geologica, sharp 100","'Geologica'","'CRSV' 0,'SHRP' 100"],["Geologica, cursive + sharp","'Geologica'","'CRSV' 1,'SHRP' 100"],["Jost 800","'Jost'",""],["Montserrat 800","'Montserrat'",""],["Unbounded 700","'Unbounded'",""]];
+document.addEventListener('DOMContentLoaded',()=>{for(const [n,f,v] of F){const d=document.createElement('div');d.className='r';d.style.fontFamily=f;if(v)d.style.fontVariationSettings=v;
+d.innerHTML=`<div class="n" style="font-family:ui-monospace">${n}</div><div><div class="d">say anything.</div><div class="l">hold to talk · search what you said · 0:07</div><div class="s">today · 12:51 · 6 s · 11 words</div><div style="margin-top:12px"><span class="b">continue</span><span class="b q">copy</span><span class="b q">open settings</span></div></div><div><div class="d">скажите что угодно.</div><div class="l">зажмите, скажите, отпустите · пишу · вставлено</div><div class="s">сегодня · 12:51 · 6 с · 11 слов</div><div style="margin-top:12px"><span class="b">продолжить</span><span class="b q">копировать</span><span class="b q">открыть настройки</span></div></div>`;document.body.appendChild(d);}});
+</script>

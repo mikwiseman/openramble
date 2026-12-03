@@ -1,0 +1,5 @@
+/* the closing line */
+.end { margin-top: 128px; padding-top: 24px; border-top: 1.5px solid var(--ink); }
+.end p { font: 400 15px/20px var(--text); color: var(--grey); margin: 0; max-width: 40em; }
+.end a { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.end a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

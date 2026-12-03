@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bauspiel type trial</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Outfit:wght@400;700&family=Urbanist:wght@400;700&family=Geologica:wght@400;700&family=Onest:wght@400;700&family=Golos+Text:wght@400;700&family=Manrope:wght@400;700&family=Commissioner:wght@400;700&family=Rubik:wght@400;700&family=Montserrat:wght@400;700&family=Montserrat+Alternates:wght@400;700&family=Comfortaa:wght@400;700&family=Nunito:wght@400;800&family=Mulish:wght@400;800&family=Raleway:wght@400;700&family=Sofia+Sans:wght@400;700&family=Wix+Madefor+Display:wght@400;700&family=Unbounded:wght@400;700&family=Lexend:wght@400;700&family=Figtree:wght@400;700&family=Red+Hat+Display:wght@400;700&family=Kumbh+Sans:wght@400;700&family=League+Spartan:wght@400;700&family=Inter+Tight:wght@400;700&family=Inter:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans:wght@400&display=swap">
+<style>
+  body { background: #FBFAF6; color: #161616; margin: 24px; font: 14px system-ui; }
+  .f { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 6px 28px; padding: 18px 0; border-top: 1px solid #ddd; align-items: baseline; }
+  .n { font: 12px ui-monospace, monospace; color: #6B6962; grid-row: span 3; }
+  .big { font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+  .lab { font-weight: 700; font-size: 15px; }
+  .sm { font-weight: 700; font-size: 11px; color: #6B6962; }
+  .txt { font-weight: 400; font-size: 19px; line-height: 1.35; }
+  .num { font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .btn { display: inline-block; background: #161616; color: #FBFAF6; font-weight: 700; font-size: 17px; padding: 9px 18px; border-radius: 3px; margin-right: 6px; }
+  .btn.s { background: #F1EEE6; color: #161616; }
+</style>
+<div id="out"></div>
+<script>
+const FONTS = ["Jost","Futura","Avenir Next","Outfit","Urbanist","Geologica","Onest","Golos Text","Manrope","Commissioner","Rubik","Montserrat","Montserrat Alternates","Comfortaa","Nunito","Mulish","Raleway","Sofia Sans","Wix Madefor Display","Unbounded","Lexend","Figtree","Red Hat Display","Kumbh Sans","League Spartan","Inter Tight"];
+const only = new URLSearchParams(location.search).get('f');
+const list = only ? only.split(',') : FONTS;
+const out = document.getElementById('out');
+for (const f of list) {
+  const d = document.createElement('div'); d.className = 'f'; d.style.fontFamily = `"${f}", "Fallback-None", serif`;
+  d.innerHTML = `<div class="n">${f}</div>
+  <div class="big">say anything.</div><div class="big">слушаю 0:07</div>
+  <div><span class="btn">continue</span><span class="btn s">copy</span> <span class="lab">later · search what you said · hands-free</span></div>
+  <div><span class="btn">продолжить</span><span class="btn s">копировать</span> <span class="lab">позже · поиск по сказанному</span></div>
+  <div class="txt">The deploy passed. Let’s ship the menu bar fix on Monday. <span class="sm">12:51 · 0:06 · 11 words</span></div>
+  <div class="txt">Сборка прошла. Выпускаем исправление в понедельник. Η ανάπτυξη πέρασε. הפריסה עברה. Ħaġa żgħira, łódź, șapte.</div>`;
+  out.appendChild(d);
+}
+window.coverage = async function () {
+  const tests = { cyr: 'ж', ukr: 'ї', ukr2: 'ґ', greek: 'λ', hebrew: 'ש', malt: 'ħ', pol: 'ł', hun: 'ő', rom: 'ș', lat: 'ļ', lit: 'ė' };
+  const c = document.createElement('canvas').getContext('2d'); const res = {};
+  for (const f of FONTS) {
+    try { await document.fonts.load(`700 40px "${f}"`, 'aжїґλשħłőșļė0'); await document.fonts.load(`400 40px "${f}"`, 'aжїґλשħłőșļė0'); } catch (e) {}
+    const has = ch => { c.font = `40px "${f}", monospace`; const a = c.measureText(ch).width; c.font = `40px "${f}", serif`; const b = c.measureText(ch).width; c.font = `40px "${f}", sans-serif`; const s = c.measureText(ch).width; return a === b && b === s; };
+    const loaded = has('a');
+    c.font = `700 40px "${f}"`; const w0 = c.measureText('0').width, w1 = c.measureText('1').width;
+    res[f] = { loaded, miss: Object.keys(tests).filter(k => !has(tests[k])).join(' '), tab: Math.abs(w0 - w1) < 0.01 };
+  }
+  return res;
+};
+</script>

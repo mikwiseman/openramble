@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bauspiel type finalists</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&family=Geologica:CRSV,SHRP,slnt,wght@0..1,0..100,-12..0,100..900&family=Onest:wght@100..900&family=Golos+Text:wght@400..900&family=Manrope:wght@200..800&family=Commissioner:wght@100..900&display=swap">
+<style>
+  body { background: #FBFAF6; color: #161616; margin: 22px 28px; font: 13px system-ui; }
+  .f { display: grid; grid-template-columns: 120px 330px 1fr 1fr; gap: 6px 26px; padding: 16px 0; border-top: 1px solid #ddd; align-items: start; }
+  .n { font: 11px ui-monospace, monospace; color: #6B6962; }
+  .h { font-size: 46px; line-height: 1; letter-spacing: -0.025em; font-weight: 800; }
+  .btn { display: inline-block; background: #161616; color: #FBFAF6; font-weight: 700; font-size: 17px; padding: 10px 18px 11px; border-radius: 4px; margin: 10px 6px 0 0; }
+  .btn.s { background: #F1EEE6; color: #161616; }
+  .cap { font-weight: 700; font-size: 12px; color: #6B6962; margin-top: 10px; letter-spacing: .01em; }
+  .tm { font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; }
+  .w { font-weight: 400; font-size: 20px; line-height: 1.38; }
+  .w.s { font-size: 15px; line-height: 1.4; }
+  .g { color: #6B6962; }
+  pre { font: 11px ui-monospace, monospace; white-space: pre-wrap; }
+</style>
+<div id="out"></div><pre id="res"></pre>
+<script>
+const F = [
+  ["Jost", '"Jost"', ""], ["Geologica", '"Geologica"', '"CRSV" 0, "SHRP" 0'], ["Geologica cursive", '"Geologica"', '"CRSV" 1, "SHRP" 0'],
+  ["Onest", '"Onest"', ""], ["Golos Text", '"Golos Text"', ""], ["Manrope", '"Manrope"', ""], ["Commissioner", '"Commissioner"', ""],
+];
+const q = new URLSearchParams(location.search), from = +(q.get('from') || 0), n = +(q.get('n') || 4);
+const out = document.getElementById('out');
+for (const [name, fam, fvs] of F.slice(from, from + n)) {
+  const d = document.createElement('div'); d.className = 'f'; d.style.fontFamily = fam + ', serif'; if (fvs) d.style.fontVariationSettings = fvs;
+  d.innerHTML = `<div class="n">${name}</div>
+  <div><div class="h">say anything.</div><span class="btn">continue</span><span class="btn s">copy</span><div class="cap">today · 12:51 · 0:06 · 11 words</div><div class="tm">0:07 1:11 12:04</div></div>
+  <div><div class="w">The deploy passed. Let’s ship the menu bar fix on Monday, <span class="g">then call Ana</span></div>
+  <div class="w s" style="margin-top:10px">Send it to Ana by noon. Remind me to book the dentist for Thursday at 4. Quick note: the gate code is 4417, and Wi-Fi is on the fridge.</div></div>
+  <div><div class="h" style="font-size:34px">скажите что угодно.</div><span class="btn">продолжить</span><span class="btn s">копировать</span>
+  <div class="w s" style="margin-top:10px">Сборка прошла. Выпускаем исправление в понедельник. Їжак і ґанок. Η ανάπτυξη πέρασε, στέλνουμε τη Δευτέρα. Łódź, șapte, ħaġa.</div></div>`;
+  out.appendChild(d);
+}
+document.fonts.ready.then(async () => {
+  const r = {};
+  for (const [name, fam, fvs] of F) {
+    await document.fonts.load(`700 30px ${fam}`, '0123456789');
+    const s = document.createElement('span'); s.style.cssText = `font:700 30px ${fam};position:absolute;visibility:hidden;white-space:nowrap`; if (fvs) s.style.fontVariationSettings = fvs; document.body.appendChild(s);
+    const m = (t, v) => { s.style.fontVariantNumeric = v; s.textContent = t; return s.getBoundingClientRect().width; };
+    r[name] = { prop: [m('1111','normal'), m('0000','normal')].map(x => x.toFixed(1)).join('/'), tnum: [m('1111','tabular-nums'), m('0000','tabular-nums')].map(x => x.toFixed(1)).join('/') };
+    s.remove();
+  }
+  document.getElementById('res').textContent = JSON.stringify(r);
+});
+</script>

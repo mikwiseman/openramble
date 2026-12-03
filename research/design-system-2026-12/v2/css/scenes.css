@@ -1,0 +1,130 @@
+/* in place: the system where people meet it, as real HTML scenes. Every selector starts with .sc-.
+   Sizes sit on a 4 px grid. Colour comes from tokens; only the island, the terminal ground and the backdrops use fixed greys. */
+.sc-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* the dark palette, borrowed for things that are always dark (the island, a terminal). same values as system.css dark */
+.sc-dark { --page: #161616; --ink: #FBFAF6; --grey: #A5A29A; --soft: #302F2B; --soft-2: #3B3A36; --soft-3: #474641; --edge: #7F7C75; --yellow-edge: #F7CD3A;
+  --red: #F0503A; --red-rim: #B93522; --blue: #4C7BEA; --green: #45AE74; --yellow: #F7CD3A; --yellow-rim: #C9A21F; --on-ink: #161616; color-scheme: dark; }
+
+/* ---------- iPhone: five small phones in a row that may run wider than the column ---------- */
+.sc-strip { margin-inline: min(0px, calc(50% - 50vw + 24px)); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-block: 4px 12px; }
+.sc-phones { display: flex; gap: 20px; width: max-content; margin-inline: auto; padding-inline: 16px; }
+.sc-ph { margin: 0; scroll-snap-align: center; }
+.sc-dev { position: relative; width: 256px; height: 556px; border: 2px solid var(--ink); border-radius: 40px; background: var(--page); color: var(--ink); overflow: hidden; }
+.sc-sb { position: absolute; inset: 0 0 auto; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 28px;
+  font: 600 13px/1 var(--text); font-variant-numeric: tabular-nums; }
+.sc-sb svg { width: 55px; height: 10px; fill: currentColor; }
+.sc-hw { position: absolute; top: 8px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: 12px; background: #000; }
+.sc-home { position: absolute; bottom: 8px; left: 50%; width: 88px; height: 4px; margin-left: -44px; border-radius: 2px; background: var(--ink); }
+
+/* takes: newest at the bottom, nearest the thumb. older ones slide up under the status bar */
+.sc-rows { position: absolute; top: 40px; bottom: 176px; left: 0; right: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 28px); mask: linear-gradient(transparent, #000 28px); }
+.sc-take { flex: none; gap: 0; padding: 8px 20px 12px; }
+.sc-hd { display: flex; align-items: center; gap: 8px; height: 28px; margin: 0; }
+.sc-take .t-words-s { margin: 0; font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.sc-kept { font: 700 13px/1 var(--face); }
+.sc-copy { margin: -4px 0 -4px auto; }   /* the iPhone icon block: 36 seen, 44 to the touch, standing over the 28 line */
+
+/* the floating row: system glass around the record block */
+.sc-ctl { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+.sc-gb { appearance: none; border: 0; margin: 16px 0 0; padding: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--ink);
+  background: color-mix(in srgb, var(--soft) 60%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.8); backdrop-filter: blur(12px) saturate(1.8);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--page) 80%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent), 0 4px 12px color-mix(in srgb, #000 8%, transparent);
+  transition: transform var(--press) var(--out); -webkit-tap-highlight-color: transparent; }
+.sc-gb:active { transform: scale(.94); }
+.sc-gb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sc-live { display: grid; grid-template-columns: 1fr 84px 1fr; gap: 0; padding-inline: 16px; }
+.sc-live .sc-gb { width: 44px; height: 44px; margin-top: 20px; justify-self: start; }
+.sc-clock { justify-self: center; margin: 28px 0 0; padding-left: 8px; font-size: 22px; line-height: 28px; }
+.sc-lsky { position: absolute; bottom: 128px; left: 50%; translate: -50% 0; }
+
+.sc-ask { position: absolute; bottom: 142px; left: 24px; right: 24px; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.sc-ask p { margin: 0; } .sc-ask .t-note { margin-bottom: 4px; text-wrap: balance; }
+.sc-way { margin-top: 20px; }
+.sc-cap { margin: 16px 0 0; text-align: center; font: 700 15px/1.2 var(--face); }
+
+/* ---------- Mac: a desktop, a plain editor, the capsule at the bottom centre ---------- */
+.sc-mac { position: relative; height: 560px; border-radius: var(--r-box); overflow: hidden; isolation: isolate; background: linear-gradient(170deg, var(--soft), var(--soft-2)); }
+.sc-mb { position: absolute; inset: 0 0 auto; z-index: 2; height: 28px; display: flex; align-items: center; gap: 20px; padding: 0 16px 0 20px; font: 400 13px/1 var(--text);
+  background: color-mix(in srgb, var(--page) 50%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.sc-mb b { font-weight: 700; }
+.sc-mbr { margin-left: auto; display: flex; align-items: center; gap: 20px; font-variant-numeric: tabular-nums; }
+.sc-win { position: absolute; top: 76px; left: 50%; width: 680px; max-width: calc(100% - 32px); height: 300px; translate: -50% 0; border-radius: 16px; background: var(--page);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 24px 64px color-mix(in srgb, #000 20%, transparent), 0 4px 12px color-mix(in srgb, #000 8%, transparent); }
+.sc-tl { display: flex; gap: 8px; padding: 16px 16px 0; }
+.sc-tl i { width: 12px; height: 12px; border-radius: 50%; background: var(--soft-3); }
+.sc-doc { padding: 28px 56px; font: 400 18px/28px var(--text); }
+.sc-doc p { margin: 0 0 4px; }
+.sc-caret { display: inline-block; width: 2px; height: 24px; margin-left: 2px; vertical-align: -6px; background: var(--ink); animation: sc-blink 1.1s steps(1) infinite; }
+@keyframes sc-blink { 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
+.sc-float { position: absolute; bottom: 40px; left: 50%; translate: -50% 0; }
+.sc-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px; margin: 24px 0 0; }
+.sc-hint > span { display: inline-flex; align-items: center; gap: 12px; }
+
+/* ---------- the capsule's materials ---------- */
+.sc-gl { background: color-mix(in srgb, var(--page) 86%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 8px 24px color-mix(in srgb, #000 16%, transparent), 0 1px 3px color-mix(in srgb, #000 10%, transparent); }
+.sc-wn { border-radius: 8px; background: var(--soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 8px 20px color-mix(in srgb, #000 12%, transparent); }
+.sc-lx { background: var(--page); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.sc-gl, .sc-wn, .sc-lx, .sc-isl, .sc-term { white-space: nowrap; }
+.sc-isl { height: 36px; border-radius: 18px; min-width: 192px; justify-content: space-between; padding: 0 12px 0 14px; }
+/* on a dark page the black island needs a hairline to be seen at all, as it does over a dark wallpaper */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sc-isl { box-shadow: 0 0 0 1px var(--soft-2); } }
+:root[data-theme="dark"] .sc-isl { box-shadow: 0 0 0 1px var(--soft-2); }
+.sc-term { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 6px; background: var(--page); color: var(--ink); white-space: pre;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); font: 400 14px/1 Menlo, Consolas, 'DejaVu Sans Mono', ui-monospace, monospace; }
+.sc-term .sc-r { color: var(--red); } .sc-term .sc-b { color: var(--blue); } .sc-term .sc-g { color: var(--green); } .sc-term .sc-y { color: var(--yellow); }
+.sc-term .sc-k { background: var(--ink); color: var(--page); padding: 3px 1ch; }
+
+/* the table: one state per band, one platform per column */
+/* the scroll box clips on both axes, so it carries 22 px of room on the sides and 24 below for the capsules' shadows */
+.sc-tw { overflow-x: auto; padding: 0 22px 24px; margin: 0 -22px -24px; }
+.sc-tbl { display: grid; grid-template-columns: repeat(5, minmax(216px, 1fr)); column-gap: 16px; border-top: 1.5px solid var(--ink); min-width: 1144px; }
+.sc-th { display: grid; gap: 2px; align-content: start; padding: 12px 0 16px; }
+.sc-th b { font: 700 15px/1.2 var(--face); }
+.sc-th span { font: 400 13px/18px var(--text); color: var(--grey); }
+.sc-st { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--soft-3); font: 700 15px/1.2 var(--face); }
+.sc-st span { font: 400 13px/18px var(--text); color: var(--grey); }
+.sc-td { display: flex; align-items: center; min-height: 76px; padding-bottom: 8px; }
+
+/* glass over anything: near white, mid grey, near black */
+.sc-blab { margin-top: 40px; }
+.sc-backs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.sc-bd { position: relative; height: 144px; border-radius: var(--r-box); overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+.sc-bd > b { position: absolute; inset: 24px 28px; display: grid; align-content: start; gap: 12px; }
+.sc-bd > b i { display: block; height: 8px; border-radius: 4px; background: var(--sc-l); }
+.sc-bd > .caps { position: relative; }
+.sc-bw { background: #F4F4F2; --sc-l: #D4D4D0; } .sc-bg { background: #7C7C7A; --sc-l: #A6A6A2; } .sc-bk { background: #111111; --sc-l: #3C3C3A; }
+
+@media (max-width: 860px) {
+  .sc-backs { grid-template-columns: 1fr; }
+  .sc-mac { height: 480px; }
+  .sc-win { top: 60px; height: 300px; }
+  .sc-doc { padding: 16px 24px; font-size: 16px; line-height: 24px; }
+  .sc-caret { height: 20px; vertical-align: -4px; }
+  .sc-wide { display: none; }
+  .sc-float { bottom: 28px; }
+}
+@media (max-width: 600px) {
+  .sc-strip, .sc-tw { margin-inline: calc(50% - 50vw); }
+  .sc-strip { scroll-snap-type: x mandatory; scroll-padding-inline: 22px; }
+  .sc-phones { padding-inline: 22px; }
+  .sc-ph { scroll-snap-align: start; }
+  .sc-tw { padding-inline: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .sc-caret { animation: none; } .sc-gb { transition-duration: 1ms; } }
+
+
+/* five phones fill the page column edge to edge on a desktop; below 1040 the strip swipes.
+   column = viewport - 44, up to 1196. zoom = (narrowest column of the band - 4 x 20) / 1280, so the gaps never fall under 20 */
+@media (min-width: 1040px) {
+  .sc-strip { margin-inline: 0; overflow: visible; }
+  .sc-phones { width: auto; padding-inline: 0; justify-content: space-between; gap: 0; }
+  .sc-dev { zoom: .715; }
+}
+@media (min-width: 1100px) { .sc-dev { zoom: .765; } }
+@media (min-width: 1160px) { .sc-dev { zoom: .809; } }
+@media (min-width: 1220px) { .sc-dev { zoom: .856; } }
+@media (min-width: 1240px) { .sc-dev { zoom: .871; } }

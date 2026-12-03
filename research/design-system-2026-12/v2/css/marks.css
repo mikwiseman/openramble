@@ -1,0 +1,79 @@
+/* the mark: app icon, menu bar and tray glyphs, wordmark. Icon artwork has fixed colours; the walls and words around it follow the page. */
+.mk-ic { display: block; flex: none; }
+.mk-fin { display: grid; gap: 14px; }
+.mk-fin figure, .mk-wrow figure, .mk-lost figure, .mk-wtry figure { margin: 0; }
+/* the wall behind the mark follows the theme: the page's own soft desktop, light in light, dark in dark */
+.mk-stage { background: linear-gradient(170deg, var(--soft), var(--soft-2)); border-radius: var(--r-box); }
+/* the six looks keep their own wallpaper: a light look on a light wall, a dark look on a dark wall, in either theme */
+.mk-wl { background: linear-gradient(170deg, #EDE9DF, #D9D3C5); }
+.mk-wd { background: linear-gradient(170deg, #3A3934, #191917); }
+.mk-hero { display: flex; gap: clamp(28px, 6vw, 72px); align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: clamp(36px, 6vw, 72px) 20px 28px; }
+.mk-hero figure, .mk-ladder figure, .mk-looks figure, .mk-home figure { display: grid; justify-items: center; gap: 12px; }
+.mk-hero svg { max-width: 100%; height: auto; }
+.mk-hero figcaption, .mk-ladder figcaption, .mk-looks figcaption { font: 700 13px/18px var(--face); color: var(--grey); font-variant-numeric: tabular-nums; }
+.mk-ladder { display: flex; align-items: flex-end; justify-content: center; gap: 20px; flex-wrap: wrap; padding: 26px 20px 20px; }
+.mk-lg { display: flex; align-items: flex-end; justify-content: center; gap: 20px; flex-wrap: wrap; }
+.mk-sep { width: 1.5px; align-self: stretch; background: var(--soft-3); margin: 0 8px; }
+.mk-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.mk-wall { width: 100%; aspect-ratio: 1; border-radius: var(--r-box); display: grid; place-items: center; }
+.mk-wall svg { max-width: 72%; height: auto; }
+.mk-home { display: flex; justify-content: center; gap: 28px; padding: 28px 16px 22px; }
+.mk-home figure { gap: 7px; }
+.mk-home span { font: 500 12px/16px var(--text); color: var(--ink); white-space: nowrap; }
+.mk-home .mk-ghost { width: 38px; height: 6px; border-radius: 3px; background: var(--soft-3); margin-top: 5px; }
+.mk-note { margin: -8px 0 24px; }
+
+.mk-bars { display: grid; border-top: 1.5px solid var(--ink); }
+.mk-bars > div { display: grid; grid-template-columns: 150px repeat(4, minmax(0, 1fr)); gap: 16px; align-items: center; padding: 12px 0; }
+.mk-bars > div.mk-lt { border-top: 1px solid var(--soft-3); }
+.mk-bars > div > span:first-child { font: 700 15px/20px var(--face); align-self: start; padding-top: 4px; }
+.mk-bars > div > span:first-child b { font: inherit; }
+.mk-bars > div > span:first-child small { display: block; font: 400 13px/18px var(--text); color: var(--grey); }
+.mk-bars .mk-bh { padding: 10px 0; } .mk-bars .mk-bh span { font: 700 13px/18px var(--face); color: var(--grey); }
+.mk-cell { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mk-chip { width: 52px; height: 28px; border-radius: 5px; display: grid; place-items: center; flex: none; }
+.mk-chip img { display: block; }
+.mk-z { display: block; image-rendering: pixelated; border-radius: 3px; flex: none; }
+
+/* the name. The disc stands on the baseline and reaches just past the ascenders, overshooting both lines as a round
+   letter does; a wide gap after it, so its lines never read as a letter of the word */
+.mk-wbig { padding: 40px 0 34px; border-bottom: 1px solid var(--soft-3); overflow: hidden; }
+.mk-wm { font: 800 96px/1 var(--face); letter-spacing: -.03em; margin: 0; color: var(--ink); white-space: nowrap; }
+.mk-wm-x { font-size: clamp(46px, 10.6vw, 136px); letter-spacing: -.035em; padding-top: .12em; }
+.mk-wm-m { font-size: 44px; } .mk-wm-s { font-size: 20px; letter-spacing: -.015em; } .mk-wm-t { font-size: 32px; }
+.mk-lock { height: .77em; width: auto; margin-right: .16em; vertical-align: -.02em; display: inline-block; }
+.mk-k { margin-left: -.025em; }   /* r and a sit apart in this face: closed up by eye */
+.mk-wrow { display: grid; grid-template-columns: auto auto 1fr; gap: 26px 48px; align-items: end; padding: 32px 0; }
+.mk-wrow figure { display: grid; gap: 12px; }
+.mk-space { padding: .44em; font-size: 44px; border-radius: var(--r); background: var(--soft); width: max-content; }
+
+/* what lost: one closed line at the very end */
+.mk-lost-all { margin-top: 96px; border-top: 1px solid var(--soft-3); padding-top: 18px; }
+.mk-lost-all summary { font: 700 13px/18px var(--face); color: var(--grey); cursor: pointer; width: max-content; list-style-position: inside; }
+.mk-lost-all summary:hover { color: var(--ink); }
+.mk-lost-all[open] summary { margin-bottom: 24px; }
+.mk-lost { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px 22px; }
+.mk-lost figure, .mk-wtry figure { display: grid; gap: 10px; align-content: start; }
+.mk-pair { display: flex; align-items: flex-end; gap: 10px; padding: 12px; border-radius: var(--r-box); }
+.mk-pair { background: linear-gradient(170deg, #EDE9DF, #D9D3C5); }
+.mk-pair .mk-mono { margin-left: auto; border-radius: 22%; background: linear-gradient(170deg, #3A3934, #191917); }
+.mk-wtry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 30px; }
+.mk-tw { height: 56px; display: flex; align-items: flex-end; }
+.mk-blk { width: 200px; max-width: 100%; height: auto; color: var(--ink); }
+/* the first o is the record block: a red disc as tall as the o, on the baseline, with its rim */
+.mk-o { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--red); vertical-align: .015em;
+  box-shadow: 0 .03em 0 var(--red-rim); margin: 0 .04em 0 .03em; }
+@media (max-width: 860px) {
+  .mk-looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mk-home { gap: 16px; }
+  .mk-sep { display: none; } .mk-ladder { gap: 28px; } .mk-lg { width: 100%; gap: 16px; }
+  .mk-hero svg { width: 200px; }
+  .mk-bars > div { grid-template-columns: 1fr 1fr; gap: 12px; } .mk-bars > div > span:first-child { grid-column: 1 / -1; }
+  .mk-bars > div > span:first-child small { display: inline; } .mk-bars > div > span:first-child b + small { margin-left: .4em; }
+  .mk-bars > div > span:first-child small + small::before { content: " · "; }
+  .mk-bars .mk-bh { display: none; }
+  .mk-cell { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .mk-cell::before { content: attr(data-s); font: 700 13px/18px var(--face); color: var(--grey); }
+  .mk-wrow { grid-template-columns: 1fr; } .mk-wrow .mk-wm-m, .mk-space { font-size: 32px; }
+  .mk-wtry { grid-template-columns: 1fr; }
+}

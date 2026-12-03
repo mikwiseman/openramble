@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bauspiel type trial 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@100..900&family=Geologica:CRSV,SHRP,wght@0..1,0..100,100..900&family=Onest:wght@100..900&family=Golos+Text:wght@400..900&family=Manrope:wght@200..800&family=Commissioner:wght@100..900&family=Rubik:wght@300..900&family=Montserrat+Alternates:wght@400;800&family=Comfortaa:wght@300..700&family=Nunito:wght@200..1000&family=Sofia+Sans:wght@1..1000&family=Wix+Madefor+Display:wght@400..800&family=Unbounded:wght@200..900&family=Outfit:wght@100..900&display=swap">
+<style>
+  body { background: #FBFAF6; color: #161616; margin: 20px 28px; font: 13px system-ui; }
+  .f { display: grid; grid-template-columns: 130px 1.1fr 1.2fr; gap: 4px 28px; padding: 14px 0; border-top: 1px solid #ddd; align-items: baseline; }
+  .n { font: 11px ui-monospace, monospace; color: #6B6962; }
+  .big { font-size: 56px; line-height: 1.02; letter-spacing: -0.025em; }
+  .mid { font-size: 22px; line-height: 1.2; }
+  .cap { font-size: 13px; }
+</style>
+<div id="out"></div>
+<script>
+const F = [
+  ["Jost 700", '"Jost"', 700, ""], ["Jost 800", '"Jost"', 800, ""],
+  ["Outfit 800 (no Cyrillic)", '"Outfit"', 800, ""],
+  ["Geologica 800", '"Geologica"', 800, '"CRSV" 0, "SHRP" 0'], ["Geologica 800 cursive", '"Geologica"', 800, '"CRSV" 1, "SHRP" 0'],
+  ["Geologica 800 sharp 100", '"Geologica"', 800, '"CRSV" 1, "SHRP" 100'],
+  ["Onest 800", '"Onest"', 800, ""], ["Golos Text 800", '"Golos Text"', 800, ""], ["Manrope 800", '"Manrope"', 800, ""],
+  ["Commissioner 800", '"Commissioner"', 800, ""], ["Rubik 800", '"Rubik"', 800, ""], ["Montserrat Alt 800", '"Montserrat Alternates"', 800, ""],
+  ["Comfortaa 700", '"Comfortaa"', 700, ""], ["Nunito 900", '"Nunito"', 900, ""], ["Sofia Sans 800", '"Sofia Sans"', 800, ""],
+  ["Wix Madefor 800", '"Wix Madefor Display"', 800, ""], ["Unbounded 700", '"Unbounded"', 700, ""], ["Avenir Next 700", '"Avenir Next"', 700, ""], ["Avenir Next 800", '"Avenir Next"', 800, ""],
+];
+const q = new URLSearchParams(location.search), from = +(q.get('from') || 0), n = +(q.get('n') || 5);
+for (const [name, fam, w, fvs] of F.slice(from, from + n)) {
+  const d = document.createElement('div'); d.className = 'f';
+  d.innerHTML = `<div class="n">${name}</div>
+   <div class="big b">say anything.<br>weekly sync</div>
+   <div><div class="big b" style="font-size:40px">удерживайте клавишу</div>
+   <div class="mid b">record · copy · later · writing it down… · 0:07 · 12:04</div>
+   <div class="cap b">search what you said · words &amp; snippets · hands-free · позже · настройки</div>
+   <div class="mid r">The deploy passed. Let’s ship the menu bar fix on Monday.</div></div>`;
+  for (const e of d.querySelectorAll('.b, .r')) {
+    e.style.fontFamily = fam + ', serif';
+    e.style.fontWeight = e.classList.contains('b') ? w : 400;
+    if (fvs) e.style.fontVariationSettings = fvs;
+  }
+  out.appendChild(d);
+}
+</script>
