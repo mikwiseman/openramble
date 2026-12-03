@@ -413,7 +413,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "square.and.arrow.up",
                     title: L10n.tr("Move your list between Mac and iPhone"),
-                    detail: L10n.tr("Export your dictionary and snippets as one file in Settings, then AirDrop it to another Mac or your iPhone. Nothing goes through a cloud account.")
+                    detail: L10n.tr("Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account.")
                 )
             }
         }
@@ -489,8 +489,8 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "doc.on.doc",
-                    title: L10n.tr("Use transcripts with Claude Code and Codex"),
-                    detail: L10n.tr("Click Copy for Agent on any recording in the Library, or let local scripts run \"openramble meetings list\" and \"openramble meetings get latest\" directly from disk with no open port or server.")
+                    title: L10n.tr("Use transcripts with Antigravity, Claude Code, and Codex"),
+                    detail: L10n.tr("Click Copy for Agent on any recording in the Library, or let local scripts run \"openramble dictionary\" and \"openramble meetings get latest\" directly from disk. The OpenRamble plugin personalizes your dictionary from your projects and publishes finished meetings.")
                 )
             }
 

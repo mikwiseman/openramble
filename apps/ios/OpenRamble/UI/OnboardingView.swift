@@ -726,7 +726,7 @@ struct IOSFeatureGuideContent: View {
                 IOSGuideRow(
                     symbol: "text.book.closed",
                     title: "Words and voice snippets",
-                    detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Share the list as one file by AirDrop to keep your Mac and iPhone aligned."
+                    detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff."
                 )
                 Divider()
                 IOSGuideRow(
