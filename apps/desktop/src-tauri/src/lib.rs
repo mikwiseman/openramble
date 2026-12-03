@@ -10,6 +10,7 @@ pub mod dictation;
 pub mod runner;
 pub mod session;
 pub mod take;
+pub mod tray;
 
 use adapters::block_window;
 use adapters::hotkey::{Hotkey, HotkeyTracker};
@@ -127,7 +128,7 @@ pub fn run() {
             commands::take_block_later,
         ])
         .setup(move |app| {
-            let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
+            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit OpenRamble", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&settings, &quit])?;
 
@@ -146,18 +147,26 @@ pub fn run() {
             if let Err(error) = block_window::create(app.handle()) {
                 eprintln!("The take block could not be created: {error}");
             }
+            app.manage(tray::Tray::default());
             let for_block = app.handle().clone();
-            let block = TakeBlock::new(move |block| block_window::draw(&for_block, block));
+            let block = TakeBlock::new(move |block| {
+                block_window::draw(&for_block, block);
+                for_block.state::<tray::Tray>().show(&for_block, block);
+            });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
             spawn_hotkey_listener(runner, Hotkey::default());
 
             let handle = app.handle().clone();
             let dictation = Arc::clone(&for_setup);
-            TrayIconBuilder::with_id("main")
-                .icon(app.default_window_icon().unwrap().clone())
-                .icon_as_template(true)
-                .tooltip(tray_tooltip(&dictation))
+            // One picture per state, never a template: the signs keep their
+            // colour. Drawn first at rest, then whatever is true now.
+            TrayIconBuilder::with_id(tray::ID)
+                .icon(tray::picture(
+                    tray::TrayState::Ready,
+                    tray::picture_size(1.0),
+                    tray::bar(),
+                ))
                 .menu(&menu)
                 // The menu opens on a left click, and it holds the only route
                 // to settings. On a platform where showing a window from a
@@ -175,6 +184,7 @@ pub fn run() {
                     _ => {}
                 })
                 .build(&handle)?;
+            tray::refresh(&handle);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -262,14 +272,5 @@ fn present_settings(app: &tauri::AppHandle) {
         .and_then(|()| window.set_focus())
     {
         eprintln!("The settings window could not be shown: {error}");
-    }
-}
-
-/// What the tray says about itself.
-fn tray_tooltip(dictation: &Dictation) -> String {
-    if dictation.model_is_ready() {
-        format!("OpenRamble — hold {} to dictate", Hotkey::default().title())
-    } else {
-        "OpenRamble — the speech model is not installed yet".into()
     }
 }

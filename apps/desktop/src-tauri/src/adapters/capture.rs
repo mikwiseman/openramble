@@ -79,6 +79,22 @@ impl TakeBuffer {
         self.truncated = false;
         (std::mem::take(&mut self.samples), truncated)
     }
+
+    /// How loud the last `window` samples are, from 0 for silence to 1 for
+    /// a voice close to the microphone.
+    ///
+    /// What the take block's skyline stands on. Read from what was really
+    /// captured, so a muted microphone draws a flat row and never a voice.
+    pub fn level(&self, window: usize) -> f32 {
+        let recent = &self.samples[self.samples.len().saturating_sub(window)..];
+        if recent.is_empty() {
+            return 0.0;
+        }
+        let power = recent.iter().map(|sample| sample * sample).sum::<f32>() / recent.len() as f32;
+        // -50 dBFS is a quiet room, -15 a voice close to the microphone.
+        let decibels = 10.0 * power.max(f32::MIN_POSITIVE).log10();
+        ((decibels + 50.0) / 35.0).clamp(0.0, 1.0)
+    }
 }
 
 #[derive(Debug)]
@@ -174,6 +190,16 @@ impl Capture {
         self.channels
     }
 
+    /// How loud the last twelfth of a second was, from 0 to 1. Drawn by the
+    /// take block while it listens; never kept.
+    pub fn level(&self) -> f32 {
+        let window = (self.sample_rate / 12) as usize;
+        self.buffer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .level(window)
+    }
+
     /// Stop and hand back what was recorded, at the engine's rate.
     pub fn finish(self) -> (Vec<f32>, bool) {
         self.buffer
@@ -261,6 +287,42 @@ mod tests {
         );
         // And the next take starts clean.
         assert!(!buffer.was_truncated());
+    }
+
+    /// Silence, and a microphone that gives nothing at all, draw no voice.
+    #[test]
+    fn silence_has_no_level() {
+        let mut buffer = TakeBuffer::new(16_000);
+        assert_eq!(buffer.level(1_000), 0.0);
+        buffer.push(&[0.0; 4_000]);
+        assert_eq!(buffer.level(1_000), 0.0);
+        // A noise floor at -60 dBFS is still silence.
+        buffer.push(&[0.001; 4_000]);
+        assert_eq!(buffer.level(1_000), 0.0);
+    }
+
+    /// A voice close to the microphone fills the skyline; an ordinary one
+    /// stands most of the way up.
+    #[test]
+    fn a_voice_has_a_level_on_a_decibel_scale() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.5; 2_000]);
+        assert_eq!(buffer.level(1_000), 1.0);
+
+        let mut ordinary = TakeBuffer::new(16_000);
+        // An RMS of 0.05 is -26 dBFS.
+        ordinary.push(&[0.05, -0.05].repeat(1_000));
+        let level = ordinary.level(1_000);
+        assert!((0.6..0.75).contains(&level), "{level}");
+    }
+
+    /// The skyline follows what is said now, not what was said before.
+    #[test]
+    fn only_the_last_window_counts() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.5; 8_000]);
+        buffer.push(&[0.0; 1_000]);
+        assert_eq!(buffer.level(1_000), 0.0);
     }
 
     #[test]

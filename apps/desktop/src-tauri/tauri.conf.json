@@ -23,11 +23,6 @@
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'"
     },
-    "trayIcon": {
-      "id": "main",
-      "iconPath": "icons/tray.png",
-      "iconAsTemplate": true
-    },
     "withGlobalTauri": true,
     "macOSPrivateApi": true
   },

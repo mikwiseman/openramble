@@ -43,6 +43,8 @@ window-vibrancy = "0.8"
 # and clipboard history, and that exclusion is a product promise rather than a
 # nicety.
 clipboard-win = "5"
+# Whether the taskbar is light, so the tray picture is drawn in the right ink.
+winreg = "0.55"
 
 [lints]
 workspace = true

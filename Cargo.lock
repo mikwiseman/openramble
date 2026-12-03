@@ -3182,6 +3182,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "window-vibrancy 0.8.0",
+ "winreg 0.55.0",
 ]
 
 [[package]]

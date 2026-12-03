@@ -6,7 +6,7 @@
 
 use crate::adapters::capture::Capture;
 use crate::adapters::inject::{self, InjectError};
-use crate::session::Outcome;
+use crate::session::{Outcome, Refusal};
 use crate::take::{Ending, KeyJob, Waiting};
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_engine::Engine;
@@ -364,12 +364,12 @@ impl Dictation {
     /// `accepted` runs once the take is certain to start and before the
     /// microphone is opened, which is the moment the take block appears: a
     /// press that starts nothing must not flash a block.
-    pub fn begin(&self, accepted: impl FnOnce()) -> Result<(), String> {
+    pub fn begin(&self, accepted: impl FnOnce()) -> Result<(), Refusal> {
         if self.advance(Event::Pressed).is_empty() {
             return Err(if self.model_is_ready() {
-                "A dictation is already in progress.".into()
+                Refusal::Busy
             } else {
-                "The speech model is not installed yet.".into()
+                Refusal::NoModel
             });
         }
         accepted();
@@ -385,9 +385,18 @@ impl Dictation {
             }
             Err(error) => {
                 self.advance(Event::CaptureFailed);
-                Err(error.to_string())
+                Err(Refusal::Microphone(error.to_string()))
             }
         }
+    }
+
+    /// How loud the microphone is right now, from 0 to 1, while a take records.
+    pub fn level(&self) -> Option<f32> {
+        self.capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+            .map(Capture::level)
     }
 
     /// Stop recording and produce the text.

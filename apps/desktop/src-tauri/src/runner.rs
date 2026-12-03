@@ -209,12 +209,16 @@ impl Runner {
                 self.block
                     .show(Block::take(Mark::Recording, Duration::ZERO));
             }
-            Err(error) => {
-                eprintln!("{error}");
+            Err(refusal) => {
+                eprintln!("{refusal}");
                 self.key().pressed_at = None;
                 // No take, so no take block. Words that waited and have
-                // just been let go must not stay drawn either.
-                self.show_what_is_left();
+                // just been let go must not stay drawn either. A microphone
+                // that will not open is said where the take would have been.
+                match self.dictation.waiting() {
+                    Some(_) => self.show_what_is_left(),
+                    None => self.block.show(Block::refused(&refusal)),
+                }
             }
         }
     }

@@ -243,6 +243,7 @@ pub fn install_model(
         // Success and failure both reported: a download that stops saying
         // anything is the state people mistake for a hang.
         let _ = app.emit("model-finished", message);
+        crate::tray::refresh(&app);
     });
     Ok(())
 }

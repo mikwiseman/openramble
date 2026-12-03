@@ -15,7 +15,7 @@
 
 use crate::adapters::hotkey::Hotkey;
 use crate::adapters::inject::InjectError;
-use crate::session::Outcome;
+use crate::session::{Outcome, Refusal};
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -129,10 +129,12 @@ pub enum Ending {
     /// The words left the block for the clipboard, because History could not
     /// keep them.
     Copied,
-    /// The words are in History. Kept is not waiting, so it is not orange.
+    /// The words are in History. Kept is not waiting, so it is not yellow.
     Kept,
-    /// The key was held and the microphone gave nothing.
-    NothingHeard,
+    /// The microphone gave nothing: it could not be opened, or it is muted,
+    /// dead or held by another application. The one ending that needs the
+    /// person, so the one that wears yellow.
+    NoMicrophone,
 }
 
 impl Ending {
@@ -141,7 +143,8 @@ impl Ending {
         match self {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
-            Ending::Kept | Ending::NothingHeard => Duration::from_secs(3),
+            Ending::Kept => Duration::from_millis(1_500),
+            Ending::NoMicrophone => Duration::from_secs(3),
         }
     }
 }
@@ -180,6 +183,20 @@ impl Block {
         }
     }
 
+    /// What the block shows when a take could not start.
+    ///
+    /// Only a microphone that will not open is the person's to fix. A take
+    /// already running carries on, and a missing model is said in Settings
+    /// and the tray, not over the app the person is typing in.
+    pub fn refused(refusal: &Refusal) -> Self {
+        match refusal {
+            Refusal::Microphone(_) => Block::Ending {
+                ending: Ending::NoMicrophone,
+            },
+            Refusal::Busy | Refusal::NoModel => Block::Hidden,
+        }
+    }
+
     /// What the block shows once a take is over.
     ///
     /// Words that wait come first, whatever else happened: they are what the
@@ -196,7 +213,7 @@ impl Block {
         }
         match outcome {
             Outcome::SilentInput => Block::Ending {
-                ending: Ending::NothingHeard,
+                ending: Ending::NoMicrophone,
             },
             Outcome::TakenBack => Block::Ending {
                 ending: Ending::Kept,
@@ -356,14 +373,37 @@ mod tests {
         );
         assert_eq!(
             serde_json::to_value(Block::Ending {
-                ending: Ending::NothingHeard
+                ending: Ending::NoMicrophone
             })
             .unwrap(),
-            serde_json::json!({ "kind": "ending", "ending": "nothingHeard" })
+            serde_json::json!({ "kind": "ending", "ending": "noMicrophone" })
         );
     }
 
-    /// "Writing it down…" appears only when it takes a while, and only after
+    /// The design's done sign holds a second and a half, then the block
+    /// leaves. A paste the person watched land needs less.
+    #[test]
+    fn kept_holds_for_a_second_and_a_half() {
+        assert_eq!(Ending::Kept.stay(), Duration::from_millis(1_500));
+        assert_eq!(Ending::Pasted.stay(), Duration::from_millis(700));
+    }
+
+    /// A microphone that cannot be opened is said on the block, as one that
+    /// gave nothing is. A take refused for any other reason shows nothing, as
+    /// before.
+    #[test]
+    fn a_microphone_that_cannot_open_says_so() {
+        assert_eq!(
+            Block::refused(&Refusal::Microphone("no device".into())),
+            Block::Ending {
+                ending: Ending::NoMicrophone
+            }
+        );
+        assert_eq!(Block::refused(&Refusal::Busy), Block::Hidden);
+        assert_eq!(Block::refused(&Refusal::NoModel), Block::Hidden);
+    }
+
+    /// "Writing it down" appears only when it takes a while, and only after
     /// the microphone has closed.
     #[test]
     fn only_a_closed_take_earns_its_word_and_only_after_a_while() {
@@ -401,7 +441,7 @@ mod tests {
             Ending::Pasted,
             Ending::Copied,
             Ending::Kept,
-            Ending::NothingHeard,
+            Ending::NoMicrophone,
         ] {
             let (after, next) = Block::Ending { ending }.follows().expect("it leaves");
             assert_eq!(next, Block::Hidden);
@@ -463,7 +503,7 @@ mod tests {
         assert_eq!(
             Block::after(&Outcome::SilentInput, None, key),
             Block::Ending {
-                ending: Ending::NothingHeard
+                ending: Ending::NoMicrophone
             }
         );
         assert_eq!(
