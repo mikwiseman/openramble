@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.50.2</title>
-      <pubDate>Thu, 03 Dec 2026 11:22:48 +0300</pubDate>
-      <sparkle:version>100</sparkle:version>
-      <sparkle:shortVersionString>0.50.2</sparkle:shortVersionString>
+      <title>0.50.3</title>
+      <pubDate>Thu, 03 Dec 2026 12:17:56 +0300</pubDate>
+      <sparkle:version>101</sparkle:version>
+      <sparkle:shortVersionString>0.50.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.50.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.50.2 adds GPU speech recognition on iPhone and lowers memory use on both Mac and iPhone.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**GPU acceleration on iPhone.** OpenRamble&amp;#x27;s recognition engine now runs on the iPhone GPU while the app is open. When you record in the background or lock the screen, the engine switches to the processor automatically.&lt;/li&gt;&lt;li&gt;**Lower graphics memory use on Mac and iPhone.** The engine now reuses two shared graphics scratch buffers instead of holding separate buffers for each layer, which cuts peak memory use during recognition. On iPhone, the engine also maps large model files in overlapping windows so 4 GB devices stay inside the 256 MB Metal buffer limit without copying weights.&lt;/li&gt;&lt;li&gt;**Automatic memory cleanup and thermal throttling on iPhone.** When the app moves to the background or iOS warns of memory pressure, the engine frees its temporary buffers while keeping the model ready. Processor fallback uses two performance cores by default and drops to one thread in Low Power Mode or when the phone gets warm.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;OpenRamble remains completely offline with no cloud account.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.50.2/OpenRamble-0.50.2.dmg" length="12715885" type="application/octet-stream" sparkle:edSignature="zEN6BtXHk3DT9bAFZTovXj2XRw4K0beyB4m20NRH03MeNp9DIllY2UYGibZKzU9JxQiP6QhCDcYiSHRKtHFbBw==" />
+      <description>&lt;h2&gt;OpenRamble 0.50.3&lt;/h2&gt;&lt;p&gt;OpenRamble 0.50.3 automatically copies your dictation to this Mac&amp;#x27;s clipboard whenever your cursor is not in a text field, and detects missing text fields four times faster.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Automatic copy when no text field is focused.** If a paste cannot land because your cursor is outside a text field, typing is protected, or the window changed, OpenRamble immediately copies the text to this Mac&amp;#x27;s clipboard (kept off Universal Clipboard and clipboard managers) so you can click any field and press ⌘V right away.&lt;/li&gt;&lt;li&gt;**Four times faster missing-field detection.** Tightened the paste read wait from 3 seconds to 700 milliseconds based on measured app paste latency, eliminating the three-second blank pause and preventing slow background clipboard pollers from silently swallowing unlanded dictations.&lt;/li&gt;&lt;li&gt;**Calm Copied preview card.** A compact Liquid Glass card confirms that your text is copied with a green clipboard badge, the reason, a ⌘V keycap, and a three-line preview of your words. Hovering pauses auto-dismiss while you read, pressing Escape or the close button dismisses quietly, and pressing your dictation key starts a new take immediately.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;OpenRamble remains completely offline with no cloud account.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.50.3/OpenRamble-0.50.3.dmg" length="12746071" type="application/octet-stream" sparkle:edSignature="gbul/nRDsCRICnr/o2Rvf08nqQvBIUuo6PJG7E7QV9auLAjoRl5SbmbAm+jA/+lWZHcXo/DcleyjZQ/z4nr1Cg==" />
     </item>
   </channel>
 </rss>
