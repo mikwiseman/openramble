@@ -4,19 +4,16 @@ import XCTest
 
 @MainActor
 final class AIWorkflowBridgeTests: XCTestCase {
-    private var tempHome: URL!
-
-    override func setUpWithError() throws {
-        tempHome = FileManager.default.temporaryDirectory
+    private func makeTempHome() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("openramble-ai-bridge-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempHome, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempHome)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
     }
 
     func testInspectReadsBridgeConfigStateAndConnectedApps() throws {
+        let tempHome = try makeTempHome()
+        defer { try? FileManager.default.removeItem(at: tempHome) }
         let fm = FileManager.default
         let agyPlugin = tempHome.appendingPathComponent(".gemini/config/plugins/openramble", isDirectory: true)
         try fm.createDirectory(at: agyPlugin, withIntermediateDirectories: true)
@@ -44,6 +41,8 @@ final class AIWorkflowBridgeTests: XCTestCase {
     }
 
     func testMeetingStoreMarkCompletedWritesHiddenMarkerWithoutPollutingList() throws {
+        let tempHome = try makeTempHome()
+        defer { try? FileManager.default.removeItem(at: tempHome) }
         let store = MeetingStore(root: tempHome.appendingPathComponent("Recordings", isDirectory: true))
         let id = UUID()
         store.markCompleted(id)
