@@ -127,6 +127,7 @@ struct HomeView: View {
 struct TakeList: View {
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let kept: HomeView.Kept?
 
     private var shown: [Take] {
@@ -167,14 +168,12 @@ struct TakeList: View {
             }
             .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            // A new text size lays the list out afresh at the newest take:
+            // kept across the change, the lazy stack's old row heights left
+            // it scrolled past its end, a blank page.
+            .id(dynamicTypeSize)
             // Older takes slide up under the status bar.
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 28)
-                    Color.black
-                }
-            }
+            .fadesAtTop()
         }
     }
 
@@ -252,18 +251,22 @@ struct SearchResults: View {
     var body: some View {
         let hits = TakeSearch.hits(for: query, in: store.takes)
         if hits.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("not in history.")
-                    .typeset(Bauspiel.Typography.title)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Text("Every word you type has to be in the take, in any order.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+            // Scrolls, so at the largest text it never pushes the field
+            // under the keyboard.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("not in history.")
+                        .typeset(Bauspiel.Typography.title)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    Text("Every word you type has to be in the take, in any order.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 32)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, 20)
-            .padding(.top, 32)
+            .scrollDismissesKeyboard(.interactively)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {

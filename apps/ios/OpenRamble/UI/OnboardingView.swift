@@ -480,7 +480,7 @@ struct IOSFeatureGuideContent: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Switcher(
-                    options: [(false, "you say"), (true, "OpenRamble writes")],
+                    options: [(false, "said"), (true, "written")],
                     selection: $showCleaned,
                     label: "Comparison"
                 )

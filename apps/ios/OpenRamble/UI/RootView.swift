@@ -72,6 +72,7 @@ struct SetupView: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollBounceBehavior(.basedOnSize)
+            .fadesAtTop()
 
             RecordBlock(recording: false) { setup.download() }
                 .accessibilityHint("Downloads the voice model.")

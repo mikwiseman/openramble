@@ -279,6 +279,7 @@ struct Switcher<Value: Hashable>: View {
     var label: String
     @Namespace private var chosen
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
@@ -290,6 +291,7 @@ struct Switcher<Value: Hashable>: View {
                     Text(option.title)
                         .typeset(Bauspiel.Typography.labelCompact)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, Size.segmentPadding)
                         .frame(maxWidth: .infinity, minHeight: Size.segment)
@@ -313,7 +315,7 @@ struct Switcher<Value: Hashable>: View {
         .padding(Size.trayInset)
         .background(Palette.soft, in: block)
         .modifier(ContrastEdge(shape: block))
-        .animation(Motion.slide, value: selection)
+        .animation(reduceMotion ? nil : Motion.slide, value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
@@ -344,4 +346,18 @@ extension ButtonStyle where Self == QuietButtonStyle {
 
 extension ButtonStyle where Self == IconBlockStyle {
     static var iconBlock: IconBlockStyle { IconBlockStyle() }
+}
+
+extension View {
+    /// Scrolled words fade out at the top instead of running under the
+    /// status bar's clock.
+    func fadesAtTop() -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 28)
+                Color.black
+            }
+        }
+    }
 }

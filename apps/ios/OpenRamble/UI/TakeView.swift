@@ -219,41 +219,46 @@ struct TakeView: View {
                 }
             }
             Menu {
-                if take.hasWords, OnDeviceIntelligence.isAvailable {
-                    Menu {
-                        ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
-                            Button(preset.title) {
-                                Task { await runRewrite(preset) }
+                // The words: no Bauspiel drawing for these, the word wins.
+                // They share a section, so their words line up.
+                Section {
+                    if take.hasWords, OnDeviceIntelligence.isAvailable {
+                        Menu {
+                            ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
+                                Button(preset.title) {
+                                    Task { await runRewrite(preset) }
+                                }
                             }
+                        } label: {
+                            Text("Rewrite")
                         }
-                    } label: {
-                        // No Bauspiel drawing for these: the word wins.
-                        Text("Rewrite")
-                    }
-                    .disabled(workingIntelligence)
-                    Button("Summarize") {
-                        Task { await runSummarize() }
-                    }
-                    .disabled(workingIntelligence)
-                    Divider()
-                }
-                if let audio = store.audioURL(for: take) {
-                    ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
-                        Label { Text("Share Audio") } icon: { Image("ic-sound") }
-                    }
-                    if diarization.isReady, take.state == .written {
-                        Button { Task { await runDiarization(audio: audio) } } label: {
-                            Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
+                        .disabled(workingIntelligence)
+                        Button("Summarize") {
+                            Task { await runSummarize() }
                         }
                         .disabled(workingIntelligence)
                     }
+                    if store.audioURL(for: take) != nil, take.state != .writing {
+                        Button("Write Again") { confirmsWritingAgain = true }
+                    }
                 }
-                if store.audioURL(for: take) != nil, take.state != .writing {
-                    Button("Write Again") { confirmsWritingAgain = true }
-                }
-                // Delete is an ink word: red here means your voice, never danger.
-                Button { confirmsDelete = true } label: {
-                    Label { Text("Delete") } icon: { Tool.image("ic-delete") }
+                // The recording and the take, each with its drawing.
+                Section {
+                    if let audio = store.audioURL(for: take) {
+                        ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
+                            Label { Text("Share Audio") } icon: { Image("ic-sound") }
+                        }
+                        if diarization.isReady, take.state == .written {
+                            Button { Task { await runDiarization(audio: audio) } } label: {
+                                Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
+                            }
+                            .disabled(workingIntelligence)
+                        }
+                    }
+                    // Delete is an ink word: red here means your voice, never danger.
+                    Button { confirmsDelete = true } label: {
+                        Label { Text("Delete") } icon: { Tool.image("ic-delete") }
+                    }
                 }
             } label: {
                 Label { Text("More") } icon: { Image("ic-more") }

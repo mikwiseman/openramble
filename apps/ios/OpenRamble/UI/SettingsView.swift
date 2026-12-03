@@ -20,6 +20,7 @@ struct SettingsView: View {
                     Toggle(isOn: $dictation.copiesEachTake) {
                         row("Copy each take", tool: "ic-copy")
                     }
+                    .tint(Self.switchOn)
                 } header: {
                     header("dictation")
                 } footer: {
@@ -49,7 +50,7 @@ struct SettingsView: View {
                         }
                     } label: {
                         LabeledContent {
-                            Image("ic-open-16").accessibilityHidden(true)
+                            leaves
                         } label: {
                             row("Dictation Keyboard", tool: "ic-key")
                         }
@@ -62,6 +63,7 @@ struct SettingsView: View {
                     Toggle(isOn: $dictation.spotlightIndexingEnabled) {
                         row("Index takes in Spotlight", tool: "ic-search")
                     }
+                    .tint(Self.switchOn)
                 } footer: {
                     note("Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately.")
                 }
@@ -76,6 +78,17 @@ struct SettingsView: View {
                     speakers
                     Button { confirmsRemoval = true } label: {
                         row("Remove Voice Model", tool: "ic-delete")
+                    }
+                    // On the row, so the question appears beside it.
+                    .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                        Button("Remove") {
+                            Task {
+                                await setup.remove()
+                                dismiss()
+                            }
+                        }
+                    } message: {
+                        Text("Your takes stay. To write new ones, the model is downloaded again.")
                     }
                 } header: {
                     header("voice")
@@ -97,14 +110,14 @@ struct SettingsView: View {
                 Section {
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
                         LabeledContent {
-                            Image("ic-open-16").accessibilityHidden(true)
+                            leaves
                         } label: {
                             Text("Privacy Policy")
                         }
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
                         LabeledContent {
-                            Image("ic-open-16").accessibilityHidden(true)
+                            leaves
                         } label: {
                             Text("Source on GitHub")
                         }
@@ -136,16 +149,6 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
                 }
-            }
-            .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                Button("Remove") {
-                    Task {
-                        await setup.remove()
-                        dismiss()
-                    }
-                }
-            } message: {
-                Text("Your takes stay. To write new ones, the model is downloaded again.")
             }
             .sheet(isPresented: $showsGuide) {
                 IOSFeatureGuideSheet()
@@ -186,12 +189,16 @@ struct SettingsView: View {
             }
         case .absent, .failed:
             VStack(alignment: .leading, spacing: 8) {
-                LabeledContent {
-                    Button("download · \(DownloadPace.size(diarization.byteCount))") { diarization.download() }
-                        .buttonStyle(.soft)
-                } label: {
-                    Text("Speaker identification")
+                // A row like the others: the whole row downloads.
+                Button { diarization.download() } label: {
+                    LabeledContent {
+                        Text(DownloadPace.size(diarization.byteCount))
+                            .monospacedDigit()
+                    } label: {
+                        row("Speaker Identification", tool: "ic-download")
+                    }
                 }
+                .accessibilityLabel("Download speaker identification, \(DownloadPace.size(diarization.byteCount))")
                 if case let .failed(reason) = diarization.phase {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         SignView(sign: .needsYou, size: 16)
@@ -211,6 +218,14 @@ struct SettingsView: View {
         }
     }
 
+    /// A row that leaves the app: the forward arrow, grey like the system's
+    /// own chevron. (Bauspiel's open triangle opens a pop-up, not a place.)
+    private var leaves: some View {
+        Image("ic-forward-16")
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .accessibilityHidden(true)
+    }
+
     private func header(_ title: String) -> some View {
         Text(title)
             .typeset(Bauspiel.Typography.smallLabel)
@@ -224,6 +239,14 @@ struct SettingsView: View {
             .foregroundStyle(Bauspiel.Palette.grey)
             .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// A switch that is on is ink. The system's knob stays white, and in dark
+    /// mode ink is nearly white too, so there the knob stands on grey.
+    private static let switchOn = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? Bauspiel.UIPalette.grey.resolvedColor(with: traits)
+            : Bauspiel.UIPalette.ink.resolvedColor(with: traits)
+    })
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
