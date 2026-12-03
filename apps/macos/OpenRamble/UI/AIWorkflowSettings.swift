@@ -48,13 +48,14 @@ struct AIWorkflowSettings: View {
                             connectAll()
                         } label: {
                             if isWorking {
-                                ProgressView().controlSize(.small)
+                                WritingDots()
                             } else {
                                 Text(snapshot.isConnected ? L10n.tr("Reconnect") : L10n.tr("Set Up Automatically"))
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                         }
-                        .buttonStyle(InkButtonStyle())
+                        // An optional link-up, never the screen's one main action.
+                        .buttonStyle(SoftButtonStyle())
                         .disabled(isWorking)
                     }
 
@@ -349,7 +350,7 @@ struct AIQuickConnectRow: View {
                     }
                 } label: {
                     if isWorking {
-                        ProgressView().controlSize(.small)
+                        WritingDots()
                     } else {
                         ToolLabel(
                             snapshot.isConnected ? L10n.tr("Connected to AI apps") : L10n.tr("Set Up Automatically"),
