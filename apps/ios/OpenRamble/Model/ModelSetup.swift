@@ -16,17 +16,18 @@ final class ModelSetup {
         case downloading(received: Int64, total: Int64)
         case verifying
         case ready(URL)
-        case failed(String)
+        /// One sentence in the app's words, and what the system said, for
+        /// whoever wants it.
+        case failed(String, detail: String? = nil)
         case removing
     }
 
     private(set) var phase: Phase = .checking
     /// Human-readable model name from the bundled manifest.
     let modelName: String
-    /// The speech model's size in bytes, from the manifest the app ships with.
+    /// The speech model's size in bytes, from the manifest the app ships with:
+    /// the one size the app shows, wherever it shows it.
     let byteCount: Int64
-    /// Combined size including the companion speaker identification bundle.
-    var totalByteCount: Int64 { byteCount + (companion?.byteCount ?? 0) }
     /// The folder the engine opens: the installed revision's model folder, as
     /// on the Mac (`ModelInstallLayout.engineDirectory`).
     let engineDirectory: URL?
@@ -178,25 +179,38 @@ final class ModelSetup {
             // An install that was interrupted: downloading again repairs it.
             return .absent
         case let .failed(error):
-            return error == .cancelled ? .absent : .failed(describe(error))
+            return error == .cancelled ? .absent : .failed(describe(error), detail: detail(error))
         case .deleting:
             return .removing
         }
     }
 
+    /// What happened, in one sentence the person can act on. The system's own
+    /// words never stand here; they are the detail.
     static func describe(_ error: ModelStoreError) -> String {
         switch error {
         case .notEnoughDiskSpace(let required, let available):
             let format = ByteCountFormatStyle(style: .file)
-            return "There isn’t enough free space. The model needs \(required.formatted(format)); this iPhone has \(available.formatted(format)) free."
-        case .download(let reason):
-            return "The download stopped: \(reason). Try again when you’re online."
+            return "There isn’t enough free space. The model needs \(required.formatted(format)), and this iPhone has \(available.formatted(format)) free."
+        case .download:
+            return "The download stopped. Try again when you’re online."
         case .verification:
-            return "The download arrived damaged and was discarded. Try again."
+            return "The download arrived damaged and was thrown away. Try again."
         case .manifest, .install, .repairRequired, .importSource:
             return "The model could not be installed. Try again."
         case .cancelled:
             return "The download was cancelled."
+        }
+    }
+
+    /// The system's words behind a failure, kept for whoever asks.
+    static func detail(_ error: ModelStoreError) -> String? {
+        switch error {
+        case let .download(reason), let .verification(reason), let .manifest(reason),
+             let .install(reason), let .repairRequired(reason), let .importSource(reason):
+            reason.isEmpty ? nil : reason
+        case .notEnoughDiskSpace, .cancelled:
+            nil
         }
     }
 }

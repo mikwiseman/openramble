@@ -33,10 +33,6 @@ struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
             LockScreenTake(state: context.state)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
-                .activityBackgroundTint(Bauspiel.Palette.page)
-                .activitySystemActionForegroundColor(Bauspiel.Palette.ink)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -105,9 +101,15 @@ struct DictationLiveActivity: Widget {
 }
 
 /// On the Lock Screen: the sign, the state, the time, and the stop block
-/// while listening.
+/// while listening, on the page colour.
+///
+/// The system resolves the card's background on its own and hands the words
+/// a scheme of its choosing, so a light page could carry dark-scheme ink:
+/// white words on a white card. Every colour here is resolved in the one
+/// scheme the view is given, so the card and its words always agree.
 private struct LockScreenTake: View {
     let state: DictationActivityAttributes.ContentState
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 12) {
@@ -115,21 +117,29 @@ private struct LockScreenTake: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(DictationLiveActivity.headline(state))
                     .typeset(Bauspiel.Typography.label)
-                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
                 if let facts = DictationLiveActivity.facts(state) {
                     Text(facts)
                         .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(resolved(Bauspiel.UIPalette.grey))
                 }
             }
             Spacer(minLength: 8)
             Elapsed(state: state)
                 .typeset(Bauspiel.Typography.timer)
-                .foregroundStyle(Bauspiel.Palette.ink)
+                .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
             if state.stage == .listening {
                 StopBlock()
             }
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .activityBackgroundTint(resolved(Bauspiel.UIPalette.page))
+        .activitySystemActionForegroundColor(resolved(Bauspiel.UIPalette.ink))
+    }
+
+    private func resolved(_ color: UIColor) -> Color {
+        Color(uiColor: color.resolvedColor(with: UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)))
     }
 }
 

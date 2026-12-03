@@ -49,7 +49,7 @@ struct WordsView: View {
                     Text(
                         tab == .words
                             ? "Teach OpenRamble a name or a term once. It listens for it, and writes it your way in every take."
-                            : "Say a short trigger phrase such as “my calendar” to expand it into a link, e-mail, or template."
+                            : "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template."
                     )
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)

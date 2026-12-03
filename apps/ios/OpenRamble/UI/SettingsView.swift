@@ -11,6 +11,7 @@ struct SettingsView: View {
     @State private var confirmsRemoval = false
     @State private var showsGuide = false
     @State private var showsWalkthrough = false
+    @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
 
     var body: some View {
         @Bindable var dictation = dictation
@@ -18,7 +19,7 @@ struct SettingsView: View {
             List {
                 Section {
                     Toggle(isOn: $dictation.copiesEachTake) {
-                        row("Copy each take", tool: "ic-copy")
+                        row("Copy Each Take", tool: "ic-copy")
                     }
                     .tint(Self.switchOn)
                 } header: {
@@ -36,7 +37,7 @@ struct SettingsView: View {
                             Text(count == 0 ? "None yet" : "\(count)")
                                 .monospacedDigit()
                         } label: {
-                            row("Words & Snippets", tool: "ic-words")
+                            row("Your Words", tool: "ic-words")
                         }
                     }
                 } footer: {
@@ -49,11 +50,7 @@ struct SettingsView: View {
                             UIApplication.shared.open(url)
                         }
                     } label: {
-                        LabeledContent {
-                            leaves
-                        } label: {
-                            row("Dictation Keyboard", tool: "ic-key")
-                        }
+                        leaving(row("Dictation Keyboard", tool: "ic-key"))
                     }
                 } footer: {
                     note("Turn on OpenRamble in Settings, Keyboards, with Allow Full Access, to dictate and insert snippets from any app. The keyboard has no network code.")
@@ -61,7 +58,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(isOn: $dictation.spotlightIndexingEnabled) {
-                        row("Index takes in Spotlight", tool: "ic-search")
+                        row("Show Takes in Spotlight", tool: "ic-search")
                     }
                     .tint(Self.switchOn)
                 } footer: {
@@ -70,11 +67,12 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent {
-                        Text(DownloadPace.size(setup.totalByteCount))
+                        Text(DownloadPace.size(setup.byteCount))
                             .monospacedDigit()
                     } label: {
                         row(setup.modelName, tool: "ic-microphone")
                     }
+                    .accessibilityElement(children: .combine)
                     speakers
                     Button { confirmsRemoval = true } label: {
                         row("Remove Voice Model", tool: "ic-delete")
@@ -109,18 +107,10 @@ struct SettingsView: View {
 
                 Section {
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
-                        LabeledContent {
-                            leaves
-                        } label: {
-                            Text("Privacy Policy")
-                        }
+                        leaving(Text("Privacy Policy"))
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
-                        LabeledContent {
-                            leaves
-                        } label: {
-                            Text("Source on GitHub")
-                        }
+                        leaving(Text("Source on GitHub"))
                     }
                 } header: {
                     header("privacy")
@@ -135,6 +125,8 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            // The same air above every section head, after a note or not.
+            .listSectionSpacing(24)
             .scrollContentBackground(.hidden)
             .background(Bauspiel.Palette.page)
             .foregroundStyle(Bauspiel.Palette.ink)
@@ -213,17 +205,36 @@ struct SettingsView: View {
         Label {
             Text(title)
         } icon: {
-            Tool.image(tool)
+            icon(tool)
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
     }
 
+    /// A tool beside a row's name. The system sizes its own symbols with
+    /// the text; a Bauspiel drawing is sized the same way, so at the largest
+    /// text no row's tool is left small.
+    @ViewBuilder private func icon(_ tool: String) -> some View {
+        if Tool.symbol(for: tool) != nil {
+            Tool.image(tool)
+        } else {
+            Image(tool)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSide, height: iconSide)
+        }
+    }
+
     /// A row that leaves the app: the forward arrow, grey like the system's
-    /// own chevron. (Bauspiel's open triangle opens a pop-up, not a place.)
-    private var leaves: some View {
-        Image("ic-forward-16")
-            .foregroundStyle(Bauspiel.Palette.grey)
-            .accessibilityHidden(true)
+    /// own chevron, at the row's trailing edge at every text size.
+    /// (Bauspiel's open triangle opens a pop-up, not a place.)
+    private func leaving(_ label: some View) -> some View {
+        HStack(spacing: 8) {
+            label
+            Spacer(minLength: 0)
+            Image("ic-forward-16")
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityHidden(true)
+        }
     }
 
     private func header(_ title: String) -> some View {

@@ -44,10 +44,20 @@ final class ModelSetupTests: XCTestCase {
         XCTAssertEqual(ModelSetup.phase(for: .repairRequired("x")), .absent, "an interrupted install is fixed by downloading again")
         XCTAssertEqual(ModelSetup.phase(for: .failed(.cancelled)), .absent, "cancelling is not a failure")
         XCTAssertEqual(ModelSetup.phase(for: .downloading(receivedBytes: 1, totalBytes: 2)), .downloading(received: 1, total: 2))
-        guard case .failed(let message) = ModelSetup.phase(for: .failed(.notEnoughDiskSpace(requiredBytes: 2_000_000_000, availableBytes: 1_000_000_000))) else {
+        guard case .failed(let message, _) = ModelSetup.phase(for: .failed(.notEnoughDiskSpace(requiredBytes: 2_000_000_000, availableBytes: 1_000_000_000))) else {
             return XCTFail("expected a failure")
         }
         XCTAssertTrue(message.contains("free space"), message)
+    }
+
+    @MainActor
+    func testAStoppedDownloadSpeaksInTheAppsWordsAndKeepsTheSystemsAside() {
+        let reason = "parakeet-ultra-Q4_K_M.gguf: The Internet connection appears to be offline. (NSURLErrorDomain -1009)"
+        guard case let .failed(message, detail) = ModelSetup.phase(for: .failed(.download(reason))) else {
+            return XCTFail("expected a failure")
+        }
+        XCTAssertEqual(message, "The download stopped. Try again when you’re online.")
+        XCTAssertEqual(detail, reason, "the system's words are kept, aside")
     }
 
     @MainActor

@@ -23,31 +23,33 @@ struct RecordControls: View {
         // While the microphone is off, the block alone: pressing it is the fix.
         let alone = dictation.notice == .microphoneDenied
         return HStack(alignment: .top, spacing: 16) {
-            GlassCircle(tool: "ic-search", label: "Search", action: search)
-                .accessibilityHint("Finds a take by its words.")
-                .padding(.top, (Bauspiel.Size.record - 52) / 2)
-                .opacity(alone ? 0 : 1)
-                .disabled(alone)
-            record
-            Menu {
-                Button(action: openFile) { Label { Text("Open Audio File") } icon: { Image("ic-file") } }
-                Button(action: guide) { Label { Text("How It Works") } icon: { Image("ic-info") } }
-                Button(action: settings) { Label { Text("Settings") } icon: { Image("ic-settings") } }
-            } label: {
-                Image("ic-more")
-                    .resizable()
-                    .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(width: 52, height: 52)
-                    .contentShape(.circle)
+            beside(alone) {
+                GlassCircle(tool: "ic-search", label: "Search", action: search)
+                    .accessibilityHint("Finds a take by its words.")
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel("More")
-            .padding(.top, (Bauspiel.Size.record - 52) / 2)
-            .opacity(alone ? 0 : 1)
-            .disabled(alone)
+            record
+            beside(alone) {
+                MoreMenu(items: [
+                    .init(title: "Open Audio File", image: "ic-file", action: openFile),
+                    .init(title: "How It Works", image: "ic-info", action: guide),
+                    .init(title: "Settings", image: "ic-settings", action: settings),
+                ])
+            }
         }
+    }
+
+    /// A control beside the block or, while the block stands alone, only its
+    /// place: gone for touch and for VoiceOver, and the block does not move.
+    private func beside(_ alone: Bool, @ViewBuilder _ control: () -> some View) -> some View {
+        Group {
+            if alone {
+                Color.clear
+            } else {
+                control()
+            }
+        }
+        .frame(width: 52, height: 52)
+        .padding(.top, (Bauspiel.Size.record - 52) / 2)
     }
 
     /// Three equal thirds: the cross at the leading edge, stop in the middle,
@@ -70,6 +72,50 @@ struct RecordControls: View {
         RecordBlock(recording: dictation.isRecording) {
             Task { await dictation.toggle() }
         }
+    }
+}
+
+/// More, beside the record block: the system's own glass button holding the
+/// system's own menu. A SwiftUI `Menu` with a drawn label reaches VoiceOver
+/// twice, as the menu and as an unnamed button inside it; this is one
+/// button, named once.
+struct MoreMenu: UIViewRepresentable {
+    struct Item {
+        let title: String
+        let image: String
+        let action: () -> Void
+    }
+
+    let items: [Item]
+
+    func makeUIView(context: Context) -> UIButton {
+        var configuration = UIButton.Configuration.glass()
+        // At the tool size, as `ToolImage` draws it.
+        let side = Bauspiel.Size.icon
+        configuration.image = UIImage(named: "ic-more").map { drawing in
+            UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                drawing.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            }
+            .withRenderingMode(.alwaysTemplate)
+        }
+        configuration.cornerStyle = .capsule
+        configuration.contentInsets = .zero
+        let button = UIButton(configuration: configuration)
+        button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = "More"
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        button.configuration?.baseForegroundColor = Bauspiel.UIPalette.ink
+        button.menu = UIMenu(children: items.map { item in
+            UIAction(title: item.title, image: UIImage(named: item.image)) { _ in item.action() }
+        })
+        button.isEnabled = context.environment.isEnabled
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 52, height: proposal.height ?? 52)
     }
 }
 
@@ -119,7 +165,7 @@ struct SearchBar: View {
                     } label: {
                         Image("ic-close-16")
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .frame(width: 32, height: Bauspiel.Size.control)
+                            .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -173,11 +219,15 @@ struct NoticeView: View {
             // Shown only after the system has asked and been told no, so the
             // one way back is Settings.
             VStack(spacing: 12) {
-                SignView(sign: .needsYou, size: 32)
-                Text("the microphone is off for OpenRamble.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.center)
+                // The sign and its sentence are read once, as the sentence.
+                VStack(spacing: 12) {
+                    SignView(sign: .needsYou, size: 32)
+                    Text("The microphone is off for OpenRamble.")
+                        .typeset(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .multilineTextAlignment(.center)
+                }
+                .accessibilityElement(children: .combine)
                 Button("open settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     dictation.dismissNotice()

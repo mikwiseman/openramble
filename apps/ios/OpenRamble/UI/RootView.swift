@@ -57,7 +57,7 @@ struct SetupView: View {
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("the voice model is downloaded once and stays on this iPhone.")
+                    Text("The voice model is downloaded once and stays on this iPhone.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
@@ -101,8 +101,16 @@ struct SetupView: View {
                 .frame(height: Bauspiel.Size.controlWide)
                 .accessibilityLabel("Getting ready")
         case .absent:
-            Button("download · \(DownloadPace.size(setup.byteCount))") { setup.download() }
-                .buttonStyle(.ink)
+            Button { setup.download() } label: {
+                // At the largest sizes the size takes its own line, rather
+                // than leaving the dot at the end of the first.
+                ViewThatFits(in: .horizontal) {
+                    Text("download · \(DownloadPace.size(setup.byteCount))")
+                    Text("download\n\(DownloadPace.size(setup.byteCount))")
+                }
+            }
+            .buttonStyle(.ink)
+            .accessibilityLabel("Download, \(DownloadPace.size(setup.byteCount))")
         case let .downloading(received, total):
             downloading(received: received, total: total)
         case .verifying:
@@ -114,15 +122,18 @@ struct SetupView: View {
             }
             .frame(height: Bauspiel.Size.controlWide)
             .accessibilityElement(children: .combine)
-        case let .failed(message):
+        case let .failed(message, detail):
             VStack(spacing: 12) {
                 SignView(sign: .needsYou, size: 32)
                 Text(message)
-                    .typeset(Bauspiel.Typography.note)
+                    .typeset(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("try again") { setup.download() }
                     .buttonStyle(.ink)
+                if let detail {
+                    FailureDetail(text: detail)
+                }
             }
         }
     }
@@ -150,20 +161,30 @@ struct SetupView: View {
                     Text("waiting for the network")
                         .typeset(Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                } else {
-                    Text(pace.left(total: total, at: now) ?? "you can leave the app; the download carries on.")
+                } else if let left = pace.left(total: total, at: now) {
+                    Text(left)
                         .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                } else {
+                    Text("You can leave the app. The download carries on.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 8) {
-                    Button("cancel") { setup.cancel() }
-                        .buttonStyle(.quiet)
-                    Button("how it works") { showsGuide = true }
-                        .buttonStyle(.quiet)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { downloadActions }
+                    VStack(spacing: 0) { downloadActions }
                 }
                 .padding(.top, 4)
             }
         }
+    }
+
+    @ViewBuilder private var downloadActions: some View {
+        Button("cancel") { setup.cancel() }
+            .buttonStyle(.quiet)
+        Button("how it works") { showsGuide = true }
+            .buttonStyle(.quiet)
     }
 
     private func sizes(_ received: Int64, _ total: Int64) -> some View {
@@ -172,5 +193,27 @@ struct SetupView: View {
             .foregroundStyle(Bauspiel.Palette.grey)
             .lineLimit(1)
             .fixedSize()
+    }
+}
+
+/// What the system said about a failure, behind one quiet word: there for
+/// whoever wants it, selectable to paste into a report, never in the way of
+/// the sentence above it.
+struct FailureDetail: View {
+    let text: String
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button(shown ? "hide details" : "details") { shown.toggle() }
+                .buttonStyle(.quiet)
+            if shown {
+                Text(text)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }

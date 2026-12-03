@@ -306,13 +306,16 @@ struct Switcher<Value: Hashable>: View {
                                     .matchedGeometryEffect(id: "chosen", in: chosen)
                             }
                         }
+                        // The tray's inset above and below belongs to the
+                        // segment, so each one answers to a full 44 pt.
+                        .padding(.vertical, Size.trayInset)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
-        .padding(Size.trayInset)
+        .padding(.horizontal, Size.trayInset)
         .background(Palette.soft, in: block)
         .modifier(ContrastEdge(shape: block))
         .animation(reduceMotion ? nil : Motion.slide, value: selection)

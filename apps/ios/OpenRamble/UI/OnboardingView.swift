@@ -50,18 +50,18 @@ enum IOSTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
     var phrase: String {
         switch self {
         case .cleanUp:
-            return "\"Let's meet Tuesday. Scratch that. Let's meet Wednesday.\""
+            return "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”"
         case .bulletList:
-            return "\"Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.\""
+            return "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
         }
     }
 
     var note: String {
         switch self {
         case .cleanUp:
-            return "Clean Verbatim removes filler words and anything you cancel with \"scratch that\" without rewriting your phrasing."
+            return "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing."
         case .bulletList:
-            return "Say \"bullet point\" or \"next bullet\" to format spoken items as a list automatically."
+            return "Say “bullet point” or “next bullet” to format spoken items as a list automatically."
         }
     }
 }
@@ -465,11 +465,11 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Keeps listening when locked",
-                    detail: "Recognition runs on the iPhone processor with OpenRamble's own engine, so you can lock the screen or switch apps while recording."
+                    detail: "Recognition runs on the iPhone processor with OpenRamble’s own engine, so you can lock the screen or switch apps while recording."
                 )
                 IOSGuideRow(
                     title: "25 European languages detected automatically",
-                    detail: "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more languages one language per take without changing a setting."
+                    detail: "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more, one language per take, without changing a setting."
                 )
             }
 
@@ -506,15 +506,15 @@ struct IOSFeatureGuideContent: View {
 
             IOSGuideCard(title: "spoken commands") {
                 IOSGuideRow(
-                    title: "\"Scratch that\" or \"отмена\"",
+                    title: "“Scratch that” or “отмена”",
                     detail: "Removes the phrase or sentence you said right before it."
                 )
                 IOSGuideRow(
-                    title: "\"New paragraph\" and \"new line\"",
-                    detail: "Starts a new paragraph or adds a line break. Also works in Russian as \"новый абзац\" and \"новая строка\"."
+                    title: "“New paragraph” and “new line”",
+                    detail: "Starts a new paragraph or adds a line break. Also works in Russian as “новый абзац” and “новая строка”."
                 )
                 IOSGuideRow(
-                    title: "\"Bullet point\" or \"пункт списка\"",
+                    title: "“Bullet point” or “пункт списка”",
                     detail: "Formats spoken items into a clean bulleted list."
                 )
             }
@@ -556,14 +556,14 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Search your history and Spotlight",
-                    detail: "Press search beside the red block to find any word you said. You can also turn on local Spotlight indexing in Settings."
+                    detail: "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight."
                 )
             }
 
             IOSGuideCard(title: "voice messages") {
                 IOSGuideRow(
                     title: "Share from Telegram, WhatsApp, or Files",
-                    detail: "Share any audio or video message to OpenRamble from another app's Share sheet, or press more and choose Open Audio File."
+                    detail: "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File."
                 )
                 IOSGuideRow(
                     title: "Offline speaker identification",
@@ -583,7 +583,7 @@ struct IOSFeatureGuideContent: View {
                     detail: "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
                 )
                 IOSGuideRow(
-                    title: "One-tap Restore",
+                    title: "Restore with one tap",
                     detail: "Rewrites run strictly on this iPhone with zero cloud requests, and you can restore your original spoken words with one tap."
                 )
             }
@@ -591,7 +591,7 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "words and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
-                    detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
+                    detail: "Teach custom names and spoken triggers in Settings, under Your Words. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
                 )
                 IOSGuideRow(
                     title: "Continue a take on your Mac",
@@ -611,7 +611,7 @@ struct IOSFeatureGuideContent: View {
             )
             IOSGuideRow(
                 title: "Local-only clipboard",
-                detail: "When Copy each take is on, copied words stay on this iPhone only and are never sent to Universal Clipboard on other devices."
+                detail: "When Copy Each Take is on, copied words stay on this iPhone only and are never sent to Universal Clipboard on other devices."
             )
             IOSGuideRow(
                 title: "Excluded from iCloud Backup",

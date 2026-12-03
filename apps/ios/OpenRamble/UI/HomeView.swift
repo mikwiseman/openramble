@@ -277,9 +277,11 @@ struct SearchResults: View {
                                     .typeset(Bauspiel.Typography.meta)
                                     .foregroundStyle(Bauspiel.Palette.grey)
                                     .frame(minHeight: 28, alignment: .leading)
-                                Text(Self.marked(hit))
+                                Self.marked(hit)
                                     .typeset(Bauspiel.Typography.wordsSmall)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
                                     .lineLimit(5)
+                                    .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 8)
@@ -304,17 +306,75 @@ struct SearchResults: View {
     }
 
     /// The found words stay regular, so the line never reflows while you
-    /// type; they stand on an ink block.
-    static func marked(_ hit: TakeSearch.Hit) -> AttributedString {
-        var text = AttributedString(hit.snippet)
-        text.foregroundColor = Bauspiel.Palette.ink
-        for match in hit.matches {
-            guard let lower = AttributedString.Index(match.lowerBound, within: text),
-                  let upper = AttributedString.Index(match.upperBound, within: text) else { continue }
-            text[lower..<upper].foregroundColor = Bauspiel.Palette.onInk
-            text[lower..<upper].backgroundColor = Bauspiel.Palette.ink
+    /// type; they stand on an ink block that `FoundWordBlocks` draws. The
+    /// block's 2 pt of air either side is set as space in the line itself,
+    /// on the character before a found word and on its last one, so the
+    /// words around it, and the punctuation after it, stay clear of the ink.
+    static func marked(_ hit: TakeSearch.Hit) -> Text {
+        let snippet = hit.snippet
+        let air = FoundWordBlocks.air
+        var text = Text(verbatim: "")
+        var cursor = snippet.startIndex
+        func append(_ part: Text) { text = Text("\(text)\(part)") }
+        func plain(_ range: Range<String.Index>) {
+            guard !range.isEmpty else { return }
+            let last = snippet.index(before: range.upperBound)
+            append(Text(verbatim: String(snippet[range.lowerBound..<last])))
+            append(Text(verbatim: String(snippet[last])).kerning(air))
         }
+        for (index, match) in hit.matches.enumerated() where match.lowerBound >= cursor && !match.isEmpty {
+            plain(cursor..<match.lowerBound)
+            let last = snippet.index(before: match.upperBound)
+            let found = FoundWord(index: index)
+            append(Text(verbatim: String(snippet[match.lowerBound..<last]))
+                .foregroundStyle(Bauspiel.Palette.onInk)
+                .customAttribute(found))
+            append(Text(verbatim: String(snippet[last]))
+                .kerning(air)
+                .foregroundStyle(Bauspiel.Palette.onInk)
+                .customAttribute(found))
+            cursor = match.upperBound
+        }
+        append(Text(verbatim: String(snippet[cursor...])))
         return text
+    }
+}
+
+/// Marks the runs of one found word.
+struct FoundWord: TextAttribute {
+    let index: Int
+}
+
+/// Draws each found word on an ink block: the small radius, 2 pt of air
+/// either side, and a word that breaks across lines gets a block on each.
+struct FoundWordBlocks: TextRenderer {
+    static let air: CGFloat = 2
+    let ink: Color
+
+    var displayPadding: EdgeInsets {
+        EdgeInsets(top: 0, leading: Self.air, bottom: 0, trailing: Self.air)
+    }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            var blocks: [Int: CGRect] = [:]
+            for run in line {
+                guard let found = run[FoundWord.self] else { continue }
+                let rect = run.typographicBounds.rect
+                blocks[found.index] = blocks[found.index].map { $0.union(rect) } ?? rect
+            }
+            for rect in blocks.values {
+                // The last character's advance already carries the trailing air.
+                let block = CGRect(x: rect.minX - Self.air, y: rect.minY, width: rect.width + Self.air, height: rect.height)
+                context.fill(
+                    Path(roundedRect: block, cornerRadius: Bauspiel.Radius.small, style: .continuous),
+                    with: .color(ink)
+                )
+            }
+        }
+        for line in layout {
+            context.draw(line)
+        }
     }
 }
 
