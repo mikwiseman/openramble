@@ -22,10 +22,12 @@ design/tokens.json. Writes
            tray.png                             which a dark taskbar needs
            src-tauri/icons/tray/                <state>-<px>-<light|dark>.png at 16,
                                                 20, 24 and 32 px
+           ui/index.html                        the mark at the top of the window, 28
+                                                px, drawn on whole pixels in place
 
 Needs Pillow and rsvg-convert (librsvg).
 """
-import io, json, math, pathlib, shutil, subprocess
+import io, json, math, pathlib, re, shutil, subprocess
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -196,6 +198,16 @@ def boost(tile_px):
 DISC = dict(R=304, gap=40, lines=3, round=12)
 
 
+def line_heights(D, g, n):
+    """The lines of a disc D pixels across, cut by gaps of g: the pixels left over go to the top and bottom lines,
+    an odd one to the middle."""
+    h, extra = divmod(D - (n - 1) * g, n)
+    hs = [h] * n
+    if extra == 1: hs[n // 2] += 1
+    elif extra == 2: hs[0] += 1; hs[-1] += 1
+    return hs
+
+
 def disc_geom(t):
     b = boost(t.S) if t.snap else 1.0
     k = t.k * b
@@ -205,10 +217,7 @@ def disc_geom(t):
         g = max(1, round(g)); D = round(2 * R); R = D / 2
         top = round(cy - R); cy = top + R
         a0 = round(cx - g / 2); cx = a0 + g / 2
-        h, extra = divmod(D - (n - 1) * g, n)
-        hs = [h] * n
-        if extra == 1: hs[n // 2] += 1
-        elif extra == 2: hs[0] += 1; hs[-1] += 1
+        hs = line_heights(D, g, n)
         if p < 0.5: p = 0
     else:
         top = cy - R
@@ -226,6 +235,21 @@ def art_mark(t, look):
     if look == "mono":   # Apple's rule for the mono layer: the most recognisable part white, the rest grey
         return [("hi", voice, None), ("lo", lines, None)]
     return [("red", voice, None), ("ink", lines, None)]
+
+def bare_mark(D):
+    """The mark alone, D pixels across with no tile, for a window that shows it small: the same drawing on its own
+    pixel grid. The 1024 one made small puts its gaps between pixels, and they turn grey. Returns the two paths."""
+    n, R = DISC["lines"], D / 2
+    g = max(1, round(DISC["gap"] * D / (2 * DISC["R"])))
+    if (D - g) % 2: g += 1                              # both halves a whole number of pixels
+    p = DISC["round"] * D / (2 * DISC["R"])
+    if p < 0.5: p = 0
+    a0 = (D - g) / 2
+    lines, y = "", 0
+    for h in line_heights(D, g, n):
+        lines += line_slice(R, R, R, a0 + g, y, y + h, p); y += h + g
+    return voice_half(R, R, R, a0, p), lines
+
 
 # ---------------------------------------------------------------- the app icon's appearances
 # default and dark are drawn; tinted is the mono layer (your voice white, the lines grey) on black, which the
@@ -263,6 +287,9 @@ def icon(px, look="default", mac=False):
 # curves and slopes are smoothed. Mac numbers are points (the 2x file draws the same numbers twice as fine);
 # Windows and GNOME numbers are pixels. At rest: the mark in one colour. The family's own signs say the rest:
 # listening the five columns, writing the three dots lying down, needs you the yellow warning sign on its ink edge.
+# The dots lie on the middle of the box, as the mark and the triangle do: on the ground they read as an item that
+# has dropped. On a dark bar the triangle's edge is yellow too, as the sign's is on ink: an ink edge vanishes there
+# and leaves the sign a pixel smaller all round.
 #   mark: the disc's centre and radius, the cut down the middle (left, right), the three lines (top, bottom). The disc
 #         is as tall as the box, a round shape's overshoot; the cut and the gaps are 2 wide, and at 20 the top and
 #         bottom lines are a pixel taller than the middle one, which loses nothing to the curve.
@@ -271,22 +298,22 @@ GLYPHS = {
     "mac": dict(box=(18, 16),
                 mark=dict(c=(9, 8), R=8, cut=(8, 10), lines=((0, 4), (6, 10), (12, 16))),
                 sky=dict(x=0, w=2, gap=2, hs=(8, 16, 11, 13, 5), ground=16),
-                dots=dict(x=0, d=4, gap=3, y=12),
+                dots=dict(x=0, d=4, gap=3, y=6),
                 need=dict(apex=(9, 0.5), half=9, ground=16, edge=1, bar=(8, 5, 10, 10), dot=(8, 11, 10, 13))),
     "16": dict(box=(16, 16),
                mark=dict(c=(8, 8), R=8, cut=(7, 9), lines=((0, 4), (6, 10), (12, 16))),
                sky=dict(x=1, w=2, gap=1, hs=(7, 15, 10, 12, 5), ground=15),
-               dots=dict(x=0, d=4, gap=2, y=11),
+               dots=dict(x=0, d=4, gap=2, y=6),
                need=dict(apex=(8, 1), half=8, ground=15, edge=1, bar=(7, 5, 9, 10), dot=(7, 11, 9, 13))),
     "20": dict(box=(20, 20),
                mark=dict(c=(10, 10), R=9, cut=(9, 11), lines=((1, 6), (8, 12), (14, 19))),
                sky=dict(x=1, w=2, gap=2, hs=(9, 19, 13, 16, 6), ground=19),
-               dots=dict(x=1, d=4, gap=3, y=15),
+               dots=dict(x=1, d=4, gap=3, y=8),
                need=dict(apex=(10, 1.5), half=10, ground=19, edge=1, bar=(9, 7, 11, 13), dot=(9, 14, 11, 16))),
     "24": dict(box=(24, 24),
                mark=dict(c=(12, 12), R=11, cut=(11, 13), lines=((1, 7), (9, 15), (17, 23))),
                sky=dict(x=0, w=3, gap=2, hs=(12, 23, 15, 19, 8), ground=23),
-               dots=dict(x=0, d=6, gap=3, y=17),
+               dots=dict(x=0, d=6, gap=3, y=9),
                need=dict(apex=(12, 2), half=12, ground=23, edge=1.5, floor=2, bar=(11, 8, 13, 15), dot=(11, 17, 13, 19))),
 }
 STATES = (("ready", "ready"), ("listening", "listening"), ("writing", "writing"), ("needs", "needs you"))
@@ -317,7 +344,7 @@ def glyph_ops(kind, state, coloured):
         a_, b_, c_ = inner; fl = gr - n["floor"]
         inner = [a_, (a_[0] + (b_[0] - a_[0]) * (fl - a_[1]) / (b_[1] - a_[1]), fl), (a_[0] + (c_[0] - a_[0]) * (fl - a_[1]) / (c_[1] - a_[1]), fl)]
     return [("poly", rpoly_pts(tri, 1.0), "edge"), ("poly", rpoly_pts(inner, 0.5), "yellow"),
-            ("rect", n["bar"], "edge"), ("rect", n["dot"], "edge")]
+            ("rect", n["bar"], "mark"), ("rect", n["dot"], "mark")]
 
 
 def raster(kind, state, palette, coloured, scale=1, ss=16):
@@ -345,7 +372,7 @@ TEMPLATE = {"mac light": INK, "mac dark": PAGE, "win light": INK, "win dark": PA
 def glyph(kind, state, bar, coloured, scale):
     light = bar in ("mac light", "win light")
     pal = {"fg": TEMPLATE[bar], "red": RED if light else DRED, "blue": BLUE if light else DBLUE,
-           "yellow": YEL if light else DYEL, "edge": INK}
+           "yellow": YEL if light else DYEL, "edge": INK if light else DYEL, "mark": INK}
     return raster(kind, state, pal, coloured and state != "ready", scale)
 
 
@@ -446,9 +473,24 @@ def write_desktop():
                 glyph(kind, state, f"win {bar}", True, scale).save(tray / f"{state}-{px}-{bar}.png")
 
 
+def write_desktop_page(px=28):
+    """the mark at the top of the desktop window, in the page itself so it takes the page's colours"""
+    page = ROOT / "apps/desktop/ui/index.html"
+    voice, lines = bare_mark(px)
+    mark = (f'<svg class="mark" viewBox="0 0 {px} {px}" role="img" aria-label="OpenRamble">\n'
+            f'          <path class="voice" d="{voice}" />\n'
+            f'          <path class="bars" d="{lines}" />\n'
+            f'        </svg>')
+    text, found = re.subn(r'<svg class="mark".*?</svg>', lambda _: mark, page.read_text(), flags=re.S)
+    if found != 1:
+        raise SystemExit(f"{page}: expected one mark, found {found}")
+    page.write_text(text)
+
+
 if __name__ == "__main__":
     write_mac_icon()
     write_menu_bar()
     write_iphone_icon()
     write_desktop()
-    print("wrote the Mac, iPhone and desktop icons, the menu bar and the tray pictures")
+    write_desktop_page()
+    print("wrote the Mac, iPhone and desktop icons, the menu bar and the tray pictures, and the desktop page's mark")

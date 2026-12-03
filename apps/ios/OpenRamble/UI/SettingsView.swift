@@ -210,23 +210,18 @@ struct SettingsView: View {
         }
     }
 
-    /// A tool beside a row's name. The system sizes its own symbols with
-    /// the text; a Bauspiel drawing is sized the same way, so at the largest
+    /// A tool beside a row's name, sized with the text, so at the largest
     /// text no row's tool is left small.
-    @ViewBuilder private func icon(_ tool: String) -> some View {
-        if Tool.symbol(for: tool) != nil {
-            Tool.image(tool)
-        } else {
-            Image(tool)
-                .resizable()
-                .scaledToFit()
-                .frame(width: iconSide, height: iconSide)
-        }
+    private func icon(_ tool: String) -> some View {
+        Image(tool)
+            .resizable()
+            .scaledToFit()
+            .frame(width: iconSide, height: iconSide)
     }
 
     /// A row that leaves the app: the forward arrow, grey like the system's
     /// own chevron, at the row's trailing edge at every text size.
-    /// (Bauspiel's open triangle opens a pop-up, not a place.)
+    /// (Bauspiel's open chevron opens a pop-up, not a place.)
     private func leaving(_ label: some View) -> some View {
         HStack(spacing: 8) {
             label

@@ -3,11 +3,11 @@
 
     python3 design/icons/make.py
 
-The drawings are research/design-system-2026-12/v2/icons/make.py's, kept
-line for line: every icon on a 24 unit canvas (the wide signs on 30 by 24),
-put together from at most four kit pieces, with a drawing of its own on a 16
-unit canvas wherever the 24 one clogs at 16 px. Change a drawing here and run
-this; it rewrites
+Every icon sits on a 24 unit canvas (the wide signs on 30 by 24) and is put
+together from a few kit pieces. At 16 px a tool is drawn again on a 16 unit
+canvas, one unit to the pixel, every straight edge on a whole pixel and every
+gap 2 pixels; only close and edit, which are all slope, are the 24 drawing
+made small. Change a drawing here and run this; it rewrites
 
   apps/macos/OpenRamble/Assets.xcassets/Bauspiel/   vector image sets
   apps/ios/OpenRamble/Assets.xcassets/Bauspiel/     the same
@@ -238,7 +238,8 @@ def sign(name, colour=True, small=False):
         if name == "rec":   return draw(add(disc(8, 8, 12), T("red")))
         if name == "stop":  return draw(add(block(3, 3, 10, 10, 1.5), T("red")))
         if name == "done":  return draw(add(disc(8, 8, 12), T("green")), cut(TICK16))
-        if name == "sky":   return draw(add([block(4 * i, 14 - h * 2 // 3, 3, h * 2 // 3, 0.5) for i, h in enumerate(SKY)], T("red")))
+        if name == "sky":   # columns of 2 with gaps of 2, as in the menu bar: a gap of 1 closes on a dark ground
+            return draw(add([block(1 + 4 * i, 14 - h * 2 // 3, 2, h * 2 // 3, 0.5) for i, h in enumerate(SKY)], T("red")))
         if name == "dots":  return draw(add([disc(4 + 6 * i, 12, 4) for i in range(3)], T("blue")))
         if name == "need":
             o, i, m = need_parts(False)
@@ -259,19 +260,26 @@ SIGNS = [  # class, name on the page, what it means
 ]
 
 # ================================================================== the tools (one colour, currentColor)
+def chevron(cx, top, w, t):
+    """a chevron pointing down: w wide, its arms t thick measured across the page, its ends cut level"""
+    h = w / 2
+    return Poly([(cx - h, top), (cx - h + t, top), (cx, top + h - t), (cx + h - t, top), (cx + h, top), (cx, top + h)], 0.5)
+
+# One arrow serves back, forward, share, download and export: a head twice as wide as it is long, on a 4 unit
+# shaft, which lands on whole pixels at 24 and at 16.
 def T_search():
     c = 9.5
-    return draw(add(ring(c, c, 14, 3)), add(turned_block(c + 7.78, c + 7.78, 10, 3, 45)))
+    return draw(add(ring(c, c, 15, 4)), add(turned_block(c + 7.6, c + 7.6, 10, 4, 45)))
 
 def T_copy():
     return draw(add(block(4, 3, 11, 13)), add(block(9, 8, 11, 13), gap=2))
 
-def T_paste():
-    return draw(add(block(5, 5, 14, 17)), add(block(10, 2, 4, 4), gap=2))
+def T_paste():   # a wide clip across the board's top edge: a small nub read as a battery
+    return draw(add(block(4, 4, 16, 18)), add(block(8, 1, 8, 5, 1), gap=2))
 
 def T_share():
     tray = Poly([(4, 11), (7, 11), (7, 19), (17, 19), (17, 11), (20, 11), (20, 22), (4, 22)], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2, 2])
-    return draw(add(tray), add(block(10.5, 7, 3, 10)), add(tri((12, 2), (18, 9), (6, 9))))
+    return draw(add(tray), add(block(10, 7, 4, 10)), add(tri((12, 1), (19, 8), (5, 8))))
 
 def T_delete():
     return draw(add(block(4, 5, 16, 3)), add(block(9, 2, 6, 4)), add(block(6, 10, 12, 12)))
@@ -282,14 +290,14 @@ def T_more():
 def T_close():
     return draw(add([turned_block(12, 12, 19, 3, 45), turned_block(12, 12, 19, 3, -45)]))
 
-def T_back():   # the head 11 wide and 18 tall, the shaft 5: an arrow that weighs what the family weighs
-    return draw(add(tri((2, 12), (13, 3), (13, 21), 1.5)), add(block(12, 9.5, 10, 5)))
+def T_back():
+    return draw(add(tri((2, 12), (11, 3), (11, 21), 1.5)), add(block(10, 10, 12, 4)))
 
 def T_forward():
-    return draw(add(tri((22, 12), (11, 21), (11, 3), 1.5)), add(block(2, 9.5, 10, 5)))
+    return draw(add(tri((22, 12), (13, 21), (13, 3), 1.5)), add(block(2, 10, 12, 4)))
 
-def T_open():
-    return draw(add(tri((4, 9), (20, 9), (12, 17))))
+def T_open():   # a chevron, so it is never play turned on its side
+    return draw(add(chevron(12, 8, 16, 5)))
 
 def T_play():   # centred by its weight: the point reaches the right edge, the centroid sits on 12
     return draw(add(tri((7, 2.5), (22.5, 12), (7, 21.5), 1.5)))
@@ -310,9 +318,8 @@ def T_key():   # a keyboard: four keys, three keys half a key along, and the spa
     keys = [block(5 + 4 * i, 7, 2, 2, 0.5) for i in range(4)] + [block(7 + 4 * i, 11, 2, 2, 0.5) for i in range(3)]
     return draw(add(block(2, 5, 20, 14)), cut(keys), cut(block(7, 15, 10, 2, 0.5)))
 
-def T_words():   # spine, cover and the ribbon
-    ribbon = Poly([(13, 0), (16, 0), (16, 11), (14.5, 9.5), (13, 11)], [0, 0, 0.5, 0.5, 0.5])
-    return draw(add(block(5, 2, 14, 20)), cut(block(8, 0, 2, 24, 0)), cut(ribbon))
+def T_words():   # a closed book: the spine, and the title plate on its cover (a ribbon read as bookmarks)
+    return draw(add(block(5, 2, 14, 20)), cut(block(8, 0, 2, 24, 0)), cut(block(12, 6, 5, 3, 0.5)))
 
 def T_snippets():   # two quote marks; each tail 3 units at the root and ends in a 1 unit flat, so it survives 16 px
     def mark(cx, cy=9.75):
@@ -320,17 +327,17 @@ def T_snippets():   # two quote marks; each tail 3 units at the root and ends in
         return [disc(cx, cy, 8), tail]
     return draw(add(mark(7)), add(mark(17)))
 
-def T_history():
-    hands = Poly([(10.5, 7), (13.5, 7), (13.5, 10.5), (16, 10.5), (16, 13.5), (10.5, 13.5)], [0.5, 0.5, 0, 0.5, 0.5, 0.5])
-    return draw(add(ring(12, 12, 20, 3)), add(hands))
+def T_history():   # a solid disc with the hands cut out, as done is cut
+    hands = Poly([(10.5, 6), (13.5, 6), (13.5, 10.5), (17, 10.5), (17, 13.5), (10.5, 13.5)], [0.5, 0.5, 0, 0.5, 0.5, 0.5])
+    return draw(add(disc(12, 12, 18)), cut(hands))
 
-def T_meeting():
-    a = [block(2, 3, 12, 9), tri((4, 11), (8, 11), (4, 15.5), [0.5, 0.5, 0.5])]
-    b = [block(10, 9, 12, 9), tri((20, 17), (16, 17), (20, 21.5), [0.5, 0.5, 0.5])]
-    return draw(add(a), add(b, gap=2))
+def T_meeting():   # two people: the one behind stands clear of the one in front by the gap
+    back = [disc(17, 8, 6), half(17, 21, 12, 180)]
+    front = [disc(8, 7, 8), half(8, 21, 16, 180)]
+    return draw(add(back), cut([Disc(8, 7, 6), Disc(8, 21, 10)]), add(front))
 
-def T_screen():
-    return draw(add(block(2, 2, 20, 15)), cut(block(5, 5, 14, 9, 0.5)), add(disc(12, 9.5, 5)), add(block(7, 19, 10, 3)))
+def T_screen():   # the screen, the record sign cut into it, the foot
+    return draw(add(block(2, 3, 20, 14)), cut(disc(12, 10, 10)), add(disc(12, 10, 4)), add(block(7, 19, 10, 3)))
 
 def T_camera():   # the lens as tall as the body, so it stays a cone at 16 px
     return draw(add(block(2, 6, 12, 12)), add(tri((16, 12), (22, 6), (22, 18), [1, 0.5, 0.5])))
@@ -344,10 +351,11 @@ def T_folder():   # the back with its tab, and the front standing clear of it by
     return draw(add(back), add(block(3, 10.5, 18, 9.5), gap=2))
 
 def T_download():
-    return draw(add(block(10.5, 2, 3, 9)), add(tri((5, 9), (19, 9), (12, 16))), add(block(3, 19, 18, 3)))
+    return draw(add(block(10, 2, 4, 8)), add(tri((5, 9), (19, 9), (12, 16))), add(block(3, 19, 18, 3)))
 
-def T_export():   # the page, the shaft cut out through its edge, the head outside it
-    return draw(add(block(3, 3, 10, 18)), cut(block(7, 10.5, 8, 3, 0)), add(tri((15, 5), (22, 12), (15, 19), [0.5, 1, 0.5])))
+def T_export():   # the page with its corner cut; the arrow leaves through its edge (a plain slab read as sign out)
+    page = Poly([(3, 2), (10, 2), (14, 6), (14, 22), (3, 22)], [2, 0.5, 0.5, 2, 2])
+    return draw(add(page), cut(block(7, 10, 10, 4, 0)), add(tri((16, 5), (23, 12), (16, 19), [0.5, 1, 0.5])))
 
 def T_keep():
     return draw(add(block(7, 2, 10, 3)), add(block(9, 4, 6, 8)), add(block(5, 11, 14, 3)), add(tri((10.5, 14), (13.5, 14), (12, 22), [0, 0, 0.5])))
@@ -361,8 +369,8 @@ def T_edit():   # a pencil 8 thick: eraser, body and point
 def T_device():
     return draw(add(block(4, 4, 16, 11)), add(block(2, 17, 20, 3)))
 
-def T_info():
-    return draw(add(ring(12, 12, 20, 3)), add([dot(12, 7.5, 3), block(10.5, 11, 3, 6.5, 0.5)]))
+def T_info():   # a solid disc with the letter cut out
+    return draw(add(disc(12, 12, 18)), cut([disc(12, 7.5, 3.5), block(10.25, 10.5, 3.5, 7, 0.5)]))
 
 TOOLS = [  # key, name, a note only where the drawing is not the usual one
     ("search", "search", T_search, ""),
@@ -372,67 +380,128 @@ TOOLS = [  # key, name, a note only where the drawing is not the usual one
     ("delete", "delete", T_delete, "In ink. Red is only your voice."),
     ("more", "more", T_more, "Stands up, so it is never the writing dots."),
     ("close", "close", T_close, ""),
-    ("back", "back", T_back, "A solid arrow. A thin chevron fades at 16 px."),
+    ("back", "back", T_back, "A solid arrow."),
     ("forward", "forward", T_forward, ""),
-    ("open", "open", T_open, ""),
+    ("open", "open", T_open, "A chevron. A triangle is play, turned."),
     ("play", "play", T_play, ""),
     ("pause", "pause", T_pause, ""),
     ("settings", "settings", T_settings, ""),
     ("microphone", "microphone", T_microphone, ""),
     ("sound", "sound out", T_sound, "One wave. A second one clogs."),
     ("key", "key", T_key, "A keyboard. One cap alone reads as a screen."),
-    ("words", "your words", T_words, "A book, because a dictionary is one."),
+    ("words", "your words", T_words, "A book with its title, because a dictionary is one."),
     ("snippets", "snippets", T_snippets, ""),
     ("history", "history", T_history, ""),
-    ("meeting", "meeting", T_meeting, "Two voices, not two heads."),
-    ("screen", "screen recording", T_screen, ""),
+    ("meeting", "meeting", T_meeting, "Two people. Two speech bubbles are a chat."),
+    ("screen", "screen recording", T_screen, "The record sign, cut into the screen."),
     ("camera", "camera", T_camera, "A film camera, because it moves."),
     ("file", "file", T_file, ""),
     ("folder", "folder", T_folder, ""),
     ("download", "download", T_download, ""),
-    ("export", "export", T_export, "The arrow leaves the page."),
+    ("export", "export", T_export, "The arrow leaves the page. Its cut corner says it is a page."),
     ("keep", "keep", T_keep, ""),
     ("edit", "edit", T_edit, ""),
     ("device", "on this device", T_device, "The computer itself. No cloud to cross out."),
     ("info", "info", T_info, ""),
 ]
 
-# 16 px drawings, one unit = one pixel, for the tools that clog when the 24 drawing is shrunk
+# 16 px drawings, one unit = one pixel: every straight edge on a whole pixel, every gap 2 pixels
+def S_search():
+    return draw(add(ring(6.5, 6.5, 11, 3)), add(turned_block(12, 12, 6, 3, 45, 0.5)))
+
 def S_copy():
-    return draw(add(block(2, 1, 8, 10, 1)), add(block(6, 5, 8, 10, 1), gap=1))
+    return draw(add(block(2, 1, 8, 10, 1)), add(block(6, 5, 8, 10, 1), gap=2))
 
 def S_paste():
-    return draw(add(block(3, 3, 10, 12, 1.5)), add(block(6, 1, 4, 3, 0.5), gap=1))
+    return draw(add(block(2, 3, 12, 12, 1.5)), add(block(6, 1, 4, 4, 1), gap=2))
 
-def S_key():   # two rows of four, the second one pixel along, and the space bar
-    keys = [block(2 + 3 * i, 5, 2, 2, 0) for i in range(4)] + [block(3 + 3 * i, 8, 2, 2, 0) for i in range(4)]
-    return draw(add(block(1, 3, 14, 12, 1.5)), cut(keys), cut(block(4, 11, 8, 2, 0)))
+def S_share():
+    tray = Poly([(2, 7), (4, 7), (4, 12), (12, 12), (12, 7), (14, 7), (14, 14), (2, 14)], [0.5, 0.5, 0, 0, 0.5, 0.5, 1.5, 1.5])
+    return draw(add(tray), add(block(7, 4, 2, 6, 0)), add(tri((8, 0), (13, 5), (3, 5), 0.5)))
 
-def S_info():
-    return draw(add(ring(8, 8, 14, 2)), add([block(7, 4, 2, 2, 0.5), block(7, 7, 2, 5, 0.5)]))
+def S_delete():
+    return draw(add(block(2, 3, 12, 2, 0.5)), add(block(6, 1, 4, 2, 0.5)), add(block(3, 7, 10, 8, 1.5)))
 
-def S_words():   # the cover alone: at 16 the spine cut leaves a barcode
-    ribbon = Poly([(9, 0), (12, 0), (12, 7), (10.5, 5.5), (9, 7)], [0, 0, 0, 0, 0])
-    return draw(add(block(2, 1, 12, 14, 1)), cut(ribbon))
+def S_more():   # three dots of 3 on the half pixel: a 2 pixel dot is too faint, a 4 pixel one leaves 1 pixel gaps
+    return draw(add([disc(7.5, 2.5, 3), disc(7.5, 7.5, 3), disc(7.5, 12.5, 3)]))
 
-def S_export():
-    return draw(add(block(1, 1, 8, 14, 1)), cut(block(4, 7, 6, 2, 0)), add(tri((11, 3), (15.5, 8), (11, 13), [0, 0.75, 0])))
+def S_back():
+    return draw(add(tri((1, 8), (7, 2), (7, 14), 1)), add(block(6, 7, 9, 2, 0.5)))
 
-def S_camera():
-    return draw(add(block(1, 4, 8, 8, 1)), add(tri((11, 8), (15, 4), (15, 12), [0.5, 0, 0])))
+def S_forward():
+    return draw(add(tri((15, 8), (9, 14), (9, 2), 1)), add(block(1, 7, 9, 2, 0.5)))
 
-def S_meeting():   # side by side, the tails pointing out: a conversation, not a stack of pages
-    a = [block(1, 1, 9, 7, [1, 1, 1, 0]), tri((1, 8), (4, 8), (1, 11), [0, 0, 0])]
-    b = [block(7, 5, 8, 7, [1, 1, 0, 1]), tri((15, 12), (12, 12), (15, 15), [0, 0, 0])]
-    return draw(add(a), add(b, gap=1))
+def S_open():
+    return draw(add(chevron(8, 5, 12, 3)))
+
+def S_play():
+    return draw(add(tri((4, 2), (14, 8), (4, 14), 1)))
+
+def S_pause():
+    return draw(add([block(3, 2, 4, 12, 1), block(9, 2, 4, 12, 1)]))
+
+def S_settings():
+    return draw(add([turned_block(8, 8, 2, 14, a, 0) for a in (0, 60, 120)]), add(disc(8, 8, 10)), cut(disc(8, 8, 4)))
+
+def S_microphone():
+    return draw(add(block(6, 1, 4, 8, 2)), add(Arc(8, 6, 6, 4, 0, 180)), add(block(7, 11, 2, 3, 0)), add(block(4, 13, 8, 2, 0.5)))
+
+def S_sound():
+    return draw(add([block(1, 5, 4, 6, 0.5), tri((9, 2), (9, 14), (2, 8), 0.5)]), add(Arc(6, 8, 8, 6, -40, 40)))
+
+def S_key():   # three keys and the space bar: holes and bridges 2 pixels each
+    keys = [block(3 + 4 * i, 6, 2, 2, 0) for i in range(3)]
+    return draw(add(block(1, 4, 14, 10, 1.5)), cut(keys), cut(block(5, 10, 6, 2, 0)))
+
+def S_words():
+    return draw(add(block(2, 1, 12, 14, 1.5)), cut(block(4, 0, 2, 16, 0)), cut(block(8, 4, 4, 2, 0)))
 
 def S_snippets():
     def mark(cx):
         return [disc(cx, 6, 6), Poly([(cx + 3, 6), (cx, 6), (cx - 2, 13), (cx, 13)], [0, 0, 0, 0])]
     return draw(add(mark(4)), add(mark(12)))
 
-TOOLS16 = {"copy": S_copy, "paste": S_paste, "key": S_key, "info": S_info, "words": S_words,
-           "export": S_export, "camera": S_camera, "meeting": S_meeting, "snippets": S_snippets}
+def S_history():
+    hands = Poly([(7, 4), (9, 4), (9, 7), (12, 7), (12, 9), (7, 9)], 0)
+    return draw(add(disc(8, 8, 14)), cut(hands))
+
+def S_meeting():
+    back = [disc(13, 6, 4), half(12, 15, 8, 180)]
+    front = [disc(6, 5, 6), half(6, 15, 10, 180)]
+    return draw(add(back), cut([Disc(6, 5, 5), Disc(6, 15, 7)]), add(front))
+
+def S_screen():
+    return draw(add(block(1, 1, 14, 10, 1.5)), cut(disc(8, 6, 6)), add(disc(8, 6, 2)), add(block(4, 13, 8, 2, 0.5)))
+
+def S_camera():
+    return draw(add(block(1, 4, 8, 8, 1)), add(tri((11, 8), (15, 4), (15, 12), [0.5, 0, 0])))
+
+def S_file():
+    return draw(add(Poly([(3, 1), (9, 1), (13, 5), (13, 15), (3, 15)], [1.5, 0, 0, 1.5, 1.5])))
+
+def S_folder():
+    back = Poly([(2, 2), (7, 2), (8, 3), (14, 3), (14, 5), (2, 5)], [1, 0.5, 0, 1, 0, 0])
+    return draw(add(back), add(block(2, 7, 12, 7, 1.5)))
+
+def S_download():
+    return draw(add(block(7, 1, 2, 6, 0.5)), add(tri((3, 6), (13, 6), (8, 11), 0.5)), add(block(2, 13, 12, 2, 0.5)))
+
+def S_export():
+    page = Poly([(1, 1), (6, 1), (9, 4), (9, 15), (1, 15)], [1.5, 0, 0, 1.5, 1.5])
+    return draw(add(page), cut(block(4, 8, 8, 2, 0)), add(tri((11, 4), (16, 9), (11, 14), [0, 0.75, 0])))
+
+def S_keep():
+    needle = Poly([(7, 9), (9, 9), (9, 13), (8, 15), (7, 13)], 0)
+    return draw(add(block(5, 1, 6, 2, 0.5)), add(block(6, 3, 4, 4, 0)), add(block(3, 7, 10, 2, 0.5)), add(needle))
+
+def S_device():
+    return draw(add(block(3, 2, 10, 7, 1)), add(block(1, 11, 14, 2, 0.5)))
+
+def S_info():
+    return draw(add(disc(8, 8, 14)), cut([block(7, 4, 2, 2, 0), block(7, 7, 2, 5, 0)]))
+
+SLOPES = {"close", "edit"}          # all diagonal: no edge to put on a pixel, so the 24 drawing is made small
+TOOLS16 = {key: globals()[f"S_{key}"] for key, *_ in TOOLS if key not in SLOPES}
 
 # ================================================================== outputs
 TOKENS = json.loads((ROOT / "design/tokens.json").read_text())["colour"]

@@ -357,7 +357,7 @@ private struct GeneralSettings: View {
                             Button {
                                 state.setAppMode(nil, for: entry.key)
                             } label: {
-                                Image(systemName: "xmark.circle.fill")
+                                ToolIcon(symbol: "xmark", size: 12)
                                     .foregroundStyle(Bauspiel.Palette.grey)
                             }
                             .buttonStyle(.plain)
@@ -723,8 +723,7 @@ private struct SetupSettings: View {
                             Button(role: .destructive) {
                                 state.deleteVoiceprint(vp.id)
                             } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 12))
+                                ToolIcon(symbol: "trash", size: 12)
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -954,10 +953,8 @@ private struct DictionarySettings: View {
             ) {
                 if state.replacements.isEmpty {
                     VStack(spacing: 8) {
-                        Image(systemName: "character.book.closed")
-                            .font(.system(size: 24, weight: .light))
+                        ToolIcon(symbol: "character.book.closed", size: 24)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .accessibilityHidden(true)
                         Text(L10n.tr("No personal replacements yet"))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -1053,10 +1050,8 @@ private struct DictionarySettings: View {
             ) {
                 if state.snippets.isEmpty {
                     VStack(spacing: 8) {
-                        Image(systemName: "text.badge.plus")
-                            .font(.system(size: 24, weight: .light))
+                        ToolIcon(symbol: "text.badge.plus", size: 24)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .accessibilityHidden(true)
                         Text(L10n.tr("No voice snippets yet"))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Bauspiel.Palette.grey)

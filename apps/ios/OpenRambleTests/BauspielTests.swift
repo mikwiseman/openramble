@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import OpenRamble
 
@@ -98,16 +99,16 @@ final class DownloadPaceTests: XCTestCase {
 }
 
 final class ToolTests: XCTestCase {
-    func testTheIPhoneKeepsTheSystemsSearchCopyShareAndDelete() {
-        XCTAssertEqual(Tool.symbol(for: "ic-search"), "magnifyingglass")
-        XCTAssertEqual(Tool.symbol(for: "ic-copy"), "doc.on.doc")
-        XCTAssertEqual(Tool.symbol(for: "ic-share"), "square.and.arrow.up")
-        XCTAssertEqual(Tool.symbol(for: "ic-delete"), "trash")
-    }
-
-    func testEveryOtherToolIsBauspielsMoreIncluded() {
-        for name in ["ic-more", "ic-close", "ic-play", "ic-edit", "ic-settings", "ic-snippets"] {
-            XCTAssertNil(Tool.symbol(for: name), name)
+    /// One family on every platform: the iPhone draws search, copy, share
+    /// and delete itself, as the Mac, Windows and Linux do.
+    func testEveryToolTheAppNamesIsDrawnInTheFamily() {
+        let named = [
+            "ic-search", "ic-copy", "ic-share", "ic-delete", "ic-more", "ic-close", "ic-play", "ic-pause",
+            "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-words", "ic-key", "ic-microphone",
+            "ic-download", "ic-sound", "ic-meeting", "ic-forward",
+        ]
+        for name in named {
+            XCTAssertNotNil(UIImage(named: name), name)
         }
     }
 }
