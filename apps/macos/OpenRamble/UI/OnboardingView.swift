@@ -186,15 +186,10 @@ struct OnboardingView: View {
             HStack(alignment: .top, spacing: 12) {
                 ToolIcon(symbol: "laptopcomputer")
                     .foregroundStyle(Bauspiel.Palette.ink)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(PrivacySentence.text)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(L10n.tr("No account. Free and open source."))
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
+                Text(PrivacySentence.text)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentBlock(padding: 12)
