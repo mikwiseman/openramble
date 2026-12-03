@@ -4748,6 +4748,7 @@ public final class AppState: ObservableObject {
     /// Announces a finished local recording on this Mac only (zero network),
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
+        meetingStore?.markCompleted(id)
         let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)

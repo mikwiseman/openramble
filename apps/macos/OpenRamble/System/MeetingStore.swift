@@ -28,6 +28,7 @@ import Foundation
 /// honest. A voice note is a meeting with one participant.
 public struct MeetingStore: Sendable {
     public static let incompleteDirectoryName = ".incomplete"
+    public static let lastCompletedMarkerName = ".last-completed"
     public static let metadataFileName = "meta.json"
     public static let transcriptFileName = "transcript.json"
     public static let videoFileName = "video.mp4"
@@ -164,6 +165,15 @@ public struct MeetingStore: Sendable {
     public func publish(_ id: UUID) throws {
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         try fileManager.moveItem(at: incompleteDirectory(for: id), to: directory(for: id))
+    }
+
+    /// Touches a hidden marker inside `Recordings/` when transcription completes
+    /// so non-recursive `launchd` WatchPaths wake immediately after long meetings
+    /// or slow imports. Invisible to `list()` (hidden file + non-UUID name).
+    public func markCompleted(_ id: UUID) {
+        try? fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        let marker = root.appending(path: Self.lastCompletedMarkerName, directoryHint: .notDirectory)
+        try? Data((id.uuidString + "\n").utf8).write(to: marker, options: .atomic)
     }
 
     @discardableResult

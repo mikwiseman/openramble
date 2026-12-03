@@ -1,7 +1,7 @@
 {
   "name": "openramble",
   "displayName": "OpenRamble",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Personalize OpenRamble's offline dictionary across Mac and iPhone from your work context, auto-publish finished recordings to Codex Sites, Claude/Antigravity Artifacts or offline pages, and transcribe audio locally.",
   "author": {
     "name": "Mik Wiseman",

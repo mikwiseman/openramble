@@ -726,7 +726,7 @@ struct IOSFeatureGuideContent: View {
                 IOSGuideRow(
                     symbol: "text.book.closed",
                     title: "Words and voice snippets",
-                    detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff."
+                    detail: "Teach custom names and spoken triggers in Settings under Words & Snippets. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff — or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
                 )
                 Divider()
                 IOSGuideRow(

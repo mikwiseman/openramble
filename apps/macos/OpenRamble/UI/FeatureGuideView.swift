@@ -415,6 +415,12 @@ struct FeatureGuideView: View {
                     title: L10n.tr("Move your list between Mac and iPhone"),
                     detail: L10n.tr("Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account.")
                 )
+                BlockDivider(inset: 44)
+                GuideFeatureRow(
+                    symbol: "sparkles",
+                    title: L10n.tr("Personalize automatically with AI"),
+                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.")
+                )
             }
         }
     }
@@ -490,8 +496,13 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.on.doc",
                     title: L10n.tr("Use transcripts with Antigravity, Claude Code, and Codex"),
-                    detail: L10n.tr("Click Copy for Agent on any recording in the Library, or let local scripts run \"openramble dictionary\" and \"openramble meetings get latest\" directly from disk. The OpenRamble plugin personalizes your dictionary from your projects and publishes finished meetings.")
+                    detail: L10n.tr("Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link.")
                 )
+                BlockDivider(inset: 44)
+                BlockCell {
+                    AIQuickConnectRow()
+                        .padding(.leading, 34)
+                }
             }
 
             GuideCard(title: L10n.tr("Verified local privacy")) {

@@ -155,6 +155,36 @@ class BridgeRuntimeTests(unittest.TestCase):
             self.assertEqual(len(items), 1)
             self.assertEqual(items[0]["url"], html_path.as_uri())
 
+    def test_install_plugin_is_idempotent_when_rerun_from_installed_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp)
+            env = dict(os.environ)
+            env["HOME"] = str(fake_home)
+
+            first = subprocess.run(
+                [sys.executable, str(BRIDGE_SCRIPT), "install-plugin", "--all"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(first.stdout)
+            installed_script = fake_home / ".gemini" / "config" / "plugins" / "openramble" / "scripts" / "openramble-bridge.py"
+            self.assertTrue(installed_script.is_file())
+            self.assertEqual(len(payload["claude"]), 3)
+            self.assertEqual(len(payload["codex"]), 3)
+
+            # Re-running directly from the installed copy must not delete itself.
+            second = subprocess.run(
+                [sys.executable, str(installed_script), "install-plugin", "--all"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertTrue(installed_script.is_file())
+            self.assertEqual(len(json.loads(second.stdout)["codex"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

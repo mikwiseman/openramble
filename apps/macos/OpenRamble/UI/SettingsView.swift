@@ -810,6 +810,8 @@ private struct SetupSettings: View {
                 )
             }
 
+            AIWorkflowSettings()
+
             CommandLineToolSettings()
         }
         .task { await state.refreshModelState() }

@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.50.0"
-    CURRENT_PROJECT_VERSION: "98"
+    MARKETING_VERSION: "0.50.1"
+    CURRENT_PROJECT_VERSION: "99"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -83,6 +83,12 @@ targets:
         buildPhase: resources
       - path: OpenRamble/Resources/AppIcon.icns
         buildPhase: resources
+      - path: ../../plugins/openramble
+        type: folder
+        buildPhase: resources
+        excludes:
+          - "tests/**"
+          - "**/__pycache__/**"
     dependencies:
       - target: OpenRambleCLI
         embed: true
@@ -185,6 +191,16 @@ targets:
         # matching private key is missing, recover it through AGENTS.md; never
         # generate a replacement. scripts/release.sh verifies the exact pair.
         SUPublicEDKey: "9ATQM2BrR8XItn19YR1bHKzPn32SZ2oiyJb3dbqaJOI="
+    postBuildScripts:
+      - name: Strip AI plugin test and cache files
+        basedOnDependencyAnalysis: false
+        script: |
+          PLUGIN_DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/openramble"
+          if [ -d "$PLUGIN_DST" ]; then
+            rm -rf "$PLUGIN_DST/tests"
+            find "$PLUGIN_DST" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+            find "$PLUGIN_DST" -name "*.pyc" -delete 2>/dev/null || true
+          fi
 
   OpenRambleCLI:
     type: tool
