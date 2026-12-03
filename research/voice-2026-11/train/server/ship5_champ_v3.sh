@@ -158,7 +158,7 @@ do_build_raw() {
   [ -d "$M/yodas-granary-ru" ] && ls "$M/yodas-granary-ru"/*.jsonl >/dev/null 2>&1 || \
     "$TRAIN_PY" -m data.build yodas-granary --parquet "$DATA_ROOT"/yodas-granary/data/ru[0-9][0-9][0-9]/*/*.parquet \
       --export-dir "$TRAIN_ROOT/audio" --out "$M/yodas-granary-ru"
-  cat "$M/yodas-granary-ru/"*.jsonl > "$M/yodas-granary-ru-all.jsonl"
+  find "$M/yodas-granary-ru" -name '*.jsonl' -type f | sort | xargs cat > "$M/yodas-granary-ru-all.jsonl"
 
   # Free unpacked YODAS + AMI parquets after audio extraction so disk stays spacious
   if [ -s "$M/yodas-granary-ru-all.jsonl" ] && [ "$(wc -l < "$M/yodas-granary-ru-all.jsonl")" -gt 100000 ]; then
