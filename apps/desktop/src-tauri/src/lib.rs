@@ -18,7 +18,7 @@ use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 use take::TakeBlock;
 use tauri::menu::{Menu, MenuItem};
@@ -27,25 +27,18 @@ use tauri::Manager;
 
 /// Listen for the dictation key and run a take for each gesture.
 ///
-/// rdev's listener never returns, so it owns a thread of its own. Everything it
-/// decides comes from [`HotkeyTracker`]; this closure only turns an action into
-/// a call.
+/// The platform listener owns a thread. Everything it decides comes from
+/// [`HotkeyTracker`]; this closure only turns an action into a call.
 fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let tracker = Mutex::new(HotkeyTracker::new(hotkey));
-
-        let result = rdev::listen(move |event| {
-            let at = origin.elapsed();
-            let action = {
-                let mut tracker = tracker
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                match event.event_type {
-                    rdev::EventType::KeyPress(key) => tracker.key_down(key, at),
-                    rdev::EventType::KeyRelease(key) => tracker.key_up(key, at),
-                    _ => Action::None,
-                }
+        let mut tracker = HotkeyTracker::new(hotkey);
+        let key_event = move |key, pressed, at: Instant| {
+            let elapsed = at.saturating_duration_since(origin);
+            let action = if pressed {
+                tracker.key_down(key, elapsed)
+            } else {
+                tracker.key_up(key, elapsed)
             };
 
             match action {
@@ -63,7 +56,18 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
                 Action::AbortShortcut => runner.shortcut(),
                 Action::StopHandsFree | Action::None => {}
             }
-        });
+        };
+        #[cfg(windows)]
+        let result = adapters::windows_keyboard::listen(key_event);
+        #[cfg(not(windows))]
+        let result = {
+            let mut key_event = key_event;
+            rdev::listen(move |event| match event.event_type {
+                rdev::EventType::KeyPress(key) => key_event(key, true, Instant::now()),
+                rdev::EventType::KeyRelease(key) => key_event(key, false, Instant::now()),
+                _ => {}
+            })
+        };
 
         if let Err(error) = result {
             // Almost always a missing permission: Accessibility on macOS, or an

@@ -3181,6 +3181,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "winapi",
  "winreg 0.55.0",
  "x11rb",
 ]
