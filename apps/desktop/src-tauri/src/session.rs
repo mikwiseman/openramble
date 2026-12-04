@@ -46,6 +46,8 @@ pub enum Refusal {
     NoModel,
     /// The microphone could not be opened, in the audio stack's words.
     Microphone(String),
+    /// The OS refused microphone access.
+    MicrophonePermission(String),
 }
 
 impl std::fmt::Display for Refusal {
@@ -53,7 +55,7 @@ impl std::fmt::Display for Refusal {
         match self {
             Refusal::Busy => write!(f, "A dictation is already in progress."),
             Refusal::NoModel => write!(f, "The voice model is not installed yet."),
-            Refusal::Microphone(error) => write!(f, "{error}"),
+            Refusal::Microphone(error) | Refusal::MicrophonePermission(error) => f.write_str(error),
         }
     }
 }

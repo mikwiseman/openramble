@@ -288,6 +288,7 @@
         copiedShort: ["copied · Ctrl+V pastes", "скопировано · Ctrl+V вставит"],
         kept: ["kept", "сохранено"],
         noMicrophone: ["no microphone", "нет микрофона"],
+        microphonePermission: ["allow mic access", "разрешите доступ к микрофону"],
         listening: ["listening", "слушаю"],
         // The dictation key, as it is drawn on its cap: the side in
         // lowercase, the key as its own legend.
@@ -430,7 +431,7 @@
       function drawEnding({ ending }) {
         mark = "";
         rest();
-        const needs = ending === "noMicrophone";
+        const needs = ending === "noMicrophone" || ending === "microphonePermission";
         only(needs ? "need" : "done", "word");
         const sign = el(needs ? "need" : "done");
         sign.classList.remove("is-new");
