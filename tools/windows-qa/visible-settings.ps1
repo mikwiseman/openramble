@@ -1,23 +1,47 @@
-param([string]$Installer)
+param([Parameter(Mandatory)][string]$Installer)
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $env:GITHUB_WORKSPACE 'windows-visible-settings'
 New-Item -ItemType Directory -Force $folder | Out-Null
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, OSArchitecture |
     ConvertTo-Json | Set-Content (Join-Path $folder 'os.json')
-if (!$Installer) {
-    $Installer = Join-Path $env:RUNNER_TEMP 'OpenRamble_0.52.0_x64-setup.exe'
-    curl.exe -fLsS 'https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/OpenRamble_0.52.0_x64-setup.exe' -o $Installer
-    if ($LASTEXITCODE -ne 0) { throw 'Could not download the published package' }
-}
 $destination = 'C:\openramble-visibility-qa'
 $env:OPENRAMBLE_SUPPORT_ROOT = Join-Path $env:RUNNER_TEMP 'openramble-visibility-data'
 $env:RUST_BACKTRACE = '1'
 $sha = (Get-FileHash -Algorithm SHA256 $Installer).Hash.ToLowerInvariant()
 Write-Host "Installer SHA-256 $sha"
-$setup = Start-Process $Installer -ArgumentList '/S', "/D=$destination" -Wait -PassThru
-if ($setup.ExitCode -ne 0) { throw "Installer exit $($setup.ExitCode)" }
-$binary = Join-Path $destination 'openramble-desktop.exe'
-Write-Host "App SHA-256 $((Get-FileHash -Algorithm SHA256 $binary).Hash)"
+if ([IO.Path]::GetExtension($Installer) -eq '.msi') {
+    $log = Join-Path $folder 'msiexec.log'
+    $arguments = '/i "{0}" /qn /norestart /l*vx "{1}"' -f $Installer,$log
+    $setup = Start-Process -FilePath "$env:WINDIR\System32\msiexec.exe" -ArgumentList $arguments -Wait -PassThru
+    if ($setup.ExitCode -notin 0,3010) { throw "MSI exit $($setup.ExitCode)" }
+    $roots = @($env:ProgramFiles, $env:ProgramW6432, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) |
+        Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+    $found = @(foreach ($root in $roots) {
+        Get-ChildItem -LiteralPath $root -Filter 'openramble-desktop.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue
+    })
+    $installed = @($found | Sort-Object -Property FullName -Unique)
+    if ($installed.Count -ne 1) { throw "Expected one installed MSI executable, found $($installed.Count)" }
+    $binary = $installed[0].FullName
+} else {
+    $setup = Start-Process $Installer -ArgumentList '/S', "/D=$destination" -Wait -PassThru
+    if ($setup.ExitCode -ne 0) { throw "NSIS exit $($setup.ExitCode)" }
+    $binary = Join-Path $destination 'openramble-desktop.exe'
+}
+$appSha = (Get-FileHash -Algorithm SHA256 $binary).Hash.ToLowerInvariant()
+$bytes = [IO.File]::ReadAllBytes($binary)
+$peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
+$subsystem = [BitConverter]::ToUInt16($bytes, $peOffset + 24 + 68)
+[ordered]@{
+    installer = Split-Path $Installer -Leaf
+    installerSha256 = $sha
+    installerExit = $setup.ExitCode
+    appPath = $binary
+    appSha256 = $appSha
+    subsystem = $subsystem
+    osArchitecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+} | ConvertTo-Json | Set-Content (Join-Path $folder 'install.json')
+Write-Host "Installed app SHA-256 $appSha"
+if ($subsystem -ne 2) { throw 'The app does not use the Windows GUI subsystem' }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'
 using System;

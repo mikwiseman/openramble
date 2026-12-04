@@ -1,4 +1,4 @@
-name: Windows visible Settings matrix
+name: Final Windows installers and visible Settings
 on:
   push:
     branches: [codex/openramble-windows-version-qa]
@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025, windows-11-arm]
-        package: [published, candidate]
+        package: [nsis, msi]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -19,25 +19,21 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: matrix.package == 'candidate'
         with:
           name: openramble-windows
           path: candidate
-          run-id: 47280380571
+          run-id: 47286893791
           github-token: ${{ github.token }}
       - name: Verify the right visible window
         shell: powershell
         run: |
-          $path = ''
-          if ('${{ matrix.package }}' -eq 'candidate') {
-            $file = Get-ChildItem -Path candidate -Recurse -Filter '*-setup.exe' | Select-Object -First 1
-            if (!$file) { throw 'Candidate installer missing' }
-            $path = $file.FullName
-          }
-          ./tools/windows-qa/visible-settings.ps1 -Installer $path
+          $pattern = if ('${{ matrix.package }}' -eq 'msi') { '*.msi' } else { '*-setup.exe' }
+          $files = @(Get-ChildItem -Path candidate -Recurse -Filter $pattern)
+          if ($files.Count -ne 1) { throw "Expected one candidate installer matching $pattern, found $($files.Count)" }
+          ./tools/windows-qa/visible-settings.ps1 -Installer $files[0].FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: visible-settings-${{ matrix.os }}-${{ matrix.package }}
+          name: final-install-${{ matrix.os }}-${{ matrix.package }}
           path: windows-visible-settings/
           retention-days: 7
