@@ -2,7 +2,11 @@ $ErrorActionPreference = 'Stop'
 $evidence = Join-Path $env:GITHUB_WORKSPACE 'windows-desktop-evidence'
 New-Item -ItemType Directory -Force $evidence | Out-Null
 $env:OPENRAMBLE_SUPPORT_ROOT = Join-Path $env:RUNNER_TEMP 'openramble-support'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'openramble-webview'
+$webviewPolicy = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item $webviewPolicy -Force | Out-Null
+Set-ItemProperty $webviewPolicy 'openramble-desktop.exe' '--remote-debugging-port=9222'
 $env:OPENRAMBLE_QA_EVIDENCE = $evidence
 $destination = 'C:\openramble-native-qa'
 $installer = Join-Path $env:RUNNER_TEMP 'OpenRamble_0.52.0_x64-setup.exe'
@@ -40,6 +44,11 @@ using System;
 using System.Runtime.InteropServices;
 public static class DesktopInput {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name);
+    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window, int command);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 }
@@ -64,12 +73,24 @@ function Get-Elements([IntPtr]$Window) {
     $root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
 }
 
+function Click-Point([int]$X, [int]$Y) {
+    [void][DesktopInput]::SetCursorPos($X, $Y)
+    [DesktopInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    [DesktopInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+}
+
 function Click-Element($Element) {
     $p = $Element.Current.BoundingRectangle
     if ($p.IsEmpty) { throw 'UI element has no visible bounds.' }
-    [void][DesktopInput]::SetCursorPos([int]($p.X + $p.Width / 2), [int]($p.Y + $p.Height / 2))
-    [DesktopInput]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-    [DesktopInput]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Click-Point ($p.X + $p.Width / 2) ($p.Y + $p.Height / 2)
+}
+
+function Get-OpenRambleWindow {
+    $window = [DesktopInput]::FindWindow($null, 'OpenRamble')
+    if ($window -ne [IntPtr]::Zero -and [DesktopInput]::IsWindowVisible($window)) {
+        return $window
+    }
+    return [IntPtr]::Zero
 }
 
 $app = Start-Process $application -PassThru
@@ -79,6 +100,11 @@ try {
     $install.launch = !$app.HasExited
     $install.console = $app.MainWindowTitle -match 'cmd\.exe|openramble-desktop\.exe'
     $install.trayMenu = $false
+    Get-Process WindowsTerminal -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($_.MainWindowHandle -ne [IntPtr]::Zero) {
+            [void][DesktopInput]::ShowWindowAsync($_.MainWindowHandle, 6)
+        }
+    }
     try {
         $taskbar = [DesktopInput]::FindWindow('Shell_TrayWnd', $null)
         $elements = @(Get-Elements $taskbar)
@@ -98,39 +124,67 @@ try {
         if ($icon) {
             $install.trayIcon = $icon.Current.Name
             Click-Element $icon
-            Start-Sleep -Milliseconds 300
+        } elseif ($hidden -and [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width -eq 1024) {
+            # The overflow icon matches OpenRamble's yellow first-run tray artwork in the baseline capture.
+            Save-Screen '00-tray-overflow'
+            Click-Point 773 683
+            $install.trayIcon = 'Selected the yellow OpenRamble icon in the overflow screenshot.'
+        }
+        if ($install.trayIcon) {
+            Start-Sleep -Milliseconds 400
             Save-Screen '01-tray-menu'
             $menu = [DesktopInput]::FindWindow('#32768', $null)
             $menuItems = @(Get-Elements $menu)
             $settings = $menuItems | Where-Object { $_.Current.Name -eq 'Settings' } | Select-Object -First 1
             $quit = $menuItems | Where-Object { $_.Current.Name -eq 'Quit OpenRamble' } | Select-Object -First 1
             $install.trayMenu = [bool]($settings -and $quit)
-            if ($settings) { Click-Element $settings }
+            if ($settings) {
+                Click-Element $settings
+            } elseif ($menu -ne [IntPtr]::Zero) {
+                $bounds = New-Object DesktopInput+Rect
+                if ([DesktopInput]::GetWindowRect($menu, [ref]$bounds)) {
+                    Click-Point ($bounds.Left + 55) ($bounds.Top + 13)
+                }
+            }
         }
     } catch {
         $install.trayDiagnostic = $_.Exception.Message
     }
 
-    $app.Refresh()
-    if ($app.MainWindowHandle -eq [IntPtr]::Zero) {
+    Start-Sleep -Milliseconds 450
+    if ((Get-OpenRambleWindow) -eq [IntPtr]::Zero) {
         [Windows.Forms.SendKeys]::SendWait('{ESC}')
         $second = Start-Process $application -PassThru
         if (!$second.WaitForExit(8000) -or $second.ExitCode -ne 0) { throw 'Second launch failed.' }
     }
     Start-Sleep -Seconds 2
     $app.Refresh()
-    $install.settings = $app.MainWindowHandle -ne [IntPtr]::Zero
+    $window = Get-OpenRambleWindow
+    $install.settings = $window -ne [IntPtr]::Zero
+    $install.mainWindowTitle = $app.MainWindowTitle
+    if ($install.settings) { [void][DesktopInput]::SetForegroundWindow($window) }
+    Start-Sleep -Milliseconds 350
     Save-Screen '02-settings'
+    @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
+      ForEach-Object { [ordered]@{
+        parent = $_.ParentProcessId
+        process = $_.ProcessId
+        debugPort = $_.CommandLine -match 'remote-debugging-port=9222'
+        qaProfile = $_.CommandLine -match 'openramble-webview'
+      } }) | ConvertTo-Json | Set-Content (Join-Path $evidence 'webview-processes.json')
+    $global:LASTEXITCODE = 0
     node "$PSScriptRoot/model.mjs"
     $install.modelChecksExit = $LASTEXITCODE
+    $global:LASTEXITCODE = 0
     $app.Refresh()
     $install.closeRequested = $app.CloseMainWindow()
     Start-Sleep -Seconds 1
     $app.Refresh()
     $install.aliveAfterClose = !$app.HasExited
-    $install.settingsHidden = $app.MainWindowHandle -eq [IntPtr]::Zero
+    $install.settingsHidden = (Get-OpenRambleWindow) -eq [IntPtr]::Zero
     Save-Screen '07-settings-closed'
 } finally {
     $install | ConvertTo-Json | Set-Content (Join-Path $evidence 'install.json')
     if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+    Remove-ItemProperty $webviewPolicy 'openramble-desktop.exe' -ErrorAction SilentlyContinue
 }

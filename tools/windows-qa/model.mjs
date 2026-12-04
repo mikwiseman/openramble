@@ -36,8 +36,10 @@ try {
   const page = await waitFor(async () => {
     try {
       const targets = await fetch('http://127.0.0.1:9222/json/list').then(response => response.json());
+      evidence.targets = targets.map(({type, title, url}) => ({type, title, url}));
       return targets.find(entry => entry.type === 'page' && !entry.url.includes('take.html'));
-    } catch {
+    } catch (error) {
+      evidence.endpoint = error.cause?.code ?? error.message;
       return undefined;
     }
   }, Boolean, 12000);
