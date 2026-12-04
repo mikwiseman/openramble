@@ -8,7 +8,7 @@ Set-Content -LiteralPath $Installer -Stream Zone.Identifier -Encoding Ascii -Val
 $report = [ordered]@{
     installerSha256 = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLowerInvariant()
     signature = (Get-AuthenticodeSignature $Installer).Status.ToString()
-    zone = @(Get-Content -LiteralPath $Installer -Stream Zone.Identifier)
+    zone = @(Get-Content -LiteralPath $Installer -Stream Zone.Identifier | ForEach-Object { $_.ToString() })
     policy = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name EnableSmartScreen -ErrorAction SilentlyContinue).EnableSmartScreen
     shell = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' -Name SmartScreenEnabled -ErrorAction SilentlyContinue).SmartScreenEnabled
     warningSeen = $false
@@ -17,16 +17,52 @@ $report = [ordered]@{
 }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type @'
+using System.Runtime.InteropServices;
+public static class SmartScreenPointer {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.UIntPtr extra);
+    public static void Click(int x, int y) {
+        SetCursorPos(x, y);
+        mouse_event(2, 0, 0, 0, System.UIntPtr.Zero);
+        mouse_event(4, 0, 0, 0, System.UIntPtr.Zero);
+    }
+}
+'@
 
-function Save-Desktop([string]$File) {
+function Read-Desktop {
     $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $image = [Drawing.Bitmap]::new($screen.Width, $screen.Height)
     $graphics = [Drawing.Graphics]::FromImage($image)
     try {
         $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, $image.Size)
-        $image.Save((Join-Path $folder $File))
+        return $image
     } finally {
         $graphics.Dispose()
+    }
+}
+
+function Save-Desktop([string]$File) {
+    $image = Read-Desktop
+    try { $image.Save((Join-Path $folder $File)) } finally { $image.Dispose() }
+}
+
+function Test-ObservedPrompt([switch]$Expanded) {
+    # The Server 2025 warning can be visible without exposing its controls
+    # through UI Automation. Check the recorded dialog geometry before clicking.
+    $image = Read-Desktop
+    try {
+        if ($image.Width -ne 1024 -or $image.Height -ne 768) { return $false }
+        $blue = [Drawing.Color]::FromArgb(0, 103, 192).ToArgb()
+        $white = [Drawing.Color]::White.ToArgb()
+        $visible = $image.GetPixel(512, 384).ToArgb() -eq $blue -and
+                   $image.GetPixel(247, 100).ToArgb() -eq $blue -and
+                   $image.GetPixel(665, 538).ToArgb() -eq $white
+        if ($Expanded) {
+            return $visible -and $image.GetPixel(580, 538).ToArgb() -eq $white
+        }
+        return $visible
+    } finally {
         $image.Dispose()
     }
 }
@@ -54,25 +90,29 @@ function Find-Setup {
 try {
     Start-Process explorer.exe -ArgumentList ('"{0}"' -f $Installer)
     $more = $null
+    $seen = $false
     for ($attempt = 0; $attempt -lt 35; $attempt++) {
         $more = Find-SmartScreenControl 'More info'
-        if ($more -or (Find-Setup)) { break }
+        $seen = $more -or (Test-ObservedPrompt)
+        if ($seen -or (Find-Setup)) { break }
         Start-Sleep -Milliseconds 400
     }
     Save-Desktop 'initial.png'
-    if ($more) {
+    if ($seen) {
         $report.warningSeen = $true
-        Invoke-Control $more
+        if ($more) { Invoke-Control $more } else { [SmartScreenPointer]::Click(298, 224) }
         $run = $null
+        $canRun = $false
         for ($attempt = 0; $attempt -lt 20; $attempt++) {
             $run = Find-SmartScreenControl 'Run anyway'
-            if ($run) { break }
+            $canRun = $run -or (Test-ObservedPrompt -Expanded)
+            if ($canRun) { break }
             Start-Sleep -Milliseconds 350
         }
         Save-Desktop 'expanded.png'
-        if ($run) {
+        if ($canRun) {
             $report.runAnywayAvailable = $true
-            Invoke-Control $run
+            if ($run) { Invoke-Control $run } else { [SmartScreenPointer]::Click(601, 550) }
         }
     }
     for ($attempt = 0; $attempt -lt 22; $attempt++) {
