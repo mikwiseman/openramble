@@ -2,21 +2,15 @@ $ErrorActionPreference = 'Stop'
 $evidence = Join-Path $env:GITHUB_WORKSPACE 'windows-desktop-evidence'
 New-Item -ItemType Directory -Force $evidence | Out-Null
 $env:OPENRAMBLE_SUPPORT_ROOT = Join-Path $env:RUNNER_TEMP 'openramble-support'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'openramble-webview'
-$webviewPolicy = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-New-Item $webviewPolicy -Force | Out-Null
-Set-ItemProperty $webviewPolicy 'openramble-desktop.exe' '--remote-debugging-port=9222'
-$env:OPENRAMBLE_QA_EVIDENCE = $evidence
 $destination = 'C:\openramble-native-qa'
 $installer = Join-Path $env:RUNNER_TEMP 'OpenRamble_0.52.0_x64-setup.exe'
 
 Get-CimInstance Win32_OperatingSystem |
     Select-Object Caption, Version, BuildNumber, OSArchitecture |
     ConvertTo-Json | Set-Content (Join-Path $evidence 'os.json')
-Get-PnpDevice -PresentOnly -Class AudioEndpoint -ErrorAction SilentlyContinue |
-    Select-Object Status, FriendlyName |
-    ConvertTo-Json | Set-Content (Join-Path $evidence 'audio-devices.json')
+$audioDevices = @(Get-PnpDevice -PresentOnly -Class AudioEndpoint -ErrorAction SilentlyContinue |
+    Select-Object Status, FriendlyName)
+ConvertTo-Json -InputObject $audioDevices | Set-Content (Join-Path $evidence 'audio-devices.json')
 Get-Service Audiosrv, AudioEndpointBuilder, 'cbdhsvc*' |
     Select-Object Name, Status, StartType |
     ConvertTo-Json | Set-Content (Join-Path $evidence 'services.json')
@@ -86,8 +80,9 @@ function Click-Element($Element) {
 }
 
 function Get-OpenRambleWindow {
-    $window = [DesktopInput]::FindWindow($null, 'OpenRamble')
-    if ($window -ne [IntPtr]::Zero -and [DesktopInput]::IsWindowVisible($window)) {
+    $app.Refresh()
+    $window = $app.MainWindowHandle
+    if ($app.MainWindowTitle -eq 'OpenRamble' -and [DesktopInput]::IsWindowVisible($window)) {
         return $window
     }
     return [IntPtr]::Zero
@@ -137,7 +132,8 @@ try {
             $menuItems = @(Get-Elements $menu)
             $settings = $menuItems | Where-Object { $_.Current.Name -eq 'Settings' } | Select-Object -First 1
             $quit = $menuItems | Where-Object { $_.Current.Name -eq 'Quit OpenRamble' } | Select-Object -First 1
-            $install.trayMenu = [bool]($settings -and $quit)
+            $install.trayMenu = $menu -ne [IntPtr]::Zero
+            $install.trayMenuAccessible = [bool]($settings -and $quit)
             if ($settings) {
                 Click-Element $settings
             } elseif ($menu -ne [IntPtr]::Zero) {
@@ -165,17 +161,27 @@ try {
     if ($install.settings) { [void][DesktopInput]::SetForegroundWindow($window) }
     Start-Sleep -Milliseconds 350
     Save-Screen '02-settings'
-    @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
-      ForEach-Object { [ordered]@{
-        parent = $_.ParentProcessId
-        process = $_.ProcessId
-        debugPort = $_.CommandLine -match 'remote-debugging-port=9222'
-        qaProfile = $_.CommandLine -match 'openramble-webview'
-      } }) | ConvertTo-Json | Set-Content (Join-Path $evidence 'webview-processes.json')
-    $global:LASTEXITCODE = 0
-    node "$PSScriptRoot/model.mjs"
-    $install.modelChecksExit = $LASTEXITCODE
-    $global:LASTEXITCODE = 0
+    if ($install.settings) {
+        $rect = New-Object DesktopInput+Rect
+        if ([DesktopInput]::GetWindowRect($window, [ref]$rect)) {
+            $work = [Windows.Forms.Screen]::FromHandle($window).WorkingArea
+            $install.placement = [ordered]@{
+                left = $rect.Left
+                right = $rect.Right
+                top = $rect.Top
+                bottom = $rect.Bottom
+                workLeft = $work.Left
+                workRight = $work.Right
+                workTop = $work.Top
+                workBottom = $work.Bottom
+                fits = $rect.Left -ge $work.Left -and $rect.Top -ge $work.Top -and
+                       $rect.Right -le $work.Right -and $rect.Bottom -le $work.Bottom
+            }
+        }
+        [void][DesktopInput]::ShowWindowAsync($window, 3)
+        Start-Sleep -Milliseconds 400
+        . "$PSScriptRoot/model.ps1"
+    }
     $app.Refresh()
     $install.closeRequested = $app.CloseMainWindow()
     Start-Sleep -Seconds 1
@@ -186,5 +192,4 @@ try {
 } finally {
     $install | ConvertTo-Json | Set-Content (Join-Path $evidence 'install.json')
     if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
-    Remove-ItemProperty $webviewPolicy 'openramble-desktop.exe' -ErrorAction SilentlyContinue
 }
