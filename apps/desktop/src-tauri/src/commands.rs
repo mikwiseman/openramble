@@ -129,6 +129,11 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
 }
 
 #[tauri::command]
+pub fn copy_history_text(text: String) -> Result<(), String> {
+    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub fn delete_history_entry(
     dictation: State<'_, Arc<Dictation>>,
     id: String,

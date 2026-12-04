@@ -114,6 +114,28 @@ impl X11Clipboard {
             .next()
     }
 
+    fn focused_window_is_terminal(&self, window: x11rb::protocol::xproto::Window) -> bool {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+
+        if window == x11rb::NONE {
+            return false;
+        }
+        let Ok(cookie) = self.connection.get_property(
+            false,
+            window,
+            AtomEnum::WM_CLASS,
+            AtomEnum::STRING,
+            0,
+            256,
+        ) else {
+            return false;
+        };
+        let Ok(reply) = cookie.reply() else {
+            return false;
+        };
+        is_linux_terminal_wm_class(&reply.value)
+    }
+
     fn owner(&self) -> Option<u32> {
         use x11rb::protocol::xproto::ConnectionExt;
 
@@ -176,6 +198,80 @@ pub enum Borrowed {
 /// If a second dictation replaced ours, that dictation owns the restore.
 pub fn should_restore(current: Option<&str>, what_we_wrote: &str) -> bool {
     current.is_some_and(|current| current == what_we_wrote)
+}
+
+/// Whether a Linux X11 `WM_CLASS` property (`instance\0class\0`) belongs to a
+/// terminal emulator whose clipboard paste shortcut is `Ctrl+Shift+V`.
+pub fn is_linux_terminal_wm_class(raw: &[u8]) -> bool {
+    const TERMINALS: &[&str] = &[
+        "alacritty",
+        "blackbox",
+        "com.mitchellh.ghostty",
+        "contour",
+        "cool-retro-term",
+        "deepin-terminal",
+        "evilvte",
+        "foot",
+        "footclient",
+        "ghostty",
+        "gnome-terminal",
+        "gnome-terminal-server",
+        "guake",
+        "hyper",
+        "kgx",
+        "kitty",
+        "konsole",
+        "lxterminal",
+        "mate-terminal",
+        "mlterm",
+        "org.wezfurlong.wezterm",
+        "ptyxis",
+        "qterminal",
+        "rio",
+        "roxterm",
+        "rxvt",
+        "sakura",
+        "st",
+        "st-256color",
+        "tabby",
+        "terminator",
+        "terminology",
+        "tilda",
+        "tilix",
+        "urxvt",
+        "uxterm",
+        "warp",
+        "dev.warp.warp",
+        "wezterm",
+        "wezterm-gui",
+        "xfce4-terminal",
+        "xterm",
+        "yakuake",
+    ];
+    raw.split(|&byte| byte == 0)
+        .filter(|segment| !segment.is_empty())
+        .filter_map(|segment| std::str::from_utf8(segment).ok())
+        .any(|name| {
+            TERMINALS
+                .iter()
+                .any(|terminal| name.eq_ignore_ascii_case(terminal))
+        })
+}
+
+/// Whether a Windows foreground window class is a shell desktop or taskbar
+/// surface that cannot receive dictated text.
+pub fn is_windows_shell_surface(class_name: &str) -> bool {
+    const SHELL_SURFACES: &[&str] = &[
+        "Progman",
+        "WorkerW",
+        "Shell_TrayWnd",
+        "Shell_SecondaryTrayWnd",
+        "NotifyIconOverflowWindow",
+        "TaskListThumbnailWnd",
+    ];
+    SHELL_SURFACES
+        .iter()
+        .any(|surface| class_name.eq_ignore_ascii_case(surface))
 }
 
 /// What to put back, given what was borrowed.
@@ -272,18 +368,30 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
         return Ok(());
     }
 
-    let paste_number = with_clipboard(|state| {
+    #[cfg(windows)]
+    let target = super::windows_paste::PasteTarget::foreground().ok_or(InjectError::NoTarget)?;
+
+    let (paste_number, paste_with_shift) = with_clipboard(|state| {
         #[cfg(target_os = "linux")]
-        // An unsupported window manager can return no property. A definite
-        // lack of a keyboard target means the words must wait.
-        if state
-            .selection
-            .as_ref()
-            .and_then(X11Clipboard::focused_window)
-            == Some(x11rb::NONE)
-        {
-            return Err(InjectError::NoTarget);
-        }
+        let paste_with_shift = {
+            // An unsupported window manager can return no property. A definite
+            // lack of a keyboard target means the words must wait.
+            let focused = state
+                .selection
+                .as_ref()
+                .and_then(X11Clipboard::focused_window);
+            if focused == Some(x11rb::NONE) {
+                return Err(InjectError::NoTarget);
+            }
+            focused.is_some_and(|window| {
+                state
+                    .selection
+                    .as_ref()
+                    .is_some_and(|selection| selection.focused_window_is_terminal(window))
+            })
+        };
+        #[cfg(not(target_os = "linux"))]
+        let paste_with_shift = false;
 
         let current = state.clipboard.get_text();
         let already_borrowed = state
@@ -322,19 +430,15 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
             borrowed,
             owner: state.owner(),
         });
-        Ok(state.paste_number)
+        Ok((state.paste_number, paste_with_shift))
     })?;
 
-    #[cfg(windows)]
-    let target = super::windows_paste::PasteTarget::foreground();
-    send_paste()?;
+    send_paste(paste_with_shift)?;
 
     std::thread::spawn(move || {
         std::thread::sleep(RESTORE_DELAY);
         #[cfg(windows)]
-        if let Some(target) = target {
-            target.wait_for_input();
-        }
+        target.wait_for_input();
         let _ = with_clipboard(|state| {
             if state.paste_number != paste_number {
                 return Ok(());
@@ -346,10 +450,20 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
             if !paste.owns(current.as_deref(), state.owner()) {
                 return Ok(());
             }
-            if let Borrowed::Image(image) = paste.borrowed {
-                let _ = state.clipboard.set_image(image);
-            } else if let Some(previous) = restoration(&paste.borrowed) {
-                let _ = state.clipboard.set_text(previous.to_owned());
+            match paste.borrowed {
+                Borrowed::Image(image) => {
+                    let _ = state.clipboard.set_image(image);
+                }
+                Borrowed::Text(previous) => {
+                    // Mark the restored text excluded from clipboard history so
+                    // restoring what was already there does not duplicate it in
+                    // Win+V, Cloud Clipboard, or Linux clipboard managers.
+                    let _ = write_dictated_text(&mut state.clipboard, &previous);
+                }
+                Borrowed::Nothing => {
+                    let _ = state.clipboard.clear();
+                }
+                Borrowed::Unreadable => {}
             }
             Ok(())
         });
@@ -393,32 +507,54 @@ fn write_dictated_text(_clipboard: &mut Clipboard, text: &str) -> Result<(), Inj
 }
 
 /// The paste shortcut for this platform.
-fn send_paste() -> Result<(), InjectError> {
-    use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+fn send_paste(with_shift: bool) -> Result<(), InjectError> {
+    #[cfg(windows)]
+    {
+        let _ = with_shift;
+        super::windows_paste::send_paste()
+    }
+    #[cfg(not(windows))]
+    {
+        use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
-    let mut enigo = Enigo::new(&Settings::default())
-        .map_err(|error| InjectError::Keystroke(error.to_string()))?;
+        let mut enigo = Enigo::new(&Settings::default())
+            .map_err(|error| InjectError::Keystroke(error.to_string()))?;
 
-    // Command on macOS, Control everywhere else.
-    let modifier = if cfg!(target_os = "macos") {
-        Key::Meta
-    } else {
-        Key::Control
-    };
+        // Command on macOS, Control everywhere else.
+        let modifier = if cfg!(target_os = "macos") {
+            Key::Meta
+        } else {
+            Key::Control
+        };
 
-    let mut press = |key, direction| {
-        enigo
-            .key(key, direction)
-            .map_err(|error| InjectError::Keystroke(error.to_string()))
-    };
+        let mut press = |key, direction| {
+            enigo
+                .key(key, direction)
+                .map_err(|error| InjectError::Keystroke(error.to_string()))
+        };
 
-    press(modifier, Direction::Press)?;
-    let typed = press(Key::Unicode('v'), Direction::Click);
-    // The modifier is released even if the keystroke failed. A stuck modifier
-    // would leave the person's keyboard behaving as though a key were welded
-    // down, which is far worse than a dictation that did not paste.
-    let released = press(modifier, Direction::Release);
-    typed.and(released)
+        press(modifier, Direction::Press)?;
+        let typed = if with_shift {
+            match press(Key::Shift, Direction::Press) {
+                Ok(()) => {
+                    // Use uppercase 'V' while Shift is held so libxdo emits
+                    // Keysym::V rather than unshifted 'v' on non-Latin XKB maps
+                    // (such as Russian), matching Ctrl+Shift+V in terminals.
+                    let clicked = press(Key::Unicode('V'), Direction::Click);
+                    let shift_released = press(Key::Shift, Direction::Release);
+                    clicked.and(shift_released)
+                }
+                Err(error) => Err(error),
+            }
+        } else {
+            press(Key::Unicode('v'), Direction::Click)
+        };
+        // The modifier is released even if the keystroke failed. A stuck modifier
+        // would leave the person's keyboard behaving as though a key were welded
+        // down, which is far worse than a dictation that did not paste.
+        let released = press(modifier, Direction::Release);
+        typed.and(released)
+    }
 }
 
 #[cfg(test)]
@@ -471,5 +607,55 @@ mod tests {
     #[test]
     fn the_restore_waits_long_enough_for_a_slow_application_to_read() {
         assert!(RESTORE_DELAY >= Duration::from_millis(500));
+    }
+
+    #[test]
+    fn linux_terminal_wm_classes_use_ctrl_shift_v() {
+        for raw in [
+            &b"xfce4-terminal\0Xfce4-terminal\0"[..],
+            &b"gnome-terminal-server\0Gnome-terminal\0"[..],
+            &b"konsole\0konsole\0"[..],
+            &b"Alacritty\0Alacritty\0"[..],
+            &b"kitty\0kitty\0"[..],
+            &b"org.wezfurlong.wezterm\0org.wezfurlong.wezterm\0"[..],
+            &b"com.mitchellh.ghostty\0ghostty\0"[..],
+            &b"xterm\0XTerm\0"[..],
+        ] {
+            assert!(is_linux_terminal_wm_class(raw), "{raw:?}");
+        }
+        for raw in [
+            &b""[..],
+            &b"firefox\0Firefox\0"[..],
+            &b"code\0Code\0"[..],
+            &b"gedit\0Gedit\0"[..],
+            &b"chromium\0Chromium\0"[..],
+        ] {
+            assert!(!is_linux_terminal_wm_class(raw), "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn windows_shell_surfaces_are_not_paste_targets() {
+        for class_name in [
+            "Progman",
+            "WorkerW",
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "NotifyIconOverflowWindow",
+            "TaskListThumbnailWnd",
+            "shell_traywnd",
+        ] {
+            assert!(is_windows_shell_surface(class_name), "{class_name}");
+        }
+        for class_name in [
+            "",
+            "Notepad",
+            "Chrome_WidgetWin_1",
+            "ConsoleWindowClass",
+            "CASCADIA_HOSTING_WINDOW_CLASS",
+            "Windows.UI.Core.CoreWindow",
+        ] {
+            assert!(!is_windows_shell_surface(class_name), "{class_name}");
+        }
     }
 }

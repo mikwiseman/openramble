@@ -11,7 +11,7 @@
 //! tell the difference between "broken" and "I did not hold the key properly"
 //! and will keep trying.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Which display server this session is running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,6 +173,14 @@ pub fn choose_injection(
     }
 }
 
+/// Default socket path for `ydotoold` when `YDOTOOL_SOCKET` is not set.
+pub fn default_ydotool_socket(xdg_runtime_dir: Option<&str>) -> PathBuf {
+    match xdg_runtime_dir.map(str::trim).filter(|dir| !dir.is_empty()) {
+        Some(dir) => Path::new(dir).join(".ydotool_socket"),
+        None => PathBuf::from("/run/user/1000/.ydotool_socket"),
+    }
+}
+
 /// Look at the running system and decide.
 pub fn detect() -> SessionCapabilities {
     let env = |name: &str| std::env::var(name).ok();
@@ -184,7 +192,7 @@ pub fn detect() -> SessionCapabilities {
 
     let ydotool_socket = env("YDOTOOL_SOCKET")
         .map(|path| Path::new(&path).exists())
-        .unwrap_or_else(|| Path::new("/run/user/1000/.ydotool_socket").exists());
+        .unwrap_or_else(|| default_ydotool_socket(env("XDG_RUNTIME_DIR").as_deref()).exists());
     let wtype_available = which("wtype");
     let compositor = env("XDG_CURRENT_DESKTOP");
 
@@ -353,5 +361,21 @@ mod tests {
         assert!(InjectionTier::VirtualDevice < InjectionTier::ClipboardOnly);
         assert!(InjectionTier::Direct.types_for_you());
         assert!(!InjectionTier::ClipboardOnly.types_for_you());
+    }
+
+    #[test]
+    fn default_ydotool_socket_follows_xdg_runtime_dir() {
+        assert_eq!(
+            default_ydotool_socket(Some("/run/user/1005")),
+            PathBuf::from("/run/user/1005/.ydotool_socket")
+        );
+        assert_eq!(
+            default_ydotool_socket(Some("")),
+            PathBuf::from("/run/user/1000/.ydotool_socket")
+        );
+        assert_eq!(
+            default_ydotool_socket(None),
+            PathBuf::from("/run/user/1000/.ydotool_socket")
+        );
     }
 }

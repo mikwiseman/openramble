@@ -1039,8 +1039,12 @@
           use.setAttribute("href", "#sg-done-16");
           done.appendChild(use);
           copy.appendChild(done);
-          copy.addEventListener("click", () => {
-            navigator.clipboard.writeText(row.text);
+          copy.addEventListener("click", async () => {
+            try {
+              await invoke("copy_history_text", { text: row.text });
+            } catch {
+              return;
+            }
             copy.classList.add("is-done");
             copy.setAttribute("aria-label", "Copied");
             setTimeout(() => {
