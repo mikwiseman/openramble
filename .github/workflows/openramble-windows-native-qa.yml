@@ -13,17 +13,30 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the Tauri CLI
-        shell: bash
-        run: cargo install tauri-cli --version "^2" --locked
+        shell: powershell
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'cargo-tauri.zip'
+          $source = 'https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.0/cargo-tauri-x86_64-pc-windows-msvc.zip'
+          Invoke-WebRequest -UseBasicParsing $source -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'BC23EF46BD4FA12D8492A7B47C671B3DA91AAFF1599D127A39782D6FBD87D154') {
+            throw 'The Tauri CLI archive did not match its release digest.'
+          }
+          $directory = Join-Path $env:RUNNER_TEMP 'cargo-tauri'
+          Expand-Archive $archive $directory
+          $cli = Get-ChildItem $directory -Recurse -Filter 'cargo-tauri.exe' | Select-Object -First 1
+          if (!$cli) { throw 'The Tauri CLI archive did not contain cargo-tauri.exe.' }
+          Add-Content -Path $env:GITHUB_PATH -Value $cli.DirectoryName
       - name: Build the candidate
         shell: bash
         env:
           STATIC_VCRUNTIME: "true"
-        run: cargo tauri build --config apps/desktop/src-tauri/tauri.conf.json --bundles nsis
+        run: cargo tauri build --config apps/desktop/src-tauri/tauri.conf.json --bundles nsis,msi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-static-runtime-candidate
-          path: target/release/bundle/nsis/*-setup.exe
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/msi/*.msi
           if-no-files-found: error
       - name: Verify the candidate installer in the Windows desktop session
         shell: powershell
