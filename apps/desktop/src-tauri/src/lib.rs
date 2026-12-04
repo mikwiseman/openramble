@@ -30,6 +30,14 @@ use tauri::Manager;
 /// decides comes from [`HotkeyTracker`]; this closure only turns an action into
 /// a call.
 fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
+    #[cfg(target_os = "linux")]
+    {
+        use adapters::linux_session::{detect, HotkeyCapability};
+        if detect().hotkey == HotkeyCapability::Unavailable {
+            return;
+        }
+    }
+
     std::thread::spawn(move || {
         let origin = Instant::now();
         let tracker = Mutex::new(HotkeyTracker::new(hotkey));
