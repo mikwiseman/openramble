@@ -1,0 +1,23 @@
+name: Windows desktop evidence
+on:
+  push:
+    branches: [codex/openramble-windows-native-qa]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify the published installer in the Windows desktop session
+        shell: powershell
+        run: ./tools/windows-qa/installed.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: windows-desktop-evidence
+          path: windows-desktop-evidence/
+          retention-days: 7
