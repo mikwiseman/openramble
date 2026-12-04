@@ -95,20 +95,22 @@ impl SessionCapabilities {
     ///
     /// Empty when the session can do everything.
     pub fn notices(&self) -> Vec<&'static str> {
+        if self.hotkey == HotkeyCapability::Unavailable {
+            return vec![
+                "Keyboard dictation is unavailable in this Wayland session. \
+                 Sign in to an X11 session to use the dictation key.",
+            ];
+        }
+
         let mut notices = Vec::new();
         if let Some(notice) = self.injection.notice() {
             notices.push(notice);
         }
-        match self.hotkey {
-            HotkeyCapability::ToggleOnly => notices.push(
+        if self.hotkey == HotkeyCapability::ToggleOnly {
+            notices.push(
                 "This desktop reports only when the dictation key is pressed, not when it \
                  is released. Press once to start dictating and again to stop.",
-            ),
-            HotkeyCapability::Unavailable => notices.push(
-                "This desktop does not allow OpenRamble to watch the dictation key. \
-                 Dictation cannot be started by keyboard here.",
-            ),
-            HotkeyCapability::HoldToTalk => {}
+            );
         }
         notices
     }
@@ -193,19 +195,18 @@ pub fn detect() -> SessionCapabilities {
         compositor.as_deref(),
     );
 
-    let hotkey = match display_server {
-        DisplayServer::X11 | DisplayServer::Unknown => HotkeyCapability::HoldToTalk,
-        // Under Wayland the keyboard is only visible through the portal, and
-        // whether releases arrive depends on the compositor. Assumed present
-        // until the portal says otherwise; the toggle fallback exists for when
-        // it does not.
-        DisplayServer::Wayland => HotkeyCapability::HoldToTalk,
-    };
-
     SessionCapabilities {
         display_server,
         injection,
-        hotkey,
+        hotkey: choose_hotkey(display_server),
+    }
+}
+
+fn choose_hotkey(display_server: DisplayServer) -> HotkeyCapability {
+    match display_server {
+        DisplayServer::X11 | DisplayServer::Unknown => HotkeyCapability::HoldToTalk,
+        // The listener uses X11. XWayland cannot see keys in native Wayland apps.
+        DisplayServer::Wayland => HotkeyCapability::Unavailable,
     }
 }
 
@@ -306,6 +307,20 @@ mod tests {
         // It says what to do about it, not merely what is wrong.
         assert!(notices[0].contains("clipboard"), "{}", notices[0]);
         assert!(notices[0].contains("ydotool"), "{}", notices[0]);
+    }
+
+    #[test]
+    fn a_wayland_session_explains_why_its_key_cannot_work() {
+        let session = SessionCapabilities {
+            display_server: DisplayServer::Wayland,
+            injection: InjectionTier::CompositorProtocol,
+            hotkey: choose_hotkey(DisplayServer::Wayland),
+        };
+        assert_eq!(session.hotkey, HotkeyCapability::Unavailable);
+        assert!(session
+            .notices()
+            .iter()
+            .any(|notice| notice.contains("Wayland") && notice.contains("X11")));
     }
 
     #[test]
