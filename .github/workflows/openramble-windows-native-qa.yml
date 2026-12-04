@@ -1,67 +1,43 @@
-name: Windows MSI installation evidence
+name: Windows visible Settings matrix
 on:
   push:
     branches: [codex/openramble-windows-version-qa]
 permissions:
+  actions: read
   contents: read
 jobs:
-  msi:
+  desktop:
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025, windows-11-arm]
+        package: [published, candidate]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - name: Verify published MSI in an empty runner
-        shell: pwsh
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: matrix.package == 'candidate'
+        with:
+          name: openramble-windows
+          path: candidate
+          run-id: 47280380571
+          github-token: ${{ github.token }}
+      - name: Verify the right visible window
+        shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
-          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,BuildNumber,OSArchitecture
-          $artifact = 'OpenRamble_0.52.0_x64_en-US.msi'
-          $package = Join-Path $env:RUNNER_TEMP $artifact
-          $evidence = Join-Path $pwd 'windows-msi-evidence'
-          New-Item -ItemType Directory $evidence -Force | Out-Null
-          $log = Join-Path $evidence 'msiexec.log'
-          curl.exe -fLsS "https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/$artifact" -o $package
-          if ($LASTEXITCODE -ne 0) { throw 'MSI download failed.' }
-          $digest = (Get-FileHash -Algorithm SHA256 $package).Hash.ToLowerInvariant()
-          if ($digest -ne 'a03e75544c0dfd4a9cf9d2b57df57991c2c3dcb420d5dbdc971abdd7478b2267') { throw "MSI digest mismatch $digest" }
-          Write-Host "Published MSI digest $digest"
-          $args = '/i "{0}" /qn /norestart /l*vx "{1}"' -f $package,$log
-          $install = Start-Process -FilePath "$env:WINDIR\System32\msiexec.exe" -ArgumentList $args -Wait -PassThru
-          Write-Host "Windows Installer process exited $($install.ExitCode)"
-          if (Test-Path $log) {
-            Select-String -LiteralPath $log -Pattern 'Product: OpenRamble','Property\(S\): INSTALLDIR','Property\(S\): ProductState','Return value 3' | Select-Object -Last 20
+          $path = ''
+          if ('${{ matrix.package }}' -eq 'candidate') {
+            $file = Get-ChildItem -Path candidate -Recurse -Filter '*-setup.exe' | Select-Object -First 1
+            if (!$file) { throw 'Candidate installer missing' }
+            $path = $file.FullName
           }
-          if ($install.ExitCode -notin 0,3010) { throw "Windows Installer exit $($install.ExitCode)." }
-          $roots = @($env:ProgramFiles, $env:ProgramW6432, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
-          $found = @(foreach ($root in $roots) {
-            Get-ChildItem -LiteralPath $root -Filter 'openramble-desktop.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue
-          })
-          if ($found.Length -eq 0) { throw 'No installed OpenRamble executable found.' }
-          $app = $found[0].FullName
-          Write-Host "Executable $app with digest $((Get-FileHash -Algorithm SHA256 $app).Hash)"
-          $process = Start-Process $app -PassThru
-          try {
-            Start-Sleep -Seconds 4
-            $process.Refresh()
-            if ($process.HasExited) { throw "Installed executable exited early: $($process.ExitCode)" }
-            $second = Start-Process $app -PassThru
-            if (!$second.WaitForExit(12000)) { throw 'Second launch did not activate the first instance.' }
-            for ($i = 0; $i -lt 30; $i++) {
-              $process.Refresh()
-              if ($process.MainWindowHandle -ne 0) { break }
-              Start-Sleep -Milliseconds 300
-            }
-            if ($process.MainWindowHandle -eq 0) { throw 'Settings window did not open.' }
-            Write-Host 'PASS Windows Installer, GUI launch, single instance, visible Settings.'
-          } finally {
-            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
-          }
+          ./tools/windows-qa/visible-settings.ps1 -Installer $path
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: windows-msi-${{ matrix.os }}
-          path: windows-msi-evidence/
+          name: visible-settings-${{ matrix.os }}-${{ matrix.package }}
+          path: windows-visible-settings/
           retention-days: 7
