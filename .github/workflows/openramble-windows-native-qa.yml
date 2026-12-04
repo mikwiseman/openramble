@@ -1,27 +1,48 @@
-name: Windows 11 clipboard history evidence
+name: Published Windows 0.52.1 installer checks
 on:
   push:
     branches: [codex/openramble-windows-version-qa]
 permissions:
   contents: read
 jobs:
-  clipboard:
-    runs-on: windows-11-arm
-    timeout-minutes: 10
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+        package: [nsis, msi]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          ref: 99b95c5c65fc0c05104ab8f9406ae91755cc33ee
-          path: candidate-source
-          persist-credentials: false
-      - shell: powershell
-        run: ./tools/windows-qa/clipboard-history-arm.ps1
+      - name: Install the exact public asset and reopen Settings
+        shell: powershell
+        env:
+          PACKAGE_KIND: ${{ matrix.package }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:PACKAGE_KIND -eq 'nsis') {
+            $name = 'OpenRamble_0.52.1_x64-setup.exe'
+            $expected = '50c5d730e8192743b533965cdcce2224fa55de5c5b483d6dc6d5d6a82e11b04b'
+          } else {
+            $name = 'OpenRamble_0.52.1_x64_en-US.msi'
+            $expected = 'b3751cb6dc0377772097137b5539411a5d0779aa4f694fc171a8e467a8a1857f'
+          }
+          $package = Join-Path $env:RUNNER_TEMP $name
+          $url = "https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.1/$name"
+          curl.exe --fail --location --silent --show-error --retry 3 $url --output $package
+          if ($LASTEXITCODE -ne 0) { throw 'Public installer download failed.' }
+          if ((Get-FileHash -Algorithm SHA256 $package).Hash -ne $expected) { throw 'Public installer hash differs from the tagged artifact.' }
+          ./tools/windows-qa/visible-settings.ps1 -Installer $package
+          $install = Get-Content 'windows-visible-settings/install.json' -Raw | ConvertFrom-Json
+          $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($install.appPath).ProductVersion
+          if ($version -notmatch '^0\.52\.1(?:\.0)?$') { throw "Unexpected installed version $version" }
+          Set-Content 'windows-visible-settings/installed-version.txt' $version
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: windows-11-native-clipboard-history
-          path: windows-clipboard-history/
+          name: published-0521-${{ matrix.os }}-${{ matrix.package }}
+          path: windows-visible-settings/
           retention-days: 7
