@@ -1,27 +1,39 @@
-name: Windows 11 clipboard history evidence
+name: Final Windows candidate installer matrix
 on:
   push:
     branches: [codex/openramble-windows-version-qa]
 permissions:
+  actions: read
   contents: read
 jobs:
-  clipboard:
-    runs-on: windows-11-arm
-    timeout-minutes: 10
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+        package: [nsis, msi]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          ref: 99b95c5c65fc0c05104ab8f9406ae91755cc33ee
-          path: candidate-source
-          persist-credentials: false
-      - shell: powershell
-        run: ./tools/windows-qa/clipboard-history-arm.ps1
+          name: windows-static-runtime-candidate
+          path: candidate
+          run-id: 47297800754
+          github-token: ${{ github.token }}
+      - name: Verify the right visible window
+        shell: powershell
+        run: |
+          $pattern = if ('${{ matrix.package }}' -eq 'msi') { '*.msi' } else { '*-setup.exe' }
+          $files = @(Get-ChildItem -Path candidate -Recurse -Filter $pattern)
+          if ($files.Count -ne 1) { throw "Expected one candidate installer matching $pattern, found $($files.Count)" }
+          ./tools/windows-qa/visible-settings.ps1 -Installer $files[0].FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: windows-11-native-clipboard-history
-          path: windows-clipboard-history/
+          name: final-install-${{ matrix.os }}-${{ matrix.package }}
+          path: windows-visible-settings/
           retention-days: 7
