@@ -35,13 +35,17 @@ pub fn prepare_for_engine(samples: &[f32]) -> std::borrow::Cow<'_, [f32]> {
 /// speaker is closer to one microphone, dropping a channel throws away half the
 /// signal-to-noise the device collected.
 pub fn to_mono(interleaved: &[f32], channels: u16) -> Vec<f32> {
+    to_mono_with(interleaved, channels, |&sample| sample)
+}
+
+/// Convert samples to normalized floats while folding their channels down to mono.
+pub fn to_mono_with<T>(interleaved: &[T], channels: u16, to_float: impl Fn(&T) -> f32) -> Vec<f32> {
     if channels <= 1 {
-        return interleaved.to_vec();
+        return interleaved.iter().map(to_float).collect();
     }
-    let channels = channels as usize;
     interleaved
-        .chunks(channels)
-        .map(|frame| frame.iter().sum::<f32>() / frame.len() as f32)
+        .chunks(usize::from(channels))
+        .map(|frame| frame.iter().map(&to_float).sum::<f32>() / frame.len() as f32)
         .collect()
 }
 

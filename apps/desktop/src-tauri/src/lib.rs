@@ -180,11 +180,7 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
-            #[cfg(target_os = "linux")]
-            let watch_hotkey = adapters::linux_session::detect().hotkey
-                != adapters::linux_session::HotkeyCapability::Unavailable;
-            #[cfg(not(target_os = "linux"))]
-            let watch_hotkey = true;
+            let watch_hotkey = commands::dictation_hotkey().is_some();
             if watch_hotkey {
                 spawn_hotkey_listener(runner, Hotkey::default());
             }
