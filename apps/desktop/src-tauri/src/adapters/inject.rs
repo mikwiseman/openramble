@@ -367,8 +367,14 @@ fn write_dictated_text(_clipboard: &mut Clipboard, text: &str) -> Result<(), Inj
     }
     #[cfg(not(windows))]
     {
-        _clipboard
-            .set_text(text.to_owned())
+        let contents = _clipboard.set();
+        #[cfg(target_os = "linux")]
+        let contents = {
+            use arboard::SetExtLinux;
+            contents.exclude_from_history()
+        };
+        contents
+            .text(text.to_owned())
             .map_err(|error| InjectError::Clipboard(error.to_string()))
     }
 }

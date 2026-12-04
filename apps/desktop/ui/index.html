@@ -546,6 +546,10 @@
               <h3>recognition, offline</h3>
               <p>Speech is recognized on this computer’s processor with OpenRamble’s own engine. There is no account, no analytics and no telemetry.</p>
             </div>
+            <div class="item" id="linux-clipboard-privacy" hidden>
+              <h3>clipboard history</h3>
+              <p>OpenRamble marks dictated text as private. Some Linux clipboard managers, including Xfce Clipman, can still save it.</p>
+            </div>
             <div class="item">
               <h3>one way out to the network</h3>
               <p>OpenRamble uses the internet only when you click download for the voice model, and checks every file by its SHA-256 checksum before using it.</p>
@@ -575,6 +579,7 @@
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
       const linux = document.documentElement.classList.contains("is-linux");
+      show(el("linux-clipboard-privacy"), linux);
 
       // Windows signs in; Linux desktops log in.
       const startLabel = linux ? "start when you log in" : "start when you sign in";
