@@ -879,6 +879,22 @@ final class AppHarness {
         try installMarker(for: previous)
     }
 
+    /// A Mac holding the earlier packaging of Voice v3 (pre-HF GGUF header metadata).
+    func installEquivalentModelMarker() throws {
+        guard let equivalent = try ModelManifest.bundledEquivalentCurrent() else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        try installMarker(for: equivalent)
+    }
+
+    /// Where the equivalent earlier Voice v3 packaging would be installed under this harness.
+    func equivalentModelDirectory() throws -> URL {
+        guard let manifest = try ModelManifest.bundledEquivalentCurrent() else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return try ModelInstallLayout(manifest: manifest, root: try AppPaths(root: root).models()).installedDirectory
+    }
+
     /// Where the previous model would be installed under this harness.
     func previousModelDirectory() throws -> URL {
         guard let manifest = try ModelManifest.bundledPrevious() else { throw CocoaError(.fileNoSuchFile) }

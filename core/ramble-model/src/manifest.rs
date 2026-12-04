@@ -221,10 +221,10 @@ mod tests {
         assert_eq!(manifest.model_id, "openramble-voice-v3-gguf");
         assert_eq!(
             manifest.revision,
-            "08b5323757a4626772606265d04564639a031084"
+            "9015ceba6c82d1963692cb0c86e3eed13a3c0592"
         );
         assert_eq!(manifest.files.len(), 1);
-        assert_eq!(manifest.total_byte_count(), 486_280_032);
+        assert_eq!(manifest.total_byte_count(), 486_280_128);
         assert_eq!(manifest.license, "CC-BY-4.0");
         assert!(manifest.mirror.is_some());
     }
@@ -245,9 +245,9 @@ mod tests {
         assert!(sources[0].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[0]
             .url(file)
-            .contains("08b5323757a4626772606265d04564639a031084"));
+            .contains("9015ceba6c82d1963692cb0c86e3eed13a3c0592"));
         assert!(sources[1].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-08b53237/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-ef6e64d5/"
         ));
         assert_eq!(sources[0].host(), "huggingface.co");
         assert_eq!(sources[1].host(), "github.com");
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn an_escaping_path_is_refused_at_parse_time_not_only_on_disk() {
         let json = SHIPPING.replace(
-            "parakeet-ultra-Q4_K_M.gguf",
+            "openramble-voice-v3-Q4_K_M.gguf",
             "../../../../etc/authorized_keys",
         );
         assert!(matches!(

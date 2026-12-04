@@ -23,6 +23,34 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
+    /// Earlier packaging of OpenRamble Voice v3 (bit-for-bit identical tensor
+    /// weights, shipped in 0.52.0–0.53.2 before Hugging Face publication
+    /// renamed the GGUF header metadata). Macs that already hold this verified
+    /// copy stay ready without re-downloading 486 MB.
+    public static func bundledEquivalentCurrent() throws -> ModelManifest? {
+        let current = try bundled()
+        let legacyRevision = "08b5323757a4626772606265d04564639a031084"
+        guard current.modelID == "openramble-voice-v3-gguf", current.revision != legacyRevision else {
+            return nil
+        }
+        return ModelManifest(
+            modelID: "openramble-voice-v3-gguf",
+            repository: "mikwiseman/openramble-voice-v3-gguf",
+            revision: legacyRevision,
+            runtimeVersion: "transcribe.cpp 0.4.1",
+            quantization: "Q4_K_M",
+            license: "CC-BY-4.0",
+            files: [
+                .init(
+                    path: "parakeet-ultra-Q4_K_M.gguf",
+                    byteCount: 486_280_032,
+                    sha256: "08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555"
+                ),
+            ],
+            mirror: .init(repository: "mikwiseman/openramble", releaseTag: "models-08b53237")
+        )
+    }
+
     /// The optional Hebrew model; see `HebrewModelRule` for who is offered it.
     public static func bundledHebrew() throws -> ModelManifest {
         guard let url = Bundle.module.url(forResource: "hebrew-model-manifest", withExtension: "json") else {

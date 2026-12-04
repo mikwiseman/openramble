@@ -124,6 +124,35 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
+    func testPreHuggingFaceVoiceV3StaysReadyWithoutRedownloadOrUpgradePrompt() async throws {
+        try harness.installEquivalentModelMarker()
+        let engine = DirectoryRecordingEngine()
+        harness.warmUpEngine = engine
+        let state = harness.makeState()
+
+        await state.refreshModelState()
+        for _ in 0..<500 where !state.isEngineReady {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+
+        XCTAssertTrue(state.modelState.isReady, "existing Voice v3 stays ready without re-downloading")
+        XCTAssertNil(state.upgradeState, "identical weights must not prompt an upgrade")
+        XCTAssertFalse(state.isUsingPreviousModel)
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v3")
+        let loaded = engine.loadedDirectories
+        XCTAssertTrue(
+            loaded.allSatisfy { $0.path.contains("08b5323757a4626772606265d04564639a031084") },
+            "engine should load the already-verified Voice v3 copy: \(loaded)"
+        )
+
+        state.deleteModel()
+        for _ in 0..<500 where state.modelState != .notInstalled {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(state.modelState, .notInstalled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try harness.equivalentModelDirectory().path))
+    }
+
     func testTheUpgradeCardSaysDictationKeepsWorking() {
         let offer = ModelStatus.upgrade(state: .notInstalled, downloadMegabytes: 500)
         XCTAssertEqual(offer.actions, [.upgrade])

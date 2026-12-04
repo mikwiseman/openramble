@@ -880,6 +880,13 @@ func resolveEngineDirectory(explicit: String?, hebrew: Bool) async throws -> URL
     let layout = try ModelInstallLayout(manifest: manifest, root: root)
     let store = ModelStore(manifest: manifest, layout: layout)
     let state = await store.inspectInstalledState()
+    if !state.isReady, let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
+        let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: root)
+        let equivalent = await ModelStore(manifest: equivalentManifest, layout: equivalentLayout).inspectInstalledState()
+        if equivalent.isReady {
+            return equivalentLayout.engineDirectory
+        }
+    }
     // The app keeps the model the current one replaced until the new one is
     // ready; the command line uses it in the meantime, exactly as the app does.
     if !state.isReady, let previousManifest = try ModelManifest.bundledPrevious() {

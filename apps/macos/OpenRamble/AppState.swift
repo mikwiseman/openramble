@@ -1269,9 +1269,14 @@ public final class AppState: ObservableObject {
     public let updater = SparkleUpdater()
 
     private var store: ModelStore?
+    /// Identical Voice v3 weights shipped under the pre-HF GGUF header metadata.
+    /// Honored as current so Macs that already hold it do not re-download 486 MB.
+    private var equivalentCurrentStore: ModelStore?
     /// The model the current one replaced, if this Mac still holds it. It
     /// keeps dictation working until the current model verifies and loads.
     private var previousStore: ModelStore?
+    private var primaryEngineDirectory: URL?
+    private var equivalentCurrentEngineDirectory: URL?
     private var currentEngineDirectory: URL?
     private var previousEngineDirectory: URL?
     private var hebrewStore: ModelStore?
@@ -1698,6 +1703,16 @@ public final class AppState: ObservableObject {
             let layout = try ModelInstallLayout(manifest: manifest, root: try paths.models())
             let store = ModelStore(manifest: manifest, layout: layout, downloader: modelDownloader)
             self.store = store
+            primaryEngineDirectory = layout.engineDirectory
+            if let equivalentManifest = try ModelManifest.bundledEquivalentCurrent() {
+                let equivalentLayout = try ModelInstallLayout(manifest: equivalentManifest, root: try paths.models())
+                equivalentCurrentStore = ModelStore(
+                    manifest: equivalentManifest,
+                    layout: equivalentLayout,
+                    downloader: modelDownloader
+                )
+                equivalentCurrentEngineDirectory = equivalentLayout.engineDirectory
+            }
             mainModelBytes = manifest.totalByteCount
             mainModelFileCount = manifest.files.count
             modelHasMirror = manifest.mirror != nil
@@ -5238,7 +5253,13 @@ public final class AppState: ObservableObject {
         // installed”: there is no ready flag yet. Progress would disappear from the screen
         // exactly when the person opened the settings to look at it.
         guard !isInstalling else { return }
-        let mainState = await store.refreshState()
+        let primaryState = await store.refreshState()
+        let equivalentState: ModelState = primaryState.isReady
+            ? .notInstalled
+            : (await equivalentCurrentStore?.refreshState() ?? .notInstalled)
+        let usingEquivalent = !primaryState.isReady && equivalentState.isReady
+        let mainState = usingEquivalent ? equivalentState : primaryState
+        currentEngineDirectory = usingEquivalent ? equivalentCurrentEngineDirectory : primaryEngineDirectory
         let previousState = await previousStore?.refreshState() ?? .notInstalled
         var refreshed = await applyLineup(current: mainState, previous: previousState)
         // Inspection of the disk does not see a Core ML failure: the files are intact, but the model has not risen.
@@ -5549,6 +5570,9 @@ public final class AppState: ObservableObject {
             }
 
             isInstalling = false
+            if finalMain.isReady, let primaryEngineDirectory {
+                currentEngineDirectory = primaryEngineDirectory
+            }
             if upgrading {
                 if finalMain.isReady {
                     let previousState = await previousStore?.refreshState() ?? .notInstalled
@@ -5570,6 +5594,9 @@ public final class AppState: ObservableObject {
                     evaluateVoiceUpgradeOffer()
                 }
             } else {
+                if finalMain.isReady, let primaryEngineDirectory, let activeModel, activeModel.current != primaryEngineDirectory {
+                    activeModel.set(primaryEngineDirectory)
+                }
                 modelState = finalMain
                 activeModelName = finalMain.isReady ? currentModelName : ""
                 isUsingPreviousModel = false
@@ -5912,12 +5939,13 @@ public final class AppState: ObservableObject {
         endPreparationCountdown()
         installCancelRequested = true
         diarizationModelState = .deleting
-        Task { [previousStore, diarizationStore] in
+        Task { [equivalentCurrentStore, previousStore, diarizationStore] in
             await store.cancelInstall()
             await diarizationStore?.cancelInstall()
             await transcriber?.unload()
             await speakerDiarizer.unload()
             await store.delete()
+            await equivalentCurrentStore?.delete()
             await previousStore?.delete()
             await diarizationStore?.delete()
             await refreshModelState()

@@ -26,6 +26,56 @@ const MAC_MANIFEST: &str =
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 
+/// Earlier packaging of OpenRamble Voice v3 (identical 703 tensor weights,
+/// shipped in desktop 0.52.0–0.52.1 before Hugging Face publication renamed
+/// the GGUF header metadata). Installs that already hold this verified copy
+/// stay ready without re-downloading.
+const EQUIVALENT_MAC_MANIFEST: &str = r#"{
+  "modelID": "openramble-voice-v3-gguf",
+  "repository": "mikwiseman/openramble-voice-v3-gguf",
+  "revision": "08b5323757a4626772606265d04564639a031084",
+  "runtimeVersion": "transcribe.cpp 0.4.1",
+  "quantization": "Q4_K_M",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "parakeet-ultra-Q4_K_M.gguf",
+      "byteCount": 486280032,
+      "sha256": "08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-08b53237"
+  }
+}"#;
+
+const EQUIVALENT_CPU_MANIFEST: &str = r#"{
+  "modelID": "openramble-voice-v3-gguf",
+  "repository": "mikwiseman/openramble-voice-v3-gguf",
+  "revision": "08b5323757a4626772606265d04564639a031084",
+  "runtimeVersion": "transcribe.cpp 0.4.1",
+  "quantization": "Q8_0",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "parakeet-ultra-Q8_0.gguf",
+      "byteCount": 740363104,
+      "sha256": "c03c207ba30135732e8803715f83fa72142a649637962b540981728ed6ab5bba"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-08b53237"
+  }
+}"#;
+
+const EQUIVALENT_SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
+    EQUIVALENT_MAC_MANIFEST
+} else {
+    EQUIVALENT_CPU_MANIFEST
+};
+
 /// A Mac running this app shares the Swift app's install, which is keyed by
 /// model and revision rather than by file, so it must ask for the same file.
 const SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
@@ -153,6 +203,7 @@ pub struct Dictation {
     engine: Mutex<Option<(PathBuf, Engine)>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
+    equivalent_store: Option<ModelStore>,
     previous_store: Option<ModelStore>,
     history: HistoryStore,
     dictionary_directory: PathBuf,
@@ -166,6 +217,12 @@ impl Dictation {
     pub fn new() -> Option<Self> {
         let manifest = Manifest::parse(SHIPPING_MANIFEST).ok()?;
         let models = models_root()?;
+        let equivalent_store = Manifest::parse(EQUIVALENT_SHIPPING_MANIFEST)
+            .ok()
+            .filter(|equivalent| {
+                equivalent.model_id == manifest.model_id && equivalent.revision != manifest.revision
+            })
+            .map(|equivalent| ModelStore::new(equivalent, &models));
         let previous_store = if cfg!(target_os = "macos") {
             None
         } else {
@@ -188,6 +245,7 @@ impl Dictation {
                 ramble_text::starter::developer(),
             )),
             store,
+            equivalent_store,
             previous_store,
             history: HistoryStore::new(support_root()?.join("History")),
             dictionary_directory: support_root()?,
@@ -215,6 +273,7 @@ impl Dictation {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            equivalent_store: None,
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root,
@@ -255,7 +314,18 @@ impl Dictation {
     }
 
     pub fn model_state(&self) -> ModelState {
-        self.store.state()
+        let primary = self.store.state();
+        if primary == ModelState::Ready {
+            return primary;
+        }
+        if self
+            .equivalent_store
+            .as_ref()
+            .is_some_and(|store| store.state() == ModelState::Ready)
+        {
+            return ModelState::Ready;
+        }
+        primary
     }
 
     pub fn previous_model_is_ready(&self) -> bool {
@@ -672,9 +742,22 @@ impl Dictation {
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let store = match self.previous_store.as_ref() {
-            Some(previous) if self.model_state() != ModelState::Ready => previous,
-            _ => &self.store,
+        let store = if self.store.state() == ModelState::Ready {
+            &self.store
+        } else if let Some(equivalent) = self
+            .equivalent_store
+            .as_ref()
+            .filter(|store| store.state() == ModelState::Ready)
+        {
+            equivalent
+        } else if let Some(previous) = self
+            .previous_store
+            .as_ref()
+            .filter(|store| store.state() == ModelState::Ready)
+        {
+            previous
+        } else {
+            &self.store
         };
         let directory = store.engine_directory();
         if slot
@@ -722,8 +805,8 @@ mod tests {
         assert_eq!(cpu.mirror, mac.mirror);
         assert_eq!(cpu.quantization, "Q8_0");
         assert_eq!(cpu.files.len(), 1);
-        assert_eq!(cpu.files[0].path, "parakeet-ultra-Q8_0.gguf");
-        assert_eq!(cpu.total_byte_count(), 740_363_104);
+        assert_eq!(cpu.files[0].path, "openramble-voice-v3-Q8_0.gguf");
+        assert_eq!(cpu.total_byte_count(), 740_363_200);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it
@@ -870,6 +953,7 @@ mod tests {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            equivalent_store: None,
             previous_store: None,
             history: HistoryStore::new(history),
             dictionary_directory: root.to_path_buf(),
@@ -912,6 +996,35 @@ mod tests {
         dictation.retire_previous_model();
         assert_eq!(dictation.model_state(), ModelState::Ready);
         assert!(!previous_directory.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn an_equivalent_voice_v3_install_stays_ready_without_redownloading() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-voice-equivalent-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let mut primary_manifest = Manifest::parse(CPU_MANIFEST).unwrap();
+        primary_manifest.revision = "1".repeat(40);
+        dictation.store = ModelStore::new(primary_manifest, root.join("Models"));
+        let mut equivalent_manifest = Manifest::parse(EQUIVALENT_CPU_MANIFEST).unwrap();
+        equivalent_manifest.files[0].byte_count = 5;
+        equivalent_manifest.files[0].sha256 =
+            "c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a".into();
+        let equivalent = ModelStore::new(equivalent_manifest, root.join("Models"));
+        let staging = equivalent.layout.staging_directory("fixture");
+        let engine = equivalent.layout.engine_directory_inside(&staging);
+        std::fs::create_dir_all(&engine).unwrap();
+        std::fs::write(engine.join(&equivalent.manifest.files[0].path), b"voice").unwrap();
+        equivalent.promote(&staging).unwrap();
+        dictation.equivalent_store = Some(equivalent);
+
+        assert_eq!(dictation.store().state(), ModelState::NotInstalled);
+        assert_eq!(dictation.model_state(), ModelState::Ready);
+        assert!(dictation.model_is_ready());
         std::fs::remove_dir_all(root).unwrap();
     }
 

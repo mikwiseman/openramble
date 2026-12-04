@@ -8,7 +8,7 @@ use std::path::Path;
 
 use ramble_model::{Manifest, ManifestFile};
 
-const MANIFESTS: [(&str, &str); 2] = [
+const MANIFESTS: [(&str, &str); 4] = [
     (
         "the Mac app's manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
@@ -16,6 +16,14 @@ const MANIFESTS: [(&str, &str); 2] = [
     (
         "the desktop app's manifest",
         include_str!("../../desktop/src-tauri/model-manifest.json"),
+    ),
+    (
+        "the earlier Mac Voice v3 packaging",
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"08b5323757a4626772606265d04564639a031084","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q4_K_M","license":"CC-BY-4.0","files":[{"path":"parakeet-ultra-Q4_K_M.gguf","byteCount":486280032,"sha256":"08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555"}]}"#,
+    ),
+    (
+        "the earlier desktop Voice v3 packaging",
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"08b5323757a4626772606265d04564639a031084","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"parakeet-ultra-Q8_0.gguf","byteCount":740363104,"sha256":"c03c207ba30135732e8803715f83fa72142a649637962b540981728ed6ab5bba"}]}"#,
     ),
 ];
 
@@ -73,12 +81,16 @@ mod tests {
 
     #[test]
     fn both_published_quantizations_are_known() {
-        let (q4, mac) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
-        assert_eq!(q4.byte_count, 486_280_032);
+        let (q4, mac) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
+        assert_eq!(q4.byte_count, 486_280_128);
         assert_eq!(mac, "the Mac app's manifest");
-        let (q8, desktop) = expected("parakeet-ultra-Q8_0.gguf").unwrap();
-        assert_eq!(q8.byte_count, 740_363_104);
+        let (q8, desktop) = expected("openramble-voice-v3-Q8_0.gguf").unwrap();
+        assert_eq!(q8.byte_count, 740_363_200);
         assert_eq!(desktop, "the desktop app's manifest");
+        let (legacy_q4, _) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
+        assert_eq!(legacy_q4.byte_count, 486_280_032);
+        let (legacy_q8, _) = expected("parakeet-ultra-Q8_0.gguf").unwrap();
+        assert_eq!(legacy_q8.byte_count, 740_363_104);
         assert!(expected("something-else.gguf").is_none());
     }
 

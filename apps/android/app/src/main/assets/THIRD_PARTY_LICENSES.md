@@ -10,19 +10,20 @@ Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3.
 Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+- Published GGUF weights: https://huggingface.co/mikwiseman/openramble-voice-v3-gguf
 - Base model: https://huggingface.co/moondream/parakeet-ultra
 - Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
-- Pinned revision: `08b5323757a4626772606265d04564639a031084`
+- Pinned revision: `9015ceba6c82d1963692cb0c86e3eed13a3c0592`
 
 Changes from the base model: trained on expanded clean 25-language audio
 (including 754 hours of verified Russian) and live-distilled for cleaner pauses
 in noisy rooms, silence without invented words, noisy English and Russian
 speech, and mixed Russian and English audio, then converted to GGUF and
-quantized with `transcribe.cpp`. On macOS and iOS OpenRamble uses the Q4_K_M
-quantization, one file of 486,280,032 bytes; on Windows and Linux it uses Q8_0,
-one file of 740,363,104 bytes. Each is verified against its SHA-256 checksum; the app downloads from Hugging
+quantized with `transcribe.cpp`. On macOS, iOS and Android OpenRamble uses the Q4_K_M
+quantization, one file of 486,280,128 bytes; on Windows and Linux it uses Q8_0,
+one file of 740,363,200 bytes. Each is verified against its SHA-256 checksum; the app downloads from Hugging
 Face first and keeps a byte-identical mirror in this repository's GitHub
-Releases (`models-08b53237`) as a fallback.
+Releases (`models-ef6e64d5`) as a fallback.
 
 ### OpenRamble Voice v2, GGUF conversion
 
