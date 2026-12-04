@@ -11,7 +11,7 @@ class ModelManifestTest {
     private val shippingJson = File("src/main/assets/model-manifest.json").readText()
 
     @Test
-    fun parsesShippingManifestAndPrefersGitHubMirror() {
+    fun parsesShippingManifestAndPrefersHuggingFace() {
         val manifest = ModelManifest.parse(shippingJson)
         assertEquals("openramble-voice-v3-gguf", manifest.modelID)
         assertEquals("OpenRamble Voice v3", manifest.displayName)
@@ -19,8 +19,8 @@ class ModelManifestTest {
 
         val urls = manifest.urlsFor(manifest.primaryFile)
         assertEquals(2, urls.size)
-        assertTrue(urls[0].startsWith("https://github.com/mikwiseman/openramble/releases/download/"))
-        assertTrue(urls[1].startsWith("https://huggingface.co/mikwiseman/openramble-voice-v3-gguf/resolve/"))
+        assertTrue(urls[0].startsWith("https://huggingface.co/mikwiseman/openramble-voice-v3-gguf/resolve/"))
+        assertTrue(urls[1].startsWith("https://github.com/mikwiseman/openramble/releases/download/"))
     }
 
     @Test

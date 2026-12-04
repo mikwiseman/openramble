@@ -67,6 +67,7 @@ fn is_approved(host: &str) -> bool {
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
         "huggingface.co",
+        "hf.co",
         "cdn-lfs.huggingface.co",
         "cdn-lfs-us-1.huggingface.co",
     ];
@@ -269,9 +270,12 @@ mod tests {
     fn the_hosts_we_talk_to_are_the_ones_the_manifest_names() {
         assert!(is_approved("github.com"));
         assert!(is_approved("huggingface.co"));
+        assert!(is_approved("hf.co"));
         // The CDNs those two redirect to.
         assert!(is_approved("objects.githubusercontent.com"));
         assert!(is_approved("cdn-lfs.huggingface.co"));
+        assert!(is_approved("us.aws.cdn.hf.co"));
+        assert!(is_approved("cas-bridge.xethub.hf.co"));
     }
 
     /// A download that can be redirected anywhere is a download that can be
@@ -282,6 +286,8 @@ mod tests {
             "evil.example",
             "github.com.evil.example",
             "nothuggingface.co",
+            "nothf.co",
+            "hf.co.evil.example",
             "",
         ] {
             assert!(!is_approved(host), "{host} should be refused");

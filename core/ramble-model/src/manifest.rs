@@ -139,21 +139,20 @@ impl Manifest {
 
     /// Sources to try, in order.
     ///
-    /// The mirror comes first deliberately. It is a release asset on a repository
-    /// this project controls, so it cannot be retagged or rate-limited out from
-    /// under a person mid-install the way the upstream host can.
+    /// Hugging Face comes first (global CDN without the single-stream throttling
+    /// users hit on GitHub Releases' Azure Blob backend). The GitHub Releases
+    /// mirror backs it up so a blocked or unreachable upstream still installs.
     pub fn sources(&self) -> Vec<Source> {
-        let mut sources = Vec::new();
+        let mut sources = vec![Source::Upstream {
+            repository: self.repository.clone(),
+            revision: self.revision.clone(),
+        }];
         if let Some(mirror) = &self.mirror {
             sources.push(Source::Mirror {
                 repository: mirror.repository.clone(),
                 release_tag: mirror.release_tag.clone(),
             });
         }
-        sources.push(Source::Upstream {
-            repository: self.repository.clone(),
-            revision: self.revision.clone(),
-        });
         sources
     }
 }
@@ -231,11 +230,11 @@ mod tests {
     }
 
     #[test]
-    fn the_mirror_is_tried_before_upstream() {
+    fn upstream_is_tried_before_the_mirror() {
         let manifest = Manifest::parse(SHIPPING).unwrap();
         let sources = manifest.sources();
-        assert!(matches!(sources[0], Source::Mirror { .. }));
-        assert!(matches!(sources[1], Source::Upstream { .. }));
+        assert!(matches!(sources[0], Source::Upstream { .. }));
+        assert!(matches!(sources[1], Source::Mirror { .. }));
     }
 
     #[test]
@@ -243,15 +242,15 @@ mod tests {
         let manifest = Manifest::parse(SHIPPING).unwrap();
         let file = &manifest.files[0];
         let sources = manifest.sources();
-        assert!(sources[0].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-08b53237/"
-        ));
-        assert!(sources[1].url(file).contains("huggingface.co/mikwiseman/"));
-        assert!(sources[1]
+        assert!(sources[0].url(file).contains("huggingface.co/mikwiseman/"));
+        assert!(sources[0]
             .url(file)
             .contains("08b5323757a4626772606265d04564639a031084"));
-        assert_eq!(sources[0].host(), "github.com");
-        assert_eq!(sources[1].host(), "huggingface.co");
+        assert!(sources[1].url(file).starts_with(
+            "https://github.com/mikwiseman/openramble/releases/download/models-08b53237/"
+        ));
+        assert_eq!(sources[0].host(), "huggingface.co");
+        assert_eq!(sources[1].host(), "github.com");
     }
 
     #[test]

@@ -19,8 +19,8 @@ import java.security.MessageDigest
  * The ONE file in OpenRamble for Android permitted to access the network.
  * Enforced by `scripts/check-network-surface.sh`.
  *
- * Downloads the pinned voice model over HTTPS from GitHub Releases (falling back
- * to Hugging Face), supports HTTP Range resume, verifies every byte against the
+ * Downloads the pinned voice model over HTTPS from Hugging Face (falling back
+ * to GitHub Releases), supports HTTP Range resume, verifies every byte against the
  * manifest's SHA-256 checksum, and installs atomically.
  */
 object ModelDownload {

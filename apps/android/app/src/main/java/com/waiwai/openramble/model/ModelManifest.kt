@@ -41,15 +41,15 @@ data class ModelManifest(
         get() = files.first()
 
     /**
-     * Download URLs in preference order: GitHub Releases mirror first (fast global
-     * CDN, matches iOS), then Hugging Face as fallback.
+     * Download URLs in preference order: Hugging Face first (global CDN,
+     * matches macOS/iOS/desktop), then GitHub Releases mirror as fallback.
      */
     fun urlsFor(file: ModelFileSpec): List<String> {
         val out = mutableListOf<String>()
+        out += "https://huggingface.co/$repository/resolve/$revision/${file.path}"
         mirror?.let { m ->
             out += "https://github.com/${m.repository}/releases/download/${m.releaseTag}/${file.path}"
         }
-        out += "https://huggingface.co/$repository/resolve/$revision/${file.path}"
         return out
     }
 

@@ -137,16 +137,15 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         return components.url
     }
 
-    /// All file addresses are in the order of access: first the main one, then the backup one.
-    /// The mirror leads, the origin backs it up.
+    /// All file addresses in the order tried: Hugging Face first, then the
+    /// GitHub Releases mirror as fallback.
     ///
-    /// Both carry byte-identical, SHA-256-verified files, so the order is a
-    /// pure speed choice: measured from a fast link, GitHub Releases served
-    /// 11.4 MB/s against Hugging Face's 8.6 MB/s on the same 20 MB range, and
-    /// the 445 MB encoder is most of the wait. A failure of either still falls
+    /// Both carry byte-identical, SHA-256-verified files. Hugging Face serves
+    /// from its global CDN without the single-stream throttling users hit on
+    /// GitHub Releases' Azure Blob backend; a failure of either still falls
     /// through to the other.
     public func downloadURLs(for file: File) -> [URL] {
-        [mirrorURL(for: file), downloadURL(for: file)].compactMap { $0 }
+        [downloadURL(for: file), mirrorURL(for: file)].compactMap { $0 }
     }
 }
 

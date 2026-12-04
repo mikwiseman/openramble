@@ -20,9 +20,9 @@ in noisy rooms, silence without invented words, noisy English and Russian
 speech, and mixed Russian and English audio, then converted to GGUF and
 quantized with `transcribe.cpp`. On macOS and iOS OpenRamble uses the Q4_K_M
 quantization, one file of 486,280,032 bytes; on Windows and Linux it uses Q8_0,
-one file of 740,363,104 bytes. Each is verified against its SHA-256 checksum,
-and both are distributed as release assets of this repository
-(`models-08b53237`), which the app tries first.
+one file of 740,363,104 bytes. Each is verified against its SHA-256 checksum; the app downloads from Hugging
+Face first and keeps a byte-identical mirror in this repository's GitHub
+Releases (`models-08b53237`) as a fallback.
 
 ### OpenRamble Voice v2, GGUF conversion
 

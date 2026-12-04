@@ -14,11 +14,11 @@ final class ModelSourcesTests: XCTestCase {
 
     private let fileA = Data("\u{0441}\u{043E}\u{0434}\u{0435}\u{0440}\u{0436}\u{0438}\u{043C}\u{043E}\u{0435} \u{043F}\u{0435}\u{0440}\u{0432}\u{043E}\u{0433}\u{043E} \u{0444}\u{0430}\u{0439}\u{043B}\u{0430}".utf8)
     private let fileB = Data("\u{0441}\u{043E}\u{0434}\u{0435}\u{0440}\u{0436}\u{0438}\u{043C}\u{043E}\u{0435} \u{0432}\u{0442}\u{043E}\u{0440}\u{043E}\u{0433}\u{043E} \u{0444}\u{0430}\u{0439}\u{043B}\u{0430}".utf8)
-    /// The GitHub release mirror leads because it measured faster; the Hugging
-    /// Face origin backs it up. Both serve byte-identical, checksum-verified
-    /// files, so the order is only ever a speed choice.
-    private let leadingHost = "github.com"
-    private let backupHost = "huggingface.co"
+    /// Hugging Face leads (global CDN, no Azure Blob throttling); GitHub
+    /// Releases backs it up. Both serve byte-identical, checksum-verified
+    /// files, so the order is purely a delivery choice.
+    private let leadingHost = "huggingface.co"
+    private let backupHost = "github.com"
 
     override func setUpWithError() throws {
         root = URL(fileURLWithPath: NSTemporaryDirectory())
@@ -97,10 +97,10 @@ final class ModelSourcesTests: XCTestCase {
         let addresses = manifest.downloadURLs(for: file)
 
         XCTAssertEqual(addresses.count, 2, "\u{0410}\u{0434}\u{0440}\u{0435}\u{0441}\u{043E}\u{0432} \u{0434}\u{043E}\u{043B}\u{0436}\u{043D}\u{043E} \u{0431}\u{044B}\u{0442}\u{044C} \u{0434}\u{0432}\u{0430}: \u{043E}\u{0441}\u{043D}\u{043E}\u{0432}\u{043D}\u{043E}\u{0439} \u{0438} \u{0437}\u{0430}\u{043F}\u{0430}\u{0441}\u{043D}\u{043E}\u{0439}")
-        XCTAssertEqual(addresses[0].host(), leadingHost, "the faster source is tried first")
+        XCTAssertEqual(addresses[0].host(), leadingHost, "Hugging Face is tried first")
         XCTAssertEqual(addresses[1].host(), backupHost)
         // GitHub does not allow forward slashes in the attachment name - the path is flattened.
-        XCTAssertEqual(addresses[0].lastPathComponent, "Encoder.mlmodelc__weight.bin")
+        XCTAssertEqual(addresses[1].lastPathComponent, "Encoder.mlmodelc__weight.bin")
     }
 
     func testFallsBackToTheOtherSourceWhenTheLeadingOneIsGone() async throws {

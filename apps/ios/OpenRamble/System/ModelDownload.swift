@@ -7,7 +7,7 @@ import UIKit
 ///
 /// `scripts/check-network-surface.sh` allows the network in this file and no
 /// other file of the iPhone app. It fetches only the addresses in the model
-/// manifest (GitHub, then Hugging Face), only over HTTPS, and only hosts that
+/// manifest (Hugging Face, then GitHub Releases), only over HTTPS, and only hosts that
 /// `ModelDownloadPolicy` approves; `ModelStore` then checks every byte against
 /// the manifest's SHA-256 before the model is used.
 ///

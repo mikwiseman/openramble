@@ -79,7 +79,7 @@ final class ModelDownloadRetryTests: XCTestCase {
     /// The reported failure: the leading source blinks, then works.
     func testTransientNetworkFailureIsRetriedOnTheSameSource() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setTransientFailures(1, forHost: "github.com")
+        await downloader.setTransientFailures(1, forHost: "huggingface.co")
 
         let store = makeStore(downloader)
         await store.install()
@@ -88,8 +88,8 @@ final class ModelDownloadRetryTests: XCTestCase {
         guard case .ready = state else { return XCTFail("expected a finished install, got \(state)") }
         let hosts = await downloader.requestedHosts
         XCTAssertFalse(
-            hosts.contains("huggingface.co"),
-            "a blink must not cost us the faster source"
+            hosts.contains("github.com"),
+            "a blink must not cost us the primary source"
         )
     }
 
@@ -98,7 +98,7 @@ final class ModelDownloadRetryTests: XCTestCase {
     func testBothMirrorsBlinkingStillInstalls() async throws {
         let downloader = FakeDownloader(contents: contents)
         await downloader.setTransientFailures(
-            1, error: .network("Could not connect to the server."), forHost: "github.com"
+            1, error: .network("Could not connect to the server."), forHost: "huggingface.co"
         )
         await downloader.setTransientFailures(
             1, error: .network("A TLS error caused the secure connection to fail."), forHost: "github.com"
@@ -114,7 +114,7 @@ final class ModelDownloadRetryTests: XCTestCase {
     /// A server-side 5xx is the server's bad minute, not our bad address.
     func testServerErrorIsRetried() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setTransientFailures(1, error: .httpStatus(503), forHost: "github.com")
+        await downloader.setTransientFailures(1, error: .httpStatus(503), forHost: "huggingface.co")
 
         let store = makeStore(downloader)
         await store.install()
@@ -127,13 +127,13 @@ final class ModelDownloadRetryTests: XCTestCase {
     /// mirror rather than spin on half a gigabyte forever.
     func testRetriesAreBoundedAndThenTheOtherSourceIsUsed() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setFailure(.network("down"), forHost: "github.com")
+        await downloader.setFailure(.network("down"), forHost: "huggingface.co")
 
         await makeStore(downloader).install()
 
         let attempts = await downloader.attemptsByHost
-        XCTAssertNotNil(attempts["huggingface.co"], "the other source must be reached")
-        let flaky = attempts["github.com"] ?? 0
+        XCTAssertNotNil(attempts["github.com"], "the other source must be reached")
+        let flaky = attempts["huggingface.co"] ?? 0
         XCTAssertGreaterThan(flaky, 2, "a flaky source deserves more than one try")
         XCTAssertLessThanOrEqual(flaky, 8, "but not an unbounded number of them")
     }
@@ -159,13 +159,13 @@ final class ModelDownloadRetryTests: XCTestCase {
     /// Retrying it would knock on a disallowed host repeatedly.
     func testDisallowedHostIsNeverRetried() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setFailure(.unapprovedURL("evil.example.com"), forHost: "github.com")
+        await downloader.setFailure(.unapprovedURL("evil.example.com"), forHost: "huggingface.co")
 
         await makeStore(downloader).install()
 
         let attempts = await downloader.attemptsByHost
         XCTAssertEqual(
-            attempts["github.com"],
+            attempts["huggingface.co"],
             manifestFileCount,
             "policy failures get exactly one attempt per file, never a retry"
         )
@@ -174,24 +174,24 @@ final class ModelDownloadRetryTests: XCTestCase {
     /// 404 is a wrong address. No number of retries turns it into a right one.
     func testNotFoundIsNeverRetried() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setFailure(.httpStatus(404), forHost: "github.com")
+        await downloader.setFailure(.httpStatus(404), forHost: "huggingface.co")
 
         await makeStore(downloader).install()
 
         let attempts = await downloader.attemptsByHost
-        XCTAssertEqual(attempts["github.com"], manifestFileCount)
+        XCTAssertEqual(attempts["huggingface.co"], manifestFileCount)
     }
 
     /// A size mismatch means the source holds a different file. Re-pulling half
     /// a gigabyte cannot change what is on the other end.
     func testSizeMismatchIsNeverRetried() async throws {
         let downloader = FakeDownloader(contents: contents)
-        await downloader.setFailure(.unexpectedSize(expected: 10, actual: 20), forHost: "github.com")
+        await downloader.setFailure(.unexpectedSize(expected: 10, actual: 20), forHost: "huggingface.co")
 
         await makeStore(downloader).install()
 
         let attempts = await downloader.attemptsByHost
-        XCTAssertEqual(attempts["github.com"], manifestFileCount)
+        XCTAssertEqual(attempts["huggingface.co"], manifestFileCount)
     }
 
     /// Both sources genuinely gone: the message still names both, as before.
@@ -366,7 +366,7 @@ final class CorruptContentFallbackTests: XCTestCase {
         XCTAssertEqual(good.count, other.count, "the fixture must defeat the size check")
 
         let downloader = FakeDownloader(contents: ["vocab.json": good])
-        await downloader.setContents(["vocab.json": other], forHost: "github.com")
+        await downloader.setContents(["vocab.json": other], forHost: "huggingface.co")
 
         let store = makeStore(downloader)
         await store.install()
@@ -375,6 +375,7 @@ final class CorruptContentFallbackTests: XCTestCase {
         guard case .ready = state else { return XCTFail("the mirror should have saved it, got \(state)") }
 
         let hosts = await downloader.requestedHosts
+        XCTAssertEqual(hosts.first, "huggingface.co")
         XCTAssertTrue(hosts.contains("github.com"), "the mirror must be tried")
     }
 
