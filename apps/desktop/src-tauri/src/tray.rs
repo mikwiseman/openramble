@@ -107,18 +107,16 @@ pub fn bar(theme: Option<tauri::Theme>) -> Bar {
 
 /// The panel a Linux tray sits on.
 ///
-/// Dark, unless the desktop says otherwise. GNOME's top bar is dark in every
-/// style, and so are Ubuntu's, Cinnamon's and elementary's; KDE Plasma is the
-/// one common desktop whose panel follows a light style, so only Plasma with
-/// a light style gets the light panel's pictures. `desktop` is
+/// GNOME and Ubuntu keep a dark top bar in both styles. The default panels on
+/// KDE Plasma and Xfce follow the desktop style. `desktop` is
 /// `XDG_CURRENT_DESKTOP`, a colon-separated list such as `ubuntu:GNOME`.
 pub fn linux_bar(desktop: Option<&str>, theme: Option<tauri::Theme>) -> Bar {
-    let plasma = desktop.is_some_and(|names| {
+    let follows_theme = desktop.is_some_and(|names| {
         names
             .split(':')
-            .any(|name| name.eq_ignore_ascii_case("KDE"))
+            .any(|name| name.eq_ignore_ascii_case("KDE") || name.eq_ignore_ascii_case("XFCE"))
     });
-    if plasma && theme == Some(tauri::Theme::Light) {
+    if follows_theme && theme == Some(tauri::Theme::Light) {
         Bar::Light
     } else {
         Bar::Dark
@@ -356,7 +354,7 @@ mod tests {
     /// GNOME's top bar, and Ubuntu's, stays dark when the style is light; a
     /// Plasma panel follows the style.
     #[test]
-    fn a_linux_panel_is_dark_unless_plasma_says_it_is_light() {
+    fn only_a_panel_that_follows_the_style_gets_light_pictures() {
         use tauri::Theme::{Dark, Light};
         assert_eq!(linux_bar(Some("GNOME"), Some(Light)), Bar::Dark);
         assert_eq!(linux_bar(Some("ubuntu:GNOME"), Some(Light)), Bar::Dark);
@@ -366,6 +364,13 @@ mod tests {
         assert_eq!(linux_bar(Some("kde"), Some(Light)), Bar::Light);
         assert_eq!(linux_bar(Some("KDE"), Some(Dark)), Bar::Dark);
         assert_eq!(linux_bar(Some("KDE"), None), Bar::Dark);
+    }
+
+    #[test]
+    fn an_xfce_panel_follows_the_desktop_style() {
+        use tauri::Theme::{Dark, Light};
+        assert_eq!(linux_bar(Some("XFCE"), Some(Light)), Bar::Light);
+        assert_eq!(linux_bar(Some("XFCE"), Some(Dark)), Bar::Dark);
     }
 
     /// The words under the pointer name what needs the person.

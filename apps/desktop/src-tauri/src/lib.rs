@@ -17,7 +17,8 @@ use adapters::hotkey::{Hotkey, HotkeyTracker};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 use take::TakeBlock;
 use tauri::menu::{Menu, MenuItem};
@@ -26,25 +27,18 @@ use tauri::Manager;
 
 /// Listen for the dictation key and run a take for each gesture.
 ///
-/// rdev's listener never returns, so it owns a thread of its own. Everything it
-/// decides comes from [`HotkeyTracker`]; this closure only turns an action into
-/// a call.
+/// The platform listener owns a thread. Everything it decides comes from
+/// [`HotkeyTracker`]; this closure only turns an action into a call.
 fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let tracker = Mutex::new(HotkeyTracker::new(hotkey));
-
-        let result = rdev::listen(move |event| {
-            let at = origin.elapsed();
-            let action = {
-                let mut tracker = tracker
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                match event.event_type {
-                    rdev::EventType::KeyPress(key) => tracker.key_down(key, at),
-                    rdev::EventType::KeyRelease(key) => tracker.key_up(key, at),
-                    _ => Action::None,
-                }
+        let mut tracker = HotkeyTracker::new(hotkey);
+        let key_event = move |key, pressed, at: Instant| {
+            let elapsed = at.saturating_duration_since(origin);
+            let action = if pressed {
+                tracker.key_down(key, elapsed)
+            } else {
+                tracker.key_up(key, elapsed)
             };
 
             match action {
@@ -62,7 +56,18 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
                 Action::AbortShortcut => runner.shortcut(),
                 Action::StopHandsFree | Action::None => {}
             }
-        });
+        };
+        #[cfg(windows)]
+        let result = adapters::windows_keyboard::listen(key_event);
+        #[cfg(not(windows))]
+        let result = {
+            let mut key_event = key_event;
+            rdev::listen(move |event| match event.event_type {
+                rdev::EventType::KeyPress(key) => key_event(key, true, Instant::now()),
+                rdev::EventType::KeyRelease(key) => key_event(key, false, Instant::now()),
+                _ => {}
+            })
+        };
 
         if let Err(error) = result {
             // Almost always a missing permission: Accessibility on macOS, or an
@@ -86,6 +91,22 @@ pub fn run() {
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
+    let settings_requested = Arc::new(AtomicBool::new(false));
+    let settings_on_setup = Arc::clone(&settings_requested);
+
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let context = {
+        let mut context = context;
+        for window in &mut context.config_mut().app.windows {
+            if window.label == "main" {
+                window.center = true;
+                window.prevent_overflow =
+                    Some(tauri::utils::config::PreventOverflowConfig::Enable(true));
+            }
+        }
+        context
+    };
 
     tauri::Builder::default()
         // First, before anything else registers: a second copy must not get as
@@ -98,9 +119,17 @@ pub fn run() {
         // gets pasted is whichever finished last. Launching a second time now
         // surfaces the window of the copy already running, which is what a
         // person meant by launching it anyway.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            present_settings(app);
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            move |app, _argv, _cwd| {
+                // A relaunch can arrive while the settings webview is being made.
+                settings_requested.store(true, Ordering::Relaxed);
+                if app.get_webview_window("main").is_some()
+                    && settings_requested.swap(false, Ordering::Relaxed)
+                {
+                    present_settings(app);
+                }
+            },
+        ))
         // Off by default. A dictation tool that installs itself into startup
         // without being asked is the kind of thing people uninstall.
         .plugin(tauri_plugin_autostart::init(
@@ -155,7 +184,10 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
-            spawn_hotkey_listener(runner, Hotkey::default());
+            let watch_hotkey = commands::dictation_hotkey().is_some();
+            if watch_hotkey {
+                spawn_hotkey_listener(runner, Hotkey::default());
+            }
 
             let handle = app.handle().clone();
             let dictation = Arc::clone(&for_setup);
@@ -185,6 +217,11 @@ pub fn run() {
                 })
                 .build(&handle)?;
             tray::refresh(&handle);
+            // Settings explains how to use dictation from another session.
+            // Show it on launch even when the Wayland panel has no tray menu.
+            if settings_on_setup.swap(false, Ordering::Relaxed) || !watch_hotkey {
+                present_settings(&handle);
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -194,6 +231,21 @@ pub fn run() {
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
+            }
+            #[cfg(target_os = "linux")]
+            tauri::WindowEvent::Focused(true) if window.label() == "main" => {
+                // X11 window decorations count against the desktop work area.
+                // The frame is available once the window has been shown.
+                if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
+                    window.current_monitor(),
+                    window.outer_size(),
+                    window.is_maximized(),
+                ) {
+                    let area = monitor.work_area();
+                    if size.width > area.size.width || size.height > area.size.height {
+                        let _ = window.maximize();
+                    }
+                }
             }
             // Light became dark or back: the window's ground follows the page,
             // and the taskbar or panel may have turned with it.
@@ -206,7 +258,7 @@ pub fn run() {
             }
             _ => {}
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the application could not start")
         .run(move |_app, event| {
             if let tauri::RunEvent::Exit = event {

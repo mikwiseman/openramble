@@ -7,6 +7,7 @@
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -77,7 +78,12 @@ impl TakeBuffer {
     pub fn take(&mut self) -> (Vec<f32>, bool) {
         let truncated = self.truncated;
         self.truncated = false;
-        (std::mem::take(&mut self.samples), truncated)
+        let mut samples = std::mem::take(&mut self.samples);
+        // Muted devices can supply frames of digital silence instead of stopping.
+        if samples.iter().all(|sample| *sample == 0.0) {
+            samples.clear();
+        }
+        (samples, truncated)
     }
 
     /// How loud the last `window` samples are, from 0 for silence to 1 for
@@ -100,8 +106,24 @@ impl TakeBuffer {
 #[derive(Debug)]
 pub enum CaptureError {
     NoDevice,
+    PermissionDenied,
     Configuration(String),
     Start(String),
+}
+
+impl CaptureError {
+    fn from_audio_error(error: cpal::Error, stage: fn(String) -> Self) -> Self {
+        // CPAL reports WASAPI's E_ACCESSDENIED as a generic backend error
+        // and keeps the numeric HRESULT in its message.
+        if error.kind() == cpal::ErrorKind::PermissionDenied
+            || error
+                .message()
+                .is_some_and(|message| message.ends_with("(os error -2147024891)"))
+        {
+            return Self::PermissionDenied;
+        }
+        stage(error.to_string())
+    }
 }
 
 impl std::fmt::Display for CaptureError {
@@ -114,6 +136,9 @@ impl std::fmt::Display for CaptureError {
                 "No microphone is available. Check that one is connected and that \
                  OpenRamble is allowed to use it."
             ),
+            CaptureError::PermissionDenied => {
+                f.write_str("Allow OpenRamble to use the microphone in system settings.")
+            }
             CaptureError::Configuration(detail) => {
                 write!(f, "The microphone could not be configured: {detail}")
             }
@@ -138,41 +163,85 @@ pub struct Capture {
     channels: u16,
 }
 
+fn input_stream<T: SizedSample>(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    buffer: &Arc<Mutex<TakeBuffer>>,
+) -> Result<cpal::Stream, cpal::Error>
+where
+    f32: FromSample<T>,
+{
+    let channels = config.channels;
+    let sink = Arc::clone(buffer);
+    device.build_input_stream(
+        config,
+        move |data: &[T], _| {
+            let mono = ramble_audio::prepare::to_mono_with(data, channels, |sample| {
+                cpal::Sample::to_sample(*sample)
+            });
+            if let Ok(mut buffer) = sink.lock() {
+                buffer.push(&mono);
+            }
+        },
+        |error| eprintln!("microphone error: {error}"),
+        None,
+    )
+}
+
 impl Capture {
     pub fn start() -> Result<Self, CaptureError> {
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
-        let config = device
-            .default_input_config()
-            .map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        let config = device.default_input_config();
+        #[cfg(windows)]
+        let (device, config) = match config {
+            // WASAPI can reject the default-interface activation while the
+            // underlying endpoint is still available. Open that same device by ID.
+            Err(error) => {
+                let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
+                    return Err(CaptureError::from_audio_error(
+                        error,
+                        CaptureError::Configuration,
+                    ));
+                };
+                let config = endpoint.default_input_config();
+                (endpoint, config)
+            }
+            Ok(config) => (device, Ok(config)),
+        };
+        let config = config
+            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
 
         let sample_rate = config.sample_rate();
         let channels = config.channels();
         let buffer = Arc::new(Mutex::new(TakeBuffer::new(sample_rate)));
 
-        let sink = Arc::clone(&buffer);
-        let stream_config: cpal::StreamConfig = config.into();
-        let stream = device
-            .build_input_stream(
-                stream_config,
-                move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                    let mono = ramble_audio::prepare::to_mono(data, channels);
-                    if let Ok(mut buffer) = sink.lock() {
-                        buffer.push(&mono);
-                    }
-                },
-                |error| {
-                    // The device died mid-take. Nothing to recover here — the
-                    // session notices the silence and says so.
-                    eprintln!("microphone error: {error}");
-                },
-                None,
-            )
-            .map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        let format = config.sample_format();
+        let config = config.into();
+        let stream = match format {
+            SampleFormat::F32 => input_stream::<f32>(&device, config, &buffer),
+            SampleFormat::F64 => input_stream::<f64>(&device, config, &buffer),
+            SampleFormat::I8 => input_stream::<i8>(&device, config, &buffer),
+            SampleFormat::I16 => input_stream::<i16>(&device, config, &buffer),
+            SampleFormat::I24 => input_stream::<I24>(&device, config, &buffer),
+            SampleFormat::I32 => input_stream::<i32>(&device, config, &buffer),
+            SampleFormat::I64 => input_stream::<i64>(&device, config, &buffer),
+            SampleFormat::U8 => input_stream::<u8>(&device, config, &buffer),
+            SampleFormat::U16 => input_stream::<u16>(&device, config, &buffer),
+            SampleFormat::U24 => input_stream::<U24>(&device, config, &buffer),
+            SampleFormat::U32 => input_stream::<u32>(&device, config, &buffer),
+            SampleFormat::U64 => input_stream::<u64>(&device, config, &buffer),
+            _ => {
+                return Err(CaptureError::Configuration(format!(
+                    "Unsupported microphone sample format: {format}."
+                )));
+            }
+        }
+        .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
 
         stream
             .play()
-            .map_err(|error| CaptureError::Start(error.to_string()))?;
+            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Start))?;
 
         Ok(Capture {
             _stream: stream,
@@ -212,6 +281,22 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn denied_microphone_explains_how_to_continue() {
+        let failure = CaptureError::from_audio_error(
+            cpal::Error::with_message(
+                cpal::ErrorKind::BackendError,
+                "Failed to initialize audio client: Access is denied. (os error -2147024891)",
+            ),
+            CaptureError::Configuration,
+        );
+        assert!(matches!(failure, CaptureError::PermissionDenied));
+        assert_eq!(
+            failure.to_string(),
+            "Allow OpenRamble to use the microphone in system settings."
+        );
+    }
 
     #[test]
     fn samples_accumulate_in_order() {
@@ -287,6 +372,18 @@ mod tests {
         );
         // And the next take starts clean.
         assert!(!buffer.was_truncated());
+    }
+
+    #[test]
+    fn taking_an_all_zero_capture_reports_no_audio() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.0; 32_000]);
+        let (samples, truncated) = buffer.take();
+        assert!(samples.is_empty());
+        assert!(!truncated);
+
+        buffer.push(&[0.0, 0.000_001, 0.0]);
+        assert_eq!(buffer.take().0, [0.0, 0.000_001, 0.0]);
     }
 
     /// Silence, and a microphone that gives nothing at all, draw no voice.

@@ -8,6 +8,12 @@ pub mod capture;
 pub mod download;
 pub mod hotkey;
 pub mod inject;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod windows_keyboard;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod windows_paste;
 
 // Compiled everywhere, not just on Linux. The decisions in it are pure and the
 // tests are the point — gating the module would mean the table that decides

@@ -17,6 +17,7 @@
       })();
     </script>
     <style>
+      .sg-definitions { position: absolute; }
       /* The settings window: welcome, settings and the guide.
        *
        * The app draws itself here in Bauspiel. Bold lowercase Geologica is the
@@ -222,17 +223,17 @@
     </style>
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+    <svg class="sg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id="done-cut-16"><path d="M-4 -4V20H20V-4ZM4 6L7 9L12 4L12 7L7 12L4 9Z" /></clipPath>
         <clipPath id="done-cut"><path d="M-4 -4H28V28H-4ZM9.805 16.566A0.5 0.5 0 0 0 10.513 16.566L16.523 10.555A0.5 0.5 0 0 0 16.523 9.848L15.109 8.434A0.5 0.5 0 0 0 14.402 8.434L10.159 12.677L9.098 11.616A0.5 0.5 0 0 0 8.391 11.616L6.977 13.03A0.5 0.5 0 0 0 6.977 13.737Z" /></clipPath>
       </defs>
-      <symbol id="sg-done-16" viewBox="0 0 16 16"><g clip-path="url(#done-cut-16)"><path d="M2 8A6 6 0 1 0 14 8A6 6 0 1 0 2 8Z" style="fill: var(--sg-done)" /></g></symbol>
-      <symbol id="sg-done" viewBox="0 0 24 24"><g clip-path="url(#done-cut)"><path d="M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z" style="fill: var(--sg-done)" /></g></symbol>
+      <symbol id="sg-done-16" viewBox="0 0 16 16"><g clip-path="url(#done-cut-16)"><path d="M2 8A6 6 0 1 0 14 8A6 6 0 1 0 2 8Z" fill="var(--sg-done)" /></g></symbol>
+      <symbol id="sg-done" viewBox="0 0 24 24"><g clip-path="url(#done-cut)"><path d="M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z" fill="var(--sg-done)" /></g></symbol>
       <symbol id="sg-need-16" viewBox="0 0 16 16">
-        <path d="M6.698 3.279A1.5 1.5 0 0 1 9.302 3.279L14.718 12.756A1.5 1.5 0 0 1 13.415 15L2.585 15A1.5 1.5 0 0 1 1.282 12.756Z" style="fill: var(--sg-edge)" />
-        <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" style="fill: var(--sg-fill)" />
-        <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" style="fill: var(--sg-mark)" />
+        <path d="M6.698 3.279A1.5 1.5 0 0 1 9.302 3.279L14.718 12.756A1.5 1.5 0 0 1 13.415 15L2.585 15A1.5 1.5 0 0 1 1.282 12.756Z" fill="var(--sg-edge)" />
+        <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" fill="var(--sg-fill)" />
+        <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" fill="var(--sg-mark)" />
       </symbol>
     </svg>
 
@@ -390,8 +391,8 @@
       <!-- Settings -->
       <div id="view-settings" class="groups" hidden>
         <section class="group">
-          <h2 class="t-head">dictating</h2>
-          <p class="say">Hold <kbd class="key" id="hotkey">right Ctrl</kbd>, speak, and let go. The words appear where you were typing.</p>
+          <h2 class="t-head" id="dictating-heading">dictating</h2>
+          <p class="say" id="dictating-instructions">Hold <kbd class="key" id="hotkey">right Ctrl</kbd>, speak, and let go. The words appear where you were typing.</p>
           <label class="switch-row">
             <b class="t-label" data-sign-in>start when you sign in</b>
             <input type="checkbox" class="tog" id="start-at-login" />
@@ -545,6 +546,10 @@
               <h3>recognition, offline</h3>
               <p>Speech is recognized on this computer’s processor with OpenRamble’s own engine. There is no account, no analytics and no telemetry.</p>
             </div>
+            <div class="item" id="linux-clipboard-privacy" hidden>
+              <h3>clipboard history</h3>
+              <p>OpenRamble marks dictated text as private. Some Linux clipboard managers, including Xfce Clipman, can still save it.</p>
+            </div>
             <div class="item">
               <h3>one way out to the network</h3>
               <p>OpenRamble uses the internet only when you click download for the voice model, and checks every file by its SHA-256 checksum before using it.</p>
@@ -574,6 +579,7 @@
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
       const linux = document.documentElement.classList.contains("is-linux");
+      show(el("linux-clipboard-privacy"), linux);
 
       // Windows signs in; Linux desktops log in.
       const startLabel = linux ? "start when you log in" : "start when you sign in";
@@ -684,7 +690,9 @@
         el("wizard-skip").hidden = mode !== "onboarding";
         el("nav-settings").setAttribute("aria-pressed", String(mode === "settings"));
         el("nav-guide").setAttribute("aria-pressed", String(mode === "guide"));
-        if (mode === "guide") {
+        if (mode === "settings") {
+          refreshHistory();
+        } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
         } else if (mode === "onboarding" && STEPS[currentStep] === "guide") {
           mountGuide("wizard-guide-host");
@@ -695,8 +703,8 @@
       function wizardBlockReason() {
         const name = STEPS[currentStep];
         if (name === "setup") {
-          if (downloading) return "Wait for the download to finish.";
-          if (!modelReport.ready) return "Download OpenRamble Voice first, so speech can be recognized offline.";
+          if (downloading && !modelReport.previousReady) return "Wait for the download to finish.";
+          if (!modelReport.ready && !modelReport.previousReady) return "Download OpenRamble Voice first, so speech can be recognized offline.";
         }
         if (name === "try" && !trialSucceeded) {
           return "Dictate a phrase above, or skip the try-out.";
@@ -838,7 +846,7 @@
           show(el(need), Boolean(modelReport.problem) && !modelReport.ready);
           el(`${prefix}model-actions`).hidden = Boolean(modelReport.ready) || downloading;
           el(`${prefix}size`).textContent = sizeText;
-          el(`${prefix}install`).textContent = modelReport.problem ? "try again" : "download";
+          el(`${prefix}install`).textContent = modelReport.problem ? "try again" : modelReport.previousReady ? "download v3" : "download";
           el(`${prefix}progress-row`).hidden = !downloading;
         }
         renderWizard();
@@ -1078,8 +1086,14 @@
         invoke("session_notices"),
         refresh(),
       ]).then(([name, autostart, notices]) => {
-        if (name) hotkeyName = name;
-        syncHotkeyLabels();
+        if (name) {
+          hotkeyName = name;
+          syncHotkeyLabels();
+        } else {
+          el("dictating-heading").textContent = "startup";
+        }
+        show(el("dictating-instructions"), Boolean(name));
+        show(el("replay-setup"), Boolean(name));
         el("start-at-login").checked = Boolean(autostart);
         el("setup-start-at-login").checked = Boolean(autostart);
 
@@ -1104,7 +1118,7 @@
 
         let doneBefore = false;
         try { doneBefore = localStorage.getItem(ONBOARDING_KEY) === "1"; } catch {}
-        if (!doneBefore || !modelReport.ready) {
+        if (name && (!doneBefore || !modelReport.ready) && !modelReport.previousReady) {
           currentStep = 0;
           showMode("onboarding");
           renderWizard();
@@ -1113,7 +1127,6 @@
         }
       });
 
-      refreshHistory();
       refreshTerms();
     </script>
   </body>

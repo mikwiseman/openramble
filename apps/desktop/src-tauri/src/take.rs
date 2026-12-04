@@ -132,9 +132,10 @@ pub enum Ending {
     /// The words are in History. Kept is not waiting, so it is not yellow.
     Kept,
     /// The microphone gave nothing: it could not be opened, or it is muted,
-    /// dead or held by another application. The one ending that needs the
-    /// person, so the one that wears yellow.
+    /// dead or held by another application.
     NoMicrophone,
+    /// The OS refused permission to use the microphone.
+    MicrophonePermission,
 }
 
 impl Ending {
@@ -144,7 +145,7 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept => Duration::from_millis(1_500),
-            Ending::NoMicrophone => Duration::from_secs(3),
+            Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
 }
@@ -192,6 +193,9 @@ impl Block {
         match refusal {
             Refusal::Microphone(_) => Block::Ending {
                 ending: Ending::NoMicrophone,
+            },
+            Refusal::MicrophonePermission(_) => Block::Ending {
+                ending: Ending::MicrophonePermission,
             },
             Refusal::Busy | Refusal::NoModel => Block::Hidden,
         }

@@ -16,6 +16,16 @@ cd "$(dirname "$0")/.."
 
 TARGET="${1:-target}"
 
+# Build runners have Visual C++ installed; a clean Windows system may not.
+WINDOWS_EXE="$TARGET/release/openramble-desktop.exe"
+if [[ -f "$WINDOWS_EXE" ]]; then
+  imports=$(objdump -p "$WINDOWS_EXE")
+  if grep -iE 'DLL Name: (vcruntime|msvcp)140[^ ]*\.dll' <<< "$imports"; then
+    echo "OpenRamble requires a separately installed Visual C++ runtime." >&2
+    exit 1
+  fi
+fi
+
 OUT=$(find "$TARGET/release/build" -maxdepth 2 -type d -path '*/ramble-engine-*/out' | head -1)
 [[ -n "$OUT" ]] || { echo "No ramble-engine build under $TARGET/release/build." >&2; exit 1; }
 
