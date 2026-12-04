@@ -63,6 +63,7 @@ struct MenuContent: View {
         case .finishSetup:
             Button {
                 showOnboarding()
+                state.openOnboardingSetup()
                 openWindow(id: "onboarding")
                 // Activation alone is not enough — the window does not exist
                 // yet at this point and would open behind whatever the person

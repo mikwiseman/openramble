@@ -11,6 +11,7 @@ enum LabelCase {
     static let names: Set<String> = [
         "Mac", "Finder", "Spotlight", "Siri", "Apple", "Metal", "Sparkle",
         "English", "Russian", "Hebrew",
+        "Zoom", "Slack", "Antigravity", "Claude", "Codex", "Voiceprint", "Voiceprints",
     ]
 
     /// Names of two words, each spelled like an ordinary word.

@@ -77,6 +77,7 @@ struct SettingsView: View {
             AboutView(
                 updater: state.updater,
                 revealSupportFolder: state.revealSupportFolder,
+                restartOnboarding: state.startOnboardingReplay,
                 detailedLogging: $state.detailedLogging,
                 diagnostics: state.diagnostics
             )
@@ -93,6 +94,7 @@ private struct GeneralSettings: View {
     let showSetup: () -> Void
     @State private var showClearConfirmation = false
     @State private var isMicHovered = false
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -313,6 +315,20 @@ private struct GeneralSettings: View {
                     isOn: $state.launchAtLogin,
                     default: SettingsDefaults.launchAtLogin
                 )
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Onboarding walkthrough"),
+                    detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
+                    symbol: "info.circle"
+                ) {
+                    Button(L10n.tr("Start Again")) {
+                        state.startOnboardingReplay()
+                        openWindow(id: "onboarding")
+                        WindowFronting.raiseOpenedWindow(id: "onboarding")
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .accessibilityHint(L10n.tr("Starts the interactive onboarding walkthrough from the beginning"))
+                }
             }
         }
     }
@@ -1437,6 +1453,7 @@ struct DictionarySyncPopover: View {
 private struct AboutView: View {
     @ObservedObject var updater: SparkleUpdater
     let revealSupportFolder: () -> Void
+    let restartOnboarding: () -> Void
     @Binding var detailedLogging: Bool
     let diagnostics: DictationLogFile
     @State private var isSavingReport = false
@@ -1547,15 +1564,17 @@ private struct AboutView: View {
                 }
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("First-run walkthrough"),
-                    detail: L10n.tr("Test your dictation key and revisit the interactive try-out."),
+                    title: L10n.tr("Onboarding walkthrough"),
+                    detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
                     symbol: "sparkles"
                 ) {
-                    Button(L10n.tr("Open Setup")) {
+                    Button(L10n.tr("Start Again")) {
+                        restartOnboarding()
                         openWindow(id: "onboarding")
                         WindowFronting.raiseOpenedWindow(id: "onboarding")
                     }
                     .buttonStyle(SoftButtonStyle())
+                    .accessibilityHint(L10n.tr("Starts the interactive onboarding walkthrough from the beginning"))
                 }
             }
 

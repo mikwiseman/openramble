@@ -1,20 +1,24 @@
+import Foundation
 import LocalASR
 
-/// First launch steps and rules for transition between them.
+/// First launch and replay steps, plus the pure rules governing transitions
+/// between them.
 ///
-/// A separate type, and not a field inside the view: here it is decided whether a new one will arrive
-/// the user reaches a working product or hits a disabled button.
-/// You need to check this with a table, and not with your eyes on a live screen - the screen in
-/// there may be no verification at all.
-enum OnboardingStep: Int, CaseIterable, Sendable {
+/// Kept as small pure types outside the view so every gate, replay path, and
+/// step jump is verified by tests rather than discovered on a live screen.
+enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     case welcome
     case setup
     case tryIt
-    case guide
+    case meetings
+    case ready
 
-    /// Where the window opens. A relaunch mid-setup (a repair, a crash, a quit)
-    /// resumes at setup instead of replaying the welcome step. A grant is the
-    /// evidence, because it survives the relaunch and only setup produces one.
+    var id: Self { self }
+
+    /// Where the window opens on launch. A relaunch mid-setup (a repair, a
+    /// crash, a quit) resumes at setup instead of replaying the welcome step.
+    /// A grant is the evidence, because it survives the relaunch and only
+    /// setup produces one.
     static func first(microphoneGranted: Bool, accessibilityGranted: Bool) -> OnboardingStep {
         microphoneGranted || accessibilityGranted ? .setup : .welcome
     }
@@ -29,6 +33,22 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
     var hasPrevious: Bool { previous != nil }
 
     var isLast: Bool { next == nil }
+
+    /// Short title used in progress tooltips and VoiceOver.
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .welcome:
+            return L10n.tr("Welcome", language: language)
+        case .setup:
+            return L10n.tr("Setup", language: language)
+        case .tryIt:
+            return L10n.tr("Try dictating", language: language)
+        case .meetings:
+            return L10n.tr("Meetings and screen", language: language)
+        case .ready:
+            return L10n.tr("Menu bar and tools", language: language)
+        }
+    }
 
     /// Signature of the transition button.
     var nextButtonTitle: String { isLast ? L10n.tr("Done") : L10n.tr("Continue") }
@@ -54,11 +74,13 @@ enum OnboardingStep: Int, CaseIterable, Sendable {
         OnboardingTryOutPrompt.cleanUp.phrase(language: language)
     }
 
-    var progressText: String { L10n.tr("%@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count)) }
+    var progressText: String {
+        L10n.tr("%@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count))
+    }
 
     /// The same thing in words.
     ///
-    /// "1 of 4" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
+    /// "1 of 5" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
     var progressAccessibilityLabel: String {
         L10n.tr("Step %@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count))
     }
@@ -107,6 +129,65 @@ enum OnboardingTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Three recording modes demonstrated visually on Step 4.
+enum OnboardingRecordingTab: String, CaseIterable, Identifiable, Sendable {
+    case meetings
+    case screen
+    case files
+
+    var id: Self { self }
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .meetings:
+            return L10n.tr("Meetings", language: language)
+        case .screen:
+            return L10n.tr("Screen", language: language)
+        case .files:
+            return L10n.tr("Audio and video", language: language)
+        }
+    }
+
+    func headline(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .meetings:
+            return L10n.tr("Record both sides of any call, with no bots", language: language)
+        case .screen:
+            return L10n.tr("Record your display with a movable camera bubble", language: language)
+        case .files:
+            return L10n.tr("Drop any recording to transcribe it offline", language: language)
+        }
+    }
+}
+
+/// One-shot navigation request sent to the onboarding window (for example when
+/// replaying onboarding from Settings or resuming setup from the menu bar).
+public struct OnboardingLaunchRequest: Equatable, Sendable {
+    public let id: UUID
+    let step: OnboardingStep
+    let isReplay: Bool
+
+    init(id: UUID = UUID(), step: OnboardingStep, isReplay: Bool) {
+        self.id = id
+        self.step = step
+        self.isReplay = isReplay
+    }
+
+    static func replay() -> OnboardingLaunchRequest {
+        OnboardingLaunchRequest(step: .welcome, isReplay: true)
+    }
+
+    static func setup(microphoneGranted: Bool, accessibilityGranted: Bool) -> OnboardingLaunchRequest {
+        OnboardingLaunchRequest(
+            step: OnboardingStep.first(
+                microphoneGranted: microphoneGranted,
+                accessibilityGranted: accessibilityGranted
+            ),
+            isReplay: false
+        )
+    }
+}
+
 /// Everything onboarding is allowed to wait for, in one value.
 ///
 /// The list is the whole safety property, so it is written down as a type
@@ -115,15 +196,12 @@ enum OnboardingTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
 /// permissions, a download they start) or by work genuinely in motion that
 /// ends on its own. A loaded engine is neither: residency gives its memory back
 /// whenever the Mac asks, and that engine's own comeback is the next key press,
-/// which nobody makes while this very screen is holding them here. It was on
-/// this list until 0.8.2, and the result was a setup screen that said "Model
-/// ready" and "Getting the model ready…" at the same instant and never let go
-/// until the app was quit.
+/// which nobody makes while this very screen is holding them here.
 ///
 /// Anything added here has to meet that test first — and it is read off the
-/// running app in exactly one place, `init(state:trialSucceeded:)`, so the
-/// tests that hold this bar cannot be looking at a different screen from the one
-/// the app draws.
+/// running app in exactly one place, `init(state:trialSucceeded:isReplay:)`, so
+/// the tests that hold this bar cannot be looking at a different screen from
+/// the one the app draws.
 struct OnboardingConditions {
     var microphoneGranted: Bool
     var accessibilityGranted: Bool
@@ -134,15 +212,10 @@ struct OnboardingConditions {
     var trialSucceeded: Bool = true
     /// Why a key press right now would be refused, in the words the press
     /// itself uses — `nil` when dictation can start.
-    ///
-    /// The one exception to the paragraph above, and it earns it by never
-    /// disabling anything: it only ever replaces the try-out step's own
-    /// sentence with a truer one. That step is already held by a trial that has
-    /// not happened, and while the one-time compile runs it cannot happen —
-    /// asking for it then is asking for something the app is refusing. There is
-    /// no second opinion to drift, because this is the sentence the refused
-    /// press itself shows (`DictationReadiness`).
     var dictationRefusal: String? = nil
+    /// Opened intentionally from Settings or Help after initial setup: the
+    /// person can still dictate on Try It, or step freely through every screen.
+    var isReplay: Bool = false
 }
 
 /// Does it allow a step further and, if not, why.
@@ -155,25 +228,19 @@ enum OnboardingGate {
         step: OnboardingStep,
         conditions: OnboardingConditions
     ) -> String? {
-        // While a take is running, Back, Next and Skip are all disabled. This
-        // sentence outranks the step's own reason because it is the one thing
-        // the person can act on right now.
+        // While a take is running, Back, Next, Skip, and step jumping are all
+        // disabled. This sentence outranks the step's own reason because it is
+        // the one thing the person can act on right now.
         if conditions.isDictationBusy {
             return L10n.tr("Finish or cancel the current dictation first.")
         }
 
         switch step {
-        case .welcome, .guide:
+        case .welcome, .meetings, .ready:
             return nil
 
         case .tryIt:
-            if conditions.trialSucceeded { return nil }
-            // This step asks for a key press, so it is held by whatever holds
-            // that press. After a fresh install that is the one-time compile,
-            // and for its twenty to forty seconds "try dictation first" asks
-            // for something the app itself is refusing. The compile ends by
-            // itself and "Skip the try-out" is on the same screen, so nothing
-            // here is a deadlock.
+            if conditions.isReplay || conditions.trialSucceeded { return nil }
             if let refusal = conditions.dictationRefusal { return refusal }
             return L10n.tr("Try dictation first, or press “Skip the try-out”.")
 
@@ -203,5 +270,25 @@ enum OnboardingGate {
         conditions: OnboardingConditions
     ) -> Bool {
         blockReason(step: step, conditions: conditions) == nil
+    }
+
+    /// Whether the person can click a progress block to jump directly to `target`.
+    ///
+    /// Moving back is always allowed when idle; moving forward is allowed only
+    /// when every step along the way is currently unblocked.
+    static func canJump(
+        from current: OnboardingStep,
+        to target: OnboardingStep,
+        conditions: OnboardingConditions
+    ) -> Bool {
+        guard !conditions.isDictationBusy, target != current else { return false }
+        if target.rawValue < current.rawValue { return true }
+        for raw in current.rawValue..<target.rawValue {
+            guard let intermediate = OnboardingStep(rawValue: raw),
+                  canAdvance(step: intermediate, conditions: conditions) else {
+                return false
+            }
+        }
+        return true
     }
 }
