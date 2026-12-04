@@ -13,7 +13,105 @@
 //! outright and checked by CI. The same rule has to hold here, by the means each
 //! platform offers.
 
+use arboard::Clipboard;
+use std::sync::Mutex;
 use std::time::Duration;
+
+// X11 loses the selection when the last clipboard handle is dropped. Keep a
+// handle for the lifetime of the app, including after a paste or a restore.
+static CLIPBOARD: Mutex<Option<ClipboardState>> = Mutex::new(None);
+
+struct ClipboardState {
+    clipboard: Clipboard,
+    paste_number: u64,
+    pending: Option<PendingPaste>,
+    #[cfg(target_os = "linux")]
+    selection: Option<X11Clipboard>,
+}
+
+struct PendingPaste {
+    text: String,
+    borrowed: Borrowed,
+    owner: Option<u32>,
+}
+
+impl PendingPaste {
+    fn owns(&self, current: Option<&str>, owner: Option<u32>) -> bool {
+        self.owner.is_none_or(|previous| owner == Some(previous))
+            && should_restore(current, &self.text)
+    }
+}
+
+impl ClipboardState {
+    fn owner(&self) -> Option<u32> {
+        #[cfg(target_os = "linux")]
+        {
+            self.selection.as_ref().and_then(X11Clipboard::owner)
+        }
+        #[cfg(windows)]
+        {
+            clipboard_win::seq_num().map(std::num::NonZeroU32::get)
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        {
+            None
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct X11Clipboard {
+    connection: x11rb::rust_connection::RustConnection,
+    selection: x11rb::protocol::xproto::Atom,
+}
+
+#[cfg(target_os = "linux")]
+impl X11Clipboard {
+    fn connect() -> Option<Self> {
+        use x11rb::protocol::xproto::ConnectionExt;
+
+        let (connection, _) = x11rb::connect(None).ok()?;
+        let selection = connection
+            .intern_atom(false, b"CLIPBOARD")
+            .ok()?
+            .reply()
+            .ok()?
+            .atom;
+        Some(Self {
+            connection,
+            selection,
+        })
+    }
+
+    fn owner(&self) -> Option<u32> {
+        use x11rb::protocol::xproto::ConnectionExt;
+
+        self.connection
+            .get_selection_owner(self.selection)
+            .ok()?
+            .reply()
+            .ok()
+            .map(|reply| reply.owner)
+    }
+}
+
+fn with_clipboard<T>(
+    operation: impl FnOnce(&mut ClipboardState) -> Result<T, InjectError>,
+) -> Result<T, InjectError> {
+    let mut slot = CLIPBOARD.lock().unwrap_or_else(|error| error.into_inner());
+    let state = match slot.as_mut() {
+        Some(state) => state,
+        None => slot.insert(ClipboardState {
+            clipboard: Clipboard::new()
+                .map_err(|error| InjectError::Clipboard(error.to_string()))?,
+            paste_number: 0,
+            pending: None,
+            #[cfg(target_os = "linux")]
+            selection: X11Clipboard::connect(),
+        }),
+    };
+    operation(state)
+}
 
 /// How long to wait after sending the paste before putting the clipboard back.
 ///
@@ -23,11 +121,12 @@ use std::time::Duration;
 pub const RESTORE_DELAY: Duration = Duration::from_millis(900);
 
 /// What the person had on the clipboard before a dictation borrowed it.
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Borrowed {
     /// Text we can put back.
     Text(String),
-    /// Something we could not read — an image, a file promise, a custom format.
+    /// An image we can put back.
+    Image(arboard::ImageData<'static>),
+    /// Something we could not read, like a file promise or custom format.
     ///
     /// Kept as a distinct case rather than collapsed into "nothing": restoring
     /// empty over an image the person had copied destroys it, and doing nothing
@@ -57,7 +156,7 @@ pub fn restoration(borrowed: &Borrowed) -> Option<&str> {
         // Writing an empty string over an unreadable item destroys it. Leaving
         // the dictation there is visible and recoverable; deleting a person's
         // copied image is not.
-        Borrowed::Unreadable => None,
+        Borrowed::Image(_) | Borrowed::Unreadable => None,
         Borrowed::Nothing => Some(""),
     }
 }
@@ -140,43 +239,62 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
         return Ok(());
     }
 
-    let mut clipboard =
-        arboard::Clipboard::new().map_err(|error| InjectError::Clipboard(error.to_string()))?;
+    let paste_number = with_clipboard(|state| {
+        let current = state.clipboard.get_text();
+        let already_borrowed = state
+            .pending
+            .as_ref()
+            .is_some_and(|paste| paste.owns(current.as_deref().ok(), state.owner()));
+        let borrowed = (!already_borrowed).then(|| match current {
+            Ok(previous) if previous.is_empty() => Borrowed::Nothing,
+            Ok(previous) => Borrowed::Text(previous),
+            Err(text_error) => match state.clipboard.get_image() {
+                Ok(image) => Borrowed::Image(image),
+                Err(arboard::Error::ContentNotAvailable)
+                    if matches!(text_error, arboard::Error::ContentNotAvailable) =>
+                {
+                    Borrowed::Nothing
+                }
+                Err(_) => Borrowed::Unreadable,
+            },
+        });
+        write_dictated_text(&mut state.clipboard, text)?;
 
-    let borrowed = match clipboard.get_text() {
-        Ok(previous) if previous.is_empty() => Borrowed::Nothing,
-        Ok(previous) => Borrowed::Text(previous),
-        // Distinguishing "empty" from "something we cannot read" matters: one is
-        // safe to overwrite with an empty string later, the other is a person's
-        // copied image that would be destroyed by it.
-        Err(arboard::Error::ContentNotAvailable) => Borrowed::Nothing,
-        Err(_) => Borrowed::Unreadable,
-    };
-
-    // On Windows the write has to carry the exclusion formats, or the dictation
-    // is synced to a Microsoft account by Cloud Clipboard.
-    #[cfg(windows)]
-    write_excluded_from_history(text)?;
-    #[cfg(not(windows))]
-    clipboard
-        .set_text(text.to_owned())
-        .map_err(|error| InjectError::Clipboard(error.to_string()))?;
+        // Consecutive pastes share the original item while we still own the
+        // clipboard. A dictation must never come back as an ordinary copy.
+        let borrowed =
+            borrowed.unwrap_or_else(|| state.pending.take().expect("previous paste").borrowed);
+        state.paste_number = state.paste_number.wrapping_add(1);
+        state.pending = Some(PendingPaste {
+            text: text.to_owned(),
+            borrowed,
+            owner: state.owner(),
+        });
+        Ok(state.paste_number)
+    })?;
 
     send_paste()?;
 
-    let ours = text.to_owned();
     std::thread::spawn(move || {
         std::thread::sleep(RESTORE_DELAY);
-        let Ok(mut clipboard) = arboard::Clipboard::new() else {
-            return;
-        };
-        let current = clipboard.get_text().ok();
-        if !should_restore(current.as_deref(), &ours) {
-            return;
-        }
-        if let Some(previous) = restoration(&borrowed) {
-            let _ = clipboard.set_text(previous.to_owned());
-        }
+        let _ = with_clipboard(|state| {
+            if state.paste_number != paste_number {
+                return Ok(());
+            }
+            let Some(paste) = state.pending.take() else {
+                return Ok(());
+            };
+            let current = state.clipboard.get_text().ok();
+            if !paste.owns(current.as_deref(), state.owner()) {
+                return Ok(());
+            }
+            if let Borrowed::Image(image) = paste.borrowed {
+                let _ = state.clipboard.set_image(image);
+            } else if let Some(previous) = restoration(&paste.borrowed) {
+                let _ = state.clipboard.set_text(previous.to_owned());
+            }
+            Ok(())
+        });
     });
 
     Ok(())
@@ -189,6 +307,14 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
 /// is the only place they are. No shortcut is sent and nothing is put back
 /// afterwards, because the person's paste is what reads it.
 pub fn copy(text: &str) -> Result<(), InjectError> {
+    with_clipboard(|state| {
+        write_dictated_text(&mut state.clipboard, text)?;
+        state.pending = None;
+        Ok(())
+    })
+}
+
+fn write_dictated_text(_clipboard: &mut Clipboard, text: &str) -> Result<(), InjectError> {
     // The same exclusion as a dictation: these are dictated words.
     #[cfg(windows)]
     {
@@ -196,8 +322,8 @@ pub fn copy(text: &str) -> Result<(), InjectError> {
     }
     #[cfg(not(windows))]
     {
-        arboard::Clipboard::new()
-            .and_then(|mut clipboard| clipboard.set_text(text.to_owned()))
+        _clipboard
+            .set_text(text.to_owned())
             .map_err(|error| InjectError::Clipboard(error.to_string()))
     }
 }
@@ -252,6 +378,17 @@ mod tests {
     #[test]
     fn a_second_dictation_takes_over_the_restore() {
         assert!(!should_restore(Some("the second dictation"), "the first"));
+    }
+
+    #[test]
+    fn a_new_clipboard_owner_keeps_even_an_identical_copy() {
+        let paste = PendingPaste {
+            text: "dictation".into(),
+            borrowed: Borrowed::Text("previous clipboard".into()),
+            owner: Some(1),
+        };
+        assert!(paste.owns(Some("dictation"), Some(1)));
+        assert!(!paste.owns(Some("dictation"), Some(2)));
     }
 
     #[test]
