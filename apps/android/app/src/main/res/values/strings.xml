@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenRamble</string>
+    <string name="ime_name">OpenRamble Voice</string>
+    <string name="tile_label">Dictate</string>
+    <string name="widget_label">OpenRamble Dictate</string>
+    <string name="widget_description">Tap to dictate privately on this phone.</string>
+    <string name="notification_channel_recording">Dictation recording</string>
+    <string name="notification_recording_title">Listening on this phone</string>
+    <string name="notification_stop_action">Stop</string>
+</resources>

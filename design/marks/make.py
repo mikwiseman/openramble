@@ -487,10 +487,96 @@ def write_desktop_page(px=28):
     page.write_text(text)
 
 
+def write_android():
+    """Android adaptive launcher icon (108dp viewport), monochrome themed icon,
+    status-bar/Quick-Settings notification mark, mipmap fallbacks, and Play Store 512px PNG."""
+    android_res = ROOT / "apps/android/app/src/main/res"
+    drawable_dir = android_res / "drawable"
+    values_dir = android_res / "values"
+    anydpi_dir = android_res / "mipmap-anydpi-v26"
+    store_dir = ROOT / "apps/android/store"
+    for d in (drawable_dir, values_dir, anydpi_dir, store_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Adaptive icon safe zone is central 66dp of 108dp. Scale 1024 canvas to 72dp centered at (54, 54).
+    t = T(54 - 36, 54 - 36, 72, snap=False)
+    G = disc_geom(t)
+    voice = voice_half(G["cx"], G["cy"], G["R"], G["a0"], G["p"])
+    lines = "".join(line_slice(G["cx"], G["cy"], G["R"], G["a1"], y0, y1, G["p"]) for y0, y1 in G["bands"])
+
+    red_hex = "#FF" + RED.lstrip("#").upper()
+    ink_hex = "#FF" + INK.lstrip("#").upper()
+    page_hex = "#FF" + PAGE.lstrip("#").upper()
+
+    (drawable_dir / "ic_launcher_foreground.xml").write_text(
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="108"\n'
+        '    android:viewportHeight="108">\n'
+        f'    <path android:pathData="{voice}" android:fillColor="{red_hex}"/>\n'
+        f'    <path android:pathData="{lines}" android:fillColor="{ink_hex}"/>\n'
+        '</vector>\n'
+    )
+    (drawable_dir / "ic_launcher_monochrome.xml").write_text(
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="108"\n'
+        '    android:viewportHeight="108">\n'
+        f'    <path android:pathData="{voice}" android:fillColor="#FF000000"/>\n'
+        f'    <path android:pathData="{lines}" android:fillColor="#99000000"/>\n'
+        '</vector>\n'
+    )
+    (values_dir / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<resources>\n'
+        f'    <color name="ic_launcher_background">{page_hex}</color>\n'
+        '</resources>\n'
+    )
+    adaptive_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@color/ic_launcher_background"/>\n'
+        '    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n'
+        '    <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>\n'
+        '</adaptive-icon>\n'
+    )
+    (anydpi_dir / "ic_launcher.xml").write_text(adaptive_xml)
+    (anydpi_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
+
+    # Small monochrome status bar / Quick Settings tile mark on 24dp canvas
+    v24, l24 = bare_mark(18)
+    (drawable_dir / "ic_stat_openramble.xml").write_text(
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="24dp"\n'
+        '    android:height="24dp"\n'
+        '    android:viewportWidth="24"\n'
+        '    android:viewportHeight="24">\n'
+        '    <group android:translateX="3" android:translateY="3">\n'
+        f'        <path android:pathData="{v24}" android:fillColor="#FFFFFFFF"/>\n'
+        f'        <path android:pathData="{l24}" android:fillColor="#FFFFFFFF"/>\n'
+        '    </group>\n'
+        '</vector>\n'
+    )
+
+    # Legacy launcher mipmap PNGs
+    for density, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        mdir = android_res / f"mipmap-{density}"
+        mdir.mkdir(parents=True, exist_ok=True)
+        img = opaque(app_icon(px), PAGE)
+        img.save(mdir / "ic_launcher.png")
+        img.save(mdir / "ic_launcher_round.png")
+
+    # Play Store 512x512 Hi-Res Icon (opaque warm white ground)
+    opaque(app_icon(512), PAGE).save(store_dir / "play-icon-512.png")
+
+
 if __name__ == "__main__":
     write_mac_icon()
     write_menu_bar()
     write_iphone_icon()
     write_desktop()
     write_desktop_page()
-    print("wrote the Mac, iPhone and desktop icons, the menu bar and the tray pictures, and the desktop page's mark")
+    write_android()
+    print("wrote the Mac, iPhone, Android and desktop icons, the menu bar and the tray pictures, and the desktop page's mark")

@@ -35,6 +35,13 @@ The Linux server has one, inbound only:
 5. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
    `apps/cli/src/decode.rs` with a file-only protocol whitelist.
 
+The Android app (`apps/android`) has one:
+
+6. The explicit model download through
+   `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`.
+   Its voice keyboard IME, widget, Quick Settings tile, audio decoder, and
+   native library (`apps/android/native`) have none.
+
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
 filename on both sides, so the promise is checked rather than intended. Update
@@ -58,6 +65,15 @@ the public privacy description in `README.md` if this boundary ever changes.
   not the extension, performs them. `./scripts/test-ios.sh` builds and tests it;
   `./scripts/upload-ios.sh` sends a build to TestFlight (raise
   `CURRENT_PROJECT_VERSION` in `apps/ios/project.yml` first).
+- `apps/android` is the Android app (`is.waiwai.dictation`, minSdk 29, targetSdk
+  36): Jetpack Compose in Bauspiel with a native Rust/C JNI library
+  (`apps/android/native`, built via `./scripts/build-android-native.sh` with
+  16 KB ELF alignment) wrapping `engine/` and `core/ramble-text`. Includes a
+  native voice keyboard IME (`OpenRambleImeService`), Quick Settings tile, home
+  screen widget, and `ACTION_SEND`/`ACTION_VIEW` audio/video import.
+  `./scripts/test-android.sh` builds and tests it;
+  `./scripts/build-android-release.sh` produces the signed `.aab` for Google
+  Play, and `scripts/play-publish.py` uploads via the Play Developer API.
 - The recorder (`MeetingCapture`, `MeetingStore`, the Recordings window) is
   macOS-only and deliberately absent from `core/`. It rests on Core Audio
   process taps, which have no Windows or Linux counterpart, so there is nothing

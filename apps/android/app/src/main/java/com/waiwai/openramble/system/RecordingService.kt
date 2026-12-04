@@ -1,0 +1,100 @@
+package com.waiwai.openramble.system
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.waiwai.openramble.MainActivity
+import com.waiwai.openramble.OpenRambleApp
+import com.waiwai.openramble.R
+
+/**
+ * Holds a microphone foreground notification while OpenRamble is listening, so
+ * recording continues reliably when switching apps or locking the phone.
+ */
+class RecordingService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                (application as? OpenRambleApp)?.container?.dictation?.stopFromExternal()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_START -> {
+                ensureChannel()
+                val notification = buildNotification()
+                val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                } else {
+                    0
+                }
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun ensureChannel() {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.notification_channel_recording),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                setShowBadge(false)
+            }
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val openIntent = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, RecordingService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_openramble)
+            .setContentTitle(getString(R.string.notification_recording_title))
+            .setContentText("Your voice stays on this device.")
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(openIntent)
+            .addAction(0, getString(R.string.notification_stop_action), stopIntent)
+            .build()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "openramble_recording"
+        const val NOTIFICATION_ID = 4201
+        const val ACTION_START = "com.waiwai.openramble.action.START_RECORDING_SERVICE"
+        const val ACTION_STOP = "com.waiwai.openramble.action.STOP_RECORDING_SERVICE"
+
+        fun start(context: Context) {
+            val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
+            runCatching { context.startForegroundService(intent) }
+        }
+
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, RecordingService::class.java)) }
+        }
+    }
+}

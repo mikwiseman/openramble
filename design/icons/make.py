@@ -517,6 +517,7 @@ LOOKS = {"light": ([], None),
 SUFFIX = {"light": "", "dark": "-dark", "lightContrast": "-contrast", "darkContrast": "-dark-contrast"}
 CATALOGS = [ROOT / "apps/macos/OpenRamble/Assets.xcassets", ROOT / "apps/ios/OpenRamble/Assets.xcassets"]
 DESKTOP = ROOT / "apps/desktop/ui/icons"
+ANDROID_RES = ROOT / "apps/android/app/src/main/res"
 
 def hexes(look):
     def value(token):
@@ -575,11 +576,68 @@ def write_catalog(catalog, icons):
                                    "template-rendering-intent": "original" if coloured else "template"}}
         (out / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
 
+def android_vector(ops, W, H, size, colours):
+    """Android VectorDrawable XML with exact opposite-wound clip-paths."""
+    body_parts = []
+    cuts = []
+
+    def wrap_cuts(content):
+        out = content
+        for c in cuts:
+            canvas = f"M-4 -4V{H + 4}H{W + 4}V-4Z" if clockwise(c) else f"M-4 -4H{W + 4}V{H + 4}H-4Z"
+            out = f'<group><clip-path android:pathData="{canvas}{c.d()}"/>{out}</group>'
+        cuts.clear()
+        return out
+
+    acc = ""
+    for op in ops:
+        if op[0] == "cut":
+            cuts.extend(op[1])
+            continue
+        if cuts and acc:
+            acc = wrap_cuts(acc)
+        for s in op[1]:
+            fill = colours[op[2]]
+            ft = ' android:fillType="evenOdd"' if s.rule == "evenodd" else ""
+            acc += f'<path android:pathData="{s.d()}" android:fillColor="{fill}"{ft}/>'
+    if cuts and acc:
+        acc = wrap_cuts(acc)
+
+    w = num(W * size / H)
+    return (
+        f'<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        f'    android:width="{w}dp"\n'
+        f'    android:height="{size}dp"\n'
+        f'    android:viewportWidth="{W}"\n'
+        f'    android:viewportHeight="{H}">\n'
+        f'    {acc}\n'
+        f'</vector>\n'
+    )
+
+
+def write_android(icons):
+    light_dir = ANDROID_RES / "drawable"
+    dark_dir = ANDROID_RES / "drawable-night"
+    light_dir.mkdir(parents=True, exist_ok=True)
+    dark_dir.mkdir(parents=True, exist_ok=True)
+    light_cols = {k: "#FF" + v.lstrip("#").upper() for k, v in hexes("light").items()}
+    dark_cols = {k: "#FF" + v.lstrip("#").upper() for k, v in hexes("dark").items()}
+    mono_cols = {k: "#FF000000" for k in TONE}
+    for name, (ops, W, H, size, coloured) in icons.items():
+        res_name = "bs_" + name.replace("-", "_") + ".xml"
+        if coloured:
+            (light_dir / res_name).write_text(android_vector(ops, W, H, size, light_cols))
+            (dark_dir / res_name).write_text(android_vector(ops, W, H, size, dark_cols))
+        else:
+            (light_dir / res_name).write_text(android_vector(ops, W, H, size, mono_cols))
+
+
 def main():
     icons = drawings()
     write_desktop(icons)
     for catalog in CATALOGS: write_catalog(catalog, icons)
-    print(f"wrote {len(icons)} icons to {DESKTOP.relative_to(ROOT)} and "
+    write_android(icons)
+    print(f"wrote {len(icons)} icons to {DESKTOP.relative_to(ROOT)}, Android res/drawable, and "
           + " and ".join(str((c / 'Bauspiel').relative_to(ROOT)) for c in CATALOGS))
 
 if __name__ == "__main__":

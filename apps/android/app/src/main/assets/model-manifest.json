@@ -1,0 +1,19 @@
+{
+  "modelID": "openramble-voice-v3-gguf",
+  "repository": "mikwiseman/openramble-voice-v3-gguf",
+  "revision": "08b5323757a4626772606265d04564639a031084",
+  "runtimeVersion": "transcribe.cpp 0.4.1",
+  "quantization": "Q4_K_M",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "parakeet-ultra-Q4_K_M.gguf",
+      "byteCount": 486280032,
+      "sha256": "08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-08b53237"
+  }
+}

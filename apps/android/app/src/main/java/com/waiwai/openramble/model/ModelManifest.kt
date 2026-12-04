@@ -1,0 +1,93 @@
+package com.waiwai.openramble.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+data class ModelFileSpec(
+    val path: String,
+    val byteCount: Long,
+    val sha256: String,
+)
+
+@Serializable
+data class ModelMirrorSpec(
+    val repository: String,
+    val releaseTag: String,
+)
+
+@Serializable
+data class ModelManifest(
+    val modelID: String,
+    val repository: String,
+    val revision: String,
+    val runtimeVersion: String = "",
+    val quantization: String = "",
+    val license: String = "",
+    val files: List<ModelFileSpec>,
+    val mirror: ModelMirrorSpec? = null,
+) {
+    val displayName: String
+        get() = when {
+            modelID.contains("v3", ignoreCase = true) -> "OpenRamble Voice v3"
+            else -> "OpenRamble Voice"
+        }
+
+    val totalBytes: Long
+        get() = files.sumOf { it.byteCount }
+
+    val primaryFile: ModelFileSpec
+        get() = files.first()
+
+    /**
+     * Download URLs in preference order: GitHub Releases mirror first (fast global
+     * CDN, matches iOS), then Hugging Face as fallback.
+     */
+    fun urlsFor(file: ModelFileSpec): List<String> {
+        val out = mutableListOf<String>()
+        mirror?.let { m ->
+            out += "https://github.com/${m.repository}/releases/download/${m.releaseTag}/${file.path}"
+        }
+        out += "https://huggingface.co/$repository/resolve/$revision/${file.path}"
+        return out
+    }
+
+    fun modelFile(rootDir: File): File =
+        File(File(File(rootDir, modelID), revision), primaryFile.path)
+
+    fun readyMarker(rootDir: File): File =
+        File(File(File(rootDir, modelID), revision), ".ready.json")
+
+    fun stagingDir(rootDir: File): File =
+        File(File(rootDir, ".staging"), "$modelID-$revision")
+
+    fun validate() {
+        require(modelID.isNotBlank()) { "modelID must not be blank" }
+        require(files.isNotEmpty()) { "manifest must contain at least one file" }
+        for (file in files) {
+            require(isSafeRelativePath(file.path)) { "unsafe model file path: ${file.path}" }
+            require(file.byteCount > 0L) { "non-positive byteCount for ${file.path}" }
+            require(SHA256_REGEX.matches(file.sha256)) { "malformed sha256 for ${file.path}" }
+        }
+    }
+
+    companion object {
+        private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun parse(rawJson: String): ModelManifest {
+            val parsed = json.decodeFromString<ModelManifest>(rawJson)
+            parsed.validate()
+            return parsed
+        }
+
+        fun isSafeRelativePath(path: String): Boolean {
+            if (path.isBlank() || path.startsWith("/") || path.startsWith("\\") || path.contains("\\")) {
+                return false
+            }
+            val segments = path.split("/")
+            return segments.none { it.isEmpty() || it == "." || it == ".." }
+        }
+    }
+}

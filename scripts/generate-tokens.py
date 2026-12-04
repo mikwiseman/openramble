@@ -22,6 +22,7 @@ TOKENS = ROOT / "design" / "tokens.json"
 MAC_SWIFT = ROOT / "apps/macos/OpenRamble/UI/GlassTokens.swift"
 IOS_SWIFT = ROOT / "apps/ios/OpenRamble/UI/GlassTokens.swift"
 CSS = ROOT / "apps/desktop/ui/tokens.css"
+ANDROID_KT = ROOT / "apps/android/app/src/main/java/com/waiwai/openramble/ui/theme/BauspielTokens.kt"
 
 BANNER = "Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit."
 
@@ -407,6 +408,113 @@ def css(tokens: dict) -> str:
     return "".join(out)
 
 
+# ------------------------------------------------------------------ Kotlin (Android)
+
+def kotlin_color(hex_str: str) -> str:
+    return "Color(0xFF" + hex_str.lstrip("#").upper() + ")"
+
+
+def kotlin(tokens: dict) -> str:
+    out: list[str] = []
+    w = out.append
+    colours = entries(tokens["colour"])
+    motion = tokens["motion"]
+    curves = {k: v["value"] for k, v in entries(motion["curves"])}
+
+    w(f"""package com.waiwai.openramble.ui.theme
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Bauspiel: the visual language OpenRamble speaks on Android, iPhone, Mac, Windows and Linux.
+ *
+ * {BANNER}
+ */
+@Immutable
+data class BauspielPalette(
+""")
+    for name, _ in colours:
+        w(f"    val {name}: Color,\n")
+    w(")\n\nobject Bauspiel {\n")
+
+    w(f"    val grid: Dp = {number(tokens['grid']['value'])}.dp\n\n")
+
+    for variant, label in (
+        ("light", "LightPalette"),
+        ("dark", "DarkPalette"),
+        ("lightContrast", "LightContrastPalette"),
+        ("darkContrast", "DarkContrastPalette"),
+    ):
+        fallback = "dark" if variant.startswith("dark") else "light"
+        w(f"    val {label} = BauspielPalette(\n")
+        for name, c in colours:
+            hex_val = c.get(variant) or c[fallback]
+            w(f"        {name} = {kotlin_color(hex_val)},\n")
+        w("    )\n\n")
+
+    w("    object Radius {\n")
+    for name, r in entries(tokens["radius"]):
+        w(f"        val {name}: Dp = {number(r['value'])}.dp\n")
+    w("    }\n\n")
+
+    w("    object Line {\n")
+    for name, l in entries(tokens["line"]):
+        w(f"        val {name}: Dp = {number(l['value'])}.dp\n")
+    w("    }\n\n")
+
+    w("    object Size {\n")
+    for name, value in entries(tokens["size"]["iphone"]):
+        w(f"        val {name}: Dp = {number(value)}.dp\n")
+    w("    }\n\n")
+
+    w("""    object Typography {
+        enum class Face { Label, Text }
+
+        @Immutable
+        data class Role(
+            val face: Face,
+            val size: TextUnit,
+            val lineHeight: TextUnit,
+            val trackingRatio: Float,
+            val tabular: Boolean,
+        )
+
+""")
+    for name, role in entries(tokens["type"]["roles"]):
+        size, line, tracking = role["iphone"]
+        face_enum = "Face.Label" if role["face"] == "label" else "Face.Text"
+        tab = "true" if role.get("tabular") else "false"
+        w(
+            f"        val {name} = Role({face_enum}, {number(size)}.sp, {number(line)}.sp, "
+            f"{number(tracking)}f, {tab})\n"
+        )
+    w("    }\n\n")
+
+    w("    object Motion {\n")
+    w("        object Curves {\n")
+    for name, val in curves.items():
+        args = ", ".join(f"{number(x)}f" for x in val)
+        w(f"            val {name}: Easing = CubicBezierEasing({args})\n")
+    w("        }\n\n")
+    w("        object Ms {\n")
+    for name, d in entries(motion["durations"]):
+        w(f"            const val {name}: Int = {int(d['ms'])}\n")
+    w("        }\n\n")
+    for name, v in entries(motion["distances"]):
+        w(f"        val {name}: Dp = {number(v['value'])}.dp\n")
+    for name, v in entries(motion["scales"]):
+        w(f"        const val {name}: Float = {number(v['value'])}f\n")
+    w("    }\n}\n")
+    return "".join(out)
+
+
 def main() -> int:
     tokens = json.loads(TOKENS.read_text())
     check = "--check" in sys.argv
@@ -416,6 +524,7 @@ def main() -> int:
         (MAC_SWIFT, swift(tokens, "mac")),
         (IOS_SWIFT, swift(tokens, "iphone")),
         (CSS, css(tokens)),
+        (ANDROID_KT, kotlin(tokens)),
     ):
         current = path.read_text() if path.exists() else None
         if current == rendered:
@@ -423,6 +532,7 @@ def main() -> int:
         if check:
             stale.append(path.relative_to(ROOT))
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(rendered)
             print(f"wrote {path.relative_to(ROOT)}")
 

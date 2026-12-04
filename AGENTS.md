@@ -132,4 +132,21 @@ automatically replace missing evidence with `pass`.
 The bundle identifier `is.waiwai.dictation` is permanent because existing
 macOS Accessibility permission grants are attached to it. Changing it would
 force every user to grant permission again. `scripts/build-dmg.sh` enforces
-this identifier.
+this identifier. The Android app uses the same application ID
+(`is.waiwai.dictation`).
+
+## Android upload keystore and Play publishing
+
+| Item | Value |
+|---|---|
+| Developer account | `WaiWai, LLC` (`6438726122763823249`), App ID `4974346823417858486` |
+| Upload keystore (local) | `~/.openramble/android-upload.jks` (`0600`, alias `openramble`) |
+| Keystore password (local) | `~/.openramble/android-upload-password` (`0600`) |
+| Play service account (local) | `~/.google-play/service-account.json` (`0600`) |
+| Upload keystore (1Password) | `Development` vault, item ID `gnd6gyefysr6552eicnepzrwge` |
+| Signing configuration (1Password) | `Development` vault, item ID `x4uo5ikwifa3bpvgrrvbyyov6m` |
+| Play service account (1Password) | `Development` vault, item ID `pgi2t4v6kqaid4zemhz2qdypyu` |
+| Upload cert SHA-256 | `03:FA:0C:BA:5B:7A:80:05:4F:E5:A2:FE:9B:30:58:3B:F3:E2:F3:5F:4E:1E:BC:35:FA:36:93:F3:FC:ED:1B:C7` |
+
+Build a signed `.aab` with `./scripts/build-android-release.sh` and upload via
+`python3 scripts/play-publish.py`.

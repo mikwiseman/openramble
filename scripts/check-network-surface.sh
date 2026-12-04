@@ -440,8 +440,34 @@ if [[ -d apps/cli/src ]]; then
   fi
 fi
 
+# --- Android app (apps/android) --------------------------------------------
+# One network area: apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt.
+# Everything else (UI, IME, recorder, decoder, native Rust/C library) is strictly offline.
+if [[ -d apps/android/app/src/main ]]; then
+  echo "Checking the Android app..."
+  ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload\.kt$'
+  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|java\.net\.Socket|firebase|analytics|crashlytics'
+  while IFS= read -r hit; do
+    file="${hit%%:*}"
+    [[ "$file" =~ $ANDROID_ALLOWED ]] && continue
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: Android network/cloud API outside ModelDownload.kt."
+      status=1
+    fi
+    echo "  $hit"
+  done < <(grep -rnE "$ANDROID_FORBIDDEN" apps/android/app/src/main/java apps/android/native/src 2>/dev/null \
+    | grep -vE ':[0-9]+:[[:space:]]*(//|\*)' || true)
+
+  if ! grep -q 'EXTRA_IS_SENSITIVE' apps/android/app/src/main/java/com/waiwai/openramble/system/Clipboard.kt 2>/dev/null; then
+    echo ""
+    echo "VIOLATION: Android Clipboard.kt no longer marks copied dictation EXTRA_IS_SENSITIVE."
+    status=1
+  fi
+fi
+
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads and update checks; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none."
+  echo "Network source surface is limited to model downloads and update checks; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt."
 fi
 exit $status

@@ -1,0 +1,141 @@
+package com.waiwai.openramble
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.waiwai.openramble.model.DictionarySyncLink
+import com.waiwai.openramble.ui.screens.RootScreen
+import com.waiwai.openramble.ui.theme.BauspielTheme
+
+class MainActivity : ComponentActivity() {
+    private val container: AppContainer
+        get() = (application as OpenRambleApp).container
+
+    private var pendingRecordAfterPermission = false
+
+    private val micPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        val micGranted = results[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
+        if (micGranted && pendingRecordAfterPermission) {
+            pendingRecordAfterPermission = false
+            container.dictation.startRecording(forIme = false)
+        } else if (!micGranted) {
+            pendingRecordAfterPermission = false
+            container.dictation.showMicrophoneDenied()
+        }
+    }
+
+    private val audioFilePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            container.dictation.importAudioUri(uri)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            BauspielTheme {
+                RootScreen(
+                    container = container,
+                    onRequestRecordToggle = ::toggleRecording,
+                    onPickAudioFile = {
+                        audioFilePicker.launch(arrayOf("audio/*", "video/*"))
+                    },
+                    onOpenMicSettings = ::openAppSettings,
+                )
+            }
+        }
+
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun hasMicPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun toggleRecording() {
+        val dictation = container.dictation
+        if (dictation.ui.value.isRecording) {
+            dictation.stopAndTranscribe()
+            return
+        }
+        if (hasMicPermission()) {
+            dictation.startRecording(forIme = false)
+            return
+        }
+        pendingRecordAfterPermission = true
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        micPermissionLauncher.launch(perms.toTypedArray())
+    }
+
+    private fun openAppSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null),
+        )
+        runCatching { startActivity(intent) }
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data ?: return
+                val raw = uri.toString()
+                when {
+                    uri.scheme.equals("openramble", ignoreCase = true) &&
+                        uri.host.equals("dictate", ignoreCase = true) -> {
+                        if (container.modelSetup.isReady) {
+                            toggleRecording()
+                        }
+                    }
+                    DictionarySyncLink.isDictionaryUrl(raw) -> {
+                        runCatching {
+                            val res = container.wordBook.mergeSyncLink(raw)
+                            container.dictation.showMessage(res.summary())
+                        }.onFailure { err ->
+                            container.dictation.showMessage(err.message ?: "Could not read dictionary link.")
+                        }
+                    }
+                    intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true -> {
+                        container.dictation.importAudioUri(uri)
+                    }
+                }
+            }
+            Intent.ACTION_SEND -> {
+                val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                if (streamUri != null) {
+                    container.dictation.importAudioUri(streamUri)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,736 @@
+//! JNI bridge for OpenRamble on Android.
+//!
+//! Exposes OpenRamble's C speech recognition engine (`engine/`) and shared
+//! conformance-tested text pipeline (`core/ramble-text`) to Kotlin as a single
+//! shared library (`libopenramble_android.so`). Zero network, zero telemetry.
+
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use jni::objects::{JClass, JFloatArray, JObjectArray, JString};
+use jni::sys::{jint, jlong, jstring};
+use jni::JNIEnv;
+use ramble_text::dictionary::DictionaryReplacement;
+use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
+use ramble_text::{starter, PromptMode, VoiceSnippet};
+use serde::{Deserialize, Serialize};
+
+// ---- ore.h C FFI ------------------------------------------------------------
+
+#[repr(C)]
+struct RawModel {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
+struct RawSession {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
+struct RawWord {
+    text: *const c_char,
+    t0_ms: i64,
+    t1_ms: i64,
+}
+
+#[repr(C)]
+struct RawTimings {
+    mel_ms: f64,
+    encode_ms: f64,
+    decode_ms: f64,
+}
+
+const ORE_OK: c_int = 0;
+const ORE_ERR_MEMORY: c_int = 2;
+const ORE_ERR_ABORTED: c_int = 3;
+
+extern "C" {
+    fn ore_version() -> *const c_char;
+    fn ore_model_open(path: *const c_char, error: *mut *const c_char) -> *mut RawModel;
+    fn ore_model_close(model: *mut RawModel);
+    fn ore_session_open(model: *const RawModel, threads: c_int) -> *mut RawSession;
+    fn ore_session_close(session: *mut RawSession);
+    fn ore_session_set_vocabulary(
+        session: *mut RawSession,
+        terms: *const *const c_char,
+        n_terms: c_int,
+    ) -> c_int;
+    fn ore_session_set_abort(
+        session: *mut RawSession,
+        callback: Option<extern "C" fn(*mut c_void) -> c_int>,
+        user: *mut c_void,
+    );
+    fn ore_session_set_active_threads(session: *mut RawSession, threads: c_int);
+    fn ore_session_trim(session: *mut RawSession);
+    fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
+    fn ore_text(session: *const RawSession) -> *const c_char;
+    fn ore_word_count(session: *const RawSession) -> c_int;
+    fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
+    fn ore_last_timings(session: *const RawSession, out: *mut RawTimings);
+    fn ore_session_kernels(session: *const RawSession) -> *const c_char;
+    fn ore_processor_kernels() -> *const c_char;
+    fn ore_session_threads(session: *const RawSession) -> c_int;
+}
+
+extern "C" fn abort_trampoline(user: *mut c_void) -> c_int {
+    if user.is_null() {
+        return 0;
+    }
+    let flag = unsafe { &*(user as *const AtomicBool) };
+    if flag.load(Ordering::Relaxed) {
+        1
+    } else {
+        0
+    }
+}
+
+unsafe fn owned_cstr(ptr: *const c_char) -> String {
+    if ptr.is_null() {
+        return String::new();
+    }
+    CStr::from_ptr(ptr).to_string_lossy().into_owned()
+}
+
+struct SessionInner {
+    model: *mut RawModel,
+    session: *mut RawSession,
+}
+
+unsafe impl Send for SessionInner {}
+
+struct EngineHandle {
+    inner: Mutex<SessionInner>,
+    abort_flag: Arc<AtomicBool>,
+}
+
+impl Drop for EngineHandle {
+    fn drop(&mut self) {
+        if let Ok(mut guard) = self.inner.lock() {
+            unsafe {
+                if !guard.session.is_null() {
+                    ore_session_set_abort(guard.session, None, std::ptr::null_mut());
+                    ore_session_close(guard.session);
+                    guard.session = std::ptr::null_mut();
+                }
+                if !guard.model.is_null() {
+                    ore_model_close(guard.model);
+                    guard.model = std::ptr::null_mut();
+                }
+            }
+        }
+    }
+}
+
+// ---- JSON DTOs --------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimedWordDto {
+    pub text: String,
+    pub t0_ms: i64,
+    pub t1_ms: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecognizeResponse {
+    status: String,
+    text: String,
+    words: Vec<TimedWordDto>,
+    kernels: String,
+    threads: i32,
+    mel_ms: f64,
+    encode_ms: f64,
+    decode_ms: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReplacementInput {
+    #[serde(default)]
+    id: String,
+    spoken: String,
+    written: String,
+    #[serde(default = "default_true")]
+    inflects: bool,
+    #[serde(default)]
+    no_acoustic_boost: bool,
+    #[serde(default = "default_true")]
+    allows_phonetic_matching: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SnippetInput {
+    #[serde(default)]
+    id: String,
+    trigger: String,
+    expansion: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PipelineConfigInput {
+    #[serde(default)]
+    replacements: Vec<ReplacementInput>,
+    #[serde(default)]
+    snippets: Vec<SnippetInput>,
+    #[serde(default)]
+    words: Vec<TimedWordDto>,
+    #[serde(default = "default_true")]
+    include_starter: bool,
+    #[serde(default = "default_true")]
+    prose_mode: bool,
+    #[serde(default = "default_true")]
+    spoken_corrections: bool,
+    #[serde(default)]
+    allow_press_return: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PipelineResponse {
+    text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trailing_command: Option<String>,
+}
+
+// ---- ParagraphBreaks port (matches DictationCore/ParagraphBreaks.swift) -----
+
+const MINIMUM_PARAGRAPH_PAUSE_MS: f64 = 1000.0;
+
+fn spoken_length_ms(word: &str) -> f64 {
+    let letters = word.chars().filter(|c| c.is_alphabetic()).count() as f64;
+    250.0 + 70.0 * letters
+}
+
+fn ends_sentence(token: &str) -> bool {
+    matches!(token.chars().last(), Some('.' | '!' | '?' | '…'))
+}
+
+pub fn mark_paragraph_breaks(text: &str, words: &[TimedWordDto]) -> String {
+    let tokens: Vec<&str> = text.split_whitespace().collect();
+    if tokens.len() <= 1 || tokens.len() != words.len() {
+        return text.to_string();
+    }
+    if !tokens
+        .iter()
+        .zip(words.iter())
+        .all(|(t, w)| *t == w.text.trim())
+    {
+        return text.to_string();
+    }
+
+    let mut result = String::with_capacity(text.len() + 16);
+    result.push_str(tokens[0]);
+    let mut changed = false;
+    for i in 1..tokens.len() {
+        let prev = &words[i - 1];
+        let pause_ms = (words[i].t0_ms - prev.t0_ms) as f64 - spoken_length_ms(&prev.text);
+        if ends_sentence(tokens[i - 1]) && pause_ms >= MINIMUM_PARAGRAPH_PAUSE_MS {
+            result.push(PARAGRAPH_MARK);
+            changed = true;
+        } else {
+            result.push(' ');
+        }
+        result.push_str(tokens[i]);
+    }
+    if changed {
+        result
+    } else {
+        text.to_string()
+    }
+}
+
+pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
+    let cfg: PipelineConfigInput =
+        serde_json::from_str(config_json).map_err(|e| format!("invalid config: {e}"))?;
+
+    let mut replacements: Vec<DictionaryReplacement> = if cfg.include_starter {
+        starter::developer()
+    } else {
+        Vec::new()
+    };
+    for (idx, r) in cfg.replacements.into_iter().enumerate() {
+        let spoken = r.spoken.trim().to_string();
+        let written = r.written.trim().to_string();
+        if spoken.is_empty() || written.is_empty() {
+            continue;
+        }
+        let id = if r.id.is_empty() {
+            format!("user-{idx}")
+        } else {
+            r.id
+        };
+        replacements.push(DictionaryReplacement {
+            id,
+            spoken,
+            written,
+            inflects: r.inflects,
+            no_acoustic_boost: r.no_acoustic_boost,
+            allows_phonetic_matching: r.allows_phonetic_matching,
+        });
+    }
+
+    let snippets: Vec<VoiceSnippet> = cfg
+        .snippets
+        .into_iter()
+        .enumerate()
+        .filter_map(|(idx, s)| {
+            let trigger = s.trigger.trim().to_string();
+            if trigger.is_empty() || s.expansion.is_empty() {
+                return None;
+            }
+            Some(VoiceSnippet {
+                id: if s.id.is_empty() {
+                    format!("snip-{idx}")
+                } else {
+                    s.id
+                },
+                trigger,
+                expansion: s.expansion,
+            })
+        })
+        .collect();
+
+    let marked = mark_paragraph_breaks(raw_text, &cfg.words);
+    let pipeline = TextPipeline {
+        replacements,
+        snippets,
+        allow_press_return_command: cfg.allow_press_return,
+        phonetic_matching: true,
+        spoken_corrections: cfg.spoken_corrections,
+        mode: if cfg.prose_mode {
+            PromptMode::Prose
+        } else {
+            PromptMode::Verbatim
+        },
+    };
+    let output = pipeline.process(&marked);
+    let trailing_command = output.command.map(|c| match c {
+        TrailingCommand::PressReturn => "pressReturn".to_string(),
+        TrailingCommand::NewLine => "newLine".to_string(),
+    });
+    let response = PipelineResponse {
+        text: output.text.trim().to_string(),
+        trailing_command,
+    };
+    serde_json::to_string(&response).map_err(|e| e.to_string())
+}
+
+// ---- JNI Helpers ------------------------------------------------------------
+
+fn to_jstring(env: &mut JNIEnv, value: &str) -> jstring {
+    env.new_string(value)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+fn throw_runtime(env: &mut JNIEnv, message: &str) {
+    let _ = env.throw_new("java/lang/RuntimeException", message);
+}
+
+// ---- JNI Exports ------------------------------------------------------------
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeEngineVersion(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let ver = unsafe { owned_cstr(ore_version()) };
+    to_jstring(&mut env, &ver)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProcessorKernels(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let kernels = unsafe { owned_cstr(ore_processor_kernels()) };
+    to_jstring(&mut env, &kernels)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen(
+    mut env: JNIEnv,
+    _class: JClass,
+    model_path: JString,
+    threads: jint,
+) -> jlong {
+    let path: String = match env.get_string(&model_path) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid model path: {e}"));
+            return 0;
+        }
+    };
+    let c_path = match CString::new(path) {
+        Ok(s) => s,
+        Err(_) => {
+            throw_runtime(&mut env, "model path contains NUL byte");
+            return 0;
+        }
+    };
+
+    let mut error: *const c_char = std::ptr::null();
+    let model = unsafe { ore_model_open(c_path.as_ptr(), &mut error) };
+    if model.is_null() {
+        let detail = unsafe { owned_cstr(error) };
+        let msg = if detail.is_empty() {
+            "the model file could not be opened".to_string()
+        } else {
+            detail
+        };
+        throw_runtime(&mut env, &msg);
+        return 0;
+    }
+
+    let session = unsafe { ore_session_open(model, threads as c_int) };
+    if session.is_null() {
+        unsafe { ore_model_close(model) };
+        throw_runtime(&mut env, "not enough memory to start the recognizer");
+        return 0;
+    }
+
+    let abort_flag = Arc::new(AtomicBool::new(false));
+    unsafe {
+        ore_session_set_abort(
+            session,
+            Some(abort_trampoline),
+            Arc::as_ptr(&abort_flag) as *mut c_void,
+        );
+    }
+
+    let handle = Box::new(EngineHandle {
+        inner: Mutex::new(SessionInner { model, session }),
+        abort_flag,
+    });
+    Box::into_raw(handle) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeClose(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let boxed = unsafe { Box::from_raw(handle as *mut EngineHandle) };
+    boxed.abort_flag.store(true, Ordering::Relaxed);
+    drop(boxed);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeAbort(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    engine.abort_flag.store(true, Ordering::Relaxed);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeClearAbort(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    engine.abort_flag.store(false, Ordering::Relaxed);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetVocabulary(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    terms: JObjectArray,
+) {
+    if handle == 0 {
+        return;
+    }
+    let len = match env.get_array_length(&terms) {
+        Ok(n) if n > 0 => n,
+        _ => 0,
+    };
+    let mut cstrings: Vec<CString> = Vec::with_capacity(len as usize);
+    for i in 0..len {
+        if let Ok(obj) = env.get_object_array_element(&terms, i) {
+            let jstr = JString::from(obj);
+            if let Ok(s) = env.get_string(&jstr) {
+                let text: String = s.into();
+                if let Ok(cs) = CString::new(text) {
+                    cstrings.push(cs);
+                }
+            };
+        }
+    }
+    let ptrs: Vec<*const c_char> = cstrings.iter().map(|s| s.as_ptr()).collect();
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            if ptrs.is_empty() {
+                ore_session_set_vocabulary(guard.session, std::ptr::null(), 0);
+            } else {
+                ore_session_set_vocabulary(guard.session, ptrs.as_ptr(), ptrs.len() as c_int);
+            }
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetActiveThreads(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    threads: jint,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            ore_session_set_active_threads(guard.session, threads as c_int);
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeTrim(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            ore_session_trim(guard.session);
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRecognize(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples_array: JFloatArray,
+) -> jstring {
+    if handle == 0 {
+        let resp = RecognizeResponse {
+            status: "error".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels: String::new(),
+            threads: 0,
+            mel_ms: 0.0,
+            encode_ms: 0.0,
+            decode_ms: 0.0,
+            error: Some("engine handle is closed".into()),
+        };
+        return to_jstring(&mut env, &serde_json::to_string(&resp).unwrap_or_default());
+    }
+
+    let len = match env.get_array_length(&samples_array) {
+        Ok(n) if n >= 0 => n as usize,
+        _ => {
+            throw_runtime(&mut env, "failed to read samples length");
+            return std::ptr::null_mut();
+        }
+    };
+    let mut samples = vec![0.0f32; len];
+    if len > 0 {
+        if let Err(e) = env.get_float_array_region(&samples_array, 0, &mut samples) {
+            throw_runtime(&mut env, &format!("failed to copy audio samples: {e}"));
+            return std::ptr::null_mut();
+        }
+    }
+
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    let guard = match engine.inner.lock() {
+        Ok(g) => g,
+        Err(_) => {
+            throw_runtime(&mut env, "engine mutex poisoned");
+            return std::ptr::null_mut();
+        }
+    };
+
+    let status = unsafe { ore_run(guard.session, samples.as_ptr(), samples.len() as c_int) };
+    let kernels = unsafe { owned_cstr(ore_session_kernels(guard.session)) };
+    let threads = unsafe { ore_session_threads(guard.session) };
+    let mut timings = RawTimings {
+        mel_ms: 0.0,
+        encode_ms: 0.0,
+        decode_ms: 0.0,
+    };
+    unsafe { ore_last_timings(guard.session, &mut timings) };
+
+    let resp = match status {
+        ORE_OK => {
+            let text = unsafe { owned_cstr(ore_text(guard.session)) };
+            let count = unsafe { ore_word_count(guard.session) };
+            let mut words = Vec::with_capacity(usize::try_from(count).unwrap_or(0));
+            for i in 0..count {
+                let mut raw = RawWord {
+                    text: std::ptr::null(),
+                    t0_ms: 0,
+                    t1_ms: 0,
+                };
+                if unsafe { ore_word_at(guard.session, i, &mut raw) } != 0 {
+                    words.push(TimedWordDto {
+                        text: unsafe { owned_cstr(raw.text) }.trim().to_string(),
+                        t0_ms: raw.t0_ms,
+                        t1_ms: raw.t1_ms,
+                    });
+                }
+            }
+            RecognizeResponse {
+                status: "ok".into(),
+                text,
+                words,
+                kernels,
+                threads,
+                mel_ms: timings.mel_ms,
+                encode_ms: timings.encode_ms,
+                decode_ms: timings.decode_ms,
+                error: None,
+            }
+        }
+        ORE_ERR_ABORTED => RecognizeResponse {
+            status: "aborted".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels,
+            threads,
+            mel_ms: timings.mel_ms,
+            encode_ms: timings.encode_ms,
+            decode_ms: timings.decode_ms,
+            error: Some("aborted".into()),
+        },
+        ORE_ERR_MEMORY => RecognizeResponse {
+            status: "error".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels,
+            threads,
+            mel_ms: timings.mel_ms,
+            encode_ms: timings.encode_ms,
+            decode_ms: timings.decode_ms,
+            error: Some("not enough memory".into()),
+        },
+        _ => RecognizeResponse {
+            status: "error".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels,
+            threads,
+            mel_ms: timings.mel_ms,
+            encode_ms: timings.encode_ms,
+            decode_ms: timings.decode_ms,
+            error: Some("the model cannot take this clip".into()),
+        },
+    };
+
+    let json = serde_json::to_string(&resp).unwrap_or_default();
+    to_jstring(&mut env, &json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProcessText(
+    mut env: JNIEnv,
+    _class: JClass,
+    raw_text: JString,
+    config_json: JString,
+) -> jstring {
+    let raw: String = match env.get_string(&raw_text) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid text: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    let cfg: String = match env.get_string(&config_json) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid config json: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    match run_pipeline(&raw, &cfg) {
+        Ok(json) => to_jstring(&mut env, &json),
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pipeline_cleans_fillers_and_applies_dictionary_and_snippets() {
+        let cfg = r#"{
+            "replacements": [{"spoken": "open ramble", "written": "OpenRamble"}],
+            "snippets": [{"trigger": "my site", "expansion": "https://waiwai.is/ramble"}],
+            "words": [],
+            "includeStarter": true,
+            "proseMode": true,
+            "spokenCorrections": true
+        }"#;
+        let out = run_pipeline("Um, open ramble is at my site.", cfg).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["text"], "OpenRamble is at https://waiwai.is/ramble");
+    }
+
+    #[test]
+    fn paragraph_breaks_split_after_long_pause() {
+        let words = vec![
+            TimedWordDto { text: "First.".into(), t0_ms: 0, t1_ms: 400 },
+            TimedWordDto { text: "Second.".into(), t0_ms: 2500, t1_ms: 2900 },
+        ];
+        let marked = mark_paragraph_breaks("First. Second.", &words);
+        assert!(marked.contains(PARAGRAPH_MARK));
+        let out = run_pipeline(
+            "First. Second.",
+            &serde_json::json!({
+                "words": words,
+                "includeStarter": false,
+                "proseMode": true
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["text"], "First.\n\nSecond.");
+    }
+
+    #[test]
+    fn scratch_that_removes_previous_sentence() {
+        let out = run_pipeline("Buy milk. Scratch that. Buy oats.", r#"{"includeStarter":false}"#).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["text"], "Buy oats.");
+    }
+}

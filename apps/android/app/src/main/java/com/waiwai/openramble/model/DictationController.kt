@@ -1,0 +1,519 @@
+package com.waiwai.openramble.model
+
+import android.content.Context
+import android.net.Uri
+import com.waiwai.openramble.engine.NativeBridge
+import com.waiwai.openramble.engine.NativeTimedWord
+import com.waiwai.openramble.engine.PipelineConfigInput
+import com.waiwai.openramble.engine.PipelineReplacementInput
+import com.waiwai.openramble.engine.PipelineSnippetInput
+import com.waiwai.openramble.engine.SpeechEngine
+import com.waiwai.openramble.system.AudioDecoder
+import com.waiwai.openramble.system.AudioRecorder
+import com.waiwai.openramble.system.Clipboard
+import com.waiwai.openramble.system.RecordingService
+import com.waiwai.openramble.system.WavFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+sealed interface Notice {
+    data object Copied : Notice
+    data object Kept : Notice
+    data object MicrophoneDenied : Notice
+    data class Message(val text: String) : Notice
+    data class Error(val text: String) : Notice
+}
+
+data class DictationUiState(
+    val isRecording: Boolean = false,
+    val isTranscribing: Boolean = false,
+    val elapsedSec: Double = 0.0,
+    val liveDraft: String = "",
+    val skylineHeights: List<Int> = List(Skyline.COLUMNS) { 1 },
+    val progressByTakeId: Map<String, Float> = emptyMap(),
+    val draftsByTakeId: Map<String, String> = emptyMap(),
+    val recentlyKeptTakeId: String? = null,
+    val lastCopiedTakeId: String? = null,
+    val notice: Notice? = null,
+    val kernels: String = "",
+)
+
+/**
+ * Coordinates audio capture, live rolling preview, final offline transcription,
+ * audio/video file import, and direct voice keyboard dictation.
+ */
+class DictationController(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    val store: TakeStore,
+    val wordBook: WordBook,
+    val settings: AppSettings,
+    val engine: SpeechEngine,
+) {
+    private val recorder = AudioRecorder()
+    private val skyline = Skyline()
+    private val levelHistory = FloatArray(Skyline.COLUMNS * Skyline.WINDOW) { 0f }
+
+    private val _ui = MutableStateFlow(DictationUiState())
+    val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
+
+    private var activeTakeId: String? = null
+    private var activeAudioFile: File? = null
+    private var recordingForIme: Boolean = false
+    private var meteringJob: Job? = null
+    private var livePreviewJob: Job? = null
+    private var noticeJob: Job? = null
+    private var keptBadgeJob: Job? = null
+
+    suspend fun onModelReady(file: File?) {
+        if (file == null) {
+            engine.close()
+            _ui.value = _ui.value.copy(kernels = "")
+            return
+        }
+        runCatching {
+            engine.open(file, threads = 0)
+            syncVocabulary()
+            _ui.value = _ui.value.copy(kernels = engine.lastKernels.ifEmpty { NativeBridge.processorKernels() })
+        }.onFailure { err ->
+            showNotice(Notice.Error(err.message ?: "Could not open the voice model."), 4000L)
+        }
+    }
+
+    fun syncVocabulary() {
+        scope.launch {
+            if (engine.isReady) {
+                engine.setVocabulary(wordBook.acousticVocabulary())
+            }
+        }
+    }
+
+    fun startRecording(forIme: Boolean = false): Boolean {
+        if (_ui.value.isRecording) return true
+        if (!engine.isReady) {
+            showNotice(Notice.Message("The voice model is still getting ready."), 2400L)
+            return false
+        }
+
+        val id = UUID.randomUUID().toString()
+        val wavFile = store.newAudioFile(id)
+        try {
+            recorder.start(wavFile)
+        } catch (t: Throwable) {
+            wavFile.delete()
+            showNotice(Notice.Error(t.message ?: "Could not start the microphone."), 3200L)
+            return false
+        }
+
+        activeTakeId = id
+        activeAudioFile = wavFile
+        recordingForIme = forIme
+        skyline.reset()
+        levelHistory.fill(0f)
+
+        if (!forIme) {
+            RecordingService.start(context)
+        }
+
+        _ui.value = _ui.value.copy(
+            isRecording = true,
+            elapsedSec = 0.0,
+            liveDraft = "",
+            skylineHeights = List(Skyline.COLUMNS) { 1 },
+            notice = null,
+        )
+
+        startMetering()
+        startLivePreview()
+        return true
+    }
+
+    fun stopAndTranscribe(onImeResult: ((String) -> Unit)? = null) {
+        if (!_ui.value.isRecording) return
+        stopMeteringAndPreview()
+        engine.abortCurrent() // interrupt any running live preview immediately
+
+        val id = activeTakeId ?: UUID.randomUUID().toString()
+        val wasIme = recordingForIme
+        val lastDraft = _ui.value.liveDraft
+        val (wavFile, duration) = recorder.stop()
+        activeTakeId = null
+        activeAudioFile = null
+        recordingForIme = false
+
+        if (!wasIme) {
+            RecordingService.stop(context)
+        }
+
+        _ui.value = _ui.value.copy(
+            isRecording = false,
+            elapsedSec = 0.0,
+            liveDraft = "",
+            skylineHeights = List(Skyline.COLUMNS) { 1 },
+        )
+
+        if (wavFile == null || !wavFile.exists() || duration < 0.25) {
+            wavFile?.delete()
+            if (wasIme) {
+                onImeResult?.invoke("")
+            } else {
+                showNotice(Notice.Message("Too short to hear anything."), 1800L)
+            }
+            return
+        }
+
+        val take = Take(
+            id = id,
+            createdAtMs = System.currentTimeMillis(),
+            durationSec = duration,
+            audioFileName = wavFile.name,
+            state = TakeState.WRITING,
+        )
+        store.add(take)
+        if (lastDraft.isNotBlank()) {
+            setDraft(id, lastDraft)
+        }
+
+        scope.launch {
+            val written = transcribeTake(id, autoCopy = !wasIme && settings.state.value.autoCopy)
+            if (wasIme) {
+                onImeResult?.invoke(written.orEmpty())
+            }
+        }
+    }
+
+    fun stopFromExternal() {
+        stopAndTranscribe(onImeResult = null)
+    }
+
+    fun discardRecording() {
+        if (!_ui.value.isRecording) return
+        stopMeteringAndPreview()
+        engine.abortCurrent()
+        val wasIme = recordingForIme
+        recorder.discard()
+        activeTakeId = null
+        activeAudioFile = null
+        recordingForIme = false
+        if (!wasIme) {
+            RecordingService.stop(context)
+        }
+        _ui.value = _ui.value.copy(
+            isRecording = false,
+            elapsedSec = 0.0,
+            liveDraft = "",
+            skylineHeights = List(Skyline.COLUMNS) { 1 },
+        )
+    }
+
+    fun importAudioUri(uri: Uri) {
+        if (!engine.isReady) {
+            showNotice(Notice.Message("Download the voice model first to transcribe files."), 2800L)
+            return
+        }
+        val id = UUID.randomUUID().toString()
+        val wavFile = store.newAudioFile(id)
+        val placeholder = Take(
+            id = id,
+            createdAtMs = System.currentTimeMillis(),
+            durationSec = 0.0,
+            audioFileName = wavFile.name,
+            state = TakeState.WRITING,
+        )
+        store.add(placeholder)
+
+        scope.launch {
+            try {
+                val duration = AudioDecoder.decodeToWav16k(context, uri, wavFile)
+                store.update(id) { it.copy(durationSec = duration) }
+                transcribeTake(id, autoCopy = false)
+            } catch (t: Throwable) {
+                wavFile.delete()
+                val safeMessage = when {
+                    t.message?.contains("no sound", ignoreCase = true) == true -> "This file has no sound in it."
+                    t.message?.contains("Only local", ignoreCase = true) == true -> "Only local audio and video files can be opened."
+                    else -> "That file could not be opened in OpenRamble."
+                }
+                store.update(id) {
+                    it.copy(
+                        audioFileName = null,
+                        state = TakeState.FAILED,
+                        errorDetail = safeMessage,
+                    )
+                }
+                showNotice(Notice.Error(safeMessage), 3200L)
+            }
+        }
+    }
+
+    fun rewriteTake(id: String) {
+        scope.launch {
+            store.update(id) { it.copy(state = TakeState.WRITING, errorDetail = null) }
+            transcribeTake(id, autoCopy = false)
+        }
+    }
+
+    fun copyTake(take: Take) {
+        if (!take.hasWords) return
+        Clipboard.copy(context, take.text)
+        _ui.value = _ui.value.copy(lastCopiedTakeId = take.id)
+        showNotice(Notice.Copied, 1600L)
+    }
+
+    fun copyText(text: String) {
+        if (text.isBlank()) return
+        Clipboard.copy(context, text)
+        showNotice(Notice.Copied, 1600L)
+    }
+
+    fun showMicrophoneDenied() {
+        showNotice(Notice.MicrophoneDenied, durationMs = null)
+    }
+
+    fun clearNotice() {
+        noticeJob?.cancel()
+        _ui.value = _ui.value.copy(notice = null)
+    }
+
+    fun showMessage(text: String) {
+        showNotice(Notice.Message(text), 2600L)
+    }
+
+    fun onTrimMemory() {
+        scope.launch {
+            if (!_ui.value.isRecording && !_ui.value.isTranscribing) {
+                engine.trim()
+            }
+        }
+    }
+
+    private suspend fun transcribeTake(id: String, autoCopy: Boolean): String? {
+        val take = store.take(id) ?: return null
+        val file = store.audioFileFor(take)
+        if (file == null || !file.exists()) {
+            store.update(id) { it.copy(state = TakeState.FAILED, errorDetail = "Recording file is missing.") }
+            return null
+        }
+
+        _ui.value = _ui.value.copy(isTranscribing = true)
+        return try {
+            val samples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
+            if (samples.isEmpty()) {
+                store.update(id) { it.copy(state = TakeState.SILENT) }
+                return ""
+            }
+
+            // For long files (> 30s), chunk in 28s windows with live progress % so
+            // long voice messages and meetings show steady progress and arriving words.
+            val chunkSamples = 28 * WavFile.SAMPLE_RATE
+            val allText = StringBuilder()
+            val allWords = mutableListOf<NativeTimedWord>()
+
+            if (samples.size <= 30 * WavFile.SAMPLE_RATE) {
+                val res = engine.recognize(samples)
+                if (res.status != "ok") {
+                    throw IllegalStateException(res.error ?: "The words could not be written.")
+                }
+                allText.append(res.text)
+                allWords.addAll(res.words)
+            } else {
+                var offset = 0
+                while (offset < samples.size) {
+                    val end = minOf(samples.size, offset + chunkSamples)
+                    val slice = samples.copyOfRange(offset, end)
+                    val res = engine.recognize(slice)
+                    if (res.status != "ok") {
+                        throw IllegalStateException(res.error ?: "The words could not be written.")
+                    }
+                    val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
+                    val chunkText = res.text.trim()
+                    if (chunkText.isNotEmpty()) {
+                        if (allText.isNotEmpty()) allText.append(' ')
+                        allText.append(chunkText)
+                    }
+                    for (w in res.words) {
+                        allWords.add(
+                            NativeTimedWord(
+                                text = w.text,
+                                t0Ms = w.t0Ms + offsetMs,
+                                t1Ms = w.t1Ms + offsetMs,
+                            ),
+                        )
+                    }
+                    offset = end
+                    setProgress(id, offset.toFloat() / samples.size.toFloat())
+                    if (allText.isNotEmpty()) {
+                        setDraft(id, allText.toString())
+                    }
+                }
+            }
+
+            val raw = allText.toString().trim()
+            if (raw.isEmpty()) {
+                store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList()) }
+                return ""
+            }
+
+            val polished = runTextPipeline(raw, allWords)
+            if (polished.isBlank()) {
+                store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList()) }
+                return ""
+            }
+
+            val timedWords = allWords.map {
+                TimedWord(text = it.text, startSec = it.t0Ms / 1000.0, endSec = it.t1Ms / 1000.0)
+            }
+            store.update(id) {
+                it.copy(
+                    text = polished,
+                    words = timedWords,
+                    state = TakeState.WRITTEN,
+                    errorDetail = null,
+                )
+            }
+
+            val limit = settings.state.value.maxTakesLimit
+            if (limit > 0) store.enforceLimit(limit)
+
+            if (autoCopy) {
+                Clipboard.copy(context, polished)
+                showNotice(Notice.Copied, 1800L)
+            } else {
+                showKeptBadge(id)
+            }
+            polished
+        } catch (t: Throwable) {
+            store.update(id) {
+                it.copy(
+                    state = TakeState.FAILED,
+                    errorDetail = t.message ?: "The words could not be written.",
+                )
+            }
+            null
+        } finally {
+            clearProgressAndDraft(id)
+            _ui.value = _ui.value.copy(isTranscribing = false)
+        }
+    }
+
+    private fun runTextPipeline(raw: String, words: List<NativeTimedWord>): String {
+        val s = settings.state.value
+        val cfg = PipelineConfigInput(
+            replacements = wordBook.entries.value.map {
+                PipelineReplacementInput(
+                    id = it.id,
+                    spoken = it.spoken,
+                    written = it.written,
+                    inflects = it.inflects,
+                    noAcousticBoost = it.noAcousticBoost,
+                    allowsPhoneticMatching = it.allowsPhoneticMatching,
+                )
+            },
+            snippets = wordBook.snippets.value.map {
+                PipelineSnippetInput(id = it.id, trigger = it.trigger, expansion = it.expansion)
+            },
+            words = words,
+            includeStarter = s.includeStarterDictionary,
+            proseMode = s.proseMode,
+            spokenCorrections = s.spokenCorrections,
+            allowPressReturn = false,
+        )
+        return NativeBridge.processText(raw, cfg).text
+    }
+
+    private fun startMetering() {
+        meteringJob?.cancel()
+        meteringJob = scope.launch {
+            while (isActive && recorder.isRecording) {
+                System.arraycopy(levelHistory, 1, levelHistory, 0, levelHistory.size - 1)
+                levelHistory[levelHistory.lastIndex] = recorder.level()
+                val heights = skyline.hear(levelHistory, System.currentTimeMillis())
+                _ui.value = _ui.value.copy(
+                    elapsedSec = recorder.durationSeconds,
+                    skylineHeights = heights,
+                )
+                delay(50L)
+            }
+        }
+    }
+
+    private fun startLivePreview() {
+        livePreviewJob?.cancel()
+        livePreviewJob = scope.launch(Dispatchers.Default) {
+            delay(1_800L)
+            while (isActive && recorder.isRecording) {
+                val snap = recorder.recentSamples(maxSeconds = 18)
+                if (snap.size >= WavFile.SAMPLE_RATE) {
+                    val res = engine.recognize(snap)
+                    if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
+                        val preview = runCatching { runTextPipeline(res.text, res.words) }
+                            .getOrDefault(res.text.trim())
+                        if (preview.isNotBlank() && recorder.isRecording) {
+                            _ui.value = _ui.value.copy(liveDraft = preview)
+                        }
+                    }
+                }
+                delay(2_200L)
+            }
+        }
+    }
+
+    private fun stopMeteringAndPreview() {
+        meteringJob?.cancel()
+        meteringJob = null
+        livePreviewJob?.cancel()
+        livePreviewJob = null
+    }
+
+    private fun setProgress(id: String, value: Float) {
+        val next = _ui.value.progressByTakeId.toMutableMap()
+        next[id] = value.coerceIn(0f, 1f)
+        _ui.value = _ui.value.copy(progressByTakeId = next)
+    }
+
+    private fun setDraft(id: String, text: String) {
+        val next = _ui.value.draftsByTakeId.toMutableMap()
+        next[id] = text
+        _ui.value = _ui.value.copy(draftsByTakeId = next)
+    }
+
+    private fun clearProgressAndDraft(id: String) {
+        val p = _ui.value.progressByTakeId.toMutableMap().apply { remove(id) }
+        val d = _ui.value.draftsByTakeId.toMutableMap().apply { remove(id) }
+        _ui.value = _ui.value.copy(progressByTakeId = p, draftsByTakeId = d)
+    }
+
+    private fun showKeptBadge(id: String) {
+        keptBadgeJob?.cancel()
+        _ui.value = _ui.value.copy(recentlyKeptTakeId = id)
+        keptBadgeJob = scope.launch {
+            delay(1_800L)
+            if (_ui.value.recentlyKeptTakeId == id) {
+                _ui.value = _ui.value.copy(recentlyKeptTakeId = null)
+            }
+        }
+    }
+
+    private fun showNotice(notice: Notice, durationMs: Long?) {
+        noticeJob?.cancel()
+        _ui.value = _ui.value.copy(notice = notice)
+        if (durationMs != null) {
+            noticeJob = scope.launch {
+                delay(durationMs)
+                if (_ui.value.notice == notice) {
+                    _ui.value = _ui.value.copy(notice = null)
+                }
+            }
+        }
+    }
+}
