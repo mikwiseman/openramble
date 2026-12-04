@@ -87,6 +87,20 @@ pub fn run() {
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
 
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let context = {
+        let mut context = context;
+        for window in &mut context.config_mut().app.windows {
+            if window.label == "main" {
+                window.center = true;
+                window.prevent_overflow =
+                    Some(tauri::utils::config::PreventOverflowConfig::Enable(true));
+            }
+        }
+        context
+    };
+
     tauri::Builder::default()
         // First, before anything else registers: a second copy must not get as
         // far as opening a microphone.
@@ -206,7 +220,7 @@ pub fn run() {
             }
             _ => {}
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the application could not start")
         .run(move |_app, event| {
             if let tauri::RunEvent::Exit = event {
