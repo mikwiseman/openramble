@@ -17,7 +17,14 @@ jobs:
         run: cargo install tauri-cli --version "^2" --locked
       - name: Build the candidate
         shell: bash
+        env:
+          STATIC_VCRUNTIME: "true"
         run: cargo tauri build --config apps/desktop/src-tauri/tauri.conf.json --bundles nsis
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-static-runtime-candidate
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
       - name: Verify the candidate installer in the Windows desktop session
         shell: powershell
         run: |
