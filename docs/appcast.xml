@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.53.2</title>
-      <pubDate>Fri, 04 Dec 2026 15:52:42 +0300</pubDate>
-      <sparkle:version>106</sparkle:version>
-      <sparkle:shortVersionString>0.53.2</sparkle:shortVersionString>
+      <title>0.53.3</title>
+      <pubDate>Fri, 04 Dec 2026 16:39:06 +0300</pubDate>
+      <sparkle:version>107</sparkle:version>
+      <sparkle:shortVersionString>0.53.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.53.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.53.2 fixes an issue where short one-second to two-second dictations could return &amp;quot;Nothing was recognized. The recording is in History.&amp;quot; even when clear speech was recorded.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**No more digital zero padding on short takes.** Clips under 1.25 seconds are now sent to the recognition engine as recorded instead of being padded with exact digital zeros, which skewed per-clip mel normalization and suppressed brief phrases.&lt;/li&gt;&lt;li&gt;**Short phrase onset recovery in the engine.** When a short clip of two seconds or less decodes to no words on the first greedy pass, the engine now rescans the already computed encoder frames one frame at a time with a small first-token margin so a multi-frame blank jump cannot skip past a brief word onset. Silence and crowd noise rejection remain unchanged.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.2/OpenRamble-0.53.2.dmg" length="11544117" type="application/octet-stream" sparkle:edSignature="7slZfY/Szrbt9q+Yspdc+LEwasplnbUyg/oxbbV+9K+EbEun4ZCijNfjYQk+Z167WuDePAQCwdOfCm+dJ3sKAg==" />
+      <description>&lt;h2&gt;OpenRamble 0.53.3&lt;/h2&gt;&lt;p&gt;OpenRamble 0.53.3 switches voice model downloads to Hugging Face first, with GitHub Releases kept as an automatic fallback, so new installs avoid slow GitHub download throttling.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Faster model downloads from Hugging Face.** OpenRamble now downloads OpenRamble Voice v3 from its pinned Hugging Face repository first across Mac, iPhone, Windows, Linux, and Android. If Hugging Face is unreachable on a network, the app falls back automatically to the matching GitHub Releases mirror and verifies the same SHA-256 checksum.&lt;/li&gt;&lt;li&gt;**No re-download for current Voice v3 users.** Existing OpenRamble 0.52 and 0.53 installations keep using their already verified Voice v3 weights on disk without downloading the model again.&lt;/li&gt;&lt;li&gt;**Desktop CDN redirect support.** The Windows and Linux downloader now accepts Hugging Face CDN redirect hosts under `hf.co`.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.3/OpenRamble-0.53.3.dmg" length="11551179" type="application/octet-stream" sparkle:edSignature="wJJHIMOqbMcMLypCkEXEeNv1258MjqQ5tQWmD5oqMlbTWF9XEjnhYpgHs9bu7wdndrlwmKOl1L5CRdunD20+Bw==" />
     </item>
   </channel>
 </rss>
