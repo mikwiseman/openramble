@@ -3165,6 +3165,7 @@ dependencies = [
  "clipboard-win",
  "cpal",
  "enigo",
+ "gtk",
  "ramble-audio",
  "ramble-core",
  "ramble-engine",
@@ -3181,6 +3182,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "winreg 0.55.0",
+ "x11rb",
 ]
 
 [[package]]

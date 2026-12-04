@@ -24,6 +24,7 @@ const MAC_MANIFEST: &str =
 /// backend, where Q4_K_M measured 1.29 times slower than v3 and Q8_0 within 3%
 /// of it (`research/model-upgrade-2026-10/HYPOTHESES.md`, H13 and H13b).
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
+const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 
 /// A Mac running this app shares the Swift app's install, which is keyed by
 /// model and revision rather than by file, so it must ask for the same file.
@@ -149,9 +150,10 @@ pub struct Dictation {
     /// Kept, emphatically. Unloading between takes is what made the Mac slow and
     /// unpredictable: the next take pays a cold load, and a person cannot tell a
     /// cold load from a broken app.
-    engine: Mutex<Option<Engine>>,
+    engine: Mutex<Option<(PathBuf, Engine)>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
+    previous_store: Option<ModelStore>,
     history: HistoryStore,
     dictionary_directory: PathBuf,
     pub(crate) delivery: Delivery,
@@ -163,7 +165,15 @@ pub struct Dictation {
 impl Dictation {
     pub fn new() -> Option<Self> {
         let manifest = Manifest::parse(SHIPPING_MANIFEST).ok()?;
-        let store = ModelStore::new(manifest, models_root()?);
+        let models = models_root()?;
+        let previous_store = if cfg!(target_os = "macos") {
+            None
+        } else {
+            Manifest::parse(PREVIOUS_CPU_MANIFEST)
+                .ok()
+                .map(|manifest| ModelStore::new(manifest, &models))
+        };
+        let store = ModelStore::new(manifest, models);
         // Anything an interrupted install left behind is settled before the
         // person is shown a state.
         let _ = store.recover_interrupted_promotion();
@@ -178,6 +188,7 @@ impl Dictation {
                 ramble_text::starter::developer(),
             )),
             store,
+            previous_store,
             history: HistoryStore::new(support_root()?.join("History")),
             dictionary_directory: support_root()?,
             delivery: Delivery::system(),
@@ -186,6 +197,7 @@ impl Dictation {
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
         dictation.reload_pipeline();
+        dictation.retire_previous_model();
         Some(dictation)
     }
 
@@ -203,6 +215,7 @@ impl Dictation {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            previous_store: None,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root,
             delivery,
@@ -238,11 +251,38 @@ impl Dictation {
     }
 
     pub fn model_is_ready(&self) -> bool {
-        self.store.state() == ModelState::Ready
+        self.previous_model_is_ready() || self.model_state() == ModelState::Ready
     }
 
     pub fn model_state(&self) -> ModelState {
         self.store.state()
+    }
+
+    pub fn previous_model_is_ready(&self) -> bool {
+        self.previous_store
+            .as_ref()
+            .is_some_and(|store| store.state() == ModelState::Ready)
+    }
+
+    pub fn retire_previous_model(&self) {
+        let Some(previous) = &self.previous_store else {
+            return;
+        };
+        if self.model_state() != ModelState::Ready {
+            return;
+        }
+        let mut slot = self
+            .engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        // Windows cannot remove a model while the engine has it mapped.
+        if slot
+            .as_ref()
+            .is_some_and(|(directory, _)| *directory == previous.engine_directory())
+        {
+            drop(slot.take());
+        }
+        let _ = std::fs::remove_dir_all(previous.layout.installed_directory());
     }
 
     pub fn store(&self) -> &ModelStore {
@@ -627,23 +667,31 @@ impl Dictation {
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if slot.is_none() {
-            let engine =
-                Engine::load(&self.store.engine_directory()).map_err(|error| error.to_string())?;
+        let store = match self.previous_store.as_ref() {
+            Some(previous) if self.model_state() != ModelState::Ready => previous,
+            _ => &self.store,
+        };
+        let directory = store.engine_directory();
+        if slot
+            .as_ref()
+            .is_none_or(|(current, _)| *current != directory)
+        {
+            let engine = Engine::load(&directory).map_err(|error| error.to_string())?;
             if let Some(notice) = engine.report().notice() {
                 eprintln!("{notice}");
             }
-            *slot = Some(engine);
+            *slot = Some((directory, engine));
         }
         slot.as_ref()
             .expect("just loaded")
+            .1
             .transcribe(samples)
             .map_err(|error| error.to_string())
     }
 
     /// Drop the model and stop the engine's threads before the process exits.
     pub fn shutdown(&self) {
-        if let Some(engine) = self
+        if let Some((_, engine)) = self
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -678,10 +726,7 @@ mod tests {
     /// the second call must be harmless rather than a double free of a model.
     #[test]
     fn shutdown_is_safe_with_no_engine_and_safe_twice() {
-        let Some(dictation) = Dictation::new() else {
-            eprintln!("no support directory; skipping");
-            return;
-        };
+        let dictation = dictation_delivering(typing(pastes));
         dictation.shutdown();
         dictation.shutdown();
     }
@@ -820,11 +865,49 @@ mod tests {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            previous_store: None,
             history: HistoryStore::new(history),
             dictionary_directory: root.to_path_buf(),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
         }
+    }
+
+    #[test]
+    fn the_previous_voice_remains_ready_until_its_replacement_is_verified() {
+        let root =
+            std::env::temp_dir().join(format!("openramble-voice-migration-{}", std::process::id()));
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let fixture = |source| {
+            let mut manifest = Manifest::parse(source).unwrap();
+            manifest.files[0].byte_count = 5;
+            manifest.files[0].sha256 =
+                "c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a".into();
+            ModelStore::new(manifest, root.join("Models"))
+        };
+        let install = |store: &ModelStore| {
+            let staging = store.layout.staging_directory("fixture");
+            let engine = store.layout.engine_directory_inside(&staging);
+            std::fs::create_dir_all(&engine).unwrap();
+            std::fs::write(engine.join(&store.manifest.files[0].path), b"voice").unwrap();
+            store.promote(&staging).unwrap();
+        };
+        dictation.store = fixture(CPU_MANIFEST);
+        let previous = fixture(PREVIOUS_CPU_MANIFEST);
+        let previous_directory = previous.layout.installed_directory();
+        install(&previous);
+        dictation.previous_store = Some(previous);
+
+        assert_eq!(dictation.model_state(), ModelState::NotInstalled);
+        assert!(dictation.model_is_ready());
+        dictation.retire_previous_model();
+        assert!(previous_directory.exists());
+
+        install(dictation.store());
+        dictation.retire_previous_model();
+        assert_eq!(dictation.model_state(), ModelState::Ready);
+        assert!(!previous_directory.exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     /// A take whose every word cleanup took back inserts nothing, so History

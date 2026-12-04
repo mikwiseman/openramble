@@ -169,7 +169,14 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
-            spawn_hotkey_listener(runner, Hotkey::default());
+            #[cfg(target_os = "linux")]
+            let watch_hotkey = adapters::linux_session::detect().hotkey
+                != adapters::linux_session::HotkeyCapability::Unavailable;
+            #[cfg(not(target_os = "linux"))]
+            let watch_hotkey = true;
+            if watch_hotkey {
+                spawn_hotkey_listener(runner, Hotkey::default());
+            }
 
             let handle = app.handle().clone();
             let dictation = Arc::clone(&for_setup);
@@ -199,6 +206,11 @@ pub fn run() {
                 })
                 .build(&handle)?;
             tray::refresh(&handle);
+            // Settings explains how to use dictation from another session.
+            // Show it on launch even when the Wayland panel has no tray menu.
+            if !watch_hotkey {
+                present_settings(&handle);
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {

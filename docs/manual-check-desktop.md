@@ -70,6 +70,5 @@ for the check.
 17. On Wayland, confirm that whatever cannot work is stated in the settings
     window rather than failing silently. A dictation tool that quietly does
     nothing is worse than one that says it cannot.
-18. Confirm the AppImage runs on a distribution older than the build machine.
-    Packages link against the glibc that built them, which is why they are built
-    on the oldest supported runner.
+18. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
+    packages. The AppImage needs the glibc version it was built against.

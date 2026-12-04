@@ -75,8 +75,10 @@ pub fn origin(work: WorkArea, width: u32, height: u32, anchor: Anchor) -> (i32, 
 /// At startup rather than at the first take: a web view takes a moment to
 /// start, and the block is meant to be there on the frame after the key.
 pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
-    tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App("take.html".into()))
-        .title("OpenRamble")
+    let builder =
+        tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App("take.html".into()))
+            .title("OpenRamble");
+    let _window = builder
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -92,6 +94,13 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         .focusable(false)
         .visible(false)
         .build()?;
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::WidgetExt;
+        // Tao changes the input shape before the first show. GTK must have
+        // created its native window, even while the block is still hidden.
+        _window.gtk_window()?.realize();
+    }
     Ok(())
 }
 
