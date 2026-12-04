@@ -8,6 +8,9 @@ pub mod capture;
 pub mod download;
 pub mod hotkey;
 pub mod inject;
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub mod linux_x11;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;

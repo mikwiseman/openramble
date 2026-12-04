@@ -119,9 +119,6 @@ static DRAWN: Mutex<u64> = Mutex::new(0);
 /// the block came to, and `fit` shows it then, so the block never appears at
 /// the size or with the words of the one before it.
 pub fn draw(app: &tauri::AppHandle, block: &Block) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
     let drawn = {
         let mut count = DRAWN
             .lock()
@@ -129,39 +126,55 @@ pub fn draw(app: &tauri::AppHandle, block: &Block) {
         *count = count.wrapping_add(1);
         *count
     };
-    if *block == Block::Hidden {
-        // The page lets the block leave, and nothing under it is in the way
-        // of a click meanwhile. Then the window goes, unless a new take
-        // began while it left.
-        let _ = window.set_ignore_cursor_events(true);
-        let _ = window.emit_to(LABEL, EVENT, block);
-        let app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(LEAVE);
-            let count = DRAWN
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if *count == drawn {
-                if let Some(window) = app.get_webview_window(LABEL) {
-                    let _ = window.hide();
-                }
-            }
-        });
-        return;
-    }
-    // The pointer passes through a block with nothing to click, so it never
-    // takes a click meant for the application underneath.
-    let _ = window.set_ignore_cursor_events(!block.takes_clicks());
-    // Dictated words stay out of screenshots and screen shares.
-    let _ = window.set_content_protected(block.shows_words());
-    let _ = window.emit_to(LABEL, EVENT, block);
-    if matches!(
+    let block = block.clone();
+    let start_level = matches!(
         block,
         Block::Take {
             mark: Mark::Recording,
             ..
         }
-    ) {
+    );
+    if block == Block::Hidden {
+        // The page lets the block leave, and nothing under it is in the way
+        // of a click meanwhile. Then the window goes, unless a new take
+        // began while it left. Window calls stay on the main thread so GTK
+        // and Xlib never race with background workers.
+        let main_app = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(window) = main_app.get_webview_window(LABEL) {
+                let _ = window.set_ignore_cursor_events(true);
+                let _ = window.emit_to(LABEL, EVENT, &Block::Hidden);
+            }
+        });
+        let delayed_app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(LEAVE);
+            let main_app = delayed_app.clone();
+            let _ = delayed_app.run_on_main_thread(move || {
+                let count = DRAWN
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                if *count == drawn {
+                    if let Some(window) = main_app.get_webview_window(LABEL) {
+                        let _ = window.hide();
+                    }
+                }
+            });
+        });
+        return;
+    }
+    let main_app = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = main_app.get_webview_window(LABEL) {
+            // The pointer passes through a block with nothing to click, so it
+            // never takes a click meant for the application underneath.
+            let _ = window.set_ignore_cursor_events(!block.takes_clicks());
+            // Dictated words stay out of screenshots and screen shares.
+            let _ = window.set_content_protected(block.shows_words());
+            let _ = window.emit_to(LABEL, EVENT, &block);
+        }
+    });
+    if start_level {
         follow_the_voice(app);
     }
 }
@@ -201,36 +214,47 @@ fn follow_the_voice(app: &tauri::AppHandle) {
 ///
 /// `width` and `height` are the page's own pixels.
 pub fn fit(app: &tauri::AppHandle, width: f64, height: f64) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
     if !(width.is_finite() && height.is_finite() && width >= 1.0 && height >= 1.0) {
         return;
     }
-    let _ = window.set_size(tauri::LogicalSize::new(width, height));
+    let main_app = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        // Re-check on the main thread: a take may have ended while this work
+        // item was queued.
+        if main_app
+            .try_state::<Arc<crate::runner::Runner>>()
+            .is_some_and(|runner| runner.block() == Block::Hidden)
+        {
+            return;
+        }
+        let Some(window) = main_app.get_webview_window(LABEL) else {
+            return;
+        };
+        let _ = window.set_size(tauri::LogicalSize::new(width, height));
 
-    let monitor = window
-        .primary_monitor()
-        .ok()
-        .flatten()
-        .or_else(|| window.current_monitor().ok().flatten());
-    if let Some(monitor) = monitor {
-        let area = monitor.work_area();
-        let scale = monitor.scale_factor();
-        let (x, y) = origin(
-            WorkArea {
-                x: area.position.x,
-                y: area.position.y,
-                width: area.size.width,
-                height: area.size.height,
-            },
-            physical(width, scale),
-            physical(height, scale),
-            Anchor::for_this_platform(),
-        );
-        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
-    }
-    let _ = window.show();
+        let monitor = window
+            .primary_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| window.current_monitor().ok().flatten());
+        if let Some(monitor) = monitor {
+            let area = monitor.work_area();
+            let scale = monitor.scale_factor();
+            let (x, y) = origin(
+                WorkArea {
+                    x: area.position.x,
+                    y: area.position.y,
+                    width: area.size.width,
+                    height: area.size.height,
+                },
+                physical(width, scale),
+                physical(height, scale),
+                Anchor::for_this_platform(),
+            );
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        }
+        let _ = window.show();
+    });
 }
 
 /// Page pixels to screen pixels, rounded up so the block is never clipped.

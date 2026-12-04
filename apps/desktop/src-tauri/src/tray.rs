@@ -209,28 +209,35 @@ impl Tray {
         let model_ready = app
             .try_state::<std::sync::Arc<crate::dictation::Dictation>>()
             .is_some_and(|dictation| dictation.model_is_ready());
-        let mut memory = self
-            .memory
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let state = memory.take.state(block, model_ready);
-        let bar = bar(memory.theme);
-        if memory.picture == Some((state, bar)) {
-            return;
-        }
-        let Some(icon) = app.tray_by_id(ID) else {
-            return;
+        let (state, bar, tip) = {
+            let mut memory = self
+                .memory
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let state = memory.take.state(block, model_ready);
+            let bar = bar(memory.theme);
+            if memory.picture == Some((state, bar)) {
+                return;
+            }
+            let key = crate::adapters::hotkey::Hotkey::default().title();
+            let missing = memory.take.microphone_missing;
+            let tip = tooltip(state, key, model_ready, missing);
+            memory.picture = Some((state, bar));
+            (state, bar, tip)
         };
-        let scale = app
-            .primary_monitor()
-            .ok()
-            .flatten()
-            .map_or(1.0, |monitor| monitor.scale_factor());
-        let _ = icon.set_icon(Some(picture(state, picture_size(scale), bar)));
-        let key = crate::adapters::hotkey::Hotkey::default().title();
-        let missing = memory.take.microphone_missing;
-        let _ = icon.set_tooltip(Some(tooltip(state, key, model_ready, missing)));
-        memory.picture = Some((state, bar));
+        let main_app = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let Some(icon) = main_app.tray_by_id(ID) else {
+                return;
+            };
+            let scale = main_app
+                .primary_monitor()
+                .ok()
+                .flatten()
+                .map_or(1.0, |monitor| monitor.scale_factor());
+            let _ = icon.set_icon(Some(picture(state, picture_size(scale), bar)));
+            let _ = icon.set_tooltip(Some(tip));
+        });
     }
 
     /// The desktop changed between light and dark, and the bar may have

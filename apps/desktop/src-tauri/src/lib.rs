@@ -83,6 +83,9 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
 
 /// Start the application.
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    adapters::linux_x11::init_threads();
+
     let Some(dictation) = Dictation::new() else {
         eprintln!("OpenRamble could not find a place to keep its files.");
         return;
@@ -143,6 +146,7 @@ pub fn run() {
             commands::dictation_hotkey,
             commands::session_notices,
             commands::dictation_history,
+            commands::copy_history_text,
             commands::delete_history_entry,
             commands::clear_history,
             commands::dictionary,
