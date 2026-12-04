@@ -58,6 +58,10 @@ jobs:
 
       - name: Bundle
         shell: bash
+        env:
+          # Tauri links the MSVC runtime into the Windows executable. Clean
+          # Windows guests lack VCRUNTIME140.dll that the build image provides.
+          STATIC_VCRUNTIME: "true"
         run: cargo tauri build --config apps/desktop/src-tauri/tauri.conf.json
 
       # Nothing of the build machine may go into the packages: 0.37.0 for
