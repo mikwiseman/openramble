@@ -43,6 +43,7 @@ $subsystem = [BitConverter]::ToUInt16($bytes, $peOffset + 24 + 68)
 Write-Host "Installed app SHA-256 $appSha"
 if ($subsystem -ne 2) { throw 'The app does not use the Windows GUI subsystem' }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System;
 using System.Collections.Generic;
@@ -85,6 +86,20 @@ public static class WindowProbe {
     }
 }
 '@
+function Wait-VisibleControl([IntPtr]$Window, [string]$Name) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle($Window)
+    $condition = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, $Name
+    )
+    $deadline = [DateTime]::UtcNow.AddSeconds(12)
+    do {
+        $element = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($element -and !$element.Current.IsOffscreen) { return $element }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Could not find the visible OpenRamble control '$Name'."
+}
+
 $err = Join-Path $folder 'app-stderr.log'
 $app = Start-Process $binary -PassThru -RedirectStandardError $err
 try {
@@ -102,7 +117,20 @@ try {
     }
     $windows | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $folder 'windows-after-relaunch.json')
     $windows | Select-Object Handle, Caption, ClassName, Visible | Format-Table
-    if ($match) { [void][WindowProbe]::SetForegroundWindow([IntPtr]$match.Handle) }
+    if (!$match) { if (Test-Path $err) { Get-Content $err }; throw 'No visible OpenRamble window' }
+    $handle = [IntPtr]$match.Handle
+    [void][WindowProbe]::SetForegroundWindow($handle)
+    $skip = Wait-VisibleControl $handle 'skip to settings'
+    $invoked = $skip.Current.Name
+    $invoke = $skip.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
+    $invoke.Invoke()
+    $settings = Wait-VisibleControl $handle 'settings'
+    $dictating = Wait-VisibleControl $handle 'dictating'
+    [ordered]@{
+        invoked = $invoked
+        settings = $settings.Current.Name
+        dictating = $dictating.Current.Name
+    } | ConvertTo-Json | Set-Content (Join-Path $folder 'settings.json')
     $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bitmap = [Drawing.Bitmap]::new($screen.Width, $screen.Height)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -113,7 +141,6 @@ try {
         $graphics.Dispose()
         $bitmap.Dispose()
     }
-    if (!$match) { if (Test-Path $err) { Get-Content $err }; throw 'No visible Settings window titled OpenRamble' }
     $work = [Windows.Forms.Screen]::FromHandle([IntPtr]$match.Handle).WorkingArea
     $fits = $match.Frame.Left -ge $work.Left -and $match.Frame.Top -ge $work.Top -and
             $match.Frame.Right -le $work.Right -and $match.Frame.Bottom -le $work.Bottom

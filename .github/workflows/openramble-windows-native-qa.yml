@@ -1,4 +1,4 @@
-name: Published Windows 0.52.1 installer checks
+name: Published Windows 0.52.1 Settings checks
 on:
   push:
     branches: [codex/openramble-windows-version-qa]
@@ -43,6 +43,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: published-0521-${{ matrix.os }}-${{ matrix.package }}
+          name: published-0521-settings-${{ matrix.os }}-${{ matrix.package }}
           path: windows-visible-settings/
           retention-days: 7
