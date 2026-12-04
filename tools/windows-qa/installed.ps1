@@ -1,3 +1,5 @@
+param([string]$CandidatePath)
+
 $ErrorActionPreference = 'Stop'
 $evidence = Join-Path $env:GITHUB_WORKSPACE 'windows-desktop-evidence'
 New-Item -ItemType Directory -Force $evidence | Out-Null
@@ -15,11 +17,15 @@ Get-Service Audiosrv, AudioEndpointBuilder, 'cbdhsvc*' |
     Select-Object Name, Status, StartType |
     ConvertTo-Json | Set-Content (Join-Path $evidence 'services.json')
 
-$url = 'https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/OpenRamble_0.52.0_x64-setup.exe'
-curl.exe --fail --silent --show-error --location $url --output $installer
-if ($LASTEXITCODE -ne 0) { throw 'Published installer download failed.' }
+if ($CandidatePath) {
+    $installer = $CandidatePath
+} else {
+    $url = 'https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/OpenRamble_0.52.0_x64-setup.exe'
+    curl.exe --fail --silent --show-error --location $url --output $installer
+    if ($LASTEXITCODE -ne 0) { throw 'Published installer download failed.' }
+}
 $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($hash -ne '20a197031f0ac3db216561d63638485e7a0723fce5b42ef2cdbd6049b2c39e7e') {
+if (!$CandidatePath -and $hash -ne '20a197031f0ac3db216561d63638485e7a0723fce5b42ef2cdbd6049b2c39e7e') {
     throw "Unexpected installer digest $hash"
 }
 $installerSignature = (Get-AuthenticodeSignature $installer).Status.ToString()
@@ -29,7 +35,7 @@ $application = Join-Path $destination 'openramble-desktop.exe'
 $binary = [IO.File]::ReadAllBytes($application)
 $header = [BitConverter]::ToInt32($binary, 0x3c)
 $subsystem = [BitConverter]::ToUInt16($binary, $header + 24 + 68)
-$install = [ordered]@{ hash = $hash; signature = $installerSignature; subsystem = $subsystem }
+$install = [ordered]@{ hash = $hash; signature = $installerSignature; subsystem = $subsystem; candidate = [bool]$CandidatePath }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -192,4 +198,8 @@ try {
 } finally {
     $install | ConvertTo-Json | Set-Content (Join-Path $evidence 'install.json')
     if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+}
+
+if ($CandidatePath -and !$install.placement.fits) {
+    throw 'The Windows settings window overflows the desktop work area.'
 }

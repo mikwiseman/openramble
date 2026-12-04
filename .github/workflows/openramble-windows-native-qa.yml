@@ -5,16 +5,29 @@ on:
 permissions:
   contents: read
 jobs:
+  package:
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      os: windows-2025
+      artifact: windows-window-fit-candidate
   desktop:
+    needs: package
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Verify the published installer in the Windows desktop session
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-window-fit-candidate
+          path: windows-window-fit-candidate
+      - name: Verify the candidate installer in the Windows desktop session
         shell: powershell
-        run: ./tools/windows-qa/installed.ps1
+        run: |
+          $candidate = Get-ChildItem windows-window-fit-candidate -Filter '*-setup.exe' | Select-Object -First 1
+          if (!$candidate) { throw 'No candidate NSIS installer was built.' }
+          ./tools/windows-qa/installed.ps1 -CandidatePath $candidate.FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
