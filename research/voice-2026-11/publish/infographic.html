@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenRamble Voice v3 — Benchmark Infographic</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root {
+  --bg: #f8f6f1;
+  --card: #ffffff;
+  --card-tint: #f3f0e8;
+  --ink: #121417;
+  --muted: #585e6a;
+  --faint: #8b919d;
+  --line: #e4e0d5;
+  --blue: #1d4ed8;
+  --blue-soft: #e8efff;
+  --red: #d93829;
+  --green: #15803d;
+  --green-soft: #e7f6ec;
+  --amber: #c27803;
+  --bar-v2: #6085e6;
+  --bar-rival: #c8c5bc;
+  --bar-bad: #dfd9cc;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1600px;
+  height: 1250px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.canvas {
+  width: 1600px;
+  height: 1250px;
+  padding: 36px 46px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 22px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.bauspiel-mark {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 22px;
+}
+.bauspiel-mark span { display: block; width: 6px; border-radius: 1.5px; }
+.bm-1 { height: 12px; background: var(--red); }
+.bm-2 { height: 22px; background: var(--red); }
+.bm-3 { height: 16px; background: var(--red); }
+.bm-4 { height: 10px; background: var(--blue); }
+.bm-5 { height: 14px; background: var(--green); }
+
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.title {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 56px;
+  line-height: 0.98;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.title em {
+  font-style: italic;
+  color: var(--blue);
+}
+
+.subtitle {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.kpis {
+  display: flex;
+  gap: 14px;
+}
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px;
+  min-width: 174px;
+  box-shadow: 0 2px 8px rgba(18, 20, 23, 0.035);
+}
+.kpi.primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.kpi-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.kpi.primary .kpi-val { color: #7dd3fc; }
+.kpi-lbl {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.kpi.primary .kpi-lbl { color: #cbd5e1; }
+
+/* Grid */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  margin: 22px 0 18px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 10px rgba(18, 20, 23, 0.03);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.card-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.card-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  white-space: nowrap;
+}
+.badge.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* Bars */
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1;
+  justify-content: center;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 204px 1fr 118px;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.row.us .row-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.track-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.track {
+  height: 11px;
+  background: var(--card-tint);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+.track.single { height: 18px; border-radius: 7px; }
+
+.fill {
+  height: 100%;
+  border-radius: 6px;
+}
+.fill.us-en { background: var(--blue); }
+.fill.us-ru { background: #14b8a6; }
+.fill.v2-en { background: #8ba8f2; }
+.fill.v2-ru { background: #7dd3c8; }
+.fill.rival-en { background: #b8b5ab; }
+.fill.rival-ru { background: #d5d2c9; }
+.fill.bad-en { background: #d98276; }
+.fill.bad-ru { background: #e8b4ac; }
+
+.val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.row.us .val {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+/* Panel 4: 3 compact highlight blocks */
+.mini-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+
+.mini-box {
+  background: var(--card-tint);
+  border-radius: 12px;
+  padding: 11px 14px;
+}
+.mini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+}
+.mini-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.mini-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.pills.two { grid-template-columns: repeat(2, 1fr); }
+.pills.three { grid-template-columns: repeat(3, 1fr); }
+
+.pill {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.pill.win {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.pill-k {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.pill.win .pill-k { color: #dbeafe; }
+.pill-v {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pill.win .pill-v { color: #ffffff; }
+.pill-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 1px;
+}
+.pill.win .pill-sub { color: #bfdbfe; }
+
+/* Footer */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.footer strong { color: var(--ink); font-weight: 600; }
+.footer-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <div class="brand-row">
+        <div class="bauspiel-mark" aria-hidden="true">
+          <span class="bm-1"></span><span class="bm-2"></span><span class="bm-3"></span><span class="bm-4"></span><span class="bm-5"></span>
+        </div>
+        <div class="eyebrow">OpenRamble 0.52 &middot; Voice v3 + Native ore Engine</div>
+      </div>
+      <h1 class="title">OpenRamble <em>Voice v3</em></h1>
+      <p class="subtitle">486 MB local Q4_K_M &middot; Mac, iPhone, Windows &amp; Linux &middot; 100% on-device &middot; Open source</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi primary">
+        <div class="kpi-val">133 ms</div>
+        <div class="kpi-lbl">30s clip on M4 Pro<br>ore Metal engine (2&times;)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">~60 MB</div>
+        <div class="kpi-lbl">Peak RAM on Metal<br>vs 299 MB before (5&times;)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">0.0 wpm</div>
+        <div class="kpi-lbl">Invented words across<br>2,000 silent clips</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2x2 COMPARISON GRID -->
+  <main class="grid">
+
+    <!-- PANEL 1: NOISY PAUSES -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Pauses beside background speech</div>
+          <div class="card-sub">% of takes leaking another person's words at &minus;15 dB (lower is better)</div>
+        </div>
+        <div class="badge green">25&times; cleaner than base</div>
+      </div>
+      <div class="bars">
+        <div class="row us">
+          <div class="row-name">OpenRamble Voice v3</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill us-en" style="width: 3.2%"></div></div>
+            <div class="track"><div class="fill us-ru" style="width: 4.3%"></div></div>
+          </div>
+          <div class="val">3% / 4%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">OpenRamble Voice v2</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill v2-en" style="width: 4.3%"></div></div>
+            <div class="track"><div class="fill v2-ru" style="width: 6.4%"></div></div>
+          </div>
+          <div class="val">4% / 6%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">FluidVoice Pro</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 9.7%"></div></div>
+            <div class="track"><div class="fill rival-ru" style="width: 9.7%"></div></div>
+          </div>
+          <div class="val">9% / 9%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Whisper Large-v3 Turbo</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 15.1%"></div></div>
+            <div class="track"><div class="fill rival-ru" style="width: 26.9%"></div></div>
+          </div>
+          <div class="val">14% / 25%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Apple Speech</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill bad-en" style="width: 81.7%"></div></div>
+          </div>
+          <div class="val">76% EN</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Parakeet Ultra (base)</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill bad-en" style="width: 83.9%"></div></div>
+            <div class="track"><div class="fill bad-ru" style="width: 100%"></div></div>
+          </div>
+          <div class="val">78% / 93%</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot" style="background: var(--blue)"></i>English (Voice v3: 0.0 leaked words / 100)</span>
+        <span class="legend-item"><i class="dot" style="background: #14b8a6"></i>Russian (Voice v3: 0.4 leaked words / 100)</span>
+      </div>
+    </section>
+
+    <!-- PANEL 2: SILENCE IN CAFE CHATTER -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Silence in 4-person cafe chatter</div>
+          <div class="card-sub">Invented words per minute when you say nothing (lower is better)</div>
+        </div>
+        <div class="badge green">30&times; quieter than Pro</div>
+      </div>
+      <div class="bars">
+        <div class="row us">
+          <div class="row-name">OpenRamble Voice v3</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill us-en" style="width: 1.5%"></div></div>
+            <div class="track"><div class="fill us-ru" style="width: 3.7%"></div></div>
+          </div>
+          <div class="val">1.0 / 2.5</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Apple Speech</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 33.3%"></div></div>
+          </div>
+          <div class="val">22.6 EN</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Whisper Large-v3 Turbo</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 49.6%"></div></div>
+            <div class="track"><div class="fill rival-ru" style="width: 41.2%"></div></div>
+          </div>
+          <div class="val">33.6 / 27.9</div>
+        </div>
+        <div class="row">
+          <div class="row-name">FluidVoice Pro</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 45.0%"></div></div>
+            <div class="track"><div class="fill rival-ru" style="width: 72.1%"></div></div>
+          </div>
+          <div class="val">30.5 / 48.9</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Parakeet Ultra (base)</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill bad-en" style="width: 78.9%"></div></div>
+            <div class="track"><div class="fill bad-ru" style="width: 100%"></div></div>
+          </div>
+          <div class="val">53.5 / 67.8</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot" style="background: var(--blue)"></i>English wpm</span>
+        <span class="legend-item"><i class="dot" style="background: #14b8a6"></i>Russian wpm</span>
+        <span class="legend-item">Also 0.0 wpm on 2,000 real non-speech clips</span>
+      </div>
+    </section>
+
+    <!-- PANEL 3: REAL RECORDED SPEECH IN BACKGROUND VOICES (SVQ) -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Real speech with voices in the room</div>
+          <div class="card-sub">Google SVQ held-out recordings, word error rate % (lower is better)</div>
+        </div>
+        <div class="badge">Beats FluidVoice Pro on RU</div>
+      </div>
+      <div class="bars">
+        <div class="row us">
+          <div class="row-name">OpenRamble Voice v3</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill us-en" style="width: 42.0%"></div></div>
+            <div class="track"><div class="fill us-ru" style="width: 49.7%"></div></div>
+          </div>
+          <div class="val">11.7% / 13.9%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">FluidVoice Pro</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 39.2%"></div></div>
+            <div class="track"><div class="fill rival-ru" style="width: 59.5%"></div></div>
+          </div>
+          <div class="val">10.9% / 16.6%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">OpenRamble Voice v2</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill v2-en" style="width: 47.5%"></div></div>
+            <div class="track"><div class="fill v2-ru" style="width: 46.8%"></div></div>
+          </div>
+          <div class="val">13.3% / 13.1%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">FluidVoice Mini</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill rival-en" style="width: 45.3%"></div></div>
+          </div>
+          <div class="val">12.7% EN</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Parakeet Ultra (base)</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill bad-en" style="width: 51.6%"></div></div>
+            <div class="track"><div class="fill bad-ru" style="width: 73.7%"></div></div>
+          </div>
+          <div class="val">14.4% / 20.6%</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Apple Speech</div>
+          <div class="track-pair">
+            <div class="track"><div class="fill bad-en" style="width: 100%"></div></div>
+          </div>
+          <div class="val">27.9% EN</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot" style="background: var(--blue)"></i>English SVQ (1.3 extra words/100 vs Pro 1.6)</span>
+        <span class="legend-item"><i class="dot" style="background: #14b8a6"></i>Russian SVQ (2.5 extra words/100 vs Pro 4.9)</span>
+      </div>
+    </section>
+
+    <!-- PANEL 4: REAL DICTATION, LONG FILES & UNSEEN RUSSIAN -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Real dictation, Russian &amp; long bilingual files</div>
+          <div class="card-sub">Trained on 1,223 h clean 25-language audio (754 h verified Russian)</div>
+        </div>
+        <div class="badge">55 pass (vs 52 in v2)</div>
+      </div>
+      <div class="mini-grid">
+        <div class="mini-box">
+          <div class="mini-head">
+            <div class="mini-title">Dictation Bench (151 real clips)</div>
+            <div class="mini-note">Drafts needing zero edits &middot; higher is better</div>
+          </div>
+          <div class="pills">
+            <div class="pill win">
+              <div class="pill-k">Voice v3</div>
+              <div class="pill-v">53.6%</div>
+              <div class="pill-sub">1.15% CER</div>
+            </div>
+            <div class="pill">
+              <div class="pill-k">Ultra base</div>
+              <div class="pill-v">50.3%</div>
+              <div class="pill-sub">1.52% CER</div>
+            </div>
+            <div class="pill">
+              <div class="pill-k">Fluid Pro</div>
+              <div class="pill-v">49.7%</div>
+              <div class="pill-sub">1.56% CER</div>
+            </div>
+            <div class="pill">
+              <div class="pill-k">Voice v2</div>
+              <div class="pill-v">48.3%</div>
+              <div class="pill-sub">1.34% CER</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-box">
+          <div class="mini-head">
+            <div class="mini-title">1-hour alternating RU + EN file</div>
+            <div class="mini-note">Word error rate &middot; lower is better</div>
+          </div>
+          <div class="pills two">
+            <div class="pill win">
+              <div class="pill-k">OpenRamble Voice v3</div>
+              <div class="pill-v">5.9% WER</div>
+              <div class="pill-sub">34s to transcribe 1 hour</div>
+            </div>
+            <div class="pill">
+              <div class="pill-k">Parakeet Ultra (base)</div>
+              <div class="pill-v">13.2% WER</div>
+              <div class="pill-sub">2.2&times; more errors &middot; 65s wait</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-box">
+          <div class="mini-head">
+            <div class="mini-title">Unseen Russian (zero training overlap)</div>
+            <div class="mini-note">OpenSTT YouTube / Phone calls WER &middot; lower is better</div>
+          </div>
+          <div class="pills two">
+            <div class="pill win">
+              <div class="pill-k">OpenRamble Voice v3</div>
+              <div class="pill-v">18.3% / 28.7%</div>
+              <div class="pill-sub">&minus;0.7 / &minus;1.9 pp vs Voice v2</div>
+            </div>
+            <div class="pill">
+              <div class="pill-k">OpenRamble Voice v2</div>
+              <div class="pill-v">19.0% / 30.6%</div>
+              <div class="pill-sub">4-set unseen RU: 15.7% vs 16.5%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div><strong>42-suite 4-bit Q4_K_M Mac gate</strong> &middot; 0 / 199 wrong-alphabet private EN takes &middot; Same 486 MB file on Mac &amp; iPhone</div>
+    <div class="footer-mono">waiwai.is/ramble &middot; github.com/mikwiseman/openramble</div>
+  </footer>
+
+</div>
+</body>
+</html>
