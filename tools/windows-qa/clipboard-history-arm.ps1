@@ -46,7 +46,21 @@ edition = "2021"
 [dependencies]
 clipboard-win = "=5.4.1"
 '@ | Set-Content -Path "$crate\Cargo.toml" -Encoding ASCII
-    cargo build --manifest-path "$crate\Cargo.toml"
+    $projectLock = Get-Content 'candidate-source/Cargo.lock' -Raw
+    $parts = $projectLock -split '(?m)(?=^\[\[package\]\])'
+    $lockedDependencies = $parts | Where-Object {
+        $_ -match '(?m)^name = "(clipboard-win|error-code)"$'
+    }
+    @(
+        'version = 4'
+        ''
+        $lockedDependencies
+        '[[package]]'
+        'name = "openramble-clipboard-native"'
+        'version = "0.1.0"'
+        'dependencies = ["clipboard-win"]'
+    ) | Set-Content -Path "$crate\Cargo.lock" -Encoding ASCII
+    cargo build --locked --manifest-path "$crate\Cargo.toml"
     if ($LASTEXITCODE -ne 0) { throw 'The app clipboard writer failed to compile.' }
 
     $clipboard = [Windows.ApplicationModel.DataTransfer.Clipboard,Windows.ApplicationModel.DataTransfer,ContentType=WindowsRuntime]
