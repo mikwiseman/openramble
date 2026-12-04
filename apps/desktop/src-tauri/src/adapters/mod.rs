@@ -9,6 +9,7 @@ pub mod download;
 pub mod hotkey;
 pub mod inject;
 #[cfg(windows)]
+#[allow(unsafe_code)]
 pub mod windows_keyboard;
 
 // Compiled everywhere, not just on Linux. The decisions in it are pure and the
