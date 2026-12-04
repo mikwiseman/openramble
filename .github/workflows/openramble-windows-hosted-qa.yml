@@ -1,0 +1,54 @@
+name: Windows desktop QA
+on:
+  push:
+    branches: [codex/openramble-windows-hosted-qa]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Windows and Rust versions
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,OSArchitecture
+          rustc --version
+      - name: Install and launch the published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $destination = 'C:\openramble-native-qa'
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          $installer = Join-Path $env:RUNNER_TEMP 'openramble-setup.exe'
+          curl.exe --fail --silent --show-error --location 'https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/OpenRamble_0.52.0_x64-setup.exe' --output $installer
+          if ($LASTEXITCODE -ne 0) { throw 'Published installer could not be downloaded.' }
+          $setup = Start-Process $installer -ArgumentList '/S', "/D=$destination" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "NSIS installer exited with $($setup.ExitCode)." }
+          $app = Join-Path $destination 'openramble-desktop.exe'
+          if (!(Test-Path $app)) { throw 'The installer did not create the executable.' }
+          $bytes = [IO.File]::ReadAllBytes($app)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
+          $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
+          if ($subsystem -ne 2) { throw "Expected a Windows GUI executable, got subsystem $subsystem." }
+          $process = Start-Process $app -PassThru
+          try {
+            Start-Sleep -Seconds 4
+            $process.Refresh()
+            if ($process.HasExited) { throw "Installed OpenRamble exited with $($process.ExitCode)." }
+            $second = Start-Process $app -PassThru
+            if (!$second.WaitForExit(8000)) { throw 'Second launch did not return to the existing instance.' }
+            if ($second.ExitCode -ne 0) { throw "Second launch exited with $($second.ExitCode)." }
+            $process.Refresh()
+            if ($process.MainWindowHandle -eq 0) { throw 'Second launch did not surface the settings window.' }
+            Write-Host 'Published NSIS install, GUI subsystem, single-instance launch, and settings window all passed.'
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+      - name: Desktop library tests
+        if: always()
+        shell: pwsh
+        run: cargo test --locked -p openramble-desktop --lib
