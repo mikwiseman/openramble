@@ -98,6 +98,13 @@ impl X11Clipboard {
     fn focused_window(&self) -> Option<x11rb::protocol::xproto::Window> {
         use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
 
+        let focus = self.connection.get_input_focus().ok()?.reply().ok()?.focus;
+        // A window manager can leave its active-window hint behind when
+        // keyboard focus moves to the desktop root.
+        if focus == x11rb::NONE || focus == self.root {
+            return Some(x11rb::NONE);
+        }
+
         self.connection
             .get_property(false, self.root, self.active_window, AtomEnum::WINDOW, 0, 1)
             .ok()?
@@ -267,8 +274,8 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
 
     let paste_number = with_clipboard(|state| {
         #[cfg(target_os = "linux")]
-        // An unsupported window manager returns no property. Only an explicit
-        // None window means there is nowhere for the paste to go.
+        // An unsupported window manager can return no property. A definite
+        // lack of a keyboard target means the words must wait.
         if state
             .selection
             .as_ref()
