@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.53.1</title>
-      <pubDate>Fri, 04 Dec 2026 15:17:49 +0300</pubDate>
-      <sparkle:version>105</sparkle:version>
-      <sparkle:shortVersionString>0.53.1</sparkle:shortVersionString>
+      <title>0.53.2</title>
+      <pubDate>Fri, 04 Dec 2026 15:52:42 +0300</pubDate>
+      <sparkle:version>106</sparkle:version>
+      <sparkle:shortVersionString>0.53.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.53.1&lt;/h2&gt;&lt;p&gt;A cleaner Dictionary view that shows each word once with its spoken variants grouped underneath, plus a smarter AI personalization skill that generates realistic pronunciation and bilingual variations.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Word-first Dictionary view on Mac and iPhone.** Taught words no longer show redundant `Word → Word` arrows. Multiple mishearings for the same word now appear together as tidy `heard as` chips under a single row, with individual variant removal or whole-word deletion.&lt;/li&gt;&lt;li&gt;**Simpler adding in Settings.** Enter a word or name on its own to boost recognition, or add an optional `Heard as` phrase when the speech model spells it differently — matching the iPhone app and command-line tool.&lt;/li&gt;&lt;li&gt;**Thorough AI personalization skill.** The bundled `openramble-personalize` skill now mines local vaults, second-brain entity aliases, and recent local transcripts for real mishearings, and generates Latin splits, near-homophones, and bilingual phonetic variants automatically.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.1/OpenRamble-0.53.1.dmg" length="11544358" type="application/octet-stream" sparkle:edSignature="jgRsHn5B2Ocd6N0uwFc11bV8IQ2a94fPUzwEDAUXILmgG0jcIz0pvtvPh6fRczfJYFt+GryqkXAFN6VRuB+fAQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.53.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.53.2 fixes an issue where short one-second to two-second dictations could return &amp;quot;Nothing was recognized. The recording is in History.&amp;quot; even when clear speech was recorded.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**No more digital zero padding on short takes.** Clips under 1.25 seconds are now sent to the recognition engine as recorded instead of being padded with exact digital zeros, which skewed per-clip mel normalization and suppressed brief phrases.&lt;/li&gt;&lt;li&gt;**Short phrase onset recovery in the engine.** When a short clip of two seconds or less decodes to no words on the first greedy pass, the engine now rescans the already computed encoder frames one frame at a time with a small first-token margin so a multi-frame blank jump cannot skip past a brief word onset. Silence and crowd noise rejection remain unchanged.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.2/OpenRamble-0.53.2.dmg" length="11544117" type="application/octet-stream" sparkle:edSignature="7slZfY/Szrbt9q+Yspdc+LEwasplnbUyg/oxbbV+9K+EbEun4ZCijNfjYQk+Z167WuDePAQCwdOfCm+dJ3sKAg==" />
     </item>
   </channel>
 </rss>
