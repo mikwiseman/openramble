@@ -1,21 +1,12 @@
 import DictationCore
 import Foundation
 
-/// What every Parakeet engine takes: the clip's sample rate, the shortest clip
-/// its front end accepts, and the one model file in an installed revision.
-///
-/// Kept apart from both adapters so each compiles without the other. The
-/// iPhone has no Metal runtime binary, so `TranscribeCppAdapter` is not built
-/// there, and `OreAdapter` still needs these three facts.
+/// What the Parakeet engine takes: the clip's sample rate and the one model
+/// file in an installed revision.
 public enum ParakeetInput {
-    /// Sample rate both engines require. The recorder already produces this, so
+    /// Sample rate the engine requires. The recorder already produces this, so
     /// nothing resamples on the way in.
     public static let sampleRate = 16_000
-
-    /// The shortest clip the mel front-end will accept without producing NaNs:
-    /// 1.25 seconds, the same constant as `MINIMUM_ENGINE_SAMPLES` in
-    /// `core/ramble-audio/src/prepare.rs`. The two must move together.
-    public static let minimumSamples = sampleRate * 5 / 4
 
     /// The single GGUF in a prepared revision directory.
     ///

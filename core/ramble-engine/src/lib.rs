@@ -134,16 +134,12 @@ impl Engine {
 
     /// Recognize 16 kHz mono audio.
     ///
-    /// Short clips are padded before the engine sees them, as they always
-    /// were, and long ones are cut into runs of at most [`MAX_RUN_SAMPLES`].
+    /// Long clips are cut into runs of at most [`MAX_RUN_SAMPLES`].
     pub fn transcribe(&self, samples: &[f32]) -> Result<String, EngineError> {
         self.recognize(samples).map(|recognized| recognized.text)
     }
 
     /// Recognize 16 kHz mono audio and say where each word lies.
-    ///
-    /// Padding goes at the end of a short clip, so it moves no time; times are
-    /// clamped to the clip so the padding can never hold a word.
     pub fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
         let mut recognizer = self
             .recognizer

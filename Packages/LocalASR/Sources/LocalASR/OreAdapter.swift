@@ -19,7 +19,6 @@ import ORE
 public actor OreAdapter: BatchASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
     public static let requiredSampleRate = ParakeetInput.sampleRate
-    public static let minimumEngineSamples = ParakeetInput.minimumSamples
 
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
@@ -287,16 +286,14 @@ public actor OreAdapter: BatchASREngineAdapting {
 
         return clips.map { clip in
             guard !cancellation.shouldAbort else { return .failure(.cancelled) }
-            // A short clip is padded with silence at its end, as it is for
-            // the other engine and on the other platforms: the front end
-            // needs more than a few frames. The reported length stays the
-            // real one.
+            // Pass the recorded audio directly without appending digital zeros:
+            // `ore` already returns cleanly on clips shorter than three mel
+            // frames, while synthetic 0.0 padding pulls per-clip mel
+            // normalization down and suppresses short phrases.
             let duration = Double(clip.count) / Double(ParakeetInput.sampleRate)
-            let minimum = ParakeetInput.minimumSamples
-            let padded = clip.count >= minimum ? clip : clip + [Float](repeating: 0, count: minimum - clip.count)
 
             let runStarted = ContinuousClock.now
-            let status = ore_run(session, padded, Int32(padded.count))
+            let status = ore_run(session, clip, Int32(clip.count))
             let elapsed = runStarted.duration(to: .now).seconds
             switch status {
             case ORE_OK:

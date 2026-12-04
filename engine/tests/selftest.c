@@ -8,6 +8,7 @@
 // file reader and the mel front end are checked against definitions written
 // out here. Exits nonzero on the first failure.
 #include "../src/ore_gguf.h"
+#include "../src/ore_internal.h"
 #include "../src/ore_kernels.h"
 #include "../src/ore_mel.h"
 #include "../src/ore_threads.h"
@@ -403,6 +404,115 @@ static void test_mel(void) {
     ore_mel_free(&m);
 }
 
+// ---- short-clip TDT decoder rescan -----------------------------------------------
+
+static void set_frame_logits(float * proj, int t, int JH, float tok0, float tok1, float blank_v, int dur_idx) {
+    float * row = proj + (size_t) t * (size_t) JH;
+    for (int i = 0; i < JH; ++i) row[i] = 0.0f;
+    // All values stay positive so ReLU(proj + 0) passes them through untouched.
+    row[0] = tok0;
+    row[1] = tok1;
+    row[2] = blank_v;
+    row[3 + dur_idx] = 5.0f;
+}
+
+static void test_short_clip_rescan(void) {
+    // Minimal synthetic TDT model: 3 token classes (0="hi", 1="ok", 2=blank) and
+    // 5 durations {0,1,2,3,4}, JH=8 so out_w is the 8x8 identity and LSTM/pred
+    // weights are zero (pred_proj == 0 on every step).
+    enum { H = 4, L = 1, JH = 8, NT = 3, ND = 5 };
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden  = H;
+    m.pred_layers  = L;
+    m.joint_hidden = JH;
+    m.n_token_cls  = NT;
+    m.blank_id     = 2;
+    m.n_dur        = ND;
+    m.joint_n      = NT + ND;
+    m.max_symbols  = 10;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    float * zero_embed = (float *) calloc((size_t) NT * H, sizeof(float));
+    float * zero_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * zero_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * zero_lb    = (float *) calloc((size_t) 4 * H, sizeof(float));
+    float * zero_pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+    float * zero_pb    = (float *) calloc((size_t) JH, sizeof(float));
+    float * eye_ow     = (float *) calloc((size_t) JH * JH, sizeof(float));
+    float * zero_ob    = (float *) calloc((size_t) JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+    m.embed.f32      = zero_embed;
+    m.lstm_wx[0].f32 = zero_wx;
+    m.lstm_wh[0].f32 = zero_wh;
+    m.lstm_b         = zero_lb;
+    m.pred_w.f32     = zero_pw;
+    m.pred_b         = zero_pb;
+    m.out_w.f32      = eye_ow;
+    m.out_b          = zero_ob;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 1;
+
+    float proj[40 * JH];
+
+    // Case 1: short clip (T=13, ~1.0s) where frame 0 predicts blank + dur=4,
+    // leaping over an onset at frame 1 whose margin is -0.45 and a strong
+    // continuation at frame 2.
+    for (int t = 0; t < 13; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 4);
+    set_frame_logits(proj, 0, JH, 2.0f, 1.0f, 8.0f, 4);     // blank dur=4 jumps 0 -> 4
+    set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);    // onset -0.45 below blank
+    set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);    // strong continuation +3.0
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 13), "decoder: short leap-over decode failed");
+    CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
+          "decoder: short leap-over emitted %d tokens (expected 2: [0, 1])", s.dec.n_raw);
+    // True confidence of the recovered onset token must come from unbiased logits (< 0.5).
+    CHECK(s.dec.n_raw >= 1 && s.dec.raw[0].p < 0.5f,
+          "decoder: recovered onset confidence %.3f should reflect unbiased logits",
+          s.dec.n_raw >= 1 ? s.dec.raw[0].p : -1.0f);
+
+    // Case 2: short clip (T=15) with no leap-over (t=0 dur=1), onset at -0.45.
+    for (int t = 0; t < 15; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
+    set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 15), "decoder: short onset decode failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
+          "decoder: short onset emitted %d tokens (expected 1)", s.dec.n_raw);
+
+    // Case 3: short silent/noise clip (all frames <= -3.0 margin) must stay empty.
+    for (int t = 0; t < 15; ++t) set_frame_logits(proj, t, JH, 5.0f, 1.0f, 8.0f, 4);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 15), "decoder: short silence decode failed");
+    CHECK(s.dec.n_raw == 0, "decoder: short silence emitted %d tokens (expected 0)", s.dec.n_raw);
+
+    // Case 4: long clip (T=40 > 25) must NOT trigger the short-clip rescan.
+    for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
+    set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 40), "decoder: long clip decode failed");
+    CHECK(s.dec.n_raw == 0, "decoder: long clip rescan triggered unexpectedly (%d tokens)", s.dec.n_raw);
+
+    // Release decoder scratch allocated by ore_decode.
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(zero_embed);
+    free(zero_wx);
+    free(zero_wh);
+    free(zero_lb);
+    free(zero_pw);
+    free(zero_pb);
+    free(eye_ow);
+    free(zero_ob);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -419,6 +529,7 @@ int main(int argc, char ** argv) {
     test_threads();
     test_gguf(scratch);
     test_mel();
+    test_short_clip_rescan();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;
