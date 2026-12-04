@@ -1,0 +1,98 @@
+{
+ "whisper-large-v3": {
+  "h100_times_real_time": 350,
+  "how": "published",
+  "mac_times_real_time": 7.955098210320233,
+  "gpu_hours_10k": 28.6,
+  "usd_10k": 71.5,
+  "usd_10k_with_25pct_overhead": 89.38
+ },
+ "whisper-large-v3-turbo": {
+  "h100_times_real_time": 601,
+  "how": "published",
+  "mac_times_real_time": 17.71344199177943,
+  "gpu_hours_10k": 16.7,
+  "usd_10k": 41.63,
+  "usd_10k_with_25pct_overhead": 52.04
+ },
+ "canary-1b-v2": {
+  "h100_times_real_time": 1376,
+  "how": "published",
+  "mac_times_real_time": 85.86331679170637,
+  "gpu_hours_10k": 7.3,
+  "usd_10k": 18.16,
+  "usd_10k_with_25pct_overhead": 22.71
+ },
+ "canary-qwen-2.5b": {
+  "h100_times_real_time": 655,
+  "how": "published",
+  "mac_times_real_time": 38.33555686712959,
+  "gpu_hours_10k": 15.3,
+  "usd_10k": 38.18,
+  "usd_10k_with_25pct_overhead": 47.73
+ },
+ "qwen3-asr-1.7b": {
+  "h100_times_real_time": 621,
+  "how": "published",
+  "mac_times_real_time": 34.219353281022215,
+  "gpu_hours_10k": 16.1,
+  "usd_10k": 40.28,
+  "usd_10k_with_25pct_overhead": 50.36
+ },
+ "gigaam-v3-rnnt": {
+  "h100_times_real_time": 4832,
+  "how": "scaled from parakeet by Mac speeds",
+  "mac_times_real_time": 89.84255204686339,
+  "gpu_hours_10k": 2.1,
+  "usd_10k": 5.17,
+  "usd_10k_with_25pct_overhead": 6.47
+ },
+ "gigaam-v3-e2e-rnnt": {
+  "h100_times_real_time": 4847,
+  "how": "scaled from parakeet by Mac speeds",
+  "mac_times_real_time": 90.12576647813486,
+  "gpu_hours_10k": 2.1,
+  "usd_10k": 5.16,
+  "usd_10k_with_25pct_overhead": 6.45
+ },
+ "fluid-speech-pro": {
+  "h100_times_real_time": 4693,
+  "how": "same network as parakeet",
+  "mac_times_real_time": 89.15404240229454,
+  "gpu_hours_10k": 2.1,
+  "usd_10k": 5.33,
+  "usd_10k_with_25pct_overhead": 6.66
+ },
+ "hebrew-parakeet": {
+  "h100_times_real_time": 4693,
+  "how": "same network as parakeet",
+  "mac_times_real_time": 87.26568588611006,
+  "gpu_hours_10k": 2.1,
+  "usd_10k": 5.33,
+  "usd_10k_with_25pct_overhead": 6.66
+ },
+ "thewhisper-large-v3-turbo": {
+  "h100_times_real_time": 601,
+  "how": "same network as whisper-large-v3-turbo",
+  "mac_times_real_time": 15.842044732781186,
+  "gpu_hours_10k": 16.7,
+  "usd_10k": 41.63,
+  "usd_10k_with_25pct_overhead": 52.04
+ },
+ "cohere-transcribe": {
+  "h100_times_real_time": 915,
+  "how": "scaled from canary-qwen-2.5b by Mac speeds",
+  "mac_times_real_time": 53.60373934144411,
+  "gpu_hours_10k": 10.9,
+  "usd_10k": 27.31,
+  "usd_10k_with_25pct_overhead": 34.13
+ },
+ "voxtral-mini-4b-realtime": {
+  "h100_times_real_time": 148,
+  "how": "scaled from qwen3-asr-1.7b by Mac speeds",
+  "mac_times_real_time": 8.163565494255273,
+  "gpu_hours_10k": 67.5,
+  "usd_10k": 168.86,
+  "usd_10k_with_25pct_overhead": 211.08
+ }
+}

@@ -1,0 +1,4 @@
+{"shares": {"fleurs-en": 1, "fleurs-ru": 1},
+ "joined": 0.3, "cut": 0.25,
+ "max_seconds": 12, "joint_gb": 0.3,
+ "workers": 1, "num_buckets": 6, "buffer_size": 400, "bins_estimate": 400}

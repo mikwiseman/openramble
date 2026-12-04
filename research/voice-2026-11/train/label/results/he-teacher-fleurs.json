@@ -1,0 +1,18 @@
+{
+ "what": "ivrit-ai/whisper-large-v3-turbo-ct2 (rev 72ad623a, int8 on this Mac's CPU, beam 5, Hebrew forced) and the shipped Hebrew Parakeet on the 108 Hebrew FLEURS test clips; WER with label_he.normalize and jiwer 4.0.0, 26 Nov 2026",
+ "results": {
+  "whisper_ivrit_turbo": [
+   0.16836461126005361,
+   108
+  ],
+  "hebrew_parakeet": [
+   0.2064343163538874,
+   108
+  ],
+  "kept_labels_whisper": [
+   0.15307820299500832,
+   104
+  ],
+  "ultra_free_note": "normalize = label_he.normalize"
+ }
+}

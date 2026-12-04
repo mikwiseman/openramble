@@ -1,0 +1,235 @@
+{
+ "what": "Ultra in PyTorch on the CPU, greedy decoding with kestrel's masks: what it writes for silence, and whether 5 s of silence before and after a clip change its text",
+ "words_written_for_silence": {
+  "evaluation": 0,
+  "training": 0
+ },
+ "clips": 10,
+ "clips_with_the_same_words": {
+  "evaluation": 10,
+  "training": 10
+ },
+ "clips_with_the_same_text": {
+  "evaluation": 7,
+  "training": 7
+ },
+ "silence": [
+  {
+   "seconds": 2,
+   "evaluation": "",
+   "training": [
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "seconds": 5,
+   "evaluation": "",
+   "training": [
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "seconds": 10,
+   "evaluation": "",
+   "training": [
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "seconds": 20,
+   "evaluation": "",
+   "training": [
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "seconds": 30,
+   "evaluation": "",
+   "training": [
+    "",
+    "",
+    ""
+   ]
+  }
+ ],
+ "by_clip": [
+  {
+   "id": "en_us-11200231708585274851",
+   "language": "en",
+   "seconds": 10.18,
+   "evaluation": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "As knowledge of Greek declined, the West found itself cut off from its Greek philosophical and scientific roots.",
+    "with_silence": "As knowledge of Greek declined, the West found itself cut off from its Greek, philosophical, and scientific roots."
+   },
+   "training": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "As knowledge of Greek declined, the West found itself cut off from its Greek philosophical and scientific roots.",
+    "with_silence": "As knowledge of Greek declined, the West found itself cut off from its Greek, philosophical and scientific roots."
+   }
+  },
+  {
+   "id": "en_us-14944400645209157789",
+   "language": "en",
+   "seconds": 8.46,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Built by the Egyptians in the 3rd century BCE, the Great Pyramid is one of the many large pyramid structures built to honor dead Pharaoh.",
+    "with_silence": "Built by the Egyptians in the 3rd century BCE, the Great Pyramid is one of the many large pyramid structures built to honor dead Pharaoh."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Built by the Egyptians in the 3rd century BCE, the Great Pyramid is one of the many large pyramid structures built to honor dead Pharaoh.",
+    "with_silence": "Built by the Egyptians in the 3rd century BCE, the Great Pyramid is one of the many large pyramid structures built to honor dead Pharaoh."
+   }
+  },
+  {
+   "id": "en_us-10492135991603561867",
+   "language": "en",
+   "seconds": 5.64,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "In some areas, boiling water for a minute is enough and others several minutes are needed.",
+    "with_silence": "In some areas, boiling water for a minute is enough and others several minutes are needed."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "In some areas, boiling water for a minute is enough and others several minutes are needed.",
+    "with_silence": "In some areas, boiling water for a minute is enough and others several minutes are needed."
+   }
+  },
+  {
+   "id": "en_us-12953138808800823203",
+   "language": "en",
+   "seconds": 11.04,
+   "evaluation": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "With Kadali yoga, the Kadali energy, enlightenment energy is awakened through yoga postures, breathing exercises, mantras and visualizations.",
+    "with_silence": "With Kadali yoga, the Kadali energy, enlightenment energy, is awakened through yoga postures, breathing exercises, mantras and visualizations."
+   },
+   "training": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "With Kadali yoga, the Kadali energy, enlightenment energy is awakened through yoga postures, breathing exercises, mantras and visualizations.",
+    "with_silence": "With Kadali yoga, the Kadali energy, enlightenment energy, is awakened through yoga postures, breathing exercises, mantras and visualizations."
+   }
+  },
+  {
+   "id": "en_us-12517884865939916901",
+   "language": "en",
+   "seconds": 12.8,
+   "evaluation": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "It states that the most effective place for the main subject is at the intersection of lines dividing the image into vertically and horizontally. see example.",
+    "with_silence": "It states that the most effective place for the main subject is at the intersection of lines dividing the image into vertically and horizontally. See example."
+   },
+   "training": {
+    "same_text": false,
+    "same_words": true,
+    "alone": "It states that the most effective place for the main subject is at the intersection of lines dividing the image into vertically and horizontally. see example.",
+    "with_silence": "It states that the most effective place for the main subject is at the intersection of lines dividing the image into vertically and horizontally. See example."
+   }
+  },
+  {
+   "id": "ru_ru-5487295687414650404",
+   "language": "ru",
+   "seconds": 10.92,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Мы строим наши дома и изготавливаем одежду из растений. Большая часть нашей пищи это растения. Без растений животные не смогли бы выжить.",
+    "with_silence": "Мы строим наши дома и изготавливаем одежду из растений. Большая часть нашей пищи это растения. Без растений животные не смогли бы выжить."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Мы строим наши дома и изготавливаем одежду из растений. Большая часть нашей пищи это растения. Без растений животные не смогли бы выжить.",
+    "with_silence": "Мы строим наши дома и изготавливаем одежду из растений. Большая часть нашей пищи это растения. Без растений животные не смогли бы выжить."
+   }
+  },
+  {
+   "id": "ru_ru-3365405680216890019",
+   "language": "ru",
+   "seconds": 9.0,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Интернет сочетает в себе элементы как массовых, так и межличностных коммуникаций.",
+    "with_silence": "Интернет сочетает в себе элементы как массовых, так и межличностных коммуникаций."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Интернет сочетает в себе элементы как массовых, так и межличностных коммуникаций.",
+    "with_silence": "Интернет сочетает в себе элементы как массовых, так и межличностных коммуникаций."
+   }
+  },
+  {
+   "id": "ru_ru-3867413265291599525",
+   "language": "ru",
+   "seconds": 11.64,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Путешественникам настоятельно рекомендуется принимать во внимание любые риски, связанные с суровой погодой в их районе, поскольку они могут повлиять на любые планы поездки.",
+    "with_silence": "Путешественникам настоятельно рекомендуется принимать во внимание любые риски, связанные с суровой погодой в их районе, поскольку они могут повлиять на любые планы поездки."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Путешественникам настоятельно рекомендуется принимать во внимание любые риски, связанные с суровой погодой в их районе, поскольку они могут повлиять на любые планы поездки.",
+    "with_silence": "Путешественникам настоятельно рекомендуется принимать во внимание любые риски, связанные с суровой погодой в их районе, поскольку они могут повлиять на любые планы поездки."
+   }
+  },
+  {
+   "id": "ru_ru-13400623215759901430",
+   "language": "ru",
+   "seconds": 12.12,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Бишкек был описан одним обозревателем как погружающийся в состояние анархии, поскольку группы людей бегали по улицам и грабили магазины с потребительскими товарами.",
+    "with_silence": "Бишкек был описан одним обозревателем как погружающийся в состояние анархии, поскольку группы людей бегали по улицам и грабили магазины с потребительскими товарами."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Бишкек был описан одним обозревателем как погружающийся в состояние анархии, поскольку группы людей бегали по улицам и грабили магазины с потребительскими товарами.",
+    "with_silence": "Бишкек был описан одним обозревателем как погружающийся в состояние анархии, поскольку группы людей бегали по улицам и грабили магазины с потребительскими товарами."
+   }
+  },
+  {
+   "id": "ru_ru-14526443250508745164",
+   "language": "ru",
+   "seconds": 11.94,
+   "evaluation": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Растения выглядят лучше всего в своей естественной среде обитания, поэтому не поддавайтесь искушению взять хотя бы один экземпляр.",
+    "with_silence": "Растения выглядят лучше всего в своей естественной среде обитания, поэтому не поддавайтесь искушению взять хотя бы один экземпляр."
+   },
+   "training": {
+    "same_text": true,
+    "same_words": true,
+    "alone": "Растения выглядят лучше всего в своей естественной среде обитания, поэтому не поддавайтесь искушению взять хотя бы один экземпляр.",
+    "with_silence": "Растения выглядят лучше всего в своей естественной среде обитания, поэтому не поддавайтесь искушению взять хотя бы один экземпляр."
+   }
+  }
+ ]
+}

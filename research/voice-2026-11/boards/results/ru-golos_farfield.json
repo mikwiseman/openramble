@@ -1,0 +1,47 @@
+{
+ "ultra": {
+  "clips": 600,
+  "en": null,
+  "ru": {
+   "n": 600,
+   "reference_words": 2650,
+   "wer": 0.06754716981132075,
+   "substitutions": 154,
+   "deletions": 9,
+   "insertions": 16,
+   "deletion_rate": 0.0033962264150943396,
+   "insertion_rate": 0.0060377358490566035
+  },
+  "pooled_wer": 0.06754716981132075
+ },
+ "gigaam-v3": {
+  "clips": 600,
+  "en": null,
+  "ru": {
+   "n": 600,
+   "reference_words": 2650,
+   "wer": 0.04,
+   "substitutions": 90,
+   "deletions": 10,
+   "insertions": 6,
+   "deletion_rate": 0.0037735849056603774,
+   "insertion_rate": 0.0022641509433962265
+  },
+  "pooled_wer": 0.04
+ },
+ "gigaam-v3-e2e": {
+  "clips": 600,
+  "en": null,
+  "ru": {
+   "n": 600,
+   "reference_words": 2650,
+   "wer": 0.06452830188679246,
+   "substitutions": 143,
+   "deletions": 23,
+   "insertions": 5,
+   "deletion_rate": 0.008679245283018867,
+   "insertion_rate": 0.0018867924528301887
+  },
+  "pooled_wer": 0.06452830188679246
+ }
+}

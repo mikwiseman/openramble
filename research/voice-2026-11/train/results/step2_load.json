@@ -1,0 +1,157 @@
+{
+  "python": "3.12.9",
+  "torch": "2.11.0",
+  "nemo": "2.8.0rc0",
+  "nemo_commit": "6967f48fda2a776a68bbaed6a71d7fea78ccc3f6",
+  "ultra_revision": "73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b",
+  "v3_revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+  "report": {
+    "nemo_tensors": 725,
+    "ultra_tensors": 729,
+    "loaded": 723,
+    "missing": [
+      "preprocessor.featurizer.fb",
+      "preprocessor.featurizer.window"
+    ],
+    "unexpected": [
+      "vad_head.ctx.bias",
+      "vad_head.ctx.weight",
+      "vad_head.out.bias",
+      "vad_head.out.weight",
+      "vad_head.proj.bias",
+      "vad_head.proj.weight"
+    ],
+    "source_dtypes": {
+      "torch.float16": 356,
+      "torch.float32": 349,
+      "torch.int64": 24
+    },
+    "shape_mismatches": []
+  },
+  "groups": {
+    "preprocessor (buffers)": {
+      "tensors": 2,
+      "values": 33296,
+      "trainable_values": 0
+    },
+    "encoder.pre_encode (subsampler)": {
+      "tensors": 12,
+      "values": 4334592,
+      "trainable_values": 4334592
+    },
+    "encoder.layers (24 conformer blocks)": {
+      "tensors": 696,
+      "values": 604594200,
+      "trainable_values": 604545024
+    },
+    "decoder (prediction network)": {
+      "tensors": 9,
+      "values": 11807360,
+      "trainable_values": 11807360
+    },
+    "joint": {
+      "tensors": 6,
+      "values": 6321158,
+      "trainable_values": 6321158
+    },
+    "vad_head": {
+      "tensors": 6,
+      "values": 213377,
+      "trainable_values": 0
+    }
+  },
+  "drift_from_v3": {
+    "preprocessor (buffers)": {
+      "delta_sq": 3.552713678800501e-15,
+      "base_sq": 149.69717973270917,
+      "max_abs": 5.960464477539063e-08,
+      "tensors": 2,
+      "relative_l2": 4.87161876730652e-09
+    },
+    "encoder.pre_encode (subsampler)": {
+      "delta_sq": 4.7662509815619565,
+      "base_sq": 687162.0944773525,
+      "max_abs": 0.01577824354171753,
+      "tensors": 12,
+      "relative_l2": 0.0026336548378340374
+    },
+    "encoder.layers (24 conformer blocks)": {
+      "delta_sq": 783.0156277457392,
+      "base_sq": 165181424.0650358,
+      "max_abs": 0.026472806930541992,
+      "tensors": 672,
+      "relative_l2": 0.002177231514985901
+    },
+    "decoder (prediction network)": {
+      "delta_sq": 0.7981033988467554,
+      "base_sq": 5332238.536762766,
+      "max_abs": 0.0035390853881835938,
+      "tensors": 9,
+      "relative_l2": 0.0003868786783296366
+    },
+    "joint": {
+      "delta_sq": 57.11651726218763,
+      "base_sq": 15094538.806595393,
+      "max_abs": 0.031403958797454834,
+      "tensors": 6,
+      "relative_l2": 0.0019452298929069965
+    }
+  },
+  "tensors_identical_to_v3": [
+    "preprocessor.featurizer.fb",
+    "encoder.layers.0.conv.batch_norm.running_mean",
+    "encoder.layers.0.conv.batch_norm.running_var",
+    "encoder.layers.1.conv.batch_norm.running_mean",
+    "encoder.layers.1.conv.batch_norm.running_var",
+    "encoder.layers.2.conv.batch_norm.running_mean",
+    "encoder.layers.2.conv.batch_norm.running_var",
+    "encoder.layers.3.conv.batch_norm.running_mean",
+    "encoder.layers.3.conv.batch_norm.running_var",
+    "encoder.layers.4.conv.batch_norm.running_mean",
+    "encoder.layers.4.conv.batch_norm.running_var",
+    "encoder.layers.5.conv.batch_norm.running_mean",
+    "encoder.layers.5.conv.batch_norm.running_var",
+    "encoder.layers.6.conv.batch_norm.running_mean",
+    "encoder.layers.6.conv.batch_norm.running_var",
+    "encoder.layers.7.conv.batch_norm.running_mean",
+    "encoder.layers.7.conv.batch_norm.running_var",
+    "encoder.layers.8.conv.batch_norm.running_mean",
+    "encoder.layers.8.conv.batch_norm.running_var",
+    "encoder.layers.9.conv.batch_norm.running_mean",
+    "encoder.layers.9.conv.batch_norm.running_var",
+    "encoder.layers.10.conv.batch_norm.running_mean",
+    "encoder.layers.10.conv.batch_norm.running_var",
+    "encoder.layers.11.conv.batch_norm.running_mean",
+    "encoder.layers.11.conv.batch_norm.running_var",
+    "encoder.layers.12.conv.batch_norm.running_mean",
+    "encoder.layers.12.conv.batch_norm.running_var",
+    "encoder.layers.13.conv.batch_norm.running_mean",
+    "encoder.layers.13.conv.batch_norm.running_var",
+    "encoder.layers.14.conv.batch_norm.running_mean",
+    "encoder.layers.14.conv.batch_norm.running_var",
+    "encoder.layers.15.conv.batch_norm.running_mean",
+    "encoder.layers.15.conv.batch_norm.running_var",
+    "encoder.layers.16.conv.batch_norm.running_mean",
+    "encoder.layers.16.conv.batch_norm.running_var",
+    "encoder.layers.17.conv.batch_norm.running_mean",
+    "encoder.layers.17.conv.batch_norm.running_var",
+    "encoder.layers.18.conv.batch_norm.running_mean",
+    "encoder.layers.18.conv.batch_norm.running_var",
+    "encoder.layers.19.conv.batch_norm.running_mean",
+    "encoder.layers.19.conv.batch_norm.running_var",
+    "encoder.layers.20.conv.batch_norm.running_mean",
+    "encoder.layers.20.conv.batch_norm.running_var",
+    "encoder.layers.21.conv.batch_norm.running_mean",
+    "encoder.layers.21.conv.batch_norm.running_var",
+    "encoder.layers.22.conv.batch_norm.running_mean",
+    "encoder.layers.22.conv.batch_norm.running_var",
+    "encoder.layers.23.conv.batch_norm.running_mean",
+    "encoder.layers.23.conv.batch_norm.running_var"
+  ],
+  "v3_strict_load": "<All keys matched successfully>",
+  "vad_head": {
+    "equal_to_file": true,
+    "trainable": false,
+    "values": 213377
+  }
+}

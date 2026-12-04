@@ -1,0 +1,43 @@
+{
+ "boards-old": {
+  "kept_share": 0.7208,
+  "label_wer_numbers_read": 3.24,
+  "ultra_wer_on_kept_numbers_read": 7.33
+ },
+ "boards-new": {
+  "kept_share": 0.5592,
+  "label_wer_numbers_read": 3.14,
+  "ultra_wer_on_kept_numbers_read": 5.54
+ },
+ "fleurs-old": {
+  "kept_share": 0.6439,
+  "label_wer_numbers_read": 1.56,
+  "ultra_wer_on_kept_numbers_read": 2.71
+ },
+ "fleurs-new": {
+  "kept_share": 0.68,
+  "label_wer_numbers_read": 1.74,
+  "ultra_wer_on_kept_numbers_read": 2.73
+ },
+ "boards-either": {
+  "kept_share": 0.7971,
+  "label_wer_numbers_read": 3.62,
+  "ultra_wer_on_kept_numbers_read": 7.58
+ },
+ "boards-both": {
+  "kept_share": 0.4829,
+  "label_wer_numbers_read": 2.43,
+  "ultra_wer_on_kept_numbers_read": 4.64
+ },
+ "fleurs-either": {
+  "kept_share": 0.7665,
+  "label_wer_numbers_read": 2.06,
+  "ultra_wer_on_kept_numbers_read": 3.13
+ },
+ "fleurs-both": {
+  "kept_share": 0.5574,
+  "label_wer_numbers_read": 1.08,
+  "ultra_wer_on_kept_numbers_read": 2.14
+ },
+ "note": "Board sets (2,400 clips) and Russian FLEURS (775), bake-off transcripts of the same three models (Q8_0, Metal). old: e2e's words equal RNNT's (merge). new: Whisper turbo within 5% of RNNT (merge_ru.label). either/both: union and intersection. WER with every number read into digits on both sides (measure_ru.numbers_read), scorecard WER."
+}

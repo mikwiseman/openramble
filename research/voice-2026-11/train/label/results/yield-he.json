@@ -1,0 +1,143 @@
+{
+ "what": "draft",
+ "clips": 307,
+ "hours": 0.9790388888888889,
+ "mean_teacher_cer": 0.09342126876116533,
+ "median_teacher_cer": 0.038461538461538464,
+ "hours_by_length": {
+  "under 5 s": 0.08093611111111111,
+  "5 to 15 s": 0.22395277777777778,
+  "15 to 40 s": 0.67415
+ },
+ "rules": {
+  "base": {
+   "kept_hours": 0.9341750000000001,
+   "kept_share_of_hours": 0.9541755803594228,
+   "kept_share_by_length": {
+    "under 5 s": 0.8352266877166489,
+    "5 to 15 s": 0.9323394068690075,
+    "15 to 40 s": 0.9757101535266632
+   },
+   "pieces": 270,
+   "kept_share_of_clips": 0.8794788273615635,
+   "teacher_disagreement_on_kept": 0.046514785347706845
+  },
+  "cer_0.10": {
+   "kept_hours": 0.833275,
+   "kept_share_of_hours": 0.8511153228506415,
+   "kept_share_by_length": {
+    "under 5 s": 0.6729931015547242,
+    "5 to 15 s": 0.8010617317638887,
+    "15 to 40 s": 0.8891278729593645
+   },
+   "pieces": 233,
+   "kept_share_of_clips": 0.758957654723127,
+   "teacher_disagreement_on_kept": 0.03518259707115513
+  },
+  "cer_0.30": {
+   "kept_hours": 0.9581888888888889,
+   "kept_share_of_hours": 0.9787036038745481,
+   "kept_share_by_length": {
+    "under 5 s": 0.8779901843017469,
+    "5 to 15 s": 0.9509941331878,
+    "15 to 40 s": 1.0
+   },
+   "pieces": 281,
+   "kept_share_of_clips": 0.9153094462540716,
+   "teacher_disagreement_on_kept": 0.05061810447959591
+  }
+ },
+ "dropped_by_the_rule": {
+  "clips": 37,
+  "hours": 0.044863888888888884,
+  "median_seconds": 2.12,
+  "of_them": {
+   "under 3 seconds": 19,
+   "a close miss, 0.20 to 0.30": 11,
+   "far apart, over 0.50": 11,
+   "the teacher wrote over 1.5 times the check model's letters": 4,
+   "the check model wrote nothing": 3,
+   "the teacher wrote nothing": 3,
+   "the check model wrote over 1.5 times the teacher's letters": 2,
+   "the teacher wrote a digit": 2,
+   "15 seconds or more": 2,
+   "the teacher wrote Latin letters": 1
+  }
+ },
+ "speed": {
+  "whisper": {
+   "times_real_time": 1.091481444858872,
+   "clips": 307
+  },
+  "parakeet": {
+   "times_real_time": 51.45068999006376,
+   "clips": 307
+  }
+ },
+ "sessions": {
+  "111479": {
+   "date": "2022-12-20",
+   "alignment_quality": 0.0,
+   "audio_minutes": 16.159333333333333,
+   "share_of_audio_in_clips": 0.1002929163744379,
+   "labelled_clips": 23,
+   "labelled_minutes": 1.6206666666666665,
+   "kept_share_of_labelled_hours": 0.8646647470176883,
+   "kept_hours_per_hour_of_audio": 0.08671974916456951
+  },
+  "12186": {
+   "date": "2011-02-15",
+   "alignment_quality": 0.907,
+   "audio_minutes": 173.022,
+   "share_of_audio_in_clips": 0.8776167192611344,
+   "labelled_clips": 64,
+   "labelled_minutes": 13.881166666666667,
+   "kept_share_of_labelled_hours": 0.9078247505613121,
+   "kept_hours_per_hour_of_audio": 0.7967221792516763
+  },
+  "121885": {
+   "date": "2023-11-27",
+   "alignment_quality": 0.8718,
+   "audio_minutes": 77.77316666666667,
+   "share_of_audio_in_clips": 0.7128572622519763,
+   "labelled_clips": 69,
+   "labelled_minutes": 13.315499999999998,
+   "kept_share_of_labelled_hours": 0.9834779016935151,
+   "kept_hours_per_hour_of_audio": 0.7010793644865575
+  },
+  "81042": {
+   "date": "2019-06-11",
+   "alignment_quality": 0.7059,
+   "audio_minutes": 22.125333333333334,
+   "share_of_audio_in_clips": 0.5986727130288056,
+   "labelled_clips": 58,
+   "labelled_minutes": 13.245833333333334,
+   "kept_share_of_labelled_hours": 0.9823592324630387,
+   "kept_hours_per_hour_of_audio": 0.5881116668675426
+  },
+  "85703": {
+   "date": "2020-05-19",
+   "alignment_quality": 0.9064,
+   "audio_minutes": 20.6995,
+   "share_of_audio_in_clips": 0.8057763069961432,
+   "labelled_clips": 93,
+   "labelled_minutes": 16.679166666666667,
+   "kept_share_of_labelled_hours": 0.9556732450662003,
+   "kept_hours_per_hour_of_audio": 0.7700588581044631
+  }
+ },
+ "all_sessions": {
+  "audio_hours": 5.162988888888888,
+  "share_of_audio_in_clips": 0.7709805259227536,
+  "share_of_audio_in_aligned_segments": 0.6820328018438931,
+  "clip_hours_per_segment_hour": 1.1304156102732712
+ },
+ "estimate_for_the_pinned_sessions": {
+  "audio_hours": 5641.0,
+  "hours_inside_aligned_segments": 3468.0,
+  "clip_hours": 3920.281336427705,
+  "kept_hours": 3740.636719358119,
+  "kept_hours_per_hour_of_audio": 0.6631158871402445,
+  "how": "segment hours from the set's manifest.csv, times the clip hours per segment hour of the sessions measured here, times the kept share of the labelled hours"
+ }
+}

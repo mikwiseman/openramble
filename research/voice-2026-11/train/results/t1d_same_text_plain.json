@@ -1,0 +1,57 @@
+{
+ "a": "ultra",
+ "b": "plain",
+ "compared": 200,
+ "en": {
+  "compared": 100,
+  "normalized_identical": 98,
+  "exact_identical": 98
+ },
+ "ru": {
+  "compared": 100,
+  "normalized_identical": 96,
+  "exact_identical": 95
+ },
+ "normalized_identical": 194,
+ "exact_identical": 193,
+ "differing": [
+  "en_us-4446007980468141561",
+  "en_us-6263891810431071444",
+  "ru_ru-11625131477558873455",
+  "ru_ru-5046190389640051711",
+  "ru_ru-5812961093372884470",
+  "ru_ru-9458476084801823623"
+ ],
+ "examples": [
+  {
+   "id": "en_us-4446007980468141561",
+   "ultra": "While it is often an inaccurate stereotype, the best way to get along in Paris is to still be on your best behavior, acting like somebody who is a beyond eleve well brought up. It would make getting around about considerably easier.",
+   "plain": "While it is often an inaccurate stereotype, the best way to get along in Paris is to still be on your best behavior, acting like somebody who is a beyond eleve well brought up. It would make getting about considerably easier."
+  },
+  {
+   "id": "en_us-6263891810431071444",
+   "ultra": "Their thermal behavior is not as steady as large caves on Earth that often maintain a fairly constant temperature, but it is consistent with these being deep holes in the ground, said Glyn Cushing of the United States Geological Survey USGS astrology team and of Northern Arizona University located in Flagstaff, Arizona.",
+   "plain": "Their thermal behavior is not as steady as large caves on Earth that often maintain a fairly constant temperature, but it is consistent with these being deep holes in the ground, said Glenn Cushing of the United States Geological Survey USGS astrology team and of Northern Arizona University located in Flagstaff, Arizona."
+  },
+  {
+   "id": "ru_ru-11625131477558873455",
+   "ultra": "Первоначально он был госпитализирован в госпитале Джеймса Бэджета в Грейт Ярмуте.",
+   "plain": "Первоначально он был госпитализирован в госпитале Джеймса Бэджита в Грейт Ярмуте."
+  },
+  {
+   "id": "ru_ru-5046190389640051711",
+   "ultra": "Шестеро заложников, включая детей и пожилых людей, освободили раньше, как и филиппинских фотографов.",
+   "plain": "Шестеро заложников, включая детей пожилых людей, освободили раньше, как и филиппинских фотографов."
+  },
+  {
+   "id": "ru_ru-5812961093372884470",
+   "ultra": "Предупреждения цунами не было и, согласно сообщению Аджикарского геофизического агентства, не будет, так как магнитуда землетрясения не дозы для шести балла.",
+   "plain": "Предупреждения цунами не было и, согласно сообщению Аджикарского геофизического агентства, не будет, так как магнитуда землетрясения не достигала шести, балла."
+  },
+  {
+   "id": "ru_ru-9458476084801823623",
+   "ultra": "Собственные стили начали развиваться в Западной Европе к концу средневекови. Одним из самых больших достижений того времени благодаря крестовым походам стало использование пуговиц для застегивания одежды.",
+   "plain": "Собственные стили начали развиваться в Западной Европе к концу средневековия. Одним из самых больших достижений того времени благодаря крестовым походам стало использование пуговиц для застегивания одежды."
+  }
+ ]
+}

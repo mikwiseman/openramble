@@ -1,0 +1,23 @@
+{
+ "a": "full",
+ "b": "rows",
+ "compared": 200,
+ "en": {
+  "compared": 100,
+  "normalized_identical": 98,
+  "exact_identical": 97
+ },
+ "ru": {
+  "compared": 100,
+  "normalized_identical": 98,
+  "exact_identical": 97
+ },
+ "normalized_identical": 196,
+ "exact_identical": 194,
+ "differing": [
+  "en_us-17901982257181767377",
+  "en_us-7490665909832439995",
+  "ru_ru-2005742764595256883",
+  "ru_ru-5029838189816866441"
+ ]
+}

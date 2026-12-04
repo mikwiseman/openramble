@@ -1,0 +1,1626 @@
+{
+ "ultra": {
+  "en_background_speech": {
+   "clips": 7027,
+   "speakers": 30,
+   "reference_words": 51201,
+   "wer": 0.1655,
+   "wer_margin": [
+    0.1219,
+    0.2197
+   ],
+   "inserted": 0.0662,
+   "inserted_margin": [
+    0.0294,
+    0.1154
+   ],
+   "deleted": 0.0113,
+   "deleted_margin": [
+    0.0092,
+    0.0137
+   ],
+   "bad_takes": 0.203,
+   "bad_takes_margin": [
+    0.156,
+    0.256
+   ],
+   "of_clips": 7027
+  },
+  "ru_background_speech": {
+   "clips": 2984,
+   "speakers": 12,
+   "reference_words": 20275,
+   "wer": 0.1833,
+   "wer_margin": [
+    0.1625,
+    0.2113
+   ],
+   "inserted": 0.0663,
+   "inserted_margin": [
+    0.0526,
+    0.0842
+   ],
+   "deleted": 0.0085,
+   "deleted_margin": [
+    0.0068,
+    0.0106
+   ],
+   "bad_takes": 0.265,
+   "bad_takes_margin": [
+    0.24,
+    0.299
+   ],
+   "of_clips": 2984
+  },
+  "en_clean_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10757,
+   "wer": 0.0792,
+   "wer_margin": [
+    0.0663,
+    0.0934
+   ],
+   "inserted": 0.0088,
+   "inserted_margin": [
+    0.0066,
+    0.0115
+   ],
+   "deleted": 0.0086,
+   "deleted_margin": [
+    0.0064,
+    0.0111
+   ],
+   "bad_takes": 0.099,
+   "bad_takes_margin": [
+    0.075,
+    0.125
+   ],
+   "of_clips": 7026
+  },
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10907,
+   "wer": 0.1666,
+   "wer_margin": [
+    0.1205,
+    0.218
+   ],
+   "inserted": 0.0681,
+   "inserted_margin": [
+    0.0296,
+    0.1143
+   ],
+   "deleted": 0.0111,
+   "deleted_margin": [
+    0.008,
+    0.0147
+   ],
+   "bad_takes": 0.194,
+   "bad_takes_margin": [
+    0.145,
+    0.246
+   ],
+   "of_clips": 7027
+  },
+  "en_media_noise_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10860,
+   "wer": 0.0919,
+   "wer_margin": [
+    0.0812,
+    0.103
+   ],
+   "inserted": 0.0124,
+   "inserted_margin": [
+    0.0082,
+    0.0181
+   ],
+   "deleted": 0.0092,
+   "deleted_margin": [
+    0.0074,
+    0.011
+   ],
+   "bad_takes": 0.12,
+   "bad_takes_margin": [
+    0.102,
+    0.139
+   ],
+   "of_clips": 6988
+  },
+  "en_traffic_noise_sample": {
+   "clips": 1500,
+   "speakers": 33,
+   "reference_words": 10880,
+   "wer": 0.1497,
+   "wer_margin": [
+    0.115,
+    0.1952
+   ],
+   "inserted": 0.0191,
+   "inserted_margin": [
+    0.0136,
+    0.0264
+   ],
+   "deleted": 0.018,
+   "deleted_margin": [
+    0.011,
+    0.0288
+   ],
+   "bad_takes": 0.221,
+   "bad_takes_margin": [
+    0.163,
+    0.289
+   ],
+   "of_clips": 6963
+  },
+  "ru_clean_sample": {
+   "clips": 1500,
+   "speakers": 12,
+   "reference_words": 10182,
+   "wer": 0.1386,
+   "wer_margin": [
+    0.1152,
+    0.1651
+   ],
+   "inserted": 0.0357,
+   "inserted_margin": [
+    0.0282,
+    0.0436
+   ],
+   "deleted": 0.0082,
+   "deleted_margin": [
+    0.0066,
+    0.0098
+   ],
+   "bad_takes": 0.209,
+   "bad_takes_margin": [
+    0.178,
+    0.244
+   ],
+   "of_clips": 2980
+  },
+  "ru_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 12,
+   "reference_words": 10092,
+   "wer": 0.1772,
+   "wer_margin": [
+    0.1492,
+    0.2159
+   ],
+   "inserted": 0.0644,
+   "inserted_margin": [
+    0.0466,
+    0.0903
+   ],
+   "deleted": 0.0086,
+   "deleted_margin": [
+    0.0065,
+    0.0112
+   ],
+   "bad_takes": 0.254,
+   "bad_takes_margin": [
+    0.216,
+    0.304
+   ],
+   "of_clips": 2984
+  },
+  "ru_media_noise_sample": {
+   "clips": 1500,
+   "speakers": 12,
+   "reference_words": 10180,
+   "wer": 0.2472,
+   "wer_margin": [
+    0.1482,
+    0.3806
+   ],
+   "inserted": 0.1369,
+   "inserted_margin": [
+    0.0442,
+    0.2669
+   ],
+   "deleted": 0.0062,
+   "deleted_margin": [
+    0.0046,
+    0.0075
+   ],
+   "bad_takes": 0.301,
+   "bad_takes_margin": [
+    0.225,
+    0.391
+   ],
+   "of_clips": 2980
+  },
+  "ru_traffic_noise_sample": {
+   "clips": 1500,
+   "speakers": 12,
+   "reference_words": 10215,
+   "wer": 0.2223,
+   "wer_margin": [
+    0.1582,
+    0.3046
+   ],
+   "inserted": 0.0726,
+   "inserted_margin": [
+    0.0404,
+    0.128
+   ],
+   "deleted": 0.0092,
+   "deleted_margin": [
+    0.0061,
+    0.0137
+   ],
+   "bad_takes": 0.315,
+   "bad_takes_margin": [
+    0.239,
+    0.411
+   ],
+   "of_clips": 2968
+  },
+  "en_clean_test": {
+   "clips": 775,
+   "speakers": 15,
+   "reference_words": 5512,
+   "wer": 0.0802,
+   "wer_margin": [
+    0.0608,
+    0.0986
+   ],
+   "inserted": 0.0083,
+   "inserted_margin": [
+    0.0049,
+    0.0124
+   ],
+   "deleted": 0.0087,
+   "deleted_margin": [
+    0.006,
+    0.0118
+   ],
+   "bad_takes": 0.103,
+   "bad_takes_margin": [
+    0.064,
+    0.144
+   ],
+   "of_clips": 7026
+  },
+  "en_background_speech_test": {
+   "clips": 730,
+   "speakers": 15,
+   "reference_words": 5350,
+   "wer": 0.1381,
+   "wer_margin": [
+    0.1046,
+    0.1792
+   ],
+   "inserted": 0.0381,
+   "inserted_margin": [
+    0.0162,
+    0.0662
+   ],
+   "deleted": 0.0127,
+   "deleted_margin": [
+    0.0075,
+    0.0187
+   ],
+   "bad_takes": 0.182,
+   "bad_takes_margin": [
+    0.127,
+    0.244
+   ],
+   "of_clips": 7027
+  },
+  "en_media_noise_test": {
+   "clips": 764,
+   "speakers": 15,
+   "reference_words": 5489,
+   "wer": 0.0834,
+   "wer_margin": [
+    0.0714,
+    0.0953
+   ],
+   "inserted": 0.0086,
+   "inserted_margin": [
+    0.0053,
+    0.0118
+   ],
+   "deleted": 0.0084,
+   "deleted_margin": [
+    0.0059,
+    0.0111
+   ],
+   "bad_takes": 0.113,
+   "bad_takes_margin": [
+    0.092,
+    0.134
+   ],
+   "of_clips": 6988
+  },
+  "en_traffic_noise_test": {
+   "clips": 746,
+   "speakers": 16,
+   "reference_words": 5371,
+   "wer": 0.1281,
+   "wer_margin": [
+    0.0874,
+    0.1772
+   ],
+   "inserted": 0.0173,
+   "inserted_margin": [
+    0.0109,
+    0.0247
+   ],
+   "deleted": 0.0138,
+   "deleted_margin": [
+    0.0077,
+    0.0212
+   ],
+   "bad_takes": 0.19,
+   "bad_takes_margin": [
+    0.114,
+    0.28
+   ],
+   "of_clips": 6963
+  },
+  "ru_clean_test": {
+   "clips": 746,
+   "speakers": 6,
+   "reference_words": 5039,
+   "wer": 0.1324,
+   "wer_margin": [
+    0.0979,
+    0.1693
+   ],
+   "inserted": 0.0316,
+   "inserted_margin": [
+    0.0218,
+    0.0409
+   ],
+   "deleted": 0.0075,
+   "deleted_margin": [
+    0.006,
+    0.0094
+   ],
+   "bad_takes": 0.197,
+   "bad_takes_margin": [
+    0.149,
+    0.251
+   ],
+   "of_clips": 2980
+  },
+  "ru_background_speech_test": {
+   "clips": 761,
+   "speakers": 6,
+   "reference_words": 5236,
+   "wer": 0.2044,
+   "wer_margin": [
+    0.1572,
+    0.2703
+   ],
+   "inserted": 0.0821,
+   "inserted_margin": [
+    0.052,
+    0.1241
+   ],
+   "deleted": 0.0109,
+   "deleted_margin": [
+    0.0076,
+    0.0146
+   ],
+   "bad_takes": 0.293,
+   "bad_takes_margin": [
+    0.232,
+    0.373
+   ],
+   "of_clips": 2984
+  },
+  "ru_media_noise_test": {
+   "clips": 776,
+   "speakers": 6,
+   "reference_words": 5245,
+   "wer": 0.2782,
+   "wer_margin": [
+    0.137,
+    0.5253
+   ],
+   "inserted": 0.1687,
+   "inserted_margin": [
+    0.0369,
+    0.4149
+   ],
+   "deleted": 0.0072,
+   "deleted_margin": [
+    0.0058,
+    0.0085
+   ],
+   "bad_takes": 0.311,
+   "bad_takes_margin": [
+    0.205,
+    0.474
+   ],
+   "of_clips": 2980
+  },
+  "ru_traffic_noise_test": {
+   "clips": 742,
+   "speakers": 6,
+   "reference_words": 5037,
+   "wer": 0.1705,
+   "wer_margin": [
+    0.1389,
+    0.2083
+   ],
+   "inserted": 0.0441,
+   "inserted_margin": [
+    0.0353,
+    0.0505
+   ],
+   "deleted": 0.0056,
+   "deleted_margin": [
+    0.0041,
+    0.0071
+   ],
+   "bad_takes": 0.268,
+   "bad_takes_margin": [
+    0.208,
+    0.348
+   ],
+   "of_clips": 2968
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 7027,
+     "wer": 0.1655
+    },
+    "scorecard, prompt": {
+     "clips_measured": 7027,
+     "wer": 0.1669
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 7027,
+     "wer": 0.1584
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 7027,
+     "wer": 0.16
+    }
+   },
+   "all_four_conditions": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 11527,
+     "wer": 0.1218
+    },
+    "scorecard, prompt": {
+     "clips_measured": 11527,
+     "wer": 0.1223
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 11527,
+     "wer": 0.1152
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 11527,
+     "wer": 0.1161
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1396,
+     "wer": 0.105
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1396,
+     "wer": 0.1071
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1396,
+     "wer": 0.0972
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1396,
+     "wer": 0.1002
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1403,
+     "wer": 0.1277
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1403,
+     "wer": 0.1282
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1403,
+     "wer": 0.1188
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1403,
+     "wer": 0.1197
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1401,
+     "wer": 0.1292
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1401,
+     "wer": 0.131
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1401,
+     "wer": 0.1207
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1401,
+     "wer": 0.1225
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1416,
+     "wer": 0.2685
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1416,
+     "wer": 0.2687
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1416,
+     "wer": 0.2651
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1416,
+     "wer": 0.2652
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1411,
+     "wer": 0.196
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1411,
+     "wer": 0.1982
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1411,
+     "wer": 0.1887
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1411,
+     "wer": 0.1911
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1666
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1687
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1601
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.162
+    }
+   }
+  }
+ },
+ "fluid-speech-pro": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10907,
+   "wer": 0.1064,
+   "wer_margin": [
+    0.0915,
+    0.1231
+   ],
+   "inserted": 0.0148,
+   "inserted_margin": [
+    0.0113,
+    0.0184
+   ],
+   "deleted": 0.0124,
+   "deleted_margin": [
+    0.0096,
+    0.0154
+   ],
+   "bad_takes": 0.143,
+   "bad_takes_margin": [
+    0.114,
+    0.174
+   ],
+   "of_clips": 7027
+  },
+  "against_ultra": {
+   "en_background_speech_sample": {
+    "clips": 1500,
+    "speakers": 30,
+    "wer_gap": -0.0601,
+    "wer_gap_margin": [
+     -0.1067,
+     -0.0216
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.0534,
+    "inserted_gap_margin": [
+     -0.0996,
+     -0.0161
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.051,
+    "bad_takes_gap_margin": [
+     -0.094,
+     -0.016
+    ],
+    "bad_takes_gap_shown": true
+   },
+   "ru_background_speech_sample": {
+    "clips": 1500,
+    "speakers": 12,
+    "wer_gap": -0.0244,
+    "wer_gap_margin": [
+     -0.0516,
+     -0.0061
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.0212,
+    "inserted_gap_margin": [
+     -0.0453,
+     -0.0043
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.026,
+    "bad_takes_gap_margin": [
+     -0.06,
+     -0.001
+    ],
+    "bad_takes_gap_shown": true
+   },
+   "en_background_speech_test": {
+    "clips": 730,
+    "speakers": 15,
+    "wer_gap": -0.0288,
+    "wer_gap_margin": [
+     -0.058,
+     -0.004
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.0221,
+    "inserted_gap_margin": [
+     -0.0472,
+     -0.0016
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.021,
+    "bad_takes_gap_margin": [
+     -0.049,
+     0.006
+    ],
+    "bad_takes_gap_shown": false
+   },
+   "ru_background_speech_test": {
+    "clips": 761,
+    "speakers": 6,
+    "wer_gap": -0.0384,
+    "wer_gap_margin": [
+     -0.085,
+     -0.0042
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.033,
+    "inserted_gap_margin": [
+     -0.0755,
+     -0.0027
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.051,
+    "bad_takes_gap_margin": [
+     -0.105,
+     -0.008
+    ],
+    "bad_takes_gap_shown": true
+   }
+  },
+  "ru_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 12,
+   "reference_words": 10092,
+   "wer": 0.1528,
+   "wer_margin": [
+    0.1345,
+    0.1708
+   ],
+   "inserted": 0.0432,
+   "inserted_margin": [
+    0.0378,
+    0.0494
+   ],
+   "deleted": 0.0083,
+   "deleted_margin": [
+    0.0064,
+    0.0106
+   ],
+   "bad_takes": 0.228,
+   "bad_takes_margin": [
+    0.203,
+    0.253
+   ],
+   "of_clips": 2984
+  },
+  "en_background_speech_test": {
+   "clips": 730,
+   "speakers": 15,
+   "reference_words": 5350,
+   "wer": 0.1093,
+   "wer_margin": [
+    0.0878,
+    0.1332
+   ],
+   "inserted": 0.0161,
+   "inserted_margin": [
+    0.0116,
+    0.0214
+   ],
+   "deleted": 0.0121,
+   "deleted_margin": [
+    0.0081,
+    0.0165
+   ],
+   "bad_takes": 0.162,
+   "bad_takes_margin": [
+    0.118,
+    0.208
+   ],
+   "of_clips": 7027
+  },
+  "ru_background_speech_test": {
+   "clips": 761,
+   "speakers": 6,
+   "reference_words": 5236,
+   "wer": 0.166,
+   "wer_margin": [
+    0.1381,
+    0.1947
+   ],
+   "inserted": 0.0491,
+   "inserted_margin": [
+    0.0406,
+    0.0579
+   ],
+   "deleted": 0.0101,
+   "deleted_margin": [
+    0.0077,
+    0.0134
+   ],
+   "bad_takes": 0.242,
+   "bad_takes_margin": [
+    0.203,
+    0.282
+   ],
+   "of_clips": 2984
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1064
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1083
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.0979
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.0999
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0897
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0924
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0822
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0858
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1143
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1144
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1027
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1037
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1149
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1169
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1043
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1059
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1058
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1058
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1011
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1011
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1081
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1125
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.0994
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.103
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1064
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1083
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.0979
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.0999
+    }
+   }
+  }
+ },
+ "fluid-speech-mini": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10907,
+   "wer": 0.1199,
+   "wer_margin": [
+    0.104,
+    0.1384
+   ],
+   "inserted": 0.0158,
+   "inserted_margin": [
+    0.0131,
+    0.0185
+   ],
+   "deleted": 0.0133,
+   "deleted_margin": [
+    0.0106,
+    0.0162
+   ],
+   "bad_takes": 0.168,
+   "bad_takes_margin": [
+    0.138,
+    0.201
+   ],
+   "of_clips": 7027
+  },
+  "against_ultra": {
+   "en_background_speech_sample": {
+    "clips": 1500,
+    "speakers": 30,
+    "wer_gap": -0.0467,
+    "wer_gap_margin": [
+     -0.093,
+     -0.0086
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.0524,
+    "inserted_gap_margin": [
+     -0.0998,
+     -0.0147
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.026,
+    "bad_takes_gap_margin": [
+     -0.066,
+     0.007
+    ],
+    "bad_takes_gap_shown": false
+   },
+   "en_background_speech_test": {
+    "clips": 730,
+    "speakers": 15,
+    "wer_gap": -0.0116,
+    "wer_gap_margin": [
+     -0.042,
+     0.0133
+    ],
+    "wer_gap_shown": false,
+    "inserted_gap": -0.02,
+    "inserted_gap_margin": [
+     -0.0459,
+     0.001
+    ],
+    "inserted_gap_shown": false,
+    "bad_takes_gap": 0.007,
+    "bad_takes_gap_margin": [
+     -0.023,
+     0.035
+    ],
+    "bad_takes_gap_shown": false
+   }
+  },
+  "en_background_speech_test": {
+   "clips": 730,
+   "speakers": 15,
+   "reference_words": 5350,
+   "wer": 0.1265,
+   "wer_margin": [
+    0.1031,
+    0.1539
+   ],
+   "inserted": 0.0181,
+   "inserted_margin": [
+    0.014,
+    0.0223
+   ],
+   "deleted": 0.0133,
+   "deleted_margin": [
+    0.0095,
+    0.0177
+   ],
+   "bad_takes": 0.189,
+   "bad_takes_margin": [
+    0.149,
+    0.235
+   ],
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1199
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1217
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1091
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1112
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0974
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1007
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.0882
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.0923
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1309
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.131
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1185
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1194
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1226
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1251
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1106
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1127
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1276
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1276
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.1182
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.1182
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1209
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.124
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.11
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1132
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1199
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1217
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1091
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1112
+    }
+   }
+  }
+ },
+ "apple": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10907,
+   "wer": 0.3135,
+   "wer_margin": [
+    0.2073,
+    0.4315
+   ],
+   "inserted": 0.1758,
+   "inserted_margin": [
+    0.0857,
+    0.2826
+   ],
+   "deleted": 0.0112,
+   "deleted_margin": [
+    0.0089,
+    0.0137
+   ],
+   "bad_takes": 0.338,
+   "bad_takes_margin": [
+    0.241,
+    0.439
+   ],
+   "of_clips": 7027
+  },
+  "against_ultra": {
+   "en_background_speech_sample": {
+    "clips": 1500,
+    "speakers": 30,
+    "wer_gap": 0.1469,
+    "wer_gap_margin": [
+     0.0766,
+     0.2262
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": 0.1076,
+    "inserted_gap_margin": [
+     0.0481,
+     0.1779
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": 0.144,
+    "bad_takes_gap_margin": [
+     0.087,
+     0.203
+    ],
+    "bad_takes_gap_shown": true
+   },
+   "en_background_speech_test": {
+    "clips": 730,
+    "speakers": 15,
+    "wer_gap": 0.1409,
+    "wer_gap_margin": [
+     0.044,
+     0.2649
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": 0.1107,
+    "inserted_gap_margin": [
+     0.0223,
+     0.2306
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": 0.152,
+    "bad_takes_gap_margin": [
+     0.071,
+     0.244
+    ],
+    "bad_takes_gap_shown": true
+   }
+  },
+  "en_background_speech_test": {
+   "clips": 730,
+   "speakers": 15,
+   "reference_words": 5350,
+   "wer": 0.2791,
+   "wer_margin": [
+    0.1579,
+    0.4326
+   ],
+   "inserted": 0.1488,
+   "inserted_margin": [
+    0.0454,
+    0.2912
+   ],
+   "deleted": 0.0103,
+   "deleted_margin": [
+    0.0071,
+    0.0133
+   ],
+   "bad_takes": 0.334,
+   "bad_takes_margin": [
+    0.22,
+    0.465
+   ],
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.3135
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.3151
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.2975
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.2999
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.129
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1329
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1125
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1172
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.29
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.2887
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.2693
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.2704
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.2668
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.269
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.2527
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.2548
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.4576
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.4576
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.4464
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.4464
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.4148
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.4172
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.3978
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.4006
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.3135
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.3151
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.2975
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.2999
+    }
+   }
+  }
+ },
+ "ultra-full-precision": {
+  "en_background_speech_sample": {
+   "clips": 1500,
+   "speakers": 30,
+   "reference_words": 10907,
+   "wer": 0.1521,
+   "wer_margin": [
+    0.1149,
+    0.195
+   ],
+   "inserted": 0.0564,
+   "inserted_margin": [
+    0.0254,
+    0.0964
+   ],
+   "deleted": 0.0103,
+   "deleted_margin": [
+    0.0077,
+    0.0132
+   ],
+   "bad_takes": 0.18,
+   "bad_takes_margin": [
+    0.136,
+    0.227
+   ],
+   "of_clips": 7027
+  },
+  "against_ultra": {
+   "en_background_speech_sample": {
+    "clips": 1500,
+    "speakers": 30,
+    "wer_gap": -0.0145,
+    "wer_gap_margin": [
+     -0.0276,
+     -0.0038
+    ],
+    "wer_gap_shown": true,
+    "inserted_gap": -0.0117,
+    "inserted_gap_margin": [
+     -0.024,
+     -0.0023
+    ],
+    "inserted_gap_shown": true,
+    "bad_takes_gap": -0.014,
+    "bad_takes_gap_margin": [
+     -0.024,
+     -0.005
+    ],
+    "bad_takes_gap_shown": true
+   },
+   "en_background_speech_test": {
+    "clips": 730,
+    "speakers": 15,
+    "wer_gap": -0.0121,
+    "wer_gap_margin": [
+     -0.0334,
+     0.0019
+    ],
+    "wer_gap_shown": false,
+    "inserted_gap": -0.0097,
+    "inserted_gap_margin": [
+     -0.0292,
+     0.0024
+    ],
+    "inserted_gap_shown": false,
+    "bad_takes_gap": -0.01,
+    "bad_takes_gap_margin": [
+     -0.02,
+     0.001
+    ],
+    "bad_takes_gap_shown": false
+   }
+  },
+  "en_background_speech_test": {
+   "clips": 730,
+   "speakers": 15,
+   "reference_words": 5350,
+   "wer": 0.126,
+   "wer_margin": [
+    0.1022,
+    0.1533
+   ],
+   "inserted": 0.0284,
+   "inserted_margin": [
+    0.0172,
+    0.0416
+   ],
+   "deleted": 0.011,
+   "deleted_margin": [
+    0.0073,
+    0.0154
+   ],
+   "bad_takes": 0.173,
+   "bad_takes_margin": [
+    0.118,
+    0.236
+   ],
+   "of_clips": 7027
+  },
+  "english_for_comparison": {
+   "background_speech": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1521
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1536
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.145
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1466
+    }
+   },
+   "background_speech_en_au": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1144
+    },
+    "scorecard, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1168
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 308,
+     "wer": 0.1079
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 308,
+     "wer": 0.1112
+    }
+   },
+   "background_speech_en_gb": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1203
+    },
+    "scorecard, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1213
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 293,
+     "wer": 0.1097
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 293,
+     "wer": 0.1106
+    }
+   },
+   "background_speech_en_in": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1308
+    },
+    "scorecard, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1309
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 284,
+     "wer": 0.1217
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 284,
+     "wer": 0.1219
+    }
+   },
+   "background_speech_en_ph": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.2465
+    },
+    "scorecard, prompt": {
+     "clips_measured": 312,
+     "wer": 0.2465
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 312,
+     "wer": 0.2434
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 312,
+     "wer": 0.2434
+    }
+   },
+   "background_speech_en_us": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1429
+    },
+    "scorecard, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1468
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 303,
+     "wer": 0.1363
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 303,
+     "wer": 0.1398
+    }
+   },
+   "background_speech_sample": {
+    "scorecard, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.1521
+    },
+    "scorecard, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1536
+    },
+    "whisper_english, transcript_truth": {
+     "clips_measured": 1500,
+     "wer": 0.145
+    },
+    "whisper_english, prompt": {
+     "clips_measured": 1500,
+     "wer": 0.1466
+    }
+   }
+  }
+ }
+}

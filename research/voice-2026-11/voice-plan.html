@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Three tests for market-leading local dictation, with measured baselines, proposed targets and the first experiments.">
+  <title>Where OpenRamble can win · Voice plan</title>
+  <style>
+    :root {
+      --paper: #f8f7f2;
+      --ink: #202720;
+      --muted: #56605a;
+      --line: #cecec3;
+      --green: #145c4b;
+      --wash: #e7efe7;
+      --accent: #ac412c;
+      --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+      --serif: "Iowan Old Style", "Baskervville", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+    main, .masthead { width: min(100% - 64px, 1000px); margin-inline: auto; }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 22px 0 17px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 720; letter-spacing: -.055em; }
+    .mark { display: inline-flex; align-items: center; gap: 2px; height: 22px; color: var(--green); }
+    .mark i { width: 3px; height: 8px; border-radius: 3px; background: currentColor; }
+    .mark i:nth-child(2) { height: 18px; } .mark i:nth-child(3) { height: 12px; }
+    .mark i:nth-child(4) { height: 21px; } .mark i:nth-child(5) { height: 8px; }
+    .dateline { font-size: 13px; color: var(--muted); }
+    .hero { padding: clamp(26px, 4.5vw, 56px) 0 clamp(22px, 3.5vw, 38px); }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -.048em; line-height: 1.04; }
+    h1 { font-size: clamp(43px, 6.5vw, 78px); text-wrap: balance; }
+    h1 em { color: var(--green); font-weight: 500; }
+    .hero p { max-width: 65ch; color: var(--muted); font-size: clamp(16px, 1.8vw, 19px); margin-top: 14px; }
+    h2 { font-size: clamp(29px, 3.6vw, 42px); text-wrap: balance; }
+    h3 { font-size: 16px; line-height: 1.32; }
+    a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    [role=tablist] { display: flex; border-bottom: 1px solid var(--line); }
+    [role=tab] { position: relative; flex: 1; background: transparent; border: 0; color: var(--muted); font: 600 clamp(13px, 1.8vw, 17px)/1.2 var(--sans); text-align: left; cursor: pointer; padding: 13px 8px 14px 0; }
+    [role=tab]:hover, [role=tab][aria-selected=true] { color: var(--green); }
+    [role=tab][aria-selected=true]::after { content: ""; position: absolute; left: 0; bottom: -1px; right: 12%; height: 3px; background: var(--green); }
+    .category { padding: 27px 0 0; }
+    .spread { display: grid; grid-template-columns: 1.02fr 1fr; gap: clamp(28px, 6vw, 78px); align-items: start; }
+    .kicker { color: var(--green); font-size: 11px; font-weight: 730; letter-spacing: .095em; text-transform: uppercase; }
+    .experiment { color: var(--muted); margin: 12px 0 0; max-width: 50ch; }
+    .experiment b, .next b, details b { font-weight: 650; color: var(--ink); }
+    .sample { font-family: var(--serif); font-size: clamp(20px, 2.5vw, 26px); line-height: 1.26; margin: 10px 0 0; }
+    .sample em { color: var(--green); }
+    .chart { border-left: 1px solid var(--line); padding-left: clamp(20px, 3vw, 35px); }
+    .chart h3 { margin-bottom: 11px; }
+    .reading + .reading { margin-top: 8px; }
+    .reading .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin-bottom: 3px; }
+    .reading strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .track { height: 6px; background: #e4e4da; border-radius: 3px; overflow: hidden; }
+    .fill { display: block; width: var(--width); height: 100%; border-radius: inherit; background: #768277; }
+    .ours .fill { background: var(--green); }
+    .chart figcaption, .source { color: var(--muted); margin-top: 11px; font-size: 13px; line-height: 1.45; }
+    .win { display: flex; align-items: baseline; gap: 20px; margin-top: 23px; background: var(--wash); padding: 13px 18px; border-left: 3px solid var(--green); }
+    .win .kicker { white-space: nowrap; }
+    .win p { font-size: 16px; }
+    .win b { color: var(--green); font-variant-numeric: tabular-nums; }
+    details { border-bottom: 1px solid var(--line); }
+    summary { padding: 14px 2px; cursor: pointer; color: var(--green); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; list-style: none; font-size: 15px; font-weight: 620; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font: 24px/1 var(--serif); }
+    details[open] > summary::after { content: "−"; }
+    .detail { max-width: 82ch; padding: 0 2px 16px; color: var(--muted); font-size: 15px; }
+    .detail p + p { margin-top: 8px; }
+    .next { margin: 26px 0 12px; }
+    .next h2 { font-size: clamp(25px, 3.2vw, 33px); margin-bottom: 10px; }
+    .next ol { margin: 0; padding-left: 1.5em; color: var(--muted); }
+    .next li { padding-left: .25em; margin: 5px 0; }
+    .next li::marker { color: var(--green); font-weight: 650; }
+    .notes { margin-bottom: 42px; }
+    @media (max-width: 720px) {
+      main, .masthead { width: min(100% - 36px, 600px); }
+      .masthead { padding: 15px 0 12px; }
+      .spread { grid-template-columns: 1fr; gap: 21px; }
+      .chart { border: 0; padding: 0; }
+      .category { padding-top: 22px; }
+      .win { display: block; margin-top: 20px; padding: 12px 15px; }
+      .win p { margin-top: 3px; }
+      .next { margin-top: 22px; }
+    }
+    @media print {
+      body { background: white; }
+      .category[hidden] { display: block !important; }
+      [role=tablist] { display: none; }
+      .category, .next { break-inside: avoid; }
+      details > .detail { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>OpenRamble</span>
+    <span class="dateline">Voice plan · <time datetime="2026-12-01">1 December 2026</time></span>
+  </header>
+  <main>
+    <header class="hero">
+      <h1>Where OpenRamble <em>can win</em></h1>
+      <p>Start with Russian that keeps English names intact. Measure sendable English drafts and noisy-room dictation from day one.</p>
+    </header>
+
+    <div role="tablist" aria-label="Dictation categories" id="categories" hidden>
+      <button type="button" role="tab" id="tab-bilingual" aria-controls="bilingual">Russian + English</button>
+      <button type="button" role="tab" id="tab-drafts" aria-controls="drafts">English drafts</button>
+      <button type="button" role="tab" id="tab-rooms" aria-controls="rooms">Noisy rooms</button>
+    </div>
+
+    <section class="category" id="bilingual" aria-labelledby="title-bilingual">
+      <div class="spread">
+        <div>
+          <h2 id="title-bilingual">Keep both languages.</h2>
+          <p class="sample" lang="ru">«Отправь <em lang="en">pull request</em> в <em lang="en">GitHub</em> до пятницы».</p>
+          <p class="experiment"><b>First experiment.</b> Collect real messages like this one from 20 bilingual speakers. Train on separate recordings with verified English spellings, mixed with plain Russian. Then test which names survive dictation.</p>
+        </div>
+        <figure class="chart">
+          <h3>Russian recognition · word errors ↓</h3>
+          <div class="reading ours"><div class="row"><span>Parakeet Ultra, our base model</span><strong>12.84%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:85.6%"></span></div></div>
+          <div class="reading"><div class="row"><span>GigaAM v4 RNN-T</span><strong>5.99%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:39.93%"></span></div></div>
+          <div class="reading"><div class="row"><span>GigaAM Multilingual-v2</span><strong>5.57%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:37.13%"></span></div></div>
+          <figcaption>GigaAM’s own nine-set comparison of recognizers. Our head-to-head on natural bilingual dictation is still open. <a href="https://github.com/salute-developers/GigaAM/blob/fc30525741/evaluation.md">Source</a></figcaption>
+        </figure>
+      </div>
+      <div class="win"><span class="kicker">Win condition</span><p><b>10% fewer word errors</b> than the strongest rival on both mixed and plain Russian, with <b>95% of English terms exact</b> or better.</p></div>
+      <details><summary>Which rivals and which words?</summary>
+        <div class="detail">
+          <p>Our earlier plain-Russian test gave Ultra 9.28% versus GigaAM v3’s 5.32% on 2,400 clips, weighting four datasets equally. GigaAM’s newer v4 cut errors on its authors’ synthetic IT terms from 15.27% to 5.07%. Run v4 RNN-T, Multilingual-v2, FluidVoice and Handy on the same natural messages.</p>
+          <p>Two bilingual listeners mark intended wording and accepted spellings before scoring. Count names, commands and identifiers exactly, including script and meaningful case. Count extra English terms as errors too. Match the leader’s exact-term score within one percentage point and report each Russian dataset separately.</p>
+          <p class="source"><a href="https://github.com/salute-developers/GigaAM/blob/fc30525741/evaluation.md">GigaAM evaluation</a> · <a href="https://github.com/mikwiseman/openramble/tree/86f111aa/research/voice-2026-11/boards/results">Four local Russian score files</a></p>
+        </div>
+      </details>
+    </section>
+
+    <section class="category" id="drafts" aria-labelledby="title-drafts">
+      <div class="spread">
+        <div>
+          <h2 id="title-drafts">Send the first draft.</h2>
+          <p class="sample">“Meet Tuesday, sorry, <em>Thursday</em> at four.”</p>
+          <p class="experiment"><b>First experiment.</b> Teach the small model the names and words a stronger model gets right on fresh audio. Separately test a local rule that keeps the speaker’s final correction. Compare both changes on the same drafts.</p>
+        </div>
+        <figure class="chart">
+          <h3>Public English pilot · drafts needing zero edits ↑</h3>
+          <div class="reading ours"><div class="row"><span>OpenRamble 0.44 pipeline</span><strong>50.3%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:50.3%"></span></div></div>
+          <div class="reading"><div class="row"><span>Qwen3-ASR with the same rules</span><strong>62.3%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:62.3%"></span></div></div>
+          <figcaption>Same 151 clips and one judge. Qwen fixed 24 drafts and spoiled 6. OpenRamble’s later written-form rules reached 53.6% in a separate arm.</figcaption>
+        </figure>
+      </div>
+      <div class="win"><span class="kicker">Win condition</span><p><b>5 more sendable drafts per 100</b> than the strongest app on the same recordings. A changed name, number or meaning fails the draft.</p></div>
+      <details><summary>What does the market leader score?</summary>
+        <div class="detail">
+          <p>Voice Arena’s full US English board has 759 clips, 87 speakers and five judges. Function Voice 1 scored 82.7%, Aqua Voice 80.5% and Wispr Flow 79.3%. The top two are statistically tied. The local 151-clip pilot uses a different judging protocol.</p>
+          <p>Start with FluidVoice’s best local cleanup enabled and Handy’s recommended and high-quality English modes. For a market claim, compare against the current full-board leaders under the same five-judge protocol. The 608 private clips require an independent board run. Until then, report the result on the named test. Have people blind-review disputed meaning changes.</p>
+          <p class="source"><a href="https://voicearena.com/dictation-bench">Voice Arena leaderboard</a> · <a href="https://github.com/VoiceArenaAI/Dictation-harness">App replay harness</a> · <a href="https://github.com/mikwiseman/openramble/blob/86f111aa/research/voice-2026-11/NEXT.md">Local draft results</a></p>
+        </div>
+      </details>
+    </section>
+
+    <section class="category" id="rooms" aria-labelledby="title-rooms">
+      <div class="spread">
+        <div>
+          <h2 id="title-rooms">Catch only your voice.</h2>
+          <p class="sample">You pause. Someone at the next table <em>keeps talking.</em></p>
+          <p class="experiment"><b>First experiment.</b> Replay quiet speakers and interruptions with the current microphone gain rule on and off. Then train on clean speech paired with a noisy copy, including clips where only the other person talks.</p>
+        </div>
+        <figure class="chart">
+          <h3>Simulated interruptions · failed takes ↓</h3>
+          <div class="reading ours"><div class="row"><span>OpenRamble 0.45 gain rules</span><strong>71.7%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:71.7%"></span></div></div>
+          <div class="reading"><div class="row"><span>Fluid Speech Pro</span><strong>10.3%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:10.3%"></span></div></div>
+          <div class="reading"><div class="row"><span>Fluid Speech Mini</span><strong>5.3%</strong></div><div class="track" aria-hidden="true"><span class="fill" style="--width:5.3%"></span></div></div>
+          <figcaption>100 English clips mixed three ways. A take fails above 25% word errors. Pro and Mini switch places on recorded background speech.</figcaption>
+        </figure>
+      </div>
+      <div class="win"><span class="kicker">Win condition</span><p><b>At most 3 failed takes per 100</b> in real rooms and fewer than the best rival. Below <b>1 invented word per minute</b> when only bystanders speak.</p></div>
+      <details><summary>Why test in real rooms as well?</summary>
+        <div class="detail">
+          <p>On 1,500 Google SVQ English recordings from 30 speakers with speech in the background, word errors were 16.66% for Ultra, 10.64% for Fluid Pro and 11.99% for Mini. This measures word errors across recordings. The chart counts whole takes that failed.</p>
+          <p>Record new speakers on laptop and headset microphones in cafés, offices and at home. Include overlapping speech, quiet target words and bystander-only intervals. Require the win in English and Russian separately. Target-word deletions may rise by at most one percentage point against the shipped build, so muting everything fails.</p>
+          <p class="source"><a href="https://github.com/mikwiseman/openramble/blob/86f111aa/research/voice-2026-11/CROWD.md">Local crowd tests</a> · <a href="https://huggingface.co/datasets/google/svq">Google recordings</a> · <a href="https://fluidvoice.com/labs/fluid-speech-mini">Fluid Mini training method</a></p>
+        </div>
+      </details>
+    </section>
+
+    <section class="next">
+      <h2>What to do first</h2>
+      <ol>
+        <li><b>Record the baseline.</b> Replay the same audio into OpenRamble, FluidVoice and Handy. For Russian, also score GigaAM’s raw output.</li>
+        <li><b>Start with bilingual dictation.</b> A mistranscribed project name can spoil an otherwise perfect message. Try the bilingual training recipe against the unchanged model.</li>
+        <li><b>Ship the smallest proven gain.</b> Test the 4-bit build through the app. Aim for text within 300 ms of key release on 95% of takes, with dictation entirely on device.</li>
+      </ol>
+    </section>
+    <div class="notes">
+      <details><summary>How we decide a winner</summary>
+        <div class="detail">
+          <p><b>Freeze the test.</b> Pilot on 120 natural bilingual takes from at least 20 speakers. Use that pilot to size a separate final recording set so the expected margin is smaller than half the proposed gain. Reserve new speakers, rooms and source recordings for the final test. Include short, long and difficult takes. Count empty output, crashes and timeouts.</p>
+          <p><b>Give every rival its best shot.</b> Start with OpenRamble 0.45.0, FluidVoice 1.6.13 (Pro and multilingual Mini) and Handy 0.10.2 (Parakeet and its strongest available language model). Record cleanup and hardware. Lock the best preset on development audio and report defaults too. Score the text each app inserts. Give raw recognizers identical audio, references and normalization. Cloud comparisons use only public or consented benchmark audio.</p>
+          <p><b>Call each category separately.</b> The point estimate must reach its target, and the paired 95% interval for the lead over every challenger must exclude a tie. Resample speakers together 2,000 times, keeping repeated takes together. For synthetic mixes, group by source. An interval crossing zero leaves the result undecided. A market claim also requires the strongest eligible cloud rivals on that test.</p>
+          <p><b>Measure the wait people feel.</b> Time key release to final visible text on 2–60 second takes, warm and after idle, on named Mac, Windows and Linux machines. Record cut first words and quiet-speech deletions. A speed claim applies only to machines actually tested. The earlier Handy comparison matched all 200 short transcripts at identical weights and measured file processing.</p>
+          <p class="source"><a href="https://fluidvoice.com/fluid/faq">FluidVoice options</a> · <a href="https://handy.computer/docs/models">Handy models</a> · <a href="https://github.com/mikwiseman/openramble/blob/86f111aa/research/product-benchmark-2026-10/README.md">Handy comparison</a> · <a href="https://github.com/mikwiseman/openramble/blob/86f111aa/research/voice-2026-11/notes/evaluation-practice.md">Paired evaluation</a></p>
+        </div>
+      </details>
+    </div>
+  </main>
+  <script>
+    const categoryList = document.getElementById("categories");
+    const tabs = Array.from(categoryList.querySelectorAll("button"));
+
+    function showCategory(active) {
+      for (const tab of tabs) {
+        const selected = tab === active;
+        const panel = document.getElementById(tab.getAttribute("aria-controls"));
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", tab.id);
+        panel.hidden = !selected;
+      }
+    }
+
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener("click", () => showCategory(tab));
+      tab.addEventListener("keydown", event => {
+        const destinations = {
+          ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        };
+        if (!Object.hasOwn(destinations, event.key)) return;
+        event.preventDefault();
+        const next = tabs[destinations[event.key]];
+        showCategory(next);
+        next.focus();
+      });
+    }
+    showCategory(tabs[0]);
+    categoryList.hidden = false;
+  </script>
+</body>
+</html>

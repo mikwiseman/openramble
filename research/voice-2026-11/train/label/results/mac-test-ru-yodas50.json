@@ -1,0 +1,25 @@
+{
+ "clips": 50,
+ "hours": 0.1067,
+ "note": "YODAS-Granary ru000 sample, first 50 clips. Its text is Granary's own pseudo-label, not a human reference.",
+ "whisper check (new)": {
+  "kept": 19,
+  "kept_share": 0.38,
+  "kept_hours_share": 0.054,
+  "wer_against_granary_text_numbers_read": 3.57
+ },
+ "e2e agrees (old)": {
+  "kept": 24,
+  "kept_share": 0.48,
+  "kept_hours_share": 0.134,
+  "wer_against_granary_text_numbers_read": 27.62
+ },
+ "whisper check within 20%": {
+  "kept": 27,
+  "kept_share": 0.54,
+  "kept_hours_share": 0.479,
+  "wer_against_granary_text_numbers_read": 24.09
+ },
+ "gigaam_rnnt_vs_granary_all": 35.07,
+ "whisper_vs_granary_all": 30.56
+}

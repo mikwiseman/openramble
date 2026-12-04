@@ -1,0 +1,18 @@
+{
+ "a": "engine_f32",
+ "b": "pytorch_full",
+ "compared": 200,
+ "en": {
+  "compared": 100,
+  "normalized_identical": 100,
+  "exact_identical": 100
+ },
+ "ru": {
+  "compared": 100,
+  "normalized_identical": 100,
+  "exact_identical": 100
+ },
+ "normalized_identical": 200,
+ "exact_identical": 200,
+ "differing": []
+}

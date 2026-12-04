@@ -1,0 +1,26 @@
+{
+ "ultra": {
+  "clips": 200,
+  "en": {
+   "n": 100,
+   "reference_words": 2138,
+   "wer": 0.13470533208606175,
+   "substitutions": 231,
+   "deletions": 33,
+   "insertions": 24,
+   "deletion_rate": 0.015434985968194575,
+   "insertion_rate": 0.011225444340505144
+  },
+  "ru": {
+   "n": 100,
+   "reference_words": 1882,
+   "wer": 0.062167906482465465,
+   "substitutions": 95,
+   "deletions": 18,
+   "insertions": 4,
+   "deletion_rate": 0.009564293304994687,
+   "insertion_rate": 0.0021253985122210413
+  },
+  "pooled_wer": 0.10074626865671642
+ }
+}

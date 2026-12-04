@@ -1,0 +1,160 @@
+{
+ "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/trials/speed-crowd",
+ "batch_seconds": 300.0,
+ "pairs": true,
+ "cpu": 14,
+ "torch_threads": 1,
+ "results": [
+  {
+   "workers": 1,
+   "batches": 40,
+   "items": 675,
+   "source_clips": 675,
+   "audio_hours": 2.0927792361111113,
+   "seconds": 18.5340701669993,
+   "items_per_second": 36.41941537492753,
+   "source_clips_per_second": 36.41941537492753,
+   "audio_hours_per_hour": 406.49491353575524,
+   "startup_seconds": 12.351320375000796,
+   "peak_rss_with_workers_gb": 0.649019392
+  },
+  {
+   "workers": 2,
+   "batches": 40,
+   "items": 675,
+   "source_clips": 675,
+   "audio_hours": 2.0927792361111113,
+   "seconds": 12.798497834002774,
+   "items_per_second": 52.74056445957857,
+   "source_clips_per_second": 52.74056445957857,
+   "audio_hours_per_hour": 588.6632437428569,
+   "startup_seconds": 21.008131665999827,
+   "peak_rss_with_workers_gb": 1.33423104
+  },
+  {
+   "workers": 4,
+   "batches": 40,
+   "items": 675,
+   "source_clips": 675,
+   "audio_hours": 2.0927792361111113,
+   "seconds": 6.999350292000599,
+   "items_per_second": 96.43752231852753,
+   "source_clips_per_second": 96.43752231852753,
+   "audio_hours_per_hour": 1076.3863695478203,
+   "startup_seconds": 6.951165957998455,
+   "peak_rss_with_workers_gb": 2.351497216
+  }
+ ],
+ "loader": {
+  "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/trials/speed-crowd",
+  "shares": {
+   "fleurs-en": 1.0,
+   "fleurs-ru": 1.0
+  },
+  "seed": 0,
+  "pairs": false,
+  "batch_seconds": 300.0,
+  "item_seconds_limit": 40,
+  "max_cells": 228714,
+  "tokenizer": "/Users/mikwiseman/.openramble/voice/train/v3-skeleton/tokenizer.model",
+  "config": {
+   "shares": null,
+   "joined": 0,
+   "cut": 0,
+   "empty": 0.015,
+   "max_seconds": 40,
+   "joint_gb": null,
+   "workers": 2,
+   "num_buckets": 10,
+   "buffer_size": 2000,
+   "bins_estimate": 2000,
+   "tokenizer": null,
+   "corrupt": {
+    "room": 0.5,
+    "voice": 0.15,
+    "voice_snr": [
+     0,
+     15
+    ],
+    "noise": 0.8,
+    "noise_snr": [
+     -5,
+     20
+    ],
+    "band": 0.15,
+    "clip": 0.05,
+    "level": 0.8,
+    "crowd": 0.6,
+    "crowd_extend": 0.5
+   }
+  },
+  "corrupt": {
+   "room": 0.5,
+   "room_rt60": [
+    0.2,
+    1.0
+   ],
+   "room_drr": [
+    -5.0,
+    10.0
+   ],
+   "voice": 0.15,
+   "voice_snr": [
+    0,
+    15
+   ],
+   "noise": 0.8,
+   "noise_snr": [
+    -5,
+    20
+   ],
+   "band": 0.15,
+   "band_low": [
+    200.0,
+    500.0
+   ],
+   "band_high": [
+    2800.0,
+    4000.0
+   ],
+   "clip": 0.05,
+   "clip_fraction": [
+    0.001,
+    0.03
+   ],
+   "level": 0.8,
+   "level_db": [
+    -50.0,
+    -15.0
+   ],
+   "noise_dir": null,
+   "rir_dir": null,
+   "crowd": 0.6,
+   "crowd_talkers": [
+    1,
+    8
+   ],
+   "crowd_snr": [
+    0.0,
+    20.0
+   ],
+   "crowd_level": [
+    -3.0,
+    3.0
+   ],
+   "crowd_drr": [
+    -30.0,
+    -5.0
+   ],
+   "crowd_pool": 0.3,
+   "crowd_extend": 0.5,
+   "crowd_seconds": [
+    0.0,
+    5.0
+   ],
+   "voice_dir": null,
+   "voice_manifest": null
+  },
+  "far_pool_clips": 0
+ }
+}

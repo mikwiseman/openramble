@@ -1,0 +1,203 @@
+{
+ "name": "loader-distill-cpu",
+ "mode": "distill",
+ "device": "cpu",
+ "steps": 4,
+ "optimizer": "adamw",
+ "lr": 5e-05,
+ "memory_estimate_bytes": 3762272512.0,
+ "memory_available_at_start_bytes": 4709679104,
+ "batch_seconds": 12.0,
+ "spec_augment": false,
+ "masking": "kestrel",
+ "fake_quant": false,
+ "freeze_subsampler": false,
+ "freeze_encoder_below": 23,
+ "autocast": null,
+ "threads": 6,
+ "torch": "2.11.0",
+ "trainable_values": 25189376,
+ "encoder_cache": {},
+ "train_clips": null,
+ "max_clip_seconds": null,
+ "data": {
+  "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/mechanics",
+  "shares": {
+   "fleurs-en": 1.0,
+   "fleurs-ru": 1.0
+  },
+  "seed": 0,
+  "pairs": true,
+  "batch_seconds": 12.0,
+  "item_seconds_limit": 12,
+  "max_cells": 9148,
+  "tokenizer": "/Users/mikwiseman/.openramble/voice/train/v3-skeleton/tokenizer.model",
+  "config": {
+   "shares": {
+    "fleurs-en": 1,
+    "fleurs-ru": 1
+   },
+   "joined": 0.3,
+   "cut": 0.25,
+   "max_seconds": 12,
+   "joint_gb": 0.3,
+   "workers": 1,
+   "num_buckets": 6,
+   "buffer_size": 400,
+   "bins_estimate": 400,
+   "tokenizer": null,
+   "corrupt": {}
+  },
+  "corrupt": {
+   "room": 0.3,
+   "room_rt60": [
+    0.2,
+    1.0
+   ],
+   "room_drr": [
+    -5.0,
+    10.0
+   ],
+   "voice": 0.15,
+   "voice_snr": [
+    5.0,
+    20.0
+   ],
+   "noise": 0.5,
+   "noise_snr": [
+    0.0,
+    30.0
+   ],
+   "band": 0.15,
+   "band_low": [
+    200.0,
+    500.0
+   ],
+   "band_high": [
+    2800.0,
+    4000.0
+   ],
+   "clip": 0.05,
+   "clip_fraction": [
+    0.001,
+    0.03
+   ],
+   "level": 0.8,
+   "level_db": [
+    -50.0,
+    -15.0
+   ],
+   "noise_dir": null,
+   "rir_dir": null
+  }
+ },
+ "note": "training batches come from --data-manifest; 'train_subset' and 'check' are frozen FLEURS clips outside it: mechanics only, not accuracy",
+ "loss_before": {
+  "train_subset": 0.00010527789964503169,
+  "check": 1.698420203410933e-05
+ },
+ "evaluation_seconds": 16.178088457993,
+ "loader_checked_against_model": {
+  "clips_frames_equal": 6,
+  "labels_ids_equal": 6,
+  "labels_with_yo_skipped": 0
+ },
+ "data_stream": {
+  "rows: fleurs-en": 241,
+  "dropped over the joint bound: plain": 22,
+  "dropped too long: fleurs-ru": 2089,
+  "items: plain": 293,
+  "dropped too long: fleurs-en": 1352,
+  "joined fell back to plain: no other language near": 106,
+  "rows: fleurs-ru": 196,
+  "items: cut": 99,
+  "dropped over the joint bound: joined": 5,
+  "items: joined": 18
+ },
+ "speed": {
+  "steps_timed": 3,
+  "seconds_per_step_mean": 6.449470888677752,
+  "seconds_per_step_median": 7.187830833019689,
+  "clips_per_step_mean": 1.6666666666666667,
+  "audio_seconds_per_step_mean": 7.41,
+  "audio_hours_per_wall_hour": 1.1489314593245916,
+  "share_forward": 0.9464304742245078,
+  "share_backward": 0.033481652691779454,
+  "share_optimizer": 0.020087873083712817,
+  "first_step_seconds": 5.084834375011269
+ },
+ "peak_memory_bytes": {
+  "footprint": 6335288960,
+  "rss": 5885739008,
+  "mps_driver": 475136,
+  "cuda": 0
+ },
+ "lowest_system_available_bytes": 2348646400,
+ "gradients_at_step_1": {
+  "encoder subsampler": {
+   "tensors": 12,
+   "with_gradient": 0,
+   "max_abs": 0.0,
+   "norm": 0.0
+  },
+  "encoder blocks": {
+   "tensors": 624,
+   "with_gradient": 26,
+   "max_abs": 0.000373806367861107,
+   "norm": 0.0007191424914893039
+  },
+  "prediction network": {
+   "tensors": 9,
+   "with_gradient": 0,
+   "max_abs": 0.0,
+   "norm": 0.0
+  },
+  "joint": {
+   "tensors": 6,
+   "with_gradient": 0,
+   "max_abs": 0.0,
+   "norm": 0.0
+  }
+ },
+ "train_loss_first_5": [
+  0.00018138077575713396,
+  0.00023752517881803215,
+  0.0002068396715912968,
+  0.0003583329089451581
+ ],
+ "train_loss_last_5": [
+  0.00018138077575713396,
+  0.00023752517881803215,
+  0.0002068396715912968,
+  0.0003583329089451581
+ ],
+ "weights_moved": {
+  "joint": {
+   "relative_change": 0.0,
+   "tensors_changed": 0
+  },
+  "prediction network": {
+   "relative_change": 0.0,
+   "tensors_changed": 0
+  },
+  "encoder blocks": {
+   "relative_change": 1.2780981838334188e-05,
+   "tensors_changed": 26
+  },
+  "encoder subsampler": {
+   "relative_change": 0.0,
+   "tensors_changed": 0
+  }
+ },
+ "batchnorm_statistics_unchanged": true,
+ "loss_after": {
+  "train_subset": 0.00010491423322577557,
+  "check": 1.7196219431525606e-05
+ },
+ "speech_head": {
+  "frames": 256,
+  "max_abs_change": 0.0,
+  "mean_abs_change": 0.0,
+  "decisions_flipped": 0
+ }
+}

@@ -1,0 +1,86 @@
+{
+ "clips": 4076,
+ "hours": 8.332088888888888,
+ "mean_teacher_wer": 0.0757775983726561,
+ "pause_seconds": 0.4,
+ "hours_by_length": {
+  "under 5 s": 1.6993055555555556,
+  "5 to 15 s": 2.603861111111111,
+  "15 to 40 s": 4.0289222222222225
+ },
+ "rules": {
+  "base": {
+   "kept_hours": 2.9765444444444484,
+   "kept_share_of_hours": 0.3572386809763596,
+   "kept_share_by_length": {
+    "under 5 s": 0.6987331426236211,
+    "5 to 15 s": 0.4795015948537959,
+    "15 to 40 s": 0.13418670005488095
+   },
+   "pieces": 2397,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.046662633595482964
+  },
+  "scaled": {
+   "kept_hours": 4.799766666666663,
+   "kept_share_of_hours": 0.5760580246650162,
+   "kept_share_by_length": {
+    "under 5 s": 0.6987331426236211,
+    "5 to 15 s": 0.587567607932663,
+    "15 to 40 s": 0.5168779629512166
+   },
+   "pieces": 2686,
+   "teacher_disagreement_on_kept": 0.011675126903553299,
+   "ultra_vs_label_on_kept": 0.050253807106598984
+  },
+  "edge": {
+   "kept_hours": 6.017655555555554,
+   "kept_share_of_hours": 0.7222265191601944,
+   "kept_share_by_length": {
+    "under 5 s": 0.8700416836943189,
+    "5 to 15 s": 0.7812457995071413,
+    "15 to 40 s": 0.6217378234598168
+   },
+   "pieces": 3360,
+   "teacher_disagreement_on_kept": 0.02675070315547435,
+   "ultra_vs_label_on_kept": 0.06081011722679587
+  },
+  "pieces": {
+   "kept_hours": 3.880188888888892,
+   "kept_share_of_hours": 0.4656922100366992,
+   "kept_share_by_length": {
+    "under 5 s": 0.6987331426236211,
+    "5 to 15 s": 0.5277035172126859,
+    "15 to 40 s": 0.3273235466888027
+   },
+   "pieces": 3025,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.04741265219692959
+  },
+  "granary_0.01": {
+   "kept_hours": 2.9765444444444484,
+   "kept_share_of_hours": 0.3572386809763596,
+   "kept_share_by_length": {
+    "under 5 s": 0.6987331426236211,
+    "5 to 15 s": 0.4795015948537959,
+    "15 to 40 s": 0.13418670005488095
+   },
+   "pieces": 2397,
+   "teacher_disagreement_on_kept": 0.0,
+   "ultra_vs_label_on_kept": 0.046662633595482964
+  },
+  "granary_mean+0.01": {
+   "kept_hours": 6.019444444444442,
+   "kept_share_of_hours": 0.7224412178885378,
+   "kept_share_by_length": {
+    "under 5 s": 0.73246914589293,
+    "5 to 15 s": 0.7342237489198725,
+    "15 to 40 s": 0.7105967132097639
+   },
+   "pieces": 2993,
+   "teacher_disagreement_on_kept": 0.02259076279699063,
+   "ultra_vs_label_on_kept": 0.05655890613148562
+  }
+ },
+ "timed_clips": 1006
+}

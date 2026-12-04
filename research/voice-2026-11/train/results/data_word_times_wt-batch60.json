@@ -1,0 +1,15 @@
+{
+ "rows": 1029,
+ "seconds": 576.4907484169998,
+ "device": "cpu",
+ "batch_seconds": 60.0,
+ "encoder_seconds": 537.094499699986,
+ "decode_seconds": 37.81370175202028,
+ "audio_hours": 3.148183333333333,
+ "same_as_ultra_greedy": "100 of 100 checked",
+ "reference_words": 21664,
+ "words_with_time": 20507,
+ "share_with_time": 0.9465934268833087,
+ "boundaries_per_clip_mean": 18.113702623906704,
+ "clips_without_boundary": 0
+}

@@ -1,0 +1,14 @@
+{
+ "clips": 50,
+ "kept": 28,
+ "kept_share": 0.56,
+ "wer_kept_labels": 3.2,
+ "wer_all_qwen": 4.44,
+ "wer_all_check": 7.0,
+ "wer_dropped_qwen": 6.06,
+ "f16_equals_q8_bakeoff": {
+  "qwen": 49,
+  "check": 48
+ },
+ "kept_labels_with_digits": 10
+}

@@ -1,0 +1,220 @@
+{
+ "ultra": {
+  "en_clean_gate": {
+   "clips": 929,
+   "speakers": 15,
+   "reference_words": 6928,
+   "wer": 0.0797,
+   "wer_margin": [
+    0.0605,
+    0.1077
+   ],
+   "inserted": 0.0091,
+   "inserted_margin": [
+    0.0052,
+    0.0142
+   ],
+   "deleted": 0.0081,
+   "deleted_margin": [
+    0.0048,
+    0.0125
+   ],
+   "bad_takes": 0.098,
+   "bad_takes_margin": [
+    0.065,
+    0.147
+   ],
+   "of_clips": 7026,
+   "suite_clips": 2000
+  },
+  "en_background_speech_gate": {
+   "clips": 888,
+   "speakers": 15,
+   "reference_words": 6352,
+   "wer": 0.1902,
+   "wer_margin": [
+    0.121,
+    0.2727
+   ],
+   "inserted": 0.088,
+   "inserted_margin": [
+    0.0275,
+    0.1611
+   ],
+   "deleted": 0.0105,
+   "deleted_margin": [
+    0.0072,
+    0.0156
+   ],
+   "bad_takes": 0.242,
+   "bad_takes_margin": [
+    0.167,
+    0.323
+   ],
+   "of_clips": 7027,
+   "suite_clips": 2000
+  },
+  "en_media_noise_gate": {
+   "clips": 865,
+   "speakers": 15,
+   "reference_words": 6258,
+   "wer": 0.1043,
+   "wer_margin": [
+    0.0845,
+    0.129
+   ],
+   "inserted": 0.0221,
+   "inserted_margin": [
+    0.0105,
+    0.0415
+   ],
+   "deleted": 0.0093,
+   "deleted_margin": [
+    0.006,
+    0.0123
+   ],
+   "bad_takes": 0.138,
+   "bad_takes_margin": [
+    0.099,
+    0.183
+   ],
+   "of_clips": 6988,
+   "suite_clips": 2000
+  },
+  "en_traffic_noise_gate": {
+   "clips": 880,
+   "speakers": 16,
+   "reference_words": 6437,
+   "wer": 0.1687,
+   "wer_margin": [
+    0.1229,
+    0.2393
+   ],
+   "inserted": 0.0197,
+   "inserted_margin": [
+    0.0132,
+    0.0285
+   ],
+   "deleted": 0.0284,
+   "deleted_margin": [
+    0.0151,
+    0.0494
+   ],
+   "bad_takes": 0.234,
+   "bad_takes_margin": [
+    0.171,
+    0.321
+   ],
+   "of_clips": 6963,
+   "suite_clips": 2000
+  },
+  "ru_clean_gate": {
+   "clips": 732,
+   "speakers": 6,
+   "reference_words": 4999,
+   "wer": 0.1428,
+   "wer_margin": [
+    0.116,
+    0.1751
+   ],
+   "inserted": 0.0402,
+   "inserted_margin": [
+    0.0281,
+    0.0515
+   ],
+   "deleted": 0.0066,
+   "deleted_margin": [
+    0.0044,
+    0.0089
+   ],
+   "bad_takes": 0.216,
+   "bad_takes_margin": [
+    0.16,
+    0.282
+   ],
+   "of_clips": 2980,
+   "suite_clips": 1486
+  },
+  "ru_background_speech_gate": {
+   "clips": 753,
+   "speakers": 6,
+   "reference_words": 5144,
+   "wer": 0.1699,
+   "wer_margin": [
+    0.1628,
+    0.1775
+   ],
+   "inserted": 0.0572,
+   "inserted_margin": [
+    0.0517,
+    0.0612
+   ],
+   "deleted": 0.008,
+   "deleted_margin": [
+    0.0066,
+    0.0096
+   ],
+   "bad_takes": 0.268,
+   "bad_takes_margin": [
+    0.253,
+    0.283
+   ],
+   "of_clips": 2984,
+   "suite_clips": 1491
+  },
+  "ru_media_noise_gate": {
+   "clips": 767,
+   "speakers": 6,
+   "reference_words": 5259,
+   "wer": 0.223,
+   "wer_margin": [
+    0.138,
+    0.3502
+   ],
+   "inserted": 0.1091,
+   "inserted_margin": [
+    0.0363,
+    0.2221
+   ],
+   "deleted": 0.0101,
+   "deleted_margin": [
+    0.0056,
+    0.014
+   ],
+   "bad_takes": 0.291,
+   "bad_takes_margin": [
+    0.212,
+    0.39
+   ],
+   "of_clips": 2980,
+   "suite_clips": 1490
+  },
+  "ru_traffic_noise_gate": {
+   "clips": 718,
+   "speakers": 6,
+   "reference_words": 4825,
+   "wer": 0.3024,
+   "wer_margin": [
+    0.1489,
+    0.4603
+   ],
+   "inserted": 0.1231,
+   "inserted_margin": [
+    0.0373,
+    0.2748
+   ],
+   "deleted": 0.0114,
+   "deleted_margin": [
+    0.0053,
+    0.0204
+   ],
+   "bad_takes": 0.386,
+   "bad_takes_margin": [
+    0.235,
+    0.574
+   ],
+   "of_clips": 2968,
+   "suite_clips": 1471
+  }
+ }
+}

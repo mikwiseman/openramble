@@ -1,0 +1,414 @@
+{
+ "ours": {
+  "far1_5": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.0923,
+    "wer_margin": [
+     0.0803,
+     0.1052
+    ],
+    "bad_takes": 0.081,
+    "bad_takes_margin": [
+     0.055,
+     0.107
+    ],
+    "intruded": 0.82,
+    "intruded_margin": [
+     0.5,
+     1.18
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.1231,
+    "wer_margin": [
+     0.1077,
+     0.1389
+    ],
+    "bad_takes": 0.137,
+    "bad_takes_margin": [
+     0.106,
+     0.169
+    ],
+    "intruded": 1.59,
+    "intruded_margin": [
+     1.14,
+     2.08
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "only_far1": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "words_per_minute": 143.8,
+    "words_per_minute_margin": [
+     131.28,
+     164.27
+    ],
+    "clips_with_words": 0.996,
+    "clips_with_words_margin": [
+     0.989,
+     1.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "words_per_minute": 145.83,
+    "words_per_minute_margin": [
+     117.88,
+     178.63
+    ],
+    "clips_with_words": 1.0,
+    "clips_with_words_margin": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "cross5": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.1454,
+    "wer_margin": [
+     0.1211,
+     0.1705
+    ],
+    "bad_takes": 0.137,
+    "bad_takes_margin": [
+     0.104,
+     0.171
+    ],
+    "intruded": 2.28,
+    "intruded_margin": [
+     1.49,
+     3.09
+    ],
+    "wrong_script": 0.074,
+    "wrong_script_margin": [
+     0.05,
+     0.097
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.1117,
+    "wer_margin": [
+     0.0987,
+     0.1249
+    ],
+    "bad_takes": 0.105,
+    "bad_takes_margin": [
+     0.079,
+     0.134
+    ],
+    "intruded": 0.32,
+    "intruded_margin": [
+     0.09,
+     0.6
+    ],
+    "wrong_script": 0.009,
+    "wrong_script_margin": [
+     0.002,
+     0.017
+    ]
+   }
+  },
+  "babble4_10": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.0584,
+    "wer_margin": [
+     0.0519,
+     0.0651
+    ],
+    "bad_takes": 0.022,
+    "bad_takes_margin": [
+     0.009,
+     0.036
+    ],
+    "intruded": 0.04,
+    "intruded_margin": [
+     0.01,
+     0.08
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.0707,
+    "wer_margin": [
+     0.0624,
+     0.0794
+    ],
+    "bad_takes": 0.04,
+    "bad_takes_margin": [
+     0.023,
+     0.06
+    ],
+    "intruded": 0.02,
+    "intruded_margin": [
+     0.0,
+     0.04
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "babble4_5": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.0791,
+    "wer_margin": [
+     0.0707,
+     0.088
+    ],
+    "bad_takes": 0.05,
+    "bad_takes_margin": [
+     0.029,
+     0.073
+    ],
+    "intruded": 0.1,
+    "intruded_margin": [
+     0.05,
+     0.17
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.1145,
+    "wer_margin": [
+     0.1042,
+     0.1251
+    ],
+    "bad_takes": 0.104,
+    "bad_takes_margin": [
+     0.078,
+     0.133
+    ],
+    "intruded": 0.02,
+    "intruded_margin": [
+     0.0,
+     0.04
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "only_babble4": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "words_per_minute": 55.55,
+    "words_per_minute_margin": [
+     51.02,
+     60.23
+    ],
+    "clips_with_words": 0.664,
+    "clips_with_words_margin": [
+     0.622,
+     0.707
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "words_per_minute": 61.86,
+    "words_per_minute_margin": [
+     57.53,
+     66.46
+    ],
+    "clips_with_words": 0.689,
+    "clips_with_words_margin": [
+     0.651,
+     0.728
+    ]
+   }
+  },
+  "babble4_0": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.2128,
+    "wer_margin": [
+     0.193,
+     0.2336
+    ],
+    "bad_takes": 0.318,
+    "bad_takes_margin": [
+     0.274,
+     0.36
+    ],
+    "intruded": 0.24,
+    "intruded_margin": [
+     0.14,
+     0.34
+    ],
+    "wrong_script": 0.007,
+    "wrong_script_margin": [
+     0.0,
+     0.015
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.2851,
+    "wer_margin": [
+     0.2634,
+     0.3064
+    ],
+    "bad_takes": 0.454,
+    "bad_takes_margin": [
+     0.411,
+     0.499
+    ],
+    "intruded": 0.26,
+    "intruded_margin": [
+     0.09,
+     0.5
+    ],
+    "wrong_script": 0.012,
+    "wrong_script_margin": [
+     0.005,
+     0.021
+    ]
+   }
+  },
+  "babble8_5": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.0872,
+    "wer_margin": [
+     0.0786,
+     0.0965
+    ],
+    "bad_takes": 0.07,
+    "bad_takes_margin": [
+     0.046,
+     0.097
+    ],
+    "intruded": 0.08,
+    "intruded_margin": [
+     0.03,
+     0.13
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.1285,
+    "wer_margin": [
+     0.1168,
+     0.1407
+    ],
+    "bad_takes": 0.14,
+    "bad_takes_margin": [
+     0.111,
+     0.173
+    ],
+    "intruded": 0.08,
+    "intruded_margin": [
+     0.04,
+     0.14
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 459,
+    "sentences": 256,
+    "wer": 0.5069,
+    "wer_margin": [
+     0.4491,
+     0.5912
+    ],
+    "bad_takes": 0.719,
+    "bad_takes_margin": [
+     0.677,
+     0.755
+    ],
+    "intruded": 21.33,
+    "intruded_margin": [
+     19.52,
+     23.14
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 570,
+    "sentences": 256,
+    "wer": 0.5773,
+    "wer_margin": [
+     0.532,
+     0.6374
+    ],
+    "bad_takes": 0.874,
+    "bad_takes_margin": [
+     0.845,
+     0.901
+    ],
+    "intruded": 29.08,
+    "intruded_margin": [
+     27.38,
+     30.82
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,619 @@
+{
+ "language": "en",
+ "teachers": [
+  "fluid-speech-pro",
+  "thewhisper-large-v3-turbo"
+ ],
+ "sets": {
+  "en_fleurs": {
+   "clips": 647,
+   "each": {
+    "fluid-speech-pro": {
+     "wer": 0.04851437590063817,
+     "reference_words": 14573,
+     "clips": 647
+    },
+    "thewhisper-large-v3-turbo": {
+     "wer": 0.05036711727166678,
+     "reference_words": 14573,
+     "clips": 647
+    }
+   },
+   "pair": {
+    "a": "fluid-speech-pro",
+    "b": "thewhisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.5208655332302936,
+      "kept_word_share": 0.4992794894668222,
+      "kept_a": {
+       "wer": 0.024189114898295765,
+       "reference_words": 7276,
+       "clips": 337
+      },
+      "kept_b": {
+       "wer": 0.024189114898295765,
+       "reference_words": 7276,
+       "clips": 337
+      },
+      "dropped_a": {
+       "wer": 0.07276963135535151,
+       "reference_words": 7297,
+       "clips": 310
+      },
+      "kept_student": {
+       "wer": 0.02473886750962067,
+       "reference_words": 7276,
+       "clips": 337
+      }
+     },
+     "0.05": {
+      "kept_share": 0.6646058732612056,
+      "kept_word_share": 0.6732313181911754,
+      "kept_a": {
+       "wer": 0.03078177555804709,
+       "reference_words": 9811,
+       "clips": 430
+      },
+      "kept_b": {
+       "wer": 0.031801039649373156,
+       "reference_words": 9811,
+       "clips": 430
+      },
+      "dropped_a": {
+       "wer": 0.08504829903401932,
+       "reference_words": 4762,
+       "clips": 217
+      },
+      "kept_student": {
+       "wer": 0.03231067169503618,
+       "reference_words": 9811,
+       "clips": 430
+      }
+     },
+     "0.10": {
+      "kept_share": 0.8856259659969088,
+      "kept_word_share": 0.901118506827695,
+      "kept_a": {
+       "wer": 0.04035942735303077,
+       "reference_words": 13132,
+       "clips": 573
+      },
+      "kept_b": {
+       "wer": 0.0418824246116357,
+       "reference_words": 13132,
+       "clips": 573
+      },
+      "dropped_a": {
+       "wer": 0.12283136710617627,
+       "reference_words": 1441,
+       "clips": 74
+      },
+      "kept_student": {
+       "wer": 0.04096862625647274,
+       "reference_words": 13132,
+       "clips": 573
+      }
+     },
+     "0.20": {
+      "kept_share": 0.973724884080371,
+      "kept_word_share": 0.9825705071021753,
+      "kept_a": {
+       "wer": 0.04665130246525595,
+       "reference_words": 14319,
+       "clips": 630
+      },
+      "kept_b": {
+       "wer": 0.04776869893148963,
+       "reference_words": 14319,
+       "clips": 630
+      },
+      "dropped_a": {
+       "wer": 0.15354330708661418,
+       "reference_words": 254,
+       "clips": 17
+      },
+      "kept_student": {
+       "wer": 0.04637195334869754,
+       "reference_words": 14319,
+       "clips": 630
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.04844575584985933,
+    "reference_words": 14573,
+    "clips": 647
+   }
+  },
+  "pink5_en": {
+   "clips": 100,
+   "each": {
+    "fluid-speech-pro": {
+     "wer": 0.07390084190832553,
+     "reference_words": 2138,
+     "clips": 100
+    },
+    "thewhisper-large-v3-turbo": {
+     "wer": 0.07951356407857811,
+     "reference_words": 2138,
+     "clips": 100
+    }
+   },
+   "pair": {
+    "a": "fluid-speech-pro",
+    "b": "thewhisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.36,
+      "kept_word_share": 0.34658559401309635,
+      "kept_a": {
+       "wer": 0.020242914979757085,
+       "reference_words": 741,
+       "clips": 36
+      },
+      "kept_b": {
+       "wer": 0.020242914979757085,
+       "reference_words": 741,
+       "clips": 36
+      },
+      "dropped_a": {
+       "wer": 0.10236220472440945,
+       "reference_words": 1397,
+       "clips": 64
+      },
+      "kept_student": {
+       "wer": 0.021592442645074223,
+       "reference_words": 741,
+       "clips": 36
+      }
+     },
+     "0.05": {
+      "kept_share": 0.48,
+      "kept_word_share": 0.4962581852198316,
+      "kept_a": {
+       "wer": 0.030160226201696512,
+       "reference_words": 1061,
+       "clips": 48
+      },
+      "kept_b": {
+       "wer": 0.030160226201696512,
+       "reference_words": 1061,
+       "clips": 48
+      },
+      "dropped_a": {
+       "wer": 0.116991643454039,
+       "reference_words": 1077,
+       "clips": 52
+      },
+      "kept_student": {
+       "wer": 0.03110273327049953,
+       "reference_words": 1061,
+       "clips": 48
+      }
+     },
+     "0.10": {
+      "kept_share": 0.76,
+      "kept_word_share": 0.7558465855940131,
+      "kept_a": {
+       "wer": 0.0426980198019802,
+       "reference_words": 1616,
+       "clips": 76
+      },
+      "kept_b": {
+       "wer": 0.05136138613861386,
+       "reference_words": 1616,
+       "clips": 76
+      },
+      "dropped_a": {
+       "wer": 0.17049808429118773,
+       "reference_words": 522,
+       "clips": 24
+      },
+      "kept_student": {
+       "wer": 0.04641089108910891,
+       "reference_words": 1616,
+       "clips": 76
+      }
+     },
+     "0.20": {
+      "kept_share": 0.95,
+      "kept_word_share": 0.9420018709073901,
+      "kept_a": {
+       "wer": 0.0605759682224429,
+       "reference_words": 2014,
+       "clips": 95
+      },
+      "kept_b": {
+       "wer": 0.06752730883813307,
+       "reference_words": 2014,
+       "clips": 95
+      },
+      "dropped_a": {
+       "wer": 0.2903225806451613,
+       "reference_words": 124,
+       "clips": 5
+      },
+      "kept_student": {
+       "wer": 0.062065541211519366,
+       "reference_words": 2014,
+       "clips": 95
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.0734331150608045,
+    "reference_words": 2138,
+    "clips": 100
+   }
+  },
+  "voice5_en": {
+   "clips": 100,
+   "each": {
+    "fluid-speech-pro": {
+     "wer": 0.12488306828811974,
+     "reference_words": 2138,
+     "clips": 100
+    },
+    "thewhisper-large-v3-turbo": {
+     "wer": 0.1403180542563143,
+     "reference_words": 2138,
+     "clips": 100
+    }
+   },
+   "pair": {
+    "a": "fluid-speech-pro",
+    "b": "thewhisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.29,
+      "kept_word_share": 0.25818521983161835,
+      "kept_a": {
+       "wer": 0.012681159420289856,
+       "reference_words": 552,
+       "clips": 29
+      },
+      "kept_b": {
+       "wer": 0.012681159420289856,
+       "reference_words": 552,
+       "clips": 29
+      },
+      "dropped_a": {
+       "wer": 0.16393442622950818,
+       "reference_words": 1586,
+       "clips": 71
+      },
+      "kept_student": {
+       "wer": 0.034420289855072464,
+       "reference_words": 552,
+       "clips": 29
+      }
+     },
+     "0.05": {
+      "kept_share": 0.45,
+      "kept_word_share": 0.44434050514499535,
+      "kept_a": {
+       "wer": 0.028421052631578948,
+       "reference_words": 950,
+       "clips": 45
+      },
+      "kept_b": {
+       "wer": 0.02526315789473684,
+       "reference_words": 950,
+       "clips": 45
+      },
+      "dropped_a": {
+       "wer": 0.20202020202020202,
+       "reference_words": 1188,
+       "clips": 55
+      },
+      "kept_student": {
+       "wer": 0.05789473684210526,
+       "reference_words": 950,
+       "clips": 45
+      }
+     },
+     "0.10": {
+      "kept_share": 0.69,
+      "kept_word_share": 0.6669784845650141,
+      "kept_a": {
+       "wer": 0.043478260869565216,
+       "reference_words": 1426,
+       "clips": 69
+      },
+      "kept_b": {
+       "wer": 0.04908835904628331,
+       "reference_words": 1426,
+       "clips": 69
+      },
+      "dropped_a": {
+       "wer": 0.28792134831460675,
+       "reference_words": 712,
+       "clips": 31
+      },
+      "kept_student": {
+       "wer": 0.08134642356241234,
+       "reference_words": 1426,
+       "clips": 69
+      }
+     },
+     "0.20": {
+      "kept_share": 0.86,
+      "kept_word_share": 0.8391019644527596,
+      "kept_a": {
+       "wer": 0.055741360089186176,
+       "reference_words": 1794,
+       "clips": 86
+      },
+      "kept_b": {
+       "wer": 0.059085841694537344,
+       "reference_words": 1794,
+       "clips": 86
+      },
+      "dropped_a": {
+       "wer": 0.48546511627906974,
+       "reference_words": 344,
+       "clips": 14
+      },
+      "kept_student": {
+       "wer": 0.08918617614269789,
+       "reference_words": 1794,
+       "clips": 86
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.19738072965388212,
+    "reference_words": 2138,
+    "clips": 100
+   }
+  },
+  "all": {
+   "clips": 847,
+   "each": {
+    "fluid-speech-pro": {
+     "wer": 0.06005623640511433,
+     "reference_words": 18849,
+     "clips": 847
+    },
+    "thewhisper-large-v3-turbo": {
+     "wer": 0.06387606769589899,
+     "reference_words": 18849,
+     "clips": 847
+    }
+   },
+   "pair": {
+    "a": "fluid-speech-pro",
+    "b": "thewhisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.47461629279811096,
+      "kept_word_share": 0.4546129768157462,
+      "kept_a": {
+       "wer": 0.023106546854942234,
+       "reference_words": 8569,
+       "clips": 402
+      },
+      "kept_b": {
+       "wer": 0.023106546854942234,
+       "reference_words": 8569,
+       "clips": 402
+      },
+      "dropped_a": {
+       "wer": 0.09085603112840467,
+       "reference_words": 10280,
+       "clips": 445
+      },
+      "kept_student": {
+       "wer": 0.025090442291982727,
+       "reference_words": 8569,
+       "clips": 402
+      }
+     },
+     "0.05": {
+      "kept_share": 0.6174734356552538,
+      "kept_word_share": 0.6271950766618919,
+      "kept_a": {
+       "wer": 0.030536288276095416,
+       "reference_words": 11822,
+       "clips": 523
+      },
+      "kept_b": {
+       "wer": 0.0311284046692607,
+       "reference_words": 11822,
+       "clips": 523
+      },
+      "dropped_a": {
+       "wer": 0.10971965276789526,
+       "reference_words": 7027,
+       "clips": 324
+      },
+      "kept_student": {
+       "wer": 0.034258162747420065,
+       "reference_words": 11822,
+       "clips": 523
+      }
+     },
+     "0.10": {
+      "kept_share": 0.8476977567886659,
+      "kept_word_share": 0.8580826569048756,
+      "kept_a": {
+       "wer": 0.040868059849140596,
+       "reference_words": 16174,
+       "clips": 718
+      },
+      "kept_b": {
+       "wer": 0.04346482008161246,
+       "reference_words": 16174,
+       "clips": 718
+      },
+      "dropped_a": {
+       "wer": 0.1760747663551402,
+       "reference_words": 2675,
+       "clips": 129
+      },
+      "kept_student": {
+       "wer": 0.04507233832076172,
+       "reference_words": 16174,
+       "clips": 718
+      }
+     },
+     "0.20": {
+      "kept_share": 0.9574970484061394,
+      "kept_word_share": 0.9616955806674095,
+      "kept_a": {
+       "wer": 0.049098030562144866,
+       "reference_words": 18127,
+       "clips": 811
+      },
+      "kept_b": {
+       "wer": 0.051084018315220386,
+       "reference_words": 18127,
+       "clips": 811
+      },
+      "dropped_a": {
+       "wer": 0.33518005540166207,
+       "reference_words": 722,
+       "clips": 36
+      },
+      "kept_student": {
+       "wer": 0.052352843824129754,
+       "reference_words": 18127,
+       "clips": 811
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.06817337789803173,
+    "reference_words": 18849,
+    "clips": 847
+   }
+  },
+  "clean": {
+   "clips": 647,
+   "each": {
+    "fluid-speech-pro": {
+     "wer": 0.04851437590063817,
+     "reference_words": 14573,
+     "clips": 647
+    },
+    "thewhisper-large-v3-turbo": {
+     "wer": 0.05036711727166678,
+     "reference_words": 14573,
+     "clips": 647
+    }
+   },
+   "pair": {
+    "a": "fluid-speech-pro",
+    "b": "thewhisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.5208655332302936,
+      "kept_word_share": 0.4992794894668222,
+      "kept_a": {
+       "wer": 0.024189114898295765,
+       "reference_words": 7276,
+       "clips": 337
+      },
+      "kept_b": {
+       "wer": 0.024189114898295765,
+       "reference_words": 7276,
+       "clips": 337
+      },
+      "dropped_a": {
+       "wer": 0.07276963135535151,
+       "reference_words": 7297,
+       "clips": 310
+      },
+      "kept_student": {
+       "wer": 0.02473886750962067,
+       "reference_words": 7276,
+       "clips": 337
+      }
+     },
+     "0.05": {
+      "kept_share": 0.6646058732612056,
+      "kept_word_share": 0.6732313181911754,
+      "kept_a": {
+       "wer": 0.03078177555804709,
+       "reference_words": 9811,
+       "clips": 430
+      },
+      "kept_b": {
+       "wer": 0.031801039649373156,
+       "reference_words": 9811,
+       "clips": 430
+      },
+      "dropped_a": {
+       "wer": 0.08504829903401932,
+       "reference_words": 4762,
+       "clips": 217
+      },
+      "kept_student": {
+       "wer": 0.03231067169503618,
+       "reference_words": 9811,
+       "clips": 430
+      }
+     },
+     "0.10": {
+      "kept_share": 0.8856259659969088,
+      "kept_word_share": 0.901118506827695,
+      "kept_a": {
+       "wer": 0.04035942735303077,
+       "reference_words": 13132,
+       "clips": 573
+      },
+      "kept_b": {
+       "wer": 0.0418824246116357,
+       "reference_words": 13132,
+       "clips": 573
+      },
+      "dropped_a": {
+       "wer": 0.12283136710617627,
+       "reference_words": 1441,
+       "clips": 74
+      },
+      "kept_student": {
+       "wer": 0.04096862625647274,
+       "reference_words": 13132,
+       "clips": 573
+      }
+     },
+     "0.20": {
+      "kept_share": 0.973724884080371,
+      "kept_word_share": 0.9825705071021753,
+      "kept_a": {
+       "wer": 0.04665130246525595,
+       "reference_words": 14319,
+       "clips": 630
+      },
+      "kept_b": {
+       "wer": 0.04776869893148963,
+       "reference_words": 14319,
+       "clips": 630
+      },
+      "dropped_a": {
+       "wer": 0.15354330708661418,
+       "reference_words": 254,
+       "clips": 17
+      },
+      "kept_student": {
+       "wer": 0.04637195334869754,
+       "reference_words": 14319,
+       "clips": 630
+      }
+     }
+    }
+   },
+   "student_all": {
+    "wer": 0.04844575584985933,
+    "reference_words": 14573,
+    "clips": 647
+   }
+  }
+ }
+}

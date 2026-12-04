@@ -1,0 +1,954 @@
+{
+ "judged": 151,
+ "missing": [],
+ "by_domain": {
+  "ai_prompt": {
+   "clips": 22,
+   "no_edit": 0.5,
+   "characters_to_change": 0.0145
+  },
+  "all": {
+   "clips": 151,
+   "no_edit": 0.5033,
+   "characters_to_change": 0.0152
+  },
+  "code": {
+   "clips": 26,
+   "no_edit": 0.5,
+   "characters_to_change": 0.0108
+  },
+  "docs_notes": {
+   "clips": 22,
+   "no_edit": 0.5,
+   "characters_to_change": 0.0222
+  },
+  "email": {
+   "clips": 22,
+   "no_edit": 0.5,
+   "characters_to_change": 0.0211
+  },
+  "long_form": {
+   "clips": 10,
+   "no_edit": 0.1,
+   "characters_to_change": 0.0083
+  },
+  "personal_messaging": {
+   "clips": 25,
+   "no_edit": 0.64,
+   "characters_to_change": 0.018
+  },
+  "work_chat": {
+   "clips": 24,
+   "no_edit": 0.5417,
+   "characters_to_change": 0.0246
+  }
+ },
+ "clips": [
+  {
+   "id": "dict_0138",
+   "domain": "personal_messaging",
+   "edits": 13,
+   "characters": 90
+  },
+  {
+   "id": "dict_0185",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 129
+  },
+  {
+   "id": "dict_0119",
+   "domain": "long_form",
+   "edits": 0,
+   "characters": 991
+  },
+  {
+   "id": "dict_0277",
+   "domain": "code",
+   "edits": 0,
+   "characters": 38
+  },
+  {
+   "id": "dict_0388",
+   "domain": "docs_notes",
+   "edits": 2,
+   "characters": 141
+  },
+  {
+   "id": "dict_0060",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 42
+  },
+  {
+   "id": "dict_0381",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 149
+  },
+  {
+   "id": "dict_0292",
+   "domain": "code",
+   "edits": 4,
+   "characters": 110
+  },
+  {
+   "id": "dict_0232",
+   "domain": "ai_prompt",
+   "edits": 2,
+   "characters": 143
+  },
+  {
+   "id": "dict_0327",
+   "domain": "code",
+   "edits": 1,
+   "characters": 112
+  },
+  {
+   "id": "dict_0083",
+   "domain": "email",
+   "edits": 0,
+   "characters": 130
+  },
+  {
+   "id": "dict_0728",
+   "domain": "work_chat",
+   "edits": 1,
+   "characters": 91
+  },
+  {
+   "id": "dict_0565",
+   "domain": "long_form",
+   "edits": 4,
+   "characters": 1065
+  },
+  {
+   "id": "dict_0534",
+   "domain": "long_form",
+   "edits": 4,
+   "characters": 919
+  },
+  {
+   "id": "dict_0108",
+   "domain": "long_form",
+   "edits": 5,
+   "characters": 1035
+  },
+  {
+   "id": "dict_0329",
+   "domain": "code",
+   "edits": 0,
+   "characters": 127
+  },
+  {
+   "id": "dict_0218",
+   "domain": "ai_prompt",
+   "edits": 3,
+   "characters": 173
+  },
+  {
+   "id": "dict_0729",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 112
+  },
+  {
+   "id": "dict_0231",
+   "domain": "ai_prompt",
+   "edits": 14,
+   "characters": 242
+  },
+  {
+   "id": "dict_0504",
+   "domain": "email",
+   "edits": 0,
+   "characters": 346
+  },
+  {
+   "id": "dict_0255",
+   "domain": "ai_prompt",
+   "edits": 3,
+   "characters": 333
+  },
+  {
+   "id": "dict_0725",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 139
+  },
+  {
+   "id": "dict_0041",
+   "domain": "code",
+   "edits": 0,
+   "characters": 123
+  },
+  {
+   "id": "dict_0333",
+   "domain": "code",
+   "edits": 0,
+   "characters": 184
+  },
+  {
+   "id": "dict_0152",
+   "domain": "work_chat",
+   "edits": 5,
+   "characters": 36
+  },
+  {
+   "id": "dict_0215",
+   "domain": "ai_prompt",
+   "edits": 5,
+   "characters": 145
+  },
+  {
+   "id": "dict_0308",
+   "domain": "code",
+   "edits": 0,
+   "characters": 94
+  },
+  {
+   "id": "dict_0677",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 31
+  },
+  {
+   "id": "dict_0335",
+   "domain": "code",
+   "edits": 5,
+   "characters": 144
+  },
+  {
+   "id": "dict_0498",
+   "domain": "email",
+   "edits": 0,
+   "characters": 309
+  },
+  {
+   "id": "dict_0737",
+   "domain": "work_chat",
+   "edits": 2,
+   "characters": 129
+  },
+  {
+   "id": "dict_0161",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 114
+  },
+  {
+   "id": "dict_0496",
+   "domain": "email",
+   "edits": 5,
+   "characters": 329
+  },
+  {
+   "id": "dict_0408",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 145
+  },
+  {
+   "id": "dict_0505",
+   "domain": "email",
+   "edits": 0,
+   "characters": 373
+  },
+  {
+   "id": "dict_0097",
+   "domain": "email",
+   "edits": 7,
+   "characters": 344
+  },
+  {
+   "id": "dict_0595",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 28
+  },
+  {
+   "id": "dict_0680",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 41
+  },
+  {
+   "id": "dict_0619",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 157
+  },
+  {
+   "id": "dict_0696",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 130
+  },
+  {
+   "id": "dict_0351",
+   "domain": "code",
+   "edits": 4,
+   "characters": 350
+  },
+  {
+   "id": "dict_0380",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 154
+  },
+  {
+   "id": "dict_0536",
+   "domain": "long_form",
+   "edits": 14,
+   "characters": 989
+  },
+  {
+   "id": "dict_0711",
+   "domain": "work_chat",
+   "edits": 3,
+   "characters": 139
+  },
+  {
+   "id": "dict_0551",
+   "domain": "long_form",
+   "edits": 11,
+   "characters": 1083
+  },
+  {
+   "id": "dict_0572",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 53
+  },
+  {
+   "id": "dict_0689",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 113
+  },
+  {
+   "id": "dict_0650",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 328
+  },
+  {
+   "id": "dict_0651",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 296
+  },
+  {
+   "id": "dict_0168",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 140
+  },
+  {
+   "id": "dict_0391",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 78
+  },
+  {
+   "id": "dict_0350",
+   "domain": "code",
+   "edits": 0,
+   "characters": 359
+  },
+  {
+   "id": "dict_0204",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 122
+  },
+  {
+   "id": "dict_0229",
+   "domain": "ai_prompt",
+   "edits": 18,
+   "characters": 242
+  },
+  {
+   "id": "dict_0693",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 130
+  },
+  {
+   "id": "dict_0579",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 30
+  },
+  {
+   "id": "dict_0170",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 123
+  },
+  {
+   "id": "dict_0583",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 46
+  },
+  {
+   "id": "dict_0721",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 81
+  },
+  {
+   "id": "dict_0183",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 54
+  },
+  {
+   "id": "dict_0312",
+   "domain": "code",
+   "edits": 0,
+   "characters": 126
+  },
+  {
+   "id": "dict_0377",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 145
+  },
+  {
+   "id": "dict_0356",
+   "domain": "code",
+   "edits": 5,
+   "characters": 367
+  },
+  {
+   "id": "dict_0598",
+   "domain": "personal_messaging",
+   "edits": 2,
+   "characters": 88
+  },
+  {
+   "id": "dict_0053",
+   "domain": "code",
+   "edits": 0,
+   "characters": 386
+  },
+  {
+   "id": "dict_0629",
+   "domain": "personal_messaging",
+   "edits": 1,
+   "characters": 79
+  },
+  {
+   "id": "dict_0653",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 305
+  },
+  {
+   "id": "dict_0235",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 317
+  },
+  {
+   "id": "dict_0624",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 118
+  },
+  {
+   "id": "dict_0474",
+   "domain": "email",
+   "edits": 5,
+   "characters": 181
+  },
+  {
+   "id": "dict_0578",
+   "domain": "personal_messaging",
+   "edits": 7,
+   "characters": 24
+  },
+  {
+   "id": "dict_0173",
+   "domain": "work_chat",
+   "edits": 9,
+   "characters": 90
+  },
+  {
+   "id": "dict_0428",
+   "domain": "docs_notes",
+   "edits": 9,
+   "characters": 402
+  },
+  {
+   "id": "dict_0103",
+   "domain": "email",
+   "edits": 18,
+   "characters": 328
+  },
+  {
+   "id": "dict_0295",
+   "domain": "code",
+   "edits": 0,
+   "characters": 43
+  },
+  {
+   "id": "dict_0471",
+   "domain": "email",
+   "edits": 0,
+   "characters": 132
+  },
+  {
+   "id": "dict_0024",
+   "domain": "ai_prompt",
+   "edits": 6,
+   "characters": 332
+  },
+  {
+   "id": "dict_0042",
+   "domain": "code",
+   "edits": 0,
+   "characters": 140
+  },
+  {
+   "id": "dict_0606",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 34
+  },
+  {
+   "id": "dict_0392",
+   "domain": "docs_notes",
+   "edits": 4,
+   "characters": 154
+  },
+  {
+   "id": "dict_0593",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 45
+  },
+  {
+   "id": "dict_0257",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 325
+  },
+  {
+   "id": "dict_0346",
+   "domain": "code",
+   "edits": 3,
+   "characters": 395
+  },
+  {
+   "id": "dict_0285",
+   "domain": "code",
+   "edits": 10,
+   "characters": 43
+  },
+  {
+   "id": "dict_0687",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 107
+  },
+  {
+   "id": "dict_0384",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 138
+  },
+  {
+   "id": "dict_0182",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 33
+  },
+  {
+   "id": "dict_0399",
+   "domain": "docs_notes",
+   "edits": 10,
+   "characters": 97
+  },
+  {
+   "id": "dict_0663",
+   "domain": "personal_messaging",
+   "edits": 5,
+   "characters": 390
+  },
+  {
+   "id": "dict_0179",
+   "domain": "work_chat",
+   "edits": 13,
+   "characters": 314
+  },
+  {
+   "id": "dict_0302",
+   "domain": "code",
+   "edits": 0,
+   "characters": 114
+  },
+  {
+   "id": "dict_0258",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 323
+  },
+  {
+   "id": "dict_0371",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 119
+  },
+  {
+   "id": "dict_0087",
+   "domain": "email",
+   "edits": 3,
+   "characters": 147
+  },
+  {
+   "id": "dict_0389",
+   "domain": "docs_notes",
+   "edits": 1,
+   "characters": 155
+  },
+  {
+   "id": "dict_0193",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 175
+  },
+  {
+   "id": "dict_0620",
+   "domain": "personal_messaging",
+   "edits": 8,
+   "characters": 105
+  },
+  {
+   "id": "dict_0506",
+   "domain": "email",
+   "edits": 2,
+   "characters": 269
+  },
+  {
+   "id": "dict_0364",
+   "domain": "code",
+   "edits": 1,
+   "characters": 358
+  },
+  {
+   "id": "dict_0007",
+   "domain": "ai_prompt",
+   "edits": 2,
+   "characters": 146
+  },
+  {
+   "id": "dict_0455",
+   "domain": "email",
+   "edits": 0,
+   "characters": 140
+  },
+  {
+   "id": "dict_0414",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 322
+  },
+  {
+   "id": "dict_0023",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 315
+  },
+  {
+   "id": "dict_0124",
+   "domain": "personal_messaging",
+   "edits": 8,
+   "characters": 24
+  },
+  {
+   "id": "dict_0407",
+   "domain": "docs_notes",
+   "edits": 18,
+   "characters": 165
+  },
+  {
+   "id": "dict_0641",
+   "domain": "personal_messaging",
+   "edits": 10,
+   "characters": 111
+  },
+  {
+   "id": "dict_0430",
+   "domain": "docs_notes",
+   "edits": 11,
+   "characters": 307
+  },
+  {
+   "id": "dict_0539",
+   "domain": "long_form",
+   "edits": 14,
+   "characters": 1129
+  },
+  {
+   "id": "dict_0177",
+   "domain": "work_chat",
+   "edits": 2,
+   "characters": 109
+  },
+  {
+   "id": "dict_0310",
+   "domain": "code",
+   "edits": 1,
+   "characters": 83
+  },
+  {
+   "id": "dict_0008",
+   "domain": "ai_prompt",
+   "edits": 4,
+   "characters": 141
+  },
+  {
+   "id": "dict_0482",
+   "domain": "email",
+   "edits": 0,
+   "characters": 328
+  },
+  {
+   "id": "dict_0469",
+   "domain": "email",
+   "edits": 0,
+   "characters": 102
+  },
+  {
+   "id": "dict_0334",
+   "domain": "code",
+   "edits": 2,
+   "characters": 141
+  },
+  {
+   "id": "dict_0683",
+   "domain": "work_chat",
+   "edits": 0,
+   "characters": 42
+  },
+  {
+   "id": "dict_0618",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 144
+  },
+  {
+   "id": "dict_0487",
+   "domain": "email",
+   "edits": 0,
+   "characters": 307
+  },
+  {
+   "id": "dict_0320",
+   "domain": "code",
+   "edits": 2,
+   "characters": 108
+  },
+  {
+   "id": "dict_0382",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 150
+  },
+  {
+   "id": "dict_0525",
+   "domain": "email",
+   "edits": 2,
+   "characters": 337
+  },
+  {
+   "id": "dict_0063",
+   "domain": "docs_notes",
+   "edits": 1,
+   "characters": 139
+  },
+  {
+   "id": "dict_0559",
+   "domain": "long_form",
+   "edits": 3,
+   "characters": 1082
+  },
+  {
+   "id": "dict_0294",
+   "domain": "code",
+   "edits": 0,
+   "characters": 139
+  },
+  {
+   "id": "dict_0497",
+   "domain": "email",
+   "edits": 20,
+   "characters": 260
+  },
+  {
+   "id": "dict_0400",
+   "domain": "docs_notes",
+   "edits": 0,
+   "characters": 161
+  },
+  {
+   "id": "dict_0077",
+   "domain": "docs_notes",
+   "edits": 22,
+   "characters": 358
+  },
+  {
+   "id": "dict_0066",
+   "domain": "docs_notes",
+   "edits": 4,
+   "characters": 145
+  },
+  {
+   "id": "dict_0228",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 143
+  },
+  {
+   "id": "dict_0014",
+   "domain": "ai_prompt",
+   "edits": 1,
+   "characters": 146
+  },
+  {
+   "id": "dict_0621",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 109
+  },
+  {
+   "id": "dict_0495",
+   "domain": "email",
+   "edits": 11,
+   "characters": 304
+  },
+  {
+   "id": "dict_0614",
+   "domain": "personal_messaging",
+   "edits": 1,
+   "characters": 113
+  },
+  {
+   "id": "dict_0279",
+   "domain": "code",
+   "edits": 7,
+   "characters": 57
+  },
+  {
+   "id": "dict_0501",
+   "domain": "email",
+   "edits": 0,
+   "characters": 338
+  },
+  {
+   "id": "dict_0616",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 104
+  },
+  {
+   "id": "dict_0726",
+   "domain": "work_chat",
+   "edits": 19,
+   "characters": 103
+  },
+  {
+   "id": "dict_0461",
+   "domain": "email",
+   "edits": 20,
+   "characters": 137
+  },
+  {
+   "id": "dict_0239",
+   "domain": "ai_prompt",
+   "edits": 10,
+   "characters": 360
+  },
+  {
+   "id": "dict_0635",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 143
+  },
+  {
+   "id": "dict_0069",
+   "domain": "docs_notes",
+   "edits": 3,
+   "characters": 169
+  },
+  {
+   "id": "dict_0475",
+   "domain": "email",
+   "edits": 0,
+   "characters": 121
+  },
+  {
+   "id": "dict_0039",
+   "domain": "code",
+   "edits": 3,
+   "characters": 149
+  },
+  {
+   "id": "dict_0544",
+   "domain": "long_form",
+   "edits": 17,
+   "characters": 1026
+  },
+  {
+   "id": "dict_0749",
+   "domain": "work_chat",
+   "edits": 11,
+   "characters": 341
+  },
+  {
+   "id": "dict_0533",
+   "domain": "long_form",
+   "edits": 13,
+   "characters": 972
+  },
+  {
+   "id": "dict_0644",
+   "domain": "personal_messaging",
+   "edits": 0,
+   "characters": 97
+  },
+  {
+   "id": "dict_0048",
+   "domain": "code",
+   "edits": 0,
+   "characters": 158
+  },
+  {
+   "id": "dict_0676",
+   "domain": "work_chat",
+   "edits": 1,
+   "characters": 31
+  },
+  {
+   "id": "dict_0467",
+   "domain": "email",
+   "edits": 21,
+   "characters": 138
+  },
+  {
+   "id": "dict_0247",
+   "domain": "ai_prompt",
+   "edits": 0,
+   "characters": 353
+  },
+  {
+   "id": "dict_0743",
+   "domain": "work_chat",
+   "edits": 4,
+   "characters": 159
+  }
+ ]
+}

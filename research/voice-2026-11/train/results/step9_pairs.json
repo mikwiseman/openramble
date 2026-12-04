@@ -1,0 +1,322 @@
+[
+ {
+  "pair": "ru_en-00",
+  "order": "ru_first",
+  "first": "ru_ru-5487295687414650404",
+  "second": "en_us-11200231708585274851",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-01",
+  "order": "ru_first",
+  "first": "ru_ru-3365405680216890019",
+  "second": "en_us-14944400645209157789",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-02",
+  "order": "ru_first",
+  "first": "ru_ru-3867413265291599525",
+  "second": "en_us-10492135991603561867",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-03",
+  "order": "ru_first",
+  "first": "ru_ru-13400623215759901430",
+  "second": "en_us-12953138808800823203",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-04",
+  "order": "ru_first",
+  "first": "ru_ru-14526443250508745164",
+  "second": "en_us-12517884865939916901",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-05",
+  "order": "ru_first",
+  "first": "ru_ru-12364813361789689901",
+  "second": "en_us-6057938296244834632",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-06",
+  "order": "ru_first",
+  "first": "ru_ru-9458476084801823623",
+  "second": "en_us-4821372520807131",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-07",
+  "order": "ru_first",
+  "first": "ru_ru-16247214951217171392",
+  "second": "en_us-11820398005906165915",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-08",
+  "order": "ru_first",
+  "first": "ru_ru-18270002016134104047",
+  "second": "en_us-12381237049043414166",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-09",
+  "order": "ru_first",
+  "first": "ru_ru-4617748510394424716",
+  "second": "en_us-129240607624460201",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-10",
+  "order": "ru_first",
+  "first": "ru_ru-847319919963451248",
+  "second": "en_us-1361225517388701679",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-11",
+  "order": "ru_first",
+  "first": "ru_ru-7080248592335657947",
+  "second": "en_us-17392214165625498386",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-12",
+  "order": "ru_first",
+  "first": "ru_ru-12926839485671255625",
+  "second": "en_us-11853072634976133891",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-13",
+  "order": "ru_first",
+  "first": "ru_ru-7946012461394054207",
+  "second": "en_us-15592925372393530543",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-14",
+  "order": "ru_first",
+  "first": "ru_ru-5724870887171192195",
+  "second": "en_us-4844570914389909899",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-15",
+  "order": "ru_first",
+  "first": "ru_ru-14604667945691252471",
+  "second": "en_us-5531306493601107261",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-16",
+  "order": "ru_first",
+  "first": "ru_ru-9046861204650565592",
+  "second": "en_us-5381693779708341332",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-17",
+  "order": "ru_first",
+  "first": "ru_ru-18349867574016806605",
+  "second": "en_us-8573379125813015407",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-18",
+  "order": "ru_first",
+  "first": "ru_ru-5812961093372884470",
+  "second": "en_us-4690800207484418897",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "ru_en-19",
+  "order": "ru_first",
+  "first": "ru_ru-7336278217695149606",
+  "second": "en_us-9999528530847666097",
+  "first_language": "ru",
+  "second_language": "en"
+ },
+ {
+  "pair": "en_ru-20",
+  "order": "en_first",
+  "first": "en_us-15494714124475485422",
+  "second": "ru_ru-17968273900305326459",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-21",
+  "order": "en_first",
+  "first": "en_us-837008417921522673",
+  "second": "ru_ru-4958278879529562498",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-22",
+  "order": "en_first",
+  "first": "en_us-5196260640941390313",
+  "second": "ru_ru-1579517183108050640",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-23",
+  "order": "en_first",
+  "first": "en_us-3160468870562283269",
+  "second": "ru_ru-11625131477558873455",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-24",
+  "order": "en_first",
+  "first": "en_us-9100750275960890476",
+  "second": "ru_ru-151745618946626002",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-25",
+  "order": "en_first",
+  "first": "en_us-125194026787628519",
+  "second": "ru_ru-10536195230190303304",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-26",
+  "order": "en_first",
+  "first": "en_us-5106380017322065030",
+  "second": "ru_ru-2005742764595256883",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-27",
+  "order": "en_first",
+  "first": "en_us-4807942348083346744",
+  "second": "ru_ru-13160699003193524788",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-28",
+  "order": "en_first",
+  "first": "en_us-13297690853135603331",
+  "second": "ru_ru-16041322115715759159",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-29",
+  "order": "en_first",
+  "first": "en_us-16311865697463361030",
+  "second": "ru_ru-9662386589719946986",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-30",
+  "order": "en_first",
+  "first": "en_us-4332544138278608734",
+  "second": "ru_ru-7320542684398584698",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-31",
+  "order": "en_first",
+  "first": "en_us-4638707534646618403",
+  "second": "ru_ru-10669014641440041936",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-32",
+  "order": "en_first",
+  "first": "en_us-8361417265277853163",
+  "second": "ru_ru-15785260273753185229",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-33",
+  "order": "en_first",
+  "first": "en_us-4491697341889976683",
+  "second": "ru_ru-5984804448144807649",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-34",
+  "order": "en_first",
+  "first": "en_us-10938576782105608041",
+  "second": "ru_ru-1175584355831615712",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-35",
+  "order": "en_first",
+  "first": "en_us-16482413846901462656",
+  "second": "ru_ru-17398624990105526845",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-36",
+  "order": "en_first",
+  "first": "en_us-17629209318705923135",
+  "second": "ru_ru-7911126538049258283",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-37",
+  "order": "en_first",
+  "first": "en_us-9431561488681290113",
+  "second": "ru_ru-16150462226337863901",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-38",
+  "order": "en_first",
+  "first": "en_us-15648812079343683412",
+  "second": "ru_ru-18048850841466933061",
+  "first_language": "en",
+  "second_language": "ru"
+ },
+ {
+  "pair": "en_ru-39",
+  "order": "en_first",
+  "first": "en_us-2652155470394119415",
+  "second": "ru_ru-1506406005226975606",
+  "first_language": "en",
+  "second_language": "ru"
+ }
+]

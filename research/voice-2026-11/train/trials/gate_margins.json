@@ -1,0 +1,282 @@
+{
+ "draws": 2000,
+ "seed": 20261201,
+ "set": "fleurs_gate, 1029 clips",
+ "guards": {
+  "clean English": {
+   "pair": "the same weights in 4 bits and in 5 bits",
+   "clips_that_differ": 62,
+   "clips": 459,
+   "groups": 256,
+   "by": "sentences",
+   "gap": -0.189,
+   "margin": [
+    -0.369,
+    0.0
+   ],
+   "half_width": 0.184,
+   "refused_loss": 0.5,
+   "large_enough": true,
+   "unchanged_runs_that_pass": 1.0,
+   "needs_times_the_clips": 0.54
+  },
+  "clean Russian": {
+   "pair": "the same weights in 4 bits and in 5 bits",
+   "clips_that_differ": 82,
+   "clips": 570,
+   "groups": 256,
+   "by": "sentences",
+   "gap": -0.08,
+   "margin": [
+    -0.317,
+    0.145
+   ],
+   "half_width": 0.231,
+   "refused_loss": 0.5,
+   "large_enough": true,
+   "unchanged_runs_that_pass": 0.992,
+   "needs_times_the_clips": 0.85
+  },
+  "clean English and Russian pooled": {
+   "pair": "the same weights in 4 bits and in 5 bits",
+   "clips_that_differ": 144,
+   "clips": 1029,
+   "groups": 512,
+   "by": "sentences",
+   "gap": -0.133,
+   "margin": [
+    -0.279,
+    0.018
+   ],
+   "half_width": 0.148,
+   "refused_loss": 0.3,
+   "large_enough": true,
+   "unchanged_runs_that_pass": 0.976,
+   "needs_times_the_clips": 0.98
+  },
+  "Russian punctuation and capitals": {
+   "pair": "the same weights in 4 bits and in 5 bits",
+   "clips": 570,
+   "groups": 256,
+   "by": "sentences",
+   "gap": 0.23,
+   "margin": [
+    -0.395,
+    0.841
+   ],
+   "half_width": 0.618,
+   "refused_loss": 1.5,
+   "large_enough": true,
+   "unchanged_runs_that_pass": 0.998,
+   "needs_times_the_clips": 0.68,
+   "punctuation": {
+    "clips": 570,
+    "groups": 256,
+    "by": "sentences",
+    "gap": 0.432,
+    "margin": [
+     -0.045,
+     0.916
+    ],
+    "half_width": 0.48,
+    "refused_loss": 1.5,
+    "large_enough": true,
+    "unchanged_runs_that_pass": 1.0,
+    "needs_times_the_clips": 0.41
+   },
+   "capitals": {
+    "clips": 570,
+    "groups": 256,
+    "by": "sentences",
+    "gap": 0.23,
+    "margin": [
+     -0.395,
+     0.841
+    ],
+    "half_width": 0.618,
+    "refused_loss": 1.5,
+    "large_enough": true,
+    "unchanged_runs_that_pass": 0.998,
+    "needs_times_the_clips": 0.68
+   }
+  }
+ },
+ "wider_pair": {
+  "clean English": {
+   "pair": "Ultra and Parakeet v3, a model that differs on many more clips, with its own gap taken out",
+   "clips_that_differ": 131,
+   "clips": 459,
+   "groups": 256,
+   "by": "sentences",
+   "gap": 0.558,
+   "margin": [
+    0.233,
+    0.88
+   ],
+   "half_width": 0.323,
+   "refused_loss": 0.5,
+   "large_enough": false,
+   "unchanged_runs_that_pass": 0.855,
+   "needs_times_the_clips": 1.67
+  },
+  "clean Russian": {
+   "pair": "Ultra and Parakeet v3, a model that differs on many more clips, with its own gap taken out",
+   "clips_that_differ": 147,
+   "clips": 570,
+   "groups": 256,
+   "by": "sentences",
+   "gap": 0.771,
+   "margin": [
+    0.446,
+    1.103
+   ],
+   "half_width": 0.328,
+   "refused_loss": 0.5,
+   "large_enough": false,
+   "unchanged_runs_that_pass": 0.846,
+   "needs_times_the_clips": 1.73
+  },
+  "clean English and Russian pooled": {
+   "pair": "Ultra and Parakeet v3, a model that differs on many more clips, with its own gap taken out",
+   "clips_that_differ": 278,
+   "clips": 1029,
+   "groups": 512,
+   "by": "sentences",
+   "gap": 0.668,
+   "margin": [
+    0.435,
+    0.913
+   ],
+   "half_width": 0.239,
+   "refused_loss": 0.3,
+   "large_enough": false,
+   "unchanged_runs_that_pass": 0.699,
+   "needs_times_the_clips": 2.54
+  },
+  "Russian punctuation and capitals": {
+   "pair": "Ultra and Parakeet v3, a model that differs on many more clips, with its own gap taken out",
+   "clips": 570,
+   "groups": 256,
+   "by": "sentences",
+   "gap": -1.668,
+   "margin": [
+    -2.601,
+    -0.634
+   ],
+   "half_width": 0.984,
+   "refused_loss": 1.5,
+   "large_enough": false,
+   "unchanged_runs_that_pass": 0.845,
+   "needs_times_the_clips": 1.72,
+   "punctuation": {
+    "clips": 570,
+    "groups": 256,
+    "by": "sentences",
+    "gap": -0.83,
+    "margin": [
+     -1.664,
+     -0.002
+    ],
+    "half_width": 0.831,
+    "refused_loss": 1.5,
+    "large_enough": false,
+    "unchanged_runs_that_pass": 0.949,
+    "needs_times_the_clips": 1.23
+   },
+   "capitals": {
+    "clips": 570,
+    "groups": 256,
+    "by": "sentences",
+    "gap": -1.668,
+    "margin": [
+     -2.601,
+     -0.634
+    ],
+    "half_width": 0.984,
+    "refused_loss": 1.5,
+    "large_enough": false,
+    "unchanged_runs_that_pass": 0.845,
+    "needs_times_the_clips": 1.72
+   }
+  }
+ },
+ "not_measured": [
+  {
+   "guard": "clean speech with FLEURS validation added",
+   "why": "fleurs-dev-en and fleurs-dev-ru are built on the server; they add about 390 and 360 clips to each language"
+  },
+  {
+   "guard": "recorded speech in quiet (watched)",
+   "why": "the gate part of Google's recordings has one transcript here, and 15 English and 6 Russian speakers"
+  },
+  {
+   "guard": "words kept on joined clips, the guard of T1",
+   "why": "step9 has one transcript here"
+  },
+  {
+   "guard": "bad takes with a voice in the pauses, the guard of T4",
+   "why": "the crowd gate is still being built"
+  },
+  {
+   "guard": "English words kept in Latin letters, the guard of T2",
+   "why": "ru-mixed-gate comes from the data agent"
+  },
+  {
+   "guard": "read English, LibriSpeech dev-other, the guard of T6",
+   "why": "the set is built on the server"
+  },
+  {
+   "guard": "the 23 other languages pooled",
+   "why": "the sets are built on the server"
+  },
+  {
+   "guard": "words a minute where nobody speaks",
+   "why": "the recorded sounds come from the boards agent"
+  },
+  {
+   "guard": "clips in the wrong alphabet",
+   "why": "the gate sets have one transcript here"
+  },
+  {
+   "guard": "the Russian gate sets pooled, and the crowd gate pooled, of the part 3 rule",
+   "why": "no second transcript here"
+  }
+ ],
+ "for_scale": {
+  "quiet speech, 200 clips, 4 bits against full precision": {
+   "clips": 200,
+   "groups": 182,
+   "by": "sentences",
+   "gap": -0.796,
+   "margin": [
+    -1.465,
+    -0.205
+   ],
+   "half_width": 0.63
+  },
+  "Google's recordings with people behind, English sample, 4 bits against full precision": {
+   "clips": 1500,
+   "groups": 30,
+   "by": "speakers",
+   "gap": -1.449,
+   "margin": [
+    -2.76,
+    -0.382
+   ],
+   "half_width": 1.189
+  },
+  "model 1's deciding gain, on the 200-clip test: Fluid Speech Pro's bad takes minus Ultra's, points of takes": {
+   "clips": 600,
+   "groups": 182,
+   "by": "sentences",
+   "gap": -64.833,
+   "margin": [
+    -69.682,
+    -60.0
+   ],
+   "half_width": 4.841,
+   "gate_sentences": 512,
+   "gate_half_width": 2.89
+  }
+ }
+}

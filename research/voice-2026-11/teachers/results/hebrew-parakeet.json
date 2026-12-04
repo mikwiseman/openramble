@@ -1,0 +1,47 @@
+{
+ "model": "hebrew-parakeet",
+ "file": {
+  "path": "/Users/mikwiseman/.openramble/hebrew/model/parakeet-tdt-0.6b-v3-he-Q8_0.gguf",
+  "bytes": 740915360
+ },
+ "sets": {
+  "he_fleurs": {
+   "clips": 108,
+   "scored": 108,
+   "n": 108,
+   "reference_words": 1882,
+   "wer": 0.20882040382571732,
+   "substitutions": 289,
+   "deletions": 71,
+   "insertions": 33,
+   "deletion_rate": 0.03772582359192349,
+   "insertion_rate": 0.01753453772582359,
+   "empty": 0,
+   "wrong_script": 0,
+   "runaway": 0,
+   "digits_where_reference_spells": 2,
+   "share_with_punctuation": 0.8333333333333334,
+   "share_with_capitals": 0.018518518518518517,
+   "no_digit_clips": 83,
+   "no_digit_wer": 0.19943422913719944,
+   "punctuation_micro_f1": 0.6492890995260663,
+   "comma_f1": 0.47572815533980584,
+   "capitalization_f1": null,
+   "wall_seconds": 12.094435915991198,
+   "compute_seconds": 11.909835915991199,
+   "audio_seconds": 1039.32,
+   "seconds_per_audio_hour": 41.25332842393904,
+   "max_rss_bytes": 321028096,
+   "peak_footprint_bytes": 343426776,
+   "backend": "auto",
+   "hint": true,
+   "extra": [
+    "--batch-size",
+    "8"
+   ]
+  }
+ },
+ "seconds_per_audio_hour": 41.25332842393904,
+ "peak_footprint_bytes": 343426776,
+ "max_rss_bytes": 321028096
+}

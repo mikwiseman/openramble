@@ -1,0 +1,57 @@
+{
+ "level_dbfs": {
+  "en": {
+   "mean": -53.61251314216894,
+   "min": -68.5093940576041,
+   "max": -19.685756077820315,
+   "sd": 14.815327010309762
+  },
+  "ru": {
+   "mean": -37.42941645511823,
+   "min": -57.42269082233955,
+   "max": -23.915773684416678,
+   "sd": 8.170564164881334
+  }
+ },
+ "mixed_whole_clip_kept_by_level": {
+  "en louder by 6 dB or more": {
+   "utterances": 7,
+   "kept": 0.8676470588235294
+  },
+  "en quieter by 6 dB or more": {
+   "utterances": 29,
+   "kept": 0.2512
+  },
+  "en within 6 dB": {
+   "utterances": 4,
+   "kept": 0.9459459459459459
+  },
+  "ru louder by 6 dB or more": {
+   "utterances": 29,
+   "kept": 0.9432485322896281
+  },
+  "ru quieter by 6 dB or more": {
+   "utterances": 7,
+   "kept": 0.9703703703703703
+  },
+  "ru within 6 dB": {
+   "utterances": 4,
+   "kept": 0.671875
+  }
+ },
+ "same_language_whole_clip_kept_of_the_quieter_utterance": {
+  "gap 20 dB or more": {
+   "pairs": 7,
+   "kept": 0.9411764705882353
+  },
+  "gap 6 to 20 dB": {
+   "pairs": 15,
+   "kept": 0.9345454545454546
+  },
+  "gap under 6 dB": {
+   "pairs": 18,
+   "kept": 0.9770773638968482
+  }
+ },
+ "same_language_largest_gap_db": 39.28779892869628
+}

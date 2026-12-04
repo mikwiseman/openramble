@@ -1,0 +1,58 @@
+{
+ "clips": 100,
+ "kinds": "start, end and both cuts as compose.cut draws them",
+ "results": {
+  "0 frames earlier": {
+   "word_errors": 0.19015444015444016,
+   "first_word_first": 0.77,
+   "last_word_last": 0.6,
+   "a_word_after_the_last_label_word": 0.28
+  },
+  "0 frames earlier, 0.3 s silence around": {
+   "word_errors": 0.13803088803088803,
+   "first_word_first": 0.75,
+   "last_word_last": 0.56,
+   "a_word_after_the_last_label_word": 0.37
+  },
+  "1 frames earlier": {
+   "word_errors": 0.444015444015444,
+   "first_word_first": 0.71,
+   "last_word_last": 0.74,
+   "a_word_after_the_last_label_word": 0.09
+  },
+  "1 frames earlier, 0.3 s silence around": {
+   "word_errors": 0.14092664092664092,
+   "first_word_first": 0.59,
+   "last_word_last": 0.7,
+   "a_word_after_the_last_label_word": 0.2
+  },
+  "start 0, end 1 frames earlier": {
+   "word_errors": 0.4333976833976834,
+   "first_word_first": 0.79,
+   "last_word_last": 0.73,
+   "a_word_after_the_last_label_word": 0.09,
+   "a_word_before_the_first_label_word": 0.16
+  },
+  "start 0, end 1 frames earlier, 0.3 s silence around": {
+   "word_errors": 0.11872586872586872,
+   "first_word_first": 0.74,
+   "last_word_last": 0.71,
+   "a_word_after_the_last_label_word": 0.2,
+   "a_word_before_the_first_label_word": 0.24
+  },
+  "snapped to the quietest point": {
+   "word_errors": 0.15637065637065636,
+   "first_word_first": 0.74,
+   "last_word_last": 0.71,
+   "a_word_after_the_last_label_word": 0.16,
+   "a_word_before_the_first_label_word": 0.22
+  },
+  "snapped to the quietest point, 0.3 s silence around": {
+   "word_errors": 0.1274131274131274,
+   "first_word_first": 0.63,
+   "last_word_last": 0.71,
+   "a_word_after_the_last_label_word": 0.23,
+   "a_word_before_the_first_label_word": 0.3
+  }
+ }
+}

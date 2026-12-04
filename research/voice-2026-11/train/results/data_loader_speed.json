@@ -1,0 +1,129 @@
+{
+ "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/speed",
+ "batch_seconds": 300.0,
+ "pairs": false,
+ "cpu": 14,
+ "torch_threads": 1,
+ "results": [
+  {
+   "workers": 1,
+   "batches": 120,
+   "items": 2171,
+   "source_clips": 2328,
+   "audio_hours": 6.129207361111111,
+   "seconds": 20.03953825001372,
+   "items_per_second": 108.33582954430167,
+   "source_clips_per_second": 116.17034139987761,
+   "audio_hours_per_hour": 1101.080585027197,
+   "startup_seconds": 8.076453249988845,
+   "peak_rss_with_workers_gb": 0.852000768
+  },
+  {
+   "workers": 2,
+   "batches": 120,
+   "items": 2171,
+   "source_clips": 2328,
+   "audio_hours": 6.129207361111111,
+   "seconds": 12.978785125014838,
+   "items_per_second": 167.272975019495,
+   "source_clips_per_second": 179.3696388048753,
+   "audio_hours_per_hour": 1700.093366787654,
+   "startup_seconds": 7.402792750013759,
+   "peak_rss_with_workers_gb": 1.101594624
+  },
+  {
+   "workers": 4,
+   "batches": 120,
+   "items": 2171,
+   "source_clips": 2328,
+   "audio_hours": 6.129207361111111,
+   "seconds": 12.785318833979545,
+   "items_per_second": 169.80413458521917,
+   "source_clips_per_second": 182.08384399557357,
+   "audio_hours_per_hour": 1725.8190262222834,
+   "startup_seconds": 10.617464958020719,
+   "peak_rss_with_workers_gb": 1.841659904
+  },
+  {
+   "workers": 6,
+   "batches": 120,
+   "items": 2171,
+   "source_clips": 2328,
+   "audio_hours": 6.129207361111111,
+   "seconds": 10.694398209016072,
+   "items_per_second": 203.00347505011607,
+   "source_clips_per_second": 217.68405799938748,
+   "audio_hours_per_hour": 2063.2433979686343,
+   "startup_seconds": 10.847138040990103,
+   "peak_rss_with_workers_gb": 2.698330112
+  }
+ ],
+ "loader": {
+  "manifest": "/Users/mikwiseman/.openramble/voice/train/manifests/speed",
+  "shares": {
+   "fleurs-en": 1.0,
+   "fleurs-ru": 1.0
+  },
+  "seed": 0,
+  "pairs": false,
+  "batch_seconds": 300.0,
+  "item_seconds_limit": 30,
+  "max_cells": 228714,
+  "tokenizer": "/Users/mikwiseman/.openramble/voice/train/v3-skeleton/tokenizer.model",
+  "config": {
+   "shares": null,
+   "joined": 0.1,
+   "cut": 0.1,
+   "max_seconds": 30,
+   "joint_gb": null,
+   "workers": 2,
+   "num_buckets": 10,
+   "buffer_size": 2000,
+   "bins_estimate": 2000,
+   "tokenizer": null,
+   "corrupt": {}
+  },
+  "corrupt": {
+   "room": 0.3,
+   "room_rt60": [
+    0.2,
+    1.0
+   ],
+   "room_drr": [
+    -5.0,
+    10.0
+   ],
+   "voice": 0.15,
+   "voice_snr": [
+    5.0,
+    20.0
+   ],
+   "noise": 0.5,
+   "noise_snr": [
+    0.0,
+    30.0
+   ],
+   "band": 0.15,
+   "band_low": [
+    200.0,
+    500.0
+   ],
+   "band_high": [
+    2800.0,
+    4000.0
+   ],
+   "clip": 0.05,
+   "clip_fraction": [
+    0.001,
+    0.03
+   ],
+   "level": 0.8,
+   "level_db": [
+    -50.0,
+    -15.0
+   ],
+   "noise_dir": null,
+   "rir_dir": null
+  }
+ }
+}

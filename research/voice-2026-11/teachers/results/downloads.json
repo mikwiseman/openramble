@@ -1,0 +1,336 @@
+[
+ {
+  "repo": "handy-computer/whisper-large-v3-gguf",
+  "commit": "274ad1d1cf680b7ee53cc70f78461394cd3a344b",
+  "file": "whisper-large-v3-Q8_0.gguf",
+  "bytes": 1668741440,
+  "sha256": "2fa1a5f179f8a511a53e2108db270aa4af3ce08cd976af4180e2854666bb4ba3",
+  "listed_sha256": "2fa1a5f179f8a511a53e2108db270aa4af3ce08cd976af4180e2854666bb4ba3",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/whisper-large-v3/whisper-large-v3-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/Qwen3-ASR-1.7B-gguf",
+  "commit": "0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f",
+  "file": "Qwen3-ASR-1.7B-Q8_0.gguf",
+  "bytes": 2185030624,
+  "sha256": "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7",
+  "listed_sha256": "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/qwen3-asr-1.7b/Qwen3-ASR-1.7B-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/canary-qwen-2.5b-gguf",
+  "commit": "a4480da236b7d99d7a12186868de021ef4ff5ced",
+  "file": "canary-qwen-2.5b-Q8_0.gguf",
+  "bytes": 2797548928,
+  "sha256": "d89aad1285d5bd5aa441c464d3a4cf37bd5474f70705408e71558d8627415b34",
+  "listed_sha256": "d89aad1285d5bd5aa441c464d3a4cf37bd5474f70705408e71558d8627415b34",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/canary-qwen-2.5b/canary-qwen-2.5b-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/whisper-large-v3-turbo-gguf",
+  "commit": "18ada752005f5fddef499256f9a458d0b37a203a",
+  "file": "whisper-large-v3-turbo-Q8_0.gguf",
+  "bytes": 886381728,
+  "sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+  "listed_sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/whisper-large-v3-turbo/whisper-large-v3-turbo-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/moonshine-streaming-small-gguf",
+  "commit": "e53f28b0cb90308390c852068b950a1aadd238b0",
+  "file": "moonshine-streaming-small-Q8_0.gguf",
+  "bytes": 198506848,
+  "sha256": "d03670f69629b649085d0f44a63d97668b4119117cc9611a4e4ad94341713dfc",
+  "listed_sha256": "d03670f69629b649085d0f44a63d97668b4119117cc9611a4e4ad94341713dfc",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-moonshine-streaming-small/moonshine-streaming-small-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/moonshine-streaming-medium-gguf",
+  "commit": "56302cde2ae162d1357a833d91775bcd06e91e1b",
+  "file": "moonshine-streaming-medium-Q8_0.gguf",
+  "bytes": 295793568,
+  "sha256": "f7c9564249b508f6012927ec4f9e536087da53a7047f858ca9975bea5f75299e",
+  "listed_sha256": "f7c9564249b508f6012927ec4f9e536087da53a7047f858ca9975bea5f75299e",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-moonshine-streaming-medium/moonshine-streaming-medium-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/moonshine-base-gguf",
+  "commit": "124f8cf8d3c1c56ad0f6ebc44aaafc0622e62d97",
+  "file": "moonshine-base-Q8_0.gguf",
+  "bytes": 77476480,
+  "sha256": "7f0027dfd857d310b63a85ef57cadf183da712cc374f85a648f8bc18aaa2efc8",
+  "listed_sha256": "7f0027dfd857d310b63a85ef57cadf183da712cc374f85a648f8bc18aaa2efc8",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-moonshine-base/moonshine-base-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/whisper-base-gguf",
+  "commit": "42fcd2077de47c36d779309e0e91b76ec620f56d",
+  "file": "whisper-base-Q8_0.gguf",
+  "bytes": 84962880,
+  "sha256": "81c069428bc8a24551a8169cf31cf09bcfd9d4cf50389ae281323c9aa9648c81",
+  "listed_sha256": "81c069428bc8a24551a8169cf31cf09bcfd9d4cf50389ae281323c9aa9648c81",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-whisper-base/whisper-base-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/whisper-small-gguf",
+  "commit": "4afdc7942ecf1997f359deae48a63506b062eac4",
+  "file": "whisper-small-Q8_0.gguf",
+  "bytes": 269751136,
+  "sha256": "9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860",
+  "listed_sha256": "9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-whisper-small/whisper-small-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
+  "commit": "1c3f0d5378fdd358905cc410a93ed9e64f52d170",
+  "file": "parakeet-tdt_ctc-110m-Q8_0.gguf",
+  "bytes": 135373280,
+  "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
+  "listed_sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-parakeet-tdt_ctc-110m/parakeet-tdt_ctc-110m-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/canary-180m-flash-gguf",
+  "commit": "8b01fc77ac169a0a05c5c0332bbfe54acf65c26f",
+  "file": "canary-180m-flash-Q8_0.gguf",
+  "bytes": 218447648,
+  "sha256": "f942ab746040b531a29ab78ca3afc8dc9564efd8e4c942b5541e53644be9c408",
+  "listed_sha256": "f942ab746040b531a29ab78ca3afc8dc9564efd8e4c942b5541e53644be9c408",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-canary-180m-flash/canary-180m-flash-Q8_0.gguf"
+ },
+ {
+  "repo": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+  "commit": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+  "file": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+  "bytes": 751094240,
+  "sha256": "b94545b313b3223fda7b2857a52681da813935c2127643d1e9ff0c23d988089c",
+  "listed_sha256": "b94545b313b3223fda7b2857a52681da813935c2127643d1e9ff0c23d988089c",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/phone-nemotron-3.5-asr-streaming-0.6b/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-pro",
+  "commit": "46027a3bffc5817ce8f9b29add0a062610134a90",
+  "file": "model.safetensors",
+  "bytes": 2508311120,
+  "sha256": "6be334c4679df6226ce0dc66b8029c816ea81645b0df2016729f618b99a42cba",
+  "listed_sha256": "6be334c4679df6226ce0dc66b8029c816ea81645b0df2016729f618b99a42cba",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-pro/model.safetensors"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "config.json",
+  "bytes": 508,
+  "sha256": "0c4d0c84dadc0d439dfe3c843a4b482bf3ebb50421f781fcbafc7236903234f4",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/config.json"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "decoder.onnx",
+  "bytes": 24461296,
+  "sha256": "9ac7e6c22952c242d56df0992ba19489a05b87a8ed37e23798469b9316099af8",
+  "listed_sha256": "9ac7e6c22952c242d56df0992ba19489a05b87a8ed37e23798469b9316099af8",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/decoder.onnx"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "encoder.onnx",
+  "bytes": 426102,
+  "sha256": "f8b3a45e71a33b44179a21ef6d6474779747846c4b01c9fd690abcebb88bea86",
+  "listed_sha256": "f8b3a45e71a33b44179a21ef6d6474779747846c4b01c9fd690abcebb88bea86",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/encoder.onnx"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "encoder.onnx.data",
+  "bytes": 253429760,
+  "sha256": "f865c582bec1bd57aa7f2242f3739f38987b7bf471fee4dca7d5c2714eec0747",
+  "listed_sha256": "f865c582bec1bd57aa7f2242f3739f38987b7bf471fee4dca7d5c2714eec0747",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/encoder.onnx.data"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "frontend.onnx",
+  "bytes": 8697130,
+  "sha256": "cdbea06631920f25f6183e1389129e9c37106a766c6e130b7f0389b9531b43b7",
+  "listed_sha256": "cdbea06631920f25f6183e1389129e9c37106a766c6e130b7f0389b9531b43b7",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/frontend.onnx"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "joint.onnx",
+  "bytes": 11840320,
+  "sha256": "2e704908834b9f8cc7db88757b8966bac266e19bc00a527c46e9950281205253",
+  "listed_sha256": "2e704908834b9f8cc7db88757b8966bac266e19bc00a527c46e9950281205253",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/joint.onnx"
+ },
+ {
+  "repo": "FluidVoice-Labs/fluid-speech-mini-onnx",
+  "commit": "fc592620325027419883cf272e70588d8a788c0a",
+  "file": "tokenizer.json",
+  "bytes": 1159959,
+  "sha256": "7c200d88ac60da4de246cbd38e981a732f2e82580fdd285cb757d8d1f4af9627",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/fluid-speech-mini-onnx/tokenizer.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "added_tokens.json",
+  "bytes": 34648,
+  "sha256": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/added_tokens.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "config.json",
+  "bytes": 1228,
+  "sha256": "511ad25588a891b64556f3617e0224b09c11341b4fc84b02ead241cfa0e158c4",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/config.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "generation_config.json",
+  "bytes": 3561,
+  "sha256": "7505092075be7dfcd8af1efe498a23e67c57868b459ccbd0a15120bbf2525efe",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/generation_config.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "merges.txt",
+  "bytes": 493869,
+  "sha256": "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/merges.txt"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "normalizer.json",
+  "bytes": 52666,
+  "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/normalizer.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "preprocessor_config.json",
+  "bytes": 357,
+  "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/preprocessor_config.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "special_tokens_map.json",
+  "bytes": 2186,
+  "sha256": "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/special_tokens_map.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "tokenizer_config.json",
+  "bytes": 282873,
+  "sha256": "3c75940dfce3a294fca7041a5faff011677f1b68fa85e47511bb8cf6dccaded6",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/tokenizer_config.json"
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "vocab.json",
+  "bytes": 1036558,
+  "sha256": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387",
+  "listed_sha256": null,
+  "matches_listing": null,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/vocab.json"
+ },
+ {
+  "repo": "handy-computer/canary-1b-v2-gguf",
+  "commit": "692af661b140183b60e44f55ad03c59e1e77d078",
+  "file": "canary-1b-v2-Q8_0.gguf",
+  "bytes": 1144290016,
+  "sha256": "224f83d1bc487b3303b495a7d6874912fdece93de19d1a04b550829c30a5d289",
+  "listed_sha256": "224f83d1bc487b3303b495a7d6874912fdece93de19d1a04b550829c30a5d289",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/canary-1b-v2/canary-1b-v2-Q8_0.gguf",
+  "deleted_after_measuring": true
+ },
+ {
+  "repo": "handy-computer/cohere-transcribe-03-2026-gguf",
+  "commit": "7353b6040bdc1be9e5a3823d99d5fe12afe88264",
+  "file": "cohere-transcribe-03-2026-Q8_0.gguf",
+  "bytes": 2410655232,
+  "sha256": "931916663432fd895423a4291a8400221802b288967ca2d435fc5e3141c9e71e",
+  "listed_sha256": "931916663432fd895423a4291a8400221802b288967ca2d435fc5e3141c9e71e",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/cohere-transcribe/cohere-transcribe-03-2026-Q8_0.gguf",
+  "deleted_after_measuring": true
+ },
+ {
+  "repo": "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf",
+  "commit": "7fd3d424fc558edca2c53808578b0541ef52a81a",
+  "file": "Voxtral-Mini-4B-Realtime-2602-Q4_K_M.gguf",
+  "bytes": 2830493984,
+  "sha256": "39dc1f65539373a406edea7490505822d77c12edff521744678717eef4da4723",
+  "listed_sha256": "39dc1f65539373a406edea7490505822d77c12edff521744678717eef4da4723",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/voxtral-mini-4b-realtime/Voxtral-Mini-4B-Realtime-2602-Q4_K_M.gguf",
+  "deleted_after_measuring": true
+ },
+ {
+  "repo": "TheStageAI/thewhisper-large-v3-turbo",
+  "commit": "2495b5a00a3bafe2f9320f99ca8913201f6a7b91",
+  "file": "model.safetensors",
+  "bytes": 3235581408,
+  "sha256": "1d47f7ce51fb4c897639225ef268b8f0946862a82e59360b55d1bac70574fe4c",
+  "listed_sha256": "1d47f7ce51fb4c897639225ef268b8f0946862a82e59360b55d1bac70574fe4c",
+  "matches_listing": true,
+  "path": "/Users/mikwiseman/.openramble/voice/teachers/thewhisper-large-v3-turbo/hf/model.safetensors",
+  "deleted_after_measuring": true
+ }
+]

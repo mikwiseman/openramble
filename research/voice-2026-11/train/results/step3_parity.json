@@ -1,0 +1,563 @@
+{
+ "wer": {
+  "shipped_stored": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05049751243781095
+  },
+  "shipped_today_asr_bench": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05049751243781095
+  },
+  "roundtrip_q4km_asr_bench": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.04817586529466791,
+    "substitutions": 77,
+    "deletions": 20,
+    "insertions": 6,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.002806361085126286
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 80,
+    "deletions": 15,
+    "insertions": 5,
+    "deletion_rate": 0.007970244420828906,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05049751243781095
+  },
+  "engine_f32_metal_asr_bench": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "engine_f32_cpu_fork_cli": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_cpu_nemo_decoder": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_cpu_per_frame": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_cpu_global": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_cpu_kestrel": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_mps_nemo_decoder": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  },
+  "pytorch_mps_kestrel": {
+   "clips": 200,
+   "en": {
+    "n": 100,
+    "reference_words": 2138,
+    "wer": 0.0509822263797942,
+    "substitutions": 82,
+    "deletions": 20,
+    "insertions": 7,
+    "deletion_rate": 0.009354536950420954,
+    "insertion_rate": 0.003274087932647334
+   },
+   "ru": {
+    "n": 100,
+    "reference_words": 1882,
+    "wer": 0.053134962805526036,
+    "substitutions": 79,
+    "deletions": 16,
+    "insertions": 5,
+    "deletion_rate": 0.008501594048884165,
+    "insertion_rate": 0.002656748140276302
+   },
+   "pooled_wer": 0.05199004975124378
+  }
+ },
+ "same": [
+  {
+   "a": "shipped",
+   "b": "today",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 200,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "differing": []
+  },
+  {
+   "a": "shipped",
+   "b": "roundtrip_q4km",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 200,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "differing": []
+  },
+  {
+   "a": "shipped",
+   "b": "engine_f32",
+   "compared": 200,
+   "normalized_identical": 162,
+   "exact_identical": 146,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 83,
+    "exact_identical": 76
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 79,
+    "exact_identical": 70
+   },
+   "differing": 38
+  },
+  {
+   "a": "engine_f32_metal",
+   "b": "engine_f32_cpu",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 200,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "differing": []
+  },
+  {
+   "a": "engine_f32",
+   "b": "pytorch_cpu_kestrel",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 180,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 96
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 84
+   },
+   "differing": []
+  },
+  {
+   "a": "engine_f32",
+   "b": "pytorch_cpu_nemo",
+   "compared": 200,
+   "normalized_identical": 198,
+   "exact_identical": 176,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 98,
+    "exact_identical": 93
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 83
+   },
+   "differing": [
+    "en_us-17722393517246760407",
+    "en_us-7490665909832439995"
+   ]
+  },
+  {
+   "a": "engine_f32",
+   "b": "pytorch_mps_kestrel",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 185,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 97
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 88
+   },
+   "differing": []
+  },
+  {
+   "a": "engine_f32",
+   "b": "pytorch_mps_nemo",
+   "compared": 200,
+   "normalized_identical": 198,
+   "exact_identical": 176,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 98,
+    "exact_identical": 93
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 83
+   },
+   "differing": [
+    "en_us-17722393517246760407",
+    "en_us-7490665909832439995"
+   ]
+  },
+  {
+   "a": "shipped",
+   "b": "pytorch_cpu_kestrel",
+   "compared": 200,
+   "normalized_identical": 162,
+   "exact_identical": 135,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 83,
+    "exact_identical": 74
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 79,
+    "exact_identical": 61
+   },
+   "differing": 38
+  },
+  {
+   "a": "shipped",
+   "b": "pytorch_cpu_nemo",
+   "compared": 200,
+   "normalized_identical": 161,
+   "exact_identical": 133,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 82,
+    "exact_identical": 73
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 79,
+    "exact_identical": 60
+   },
+   "differing": 39
+  },
+  {
+   "a": "shipped",
+   "b": "pytorch_mps_kestrel",
+   "compared": 200,
+   "normalized_identical": 162,
+   "exact_identical": 140,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 83,
+    "exact_identical": 75
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 79,
+    "exact_identical": 65
+   },
+   "differing": 38
+  },
+  {
+   "a": "pytorch_cpu_per_frame",
+   "b": "pytorch_cpu_global",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 200,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "differing": []
+  },
+  {
+   "a": "pytorch_cpu_global",
+   "b": "pytorch_cpu_kestrel",
+   "compared": 200,
+   "normalized_identical": 198,
+   "exact_identical": 197,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 98,
+    "exact_identical": 97
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 100
+   },
+   "differing": [
+    "en_us-17722393517246760407",
+    "en_us-7490665909832439995"
+   ]
+  },
+  {
+   "a": "pytorch_cpu_kestrel",
+   "b": "pytorch_mps_kestrel",
+   "compared": 200,
+   "normalized_identical": 200,
+   "exact_identical": 180,
+   "en": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 96
+   },
+   "ru": {
+    "compared": 100,
+    "normalized_identical": 100,
+    "exact_identical": 84
+   },
+   "differing": []
+  }
+ ],
+ "speed": {
+  "cpu": {
+   "device": "cpu",
+   "clips": 200,
+   "audio_seconds": 2057.580000000001,
+   "wall_seconds": 272.3537620420102,
+   "encoder_seconds_one_pass": 126.19085084315157,
+   "encoder_real_time_factor": 16.30530253383791,
+   "peak_rss_bytes": 7094845440,
+   "mps_current_allocated": 0,
+   "mps_driver_allocated": 475136,
+   "out": "/Users/mikwiseman/.openramble/voice/train/out/step3/pytorch-cpu.jsonl"
+  },
+  "mps": {
+   "device": "mps",
+   "clips": 200,
+   "audio_seconds": 2057.580000000001,
+   "wall_seconds": 69.36200649999955,
+   "encoder_seconds_one_pass": 30.205704171094112,
+   "encoder_real_time_factor": 68.11892178858848,
+   "peak_rss_bytes": 6421561344,
+   "mps_current_allocated": 2477199616,
+   "mps_driver_allocated": 4424171520,
+   "out": "/Users/mikwiseman/.openramble/voice/train/out/step3/pytorch-mps.jsonl"
+  }
+ },
+ "kestrel_masks": {
+  "clips_where_mask_placement_changes_encoder_output": 64,
+  "all_have_valid_mel_frames_4_mod_8": true,
+  "largest_encoder_output_difference": 0.10239028930664062
+ },
+ "note": "pytorch-cpu.jsonl was written before text_of dropped the unknown token, so its exact-match counts are lower than the MPS file's; normalized counts are unaffected"
+}

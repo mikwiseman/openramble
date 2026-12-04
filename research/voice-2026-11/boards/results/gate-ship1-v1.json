@@ -1,0 +1,6234 @@
+{
+ "candidate": "ship1-v1-mix70",
+ "baseline": "shipped",
+ "model": {
+  "file": "parakeet-ultra-Q4_K_M.gguf",
+  "bytes": 486280032,
+  "sha256": "328333ebbbf70e6e7cefb7cbb7f435e5704e204757bbf3237904f47af31fa718"
+ },
+ "asr_bench": {
+  "sha256": "af73ef234cdd78e99be0e1bd06de5ca9f29644d85ce4500897fe7f20e896eba9",
+  "source_commit": "72b090abec817cfd829cd3919f5d3c649b3d6e27"
+ },
+ "rivals": {
+  "FluidVoice Pro": "fluid-speech-pro",
+  "FluidVoice Mini": "fluid-speech-mini-onnx",
+  "Apple": "phone-apple-speechtranscriber",
+  "TheStage Whisper": "thewhisper-large-v3-turbo",
+  "Whisper turbo": "whisper-large-v3-turbo"
+ },
+ "summary": {
+  "pass": 49,
+  "not shown": 19,
+  "fail": 11,
+  "not judged": 1,
+  "no goal": 1
+ },
+ "rows": [
+  {
+   "measure": "Clean speech, full FLEURS, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 5.098469772867632,
+    "margin": [
+     4.500276090557702,
+     5.704813868361075
+    ],
+    "clips": 647,
+    "drawn": 350
+   },
+   "shipped": {
+    "value": 4.8582995951417,
+    "margin": [
+     4.304753759532464,
+     5.406145213166359
+    ],
+    "clips": 647,
+    "drawn": 350
+   },
+   "gap": {
+    "gap": 0.24017017772593116,
+    "margin": [
+     -0.006781040211568945,
+     0.5025817555938034
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0494350282485875,
+     "margin": [
+      -0.0014124293785310001,
+      0.10307692307692304
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 4.851437590063816,
+     "margin": [
+      4.307713180923954,
+      5.402657266811279
+     ],
+     "clips": 647,
+     "drawn": 350,
+     "gap": 0.24703218280381495,
+     "gap_margin": [
+      -0.041146619119462186,
+      0.5366473661912161
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 5.379811981060866,
+     "margin": [
+      4.801738901330523,
+      5.999587657205691
+     ],
+     "clips": 647,
+     "drawn": 350,
+     "gap": -0.2813422081932346,
+     "gap_margin": [
+      -0.6205612631869264,
+      0.041365046535677547
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 8.049131956357648,
+     "margin": [
+      7.343041626597061,
+      8.768425402948065
+     ],
+     "clips": 647,
+     "drawn": 350,
+     "gap": -2.950662183490017,
+     "gap_margin": [
+      -3.466192657414371,
+      -2.4195201968423214
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 5.036711727166678,
+     "margin": [
+      4.447009301378233,
+      5.603186390332816
+     ],
+     "clips": 647,
+     "drawn": 350,
+     "gap": 0.06175804570095339,
+     "gap_margin": [
+      -0.3767998923428877,
+      0.48189355821699337
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 4.947505661154189,
+     "margin": [
+      4.39223697650664,
+      5.497903924128926
+     ],
+     "clips": 647,
+     "drawn": 350,
+     "gap": 0.15096411171344262,
+     "gap_margin": [
+      -0.22574907648105075,
+      0.5138259752552228
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 0.55 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Clean speech, full FLEURS, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 4.980792157901709,
+    "margin": [
+     4.336548054539408,
+     5.627336525218076
+    ],
+    "clips": 775,
+    "drawn": 344
+   },
+   "shipped": {
+    "value": 4.835077493707776,
+    "margin": [
+     4.182255478353822,
+     5.476660510730434
+    ],
+    "clips": 775,
+    "drawn": 344
+   },
+   "gap": {
+    "gap": 0.14571466419393275,
+    "margin": [
+     -0.05995603224302204,
+     0.357504215851602
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.030136986301369816,
+     "margin": [
+      -0.012430939226519383,
+      0.07704654895666124
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 4.682739435686846,
+     "margin": [
+      4.061998931052912,
+      5.348291155752674
+     ],
+     "clips": 775,
+     "drawn": 344,
+     "gap": 0.29805272221486295,
+     "gap_margin": [
+      -0.04433185560481362,
+      0.5948532264321738
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 5.06689627765267,
+     "margin": [
+      3.95249092708677,
+      6.7227451765805455
+     ],
+     "clips": 775,
+     "drawn": 344,
+     "gap": -0.08610411975096058,
+     "gap_margin": [
+      -1.6871584699453552,
+      0.9086749035758644
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 0.65 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise 10 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 6.594948550046772,
+    "margin": [
+     4.839482510781026,
+     8.41562902533276
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 6.314312441534144,
+    "margin": [
+     4.683727667793336,
+     7.949412827461607
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.2806361085126288,
+    "margin": [
+     -0.5183788878416584,
+     1.2807377049180335
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.04444444444444448,
+     "margin": [
+      -0.08275862068965519,
+      0.2133333333333333
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.63 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise 10 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.501594048884167,
+    "margin": [
+     6.681270536692223,
+     10.451680672268909
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 8.129649309245483,
+    "margin": [
+     6.359300476947535,
+     10.0
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.3719447396386827,
+    "margin": [
+     -0.4188481675392666,
+     1.2658227848101264
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.04575163398692816,
+     "margin": [
+      -0.04918032786885239,
+      0.1688311688311688
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.82 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise 5 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 7.811038353601497,
+    "margin": [
+     5.952380952380952,
+     9.702517162471395
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 7.623947614593078,
+    "margin": [
+     5.795627859684799,
+     9.416628387689482
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.18709073900841922,
+    "margin": [
+     -0.6217120994739367,
+     1.0434782608695654
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.02453987730061351,
+     "margin": [
+      -0.07894736842105268,
+      0.138157894736842
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 7.390084190832553,
+     "margin": [
+      5.5637616937469225,
+      9.238870272857827
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.42095416276894393,
+     "gap_margin": [
+      -0.4559270516717326,
+      1.2575888985255856
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 8.606173994387278,
+     "margin": [
+      6.487025948103792,
+      10.727788279773156
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.795135640785781,
+     "gap_margin": [
+      -1.708984375,
+      0.09203865623561985
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 14.686623012160899,
+     "margin": [
+      12.207527975584945,
+      17.353874037154508
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -6.875584658559402,
+     "gap_margin": [
+      -8.60165593376265,
+      -5.263157894736842
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 7.951356407857811,
+     "margin": [
+      6.135576447303316,
+      9.85267034990792
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.14031805425631372,
+     "gap_margin": [
+      -1.334604385128693,
+      1.0291595197255587
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 9.073900841908324,
+     "margin": [
+      6.901408450704226,
+      11.320754716981133
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.2628624883068276,
+     "gap_margin": [
+      -2.673521850899743,
+      0.047528517110266566
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 1.81 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise 5 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 12.539851222104145,
+    "margin": [
+     10.21860701576004,
+     15.153035624686403
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 12.167906482465462,
+    "margin": [
+     9.824747742963357,
+     14.73851030110935
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.3719447396386827,
+    "margin": [
+     -0.9784735812133085,
+     1.6251904520060936
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.030567685589519687,
+     "margin": [
+      -0.07531380753138082,
+      0.1450381679389312
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 11.902231668437832,
+     "margin": [
+      9.591944886062533,
+      14.484536082474229
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 0.6376195536663132,
+     "gap_margin": [
+      -0.33816425120772875,
+      1.60377358490566
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 12.699256110520723,
+     "margin": [
+      10.023640661938535,
+      15.488721804511279
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.1594048884165783,
+     "gap_margin": [
+      -1.9514767932489463,
+      1.510067114093959
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 2.46 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise as loud as you, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 12.909260991580918,
+    "margin": [
+     9.847365829640571,
+     16.091492776886035
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 13.985032740879328,
+    "margin": [
+     10.333006856023506,
+     17.716535433070867
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -1.0757717492984098,
+    "margin": [
+     -2.236951118475558,
+     0.09528346831824686
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.07692307692307693,
+     "margin": [
+      -0.14376996805111822,
+      0.008000000000000005
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 3.69 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, pink noise as loud as you, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 24.495217853347505,
+    "margin": [
+     21.19838872104733,
+     28.472622478386167
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 23.0605738575983,
+    "margin": [
+     19.839773798303487,
+     26.585769442912298
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 1.4346439957492048,
+    "margin": [
+     0.052938062466911795,
+     2.8507546115148106
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.062211981566820354,
+     "margin": [
+      0.002369668246445501,
+      0.12912912912912913
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 3.37 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, one voice 10 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 6.220767072029934,
+    "margin": [
+     4.597156398104266,
+     7.935034802784223
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 5.706267539756782,
+    "margin": [
+     4.176668266922707,
+     7.28538283062645
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.5144995322731528,
+    "margin": [
+     -0.09573958831977022,
+     1.174260216063879
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.09016393442622958,
+     "margin": [
+      -0.018518518518518472,
+      0.21495327102803732
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.55 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, one voice 10 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 7.0138150903294365,
+    "margin": [
+     5.549450549450549,
+     8.634646519158123
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 7.65143464399575,
+    "margin": [
+     5.875706214689266,
+     9.518773135906928
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -0.6376195536663132,
+    "margin": [
+     -1.9693654266958434,
+     0.510204081632653
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.08333333333333343,
+     "margin": [
+      -0.22929936305732493,
+      0.0719999999999999
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.82 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, one voice 5 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 11.27221702525725,
+    "margin": [
+     6.855049712192569,
+     16.28856624319419
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 19.971936389148738,
+    "margin": [
+     11.314229249011857,
+     29.076086956521742
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -8.699719363891486,
+    "margin": [
+     -14.367816091954023,
+     -3.732057416267942
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.43559718969555034,
+     "margin": [
+      -0.575371549893843,
+      -0.28370786516853935
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 12.488306828811973,
+     "margin": [
+      6.225296442687747,
+      20.398230088495577
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.2160898035547234,
+     "gap_margin": [
+      -4.476930105070808,
+      1.3301662707838489
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 11.27221702525725,
+     "margin": [
+      7.00888450148075,
+      15.911237016052878
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.0,
+     "gap_margin": [
+      -1.9000000000000004,
+      2.1170610211706102
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 46.632366697848454,
+     "margin": [
+      37.158203125,
+      55.9889857732905
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -35.3601496725912,
+     "gap_margin": [
+      -42.22115844901867,
+      -28.646080760095018
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 14.03180542563143,
+     "margin": [
+      9.053708439897697,
+      19.625292740046838
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.75958840037418,
+     "gap_margin": [
+      -8.444656488549619,
+      2.242911553110452
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 30.495790458372312,
+     "margin": [
+      19.423368740515933,
+      41.54205607476635
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -19.223573433115064,
+     "gap_margin": [
+      -28.36846929422548,
+      -10.694652673663168
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 8.88 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, one voice 5 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 14.452709883103083,
+    "margin": [
+     11.105424769703173,
+     18.161308516638467
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 19.1817215727949,
+    "margin": [
+     14.230343300110743,
+     24.684585847504113
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -4.729011689691817,
+    "margin": [
+     -8.60215053763441,
+     -1.3065326633165841
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.24653739612188366,
+     "margin": [
+      -0.3865030674846625,
+      -0.07878787878787874
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 15.568544102019127,
+     "margin": [
+      12.02375061850569,
+      19.71444261394838
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -1.1158342189160453,
+     "gap_margin": [
+      -3.7981859410430836,
+      1.330494944119212
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 25.717321997874603,
+     "margin": [
+      19.156883671291354,
+      33.08067135896048
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -11.264612114771522,
+     "gap_margin": [
+      -16.9931180518793,
+      -5.993690851735018
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 5.23 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, a room with echo, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 6.361085126286249,
+    "margin": [
+     4.601932811780948,
+     8.183538315988647
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 6.361085126286249,
+    "margin": [
+     4.741379310344827,
+     8.062418725617686
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.0,
+    "margin": [
+     -0.5904455179817497,
+     0.6187529747739173
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0,
+     "margin": [
+      -0.0967741935483872,
+      0.09917355371900825
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.66 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, a room with echo, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.129649309245483,
+    "margin": [
+     6.5775950668037,
+     9.801929913661757
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 8.129649309245483,
+    "margin": [
+     6.38547158758055,
+     10.005527915975678
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.0,
+    "margin": [
+     -0.981461286804798,
+     0.9004502251125577
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0,
+     "margin": [
+      -0.10784313725490197,
+      0.12162162162162146
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.81 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, speech 30 dB quieter, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 9.027128157156222,
+    "margin": [
+     6.819162710401382,
+     11.179245283018869
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 9.027128157156222,
+    "margin": [
+     6.700791065611912,
+     11.551312649164677
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.0,
+    "margin": [
+     -0.8357915437561453,
+     0.7791017415215401
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0,
+     "margin": [
+      -0.08212560386473436,
+      0.09340659340659342
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 2.43 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, speech 30 dB quieter, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 6.057385759829968,
+    "margin": [
+     4.577464788732395,
+     7.67181672882259
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 5.951115834218916,
+    "margin": [
+     4.393190554640308,
+     7.658881042911461
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.1062699256110522,
+    "margin": [
+     -0.6279434850863421,
+     0.7816571130797291
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.017857142857142877,
+     "margin": [
+      -0.09374999999999994,
+      0.15217391304347827
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.63 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, quiet speech raised again, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.699719363891488,
+    "margin": [
+     6.593406593406594,
+     10.74665515753129
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 8.93358278765201,
+    "margin": [
+     6.621923937360179,
+     11.524163568773234
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -0.23386342376052333,
+    "margin": [
+     -1.2345679012345678,
+     0.5691768826619967
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.02617801047120413,
+     "margin": [
+      -0.12182741116751278,
+      0.0684931506849314
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 2.45 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Noise, quiet speech raised again, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 5.791710945802338,
+    "margin": [
+     4.405286343612335,
+     7.300884955752212
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 6.004250797024442,
+    "margin": [
+     4.419066534260178,
+     7.823691460055096
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -0.2125398512221044,
+    "margin": [
+     -0.9925558312655091,
+     0.4484304932735425
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.035398230088495616,
+     "margin": [
+      -0.14782608695652172,
+      0.08888888888888888
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.70 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, one far voice 5 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 7.015902712815715,
+    "margin": [
+     5.281342546890425,
+     8.761061946902656
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 10.430308699719363,
+    "margin": [
+     7.07876370887338,
+     14.253187613843352
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -3.4144059869036485,
+    "margin": [
+     -6.35305528612997,
+     -1.1865211200759367
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.32735426008968616,
+     "margin": [
+      -0.46518105849582175,
+      -0.15151515151515155
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 6.875584658559402,
+     "margin": [
+      5.265654648956357,
+      8.655126498002662
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.14031805425631372,
+     "gap_margin": [
+      -0.5700712589073633,
+      0.7768666378938277
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 7.764265668849392,
+     "margin": [
+      6.013667425968109,
+      9.617918313570488
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.7483629560336769,
+     "gap_margin": [
+      -1.541950113378686,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 20.533208606173993,
+     "margin": [
+      16.781927155371136,
+      24.308300395256918
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -13.517305893358278,
+     "gap_margin": [
+      -16.593673965936738,
+      -10.617177384548986
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 11.17867165575304,
+     "margin": [
+      7.6923076923076925,
+      14.990512333965844
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -4.162768942937325,
+     "gap_margin": [
+      -7.467853610286845,
+      -1.4875239923224566
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 9.260991580916745,
+     "margin": [
+      7.0559610705596105,
+      11.57844990548204
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.2450888681010293,
+     "gap_margin": [
+      -3.6228518346493264,
+      -1.0298661174047374
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under FluidVoice Pro and Mini",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, one far voice 5 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.235919234856535,
+    "margin": [
+     6.517094017094018,
+     10.227272727272728
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 12.114771519659936,
+    "margin": [
+     9.26517571884984,
+     15.265700483091788
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -3.878852284803401,
+    "margin": [
+     -5.9330628803245435,
+     -1.948775055679286
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.3201754385964912,
+     "margin": [
+      -0.4203539823008849,
+      -0.19444444444444456
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 8.767268862911797,
+     "margin": [
+      6.7596566523605155,
+      11.304347826086957
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.531349628055261,
+     "gap_margin": [
+      -2.586206896551725,
+      1.0764872521246458
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 8.554729011689693,
+     "margin": [
+      6.402915148360229,
+      11.159263271939327
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.3188097768331566,
+     "gap_margin": [
+      -2.6578073089701,
+      1.837270341207349
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 11.79596174282678,
+     "margin": [
+      8.941709111488398,
+      15.339918651946544
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -3.5600425079702442,
+     "gap_margin": [
+      -6.378704168759416,
+      -1.1156186612576058
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under FluidVoice Pro and Mini",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, one near voice in the other language, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 10.430308699719363,
+    "margin": [
+     7.419354838709677,
+     13.857677902621724
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 21.09448082319925,
+    "margin": [
+     14.441147378832838,
+     27.874087591240876
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -10.664172123479888,
+    "margin": [
+     -16.837983357807147,
+     -5.247670426679744
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.5055432372505544,
+     "margin": [
+      -0.6357894736842106,
+      -0.3299999999999999
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 13.04957904583723,
+     "margin": [
+      8.564593301435407,
+      17.936802973977695
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.6192703461178675,
+     "gap_margin": [
+      -6.223479490806223,
+      0.6015733456733001
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 10.336763330215154,
+     "margin": [
+      7.061855670103093,
+      14.007003501750875
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.09354536950420961,
+     "gap_margin": [
+      -2.190780465540848,
+      2.2381378692927485
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 23.99438727782975,
+     "margin": [
+      18.882978723404257,
+      29.20550377274745
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -13.564078578110383,
+     "gap_margin": [
+      -17.634940255459412,
+      -9.453993933265926
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 17.680074836295603,
+     "margin": [
+      10.9864422627396,
+      24.55913978494624
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -7.249766136576239,
+     "gap_margin": [
+      -12.774193548387098,
+      -1.6658954187875983
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 12.815715622076706,
+     "margin": [
+      8.146821844225604,
+      18.522119591638308
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.385406922357343,
+     "gap_margin": [
+      -7.618129218900674,
+      2.239161505478801
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under FluidVoice Pro and Mini",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, one near voice in the other language, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 10.095642933049948,
+    "margin": [
+     8.290685772773797,
+     11.898323418063818
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 11.849096705632306,
+    "margin": [
+     8.845928529584066,
+     15.510406342913777
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -1.7534537725823585,
+    "margin": [
+     -4.822469528351882,
+     0.47999999999999987
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.14798206278026899,
+     "margin": [
+      -0.3274647887323944,
+      0.05000000000000002
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 9.351753453772583,
+     "margin": [
+      7.275624004248539,
+      11.864406779661017
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 0.7438894792773654,
+     "gap_margin": [
+      -1.5393073117097311,
+      2.321532211259432
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 6.588735387885228,
+     "margin": [
+      5.069839627521986,
+      8.222958057395143
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 3.5069075451647196,
+     "gap_margin": [
+      1.96969696969697,
+      5.0410958904109595
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 11.53028692879915,
+     "margin": [
+      8.946772366930917,
+      14.300572022880914
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -1.4346439957492019,
+     "gap_margin": [
+      -4.078212290502793,
+      0.8796041781198471
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under FluidVoice Pro and Mini",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, four far voices 10 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 6.17399438727783,
+    "margin": [
+     4.580852038479157,
+     7.802340702210664
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 5.940130963517306,
+    "margin": [
+     4.368471035137702,
+     7.470997679814386
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 0.23386342376052402,
+    "margin": [
+     -0.20304568527918787,
+     0.6603773584905659
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.03937007874015751,
+     "margin": [
+      -0.036697247706421916,
+      0.1145833333333334
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 6.033676333021516,
+     "margin": [
+      4.447632711621234,
+      7.661108607480847
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.1403180542563144,
+     "gap_margin": [
+      -0.4534005037783374,
+      0.7054673721340388
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 6.361085126286249,
+     "margin": [
+      4.709274387313791,
+      8.084914182475158
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.18709073900841922,
+     "gap_margin": [
+      -0.9404388714733536,
+      0.5196032120925835
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 11.318989710009355,
+     "margin": [
+      9.13978494623656,
+      13.649851632047477
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -5.144995322731524,
+     "gap_margin": [
+      -6.6904549509366635,
+      -3.740065451145395
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 6.361085126286249,
+     "margin": [
+      4.712041884816754,
+      8.054342552159147
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.18709073900841922,
+     "gap_margin": [
+      -1.0973936899862826,
+      0.7072135785007067
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 6.641721234798878,
+     "margin": [
+      5.096153846153846,
+      8.25082508250825
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.46772684752104804,
+     "gap_margin": [
+      -1.42721217887726,
+      0.39177277179236053
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, four far voices 10 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.182784272051009,
+    "margin": [
+     6.3911845730027546,
+     10.164981373070782
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 7.970244420828905,
+    "margin": [
+     6.08649225840897,
+     9.922394678492239
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.2125398512221044,
+    "margin": [
+     -0.6546644844517182,
+     1.1123470522803116
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0266666666666667,
+     "margin": [
+      -0.07482993197278917,
+      0.15646258503401372
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 8.289054197662061,
+     "margin": [
+      6.129597197898424,
+      10.710194730813287
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.1062699256110522,
+     "gap_margin": [
+      -2.0207253886010372,
+      1.370533529123838
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 6.748140276301806,
+     "margin": [
+      5.030181086519115,
+      8.591625883632409
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 1.4346439957492032,
+     "gap_margin": [
+      -0.050916496945009604,
+      2.872928176795579
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 7.0669500531349625,
+     "margin": [
+      5.299417064122947,
+      8.897176345231752
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 1.1158342189160466,
+     "gap_margin": [
+      -0.0994530084535053,
+      2.4328433857070446
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, four far voices 5 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 7.857811038353601,
+    "margin": [
+     5.824330671676844,
+     10.064134188455846
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 8.185219831618335,
+    "margin": [
+     6.049822064056939,
+     10.292772186642269
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -0.32740879326473293,
+    "margin": [
+     -1.1358855700462773,
+     0.5005005005005003
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.039999999999999945,
+     "margin": [
+      -0.13372093023255824,
+      0.06756756756756754
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 7.717492984097288,
+     "margin": [
+      5.703238279362011,
+      9.781089892873778
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.14031805425631372,
+     "gap_margin": [
+      -0.6858710562414259,
+      1.04265402843602
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 9.073900841908324,
+     "margin": [
+      6.790402897238569,
+      11.487758945386064
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.2160898035547234,
+     "gap_margin": [
+      -2.472014925373135,
+      -0.09629272989889193
+     ],
+     "gap_shown": true
+    },
+    "Apple": {
+     "value": 17.633302151543496,
+     "margin": [
+      14.591254752851713,
+      20.91152815013405
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -9.775491113189897,
+     "gap_margin": [
+      -12.19065077910174,
+      -7.580037664783429
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 9.354536950420954,
+     "margin": [
+      7.161125319693094,
+      11.589831968978888
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.4967259120673524,
+     "gap_margin": [
+      -2.738432483474977,
+      -0.2545824847250508
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 10.664172123479888,
+     "margin": [
+      7.8231292517006805,
+      14.112903225806454
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.806361085126287,
+     "gap_margin": [
+      -5.662100456621004,
+      -0.5724350506384854
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, four far voices 5 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 12.380446333687567,
+    "margin": [
+     9.957627118644067,
+     15.0
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 11.955366631243358,
+    "margin": [
+     9.529025191675794,
+     14.530332681017613
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.4250797024442088,
+    "margin": [
+     -0.6225240520656483,
+     1.4760147601476024
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0355555555555556,
+     "margin": [
+      -0.05084745762711866,
+      0.1325966850828729
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 11.689691817215728,
+     "margin": [
+      9.175257731958762,
+      14.446227929373997
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 0.6907545164718393,
+     "gap_margin": [
+      -1.3032581453634076,
+      2.356722013926084
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 8.660998937300745,
+     "margin": [
+      6.571277159512453,
+      10.829371368198625
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 3.7194473963868226,
+     "gap_margin": [
+      2.099737532808399,
+      5.441810344827587
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 12.75239107332625,
+     "margin": [
+      9.994447529150472,
+      15.606627471940138
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.3719447396386827,
+     "gap_margin": [
+      -2.580645161290322,
+      1.7718715393133992
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, four far voices as loud as you, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 17.96071094480823,
+    "margin": [
+     14.096715328467152,
+     21.905651564689396
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 21.749298409728716,
+    "margin": [
+     17.130518234165066,
+     26.356945722171115
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -3.788587464920487,
+    "margin": [
+     -5.522319374137139,
+     -2.0398481973434524
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.1741935483870968,
+     "margin": [
+      -0.2454728370221328,
+      -0.1056105610561056
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 18.709073900841908,
+     "margin": [
+      14.603174603174605,
+      22.982991713911904
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.7483629560336769,
+     "gap_margin": [
+      -1.898734177215189,
+      0.38891589693728634
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 22.497661365762394,
+     "margin": [
+      17.857142857142858,
+      27.173913043478258
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -4.536950420954164,
+     "gap_margin": [
+      -6.58970658970659,
+      -2.7155788470700326
+     ],
+     "gap_shown": true
+    },
+    "Apple": {
+     "value": 37.090739008419085,
+     "margin": [
+      31.628135759960653,
+      42.57425742574257
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -19.13002806361085,
+     "gap_margin": [
+      -22.530864197530867,
+      -15.75840145322434
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 23.058933582787652,
+     "margin": [
+      17.25,
+      29.071274298056153
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -5.098222637979422,
+     "gap_margin": [
+      -8.79120879120879,
+      -1.876172607879925
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 26.613657623947613,
+     "margin": [
+      20.918125887363935,
+      32.572227399813606
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -8.652946679139381,
+     "gap_margin": [
+      -11.921529175050305,
+      -5.5988985773290505
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, four far voices as loud as you, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 28.26780021253985,
+    "margin": [
+     24.59189046866772,
+     32.01189296333003
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 29.277364505844844,
+    "margin": [
+     25.426721600941733,
+     33.62068965517241
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -1.009564293304993,
+    "margin": [
+     -2.8183716075156573,
+     0.6940736785904955
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.034482758620689606,
+     "margin": [
+      -0.09075342465753423,
+      0.024999999999999883
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 27.470775770456964,
+     "margin": [
+      23.512051155927203,
+      31.815626756604836
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 0.7970244420828887,
+     "gap_margin": [
+      -1.1223944414751441,
+      2.48283148441627
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 24.760892667375135,
+     "margin": [
+      18.83505715841045,
+      33.17435082140964
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 3.506907545164717,
+     "gap_margin": [
+      -3.374397429030529,
+      8.025603151157062
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 29.330499468650373,
+     "margin": [
+      25.471159337521414,
+      33.28050713153724
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -1.062699256110522,
+     "gap_margin": [
+      -3.414634146341461,
+      1.428571428571429
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, eight far voices 5 dB under, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 9.728718428437793,
+    "margin": [
+     7.4695121951219505,
+     11.943587483472895
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 10.009354536950422,
+    "margin": [
+     7.765237020316026,
+     12.228024369016536
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -0.2806361085126288,
+    "margin": [
+     -1.1278195488721803,
+     0.4946043165467623
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.028037383177570114,
+     "margin": [
+      -0.107843137254902,
+      0.05291005291005284
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 9.448082319925163,
+     "margin": [
+      7.380073800738007,
+      11.531766753698868
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.2806361085126288,
+     "gap_margin": [
+      -0.4219409282700426,
+      0.9610983981693368
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 10.102899906454631,
+     "margin": [
+      7.768924302788845,
+      12.429906542056075
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.37418147801683843,
+     "gap_margin": [
+      -1.1959521619135245,
+      0.4446420631391723
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 18.802619270346117,
+     "margin": [
+      15.065913370998116,
+      22.450933460986118
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -9.073900841908326,
+     "gap_margin": [
+      -11.368110236220472,
+      -6.623735050597977
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 9.260991580916745,
+     "margin": [
+      6.898238747553815,
+      11.564023039432875
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.46772684752104804,
+     "gap_margin": [
+      -0.7156488549618325,
+      1.6069788797061515
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 10.851262862488307,
+     "margin": [
+      8.0,
+      13.648293963254593
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.122544434050514,
+     "gap_margin": [
+      -2.5280898876404487,
+      0.15649452269170527
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, eight far voices 5 dB under, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 14.718384697130713,
+    "margin": [
+     12.077789150460594,
+     17.551462621885157
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 14.34643995749203,
+    "margin": [
+     11.742006615214995,
+     17.1303873431533
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 0.3719447396386827,
+    "margin": [
+     -0.7959067652075047,
+     1.554126473740622
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.025925925925925956,
+     "margin": [
+      -0.05323193916349811,
+      0.11363636363636374
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 13.177470775770455,
+     "margin": [
+      10.876623376623376,
+      15.597920277296359
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 1.5409139213602567,
+     "gap_margin": [
+      0.21085925144965767,
+      2.873239436619718
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 10.680127523910734,
+     "margin": [
+      8.49604221635884,
+      13.026607538802661
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 4.0382571732199795,
+     "gap_margin": [
+      2.2210184182015174,
+      5.998983223182511
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 14.293304994686503,
+     "margin": [
+      11.921611322808928,
+      16.75392670157068
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": 0.4250797024442088,
+     "gap_margin": [
+      -1.4384656366542348,
+      2.262210796915165
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "under shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Crowd, a voice after you, 15 dB under, English: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 5.0,
+    "margin": [
+     1.0309278350515463,
+     9.523809523809524
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 78.0,
+    "margin": [
+     70.0,
+     85.43689320388349
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -73.0,
+    "margin": [
+     -81.44329896907216,
+     -63.725490196078425
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9358974358974358,
+     "margin": [
+      -0.987012987012987,
+      -0.8795180722891567
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 9.0,
+     "margin": [
+      4.0,
+      14.85148514851485
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -3.9999999999999996,
+     "gap_margin": [
+      -8.823529411764705,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 4.0,
+     "margin": [
+      0.9803921568627451,
+      8.0
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 1.0000000000000002,
+     "gap_margin": [
+      -2.0408163265306123,
+      4.716981132075471
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 76.0,
+     "margin": [
+      67.36842105263158,
+      84.0
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -71.0,
+     "gap_margin": [
+      -79.41176470588235,
+      -62.24489795918367
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 6.0,
+     "margin": [
+      1.9607843137254901,
+      11.0
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.9999999999999996,
+     "gap_margin": [
+      -5.208333333333334,
+      3.0000000000000004
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 14.000000000000002,
+     "margin": [
+      7.766990291262135,
+      21.0
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -9.000000000000002,
+     "gap_margin": [
+      -16.0,
+      -2.8571428571428568
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 15 dB under, English: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 26.660430308699716,
+    "margin": [
+     22.882096069868997,
+     30.38537549407115
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -26.660430308699716,
+    "margin": [
+     -30.413140866102538,
+     -22.883597883597883
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 1.8709073900841908,
+     "margin": [
+      0.37174721189591076,
+      3.6609829488465397
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.8709073900841908,
+     "gap_margin": [
+      -3.6664992466097437,
+      -0.3740065451145395
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 0.18709073900841908,
+     "margin": [
+      0.0,
+      0.5785920925747349
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.18709073900841908,
+     "gap_margin": [
+      -0.5794302269435055,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 17.633302151543496,
+     "margin": [
+      14.99312242090784,
+      20.642201834862387
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -17.633302151543496,
+     "gap_margin": [
+      -20.652173913043477,
+      -15.017211703958692
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 1.028999064546305,
+     "margin": [
+      0.0,
+      2.3170089520800423
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.028999064546305,
+     "gap_margin": [
+      -2.3299161230195713,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 5.09822263797942,
+     "margin": [
+      2.573048408198866,
+      7.707910750507099
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -5.09822263797942,
+     "gap_margin": [
+      -7.7099586966498395,
+      -2.580971659919028
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 15 dB under, Russian: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 3.0,
+    "margin": [
+     0.0,
+     6.730769230769231
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 93.0,
+    "margin": [
+     87.62886597938144,
+     97.9381443298969
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -90.0,
+    "margin": [
+     -95.6989247311828,
+     -83.80952380952381
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9677419354838709,
+     "margin": [
+      -1.0,
+      -0.9278350515463918
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 9.0,
+     "margin": [
+      3.9603960396039604,
+      15.384615384615385
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -6.0,
+     "gap_margin": [
+      -11.224489795918368,
+      -1.9607843137254901
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 6.0,
+     "margin": [
+      1.8867924528301887,
+      11.34020618556701
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -3.0,
+     "gap_margin": [
+      -7.920792079207921,
+      1.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 25.0,
+     "margin": [
+      17.0,
+      32.6530612244898
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -22.0,
+     "gap_margin": [
+      -30.09708737864078,
+      -14.000000000000002
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 15 dB under, Russian: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 32.784272051009566,
+    "margin": [
+     29.04206791687785,
+     36.97339246119734
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -32.784272051009566,
+    "margin": [
+     -36.994535519125684,
+     -29.044117647058826
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 0.7970244420828906,
+     "margin": [
+      0.0,
+      1.989247311827957
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.7970244420828906,
+     "gap_margin": [
+      -2.0032485110990796,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 1.2221041445270988,
+     "margin": [
+      0.0,
+      2.8146574614976103
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -1.2221041445270988,
+     "gap_margin": [
+      -2.855603448275862,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 9.77683315621679,
+     "margin": [
+      6.625141562853908,
+      13.00563236047107
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -9.77683315621679,
+     "gap_margin": [
+      -13.00639658848614,
+      -6.648793565683646
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 10 dB under, English: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 3.0,
+    "margin": [
+     0.0,
+     6.666666666666667
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 68.0,
+    "margin": [
+     58.58585858585859,
+     76.69902912621359
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -65.0,
+    "margin": [
+     -74.22680412371133,
+     -55.10204081632652
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9558823529411764,
+     "margin": [
+      -1.0,
+      -0.9041095890410958
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 12.0,
+     "margin": [
+      6.185567010309279,
+      19.0
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -9.0,
+     "gap_margin": [
+      -15.686274509803921,
+      -3.061224489795918
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 7.000000000000001,
+     "margin": [
+      2.0202020202020203,
+      12.871287128712872
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -4.000000000000001,
+     "gap_margin": [
+      -8.91089108910891,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 90.0,
+     "margin": [
+      83.83838383838383,
+      95.28301886792453
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -87.0,
+     "gap_margin": [
+      -93.0,
+      -80.3921568627451
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 7.000000000000001,
+     "margin": [
+      2.803738317757009,
+      12.371134020618557
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -4.000000000000001,
+     "gap_margin": [
+      -9.090909090909092,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 22.0,
+     "margin": [
+      14.285714285714285,
+      30.303030303030305
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -19.0,
+     "gap_margin": [
+      -26.732673267326728,
+      -11.34020618556701
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 10 dB under, English: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 24.321796071094482,
+    "margin": [
+     20.219123505976093,
+     28.46991946944576
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -24.321796071094482,
+    "margin": [
+     -28.4729586426299,
+     -20.22022022022022
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 3.086997193638915,
+     "margin": [
+      1.2871726586773191,
+      5.334675390035229
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -3.086997193638915,
+     "gap_margin": [
+      -5.335291238374939,
+      -1.2871726586773191
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 0.841908325537886,
+     "margin": [
+      0.0,
+      1.9616788321167884
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.841908325537886,
+     "gap_margin": [
+      -1.9650655021834063,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 23.760523854069223,
+     "margin": [
+      20.935513169845596,
+      26.776246023329797
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -23.760523854069223,
+     "gap_margin": [
+      -26.786606696651678,
+      -20.938794293603312
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 1.683816651075772,
+     "margin": [
+      0.4273504273504274,
+      3.293135435992579
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.683816651075772,
+     "gap_margin": [
+      -3.2947462154942118,
+      -0.42836744407425037
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 7.062675397567821,
+     "margin": [
+      4.095409540954095,
+      10.153994225216554
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -7.062675397567821,
+     "gap_margin": [
+      -10.154422087037904,
+      -4.114583333333333
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 10 dB under, Russian: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 4.0,
+    "margin": [
+     0.9900990099009901,
+     8.16326530612245
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 91.0,
+    "margin": [
+     84.84848484848484,
+     96.07843137254902
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -87.0,
+    "margin": [
+     -93.06930693069307,
+     -79.7979797979798
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.956043956043956,
+     "margin": [
+      -0.989247311827957,
+      -0.91
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 13.0,
+     "margin": [
+      7.142857142857142,
+      20.0
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -9.0,
+     "gap_margin": [
+      -16.0,
+      -3.0
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 11.0,
+     "margin": [
+      5.05050505050505,
+      17.82178217821782
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -7.000000000000001,
+     "gap_margin": [
+      -12.5,
+      -2.061855670103093
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 36.0,
+     "margin": [
+      27.27272727272727,
+      45.16129032258064
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -32.0,
+     "gap_margin": [
+      -41.23711340206185,
+      -23.46938775510204
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice after you, 10 dB under, Russian: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 34.21891604675877,
+    "margin": [
+     30.311158798283262,
+     38.43896713615024
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -34.21891604675877,
+    "margin": [
+     -38.4953322350357,
+     -30.330188679245285
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 3.1880977683315623,
+     "margin": [
+      1.407716371220021,
+      5.37525354969574
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -3.1880977683315623,
+     "gap_margin": [
+      -5.3832650672908136,
+      -1.4108352144469527
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 3.825717321997875,
+     "margin": [
+      1.3793103448275863,
+      6.965699208443271
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -3.825717321997875,
+     "gap_margin": [
+      -6.991774383078731,
+      -1.381074168797954
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 12.592986184909671,
+     "margin": [
+      9.419904204364023,
+      16.042216358839053
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -12.592986184909671,
+     "gap_margin": [
+      -16.08114794656111,
+      -9.420682187330806
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice before you, 15 dB under, English: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 3.0,
+    "margin": [
+     0.0,
+     6.25
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 69.0,
+    "margin": [
+     59.80392156862745,
+     77.45098039215686
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -65.99999999999999,
+    "margin": [
+     -74.50980392156863,
+     -56.86274509803921
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9565217391304347,
+     "margin": [
+      -1.0,
+      -0.9062500000000001
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 10.0,
+     "margin": [
+      3.9603960396039604,
+      16.666666666666664
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -7.000000000000001,
+     "gap_margin": [
+      -12.000000000000002,
+      -2.0618556701030926
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 5.0,
+     "margin": [
+      0.9900990099009901,
+      10.1010101010101
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.0000000000000004,
+     "gap_margin": [
+      -6.0,
+      1.98019801980198
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 93.0,
+     "margin": [
+      87.75510204081633,
+      97.9381443298969
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -90.0,
+     "gap_margin": [
+      -95.87628865979381,
+      -84.00000000000001
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 3.0,
+     "margin": [
+      0.0,
+      7.000000000000001
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.0,
+     "gap_margin": [
+      -4.081632653061225,
+      3.9215686274509802
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 6.0,
+     "margin": [
+      1.9801980198019802,
+      11.11111111111111
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -3.0,
+     "gap_margin": [
+      -7.920792079207921,
+      1.0
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice before you, 15 dB under, English: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.04677268475210477,
+    "margin": [
+     0.0,
+     0.1529831718510964
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 20.67352666043031,
+    "margin": [
+     17.222963951935917,
+     24.327069578466226
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -20.626753975678202,
+    "margin": [
+     -24.324324324324326,
+     -17.23493694535264
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.997737556561086,
+     "margin": [
+      -1.0,
+      -0.9922077922077922
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 2.5724976613657624,
+     "margin": [
+      0.9134406263592866,
+      4.472843450479233
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -2.525724976613658,
+     "gap_margin": [
+      -4.4272021907804655,
+      -0.8534850640113797
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 0.7015902712815716,
+     "margin": [
+      0.0,
+      1.6309412861136998
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -0.6548175865294668,
+     "gap_margin": [
+      -1.5751789976133648,
+      0.045599635202918376
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 19.083255378858745,
+     "margin": [
+      16.30695443645084,
+      22.025316455696203
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -19.036482694106642,
+     "gap_margin": [
+      -21.989795918367346,
+      -16.284201235657548
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 0.04677268475210477,
+     "margin": [
+      0.0,
+      0.1529831718510964
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": 0.0,
+     "gap_margin": [
+      0.0,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 1.7773620205799812,
+     "margin": [
+      0.34173430158052115,
+      3.7101702313400264
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -1.7305893358278763,
+     "gap_margin": [
+      -3.6674816625916873,
+      -0.27409776153494747
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice before you, 15 dB under, Russian: bad takes",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 2.0,
+    "margin": [
+     0.0,
+     4.9504950495049505
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 89.0,
+    "margin": [
+     82.82828282828282,
+     94.94949494949495
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -87.0,
+    "margin": [
+     -93.20388349514563,
+     -80.61224489795919
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9775280898876404,
+     "margin": [
+      -1.0,
+      -0.9438202247191011
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 7.000000000000001,
+     "margin": [
+      2.1052631578947367,
+      12.5
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -5.0,
+     "gap_margin": [
+      -9.900990099009901,
+      -1.0000000000000002
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 7.000000000000001,
+     "margin": [
+      2.8301886792452833,
+      12.244897959183673
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -5.0,
+     "gap_margin": [
+      -10.526315789473683,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "Whisper turbo": {
+     "value": 12.0,
+     "margin": [
+      5.88235294117647,
+      18.81188118811881
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -10.0,
+     "gap_margin": [
+      -17.17171717171717,
+      -3.7735849056603765
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 13%",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, a voice before you, 15 dB under, Russian: their words per 100 of yours",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 26.567481402763015,
+    "margin": [
+     23.874345549738223,
+     29.586488060570765
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -26.567481402763015,
+    "margin": [
+     -29.607083563918096,
+     -23.874345549738223
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 0.4782146652497344,
+     "margin": [
+      0.0,
+      1.3043478260869565
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -0.4782146652497344,
+     "gap_margin": [
+      -1.3100436681222707,
+      0.0
+     ],
+     "gap_shown": false
+    },
+    "TheStage Whisper": {
+     "value": 1.8065887353878853,
+     "margin": [
+      0.4453240969816922,
+      3.4759358288770055
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -1.8065887353878853,
+     "gap_margin": [
+      -3.477344573234984,
+      -0.44767767207610526
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 3.825717321997875,
+     "margin": [
+      1.8518518518518516,
+      6.174264281592614
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -3.825717321997875,
+     "gap_margin": [
+      -6.185002736726874,
+      -1.853932584269663
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 3.5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, you say nothing, one far voice, English: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 22.37020753863063,
+    "margin": [
+     13.820009257422466,
+     33.02579914725508
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 138.81166354173402,
+    "margin": [
+     130.81167984704962,
+     146.7667230782934
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -116.44145600310338,
+    "margin": [
+     -128.4087438369912,
+     -103.21771834517341
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.8388448998602702,
+     "margin": [
+      -0.9013100436681222,
+      -0.7618304732189287
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 136.29016616021204,
+     "margin": [
+      128.4910034220113,
+      144.60531230089856
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -113.91995862158142,
+     "gap_margin": [
+      -125.82165447104055,
+      -100.41116141550403
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 123.10079524148185,
+     "margin": [
+      111.73619140798719,
+      133.71341372952122
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -100.73058770285121,
+     "gap_margin": [
+      -113.37892485867333,
+      -86.39999999999999
+     ],
+     "gap_shown": true
+    },
+    "Apple": {
+     "value": 137.71254929850647,
+     "margin": [
+      129.7696264817714,
+      145.84881738294058
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -115.34234175987586,
+     "gap_margin": [
+      -126.99936718528377,
+      -102.11191413857271
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 116.44145600310337,
+     "margin": [
+      103.32590737929539,
+      129.2648064135231
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -94.07124846447275,
+     "gap_margin": [
+      -108.84451076180937,
+      -78.84677680596047
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 102.60554729423933,
+     "margin": [
+      89.58056143259101,
+      115.67402407880336
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -80.2353397556087,
+     "gap_margin": [
+      -93.35683055233339,
+      -66.06367583212734
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 8.0 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, you say nothing, one far voice, Russian: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 30.808456390098804,
+    "margin": [
+     22.925824940181407,
+     39.949305708618034
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 111.28226920216723,
+    "margin": [
+     98.94509061401136,
+     133.00918422474336
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -80.47381281206842,
+    "margin": [
+     -104.88586099954242,
+     -63.44376831192247
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.7231503579952266,
+     "margin": [
+      -0.8058659217877094,
+      -0.6277955271565495
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 100.33995538085627,
+     "margin": [
+      95.71185358586933,
+      105.49895994453037
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -69.53149899075747,
+     "gap_margin": [
+      -79.7610681658468,
+      -59.07264632424802
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 92.53160522681398,
+     "margin": [
+      88.01994080074778,
+      97.53320683111956
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -61.72314883671518,
+     "gap_margin": [
+      -70.28568411047158,
+      -52.50750107158165
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 80.52693084032721,
+     "margin": [
+      72.43844320889596,
+      88.29344432882415
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -49.718474450228406,
+     "gap_margin": [
+      -59.335065485974866,
+      -39.89890842609023
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 17.0 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, you say nothing, four far voices, English: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 1.1637680222409,
+    "margin": [
+     0.0,
+     3.2188106380550168
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 53.46867524406802,
+    "margin": [
+     42.541721357584834,
+     64.47446430083848
+    ],
+    "clips": 100,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": -52.30490722182711,
+    "margin": [
+     -63.45720052237921,
+     -41.352172312223864
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9782345828295042,
+     "margin": [
+      -1.0,
+      -0.9400544959128065
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 30.451929915303545,
+     "margin": [
+      21.65835763333647,
+      39.01860407042078
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -29.288161893062643,
+     "gap_margin": [
+      -37.84873512388633,
+      -20.565794107289584
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 35.300963341307295,
+     "margin": [
+      24.822311996370622,
+      45.11320331764179
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -34.13719531906639,
+     "gap_margin": [
+      -43.83913232463312,
+      -24.204031941893813
+     ],
+     "gap_shown": true
+    },
+    "Apple": {
+     "value": 22.628822654684164,
+     "margin": [
+      15.467179114621173,
+      29.766487041313827
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -21.465054632443263,
+     "gap_margin": [
+      -29.120236409530257,
+      -14.134526599900557
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 47.39122001680998,
+     "margin": [
+      30.715563911477567,
+      63.241723922548424
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -46.22745199456908,
+     "gap_margin": [
+      -62.22925691436189,
+      -29.550722053842044
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 33.619965086959326,
+     "margin": [
+      24.013032198379022,
+      43.084287912463665
+     ],
+     "clips": 100,
+     "drawn": 94,
+     "gap": -32.456197064718424,
+     "gap_margin": [
+      -42.11446850620211,
+      -23.030642830957667
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under 5",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Crowd, you say nothing, four far voices, Russian: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 2.4434292999043876,
+    "margin": [
+     0.46466002374929016,
+     5.165080008102086
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 67.77860405821737,
+    "margin": [
+     57.014171152367354,
+     78.59203693017888
+    ],
+    "clips": 100,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": -65.33517475831297,
+    "margin": [
+     -76.38734120793401,
+     -54.22207806249323
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.9639498432601881,
+     "margin": [
+      -0.9933382679496668,
+      -0.9236912156166815
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 48.92170402634654,
+     "margin": [
+      39.22110969740555,
+      58.24289405684754
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -46.47827472644215,
+     "gap_margin": [
+      -55.682684973302834,
+      -36.89525077674212
+     ],
+     "gap_shown": true
+    },
+    "TheStage Whisper": {
+     "value": 88.81334324869862,
+     "margin": [
+      73.74528575572963,
+      103.07143678822042
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -86.36991394879422,
+     "gap_margin": [
+      -100.80688542227003,
+      -71.36550148028878
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 27.940082864124086,
+     "margin": [
+      20.532403564115338,
+      36.07395960995364
+     ],
+     "clips": 100,
+     "drawn": 88,
+     "gap": -25.4966535642197,
+     "gap_margin": [
+      -33.73058097467546,
+      -17.797295735583038
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under 5",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Russian, Russian LibriSpeech, its training part is in our training: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 12.193056731583404,
+    "margin": [
+     11.27727384162785,
+     13.110081938012113
+    ],
+    "clips": 600,
+    "drawn": 600
+   },
+   "shipped": {
+    "value": 11.116487238417806,
+    "margin": [
+     10.289314045730285,
+     11.913271384322135
+    ],
+    "clips": 600,
+    "drawn": 600
+   },
+   "gap": {
+    "gap": 1.076569493165598,
+    "margin": [
+     0.5633802816901414,
+     1.6193853427895977
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.09684439608269857,
+     "margin": [
+      0.05056759545923632,
+      0.1473922902494332
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 10.741502358775856,
+     "margin": [
+      9.943929511385742,
+      11.498897869213813
+     ],
+     "clips": 600,
+     "drawn": 600,
+     "gap": 1.4515543728075482,
+     "gap_margin": [
+      0.8799421407907417,
+      2.0308294592610716
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 10.221362041853151,
+     "margin": [
+      9.315726290516206,
+      11.167387276096356
+     ],
+     "clips": 600,
+     "drawn": 600,
+     "gap": 1.9716946897302536,
+     "gap_margin": [
+      1.0522496371552976,
+      2.8847314423657204
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 0.81 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Russian, Golos Farfield, the base model was trained on Golos: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 8.226415094339623,
+    "margin": [
+     6.885998469778118,
+     9.577567370721049
+    ],
+    "clips": 600,
+    "drawn": 530
+   },
+   "shipped": {
+    "value": 6.679245283018869,
+    "margin": [
+     5.571635311143271,
+     7.782395164336984
+    ],
+    "clips": 600,
+    "drawn": 530
+   },
+   "gap": {
+    "gap": 1.5471698113207546,
+    "margin": [
+     0.6298629121896993,
+     2.4672897196261685
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.23163841807909602,
+     "margin": [
+      0.0922330097087377,
+      0.38787878787878777
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 7.132075471698113,
+     "margin": [
+      5.9371362048894065,
+      8.37037037037037
+     ],
+     "clips": 600,
+     "drawn": 530,
+     "gap": 1.0943396226415103,
+     "gap_margin": [
+      0.19127773527161385,
+      2.0069471246622923
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 18.11320754716981,
+     "margin": [
+      16.00592812152649,
+      20.348837209302324
+     ],
+     "clips": 600,
+     "drawn": 530,
+     "gap": -9.886792452830187,
+     "gap_margin": [
+      -11.716417910447761,
+      -8.153204398938186
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 1.11 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Russian, Golos Crowd, the base model was trained on Golos: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 4.8346055979643765,
+    "margin": [
+     3.877940241576605,
+     5.780900670712232
+    ],
+    "clips": 600,
+    "drawn": 599
+   },
+   "shipped": {
+    "value": 4.071246819338422,
+    "margin": [
+     3.2063492063492065,
+     4.95580808080808
+    ],
+    "clips": 600,
+    "drawn": 599
+   },
+   "gap": {
+    "gap": 0.7633587786259541,
+    "margin": [
+     0.09724473257698499,
+     1.4397496087636936
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.18749999999999994,
+     "margin": [
+      0.023622047244094453,
+      0.3902439024390244
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 3.657760814249364,
+     "margin": [
+      2.8678304239401498,
+      4.423076923076923
+     ],
+     "clips": 600,
+     "drawn": 599,
+     "gap": 1.1768447837150129,
+     "gap_margin": [
+      0.5464480874316939,
+      1.8672890963654556
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 19.40203562340967,
+     "margin": [
+      16.8,
+      21.994884910485936
+     ],
+     "clips": 600,
+     "drawn": 599,
+     "gap": -14.567430025445294,
+     "gap_margin": [
+      -17.15293363257454,
+      -11.988672120830712
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "at most 0.87 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Russian, SOVA RuDevices, its training part is in our training: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 18.19895287958115,
+    "margin": [
+     16.309450908348644,
+     20.126182965299684
+    ],
+    "clips": 600,
+    "drawn": 599
+   },
+   "shipped": {
+    "value": 15.162303664921467,
+    "margin": [
+     13.609341825902336,
+     16.880616174582798
+    ],
+    "clips": 600,
+    "drawn": 599
+   },
+   "gap": {
+    "gap": 3.036649214659684,
+    "margin": [
+     1.874999999999999,
+     4.173913043478262
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.20027624309392253,
+     "margin": [
+      0.12280701754385968,
+      0.28512960436562085
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 15.141361256544503,
+     "margin": [
+      13.518123667377399,
+      16.887619824597184
+     ],
+     "clips": 600,
+     "drawn": 599,
+     "gap": 3.0575916230366484,
+     "gap_margin": [
+      1.8775510204081636,
+      4.231943031536114
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 17.151832460732987,
+     "margin": [
+      15.52647233789411,
+      18.90909090909091
+     ],
+     "clips": 600,
+     "drawn": 599,
+     "gap": 1.047120418848166,
+     "gap_margin": [
+      -0.4045135192676186,
+      2.505353319057815
+     ],
+     "gap_shown": false
+    }
+   },
+   "goal": "at most 1.64 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Russian, Open STT, speech from YouTube, seen by no training: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 24.05857740585774,
+    "margin": [
+     21.921833676168088,
+     26.40746500777605
+    ],
+    "clips": 600,
+    "drawn": 600
+   },
+   "shipped": {
+    "value": 18.768679019725045,
+    "margin": [
+     17.0919881305638,
+     20.55589492974954
+    ],
+    "clips": 600,
+    "drawn": 600
+   },
+   "gap": {
+    "gap": 5.289898386132694,
+    "margin": [
+     3.7304800462695216,
+     6.982392228293868
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.28184713375796167,
+     "margin": [
+      0.1987673343605547,
+      0.3776337115072934
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.73 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Russian, Open STT, phone calls, seen by no training: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 34.16233943700465,
+    "margin": [
+     31.358695652173914,
+     36.76303854875284
+    ],
+    "clips": 600,
+    "drawn": 595
+   },
+   "shipped": {
+    "value": 28.204427439191036,
+    "margin": [
+     25.87773140191505,
+     30.52573630608313
+    ],
+    "clips": 600,
+    "drawn": 595
+   },
+   "gap": {
+    "gap": 5.957911997813609,
+    "margin": [
+     4.185022026431717,
+     7.763805358119191
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.2112403100775193,
+     "margin": [
+      0.14499121265377868,
+      0.27987742594484166
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 2.32 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Russian, the four public sets together: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 11.929284349118708,
+    "margin": [
+     11.236970857264412,
+     12.618923157344486
+    ],
+    "clips": 2400,
+    "drawn": 2328
+   },
+   "shipped": {
+    "value": 10.341898492248886,
+    "margin": [
+     9.727686891696004,
+     10.942796610169491
+    ],
+    "clips": 2400,
+    "drawn": 2328
+   },
+   "gap": {
+    "gap": 1.5873858568698231,
+    "margin": [
+     1.1816375614346952,
+     2.0382300137290104
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.15349075975359336,
+     "margin": [
+      0.11274252753015207,
+      0.19748559455212145
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 10.166702059885326,
+     "margin": [
+      9.563854792373988,
+      10.769560327745943
+     ],
+     "clips": 2400,
+     "drawn": 2328,
+     "gap": 1.7625822892333831,
+     "gap_margin": [
+      1.3458878604106814,
+      2.2254869953204928
+     ],
+     "gap_shown": true
+    },
+    "Whisper turbo": {
+     "value": 14.620938628158845,
+     "margin": [
+      13.81110583768391,
+      15.426339770015188
+     ],
+     "clips": 2400,
+     "drawn": 2328,
+     "gap": -2.6916542790401357,
+     "gap_margin": [
+      -3.521427808058138,
+      -1.909814323607427
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "25% under shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Russian, the four sets we train on no part of (Golos and Open STT): word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 18.946792718181108,
+    "margin": [
+     17.85999043214798,
+     20.059715565333544
+    ],
+    "clips": 2400,
+    "drawn": 2324
+   },
+   "shipped": {
+    "value": 15.352761934526136,
+    "margin": [
+     14.429030488282782,
+     16.26693661423454
+    ],
+    "clips": 2400,
+    "drawn": 2324
+   },
+   "gap": {
+    "gap": 3.594030783654972,
+    "margin": [
+     2.8985507246376803,
+     4.280552937480364
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.23409669211195924,
+     "margin": [
+      0.18549658434051508,
+      0.2819148936170212
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "25% under shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Recorded questions, a quiet room, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 8.03701015965167,
+    "margin": [
+     6.22568093385214,
+     9.76271186440678
+    ],
+    "clips": 775,
+    "drawn": 15
+   },
+   "shipped": {
+    "value": 8.018867924528301,
+    "margin": [
+     6.084656084656085,
+     9.858168446856942
+    ],
+    "clips": 775,
+    "drawn": 15
+   },
+   "gap": {
+    "gap": 0.018142235123368156,
+    "margin": [
+     -0.5254575104185546,
+     0.5573534699748293
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0022624434389141466,
+     "margin": [
+      -0.0598669623059866,
+      0.07633587786259535
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.89 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, speech playing in the room, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 12.018691588785046,
+    "margin": [
+     9.158316633266534,
+     15.298866038823755
+    ],
+    "clips": 730,
+    "drawn": 15
+   },
+   "shipped": {
+    "value": 14.392523364485982,
+    "margin": [
+     10.480029314767314,
+     19.4876660341556
+    ],
+    "clips": 730,
+    "drawn": 15
+   },
+   "gap": {
+    "gap": -2.3738317757009355,
+    "margin": [
+     -5.851561039446626,
+     0.23130300693908895
+    ],
+    "shown": false,
+    "relative": {
+     "gap": -0.164935064935065,
+     "margin": [
+      -0.32591768631813123,
+      0.01913875598086114
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 10.934579439252337,
+     "margin": [
+      8.7817703768624,
+      13.318534961154274
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": 1.0841121495327095,
+     "gap_margin": [
+      -0.07659900421294608,
+      2.383240438208725
+     ],
+     "gap_shown": false
+    },
+    "FluidVoice Mini": {
+     "value": 12.654205607476635,
+     "margin": [
+      10.308699719363892,
+      15.386002886002887
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": -0.6355140186915881,
+     "gap_margin": [
+      -1.8209123333959076,
+      0.5017022039061098
+     ],
+     "gap_shown": false
+    },
+    "Apple": {
+     "value": 27.90654205607477,
+     "margin": [
+      15.788497217068645,
+      43.26177160382464
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": -15.887850467289722,
+     "gap_margin": [
+      -30.195576677024306,
+      -5.115040882297015
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under every rival",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Recorded questions, music or television, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 8.926944798688286,
+    "margin": [
+     7.456606447042153,
+     10.36162638186247
+    ],
+    "clips": 764,
+    "drawn": 15
+   },
+   "shipped": {
+    "value": 8.362178903261068,
+    "margin": [
+     7.141575453077337,
+     9.570529433543133
+    ],
+    "clips": 764,
+    "drawn": 15
+   },
+   "gap": {
+    "gap": 0.5647658954272174,
+    "margin": [
+     -0.08701705534284732,
+     1.2267788293024884
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0675381263616557,
+     "margin": [
+      -0.010460251046025196,
+      0.14373716632443534
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 1.21 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Recorded questions, a moving vehicle, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 13.349469372556321,
+    "margin": [
+     9.331860850358918,
+     18.191466779876883
+    ],
+    "clips": 746,
+    "drawn": 16
+   },
+   "shipped": {
+    "value": 12.79091416868367,
+    "margin": [
+     8.719397363465161,
+     17.703882593349434
+    ],
+    "clips": 746,
+    "drawn": 16
+   },
+   "gap": {
+    "gap": 0.5585552038726516,
+    "margin": [
+     -0.2732240437158473,
+     1.5944195316392615
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.04366812227074253,
+     "margin": [
+      -0.019950124688279204,
+      0.14971751412429363
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 4.49 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, speech playing in the room, English: extra words per 100",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 1.2149532710280373,
+    "margin": [
+     0.8558139534883722,
+     1.5961395694135114
+    ],
+    "clips": 730,
+    "drawn": 15
+   },
+   "shipped": {
+    "value": 4.429906542056075,
+    "margin": [
+     1.6653756777691713,
+     8.24817518248175
+    ],
+    "clips": 730,
+    "drawn": 15
+   },
+   "gap": {
+    "gap": -3.214953271028037,
+    "margin": [
+     -6.84957426679281,
+     -0.6282335550628232
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.7257383966244726,
+     "margin": [
+      -0.8288973384030418,
+      -0.35135135135135137
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 1.6074766355140184,
+     "margin": [
+      1.1615044247787611,
+      2.1384355655599325
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": -0.39252336448598113,
+     "gap_margin": [
+      -0.7710666421883606,
+      -0.05732849226065349
+     ],
+     "gap_shown": true
+    },
+    "FluidVoice Mini": {
+     "value": 1.8130841121495327,
+     "margin": [
+      1.4049439800818069,
+      2.231045566269616
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": -0.5981308411214952,
+     "gap_margin": [
+      -0.7494847292486416,
+      -0.4671150971599402
+     ],
+     "gap_shown": true
+    },
+    "Apple": {
+     "value": 14.878504672897197,
+     "margin": [
+      4.53857791225416,
+      29.12068351726593
+     ],
+     "clips": 730,
+     "drawn": 15,
+     "gap": -13.663551401869158,
+     "gap_margin": [
+      -27.659977281332832,
+      -3.603104212860311
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under every rival",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, a quiet room, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 10.895018852947015,
+    "margin": [
+     7.558835261268449,
+     14.448173005219985
+    ],
+    "clips": 746,
+    "drawn": 6
+   },
+   "shipped": {
+    "value": 13.236753324072236,
+    "margin": [
+     9.79093355412958,
+     16.929698708751793
+    ],
+    "clips": 746,
+    "drawn": 6
+   },
+   "gap": {
+    "gap": -2.341734471125223,
+    "margin": [
+     -3.423875827436658,
+     -1.4362313289927235
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.17691154422788605,
+     "margin": [
+      -0.27209705372616977,
+      -0.11583577712609976
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 3.57 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, speech playing in the room, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 13.82734912146677,
+    "margin": [
+     11.746402178140801,
+     16.087465833658726
+    ],
+    "clips": 761,
+    "drawn": 6
+   },
+   "shipped": {
+    "value": 20.569136745607334,
+    "margin": [
+     15.800534963698892,
+     27.112403100775197
+    ],
+    "clips": 761,
+    "drawn": 6
+   },
+   "gap": {
+    "gap": -6.741787624140564,
+    "margin": [
+     -12.853218210361069,
+     -2.1455223880597036
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.3277623026926647,
+     "margin": [
+      -0.4841562269712602,
+      -0.13356164383561642
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 16.596638655462183,
+     "margin": [
+      13.81337252020573,
+      19.47106170946723
+     ],
+     "clips": 761,
+     "drawn": 6,
+     "gap": -2.769289533995414,
+     "gap_margin": [
+      -4.861660079051383,
+      -0.8817046289493008
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under every rival",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, music or television, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 12.240228789323165,
+    "margin": [
+     10.445269016697587,
+     13.918918918918918
+    ],
+    "clips": 776,
+    "drawn": 6
+   },
+   "shipped": {
+    "value": 28.484270734032414,
+    "margin": [
+     13.73745325723283,
+     54.46722812156719
+    ],
+    "clips": 776,
+    "drawn": 6
+   },
+   "gap": {
+    "gap": -16.24404194470925,
+    "margin": [
+     -43.71747211895911,
+     -0.847784200385357
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.570281124497992,
+     "margin": [
+      -0.8074150360453141,
+      -0.06027397260273976
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 20.36 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, a moving vehicle, Russian: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 13.321421481040302,
+    "margin": [
+     11.558414608840009,
+     15.441030723488602
+    ],
+    "clips": 742,
+    "drawn": 6
+   },
+   "shipped": {
+    "value": 16.95453643041493,
+    "margin": [
+     13.888312227527507,
+     20.67390062821245
+    ],
+    "clips": 742,
+    "drawn": 6
+   },
+   "gap": {
+    "gap": -3.6331149493746273,
+    "margin": [
+     -5.498084291187738,
+     -1.853021688776585
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.21428571428571427,
+     "margin": [
+      -0.27044025157232715,
+      -0.1306990881458967
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 3.39 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded questions, speech playing in the room, Russian: extra words per 100",
+   "unit": "",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 2.2345301757066465,
+    "margin": [
+     1.3738390092879258,
+     2.9813900493733385
+    ],
+    "clips": 761,
+    "drawn": 6
+   },
+   "shipped": {
+    "value": 8.346065699006875,
+    "margin": [
+     5.195783132530121,
+     12.466893681422626
+    ],
+    "clips": 761,
+    "drawn": 6
+   },
+   "gap": {
+    "gap": -6.11153552330023,
+    "margin": [
+     -10.85164835164835,
+     -2.4611889435819765
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.7322654462242563,
+     "margin": [
+      -0.8781575037147102,
+      -0.4551495016611296
+     ]
+    }
+   },
+   "rivals": {
+    "FluidVoice Pro": {
+     "value": 4.908326967150497,
+     "margin": [
+      4.058383766464934,
+      5.789071455865495
+     ],
+     "clips": 761,
+     "drawn": 6,
+     "gap": -2.6737967914438507,
+     "gap_margin": [
+      -4.200700116686114,
+      -1.2970405553525761
+     ],
+     "gap_shown": true
+    }
+   },
+   "goal": "under every rival",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Hebrew, FLEURS: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": null,
+   "shipped": null,
+   "gap": null,
+   "rivals": {
+    "Whisper turbo": {
+     "value": 29.543039319872477,
+     "margin": [
+      24.889975550122248,
+      34.630940343781596
+     ],
+     "clips": 108,
+     "drawn": 108
+    }
+   },
+   "goal": "within 10% of the Hebrew model (20.9%)",
+   "hebrew_model": {
+    "value": 20.88204038257173,
+    "margin": [
+     16.510416666666668,
+     25.48918640576725
+    ],
+    "clips": 108,
+    "drawn": 108
+   },
+   "verdict": "fail",
+   "note": "writes no Hebrew"
+  },
+  {
+   "measure": "Whispered speech, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 3.4237995824634653,
+    "margin": [
+     2.0041753653444676,
+     5.198329853862213
+    ],
+    "clips": 120,
+    "drawn": 10
+   },
+   "shipped": {
+    "value": 2.7557411273486427,
+    "margin": [
+     1.9206680584551148,
+     3.632567849686848
+    ],
+    "clips": 120,
+    "drawn": 10
+   },
+   "gap": {
+    "gap": 0.6680584551148224,
+    "margin": [
+     0.04175365344467642,
+     1.6910229645093948
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 0.2424242424242424,
+     "margin": [
+      0.01626016260162602,
+      0.5337837837837839
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.86 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "The same speakers at normal voice, English: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "speakers",
+   "candidate": {
+    "value": 1.3293051359516617,
+    "margin": [
+     0.8157099697885197,
+     1.8731117824773416
+    ],
+    "clips": 80,
+    "drawn": 10
+   },
+   "shipped": {
+    "value": 1.3293051359516617,
+    "margin": [
+     0.8157099697885197,
+     1.8731117824773416
+    ],
+    "clips": 80,
+    "drawn": 10
+   },
+   "gap": {
+    "gap": 0.0,
+    "margin": [
+     -0.09063444108761334,
+     0.09063444108761316
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0,
+     "margin": [
+      -0.06521739130434785,
+      0.0606060606060607
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.53 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded sounds without speech, 2,000 clips: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "recordings",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 2000,
+    "drawn": 1524
+   },
+   "shipped": {
+    "value": 1.668,
+    "margin": [
+     1.1858407079646018,
+     2.1672439386442353
+    ],
+    "clips": 2000,
+    "drawn": 1524
+   },
+   "gap": {
+    "gap": -1.668,
+    "margin": [
+     -2.1719457013574663,
+     -1.1863568956994563
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.5 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Recorded sounds without speech: clips with any word",
+   "unit": "%",
+   "digits": 1,
+   "drawn_by": "recordings",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 2000,
+    "drawn": 1524
+   },
+   "shipped": {
+    "value": 3.5000000000000004,
+    "margin": [
+     2.593516209476309,
+     4.403131115459883
+    ],
+    "clips": 2000,
+    "drawn": 1524
+   },
+   "gap": {
+    "gap": -3.5000000000000004,
+    "margin": [
+     -4.407294832826747,
+     -2.6039058587881825
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -1.0,
+     "margin": [
+      -1.0,
+      -1.0
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.9 over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Made silence and noise, 11 clips: words a minute",
+   "unit": "",
+   "digits": 1,
+   "drawn_by": "recordings",
+   "candidate": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 11,
+    "drawn": 11
+   },
+   "shipped": {
+    "value": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "clips": 11,
+    "drawn": 11
+   },
+   "gap": {
+    "gap": 0.0,
+    "margin": [
+     0.0,
+     0.0
+    ],
+    "shown": false,
+    "relative": {
+     "gap": 0.0,
+     "margin": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "none",
+   "verdict": "pass"
+  },
+  {
+   "measure": "An hour of English as a file: lost words",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 16.623678101624968,
+    "margin": [
+     10.568772217664753,
+     24.115672605215597
+    ],
+    "clips": 363,
+    "drawn": 94
+   },
+   "shipped": {
+    "value": 0.8769667268506577,
+    "margin": [
+     0.41119511871601006,
+     1.3877357371604793
+    ],
+    "clips": 363,
+    "drawn": 94
+   },
+   "gap": {
+    "gap": 15.746711374774309,
+    "margin": [
+     9.634317862165965,
+     23.137307078233103
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 17.955882352941178,
+     "margin": [
+      9.02,
+      41.791666666666664
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.49 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "An hour of Russian as a file: lost words",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 4.040225829216655,
+    "margin": [
+     2.0313306937510758,
+     6.538812785388128
+    ],
+    "clips": 301,
+    "drawn": 88
+   },
+   "shipped": {
+    "value": 0.9880028228652082,
+    "margin": [
+     0.5036470996873914,
+     1.5749394254067153
+    ],
+    "clips": 301,
+    "drawn": 88
+   },
+   "gap": {
+    "gap": 3.052223006351447,
+    "margin": [
+     1.1521926053310403,
+     5.46889682390528
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 3.0892857142857144,
+     "margin": [
+      1.0526315789473686,
+      7.5227272727272725
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 0.54 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "An hour of Russian and English in turn, as a file: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 37.73784355179704,
+    "margin": [
+     30.916084912380683,
+     44.57178256156109
+    ],
+    "clips": 326,
+    "drawn": 182
+   },
+   "shipped": {
+    "value": 13.198429477499246,
+    "margin": [
+     9.96751329001772,
+     16.780185758513934
+    ],
+    "clips": 326,
+    "drawn": 182
+   },
+   "gap": {
+    "gap": 24.539414074297795,
+    "margin": [
+     18.548387096774192,
+     30.827542640555905
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 1.8592677345537756,
+     "margin": [
+      1.2849264705882353,
+      2.6545454545454548
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 3.41 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "Ten minutes of Russian and English in turn, as a file: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 30.849220103986134,
+    "margin": [
+     19.63722397476341,
+     43.38952972493345
+    ],
+    "clips": 54,
+    "drawn": 54
+   },
+   "shipped": {
+    "value": 7.538994800693241,
+    "margin": [
+     4.92845786963434,
+     10.875842155919154
+    ],
+    "clips": 54,
+    "drawn": 54
+   },
+   "gap": {
+    "gap": 23.310225303292896,
+    "margin": [
+     12.186689714779604,
+     35.90192644483363
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 3.0919540229885056,
+     "margin": [
+      1.4444444444444446,
+      5.779661016949152
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 2.97 over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "One minute of Russian and English in turn, as a file: word errors",
+   "unit": "%",
+   "digits": 2,
+   "drawn_by": "sentences",
+   "candidate": {
+    "value": 30.14705882352941,
+    "margin": [
+     0.7042253521126761,
+     66.16541353383458
+    ],
+    "clips": 7,
+    "drawn": 7
+   },
+   "shipped": {
+    "value": 4.411764705882353,
+    "margin": [
+     0.0,
+     9.868421052631579
+    ],
+    "clips": 7,
+    "drawn": 7
+   },
+   "gap": {
+    "gap": 25.735294117647058,
+    "margin": [
+     0.7042253521126761,
+     56.060606060606055
+    ],
+    "shown": true,
+    "relative": {
+     "gap": 5.833333333333332,
+     "margin": [
+      0.0,
+      7.666666666666667
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 4.93 over shipped",
+   "verdict": "not shown"
+  },
+  {
+   "measure": "Computing per hour of audio, full FLEURS: seconds",
+   "unit": " s",
+   "digits": 1,
+   "drawn_by": "clips",
+   "candidate": {
+    "value": 38.464417151215855,
+    "margin": [
+     38.25283048052332,
+     38.68354179974425
+    ],
+    "clips": 1422,
+    "drawn": 1422
+   },
+   "shipped": {
+    "value": 44.21645597561261,
+    "margin": [
+     42.5676511578295,
+     46.00255661696299
+    ],
+    "clips": 1422,
+    "drawn": 1422
+   },
+   "gap": {
+    "gap": -5.752038824396754,
+    "margin": [
+     -7.5826083609147865,
+     -4.09611138713043
+    ],
+    "shown": true,
+    "relative": {
+     "gap": -0.13008819222348497,
+     "margin": [
+      -0.16499298094576134,
+      -0.09642711919890413
+     ]
+    }
+   },
+   "rivals": {},
+   "goal": "at most 10% slower than shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Dictation Bench, 151 clips: drafts that need no edit",
+   "unit": "%",
+   "digits": 1,
+   "candidate": null,
+   "shipped": null,
+   "gap": null,
+   "rivals": {},
+   "goal": "at least 62%, one judge",
+   "verdict": "not judged"
+  },
+  {
+   "measure": "An hour of English as a file: seconds of waiting",
+   "unit": " s",
+   "digits": 1,
+   "single": true,
+   "candidate": {
+    "value": 48.931344542
+   },
+   "shipped": {
+    "value": 65.060565083
+   },
+   "gap": {
+    "gap": -16.129220541000002
+   },
+   "rivals": {},
+   "goal": "at most 10% over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Peak memory over every set: GB",
+   "unit": " GB",
+   "digits": 2,
+   "single": true,
+   "candidate": {
+    "value": 0.311115776
+   },
+   "shipped": {
+    "value": 0.297484288
+   },
+   "gap": {
+    "gap": 0.013631488000000025
+   },
+   "rivals": {},
+   "goal": "at most 10% over shipped",
+   "verdict": "pass"
+  },
+  {
+   "measure": "Loading the model, the middle of every set: seconds",
+   "unit": " s",
+   "digits": 2,
+   "single": true,
+   "candidate": {
+    "value": 0.087655417
+   },
+   "shipped": {
+    "value": 0.06418175
+   },
+   "gap": {
+    "gap": 0.023473667000000004
+   },
+   "rivals": {},
+   "goal": "at most 20% over shipped",
+   "verdict": "fail"
+  },
+  {
+   "measure": "The model file: MB",
+   "unit": " MB",
+   "digits": 0,
+   "single": true,
+   "candidate": {
+    "value": 486.280032
+   },
+   "shipped": {
+    "value": 486.280096
+   },
+   "gap": {
+    "gap": -6.400000000894579e-05
+   },
+   "rivals": {},
+   "goal": "no goal",
+   "verdict": "no goal"
+  }
+ ],
+ "speed_and_memory": {
+  "crowd-after15": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 3157.58,
+   "engine_seconds": 25.43,
+   "wall_seconds": 25.56,
+   "seconds_per_audio_hour": 29.0,
+   "peak_memory_bytes": 311115776,
+   "peak_footprint_bytes": 331089456,
+   "max_rss_bytes": 311115776,
+   "load_seconds": 2.261087292,
+   "warmup_seconds": 0.030100083,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-only_babble4": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 15.46,
+   "wall_seconds": 15.55,
+   "seconds_per_audio_hour": 27.1,
+   "peak_memory_bytes": 304529408,
+   "peak_footprint_bytes": 324503064,
+   "max_rss_bytes": 304529408,
+   "load_seconds": 0.06084625,
+   "warmup_seconds": 0.020227,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-en_clean_test": {
+   "clips": 775,
+   "answered": 775,
+   "audio_seconds": 3830.48,
+   "engine_seconds": 41.28,
+   "wall_seconds": 41.46,
+   "seconds_per_audio_hour": 38.8,
+   "peak_memory_bytes": 283131904,
+   "peak_footprint_bytes": 303039928,
+   "max_rss_bytes": 283131904,
+   "load_seconds": 0.057633167,
+   "warmup_seconds": 0.020523666,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-en_background_speech_test": {
+   "clips": 730,
+   "answered": 730,
+   "audio_seconds": 3337.02,
+   "engine_seconds": 36.09,
+   "wall_seconds": 36.24,
+   "seconds_per_audio_hour": 38.9,
+   "peak_memory_bytes": 278593536,
+   "peak_footprint_bytes": 298550736,
+   "max_rss_bytes": 278593536,
+   "load_seconds": 0.066681167,
+   "warmup_seconds": 0.022201625,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-en_media_noise_test": {
+   "clips": 764,
+   "answered": 764,
+   "audio_seconds": 3616.56,
+   "engine_seconds": 38.76,
+   "wall_seconds": 38.93,
+   "seconds_per_audio_hour": 38.6,
+   "peak_memory_bytes": 270778368,
+   "peak_footprint_bytes": 295044560,
+   "max_rss_bytes": 270778368,
+   "load_seconds": 0.087655417,
+   "warmup_seconds": 0.022020041,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "fleurs_full": {
+   "clips": 1422,
+   "answered": 1422,
+   "audio_seconds": 15381.72,
+   "engine_seconds": 164.35,
+   "wall_seconds": 165.1,
+   "seconds_per_audio_hour": 38.5,
+   "peak_memory_bytes": 267190272,
+   "peak_footprint_bytes": 342132248,
+   "max_rss_bytes": 267190272,
+   "load_seconds": 0.325681333,
+   "warmup_seconds": 0.046873041,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "fleurs": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 25.71,
+   "wall_seconds": 25.9,
+   "seconds_per_audio_hour": 45.0,
+   "peak_memory_bytes": 279379968,
+   "peak_footprint_bytes": 325010944,
+   "max_rss_bytes": 279379968,
+   "load_seconds": 0.175770875,
+   "warmup_seconds": 0.032513208,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-pink10": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 24.05,
+   "wall_seconds": 24.18,
+   "seconds_per_audio_hour": 42.1,
+   "peak_memory_bytes": 272302080,
+   "peak_footprint_bytes": 292259256,
+   "max_rss_bytes": 272302080,
+   "load_seconds": 0.152293875,
+   "warmup_seconds": 0.032716375,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-pink5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 25.13,
+   "wall_seconds": 25.27,
+   "seconds_per_audio_hour": 44.0,
+   "peak_memory_bytes": 277790720,
+   "peak_footprint_bytes": 297141664,
+   "max_rss_bytes": 277790720,
+   "load_seconds": 0.080182791,
+   "warmup_seconds": 0.021867166,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-pink0": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 26.12,
+   "wall_seconds": 26.3,
+   "seconds_per_audio_hour": 45.7,
+   "peak_memory_bytes": 275791872,
+   "peak_footprint_bytes": 295749048,
+   "max_rss_bytes": 275791872,
+   "load_seconds": 0.126200292,
+   "warmup_seconds": 0.033060125,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-voice10": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 23.48,
+   "wall_seconds": 23.64,
+   "seconds_per_audio_hour": 41.1,
+   "peak_memory_bytes": 274612224,
+   "peak_footprint_bytes": 294700496,
+   "max_rss_bytes": 274612224,
+   "load_seconds": 0.139716125,
+   "warmup_seconds": 0.041347625,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-voice5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 23.55,
+   "wall_seconds": 23.69,
+   "seconds_per_audio_hour": 41.2,
+   "peak_memory_bytes": 279232512,
+   "peak_footprint_bytes": 301434272,
+   "max_rss_bytes": 279232512,
+   "load_seconds": 0.135520459,
+   "warmup_seconds": 0.028532,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-echo": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 25.65,
+   "wall_seconds": 25.83,
+   "seconds_per_audio_hour": 44.9,
+   "peak_memory_bytes": 265060352,
+   "peak_footprint_bytes": 294700472,
+   "max_rss_bytes": 265060352,
+   "load_seconds": 0.143948583,
+   "warmup_seconds": 0.245027125,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-quiet30": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 27.57,
+   "wall_seconds": 27.77,
+   "seconds_per_audio_hour": 48.2,
+   "peak_memory_bytes": 276922368,
+   "peak_footprint_bytes": 296895952,
+   "max_rss_bytes": 276922368,
+   "load_seconds": 0.169263625,
+   "warmup_seconds": 0.03711575,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "noise-quiet30up": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.86,
+   "wall_seconds": 22.96,
+   "seconds_per_audio_hour": 40.0,
+   "peak_memory_bytes": 271482880,
+   "peak_footprint_bytes": 291440056,
+   "max_rss_bytes": 271482880,
+   "load_seconds": 0.089352542,
+   "warmup_seconds": 0.022023125,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-far1_5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.32,
+   "wall_seconds": 22.41,
+   "seconds_per_audio_hour": 39.1,
+   "peak_memory_bytes": 270221312,
+   "peak_footprint_bytes": 290162080,
+   "max_rss_bytes": 270221312,
+   "load_seconds": 0.063134292,
+   "warmup_seconds": 0.022165125,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-cross5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.83,
+   "wall_seconds": 22.93,
+   "seconds_per_audio_hour": 40.0,
+   "peak_memory_bytes": 277102592,
+   "peak_footprint_bytes": 297043360,
+   "max_rss_bytes": 277102592,
+   "load_seconds": 0.069548583,
+   "warmup_seconds": 0.023210833,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-babble4_10": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.4,
+   "wall_seconds": 22.48,
+   "seconds_per_audio_hour": 39.2,
+   "peak_memory_bytes": 275578880,
+   "peak_footprint_bytes": 295650744,
+   "max_rss_bytes": 275578880,
+   "load_seconds": 0.066442875,
+   "warmup_seconds": 0.024939958,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-babble4_5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 21.88,
+   "wall_seconds": 21.97,
+   "seconds_per_audio_hour": 38.3,
+   "peak_memory_bytes": 279478272,
+   "peak_footprint_bytes": 299451856,
+   "max_rss_bytes": 279478272,
+   "load_seconds": 0.064447667,
+   "warmup_seconds": 0.021575875,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-babble4_0": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.05,
+   "wall_seconds": 22.15,
+   "seconds_per_audio_hour": 38.6,
+   "peak_memory_bytes": 272498688,
+   "peak_footprint_bytes": 299795920,
+   "max_rss_bytes": 272498688,
+   "load_seconds": 0.070378166,
+   "warmup_seconds": 0.026123917,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-babble8_5": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 22.31,
+   "wall_seconds": 22.4,
+   "seconds_per_audio_hour": 39.0,
+   "peak_memory_bytes": 275628032,
+   "peak_footprint_bytes": 295552392,
+   "max_rss_bytes": 275628032,
+   "load_seconds": 0.077763,
+   "warmup_seconds": 0.026491625,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-only_far1": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2057.58,
+   "engine_seconds": 19.97,
+   "wall_seconds": 20.09,
+   "seconds_per_audio_hour": 34.9,
+   "peak_memory_bytes": 266223616,
+   "peak_footprint_bytes": 286295456,
+   "max_rss_bytes": 266223616,
+   "load_seconds": 0.090794875,
+   "warmup_seconds": 0.02469775,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-after10": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 3157.58,
+   "engine_seconds": 35.09,
+   "wall_seconds": 35.32,
+   "seconds_per_audio_hour": 40.0,
+   "peak_memory_bytes": 283049984,
+   "peak_footprint_bytes": 303203840,
+   "max_rss_bytes": 283049984,
+   "load_seconds": 0.0627325,
+   "warmup_seconds": 0.021660792,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "crowd-before15": {
+   "clips": 200,
+   "answered": 200,
+   "audio_seconds": 2957.58,
+   "engine_seconds": 33.32,
+   "wall_seconds": 33.48,
+   "seconds_per_audio_hour": 40.6,
+   "peak_memory_bytes": 280412160,
+   "peak_footprint_bytes": 301073872,
+   "max_rss_bytes": 280412160,
+   "load_seconds": 0.082567,
+   "warmup_seconds": 0.026151375,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-ruls": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 4253.23,
+   "engine_seconds": 54.38,
+   "wall_seconds": 54.65,
+   "seconds_per_audio_hour": 46.0,
+   "peak_memory_bytes": 269811712,
+   "peak_footprint_bytes": 289899912,
+   "max_rss_bytes": 269811712,
+   "load_seconds": 0.105607458,
+   "warmup_seconds": 0.034602625,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-golos_farfield": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 1585.07,
+   "engine_seconds": 29.93,
+   "wall_seconds": 30.09,
+   "seconds_per_audio_hour": 68.0,
+   "peak_memory_bytes": 235028480,
+   "peak_footprint_bytes": 284362192,
+   "max_rss_bytes": 235028480,
+   "load_seconds": 1.041901542,
+   "warmup_seconds": 0.119535167,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-golos_crowd": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 2458.68,
+   "engine_seconds": 37.23,
+   "wall_seconds": 37.43,
+   "seconds_per_audio_hour": 54.5,
+   "peak_memory_bytes": 259784704,
+   "peak_footprint_bytes": 282674616,
+   "max_rss_bytes": 259784704,
+   "load_seconds": 0.162508208,
+   "warmup_seconds": 0.047722916,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-sova_devices": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 2154.94,
+   "engine_seconds": 33.27,
+   "wall_seconds": 33.43,
+   "seconds_per_audio_hour": 55.6,
+   "peak_memory_bytes": 262766592,
+   "peak_footprint_bytes": 288884128,
+   "max_rss_bytes": 262766592,
+   "load_seconds": 0.110012333,
+   "warmup_seconds": 0.029859166,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-openstt_youtube": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 1278.57,
+   "engine_seconds": 22.49,
+   "wall_seconds": 22.58,
+   "seconds_per_audio_hour": 63.3,
+   "peak_memory_bytes": 265781248,
+   "peak_footprint_bytes": 286737848,
+   "max_rss_bytes": 265781248,
+   "load_seconds": 0.08061275,
+   "warmup_seconds": 0.023040292,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "ru-openstt_calls": {
+   "clips": 600,
+   "answered": 600,
+   "audio_seconds": 1291.85,
+   "engine_seconds": 22.36,
+   "wall_seconds": 22.44,
+   "seconds_per_audio_hour": 62.3,
+   "peak_memory_bytes": 263061504,
+   "peak_footprint_bytes": 283116960,
+   "max_rss_bytes": 263061504,
+   "load_seconds": 0.076136166,
+   "warmup_seconds": 0.026404209,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-en_traffic_noise_test": {
+   "clips": 746,
+   "answered": 746,
+   "audio_seconds": 3311.52,
+   "engine_seconds": 40.58,
+   "wall_seconds": 40.76,
+   "seconds_per_audio_hour": 44.1,
+   "peak_memory_bytes": 258572288,
+   "peak_footprint_bytes": 280233400,
+   "max_rss_bytes": 258572288,
+   "load_seconds": 0.078200666,
+   "warmup_seconds": 0.026647708,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-ru_clean_test": {
+   "clips": 746,
+   "answered": 746,
+   "audio_seconds": 4598.46,
+   "engine_seconds": 50.68,
+   "wall_seconds": 50.92,
+   "seconds_per_audio_hour": 39.7,
+   "peak_memory_bytes": 264929280,
+   "peak_footprint_bytes": 284853688,
+   "max_rss_bytes": 264929280,
+   "load_seconds": 0.091012625,
+   "warmup_seconds": 0.019927542,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-ru_background_speech_test": {
+   "clips": 761,
+   "answered": 761,
+   "audio_seconds": 3886.32,
+   "engine_seconds": 46.25,
+   "wall_seconds": 46.46,
+   "seconds_per_audio_hour": 42.8,
+   "peak_memory_bytes": 268910592,
+   "peak_footprint_bytes": 288949664,
+   "max_rss_bytes": 268910592,
+   "load_seconds": 0.067411125,
+   "warmup_seconds": 0.020177166,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-ru_media_noise_test": {
+   "clips": 776,
+   "answered": 776,
+   "audio_seconds": 4287.96,
+   "engine_seconds": 48.12,
+   "wall_seconds": 48.33,
+   "seconds_per_audio_hour": 40.4,
+   "peak_memory_bytes": 264454144,
+   "peak_footprint_bytes": 290522552,
+   "max_rss_bytes": 264454144,
+   "load_seconds": 0.061911292,
+   "warmup_seconds": 0.035390709,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "svq-ru_traffic_noise_test": {
+   "clips": 742,
+   "answered": 742,
+   "audio_seconds": 4663.14,
+   "engine_seconds": 59.87,
+   "wall_seconds": 60.24,
+   "seconds_per_audio_hour": 46.2,
+   "peak_memory_bytes": 265535488,
+   "peak_footprint_bytes": 285459896,
+   "max_rss_bytes": 265535488,
+   "load_seconds": 0.059268416,
+   "warmup_seconds": 0.021405666,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "nospeech-recorded": {
+   "clips": 2000,
+   "answered": 2000,
+   "audio_seconds": 10000,
+   "engine_seconds": 113.48,
+   "wall_seconds": 114.15,
+   "seconds_per_audio_hour": 40.9,
+   "peak_memory_bytes": 263077888,
+   "peak_footprint_bytes": 283379104,
+   "max_rss_bytes": 263077888,
+   "load_seconds": 0.127609417,
+   "warmup_seconds": 0.026130959,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "nospeech-made": {
+   "clips": 11,
+   "answered": 11,
+   "audio_seconds": 172,
+   "engine_seconds": 0.72,
+   "wall_seconds": 0.73,
+   "seconds_per_audio_hour": 15.0,
+   "peak_memory_bytes": 266960896,
+   "peak_footprint_bytes": 287147400,
+   "max_rss_bytes": 266960896,
+   "load_seconds": 0.178123583,
+   "warmup_seconds": 0.035181042,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "he_fleurs": {
+   "clips": 108,
+   "answered": 108,
+   "audio_seconds": 1039.32,
+   "engine_seconds": 11.02,
+   "wall_seconds": 11.07,
+   "seconds_per_audio_hour": 38.2,
+   "peak_memory_bytes": 275693568,
+   "peak_footprint_bytes": 310347240,
+   "max_rss_bytes": 275693568,
+   "load_seconds": 0.060459375,
+   "warmup_seconds": 0.022775167,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "whispered-whisper": {
+   "clips": 120,
+   "answered": 120,
+   "audio_seconds": 1689.38,
+   "engine_seconds": 19.18,
+   "wall_seconds": 19.26,
+   "seconds_per_audio_hour": 40.9,
+   "peak_memory_bytes": 287686656,
+   "peak_footprint_bytes": 307807696,
+   "max_rss_bytes": 287686656,
+   "load_seconds": 0.066055167,
+   "warmup_seconds": 0.02170175,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "whispered-regular": {
+   "clips": 80,
+   "answered": 80,
+   "audio_seconds": 1061.12,
+   "engine_seconds": 12.6,
+   "wall_seconds": 12.66,
+   "seconds_per_audio_hour": 42.7,
+   "peak_memory_bytes": 278937600,
+   "peak_footprint_bytes": 299042232,
+   "max_rss_bytes": 278937600,
+   "load_seconds": 0.071115042,
+   "warmup_seconds": 0.027112709,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  },
+  "hour": {
+   "clips": 5,
+   "answered": 5,
+   "audio_seconds": 11324.88,
+   "engine_seconds": 135.71,
+   "wall_seconds": 139.55,
+   "seconds_per_audio_hour": 43.1,
+   "peak_memory_bytes": 283541504,
+   "peak_footprint_bytes": 310216144,
+   "max_rss_bytes": 283541504,
+   "load_seconds": 0.168239875,
+   "warmup_seconds": 0.045174334,
+   "runtime": "0.4.1",
+   "mode": "file"
+  },
+  "dictation_bench": {
+   "clips": 151,
+   "answered": 151,
+   "audio_seconds": 2636.35,
+   "engine_seconds": 32.53,
+   "wall_seconds": 32.74,
+   "seconds_per_audio_hour": 44.4,
+   "peak_memory_bytes": 283820032,
+   "peak_footprint_bytes": 304055784,
+   "max_rss_bytes": 283820032,
+   "load_seconds": 0.122068917,
+   "warmup_seconds": 0.029000208,
+   "runtime": "0.4.1",
+   "mode": "dictation"
+  }
+ }
+}

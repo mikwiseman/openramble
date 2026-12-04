@@ -1,0 +1,315 @@
+{
+ "language": "he",
+ "teachers": [
+  "hebrew-parakeet",
+  "whisper-large-v3-turbo"
+ ],
+ "sets": {
+  "he_fleurs": {
+   "clips": 108,
+   "each": {
+    "hebrew-parakeet": {
+     "wer": 0.20882040382571732,
+     "reference_words": 1882,
+     "clips": 108
+    },
+    "whisper-large-v3-turbo": {
+     "wer": 0.29543039319872477,
+     "reference_words": 1882,
+     "clips": 108
+    }
+   },
+   "pair": {
+    "a": "hebrew-parakeet",
+    "b": "whisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.09259259259259259,
+      "kept_word_share": 0.07385759829968119,
+      "kept_a": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "kept_b": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "dropped_a": {
+       "wer": 0.22030981067125646,
+       "reference_words": 1743,
+       "clips": 98
+      },
+      "kept_student": null
+     },
+     "0.05": {
+      "kept_share": 0.12962962962962962,
+      "kept_word_share": 0.12699256110520724,
+      "kept_a": {
+       "wer": 0.06276150627615062,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "kept_b": {
+       "wer": 0.0794979079497908,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "dropped_a": {
+       "wer": 0.23006695069993913,
+       "reference_words": 1643,
+       "clips": 94
+      },
+      "kept_student": null
+     },
+     "0.10": {
+      "kept_share": 0.32407407407407407,
+      "kept_word_share": 0.3145589798087141,
+      "kept_a": {
+       "wer": 0.07432432432432433,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "kept_b": {
+       "wer": 0.10472972972972973,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "dropped_a": {
+       "wer": 0.27054263565891473,
+       "reference_words": 1290,
+       "clips": 73
+      },
+      "kept_student": null
+     },
+     "0.20": {
+      "kept_share": 0.6203703703703703,
+      "kept_word_share": 0.6620616365568545,
+      "kept_a": {
+       "wer": 0.14285714285714285,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "kept_b": {
+       "wer": 0.18940609951845908,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "dropped_a": {
+       "wer": 0.3380503144654088,
+       "reference_words": 636,
+       "clips": 41
+      },
+      "kept_student": null
+     }
+    }
+   },
+   "student_all": null
+  },
+  "all": {
+   "clips": 108,
+   "each": {
+    "hebrew-parakeet": {
+     "wer": 0.20882040382571732,
+     "reference_words": 1882,
+     "clips": 108
+    },
+    "whisper-large-v3-turbo": {
+     "wer": 0.29543039319872477,
+     "reference_words": 1882,
+     "clips": 108
+    }
+   },
+   "pair": {
+    "a": "hebrew-parakeet",
+    "b": "whisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.09259259259259259,
+      "kept_word_share": 0.07385759829968119,
+      "kept_a": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "kept_b": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "dropped_a": {
+       "wer": 0.22030981067125646,
+       "reference_words": 1743,
+       "clips": 98
+      },
+      "kept_student": null
+     },
+     "0.05": {
+      "kept_share": 0.12962962962962962,
+      "kept_word_share": 0.12699256110520724,
+      "kept_a": {
+       "wer": 0.06276150627615062,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "kept_b": {
+       "wer": 0.0794979079497908,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "dropped_a": {
+       "wer": 0.23006695069993913,
+       "reference_words": 1643,
+       "clips": 94
+      },
+      "kept_student": null
+     },
+     "0.10": {
+      "kept_share": 0.32407407407407407,
+      "kept_word_share": 0.3145589798087141,
+      "kept_a": {
+       "wer": 0.07432432432432433,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "kept_b": {
+       "wer": 0.10472972972972973,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "dropped_a": {
+       "wer": 0.27054263565891473,
+       "reference_words": 1290,
+       "clips": 73
+      },
+      "kept_student": null
+     },
+     "0.20": {
+      "kept_share": 0.6203703703703703,
+      "kept_word_share": 0.6620616365568545,
+      "kept_a": {
+       "wer": 0.14285714285714285,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "kept_b": {
+       "wer": 0.18940609951845908,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "dropped_a": {
+       "wer": 0.3380503144654088,
+       "reference_words": 636,
+       "clips": 41
+      },
+      "kept_student": null
+     }
+    }
+   },
+   "student_all": null
+  },
+  "clean": {
+   "clips": 108,
+   "each": {
+    "hebrew-parakeet": {
+     "wer": 0.20882040382571732,
+     "reference_words": 1882,
+     "clips": 108
+    },
+    "whisper-large-v3-turbo": {
+     "wer": 0.29543039319872477,
+     "reference_words": 1882,
+     "clips": 108
+    }
+   },
+   "pair": {
+    "a": "hebrew-parakeet",
+    "b": "whisper-large-v3-turbo",
+    "thresholds": {
+     "0.00": {
+      "kept_share": 0.09259259259259259,
+      "kept_word_share": 0.07385759829968119,
+      "kept_a": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "kept_b": {
+       "wer": 0.06474820143884892,
+       "reference_words": 139,
+       "clips": 10
+      },
+      "dropped_a": {
+       "wer": 0.22030981067125646,
+       "reference_words": 1743,
+       "clips": 98
+      },
+      "kept_student": null
+     },
+     "0.05": {
+      "kept_share": 0.12962962962962962,
+      "kept_word_share": 0.12699256110520724,
+      "kept_a": {
+       "wer": 0.06276150627615062,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "kept_b": {
+       "wer": 0.0794979079497908,
+       "reference_words": 239,
+       "clips": 14
+      },
+      "dropped_a": {
+       "wer": 0.23006695069993913,
+       "reference_words": 1643,
+       "clips": 94
+      },
+      "kept_student": null
+     },
+     "0.10": {
+      "kept_share": 0.32407407407407407,
+      "kept_word_share": 0.3145589798087141,
+      "kept_a": {
+       "wer": 0.07432432432432433,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "kept_b": {
+       "wer": 0.10472972972972973,
+       "reference_words": 592,
+       "clips": 35
+      },
+      "dropped_a": {
+       "wer": 0.27054263565891473,
+       "reference_words": 1290,
+       "clips": 73
+      },
+      "kept_student": null
+     },
+     "0.20": {
+      "kept_share": 0.6203703703703703,
+      "kept_word_share": 0.6620616365568545,
+      "kept_a": {
+       "wer": 0.14285714285714285,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "kept_b": {
+       "wer": 0.18940609951845908,
+       "reference_words": 1246,
+       "clips": 67
+      },
+      "dropped_a": {
+       "wer": 0.3380503144654088,
+       "reference_words": 636,
+       "clips": 41
+      },
+      "kept_student": null
+     }
+    }
+   },
+   "student_all": null
+  }
+ }
+}
