@@ -65,7 +65,7 @@ final class ModelSetupTests: XCTestCase {
         let manifest = try ModelManifest.bundled()
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
         XCTAssertEqual(manifest.files.map(\.path), ["parakeet-ultra-Q4_K_M.gguf"])
-        XCTAssertEqual(ModelSetup.standard().modelName, "OpenRamble Voice v2")
+        XCTAssertEqual(ModelSetup.standard().modelName, "OpenRamble Voice v3")
         XCTAssertEqual(ModelSetup.standard().byteCount, 486_280_032)
     }
 }

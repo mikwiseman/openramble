@@ -78,7 +78,7 @@ final class HebrewModelAppTests: XCTestCase {
     func testOnAnyOtherKeyboardTheMainModelIsLoaded() async throws {
         let (_, engine) = try await bothInstalled(keyboard: "en")
 
-        XCTAssertTrue(engine.loadedDirectories.allSatisfy { $0.path.contains("openramble-voice-v2") }, "\(engine.loadedDirectories)")
+        XCTAssertTrue(engine.loadedDirectories.allSatisfy { $0.path.contains("openramble-voice-v3") }, "\(engine.loadedDirectories)")
     }
 
     func testSwitchingKeyboardsSwitchesModelsBothWays() async throws {
@@ -88,7 +88,7 @@ final class HebrewModelAppTests: XCTestCase {
         try await waitForLoad(of: "parakeet-tdt-0.6b-v3-he", engine, state)
 
         harness.switchKeyboard(to: "ru")
-        try await waitForLoad(of: "openramble-voice-v2", engine, state)
+        try await waitForLoad(of: "openramble-voice-v3", engine, state)
     }
 
     func testAHebrewKeyboardWithoutTheHebrewModelKeepsTheMainModel() async throws {
@@ -101,7 +101,7 @@ final class HebrewModelAppTests: XCTestCase {
         await state.refreshModelState()
         try await waitUntilReady(state)
 
-        XCTAssertTrue(engine.loadedDirectories.allSatisfy { $0.path.contains("openramble-voice-v2") })
+        XCTAssertTrue(engine.loadedDirectories.allSatisfy { $0.path.contains("openramble-voice-v3") })
     }
 
     func testHebrewNeverStandsInForAMissingMainModel() async throws {
@@ -194,7 +194,7 @@ final class HebrewModelAppTests: XCTestCase {
         XCTAssertEqual(state.hebrewModelState, .notInstalled)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
         XCTAssertTrue(state.modelState.isReady)
-        try await waitForLoad(of: "openramble-voice-v2", engine, state)
+        try await waitForLoad(of: "openramble-voice-v3", engine, state)
         XCTAssertTrue(state.offersHebrewModelInSetup, "the keyboard is still there, so is the offer")
     }
 

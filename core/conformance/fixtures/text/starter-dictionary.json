@@ -460,5 +460,12 @@
     "noAcousticBoost" : true,
     "spoken" : "x-code",
     "written" : "Xcode"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "деплей",
+    "written" : "deploy"
   }
 ]

@@ -297,7 +297,7 @@
 "Opens the folder holding the kept audio" = "Opens the folder holding the kept audio";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Opens the folder with downloaded models and any recordings kept after a failure";
 "Others" = "Others";
-"OpenRamble Voice v2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0.";
+"OpenRamble Voice v3, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v3, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0.";
 "Pause" = "Pause";
 "Pause Recording" = "Pause Recording";
 "Pause recording" = "Pause recording";

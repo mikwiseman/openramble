@@ -74,14 +74,19 @@ final class TermDictionaryEndToEndTests: EndToEndScenario {
             ),
             Probe(
                 "\u{0421}\u{0434}\u{0435}\u{043B}\u{0430}\u{0439} commit \u{0432} branch, \u{043F}\u{043E}\u{0442}\u{043E}\u{043C} rebase \u{0438} merge.",
-                converted: ["commit", "branch", "rebase", "merge"]
+                converted: ["commit", "branch", "rebase"],
+                gaps: [
+                    // Conscious refusal: "морж" is an ordinary Russian word ("walrus"),
+                    // so replacing it in StarterDictionary would corrupt ordinary Russian speech.
+                    ("merge", "\u{043C}\u{043E}\u{0440}\u{0436}"),
+                ]
             ),
             Probe(
                 "\u{0414}\u{0430}\u{043D}\u{043D}\u{044B}\u{0435} \u{0432} Postgres, \u{043A}\u{044D}\u{0448} \u{0432} Redis.",
                 converted: [],
                 gaps: [
                     // Synthetic Russian TTS pronounces both terms with heavy Russian phonetics;
-                    // OpenRamble Voice v2 writes "поезд Берз Кэшврбис" rather than polluting the
+                    // OpenRamble Voice v2/v3 writes "поезд Берз Кэшврбис" rather than polluting the
                     // real user dictionary with synthetic TTS garbles.
                     ("Postgres", "\u{043F}\u{043E}\u{0435}\u{0437}\u{0434} \u{0411}\u{0435}\u{0440}\u{0437}"),
                     ("Redis", "\u{041A}\u{044D}\u{0448}\u{0432}\u{0440}\u{0431}\u{0438}\u{0441}"),

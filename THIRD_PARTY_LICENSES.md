@@ -4,7 +4,30 @@ OpenRamble distributes or downloads the following third-party components.
 
 ## Speech-recognition models
 
+### OpenRamble Voice v3, GGUF conversion
+
+Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+version of NVIDIA's Parakeet TDT 0.6B v3.
+Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- Base model: https://huggingface.co/moondream/parakeet-ultra
+- Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- Pinned revision: `08b5323757a4626772606265d04564639a031084`
+
+Changes from the base model: trained on expanded clean 25-language audio
+(including 754 hours of verified Russian) and live-distilled for cleaner pauses
+in noisy rooms, silence without invented words, noisy English and Russian
+speech, and mixed Russian and English audio, then converted to GGUF and
+quantized with `transcribe.cpp`. On macOS and iOS OpenRamble uses the Q4_K_M
+quantization, one file of 486,280,032 bytes; on Windows and Linux it uses Q8_0,
+one file of 740,363,104 bytes. Each is verified against its SHA-256 checksum,
+and both are distributed as release assets of this repository
+(`models-08b53237`), which the app tries first.
+
 ### OpenRamble Voice v2, GGUF conversion
+
+Earlier versions of OpenRamble downloaded this model. An existing install keeps
+using it until OpenRamble Voice v3 is downloaded and verified, and then removes it.
 
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3.
@@ -17,10 +40,10 @@ Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes from the base model: trained for cleaner pauses in noisy rooms, silence
 without invented words, Russian accuracy, and mixed Russian and English audio,
 then converted to GGUF and quantized with `transcribe.cpp`. On macOS and iOS
-OpenRamble uses the Q4_K_M quantization, one file of 486,280,032 bytes; on
-Windows and Linux it uses Q8_0, one file of 740,363,104 bytes. Each is verified
+OpenRamble used the Q4_K_M quantization, one file of 486,280,032 bytes; on
+Windows and Linux it used Q8_0, one file of 740,363,104 bytes. Each is verified
 against its SHA-256 checksum, and both are distributed as release assets of
-this repository (`models-cbc45afb`), which the app tries first.
+this repository (`models-cbc45afb`).
 
 ### Parakeet Ultra, GGUF conversion
 

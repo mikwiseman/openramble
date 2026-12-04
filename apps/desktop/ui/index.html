@@ -829,7 +829,7 @@
 
       // ---------- the voice model, in settings and in the welcome ----------
       function syncModelUI() {
-        const detailText = modelReport.ready ? "OpenRamble Voice v2 is ready." : (modelReport.detail ?? "");
+        const detailText = modelReport.ready ? "OpenRamble Voice v3 is ready." : (modelReport.detail ?? "");
         const sizeText = modelReport.ready ? "" : `${formatSize(modelReport.downloadBytes)} to download`;
 
         for (const [prefix, done, need] of [["", "model-done", "model-need"], ["setup-", "setup-model-pill", "setup-model-need"]]) {

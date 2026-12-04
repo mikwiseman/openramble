@@ -219,10 +219,10 @@ mod tests {
     #[test]
     fn the_shipping_manifest_parses() {
         let manifest = Manifest::parse(SHIPPING).expect("shipping manifest must parse");
-        assert_eq!(manifest.model_id, "openramble-voice-v2-gguf");
+        assert_eq!(manifest.model_id, "openramble-voice-v3-gguf");
         assert_eq!(
             manifest.revision,
-            "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858"
+            "08b5323757a4626772606265d04564639a031084"
         );
         assert_eq!(manifest.files.len(), 1);
         assert_eq!(manifest.total_byte_count(), 486_280_032);
@@ -244,12 +244,12 @@ mod tests {
         let file = &manifest.files[0];
         let sources = manifest.sources();
         assert!(sources[0].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-cbc45afb/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-08b53237/"
         ));
         assert!(sources[1].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[1]
             .url(file)
-            .contains("cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858"));
+            .contains("08b5323757a4626772606265d04564639a031084"));
         assert_eq!(sources[0].host(), "github.com");
         assert_eq!(sources[1].host(), "huggingface.co");
     }

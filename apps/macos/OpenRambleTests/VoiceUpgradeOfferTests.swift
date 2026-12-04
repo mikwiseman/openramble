@@ -129,11 +129,11 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         await state.refreshModelState()
 
         XCTAssertTrue(state.isUsingPreviousModel)
-        XCTAssertEqual(state.activeModelName, "Parakeet Ultra")
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v2")
         XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
         XCTAssertEqual(
             state.voiceUpgradeMenuCue,
-            .available(title: "Update to OpenRamble Voice v2…")
+            .available(title: "Update to OpenRamble Voice v3…")
         )
 
         let settingsCard = ModelStatus.make(
@@ -145,7 +145,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             speakerState: state.diarizationModelState,
             speakerMegabytes: state.diarizationModelMegabytes
         )
-        XCTAssertEqual(settingsCard.title, "Parakeet Ultra")
+        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v2")
         XCTAssertEqual(settingsCard.badge, ModelStatus.Badge(title: "Previous", role: .previous))
 
         state.dismissVoiceUpgradeOffer()

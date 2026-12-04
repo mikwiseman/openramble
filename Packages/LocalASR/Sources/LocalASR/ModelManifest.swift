@@ -106,6 +106,7 @@ public struct ModelManifest: Codable, Sendable, Equatable {
 
     public static func displayName(forModelID modelID: String) -> String {
         switch modelID {
+        case "openramble-voice-v3-gguf": return "OpenRamble Voice v3"
         case "openramble-voice-v2-gguf": return "OpenRamble Voice v2"
         case "parakeet-ultra-gguf": return "Parakeet Ultra"
         default: return modelID
