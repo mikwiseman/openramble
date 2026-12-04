@@ -17,6 +17,7 @@ use adapters::hotkey::{Hotkey, HotkeyTracker};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use take::TakeBlock;
@@ -86,6 +87,8 @@ pub fn run() {
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
+    let settings_requested = Arc::new(AtomicBool::new(false));
+    let settings_on_setup = Arc::clone(&settings_requested);
 
     let context = tauri::generate_context!();
     #[cfg(windows)]
@@ -112,9 +115,17 @@ pub fn run() {
         // gets pasted is whichever finished last. Launching a second time now
         // surfaces the window of the copy already running, which is what a
         // person meant by launching it anyway.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            present_settings(app);
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            move |app, _argv, _cwd| {
+                // A relaunch can arrive while the settings webview is being made.
+                settings_requested.store(true, Ordering::Relaxed);
+                if app.get_webview_window("main").is_some()
+                    && settings_requested.swap(false, Ordering::Relaxed)
+                {
+                    present_settings(app);
+                }
+            },
+        ))
         // Off by default. A dictation tool that installs itself into startup
         // without being asked is the kind of thing people uninstall.
         .plugin(tauri_plugin_autostart::init(
@@ -208,7 +219,7 @@ pub fn run() {
             tray::refresh(&handle);
             // Settings explains how to use dictation from another session.
             // Show it on launch even when the Wayland panel has no tray menu.
-            if !watch_hotkey {
+            if settings_on_setup.swap(false, Ordering::Relaxed) || !watch_hotkey {
                 present_settings(&handle);
             }
             Ok(())
