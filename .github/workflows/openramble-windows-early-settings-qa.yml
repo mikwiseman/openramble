@@ -1,0 +1,45 @@
+name: Windows early Settings activation
+on:
+  push:
+    branches: [codex/openramble-windows-early-settings-qa]
+permissions:
+  contents: read
+jobs:
+  scenario:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install the pinned Tauri CLI
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'tauri-cli.zip'
+          $dest = Join-Path $env:RUNNER_TEMP 'tauri-cli'
+          curl.exe -fLsS https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.0/cargo-tauri-x86_64-pc-windows-msvc.zip -o $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Tauri CLI download failed' }
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() -ne 'bc23ef46bd4fa12d8492a7b47c671b3da91aaff1599d127a39782d6fbd87d154') { throw 'Unexpected Tauri CLI digest' }
+          Expand-Archive $zip -DestinationPath $dest
+          $binary = Get-ChildItem -Recurse $dest -Filter 'cargo-tauri.exe' | Select-Object -First 1
+          if (!$binary) { throw 'The CLI archive did not contain cargo-tauri.exe' }
+          $binary.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Bundle and test the installed application
+        shell: powershell
+        run: |
+          cargo tauri --version
+          cargo tauri build --debug --bundles nsis --ci --no-sign --config apps/desktop/src-tauri/tauri.conf.json -- --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate package build failed' }
+          $installer = Get-ChildItem target/debug/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          if (!$installer) { throw 'Candidate package not found' }
+          ./tools/windows-qa/visible-settings.ps1 -Installer $installer.FullName
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: early-settings-${{ matrix.os }}
+          path: windows-visible-settings/
+          retention-days: 7
