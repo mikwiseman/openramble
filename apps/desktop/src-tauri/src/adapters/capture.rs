@@ -7,6 +7,7 @@
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -143,6 +144,31 @@ pub struct Capture {
     channels: u16,
 }
 
+fn input_stream<T: SizedSample>(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    buffer: &Arc<Mutex<TakeBuffer>>,
+) -> Result<cpal::Stream, cpal::Error>
+where
+    f32: FromSample<T>,
+{
+    let channels = config.channels;
+    let sink = Arc::clone(buffer);
+    device.build_input_stream(
+        config,
+        move |data: &[T], _| {
+            let mono = ramble_audio::prepare::to_mono_with(data, channels, |sample| {
+                cpal::Sample::to_sample(*sample)
+            });
+            if let Ok(mut buffer) = sink.lock() {
+                buffer.push(&mono);
+            }
+        },
+        |error| eprintln!("microphone error: {error}"),
+        None,
+    )
+}
+
 impl Capture {
     pub fn start() -> Result<Self, CaptureError> {
         let host = cpal::default_host();
@@ -155,25 +181,28 @@ impl Capture {
         let channels = config.channels();
         let buffer = Arc::new(Mutex::new(TakeBuffer::new(sample_rate)));
 
-        let sink = Arc::clone(&buffer);
-        let stream_config: cpal::StreamConfig = config.into();
-        let stream = device
-            .build_input_stream(
-                stream_config,
-                move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                    let mono = ramble_audio::prepare::to_mono(data, channels);
-                    if let Ok(mut buffer) = sink.lock() {
-                        buffer.push(&mono);
-                    }
-                },
-                |error| {
-                    // The device died mid-take. Nothing to recover here — the
-                    // session notices the silence and says so.
-                    eprintln!("microphone error: {error}");
-                },
-                None,
-            )
-            .map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        let format = config.sample_format();
+        let config = config.into();
+        let stream = match format {
+            SampleFormat::F32 => input_stream::<f32>(&device, config, &buffer),
+            SampleFormat::F64 => input_stream::<f64>(&device, config, &buffer),
+            SampleFormat::I8 => input_stream::<i8>(&device, config, &buffer),
+            SampleFormat::I16 => input_stream::<i16>(&device, config, &buffer),
+            SampleFormat::I24 => input_stream::<I24>(&device, config, &buffer),
+            SampleFormat::I32 => input_stream::<i32>(&device, config, &buffer),
+            SampleFormat::I64 => input_stream::<i64>(&device, config, &buffer),
+            SampleFormat::U8 => input_stream::<u8>(&device, config, &buffer),
+            SampleFormat::U16 => input_stream::<u16>(&device, config, &buffer),
+            SampleFormat::U24 => input_stream::<U24>(&device, config, &buffer),
+            SampleFormat::U32 => input_stream::<u32>(&device, config, &buffer),
+            SampleFormat::U64 => input_stream::<u64>(&device, config, &buffer),
+            _ => {
+                return Err(CaptureError::Configuration(format!(
+                    "Unsupported microphone sample format: {format}."
+                )));
+            }
+        }
+        .map_err(|error| CaptureError::Configuration(error.to_string()))?;
 
         stream
             .play()
