@@ -48,7 +48,7 @@ fn key(code: u32, scan: u32, flags: u32) -> Key {
 
 unsafe extern "system" fn hook_event(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION {
-        // Windows supplies this structure for every low-level keyboard action.
+        // SAFETY: Windows supplies a valid keyboard event until this callback returns.
         let event = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
         EVENTS.with(|events| {
             if let Some(sender) = events.borrow().as_ref() {
@@ -60,11 +60,13 @@ unsafe extern "system" fn hook_event(code: i32, wparam: WPARAM, lparam: LPARAM) 
             }
         });
     }
+    // SAFETY: Forward the original arguments. Windows ignores the hook handle here.
     unsafe { CallNextHookEx(null_mut(), code, wparam, lparam) }
 }
 
 fn message_loop(sender: Sender<Transition>) -> io::Result<()> {
     EVENTS.with(|events| *events.borrow_mut() = Some(sender));
+    // SAFETY: The callback has static lifetime and the hook stays on this thread.
     let hook = unsafe {
         SetWindowsHookExW(
             WH_KEYBOARD_LL,
@@ -81,15 +83,18 @@ fn message_loop(sender: Sender<Transition>) -> io::Result<()> {
     // USER32 crash on Server 2016.
     let mut message = MaybeUninit::<MSG>::uninit();
     let result = loop {
+        // SAFETY: The buffer is aligned and writable, and NULL selects this thread's queue.
         match unsafe { GetMessageW(message.as_mut_ptr(), null_mut(), 0, 0) } {
             -1 => break Err(io::Error::last_os_error()),
             0 => break Ok(()),
+            // SAFETY: A successful GetMessage call initialized the buffer.
             _ => unsafe {
                 TranslateMessage(message.as_ptr());
                 DispatchMessageW(message.as_ptr());
             },
         }
     };
+    // SAFETY: This thread owns the valid hook handle returned at installation.
     unsafe { UnhookWindowsHookEx(hook) };
     result
 }
