@@ -325,10 +325,16 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
         Ok(state.paste_number)
     })?;
 
+    #[cfg(windows)]
+    let target = super::windows_paste::PasteTarget::foreground();
     send_paste()?;
 
     std::thread::spawn(move || {
         std::thread::sleep(RESTORE_DELAY);
+        #[cfg(windows)]
+        if let Some(target) = target {
+            target.wait_for_input();
+        }
         let _ = with_clipboard(|state| {
             if state.paste_number != paste_number {
                 return Ok(());
