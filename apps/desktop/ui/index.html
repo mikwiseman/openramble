@@ -685,7 +685,9 @@
         el("wizard-skip").hidden = mode !== "onboarding";
         el("nav-settings").setAttribute("aria-pressed", String(mode === "settings"));
         el("nav-guide").setAttribute("aria-pressed", String(mode === "guide"));
-        if (mode === "guide") {
+        if (mode === "settings") {
+          refreshHistory();
+        } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
         } else if (mode === "onboarding" && STEPS[currentStep] === "guide") {
           mountGuide("wizard-guide-host");
@@ -1114,7 +1116,6 @@
         }
       });
 
-      refreshHistory();
       refreshTerms();
     </script>
   </body>

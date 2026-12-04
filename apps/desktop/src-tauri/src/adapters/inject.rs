@@ -259,6 +259,13 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
             },
         });
         write_dictated_text(&mut state.clipboard, text)?;
+        #[cfg(target_os = "linux")]
+        {
+            // Arboard flushes the X11 ownership request without waiting for
+            // the server. Read on its connection before inspecting the owner
+            // from ours, so we cannot remember the previous owner's window.
+            let _ = state.clipboard.get_text();
+        }
 
         // Consecutive pastes share the original item while we still own the
         // clipboard. A dictation must never come back as an ordinary copy.
