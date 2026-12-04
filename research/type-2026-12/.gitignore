@@ -1,0 +1,4 @@
+# Photographs and the built page are made again by the scripts here, so they
+# stay on the machine that made them.
+/out/
+*.png
