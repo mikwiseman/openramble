@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenRamble Voice v3 — Noisy Rooms &amp; Silence</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+:root {
+  --bg: #f8f6f1; --card: #ffffff; --tint: #f3f0e8; --ink: #121417;
+  --muted: #585e6a; --faint: #8b919d; --line: #e4e0d5;
+  --blue: #1d4ed8; --teal: #0f766e; --teal-bar: #14b8a6;
+  --red: #d93829; --green: #15803d; --green-soft: #e7f6ec;
+  --v2-en: #8ba8f2; --v2-ru: #7dd3c8;
+  --rival-en: #b8b5ab; --rival-ru: #d6d3ca;
+  --bad-en: #d98276; --bad-ru: #e8b4ac;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1600px; height: 1040px; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.canvas {
+  width: 1600px; height: 1040px; padding: 36px 46px 32px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-bottom: 18px; border-bottom: 1.5px solid var(--line);
+}
+.brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.mark { display: flex; align-items: flex-end; gap: 4px; height: 20px; }
+.mark span { width: 5.5px; border-radius: 1.5px; display: block; }
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.title {
+  font-family: 'Instrument Serif', Georgia, serif; font-size: 52px; line-height: 1.0;
+  font-weight: 400; letter-spacing: -0.015em;
+}
+.title em { font-style: italic; color: var(--blue); }
+.subtitle { margin-top: 6px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
+.hero-stat {
+  display: flex; gap: 12px;
+}
+.stat-pill {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 18px; min-width: 168px;
+}
+.stat-pill.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+.stat-v {
+  font-family: 'JetBrains Mono', monospace; font-size: 27px; font-weight: 700; line-height: 1.1;
+}
+.stat-pill.dark .stat-v { color: #7dd3fc; }
+.stat-k { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.3; }
+.stat-pill.dark .stat-k { color: #cbd5e1; }
+
+.grid {
+  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px;
+  flex: 1; margin: 20px 0 16px;
+}
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px 26px 20px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.card-title { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
+.card-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600;
+  padding: 5px 11px; border-radius: 999px; background: var(--green-soft); color: var(--green);
+}
+
+/* Matrix table inside left panel */
+.pause-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.pause-table th {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  text-align: right; padding: 8px 10px 10px; border-bottom: 1.5px solid var(--line);
+}
+.pause-table th:first-child { text-align: left; padding-left: 12px; }
+.pause-table td {
+  padding: 13px 10px; font-family: 'JetBrains Mono', monospace; font-size: 14px;
+  font-weight: 600; text-align: right; border-bottom: 1px solid var(--tint);
+  color: var(--muted);
+}
+.pause-table td:first-child {
+  font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 500;
+  text-align: left; padding-left: 12px; color: var(--ink);
+}
+.pause-table tr.us {
+  background: #edf3ff;
+}
+.pause-table tr.us td {
+  color: var(--blue); font-weight: 700; border-bottom-color: #d6e4ff;
+}
+.pause-table tr.us td:first-child {
+  color: var(--ink); font-weight: 700; border-radius: 10px 0 0 10px;
+}
+.pause-table tr.us td:last-child { border-radius: 0 10px 10px 0; }
+.pause-table tr.bad td:not(:first-child) { color: #b44332; }
+.small-note {
+  display: block; font-size: 11px; font-weight: 500; color: var(--faint); margin-top: 2px;
+}
+.pause-table tr.us .small-note { color: #3b63d6; }
+
+/* Right panel: Silence babble + 2000 non-speech callout */
+.bars { display: flex; flex-direction: column; gap: 13px; margin: 6px 0; }
+.row { display: grid; grid-template-columns: 186px 1fr 104px; align-items: center; gap: 12px; }
+.row-name { font-size: 14px; font-weight: 500; color: var(--muted); }
+.row.us .row-name { font-weight: 700; color: var(--ink); }
+.pair { display: flex; flex-direction: column; gap: 4px; }
+.track { height: 11px; background: var(--tint); border-radius: 6px; overflow: hidden; }
+.fill { height: 100%; border-radius: 6px; }
+.val { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 600; color: var(--muted); text-align: right; }
+.row.us .val { color: var(--blue); font-weight: 700; }
+
+.callout {
+  background: var(--tint); border-radius: 14px; padding: 15px 18px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+.c-box {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+}
+.c-box.win { background: var(--blue); border-color: var(--blue); color: #fff; }
+.c-k { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.c-box.win .c-k { color: #dbeafe; }
+.c-v { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; margin-top: 3px; }
+.c-sub { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+.c-box.win .c-sub { color: #bfdbfe; }
+
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 8px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px; border-top: 1.5px solid var(--line); font-size: 13px; color: var(--muted);
+}
+.footer strong { color: var(--ink); }
+.footer-mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header class="header">
+    <div>
+      <div class="brand-row">
+        <div class="mark">
+          <span style="height:11px;background:#d93829"></span>
+          <span style="height:20px;background:#d93829"></span>
+          <span style="height:15px;background:#d93829"></span>
+          <span style="height:9px;background:#1d4ed8"></span>
+          <span style="height:13px;background:#15803d"></span>
+        </div>
+        <div class="eyebrow">OpenRamble Voice v3 &middot; Noisy Rooms &amp; Silence Benchmark</div>
+      </div>
+      <h1 class="title">Noisy cafes, <em>clean pauses</em></h1>
+      <p class="subtitle">When someone talks right before or after you, Voice v3 stays locked on your voice &mdash; 100% on-device</p>
+    </div>
+    <div class="hero-stat">
+      <div class="stat-pill dark">
+        <div class="stat-v">0.00</div>
+        <div class="stat-k">Leaked background words<br>per 100 spoken (EN pauses)</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-v">3% / 4%</div>
+        <div class="stat-k">Bad takes at &minus;15 dB EN / RU<br>down from 78% / 93%</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- LEFT: ALL 3 PAUSE CONDITIONS -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Background voice right before or after your take</div>
+          <div class="card-sub">% of takes containing another speaker's words (lower is better &middot; 94 EN + 88 RU sentences)</div>
+        </div>
+        <div class="badge">Best in every pause test</div>
+      </div>
+      <table class="pause-table">
+        <thead>
+          <tr>
+            <th>Model (4-bit Mac gate)</th>
+            <th>After you &minus;15 dB<br>EN / RU</th>
+            <th>After you &minus;10 dB<br>EN / RU</th>
+            <th>Before you &minus;15 dB<br>EN / RU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="us">
+            <td>OpenRamble Voice v3 <span class="small-note">486 MB &middot; Mac &amp; iPhone</span></td>
+            <td>3% / 4%<span class="small-note">0.00 / 0.43 words/100</span></td>
+            <td>4% / 5%<span class="small-note">0.00 / 0.74 words/100</span></td>
+            <td>2% / 4%<span class="small-note">0.05 / 0.00 words/100</span></td>
+          </tr>
+          <tr>
+            <td>OpenRamble Voice v2 <span class="small-note">486 MB</span></td>
+            <td>4% / 6%</td>
+            <td>7% / 8%</td>
+            <td>3% / 5%</td>
+          </tr>
+          <tr>
+            <td>FluidVoice Pro</td>
+            <td>9% / 9%</td>
+            <td>12% / 13%</td>
+            <td>10% / 7%</td>
+          </tr>
+          <tr>
+            <td>FluidVoice Mini <span class="small-note">EN only</span></td>
+            <td>4% / &mdash;</td>
+            <td>7% / &mdash;</td>
+            <td>5% / &mdash;</td>
+          </tr>
+          <tr>
+            <td>Whisper Large-v3 Turbo</td>
+            <td>14% / 25%</td>
+            <td>22% / 36%</td>
+            <td>6% / 12%</td>
+          </tr>
+          <tr class="bad">
+            <td>Apple SpeechTranscriber <span class="small-note">EN</span></td>
+            <td>76% / &mdash;</td>
+            <td>90% / &mdash;</td>
+            <td>93% / &mdash;</td>
+          </tr>
+          <tr class="bad">
+            <td>Parakeet Ultra (base) <span class="small-note">untrained base</span></td>
+            <td>78% / 93%</td>
+            <td>68% / 91%</td>
+            <td>69% / 89%</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="legend">
+        <span>Every row measured on the same Mac, same audio files, same scoring scripts</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: SILENCE IN BABBLE + 2000 NON-SPEECH -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">When you say nothing</div>
+          <div class="card-sub">Invented words/min during 4-talker cafe chatter (lower is better)</div>
+        </div>
+        <div class="badge">30&times; quieter than Pro</div>
+      </div>
+
+      <div class="bars">
+        <div class="row us">
+          <div class="row-name">OpenRamble Voice v3</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:1.6%;background:var(--blue)"></div></div>
+            <div class="track"><div class="fill" style="width:3.8%;background:var(--teal-bar)"></div></div>
+          </div>
+          <div class="val">1.0 / 2.5</div>
+        </div>
+        <div class="row">
+          <div class="row-name">OpenRamble Voice v2</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:2.4%;background:var(--v2-en)"></div></div>
+            <div class="track"><div class="fill" style="width:2.0%;background:var(--v2-ru)"></div></div>
+          </div>
+          <div class="val">1.6 / 1.3</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Apple Speech</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:33.3%;background:var(--rival-en)"></div></div>
+          </div>
+          <div class="val">22.6 EN</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Whisper Large-v3 Turbo</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:49.6%;background:var(--rival-en)"></div></div>
+            <div class="track"><div class="fill" style="width:41.2%;background:var(--rival-ru)"></div></div>
+          </div>
+          <div class="val">33.6 / 27.9</div>
+        </div>
+        <div class="row">
+          <div class="row-name">FluidVoice Pro</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:45.0%;background:var(--rival-en)"></div></div>
+            <div class="track"><div class="fill" style="width:72.1%;background:var(--rival-ru)"></div></div>
+          </div>
+          <div class="val">30.5 / 48.9</div>
+        </div>
+        <div class="row">
+          <div class="row-name">Parakeet Ultra (base)</div>
+          <div class="pair">
+            <div class="track"><div class="fill" style="width:78.9%;background:var(--bad-en)"></div></div>
+            <div class="track"><div class="fill" style="width:100%;background:var(--bad-ru)"></div></div>
+          </div>
+          <div class="val">53.5 / 67.8</div>
+        </div>
+      </div>
+
+      <div class="legend" style="margin-bottom:10px">
+        <span><i style="background:var(--blue)"></i>English wpm</span>
+        <span><i style="background:var(--teal-bar)"></i>Russian wpm</span>
+      </div>
+
+      <div class="callout">
+        <div class="c-box win">
+          <div class="c-k">2,000 recorded non-speech clips</div>
+          <div class="c-v">0.0 wpm</div>
+          <div class="c-sub">0.0% clips with any word (vs 3.5% on base)</div>
+        </div>
+        <div class="c-box">
+          <div class="c-k">Real SVQ extra words / 100</div>
+          <div class="c-v">1.3 / 2.5</div>
+          <div class="c-sub">EN / RU vs FluidVoice Pro 1.6 / 4.9</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><strong>OpenRamble 0.52</strong> &middot; Live on Mac, iPhone, Windows &amp; Linux &middot; Trained on empty multi-talker babble so solo phone voices never get muted</div>
+    <div class="footer-mono">waiwai.is/ramble/voice-v3</div>
+  </footer>
+</div>
+</body>
+</html>

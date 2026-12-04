@@ -96,5 +96,5 @@ OpenRamble 0.52 is available now with no account, no subscription, and no teleme
 
 - **Mac.** Download the signed and notarized universal app at [waiwai.is/ramble](https://waiwai.is/ramble), or update directly inside OpenRamble via Sparkle.
 - **iPhone.** Install from the [App Store](https://apps.apple.com/app/openramble/id6841435208). Build 1.2 (17) with OpenRamble Voice v3 and updated typography is uploaded to TestFlight for rollout.
-- **Windows and Linux.** Download the installers (`.msi`, `.exe`, `.AppImage`, `.deb`, `.rpm`) from [GitHub Releases](https://github.com/mikwiseman/openramble/releases).
+- **Windows and Linux.** Download the 0.52 installers (`.msi`, `.exe`, `.AppImage`, `.deb`, `.rpm`) from [GitHub Releases](https://github.com/mikwiseman/openramble/releases/tag/desktop-v0.52.0).
 - **Source code and model weights.** Browse the full codebase, training scripts, and benchmark logs at [github.com/mikwiseman/openramble](https://github.com/mikwiseman/openramble) and download the Voice v3 GGUF files from release [models-08b53237](https://github.com/mikwiseman/openramble/releases/tag/models-08b53237).

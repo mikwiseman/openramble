@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenRamble Voice v3 — Training Pipeline &amp; Russian Gains</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+:root {
+  --bg: #f8f6f1; --card: #ffffff; --tint: #f3f0e8; --ink: #121417;
+  --muted: #585e6a; --faint: #8b919d; --line: #e4e0d5;
+  --blue: #1d4ed8; --blue-soft: #e8efff; --teal: #14b8a6;
+  --red: #d93829; --green: #15803d; --green-soft: #e7f6ec;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1600px; height: 1040px; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.canvas {
+  width: 1600px; height: 1040px; padding: 36px 46px 32px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-bottom: 18px; border-bottom: 1.5px solid var(--line);
+}
+.brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.mark { display: flex; align-items: flex-end; gap: 4px; height: 20px; }
+.mark span { width: 5.5px; border-radius: 1.5px; display: block; }
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.title {
+  font-family: 'Instrument Serif', Georgia, serif; font-size: 52px; line-height: 1.0;
+  font-weight: 400; letter-spacing: -0.015em;
+}
+.title em { font-style: italic; color: var(--blue); }
+.subtitle { margin-top: 6px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
+
+.cost-badge {
+  background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 20px; text-align: right;
+}
+.cost-v { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: #7dd3fc; line-height: 1.1; }
+.cost-k { font-size: 12px; color: #cbd5e1; font-weight: 600; margin-top: 3px; }
+
+/* Pipeline Flow */
+.pipeline {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px;
+}
+.stage {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 20px 20px 18px; display: flex; flex-direction: column; justify-content: space-between;
+  position: relative;
+}
+.stage.final { border-color: var(--blue); box-shadow: 0 0 0 1.5px var(--blue); }
+.st-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700;
+  color: var(--blue); text-transform: uppercase; letter-spacing: 0.07em;
+}
+.st-title { font-size: 18px; font-weight: 700; margin: 6px 0 8px; line-height: 1.25; }
+.st-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); line-height: 1.38; }
+.st-list li strong { color: var(--ink); font-weight: 600; }
+.st-foot {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--tint);
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--green);
+}
+
+/* Bottom: Russian & Bilingual cards */
+.bottom {
+  display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px;
+  flex: 1; margin: 18px 0 16px;
+}
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 20px 24px 18px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.card-title { font-size: 19px; font-weight: 700; }
+.card-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600;
+  padding: 4px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green);
+}
+
+.ru-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1; align-items: stretch;
+}
+.ru-box {
+  background: var(--tint); border-radius: 12px; padding: 14px 15px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.ru-k { font-size: 12px; font-weight: 700; color: var(--ink); }
+.ru-tag { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.ru-v {
+  font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700;
+  color: var(--blue); margin: 8px 0 4px;
+}
+.ru-vs { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+.ru-vs strong { color: var(--green); }
+
+.trade-box {
+  background: var(--tint); border-radius: 12px; padding: 15px 16px; margin-bottom: 10px;
+}
+.trade-box:last-child { margin-bottom: 0; }
+.tb-k { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.tb-p { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.tb-p strong { color: var(--ink); }
+
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px; border-top: 1.5px solid var(--line); font-size: 13px; color: var(--muted);
+}
+.footer strong { color: var(--ink); }
+.footer-mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header class="header">
+    <div>
+      <div class="brand-row">
+        <div class="mark">
+          <span style="height:11px;background:#d93829"></span>
+          <span style="height:20px;background:#d93829"></span>
+          <span style="height:15px;background:#d93829"></span>
+          <span style="height:9px;background:#1d4ed8"></span>
+          <span style="height:13px;background:#15803d"></span>
+        </div>
+        <div class="eyebrow">OpenRamble Voice v3 &middot; Two-Stage Training Architecture</div>
+      </div>
+      <h1 class="title">1,223 hours, <em>one H100</em></h1>
+      <p class="subtitle">Clean multilingual fine-tuning followed by live teacher-student noise distillation &mdash; zero test-set leakage</p>
+    </div>
+    <div class="cost-badge">
+      <div class="cost-v">$30.64</div>
+      <div class="cost-k">11.92 h total on 1&times; H100 (Hyperstack)<br>Weights released under CC BY 4.0</div>
+    </div>
+  </header>
+
+  <section class="pipeline">
+    <div class="stage">
+      <div>
+        <div class="st-num">Stage 0 &middot; Data</div>
+        <div class="st-title">1,223.3 h clean corpus</div>
+        <ul class="st-list">
+          <li><strong>754.6 h Russian:</strong> YODAS dual-checked by GigaAM-v4 + Ultra + Whisper-turbo Latin tech terms, RuLS &amp; SOVA</li>
+          <li><strong>264.6 h English</strong> + 23 EU languages</li>
+          <li><strong>Zero leakage:</strong> Golos, OpenSTT &amp; synthetic TTS strictly excluded</li>
+        </ul>
+      </div>
+      <div class="st-foot">8,192 SentencePiece tokens</div>
+    </div>
+
+    <div class="stage">
+      <div>
+        <div class="st-num">Stage A5 &middot; 18k steps</div>
+        <div class="st-title">Full-model accuracy &amp; soup</div>
+        <ul class="st-list">
+          <li><strong>2,400 h seen</strong> at 480s batch, cosine LR 2.4e-5</li>
+          <li><strong>52% RU / 34% EN / 14% EU</strong> + paired bilingual clips</li>
+          <li><strong>soup75.pt:</strong> 0.75 avg-last4 + 0.25 Parakeet Ultra base</li>
+        </ul>
+      </div>
+      <div class="st-foot">RU 4-set gate: 8.75% (vs 9.89%)</div>
+    </div>
+
+    <div class="stage">
+      <div>
+        <div class="st-num">Stage B5 &middot; 12k steps</div>
+        <div class="st-title">Live noise &amp; silence distill</div>
+        <ul class="st-list">
+          <li><strong>Frozen decoder/joint</strong> + live Stage A5 clean teacher</li>
+          <li><strong>1&ndash;8 talkers, RIRs, MUSAN</strong> + pre/post speaker tails</li>
+          <li><strong>5.2% empty babble</strong> (3&ndash;8 far talkers) + all 729 tensors &amp; 90 BN stats kept</li>
+        </ul>
+      </div>
+      <div class="st-foot">0.0 wpm on 2,000 silent clips</div>
+    </div>
+
+    <div class="stage final">
+      <div>
+        <div class="st-num">Stage C &middot; Ship Gate</div>
+        <div class="st-title">4-bit &amp; 8-bit GGUF + 42 suites</div>
+        <ul class="st-list">
+          <li><strong>Q4_K_M (486 MB):</strong> Mac &amp; iPhone via native ore Metal/NEON</li>
+          <li><strong>Q8_0 (740 MB):</strong> Windows &amp; Linux</li>
+          <li><strong>20 / 20 exact parity</strong> F32 vs PyTorch; 0 / 199 private EN script errors</li>
+        </ul>
+      </div>
+      <div class="st-foot" style="color:var(--blue)">55 pass &middot; Live in v0.52.0</div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Russian &amp; bilingual gains on 4-bit Mac gate</div>
+          <div class="card-sub">Zero training overlap on Golos, OpenSTT, SVQ &amp; 1-hour bilingual files (WER %, lower is better)</div>
+        </div>
+        <div class="badge">Every Russian suite improved vs v2</div>
+      </div>
+      <div class="ru-grid">
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">OpenSTT Phone Calls</div>
+            <div class="ru-tag">Unseen held-out RU</div>
+          </div>
+          <div class="ru-v">28.7%</div>
+          <div class="ru-vs">vs v2 30.6% (<strong>&minus;1.9 pp</strong>)</div>
+        </div>
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">OpenSTT YouTube</div>
+            <div class="ru-tag">Unseen held-out RU</div>
+          </div>
+          <div class="ru-v">18.3%</div>
+          <div class="ru-vs">vs v2 19.0% (<strong>&minus;0.7 pp</strong>)</div>
+        </div>
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">Golos Farfield</div>
+            <div class="ru-tag">Unseen held-out RU</div>
+          </div>
+          <div class="ru-v">7.9%</div>
+          <div class="ru-vs">vs v2 8.3% (<strong>&minus;0.4 pp</strong>)</div>
+        </div>
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">SVQ RU Bg Speech</div>
+            <div class="ru-tag">Real room chatter</div>
+          </div>
+          <div class="ru-v">13.9%</div>
+          <div class="ru-vs">vs Pro 16.6% (<strong>&minus;2.7 pp</strong>)</div>
+        </div>
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">4 Unseen RU Pooled</div>
+            <div class="ru-tag">Golos + OpenSTT</div>
+          </div>
+          <div class="ru-v">15.7%</div>
+          <div class="ru-vs">vs v2 16.5% (<strong>&minus;0.8 pp</strong>)</div>
+        </div>
+        <div class="ru-box">
+          <div>
+            <div class="ru-k">1-Hour RU + EN File</div>
+            <div class="ru-tag">Code-switching</div>
+          </div>
+          <div class="ru-v">5.9%</div>
+          <div class="ru-vs">vs base 13.2% (<strong>2.2&times;</strong>)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">What we held back (honest notes)</div>
+          <div class="card-sub">We never ship a regression to chase a feature checkbox</div>
+        </div>
+      </div>
+      <div>
+        <div class="trade-box">
+          <div class="tb-k">Why Hebrew stays a dedicated pack (20.9% WER)</div>
+          <div class="tb-p">We tested adding 1,014 Hebrew tokens into one unified model (ship4-v3-soup50). It hit <strong>44.2% WER</strong> on formal Hebrew and regressed EN/RU (28 pass / 24 fail), so we held it and kept Hebrew on its <strong>20.9%</strong> dedicated pack.</div>
+        </div>
+        <div class="trade-box">
+          <div class="tb-k">BatchNorm stats &amp; clean studio trade-off</div>
+          <div class="tb-p">Keeping all <strong>729 tensors</strong> (including 90 Stage B5 BatchNorm buffers) cut noisy SVQ error by 0.2&ndash;0.6 pp. Clean EN FLEURS moved slightly (4.86% &rarr; 5.30%) while real Dictation Bench jumped to <strong>53.6%</strong>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div><strong>Full training scripts &amp; 42-suite logs open on GitHub</strong> &middot; Release tag models-08b53237</div>
+    <div class="footer-mono">waiwai.is/ramble/voice-v3</div>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenRamble Voice v3 — Native ore Engine &amp; Dictation Bench</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+:root {
+  --bg: #f8f6f1; --card: #ffffff; --tint: #f3f0e8; --ink: #121417;
+  --muted: #585e6a; --faint: #8b919d; --line: #e4e0d5;
+  --blue: #1d4ed8; --blue-soft: #e8efff; --teal: #14b8a6;
+  --red: #d93829; --green: #15803d; --green-soft: #e7f6ec;
+  --rival: #c2bfb6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1600px; height: 1040px; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.canvas {
+  width: 1600px; height: 1040px; padding: 36px 46px 32px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-bottom: 18px; border-bottom: 1.5px solid var(--line);
+}
+.brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.mark { display: flex; align-items: flex-end; gap: 4px; height: 20px; }
+.mark span { width: 5.5px; border-radius: 1.5px; display: block; }
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.title {
+  font-family: 'Instrument Serif', Georgia, serif; font-size: 52px; line-height: 1.0;
+  font-weight: 400; letter-spacing: -0.015em;
+}
+.title em { font-style: italic; color: var(--blue); }
+.subtitle { margin-top: 6px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
+
+.grid {
+  display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 22px;
+  flex: 1; margin: 20px 0 16px;
+}
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 24px 26px 22px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.card-title { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
+.card-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600;
+  padding: 5px 11px; border-radius: 999px; background: var(--blue-soft); color: var(--blue);
+}
+.badge.green { background: var(--green-soft); color: var(--green); }
+
+/* Left: Engine cards */
+.engine-metrics {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;
+}
+.em-box {
+  background: var(--tint); border-radius: 14px; padding: 18px 18px;
+}
+.em-box.dark { background: var(--ink); color: #fff; }
+.em-k { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.em-box.dark .em-k { color: #94a3b8; }
+.em-v { font-family: 'JetBrains Mono', monospace; font-size: 38px; font-weight: 700; line-height: 1.1; margin: 6px 0 4px; letter-spacing: -0.03em; }
+.em-box.dark .em-v { color: #7dd3fc; }
+.em-sub { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.em-box.dark .em-sub { color: #cbd5e1; }
+
+.mem-compare {
+  background: var(--tint); border-radius: 14px; padding: 16px 18px;
+}
+.mc-title { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; }
+.mc-row { display: grid; grid-template-columns: 170px 1fr 82px; align-items: center; gap: 12px; margin-bottom: 9px; }
+.mc-row:last-child { margin-bottom: 0; }
+.mc-lbl { font-size: 13px; font-weight: 600; color: var(--muted); }
+.mc-row.us .mc-lbl { color: var(--ink); font-weight: 700; }
+.mc-track { height: 14px; background: #e5e2d8; border-radius: 7px; overflow: hidden; }
+.mc-fill { height: 100%; border-radius: 7px; }
+.mc-val { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 700; text-align: right; color: var(--muted); }
+.mc-row.us .mc-val { color: var(--blue); }
+
+.plat-strip {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px;
+}
+.plat {
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fcfbf8;
+}
+.plat-t { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.plat-s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+/* Right: Dictation Bench */
+.top-compare {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px;
+}
+.tc {
+  background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px;
+}
+.tc.win { background: var(--blue); border-color: var(--blue); color: #fff; }
+.tc-name { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tc.win .tc-name { color: #dbeafe; }
+.tc-val { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; margin: 4px 0 2px; }
+.tc-sub { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint); }
+.tc.win .tc-sub { color: #bfdbfe; }
+
+.dom-title { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.dom-bars { display: flex; flex-direction: column; gap: 11px; flex: 1; justify-content: center; }
+.d-row { display: grid; grid-template-columns: 165px 1fr 122px; align-items: center; gap: 12px; }
+.d-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.d-tracks { display: flex; flex-direction: column; gap: 4px; }
+.d-track { height: 10px; background: var(--tint); border-radius: 5px; overflow: hidden; }
+.d-fill { height: 100%; border-radius: 5px; }
+.d-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; text-align: right; color: var(--blue); }
+.d-delta { font-size: 11px; font-weight: 600; color: var(--green); margin-left: 4px; }
+
+.legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 10px; font-weight: 500; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px; border-top: 1.5px solid var(--line); font-size: 13px; color: var(--muted);
+}
+.footer strong { color: var(--ink); }
+.footer-mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header class="header">
+    <div>
+      <div class="brand-row">
+        <div class="mark">
+          <span style="height:11px;background:#d93829"></span>
+          <span style="height:20px;background:#d93829"></span>
+          <span style="height:15px;background:#d93829"></span>
+          <span style="height:9px;background:#1d4ed8"></span>
+          <span style="height:13px;background:#15803d"></span>
+        </div>
+        <div class="eyebrow">OpenRamble 0.52 &middot; Native ore Engine &amp; Real Dictation Quality</div>
+      </div>
+      <h1 class="title">Own <em>Metal engine</em>, fewer edits</h1>
+      <p class="subtitle">7,300 lines of dependency-free C + Metal shaders running the exact same 486 MB Voice v3 file on Mac &amp; iPhone</p>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- LEFT: ORE ENGINE -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">ore &mdash; OpenRamble's local engine</div>
+          <div class="card-sub">Built strictly for Parakeet TDT &amp; Ultra GGUF, zero external tensor framework</div>
+        </div>
+        <div class="badge green">MIT open source</div>
+      </div>
+
+      <div class="engine-metrics">
+        <div class="em-box dark">
+          <div class="em-k">30-second clip (M4 Pro)</div>
+          <div class="em-v">133 ms</div>
+          <div class="em-sub">Up to 2&times; faster than transcribe.cpp</div>
+        </div>
+        <div class="em-box">
+          <div class="em-k">1-hour audio file</div>
+          <div class="em-v">34.1 s</div>
+          <div class="em-sub">Down from 65.1 s (105&times; real-time)</div>
+        </div>
+      </div>
+
+      <div class="mem-compare">
+        <div class="mc-title">Peak runtime memory on Apple Silicon (lower is better)</div>
+        <div class="mc-row us">
+          <div class="mc-lbl">ore Metal engine</div>
+          <div class="mc-track"><div class="mc-fill" style="width:20%;background:var(--blue)"></div></div>
+          <div class="mc-val">~60 MB</div>
+        </div>
+        <div class="mc-row">
+          <div class="mc-lbl">transcribe.cpp (before)</div>
+          <div class="mc-track"><div class="mc-fill" style="width:100%;background:var(--rival)"></div></div>
+          <div class="mc-val">299 MB</div>
+        </div>
+      </div>
+
+      <div class="plat-strip">
+        <div class="plat">
+          <div class="plat-t">Apple Silicon Mac</div>
+          <div class="plat-s">Custom Metal shaders &middot; 486 MB Q4_K_M</div>
+        </div>
+        <div class="plat">
+          <div class="plat-t">iPhone (iOS 26+)</div>
+          <div class="plat-s">Hybrid Metal + NEON &middot; same 486 MB file</div>
+        </div>
+        <div class="plat">
+          <div class="plat-t">Win / Linux / Intel</div>
+          <div class="plat-s">AVX2 / NEON C kernels &middot; 740 MB Q8_0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: DICTATION BENCH -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Dictation Bench &mdash; 151 everyday dictations</div>
+          <div class="card-sub">Share of drafts needing zero user edits (higher is better &middot; Voice Arena amend-va rubric)</div>
+        </div>
+        <div class="badge">+5.3 pp over v2</div>
+      </div>
+
+      <div class="top-compare">
+        <div class="tc win">
+          <div class="tc-name">Voice v3</div>
+          <div class="tc-val">53.6%</div>
+          <div class="tc-sub">1.15% CER</div>
+        </div>
+        <div class="tc">
+          <div class="tc-name">Ultra base</div>
+          <div class="tc-val">50.3%</div>
+          <div class="tc-sub">1.52% CER</div>
+        </div>
+        <div class="tc">
+          <div class="tc-name">Fluid Pro</div>
+          <div class="tc-val">49.7%</div>
+          <div class="tc-sub">1.56% CER</div>
+        </div>
+        <div class="tc">
+          <div class="tc-name">Voice v2</div>
+          <div class="tc-val">48.3%</div>
+          <div class="tc-sub">1.34% CER</div>
+        </div>
+      </div>
+
+      <div class="dom-title">Voice v3 vs Voice v2 by real dictation category (no-edit %)</div>
+      <div class="dom-bars">
+        <div class="d-row">
+          <div class="d-name">Personal messages</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:72.0%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:68.0%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">72.0% <span class="d-delta">+4.0</span></div>
+        </div>
+        <div class="d-row">
+          <div class="d-name">Email</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:63.6%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:54.5%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">63.6% <span class="d-delta">+9.1</span></div>
+        </div>
+        <div class="d-row">
+          <div class="d-name">Docs &amp; notes</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:54.5%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:45.5%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">54.5% <span class="d-delta">+9.0</span></div>
+        </div>
+        <div class="d-row">
+          <div class="d-name">AI prompts</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:54.5%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:54.5%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">54.5% <span class="d-delta">0.94% CER</span></div>
+        </div>
+        <div class="d-row">
+          <div class="d-name">Work chat</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:54.2%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:50.0%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">54.2% <span class="d-delta">+4.2</span></div>
+        </div>
+        <div class="d-row">
+          <div class="d-name">Code dictation</div>
+          <div class="d-tracks">
+            <div class="d-track"><div class="d-fill" style="width:42.3%;background:var(--blue)"></div></div>
+            <div class="d-track"><div class="d-fill" style="width:34.6%;background:var(--rival)"></div></div>
+          </div>
+          <div class="d-val">42.3% <span class="d-delta">+7.7</span></div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>OpenRamble Voice v3 (0.52)</span>
+        <span><i style="background:var(--rival)"></i>OpenRamble Voice v2 (0.48&ndash;0.51)</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><strong>20 / 20 exact PyTorch parity</strong> on F32 GGUF &middot; Network denied in every macOS release test</div>
+    <div class="footer-mono">waiwai.is/ramble/voice-v3</div>
+  </footer>
+</div>
+</body>
+</html>

@@ -34,7 +34,8 @@
 
 Mac → [waiwai.is/ramble](https://waiwai.is/ramble) (или Check for Updates внутри приложения)
 iPhone → [App Store](https://apps.apple.com/app/openramble/id6841435208) (сборка 1.2 (17) с Voice v3 уже ушла в TestFlight)
-Windows / Linux → [GitHub Releases](https://github.com/mikwiseman/openramble/releases)
+Windows / Linux → [GitHub Releases](https://github.com/mikwiseman/openramble/releases/tag/desktop-v0.52.0)
+Статья про движок и обучение модели (EN) → [waiwai.is/ramble/voice-v3](https://waiwai.is/ramble/voice-v3)
 Код и веса → [github.com/mikwiseman/openramble](https://github.com/mikwiseman/openramble)
 
 Скачивайте, обновляйтесь, ставьте звёздочки на GitHub и кидайте в комменты, как Voice v3 держится в шумных местах
