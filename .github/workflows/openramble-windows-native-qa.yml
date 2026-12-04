@@ -6,14 +6,14 @@ permissions:
   actions: read
   contents: read
 jobs:
-  desktop:
+  smartscreen:
+    name: SmartScreen (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025, windows-11-arm]
-        package: [nsis, msi]
+        os: [windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -22,18 +22,17 @@ jobs:
         with:
           name: openramble-windows
           path: candidate
-          run-id: 47286893791
+          run-id: 47290000779
           github-token: ${{ github.token }}
-      - name: Verify the right visible window
+      - name: Open the marked NSIS package in Explorer
         shell: powershell
         run: |
-          $pattern = if ('${{ matrix.package }}' -eq 'msi') { '*.msi' } else { '*-setup.exe' }
-          $files = @(Get-ChildItem -Path candidate -Recurse -Filter $pattern)
-          if ($files.Count -ne 1) { throw "Expected one candidate installer matching $pattern, found $($files.Count)" }
-          ./tools/windows-qa/visible-settings.ps1 -Installer $files[0].FullName
+          $file = Get-ChildItem -Path candidate -Recurse -Filter '*-setup.exe' | Select-Object -First 1
+          if (!$file) { throw 'NSIS installer missing' }
+          ./tools/windows-qa/smartscreen.ps1 -Installer $file.FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: final-install-${{ matrix.os }}-${{ matrix.package }}
-          path: windows-visible-settings/
+          name: smartscreen-${{ matrix.os }}
+          path: windows-smartscreen/
           retention-days: 7
