@@ -1,0 +1,254 @@
+{
+ "published": {
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "sentences": 94,
+    "words_per_minute": 0.97,
+    "words_per_minute_margin": [
+     0.0,
+     3.16
+    ],
+    "clips_with_words": 0.01,
+    "clips_with_words_margin": [
+     0.0,
+     0.031
+    ]
+   },
+   "ru": {
+    "clips": 100,
+    "sentences": 88,
+    "words_per_minute": 2.55,
+    "words_per_minute_margin": [
+     0.54,
+     5.28
+    ],
+    "clips_with_words": 0.04,
+    "clips_with_words_margin": [
+     0.01,
+     0.082
+    ]
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "sentences": 94,
+    "wer": 0.0669,
+    "wer_margin": [
+     0.0466,
+     0.0889
+    ],
+    "bad_takes": 0.03,
+    "bad_takes_margin": [
+     0.0,
+     0.067
+    ],
+    "intruded": 0.0,
+    "intruded_margin": [
+     0.0,
+     0.0
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   },
+   "ru": {
+    "clips": 100,
+    "sentences": 88,
+    "wer": 0.0685,
+    "wer_margin": [
+     0.0513,
+     0.089
+    ],
+    "bad_takes": 0.04,
+    "bad_takes_margin": [
+     0.01,
+     0.082
+    ],
+    "intruded": 0.43,
+    "intruded_margin": [
+     0.0,
+     1.39
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "shipping": {
+  "only_babble4": {
+   "en": {
+    "clips": 100,
+    "sentences": 94,
+    "words_per_minute": 0.97,
+    "words_per_minute_margin": [
+     0.0,
+     3.16
+    ],
+    "clips_with_words": 0.01,
+    "clips_with_words_margin": [
+     0.0,
+     0.031
+    ],
+    "against": {
+     "model": "published",
+     "clips": 100,
+     "words_per_minute_gap": 0.0,
+     "words_per_minute_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "words_per_minute_gap_shown": false,
+     "clips_with_words_gap": 0.0,
+     "clips_with_words_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "clips_with_words_gap_shown": false
+    }
+   },
+   "ru": {
+    "clips": 100,
+    "sentences": 88,
+    "words_per_minute": 3.03,
+    "words_per_minute_margin": [
+     0.85,
+     5.9
+    ],
+    "clips_with_words": 0.05,
+    "clips_with_words_margin": [
+     0.011,
+     0.096
+    ],
+    "against": {
+     "model": "published",
+     "clips": 100,
+     "words_per_minute_gap": 0.48,
+     "words_per_minute_gap_margin": [
+      0.0,
+      1.53
+     ],
+     "words_per_minute_gap_shown": false,
+     "clips_with_words_gap": 0.01,
+     "clips_with_words_gap_margin": [
+      0.0,
+      0.032
+     ],
+     "clips_with_words_gap_shown": false
+    }
+   }
+  },
+  "after15": {
+   "en": {
+    "clips": 100,
+    "sentences": 94,
+    "wer": 0.0669,
+    "wer_margin": [
+     0.0466,
+     0.0889
+    ],
+    "bad_takes": 0.03,
+    "bad_takes_margin": [
+     0.0,
+     0.067
+    ],
+    "intruded": 0.0,
+    "intruded_margin": [
+     0.0,
+     0.0
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ],
+    "against": {
+     "model": "published",
+     "clips": 100,
+     "wer_gap": 0.0,
+     "wer_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "wer_gap_shown": false,
+     "bad_takes_gap": 0.0,
+     "bad_takes_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "bad_takes_gap_shown": false,
+     "intruded_gap": 0.0,
+     "intruded_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "intruded_gap_shown": false,
+     "wrong_script_gap": 0.0,
+     "wrong_script_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "wrong_script_gap_shown": false
+    }
+   },
+   "ru": {
+    "clips": 100,
+    "sentences": 88,
+    "wer": 0.068,
+    "wer_margin": [
+     0.0509,
+     0.0884
+    ],
+    "bad_takes": 0.03,
+    "bad_takes_margin": [
+     0.0,
+     0.069
+    ],
+    "intruded": 0.43,
+    "intruded_margin": [
+     0.0,
+     1.39
+    ],
+    "wrong_script": 0.0,
+    "wrong_script_margin": [
+     0.0,
+     0.0
+    ],
+    "against": {
+     "model": "published",
+     "clips": 100,
+     "wer_gap": -0.0005,
+     "wer_gap_margin": [
+      -0.0017,
+      0.0
+     ],
+     "wer_gap_shown": false,
+     "bad_takes_gap": -0.01,
+     "bad_takes_gap_margin": [
+      -0.031,
+      0.0
+     ],
+     "bad_takes_gap_shown": false,
+     "intruded_gap": 0.0,
+     "intruded_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "intruded_gap_shown": false,
+     "wrong_script_gap": 0.0,
+     "wrong_script_gap_margin": [
+      0.0,
+      0.0
+     ],
+     "wrong_script_gap_shown": false
+    }
+   }
+  }
+ }
+}

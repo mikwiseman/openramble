@@ -1,0 +1,25 @@
+{
+ "weights": "/Users/mikwiseman/.openramble/voice/train/out/train/ship1-v1/weights.pt",
+ "paths": {
+  "hf": "/Users/mikwiseman/.openramble/voice/train/out/step7/ship1-v1/hf",
+  "f32": "/Users/mikwiseman/.openramble/voice/train/out/step7/ship1-v1/parakeet-ultra/parakeet-ultra-F32.gguf",
+  "q4km": "/Users/mikwiseman/.openramble/voice/train/out/step7/ship1-v1/q4km/parakeet-ultra-Q4_K_M.gguf",
+  "seconds": 24.897404458999517
+ },
+ "clips": 20,
+ "against_shipped": {
+  "tensors": 703,
+  "identical": 79,
+  "bytes_differ": 624,
+  "type_or_shape_differs": [],
+  "speech_head_tensors_changed": [],
+  "metadata_differs": [],
+  "metadata_only_shipped": [
+   "general.repo_url"
+  ]
+ },
+ "sizes": {
+  "f32": 2509290144,
+  "q4km": 486280032
+ }
+}
