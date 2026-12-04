@@ -110,29 +110,36 @@ pub fn install(
     let engine = store.layout.engine_directory_inside(&staging);
 
     let total = manifest.total_byte_count() as u64;
-    let mut done = 0_u64;
+    let result = (|| {
+        let mut done = 0_u64;
+        for file in &manifest.files {
+            let destination = store
+                .layout
+                .destination(file, &engine)
+                .map_err(|error| DownloadError::Write(error.to_string()))?;
+            fetch_one(
+                manifest,
+                file,
+                &destination,
+                done,
+                total,
+                progress,
+                cancelled,
+            )?;
+            done += file.byte_count as u64;
+        }
 
-    for file in &manifest.files {
-        let destination = store
-            .layout
-            .destination(file, &engine)
-            .map_err(|error| DownloadError::Write(error.to_string()))?;
-        fetch_one(
-            manifest,
-            file,
-            &destination,
-            done,
-            total,
-            progress,
-            cancelled,
-        )?;
-        done += file.byte_count as u64;
+        if cancelled() {
+            return Err(DownloadError::Cancelled);
+        }
+        store
+            .promote(&staging)
+            .map_err(|error| DownloadError::Corrupt(error.to_string()))
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_dir_all(&staging);
     }
-
-    store
-        .promote(&staging)
-        .map_err(|error| DownloadError::Corrupt(error.to_string()))?;
-    Ok(())
+    result
 }
 
 fn fetch_one(
@@ -226,8 +233,6 @@ fn try_fetch(
     let mut written = 0_u64;
     loop {
         if cancelled() {
-            // Half a file is not something to leave behind.
-            let _ = std::fs::remove_file(destination);
             return Err(DownloadError::Cancelled);
         }
         let read = std::io::Read::read(&mut response, &mut buffer)

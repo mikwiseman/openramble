@@ -1,4 +1,4 @@
-name: Windows desktop QA
+name: Windows candidate QA
 on:
   push:
     branches: [codex/openramble-windows-hosted-qa]
@@ -7,48 +7,43 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Windows and Rust versions
+      - name: Desktop and native clipboard tests
         shell: pwsh
         run: |
-          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,OSArchitecture
-          rustc --version
-      - name: Install and launch the published package
+          $tests = 'apps/desktop/src-tauri/tests'
+          New-Item -ItemType Directory -Force $tests | Out-Null
+          Copy-Item .github/windows-qa/clipboard.rs "$tests/windows_qa_clipboard.rs"
+          cargo test --locked -p openramble-desktop --lib --test windows_qa_clipboard --features tauri/custom-protocol -- --nocapture
+      - name: Candidate application
+        if: always()
+        shell: pwsh
+        run: cargo build --locked -p openramble-desktop --features tauri/custom-protocol
+      - name: Windows WebView model setup
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $destination = 'C:\openramble-native-qa'
-          New-Item -ItemType Directory -Force $destination | Out-Null
-          $installer = Join-Path $env:RUNNER_TEMP 'openramble-setup.exe'
-          curl.exe --fail --silent --show-error --location 'https://github.com/mikwiseman/openramble/releases/download/desktop-v0.52.0/OpenRamble_0.52.0_x64-setup.exe' --output $installer
-          if ($LASTEXITCODE -ne 0) { throw 'Published installer could not be downloaded.' }
-          $setup = Start-Process $installer -ArgumentList '/S', "/D=$destination" -Wait -PassThru
-          if ($setup.ExitCode -ne 0) { throw "NSIS installer exited with $($setup.ExitCode)." }
-          $app = Join-Path $destination 'openramble-desktop.exe'
-          if (!(Test-Path $app)) { throw 'The installer did not create the executable.' }
-          $bytes = [IO.File]::ReadAllBytes($app)
-          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
-          $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
-          if ($subsystem -ne 2) { throw "Expected a Windows GUI executable, got subsystem $subsystem." }
-          $process = Start-Process $app -PassThru
+          $env:OPENRAMBLE_SUPPORT_ROOT = Join-Path $env:RUNNER_TEMP 'openramble-candidate-model'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-address=127.0.0.1 --remote-debugging-port=9227'
+          $app = Resolve-Path 'target/debug/openramble-desktop.exe'
+          $process = Start-Process $app -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\openramble-stdout.txt" -RedirectStandardError "$env:RUNNER_TEMP\openramble-stderr.txt"
           try {
-            Start-Sleep -Seconds 4
+            Start-Sleep -Seconds 3
             $process.Refresh()
-            if ($process.HasExited) { throw "Installed OpenRamble exited with $($process.ExitCode)." }
+            if ($process.HasExited) { throw "Candidate exited with $($process.ExitCode)." }
             $second = Start-Process $app -PassThru
-            if (!$second.WaitForExit(8000)) { throw 'Second launch did not return to the existing instance.' }
-            if ($second.ExitCode -ne 0) { throw "Second launch exited with $($second.ExitCode)." }
-            $process.Refresh()
-            if ($process.MainWindowHandle -eq 0) { throw 'Second launch did not surface the settings window.' }
-            Write-Host 'Published NSIS install, GUI subsystem, single-instance launch, and settings window all passed.'
+            if (!$second.WaitForExit(8000)) { throw 'Second launch did not exit.' }
+            node .github/windows-qa/setup.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'WebView model check failed.' }
           } finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
           }
-      - name: Desktop library tests
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        shell: pwsh
-        run: cargo test --locked -p openramble-desktop --lib
+        with:
+          name: windows-candidate-evidence
+          path: ${{ runner.temp }}/openramble-*.png

@@ -20,6 +20,7 @@ use tauri::{Emitter, State};
 #[serde(rename_all = "camelCase")]
 pub struct ModelReport {
     pub ready: bool,
+    pub previous_ready: bool,
     /// A sentence a person can act on, or nothing when all is well.
     pub detail: Option<String>,
     /// Is something actually wrong?
@@ -48,11 +49,16 @@ static CANCEL: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
     let state = dictation.model_state();
+    let previous_ready = state != ModelState::Ready && dictation.previous_model_is_ready();
     ModelReport {
         ready: state == ModelState::Ready,
+        previous_ready,
         problem: matches!(state, ModelState::NeedsRepair(_)),
         detail: match &state {
             ModelState::Ready => None,
+            ModelState::NotInstalled if previous_ready => {
+                Some("Voice v2 is ready. You can dictate while Voice v3 downloads.".into())
+            }
             ModelState::NotInstalled => Some("OpenRamble Voice is not installed yet.".into()),
             // Said plainly, including why, because "needs repair" alone tells a
             // person nothing about what to do next.
@@ -234,14 +240,17 @@ pub fn install_model(
             },
             &|| CANCEL.load(Ordering::SeqCst),
         );
-        DOWNLOADING.store(false, Ordering::SeqCst);
-
         let message = match result {
             // Cancelling is not a failure: the window goes back to offering
             // the download, with nothing to fix.
-            Ok(()) | Err(download::DownloadError::Cancelled) => None,
+            Ok(()) => {
+                dictation.retire_previous_model();
+                None
+            }
+            Err(download::DownloadError::Cancelled) => None,
             Err(error) => Some(error.to_string()),
         };
+        DOWNLOADING.store(false, Ordering::SeqCst);
         // Success and failure both reported: a download that stops saying
         // anything is the state people mistake for a hang.
         let _ = app.emit("model-finished", message);
