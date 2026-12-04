@@ -3,6 +3,9 @@ $evidence = Join-Path $pwd 'windows-clipboard-history'
 $crate = Join-Path $env:RUNNER_TEMP 'openramble-clipboard-native'
 $settings = 'HKCU:\Software\Microsoft\Clipboard'
 $settingName = 'EnableClipboardHistory'
+$policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'
+$policyName = 'AllowClipboardHistory'
+$originalPolicy = Get-ItemProperty -Path $policy -Name $policyName -ErrorAction SilentlyContinue
 $normal = 'OpenRamble QA ordinary copy 4dafe4'
 $excluded = 'OpenRamble QA transient dictation 3e42f4'
 New-Item -ItemType Directory -Path $evidence, "$crate\src" -Force | Out-Null
@@ -63,10 +66,21 @@ clipboard-win = { path = "vendor/clipboard-win-5.4.1" }
     $result.historyInitiallyEnabled = $clipboard::IsHistoryEnabled()
     New-Item -Path $settings -Force | Out-Null
     New-ItemProperty -Path $settings -Name $settingName -Value 1 -PropertyType DWord -Force | Out-Null
+    $result.initialHistoryPolicy = if ($originalPolicy) { $originalPolicy.$policyName } else { $null }
+    New-Item -Path $policy -Force | Out-Null
+    New-ItemProperty -Path $policy -Name $policyName -Value 1 -PropertyType DWord -Force | Out-Null
     $services = @(Get-Service 'cbdhsvc*' -ErrorAction SilentlyContinue)
     foreach ($service in $services) {
-        if ($service.Status -eq 'Stopped' -and $service.Name -match '^cbdhsvc_') {
-            Start-Service $service.Name -ErrorAction SilentlyContinue
+        if ($service.Name -notmatch '^cbdhsvc_') { continue }
+        try {
+            if ($service.Status -eq 'Stopped') {
+                Start-Service $service.Name
+            } else {
+                Restart-Service $service.Name -Force
+            }
+            $result.historyServiceRefreshed = $true
+        } catch {
+            $result.historyServiceError = $_.Exception.Message
         }
     }
     $result.services = @(Get-Service 'cbdhsvc*' -ErrorAction SilentlyContinue |
@@ -94,6 +108,11 @@ clipboard-win = { path = "vendor/clipboard-win-5.4.1" }
 } catch {
     $result.error = $_.Exception.ToString()
 } finally {
+    if ($originalPolicy) {
+        Set-ItemProperty -Path $policy -Name $policyName -Value $originalPolicy.$policyName
+    } else {
+        Remove-ItemProperty -Path $policy -Name $policyName -ErrorAction SilentlyContinue
+    }
     if ($originalSetting) {
         Set-ItemProperty -Path $settings -Name $settingName -Value $originalSetting.$settingName
     } else {
