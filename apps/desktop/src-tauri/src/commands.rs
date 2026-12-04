@@ -212,8 +212,15 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), St
 }
 
 #[tauri::command]
-pub fn dictation_hotkey() -> String {
-    Hotkey::default().title().to_string()
+pub fn dictation_hotkey() -> Option<&'static str> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::adapters::linux_session::{detect, HotkeyCapability};
+        if detect().hotkey == HotkeyCapability::Unavailable {
+            return None;
+        }
+    }
+    Some(Hotkey::default().title())
 }
 
 /// Download and install the model.

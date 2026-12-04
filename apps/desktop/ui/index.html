@@ -391,8 +391,8 @@
       <!-- Settings -->
       <div id="view-settings" class="groups" hidden>
         <section class="group">
-          <h2 class="t-head">dictating</h2>
-          <p class="say">Hold <kbd class="key" id="hotkey">right Ctrl</kbd>, speak, and let go. The words appear where you were typing.</p>
+          <h2 class="t-head" id="dictating-heading">dictating</h2>
+          <p class="say" id="dictating-instructions">Hold <kbd class="key" id="hotkey">right Ctrl</kbd>, speak, and let go. The words appear where you were typing.</p>
           <label class="switch-row">
             <b class="t-label" data-sign-in>start when you sign in</b>
             <input type="checkbox" class="tog" id="start-at-login" />
@@ -1086,8 +1086,14 @@
         invoke("session_notices"),
         refresh(),
       ]).then(([name, autostart, notices]) => {
-        if (name) hotkeyName = name;
-        syncHotkeyLabels();
+        if (name) {
+          hotkeyName = name;
+          syncHotkeyLabels();
+        } else {
+          el("dictating-heading").textContent = "startup";
+        }
+        show(el("dictating-instructions"), Boolean(name));
+        show(el("replay-setup"), Boolean(name));
         el("start-at-login").checked = Boolean(autostart);
         el("setup-start-at-login").checked = Boolean(autostart);
 
@@ -1112,7 +1118,7 @@
 
         let doneBefore = false;
         try { doneBefore = localStorage.getItem(ONBOARDING_KEY) === "1"; } catch {}
-        if ((!doneBefore || !modelReport.ready) && !modelReport.previousReady) {
+        if (name && (!doneBefore || !modelReport.ready) && !modelReport.previousReady) {
           currentStep = 0;
           showMode("onboarding");
           renderWizard();
