@@ -62,25 +62,49 @@ impl ClipboardState {
 #[cfg(target_os = "linux")]
 struct X11Clipboard {
     connection: x11rb::rust_connection::RustConnection,
+    root: x11rb::protocol::xproto::Window,
     selection: x11rb::protocol::xproto::Atom,
+    active_window: x11rb::protocol::xproto::Atom,
 }
 
 #[cfg(target_os = "linux")]
 impl X11Clipboard {
     fn connect() -> Option<Self> {
+        use x11rb::connection::Connection;
         use x11rb::protocol::xproto::ConnectionExt;
 
-        let (connection, _) = x11rb::connect(None).ok()?;
+        let (connection, screen) = x11rb::connect(None).ok()?;
+        let root = connection.setup().roots.get(screen)?.root;
         let selection = connection
             .intern_atom(false, b"CLIPBOARD")
             .ok()?
             .reply()
             .ok()?
             .atom;
+        let active_window = connection
+            .intern_atom(false, b"_NET_ACTIVE_WINDOW")
+            .ok()?
+            .reply()
+            .ok()?
+            .atom;
         Some(Self {
             connection,
+            root,
             selection,
+            active_window,
         })
+    }
+
+    fn focused_window(&self) -> Option<x11rb::protocol::xproto::Window> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+
+        self.connection
+            .get_property(false, self.root, self.active_window, AtomEnum::WINDOW, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?
+            .value32()?
+            .next()
     }
 
     fn owner(&self) -> Option<u32> {
@@ -204,6 +228,7 @@ pub fn write_excluded_from_history(text: &str) -> Result<(), InjectError> {
 
 #[derive(Debug)]
 pub enum InjectError {
+    NoTarget,
     Clipboard(String),
     Keystroke(String),
 }
@@ -211,6 +236,7 @@ pub enum InjectError {
 impl std::fmt::Display for InjectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            InjectError::NoTarget => f.write_str("Select a text field to paste the dictation."),
             InjectError::Clipboard(detail) => {
                 write!(f, "The clipboard could not be used: {detail}")
             }
@@ -240,6 +266,18 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
     }
 
     let paste_number = with_clipboard(|state| {
+        #[cfg(target_os = "linux")]
+        // An unsupported window manager returns no property. Only an explicit
+        // None window means there is nowhere for the paste to go.
+        if state
+            .selection
+            .as_ref()
+            .and_then(X11Clipboard::focused_window)
+            == Some(x11rb::NONE)
+        {
+            return Err(InjectError::NoTarget);
+        }
+
         let current = state.clipboard.get_text();
         let already_borrowed = state
             .pending
