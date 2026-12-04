@@ -77,7 +77,12 @@ impl TakeBuffer {
     pub fn take(&mut self) -> (Vec<f32>, bool) {
         let truncated = self.truncated;
         self.truncated = false;
-        (std::mem::take(&mut self.samples), truncated)
+        let mut samples = std::mem::take(&mut self.samples);
+        // Muted devices can supply frames of digital silence instead of stopping.
+        if samples.iter().all(|sample| *sample == 0.0) {
+            samples.clear();
+        }
+        (samples, truncated)
     }
 
     /// How loud the last `window` samples are, from 0 for silence to 1 for
@@ -287,6 +292,18 @@ mod tests {
         );
         // And the next take starts clean.
         assert!(!buffer.was_truncated());
+    }
+
+    #[test]
+    fn taking_an_all_zero_capture_reports_no_audio() {
+        let mut buffer = TakeBuffer::new(16_000);
+        buffer.push(&[0.0; 32_000]);
+        let (samples, truncated) = buffer.take();
+        assert!(samples.is_empty());
+        assert!(!truncated);
+
+        buffer.push(&[0.0, 0.000_001, 0.0]);
+        assert_eq!(buffer.take().0, [0.0, 0.000_001, 0.0]);
     }
 
     /// Silence, and a microphone that gives nothing at all, draw no voice.
