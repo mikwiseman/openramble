@@ -82,3 +82,32 @@ in `ore`** on this Mac (`boards/gate.sh`) plus blind side-by-side shadow grading
   3. Scoping `StretchLevels` strictly to file import (`7efe27c8` on `ship0/app-fixes`) keeps live dictation pause immunity intact while fixing `en-3540s` (`10.70% → 2.13%`) and unlocking `ru-en-3540s` (`5.87%`).
   4. **Honest remaining gaps (with \$44.59 credit still available):** (a) hitting the `-25%` plain Russian 4-set goal (`10.69% → ≤7.75%`) needs larger Russian volume (e.g. YO-CPT-ru) plus lighter Stage B distillation; (b) Ship 3 unified Hebrew (`--extend-vocab`) has not started yet.
 
+## Measured Overnight Results — OpenRamble Voice v3 (4 December 2026, shipped in `0.52.0`, build `103`)
+
+**Ship 5 (`ship5-v3-b5-final`, pure 25-language 8,192 vocab) — SHIPPED LIVE (`0.52.0`, `models-08b53237`):**
+- **Cloud spend:** `\$30.64` on H100 `1196629` (`11.92 h`), deleted cleanly (`no machine is recorded`, `\$12.00` Hyperstack credit remaining). Ship 3+4 unified Hebrew (`ship4-v3-soup50`, `9,206` vocab) was held (`28 pass / 24 fail`, `44.16%` formal HE vs `20.9%` standalone pack).
+- **Training recipe:** `1,223.3 h` unique clean uncontaminated 25-language audio (zero Golos, zero OpenSTT, zero synthetic TTS) including `754.6 h` unique Russian (`605.3 h` dual-verified YODAS-RU + `92.8 h` RuLibriSpeech + `48.4 h` GigaAM-v4-punctuated SOVA + `8.1 h` FLEURS-RU) -> Stage A5 (`18,000` steps, `soup75.pt` `0.75 * avg4 + 0.25 * Ultra`, 4-set RU gate `8.75%`) -> Stage B5 (`12,000` steps live encoder distillation, `lr=2.8e-5`, `empty=0.052`, `empty_w=0.022`, `weights.pt` 729 tensors).
+- **Published assets (`models-08b53237`):**
+  - `parakeet-ultra-Q4_K_M.gguf` (Mac + iPhone `ore` hybrid Metal/NEON): `486,280,032` bytes, SHA-256 `08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555`
+  - `parakeet-ultra-Q8_0.gguf` (Windows + Linux): `740,363,104` bytes, SHA-256 `c03c207ba30135732e8803715f83fa72142a649637962b540981728ed6ab5bba`
+- **42-Suite 4-Bit Mac Gate (`GATE_ASR_BENCH=asr-bench-ship0`, apples-to-apples ORE engine vs `ship2-v2-avg4`):** **`55 pass, 5 fail`** (vs Voice v2's `52 pass, 8 fail`):
+
+| Measure (4-bit `Q4_K_M`, ORE engine `asr-bench-ship0`) | Shipped Ultra `0.45.0` | Voice v2 (`0.48`–`0.51`) | **Voice v3 (`0.52.0`)** | Delta vs v2 |
+|---|---:|---:|---:|---:|
+| 42-suite gate total | baseline | `52 pass, 8 fail` | **`55 pass, 5 fail`** | **`+3 pass, -3 fail`** |
+| Crowd `after15` EN / RU bad takes (words/100) | `78% / 93%` | `4.0% / 6.0%` (`0.23 / 1.12`) | **`3.0% / 4.0%` (`0.00 / 0.43`)** | **-1% / -2%** |
+| Crowd `after10` EN / RU bad takes (words/100) | `68% / 91%` | `7.0% / 8.0%` (`0.47 / 1.59`) | **`4.0% / 5.0%` (`0.00 / 0.74`)** | **-3% / -3%** |
+| Crowd `before15` EN / RU bad takes (words/100) | `69% / 89%` | `3.0% / 5.0%` (`0.05 / 0.27`) | **`2.0% / 4.0%` (`0.05 / 0.00`)** | **-1% / -1%** |
+| Silence `only_babble4` EN / RU (wpm) | `53.5 / 67.8` | `1.6 / 1.3` | **`1.0 / 2.5`** | EN -0.6 |
+| Non-speech recorded (2,000 clips) | `1.7 wpm (3.5%)` | `0.0 wpm (0.0%)` | **`0.0 wpm (0.0%)`** | Tied 0.0 |
+| SVQ `en_background_speech` (WER / extra) | `14.39% / 4.43` | `13.27% / 1.40` | **`11.72% / 1.31`** | **`-1.55 pp`** |
+| SVQ `ru_background_speech` (WER / extra) | `20.57% / 8.35` | `13.06% / 1.97` | **`13.88% / 2.54`** (Pro `16.60%`) | Still #1 vs rivals |
+| Russian `ruls` / `golos_farfield` / `sova_devices` | `11.12 / 6.68 / 15.16%` | `11.36 / 8.34 / 15.06%` | **`11.19 / 7.92 / 14.70%`** | **All 3 better** |
+| Russian unseen `openstt_youtube` / `openstt_calls` | `18.77 / 28.20%` | `19.04 / 30.58%` | **`18.32 / 28.72%`** | **`-0.72 / -1.86 pp`** |
+| Russian 4 public / 4 unseen (Golos+OpenSTT) | `10.34% / 15.35%` | `10.69% / 16.49%` | **`10.49% / 15.72%`** | **`-0.20 / -0.77 pp`** |
+| Clean `fleurs_full` EN / RU | `4.86% / 4.84%` | `5.06% / 5.11%` | **`5.30% / 5.13%`** | +0.24 / +0.02 |
+| 1-hour alternating RU/EN file (`ru-en-3540s`) | `13.20%` | `5.87%` | **`5.93%`** (`1h RU lost 1.09%`) | Tied |
+| Dictation Bench (151 clips: no-edit / AMEND CER) | `50.3% / 1.52%` | `48.3% / 1.34%` | **`53.6% / 1.15%`** | **`+5.3 pp / -0.19 pp`** |
+| Private EN wrong alphabet / Speed / Peak RAM | `0/199 · 44.2s · 0.30 GB` | `0/199 · 52.1s · 0.31 GB` | **`0/199 · 35.1s · 0.32 GB`** | **PASS** |
+
+
