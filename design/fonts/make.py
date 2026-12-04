@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Geologica Bauspiel: Bauspiel's label face, as two static fonts.
+"""Geologica Bauspiel: Bauspiel's label face, and the iPhone's text face, as static fonts.
 
 Geologica is a variable font with four axes. Bauspiel uses one place in it:
 weight 700 (800 when the person turns on Bold Text), the round forms on
 (CRSV 1: the single-storey a, built like the blocks, a circle and a bar), no
 sharpness (SHRP 0) and upright (slnt 0). Static instances of exactly that are
 smaller, render the same in every text engine, and need no variation settings
-in any app. The source is shipped as two subsets, Latin and Cyrillic, so each
-weight is instanced from both and merged into one file.
+in any app. The labels are the apps' own words, so their two weights are
+instanced from two subsets, Latin and Cyrillic, and merged into one file.
+
+On the iPhone the same family also sets the sentences and the person's words:
+weight 300, and 500 when Bold Text is on. Those are whatever language was
+spoken, so the two text weights are instanced from the whole font: Latin with
+its extensions, Vietnamese, Greek and Cyrillic.
 
 The family is renamed "Geologica Bauspiel" so it can never clash with a
 Geologica the person has installed. The Open Font License allows modified
@@ -16,11 +21,13 @@ versions under the same licence; Geologica declares no Reserved Font Name.
     python3 design/fonts/make.py SOURCE_DIR OFL_TXT
 
 SOURCE_DIR holds geologica-var-latin.woff2 and geologica-var-cyrillic.woff2
-(Geologica 1.010, from the Google Fonts subsets); OFL_TXT is any copy of the
-SIL Open Font License 1.1 text, whose body is used under Geologica's own
-copyright line. Writes design/fonts/*.ttf and OFL.txt, the desktop UI's WOFF2
-files and their OFL.txt, and licenses/Geologica-OFL.txt. Needs fontTools with
-brotli.
+(Geologica 1.010, from the Google Fonts subsets) and the whole font,
+Geologica[CRSV,SHRP,slnt,wght].ttf (the same 1.010, from ofl/geologica in
+github.com/google/fonts); OFL_TXT is any copy of the SIL Open Font License 1.1
+text, whose body is used under Geologica's own copyright line. Writes
+design/fonts/*.ttf and OFL.txt, the desktop UI's WOFF2 files of the label
+weights and their OFL.txt, and licenses/Geologica-OFL.txt. Needs fontTools
+with brotli.
 """
 from __future__ import annotations
 
@@ -47,7 +54,9 @@ OFL_DESCRIPTION = ("This Font Software is licensed under the SIL Open Font Licen
                    "This license is available with a FAQ at: https://openfontlicense.org")
 OFL_URL = "https://openfontlicense.org"
 SUBSETS = ("geologica-var-latin.woff2", "geologica-var-cyrillic.woff2")
-STYLES = {700: "Bold", 800: "ExtraBold"}
+WHOLE = ("Geologica[CRSV,SHRP,slnt,wght].ttf",)
+LABELS = {700: "Bold", 800: "ExtraBold"}      # in every app, with a WOFF2 for the desktop
+TEXTS = {300: "Light", 500: "Medium"}         # the iPhone's sentences and words
 PLACE = {"CRSV": 1, "SHRP": 0, "slnt": 0}
 
 
@@ -83,21 +92,20 @@ def instance(path: pathlib.Path, weight: int) -> tuple[TTFont, dict[str, str]]:
     return static, round_forms(static)
 
 
-def build(source: pathlib.Path, weight: int) -> TTFont:
-    style = STYLES[weight]
+def build(source: pathlib.Path, files: tuple[str, ...], weight: int, style: str, covers: str) -> TTFont:
     with tempfile.TemporaryDirectory() as tmp:
         paths, stamps = [], None
-        for name in SUBSETS:
+        for name in files:
             font, replaced = instance(source / name, weight)
             if "a" in font.getBestCmap().values() or "uni0430" in font.getBestCmap().values():
                 raise SystemExit(f"{name}: the round a did not replace the plain one")
             if not replaced:
                 raise SystemExit(f"{name}: no round forms found at CRSV 1")
             stamps = stamps or (font["head"].created, font["head"].modified)
-            path = pathlib.Path(tmp) / name.replace(".woff2", ".ttf")
+            path = pathlib.Path(tmp) / f"{len(paths)}.ttf"
             font.save(path)
             paths.append(str(path))
-        font = Merger().merge(paths)
+        font = Merger().merge(paths) if len(paths) > 1 else TTFont(paths[0], lazy=False)
 
     # The merge keeps both subsets' copies of the shared glyphs (space, digits,
     # punctuation); keep only what a character or a substitution reaches.
@@ -126,7 +134,7 @@ def build(source: pathlib.Path, weight: int) -> TTFont:
         2: "Bold" if bold else "Regular",
         3: f"{VERSION};OPENRAMBLE;{ps}",
         4: f"{FAMILY} {style}",
-        5: f"Version {VERSION}; static wght {weight} CRSV 1 SHRP 0 slnt 0, Latin and Cyrillic",
+        5: f"Version {VERSION}; static wght {weight} CRSV 1 SHRP 0 slnt 0, {covers}",
         6: ps,
         13: OFL_DESCRIPTION,
         14: OFL_URL,
@@ -159,13 +167,18 @@ def main() -> int:
     licence = COPYRIGHT + "\n" + body
 
     DESKTOP.mkdir(parents=True, exist_ok=True)
-    for weight, style in STYLES.items():
-        font = build(source, weight)
+    for weight, style in LABELS.items():
+        font = build(source, SUBSETS, weight, style, "Latin and Cyrillic")
         ttf = HERE / f"{POSTSCRIPT}-{style}.ttf"
         font.save(ttf)
         font.flavor = "woff2"
         font.save(DESKTOP / f"{POSTSCRIPT}-{style}.woff2")
         print(f"wrote {ttf.relative_to(ROOT)} and its WOFF2 ({len(font.getGlyphOrder())} glyphs)")
+    for weight, style in TEXTS.items():
+        font = build(source, WHOLE, weight, style, "Latin, Greek and Cyrillic")
+        ttf = HERE / f"{POSTSCRIPT}-{style}.ttf"
+        font.save(ttf)
+        print(f"wrote {ttf.relative_to(ROOT)} ({len(font.getGlyphOrder())} glyphs)")
     for path in (HERE / "OFL.txt", DESKTOP / "OFL.txt", LICENSE):
         path.write_text(licence)
         print(f"wrote {path.relative_to(ROOT)}")

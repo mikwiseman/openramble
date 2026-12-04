@@ -27,7 +27,7 @@ settings:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "15"
+    CURRENT_PROJECT_VERSION: "16"
     # Mik's team is set when the app is signed for a device or the App Store;
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
@@ -52,6 +52,10 @@ targets:
       - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
         buildPhase: resources
       - path: ../../design/fonts/GeologicaBauspiel-ExtraBold.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
         buildPhase: resources
       - path: ../../licenses/Geologica-OFL.txt
         buildPhase: resources
@@ -87,7 +91,7 @@ targets:
       path: OpenRamble/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
-        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf]
+        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: en
@@ -136,6 +140,10 @@ targets:
         buildPhase: resources
       - path: ../../design/fonts/GeologicaBauspiel-ExtraBold.ttf
         buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
+        buildPhase: resources
       - path: ../../licenses/Geologica-OFL.txt
         buildPhase: resources
     dependencies:
@@ -155,7 +163,7 @@ targets:
       path: Keyboard/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
-        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf]
+        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -182,6 +190,10 @@ targets:
         buildPhase: resources
       - path: ../../design/fonts/GeologicaBauspiel-ExtraBold.ttf
         buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
+        buildPhase: resources
       - path: ../../licenses/Geologica-OFL.txt
         buildPhase: resources
     dependencies:
@@ -201,7 +213,7 @@ targets:
       path: Share/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
-        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf]
+        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -236,6 +248,10 @@ targets:
         buildPhase: resources
       - path: ../../design/fonts/GeologicaBauspiel-ExtraBold.ttf
         buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
+        buildPhase: resources
+      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
+        buildPhase: resources
       - path: ../../licenses/Geologica-OFL.txt
         buildPhase: resources
     dependencies:
@@ -254,7 +270,7 @@ targets:
       path: Widgets/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
-        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf]
+        UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
