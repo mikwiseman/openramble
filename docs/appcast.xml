@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.53.0</title>
-      <pubDate>Fri, 04 Dec 2026 11:29:09 +0300</pubDate>
-      <sparkle:version>104</sparkle:version>
-      <sparkle:shortVersionString>0.53.0</sparkle:shortVersionString>
+      <title>0.53.1</title>
+      <pubDate>Fri, 04 Dec 2026 15:17:49 +0300</pubDate>
+      <sparkle:version>105</sparkle:version>
+      <sparkle:shortVersionString>0.53.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.53.0&lt;/h2&gt;&lt;p&gt;A redesigned interactive onboarding walkthrough on Mac that shows how dictation, meeting recordings, screen capture, and your menu bar work together, and can be replayed anytime from Settings.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Five focused steps in Bauspiel.** Test your dictation key right on Welcome with live capsule feedback, finish the local model download and two permissions in Setup, and practice Clean Verbatim, hands-free lists, and terminal commands in Try Dictating with an inline gesture legend.&lt;/li&gt;&lt;li&gt;**Visual guide to meetings, screen recording, and audio files.** See how local two-channel meeting recording captures you and other speakers without bots, toggle call detection right inside onboarding, move the interactive camera bubble preview for screen recording, and learn how to drop M4A, MP3, WAV, MP4, or MOV files into History.&lt;/li&gt;&lt;li&gt;**Anchored in your menu bar.** The final step maps where OpenRamble lives at the top right of your screen, explains the four Bauspiel signs at a glance, includes a live Clean Verbatim switcher, and offers one-click setup for Antigravity, Claude, and Codex.&lt;/li&gt;&lt;li&gt;**Start onboarding again anytime.** Open Settings under General or About and click Start Again, or choose Restart Onboarding from the Help menu, to replay the full walkthrough from Step 1 and jump directly between steps via the progress blocks.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.0/OpenRamble-0.53.0.dmg" length="11506247" type="application/octet-stream" sparkle:edSignature="jFar8/5EeuGzJpKbHL5OWye/f0oLa2Q0gPfGRneIB/jwsv1TAtOuzLMsFpdxE0vumibY90tr1mSqw47GPpCrBQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.53.1&lt;/h2&gt;&lt;p&gt;A cleaner Dictionary view that shows each word once with its spoken variants grouped underneath, plus a smarter AI personalization skill that generates realistic pronunciation and bilingual variations.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Word-first Dictionary view on Mac and iPhone.** Taught words no longer show redundant `Word → Word` arrows. Multiple mishearings for the same word now appear together as tidy `heard as` chips under a single row, with individual variant removal or whole-word deletion.&lt;/li&gt;&lt;li&gt;**Simpler adding in Settings.** Enter a word or name on its own to boost recognition, or add an optional `Heard as` phrase when the speech model spells it differently — matching the iPhone app and command-line tool.&lt;/li&gt;&lt;li&gt;**Thorough AI personalization skill.** The bundled `openramble-personalize` skill now mines local vaults, second-brain entity aliases, and recent local transcripts for real mishearings, and generates Latin splits, near-homophones, and bilingual phonetic variants automatically.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.53.1/OpenRamble-0.53.1.dmg" length="11544358" type="application/octet-stream" sparkle:edSignature="jgRsHn5B2Ocd6N0uwFc11bV8IQ2a94fPUzwEDAUXILmgG0jcIz0pvtvPh6fRczfJYFt+GryqkXAFN6VRuB+fAQ==" />
     </item>
   </channel>
 </rss>
