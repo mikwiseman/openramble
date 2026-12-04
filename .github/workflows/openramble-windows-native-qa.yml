@@ -1,7 +1,7 @@
-name: Final Windows candidate installer matrix
+name: Release-workflow Windows installer matrix
 on:
   push:
-    branches: [codex/openramble-windows-version-qa]
+    branches: [codex/openramble-release-installer-qa-20261204]
 permissions:
   actions: read
   contents: read
@@ -20,9 +20,9 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: windows-static-runtime-candidate
+          name: openramble-windows
           path: candidate
-          run-id: 47297800754
+          run-id: 47300374832
           github-token: ${{ github.token }}
       - name: Verify the right visible window
         shell: powershell
