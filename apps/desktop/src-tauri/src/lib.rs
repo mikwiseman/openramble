@@ -228,6 +228,21 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            #[cfg(target_os = "linux")]
+            tauri::WindowEvent::Focused(true) if window.label() == "main" => {
+                // X11 window decorations count against the desktop work area.
+                // The frame is available once the window has been shown.
+                if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
+                    window.current_monitor(),
+                    window.outer_size(),
+                    window.is_maximized(),
+                ) {
+                    let area = monitor.work_area();
+                    if size.width > area.size.width || size.height > area.size.height {
+                        let _ = window.maximize();
+                    }
+                }
+            }
             // Light became dark or back: the window's ground follows the page,
             // and the taskbar or panel may have turned with it.
             tauri::WindowEvent::ThemeChanged(theme) if window.label() == "main" => {
