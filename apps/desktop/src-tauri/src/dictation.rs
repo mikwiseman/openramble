@@ -4,7 +4,7 @@
 //! happens here is the calling. The order below is the product: press starts the
 //! microphone, release stops it, and between the two nothing may be lost.
 
-use crate::adapters::capture::Capture;
+use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError};
 use crate::session::{Outcome, Refusal};
 use crate::take::{Ending, KeyJob, Waiting};
@@ -425,7 +425,12 @@ impl Dictation {
             }
             Err(error) => {
                 self.advance(Event::CaptureFailed);
-                Err(Refusal::Microphone(error.to_string()))
+                Err(match error {
+                    CaptureError::PermissionDenied => {
+                        Refusal::MicrophonePermission(error.to_string())
+                    }
+                    _ => Refusal::Microphone(error.to_string()),
+                })
             }
         }
     }

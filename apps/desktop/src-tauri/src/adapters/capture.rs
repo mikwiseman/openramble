@@ -106,8 +106,24 @@ impl TakeBuffer {
 #[derive(Debug)]
 pub enum CaptureError {
     NoDevice,
+    PermissionDenied,
     Configuration(String),
     Start(String),
+}
+
+impl CaptureError {
+    fn from_audio_error(error: cpal::Error, stage: fn(String) -> Self) -> Self {
+        // CPAL reports WASAPI's E_ACCESSDENIED as a generic backend error
+        // and keeps the numeric HRESULT in its message.
+        if error.kind() == cpal::ErrorKind::PermissionDenied
+            || error
+                .message()
+                .is_some_and(|message| message.ends_with("(os error -2147024891)"))
+        {
+            return Self::PermissionDenied;
+        }
+        stage(error.to_string())
+    }
 }
 
 impl std::fmt::Display for CaptureError {
@@ -120,6 +136,9 @@ impl std::fmt::Display for CaptureError {
                 "No microphone is available. Check that one is connected and that \
                  OpenRamble is allowed to use it."
             ),
+            CaptureError::PermissionDenied => {
+                f.write_str("Allow OpenRamble to use the microphone in system settings.")
+            }
             CaptureError::Configuration(detail) => {
                 write!(f, "The microphone could not be configured: {detail}")
             }
@@ -180,14 +199,18 @@ impl Capture {
             // underlying endpoint is still available. Open that same device by ID.
             Err(error) => {
                 let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
-                    return Err(CaptureError::Configuration(error.to_string()));
+                    return Err(CaptureError::from_audio_error(
+                        error,
+                        CaptureError::Configuration,
+                    ));
                 };
                 let config = endpoint.default_input_config();
                 (endpoint, config)
             }
             Ok(config) => (device, Ok(config)),
         };
-        let config = config.map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        let config = config
+            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
 
         let sample_rate = config.sample_rate();
         let channels = config.channels();
@@ -214,11 +237,11 @@ impl Capture {
                 )));
             }
         }
-        .map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Configuration))?;
 
         stream
             .play()
-            .map_err(|error| CaptureError::Start(error.to_string()))?;
+            .map_err(|error| CaptureError::from_audio_error(error, CaptureError::Start))?;
 
         Ok(Capture {
             _stream: stream,
@@ -258,6 +281,22 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn denied_microphone_explains_how_to_continue() {
+        let failure = CaptureError::from_audio_error(
+            cpal::Error::with_message(
+                cpal::ErrorKind::BackendError,
+                "Failed to initialize audio client: Access is denied. (os error -2147024891)",
+            ),
+            CaptureError::Configuration,
+        );
+        assert!(matches!(failure, CaptureError::PermissionDenied));
+        assert_eq!(
+            failure.to_string(),
+            "Allow OpenRamble to use the microphone in system settings."
+        );
+    }
 
     #[test]
     fn samples_accumulate_in_order() {
