@@ -964,17 +964,18 @@ private struct DictionarySettings: View {
             }
 
             BlockSection(
-                L10n.tr("Replacements"),
-                footer: L10n.tr("Common technical terms are handled automatically. Add personal names or phrases the model hears differently.")
+                L10n.tr("Words"),
+                footer: L10n.tr("OpenRamble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in.")
             ) {
-                if state.replacements.isEmpty {
+                let groups = DictionaryWordGroup.group(state.replacements)
+                if groups.isEmpty {
                     VStack(spacing: 8) {
                         ToolIcon(symbol: "character.book.closed", size: 24)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                        Text(L10n.tr("No personal replacements yet"))
+                        Text(L10n.tr("No personal words yet"))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Bauspiel.Palette.grey)
-                        Text(L10n.tr("Add a pair below: what the model hears on the left, what should be written on the right."))
+                        Text(L10n.tr("Add a name or term below so OpenRamble listens for it. Include “heard as” if it gets spelled differently."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .multilineTextAlignment(.center)
@@ -986,37 +987,34 @@ private struct DictionarySettings: View {
                     .padding(.horizontal, 20)
                     .accessibilityElement(children: .combine)
                 } else {
-                    ForEach(Array(state.replacements.enumerated()), id: \.element.id) { index, replacement in
+                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                         if index > 0 { BlockDivider(inset: 16) }
-                        DictionaryReplacementRow(
-                            replacement: replacement,
+                        DictionaryWordRow(
+                            group: group,
                             isEditable: state.isDictionaryEditable,
-                            onDelete: { removeReplacement(replacement) }
+                            onDeleteWord: { removeWordGroup(group) },
+                            onDeleteVariant: { removeReplacement($0) }
                         )
                     }
                 }
                 BlockDivider(inset: 0)
-                // Add bar embedded cleanly inside the bottom of the replacements card.
+                // Add bar embedded cleanly inside the bottom of the words card.
                 HStack(spacing: 8) {
-                    TextField(L10n.tr("Heard as"), text: $spoken, prompt: Text(L10n.tr("Spoken phrase")))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .accessibilityLabel(L10n.tr("Heard as"))
-                        .onSubmit(addReplacement)
-                    Image(systemName: "arrow.right")
-                        .font(.small.weight(.semibold))
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .accessibilityHidden(true)
-                    TextField(L10n.tr("Write as"), text: $written, prompt: Text(L10n.tr("Final spelling")))
+                    TextField(L10n.tr("Write as"), text: $written, prompt: Text(L10n.tr("Word or name")))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .accessibilityLabel(L10n.tr("Write as"))
-                        .onSubmit(addReplacement)
-                    Button(L10n.tr("Add"), action: addReplacement)
+                        .onSubmit(addWord)
+                    TextField(L10n.tr("Heard as"), text: $spoken, prompt: Text(L10n.tr("Heard as (optional)")))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .accessibilityLabel(L10n.tr("Heard as"))
+                        .onSubmit(addWord)
+                    Button(L10n.tr("Add"), action: addWord)
                         .buttonStyle(InkButtonStyle())
-                        .disabled(!canAddReplacement)
-                        .accessibilityLabel(L10n.tr("Add replacement"))
-                        .accessibilityHint(addReplacementHint)
+                        .disabled(!canAddWord)
+                        .accessibilityLabel(L10n.tr("Add word"))
+                        .accessibilityHint(addWordHint)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -1188,30 +1186,32 @@ private struct DictionarySettings: View {
     }
 
     private func removeReplacement(_ replacement: DictionaryReplacement) {
-        guard let index = state.replacements.firstIndex(of: replacement) else { return }
-        state.removeReplacements(at: IndexSet(integer: index))
+        state.removeReplacements(ids: [replacement.id])
     }
 
-    private var canAddReplacement: Bool {
-        !spoken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private func removeWordGroup(_ group: DictionaryWordGroup) {
+        state.removeReplacements(ids: Set(group.entries.map(\.id)))
+    }
+
+    private var canAddWord: Bool {
+        !written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && state.isDictionaryEditable
     }
 
-    private var addReplacementHint: String {
+    private var addWordHint: String {
         if !state.isDictionaryEditable {
             return L10n.tr("The dictionary can't be edited until the previous data has been read")
         }
-        return canAddReplacement
-            ? L10n.tr("Adds this replacement to future dictations")
-            : L10n.tr("Fill in both fields")
+        return canAddWord
+            ? L10n.tr("Adds this word to future dictations")
+            : L10n.tr("Enter a word or name")
     }
 
-    private func addReplacement() {
-        guard canAddReplacement else { return }
-        state.addReplacement(spoken: spoken, written: written)
-        spoken = ""
+    private func addWord() {
+        guard canAddWord else { return }
+        state.addDictionaryWord(written: written, heardAs: spoken)
         written = ""
+        spoken = ""
     }
 
     private var canAddSnippet: Bool {
@@ -1276,58 +1276,176 @@ private struct VoiceSnippetRow: View {
     }
 }
 
-private struct DictionaryReplacementRow: View {
-    let replacement: DictionaryReplacement
+private struct DictionaryWordRow: View {
+    let group: DictionaryWordGroup
     let isEditable: Bool
-    let onDelete: () -> Void
+    let onDeleteWord: () -> Void
+    let onDeleteVariant: (DictionaryReplacement) -> Void
 
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(replacement.spoken)
-                .font(.system(size: 13))
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-            Image(systemName: "arrow.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .accessibilityHidden(true)
-            Text(replacement.written)
-                .font(.system(size: 13.5, weight: .medium))
-            Spacer(minLength: 8)
-            if replacement.noAcousticBoost {
-                LabelText(LabelCase.text(L10n.tr("text only")), role: Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        let variants = group.variants
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(group.written)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 8)
+                if group.isTextOnly {
+                    LabelText(LabelCase.text(L10n.tr("text only")), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                        .help(L10n.tr("Text only — replaces exact matches without guiding speech recognition"))
+                }
+                Button(action: onDeleteWord) {
+                    ToolIcon(symbol: "trash")
+                        .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                        .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!isEditable)
+                .accessibilityLabel(L10n.tr("Delete word “%@”", group.written))
             }
-            Button(action: onDelete) {
-                ToolIcon(symbol: "trash")
-                    .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                    .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
-                    .contentShape(Rectangle())
+
+            if !variants.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Text(L10n.tr("heard as"))
+                        .font(.small)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize()
+                        .padding(.top, 4)
+                    DictionaryChipFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(variants) { variant in
+                            DictionaryVariantChip(
+                                spoken: variant.spoken,
+                                canRemove: isEditable && group.entries.count > 1,
+                                onRemove: { onDeleteVariant(variant) }
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.bottom, 4)
             }
-            .buttonStyle(.plain)
-            .disabled(!isEditable)
-            .accessibilityLabel(
-                L10n.tr("Delete replacement “%@” to “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
-            )
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 9)
+        .padding(.vertical, variants.isEmpty ? 6 : 8)
         .frame(minHeight: 44)
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            replacement.noAcousticBoost
-                ? L10n.tr("Heard as “%@”, written as “%@”, text only — not used to help recognition", String(describing: replacement.spoken), String(describing: replacement.written))
-                : L10n.tr("Heard as “%@”, written as “%@”", String(describing: replacement.spoken), String(describing: replacement.written))
+        .accessibilityLabel(accessibilitySummary(variants: variants))
+    }
+
+    private func accessibilitySummary(variants: [DictionaryReplacement]) -> String {
+        guard !variants.isEmpty else {
+            return L10n.tr("Word “%@”", group.written)
+        }
+        let joined = variants.map(\.spoken).joined(separator: ", ")
+        return group.isTextOnly
+            ? L10n.tr("Word “%@”, heard as %@, text only — not used to help recognition", group.written, joined)
+            : L10n.tr("Word “%@”, heard as %@", group.written, joined)
+    }
+}
+
+private struct DictionaryVariantChip: View {
+    let spoken: String
+    let canRemove: Bool
+    let onRemove: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(spoken)
+                .font(.system(size: 12.5))
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .lineLimit(1)
+            if canRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey.opacity(0.75))
+                        .frame(width: 14, height: 14)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr("Remove variant “%@”", spoken))
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, canRemove ? 5 : 8)
+        .padding(.vertical, 3)
+        .background(
+            Bauspiel.Palette.page,
+            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
         )
+        .onHover { isHovered = $0 }
+    }
+}
+
+private struct DictionaryChipFlowLayout: Layout {
+    var horizontalSpacing: CGFloat = 6
+    var verticalSpacing: CGFloat = 6
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let childProposal = ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil)
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(childProposal)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + verticalSpacing
+                rowHeight = 0
+            }
+            usedWidth = max(usedWidth, x + size.width)
+            x += size.width + horizontalSpacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(
+            width: maxWidth.isFinite ? maxWidth : usedWidth,
+            height: y + rowHeight
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let childProposal = ProposedViewSize(width: bounds.width, height: nil)
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(childProposal)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + verticalSpacing
+                rowHeight = 0
+            }
+            subview.place(
+                at: CGPoint(x: x, y: y),
+                proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
+            )
+            x += size.width + horizontalSpacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 

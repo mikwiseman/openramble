@@ -189,10 +189,52 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(state.snippets.map(\.expansion), ["mikwiseman/openramble"])
     }
 
+    func testAddDictionaryWordSupportsTaughtWordAndVariantsWithoutDuplicates() {
+        let state = harness.makeState()
+
+        state.addDictionaryWord(written: "Antigravity")
+        state.addDictionaryWord(written: "Antigravity")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтер")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
+
+        let groups = DictionaryWordGroup.group(state.replacements)
+        XCTAssertEqual(groups.map(\.written), ["Antigravity", "Wai Combinator"])
+        XCTAssertTrue(groups[0].variants.isEmpty)
+        XCTAssertEqual(groups[1].variants.map(\.spoken), ["вай комбинатор", "вай комбинейтер"])
+    }
+
+    func testRemoveReplacementsByIDsDeletesSingleVariantOrWholeGroup() {
+        let state = harness.makeState()
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтер")
+        state.addDictionaryWord(written: "Antigravity")
+
+        let firstVariantID = state.replacements[0].id
+        state.removeReplacements(ids: [firstVariantID])
+        XCTAssertEqual(state.replacements.map(\.spoken), ["вай комбинейтер", "Antigravity"])
+
+        let waiGroup = DictionaryWordGroup.group(state.replacements)[0]
+        state.removeReplacements(ids: Set(waiGroup.entries.map(\.id)))
+        XCTAssertEqual(state.replacements.map(\.written), ["Antigravity"])
+    }
+
     func testDictionarySyncPopoverRendersCleanly() async throws {
         let state = harness.makeState()
-        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
-        state.addReplacement(spoken: "вай вай", written: "WaiWai")
+        state.addDictionaryWord(written: "OpenRamble", heardAs: "open ramble")
+        state.addDictionaryWord(written: "OpenRamble", heardAs: "open rumble")
+        state.addDictionaryWord(written: "OpenRamble", heardAs: "опен рамбл")
+        state.addDictionaryWord(written: "OpenRamble", heardAs: "оупен рамбл")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтор")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтер")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинетр")
+        state.addDictionaryWord(written: "Wai Combinator", heardAs: "way combinator")
+        state.addDictionaryWord(written: "Antigravity")
+        state.addDictionaryWord(written: "Моспроект")
+        state.importDictionary(from: try DictionaryTransfer.export([
+            DictionaryReplacement(spoken: "столи", written: "Stoli", inflects: false, noAcousticBoost: true, allowsPhoneticMatching: false),
+        ]))
         state.addSnippet(trigger: "my repo", expansion: "https://github.com/mikwiseman/openramble")
 
         let popover = DictionarySyncPopover(state: state, syncLinkCopied: .constant(false))
@@ -200,19 +242,22 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertGreaterThan(popoverSize.width, 250)
         XCTAssertGreaterThan(popoverSize.height, 250)
 
-        let settings = SettingsView(state: state, pane: .dictionary).frame(width: 780, height: 580)
+        let settings = SettingsView(state: state, pane: .dictionary).frame(width: 720, height: 640)
         let settingsSize = NSHostingView(rootView: settings).fittingSize
-        XCTAssertEqual(settingsSize.width, 780, accuracy: 1)
+        XCTAssertEqual(settingsSize.width, 720, accuracy: 1)
 
         if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_SYNC_SHOTS"]
             ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_SYNC_SHOTS"] {
             let dir = URL(fileURLWithPath: outDir, isDirectory: true)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            for (name, view, size) in [
-                ("dictionary-settings.png", AnyView(settings.background(Color(nsColor: .windowBackgroundColor))), NSSize(width: 780, height: 580)),
-                ("sync-popover.png", AnyView(popover.background(Color(nsColor: .windowBackgroundColor))), popoverSize),
-            ] {
+            let renders: [(String, AnyView, NSSize, NSAppearance.Name)] = [
+                ("dictionary-settings-dark.png", AnyView(settings.environment(\.colorScheme, .dark)), NSSize(width: 720, height: 640), .darkAqua),
+                ("dictionary-settings-light.png", AnyView(settings.environment(\.colorScheme, .light)), NSSize(width: 720, height: 640), .aqua),
+                ("sync-popover.png", AnyView(popover.background(Color(nsColor: .windowBackgroundColor))), popoverSize, .darkAqua),
+            ]
+            for (name, view, size, appearanceName) in renders {
                 let host = NSHostingView(rootView: view)
+                host.appearance = NSAppearance(named: appearanceName)
                 host.frame = NSRect(origin: .zero, size: size)
                 host.layoutSubtreeIfNeeded()
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {

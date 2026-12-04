@@ -173,17 +173,22 @@ struct WordsView: View {
 
     @ViewBuilder
     private var wordsList: some View {
-        if !book.entries.isEmpty {
+        let groups = Array(DictionaryWordGroup.group(book.entries).reversed())
+        if !groups.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(book.entries.reversed()) { entry in
-                    ListRow(remove: "Remove \(entry.written)", action: { book.remove(entry.id) }) {
-                        Text(entry.written)
+                ForEach(groups) { group in
+                    ListRow(
+                        remove: "Remove \(group.written)",
+                        action: { book.remove(ids: Set(group.entries.map(\.id))) }
+                    ) {
+                        Text(group.written)
                             .typeset(Bauspiel.Typography.words)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                        if entry.spoken.compare(entry.written, options: .caseInsensitive) != .orderedSame {
-                            Text("heard as “\(entry.spoken)”")
+                        if !group.variants.isEmpty {
+                            Text("heard as " + group.variants.map { "“\($0.spoken)”" }.joined(separator: ", "))
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

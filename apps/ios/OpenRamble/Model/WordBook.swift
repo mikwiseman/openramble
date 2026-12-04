@@ -56,8 +56,14 @@ final class WordBook {
     }
 
     func remove(_ id: DictionaryReplacement.ID) {
-        guard entries.contains(where: { $0.id == id }) else { return }
-        commit(entries.filter { $0.id != id }, snippets: snippets)
+        remove(ids: [id])
+    }
+
+    func remove(ids: Set<DictionaryReplacement.ID>) {
+        guard !ids.isEmpty else { return }
+        let remaining = entries.filter { !ids.contains($0.id) }
+        guard remaining.count != entries.count else { return }
+        commit(remaining, snippets: snippets)
     }
 
     /// Adds or updates a voice snippet (spoken trigger → exact expansion).

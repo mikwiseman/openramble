@@ -39,6 +39,16 @@ final class SettingsLayoutTests: XCTestCase {
         }
         let state = harness.makeState()
         XCTAssertEqual(state.history.count, historyCount)
+        if historyCount > 0 {
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтор")
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтер")
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинетр")
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "way combinator")
+            state.addDictionaryWord(written: "Wai Combinator", heardAs: "why combinator")
+            state.addDictionaryWord(written: "Antigravity")
+            state.addDictionaryWord(written: "Моспроект")
+        }
 
         for pane in SettingsView.Pane.allCases {
             let controller = NSHostingController(rootView: SettingsView(state: state, pane: pane))

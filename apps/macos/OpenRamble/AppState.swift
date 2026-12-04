@@ -6397,6 +6397,28 @@ public final class AppState: ObservableObject {
         updateReplacements(replacements + [DictionaryReplacement(spoken: spoken, written: written)])
     }
 
+    /// Adds a taught word (`heardAs` empty → `spoken == written` for acoustic boost)
+    /// or a spoken-variant replacement, merging cleanly so duplicates don't pile up.
+    public func addDictionaryWord(written: String, heardAs: String = "") {
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        let cleanSpoken = heardAs.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedSpoken = cleanSpoken.isEmpty ? cleanWritten : cleanSpoken
+        let merged = DictionaryTransfer.merge(
+            existing: replacements,
+            imported: [DictionaryReplacement(spoken: resolvedSpoken, written: cleanWritten)]
+        )
+        guard merged.added + merged.updated > 0 else { return }
+        updateReplacements(merged.replacements)
+    }
+
+    public func removeReplacements(ids: Set<DictionaryReplacement.ID>) {
+        guard !ids.isEmpty else { return }
+        let updated = replacements.filter { !ids.contains($0.id) }
+        guard updated.count != replacements.count else { return }
+        updateReplacements(updated)
+    }
+
     /// The dictionary and voice snippets as a portable file — personal terms
     /// and triggers move cleanly between Macs and iPhones.
     public func exportedDictionary() throws -> Data {
