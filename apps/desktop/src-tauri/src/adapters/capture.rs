@@ -173,9 +173,21 @@ impl Capture {
     pub fn start() -> Result<Self, CaptureError> {
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
-        let config = device
-            .default_input_config()
-            .map_err(|error| CaptureError::Configuration(error.to_string()))?;
+        let config = device.default_input_config();
+        #[cfg(windows)]
+        let (device, config) = match config {
+            // WASAPI can reject the default-interface activation while the
+            // underlying endpoint is still available. Open that same device by ID.
+            Err(error) => {
+                let Some(endpoint) = device.id().ok().and_then(|id| host.device_by_id(&id)) else {
+                    return Err(CaptureError::Configuration(error.to_string()));
+                };
+                let config = endpoint.default_input_config();
+                (endpoint, config)
+            }
+            Ok(config) => (device, Ok(config)),
+        };
+        let config = config.map_err(|error| CaptureError::Configuration(error.to_string()))?;
 
         let sample_rate = config.sample_rate();
         let channels = config.channels();
