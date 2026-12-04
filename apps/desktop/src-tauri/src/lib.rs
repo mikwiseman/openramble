@@ -30,14 +30,6 @@ use tauri::Manager;
 /// decides comes from [`HotkeyTracker`]; this closure only turns an action into
 /// a call.
 fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
-    #[cfg(target_os = "linux")]
-    {
-        use adapters::linux_session::{detect, HotkeyCapability};
-        if detect().hotkey == HotkeyCapability::Unavailable {
-            return;
-        }
-    }
-
     std::thread::spawn(move || {
         let origin = Instant::now();
         let tracker = Mutex::new(HotkeyTracker::new(hotkey));
@@ -177,7 +169,14 @@ pub fn run() {
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
-            spawn_hotkey_listener(runner, Hotkey::default());
+            #[cfg(target_os = "linux")]
+            let watch_hotkey = adapters::linux_session::detect().hotkey
+                != adapters::linux_session::HotkeyCapability::Unavailable;
+            #[cfg(not(target_os = "linux"))]
+            let watch_hotkey = true;
+            if watch_hotkey {
+                spawn_hotkey_listener(runner, Hotkey::default());
+            }
 
             let handle = app.handle().clone();
             let dictation = Arc::clone(&for_setup);
@@ -207,6 +206,11 @@ pub fn run() {
                 })
                 .build(&handle)?;
             tray::refresh(&handle);
+            // Settings explains how to use dictation from another session.
+            // Show it on launch even when the Wayland panel has no tray menu.
+            if !watch_hotkey {
+                present_settings(&handle);
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {
