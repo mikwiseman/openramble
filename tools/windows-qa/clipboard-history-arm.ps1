@@ -44,23 +44,18 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-clipboard-win = "=5.4.1"
+clipboard-win = { path = "vendor/clipboard-win-5.4.1" }
 '@ | Set-Content -Path "$crate\Cargo.toml" -Encoding ASCII
-    $projectLock = Get-Content 'candidate-source/Cargo.lock' -Raw
-    $parts = $projectLock -split '(?m)(?=^\[\[package\]\])'
-    $lockedDependencies = $parts | Where-Object {
-        $_ -match '(?m)^name = "(clipboard-win|error-code)"$'
+    $vendor = Join-Path $crate 'vendor'
+    New-Item -ItemType Directory $vendor -Force | Out-Null
+    $archive = Join-Path $vendor 'clipboard-win-5.4.1.crate'
+    Invoke-WebRequest -UseBasicParsing 'https://static.crates.io/crates/clipboard-win/clipboard-win-5.4.1.crate' -OutFile $archive
+    if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne 'BDE03770D3DF201D4FB868F2C9C59E66A3E4E2BD06692A0FE701E7103C7E84D4') {
+        throw 'The clipboard driver failed the release Cargo.lock checksum.'
     }
-    @(
-        'version = 4'
-        ''
-        $lockedDependencies
-        '[[package]]'
-        'name = "openramble-clipboard-native"'
-        'version = "0.1.0"'
-        'dependencies = ["clipboard-win"]'
-    ) | Set-Content -Path "$crate\Cargo.lock" -Encoding ASCII
-    cargo build --locked --manifest-path "$crate\Cargo.toml"
+    tar.exe -xzf $archive -C $vendor
+    if ($LASTEXITCODE -ne 0) { throw 'The clipboard dependency failed to extract.' }
+    cargo build --manifest-path "$crate\Cargo.toml"
     if ($LASTEXITCODE -ne 0) { throw 'The app clipboard writer failed to compile.' }
 
     $clipboard = [Windows.ApplicationModel.DataTransfer.Clipboard,Windows.ApplicationModel.DataTransfer,ContentType=WindowsRuntime]
