@@ -1,10 +1,12 @@
+import AppKit
 import LocalASR
+import SwiftUI
 import XCTest
 
-/// Onboarding is the only way for a new person to get to a working product.
-///
-/// It is not checked whether the step has been switched, but what a person will see at this step:
-/// will the button allow him further and will he be told what is missing.
+/// Onboarding is the only way for a new person to get to a working product,
+/// and the place any existing user can return to from Settings to see how
+/// dictation, meetings, screen recordings, and menu bar tools work.
+@MainActor
 final class OnboardingStepTests: XCTestCase {
     private let ready = ModelState.ready(directory: URL(fileURLWithPath: "/tmp/model"))
 
@@ -13,14 +15,16 @@ final class OnboardingStepTests: XCTestCase {
         accessibility: Bool = true,
         model: ModelState? = nil,
         dictationBusy: Bool = false,
-        trialSucceeded: Bool = true
+        trialSucceeded: Bool = true,
+        isReplay: Bool = false
     ) -> OnboardingConditions {
         OnboardingConditions(
             microphoneGranted: microphone,
             accessibilityGranted: accessibility,
             modelState: model ?? ready,
             isDictationBusy: dictationBusy,
-            trialSucceeded: trialSucceeded
+            trialSucceeded: trialSucceeded,
+            isReplay: isReplay
         )
     }
 
@@ -30,7 +34,8 @@ final class OnboardingStepTests: XCTestCase {
         accessibility: Bool = true,
         model: ModelState? = nil,
         dictationBusy: Bool = false,
-        trialSucceeded: Bool = true
+        trialSucceeded: Bool = true,
+        isReplay: Bool = false
     ) -> String? {
         OnboardingGate.blockReason(
             step: step,
@@ -39,47 +44,53 @@ final class OnboardingStepTests: XCTestCase {
                 accessibility: accessibility,
                 model: model,
                 dictationBusy: dictationBusy,
-                trialSucceeded: trialSucceeded
+                trialSucceeded: trialSucceeded,
+                isReplay: isReplay
             )
         )
     }
 
     // MARK: - Steps
 
-    func testScenario001() {
-        XCTAssertEqual(OnboardingStep.allCases.count, 4)
+    func testFiveStepsAdvanceInOrder() {
+        XCTAssertEqual(OnboardingStep.allCases, [.welcome, .setup, .tryIt, .meetings, .ready])
         XCTAssertEqual(OnboardingStep.welcome.next, .setup)
         XCTAssertEqual(OnboardingStep.setup.next, .tryIt)
-        XCTAssertEqual(OnboardingStep.tryIt.next, .guide)
-        XCTAssertNil(OnboardingStep.guide.next)
+        XCTAssertEqual(OnboardingStep.tryIt.next, .meetings)
+        XCTAssertEqual(OnboardingStep.meetings.next, .ready)
+        XCTAssertNil(OnboardingStep.ready.next)
     }
 
     /// There is no Back button at all on the first step.
     ///
     /// A disabled button looks like it is broken, and pressing it would lead nowhere.
-    func testScenario002() {
+    func testPreviousStepsMirrorForwardOrder() {
         XCTAssertFalse(OnboardingStep.welcome.hasPrevious)
         XCTAssertNil(OnboardingStep.welcome.previous)
 
         XCTAssertTrue(OnboardingStep.setup.hasPrevious)
         XCTAssertEqual(OnboardingStep.setup.previous, .welcome)
         XCTAssertEqual(OnboardingStep.tryIt.previous, .setup)
-        XCTAssertEqual(OnboardingStep.guide.previous, .tryIt)
+        XCTAssertEqual(OnboardingStep.meetings.previous, .tryIt)
+        XCTAssertEqual(OnboardingStep.ready.previous, .meetings)
     }
 
-    func testScenario003() {
+    func testContinueAndDoneButtonTitles() {
         XCTAssertEqual(OnboardingStep.welcome.nextButtonTitle, "Continue")
         XCTAssertEqual(OnboardingStep.setup.nextButtonTitle, "Continue")
         XCTAssertEqual(OnboardingStep.tryIt.nextButtonTitle, "Continue")
-        XCTAssertEqual(OnboardingStep.guide.nextButtonTitle, "Done")
+        XCTAssertEqual(OnboardingStep.meetings.nextButtonTitle, "Continue")
+        XCTAssertEqual(OnboardingStep.ready.nextButtonTitle, "Done")
     }
 
-    func testScenario004() {
-        XCTAssertEqual(OnboardingStep.welcome.progressText, "1 of 4")
-        XCTAssertEqual(OnboardingStep.guide.progressText, "4 of 4")
-        // "1 of 4" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
-        XCTAssertEqual(OnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 4")
-        XCTAssertEqual(OnboardingStep.guide.progressAccessibilityLabel, "Step 4 of 4")
+    func testProgressTextAndAccessibilityLabels() {
+        XCTAssertEqual(OnboardingStep.welcome.progressText, "1 of 5")
+        XCTAssertEqual(OnboardingStep.meetings.progressText, "4 of 5")
+        XCTAssertEqual(OnboardingStep.ready.progressText, "5 of 5")
+        // "1 of 5" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
+        XCTAssertEqual(OnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 5")
+        XCTAssertEqual(OnboardingStep.meetings.progressAccessibilityLabel, "Step 4 of 5")
+        XCTAssertEqual(OnboardingStep.ready.progressAccessibilityLabel, "Step 5 of 5")
     }
 
     /// The first button starts the download and says so: it then runs while the
@@ -87,8 +98,8 @@ final class OnboardingStepTests: XCTestCase {
     /// only once they find the button on the next screen.
     func testWelcomeStartsTheDownload() {
         XCTAssertEqual(
-            OnboardingStep.welcome.continueTitle(modelState: .notInstalled, downloadMegabytes: 740),
-            "Continue and download 740 MB"
+            OnboardingStep.welcome.continueTitle(modelState: .notInstalled, downloadMegabytes: 486),
+            "Continue and download 486 MB"
         )
         XCTAssertTrue(OnboardingStep.welcome.downloadsOnContinue(modelState: .notInstalled))
     }
@@ -100,12 +111,13 @@ final class OnboardingStepTests: XCTestCase {
         let downloading = ModelState.downloading(receivedBytes: 1, totalBytes: 2)
         for state in [ready, downloading, .verifying(checked: 1, total: 2)] {
             XCTAssertFalse(OnboardingStep.welcome.downloadsOnContinue(modelState: state))
-            XCTAssertEqual(OnboardingStep.welcome.continueTitle(modelState: state, downloadMegabytes: 740), "Continue")
+            XCTAssertEqual(OnboardingStep.welcome.continueTitle(modelState: state, downloadMegabytes: 486), "Continue")
         }
         XCTAssertFalse(OnboardingStep.setup.downloadsOnContinue(modelState: .notInstalled))
-        XCTAssertEqual(OnboardingStep.setup.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Continue")
-        XCTAssertEqual(OnboardingStep.tryIt.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Continue")
-        XCTAssertEqual(OnboardingStep.guide.continueTitle(modelState: .notInstalled, downloadMegabytes: 740), "Done")
+        XCTAssertEqual(OnboardingStep.setup.continueTitle(modelState: .notInstalled, downloadMegabytes: 486), "Continue")
+        XCTAssertEqual(OnboardingStep.tryIt.continueTitle(modelState: .notInstalled, downloadMegabytes: 486), "Continue")
+        XCTAssertEqual(OnboardingStep.meetings.continueTitle(modelState: .notInstalled, downloadMegabytes: 486), "Continue")
+        XCTAssertEqual(OnboardingStep.ready.continueTitle(modelState: .notInstalled, downloadMegabytes: 486), "Done")
     }
 
     /// The try-out suggests one sentence that shows Clean Verbatim at work:
@@ -122,10 +134,13 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertTrue(russian.contains(", ээ,"), "a hesitation Clean Verbatim removes with its commas")
     }
 
-    /// Every interactive try-out prompt provides non-empty localized copy and
-    /// interpolates the active dictation key cleanly.
-    func testTryOutPromptsAndGuideTopicsCoverEnglishAndRussian() {
+    /// Every step, try-out prompt, recording showcase tab, and feature guide topic
+    /// provides localized English and Russian copy.
+    func testLocalizedOnboardingCopyCoversEnglishAndRussian() {
         for language in [AppLanguage.english, AppLanguage.russian] {
+            for step in OnboardingStep.allCases {
+                XCTAssertFalse(step.title(language: language).isEmpty)
+            }
             for prompt in OnboardingTryOutPrompt.allCases {
                 XCTAssertFalse(prompt.title(language: language).isEmpty)
                 XCTAssertFalse(prompt.phrase(language: language).isEmpty)
@@ -135,11 +150,16 @@ final class OnboardingStepTests: XCTestCase {
                     XCTAssertTrue(note.contains("Right Command"))
                 }
             }
+            for tab in OnboardingRecordingTab.allCases {
+                XCTAssertFalse(tab.title(language: language).isEmpty)
+                XCTAssertFalse(tab.headline(language: language).isEmpty)
+            }
             for topic in FeatureGuideTopic.allCases {
                 XCTAssertFalse(topic.title(language: language).isEmpty)
                 XCTAssertFalse(topic.summary(language: language).isEmpty)
             }
         }
+        XCTAssertEqual(OnboardingRecordingTab.allCases, [.meetings, .screen, .files])
         XCTAssertEqual(FeatureGuideTopic.allCases.count, 6)
     }
 
@@ -152,14 +172,71 @@ final class OnboardingStepTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.first(microphoneGranted: false, accessibilityGranted: true), .setup)
     }
 
-    // MARK: - Who lets in next
+    // MARK: - Replay from Settings
 
-    func testScenario005() {
-        XCTAssertNil(reason(.welcome, microphone: false, accessibility: false, model: .notInstalled))
-        XCTAssertNil(reason(.guide, microphone: false, accessibility: false, model: .notInstalled, trialSucceeded: false))
+    /// Starting onboarding again from Settings always opens at Step 1 (.welcome)
+    /// in replay mode, even when permissions and the model are already ready.
+    func testReplayFromSettingsStartsAtWelcomeWithUniqueRequests() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        let state = harness.makeState()
+
+        XCTAssertNil(state.onboardingLaunchRequest)
+
+        state.startOnboardingReplay()
+        let first = try XCTUnwrap(state.onboardingLaunchRequest)
+        XCTAssertEqual(first.step, .welcome)
+        XCTAssertTrue(first.isReplay)
+
+        state.startOnboardingReplay()
+        let second = try XCTUnwrap(state.onboardingLaunchRequest)
+        XCTAssertEqual(second.step, .welcome)
+        XCTAssertTrue(second.isReplay)
+        XCTAssertNotEqual(first.id, second.id, "repeated clicks must produce a fresh request")
     }
 
-    func testScenario006() {
+    /// In replay mode, returning users can step past Try Dictating without
+    /// speaking again, and can jump straight to Meetings or Menu bar via the
+    /// progress blocks.
+    func testReplayModeAllowsFreeNavigationAcrossAllSteps() {
+        let replayReady = conditions(trialSucceeded: false, isReplay: true)
+        XCTAssertNil(OnboardingGate.blockReason(step: .tryIt, conditions: replayReady))
+        XCTAssertTrue(OnboardingGate.canJump(from: .welcome, to: .meetings, conditions: replayReady))
+        XCTAssertTrue(OnboardingGate.canJump(from: .welcome, to: .ready, conditions: replayReady))
+        XCTAssertTrue(OnboardingGate.canJump(from: .ready, to: .welcome, conditions: replayReady))
+        XCTAssertFalse(OnboardingGate.canJump(from: .meetings, to: .meetings, conditions: replayReady))
+    }
+
+    /// On first launch, jumping forward past an incomplete setup or unfinished
+    /// try-out is prevented, while jumping back is always allowed when idle.
+    func testFirstRunJumpingRespectsGates() {
+        let fresh = conditions(microphone: false, accessibility: false, model: .notInstalled, trialSucceeded: false)
+        XCTAssertTrue(OnboardingGate.canJump(from: .welcome, to: .setup, conditions: fresh))
+        XCTAssertFalse(OnboardingGate.canJump(from: .welcome, to: .tryIt, conditions: fresh))
+        XCTAssertFalse(OnboardingGate.canJump(from: .welcome, to: .meetings, conditions: fresh))
+        XCTAssertTrue(OnboardingGate.canJump(from: .setup, to: .welcome, conditions: fresh))
+
+        let readyBeforeTry = conditions(trialSucceeded: false, isReplay: false)
+        XCTAssertTrue(OnboardingGate.canJump(from: .welcome, to: .tryIt, conditions: readyBeforeTry))
+        XCTAssertFalse(OnboardingGate.canJump(from: .tryIt, to: .meetings, conditions: readyBeforeTry))
+        XCTAssertTrue(OnboardingGate.canJump(from: .tryIt, to: .welcome, conditions: readyBeforeTry))
+
+        let busy = conditions(dictationBusy: true, isReplay: true)
+        XCTAssertFalse(OnboardingGate.canJump(from: .tryIt, to: .welcome, conditions: busy))
+        XCTAssertFalse(OnboardingGate.canJump(from: .tryIt, to: .meetings, conditions: busy))
+    }
+
+    // MARK: - Who lets in next
+
+    func testUnblockedStepsNeverRefuseAdvanceWhenIdle() {
+        for step in [OnboardingStep.welcome, .meetings, .ready] {
+            XCTAssertNil(reason(step, microphone: false, accessibility: false, model: .notInstalled, trialSucceeded: false))
+        }
+    }
+
+    func testTryItRequiresTrialOrSkipOnFirstRun() {
         XCTAssertEqual(
             reason(.tryIt, trialSucceeded: false),
             "Try dictation first, or press “Skip the try-out”."
@@ -169,23 +246,23 @@ final class OnboardingStepTests: XCTestCase {
 
     // MARK: - Permissions
 
-    func testScenario007() {
+    func testMissingBothPermissionsIsExplained() {
         let text = reason(.setup, microphone: false, accessibility: false)
         XCTAssertEqual(text, "Two permissions left to grant: Microphone and Accessibility.")
     }
 
-    func testScenario008() {
+    func testMissingMicrophoneIsExplained() {
         XCTAssertEqual(reason(.setup, microphone: false, accessibility: true), "Microphone is still needed.")
     }
 
-    func testScenario009() {
+    func testMissingAccessibilityIsExplained() {
         XCTAssertEqual(
             reason(.setup, microphone: true, accessibility: false),
             "Accessibility is still needed."
         )
     }
 
-    func testScenario010() {
+    func testSetupPassesWhenPermissionsAndModelAreReady() {
         XCTAssertNil(reason(.setup, microphone: true, accessibility: true))
         XCTAssertTrue(
             OnboardingGate.canAdvance(step: .setup, conditions: conditions())
@@ -200,16 +277,18 @@ final class OnboardingStepTests: XCTestCase {
     /// the disabled one, so it is a legitimate thing to be held by.
     func testARunningDictationOutranksEveryStepsOwnReason() {
         for step in OnboardingStep.allCases {
-            XCTAssertEqual(
-                reason(step, dictationBusy: true),
-                "Finish or cancel the current dictation first."
-            )
+            for replay in [false, true] {
+                XCTAssertEqual(
+                    reason(step, dictationBusy: true, isReplay: replay),
+                    "Finish or cancel the current dictation first."
+                )
+            }
         }
     }
 
     // MARK: - Model
 
-    func testScenario011() {
+    func testModelStatesExplainBlockReason() {
         XCTAssertEqual(
             reason(.setup, model: .notInstalled),
             "Download the model first. Without it there is nothing to recognize with."
@@ -230,12 +309,12 @@ final class OnboardingStepTests: XCTestCase {
     }
 
     /// Usable files are the whole model requirement.
-    func testScenario012() {
+    func testReadyModelPassesSetup() {
         XCTAssertNil(reason(.setup, model: ready))
     }
 
     /// At no point is a disabled button left without explanation.
-    func testScenario014() {
+    func testEveryDisabledContinueButtonExplainsWhy() {
         let states: [ModelState] = [
             .notInstalled,
             .downloading(receivedBytes: 0, totalBytes: 1),
@@ -250,21 +329,58 @@ final class OnboardingStepTests: XCTestCase {
             for microphone in [true, false] {
                 for accessibility in [true, false] {
                     for model in states {
-                        let facts = conditions(
-                            microphone: microphone,
-                            accessibility: accessibility,
-                            model: model
-                        )
-                        let blocked = !OnboardingGate.canAdvance(step: step, conditions: facts)
-                        let text = OnboardingGate.blockReason(step: step, conditions: facts)
-                        XCTAssertEqual(
-                            blocked,
-                            text?.isEmpty == false,
-                            "step \(step) must explain why it doesn't let in"
-                        )
+                        for replay in [false, true] {
+                            let facts = conditions(
+                                microphone: microphone,
+                                accessibility: accessibility,
+                                model: model,
+                                isReplay: replay
+                            )
+                            let blocked = !OnboardingGate.canAdvance(step: step, conditions: facts)
+                            let text = OnboardingGate.blockReason(step: step, conditions: facts)
+                            XCTAssertEqual(
+                                blocked,
+                                text?.isEmpty == false,
+                                "step \(step) (replay=\(replay)) must explain why it doesn't let in"
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Layout
+
+    /// Every onboarding step fits inside the fixed 780 × 680 window without growing it.
+    func testEveryOnboardingStepFitsInsideTheWindow() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        let state = harness.makeState()
+
+        for step in OnboardingStep.allCases {
+            let view = OnboardingView(state: state, step: step, isReplay: true, onFinish: {})
+            let controller = NSHostingController(rootView: view)
+            let window = NSWindow(contentViewController: controller)
+            defer { window.close() }
+            window.setContentSize(OnboardingView.windowSize)
+            window.layoutIfNeeded()
+            controller.view.layoutSubtreeIfNeeded()
+
+            XCTAssertEqual(
+                window.contentLayoutRect.width,
+                OnboardingView.windowSize.width,
+                accuracy: 1,
+                "step \(step) must not widen the onboarding window"
+            )
+            XCTAssertEqual(
+                window.contentLayoutRect.height,
+                OnboardingView.windowSize.height,
+                accuracy: 1,
+                "step \(step) must not expand the onboarding window height"
+            )
         }
     }
 }

@@ -570,6 +570,7 @@ public final class AppState: ObservableObject {
     @Published public private(set) var isUsingPreviousModel = false
     @Published public private(set) var isVoiceUpgradeOfferPresented = false
     @Published var requestedSettingsPane: SettingsView.Pane?
+    @Published public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest?
     /// Recording currently being diarized on-device, if any.
     @Published public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
@@ -5388,6 +5389,21 @@ public final class AppState: ObservableObject {
 
     func openSetupSettings() {
         requestedSettingsPane = .setup
+    }
+
+    public func startOnboardingReplay() {
+        onboardingLaunchRequest = .replay()
+    }
+
+    func openOnboardingSetup() {
+        onboardingLaunchRequest = .setup(
+            microphoneGranted: microphoneGranted,
+            accessibilityGranted: accessibilityGranted
+        )
+    }
+
+    func consumeOnboardingLaunchRequest() {
+        onboardingLaunchRequest = nil
     }
 
     var voiceUpgradeMenuCue: VoiceUpgradeMenuCue? {

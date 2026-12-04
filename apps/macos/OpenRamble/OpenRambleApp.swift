@@ -233,7 +233,8 @@ struct OpenRambleApp: App {
                     openWindow(id: FeatureGuideWindowView.windowID)
                     WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
                 }
-                Button(L10n.tr("Welcome and Setup…")) {
+                Button(L10n.tr("Restart Onboarding…")) {
+                    state.startOnboardingReplay()
                     openWindow(id: "onboarding")
                     WindowFronting.raiseOpenedWindow(id: "onboarding")
                 }
