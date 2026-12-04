@@ -1192,11 +1192,117 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
     return ok;
 }
 
+// Greedy TDT decode over the projected encoder frames. When `step1_before_first`
+// is set, blanks advance one frame at a time until a first token emits so a
+// multi-frame duration jump cannot leap past a brief word onset; `first_blank_bias`
+// trims blank only on that initial search and is restored before confidence is read.
+static int decode_greedy(struct ore_session * s, const float * proj, int T,
+                         int step1_before_first, float first_blank_bias) {
+    const struct ore_model * m      = s->m;
+    ore_dec *                d      = &s->dec;
+    const int                H      = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
+    const int                NT     = m->n_token_cls, blank = m->blank_id;
+    float *                  pred_p = (float *) d->pred_proj.p;
+    float *                  st     = (float *) d->state.p;
+    float *                  logits = (float *) d->logits.p;
+    float *                  probs  = (float *) d->probs.p;
+    float *                  boost  = (float *) d->boosted.p;
+    float *                  ga     = (float *) d->gates.p;
+    float *                  re     = (float *) d->recur.p;
+    float *                  act    = (float *) d->act.p;
+    float *                  xin    = (float *) d->x.p;
+
+    d->n_raw = 0;
+
+    // Committed state, and the state the predictor writes: [h, c] per layer.
+    float * cur = st, *nxt = st + (size_t) 2 * L * H;
+    memset(st, 0, sizeof(float) * (size_t) 4 * L * H);
+
+    int                      last_token = -1, step = 0, new_symbols = 0, iter = 0, dirty = 1;
+    const int                max_iters  = 16 * T + 1024;
+    int64_t                  remaining  = (int64_t) m->max_symbols * T;
+    const struct ore_boost * bo         = d->boost;
+    int                      bstate     = 0;
+
+    while (step < T && iter < max_iters && (!m->global_budget || remaining > 0)) {
+        ++iter;
+        if ((iter & 63) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) return 0;
+        // The predictor and its joint projection move only after a token is written.
+        if (dirty) {
+            predictor_step(s, cur, last_token, nxt, pred_p, xin, ga, re);
+            dirty = 0;
+        }
+
+        // Joint network: combine cached pred_proj with this frame's enc_proj.
+        const float * ep = proj + (size_t) step * JH;
+        for (int i = 0; i < JH; ++i) {
+            const float summed = ep[i] + pred_p[i];
+            act[i]             = summed > 0.f ? summed : 0.f;
+        }
+        gemv_mat(s, &m->out_w, m->joint_n, JH, act, logits);
+        for (int i = 0; i < m->joint_n; ++i) logits[i] = logits[i] + m->out_b[i];
+
+        const float blank_raw = logits[blank];
+        if (last_token < 0 && first_blank_bias != 0.0f) logits[blank] = blank_raw - first_blank_bias;
+
+        // The model alone decides whether to write; taught words only choose
+        // among tokens once it has.
+        int token = argmax(logits, NT);
+        logits[blank] = blank_raw;
+        if (bo && token != blank) {
+            memcpy(boost, logits, sizeof(float) * (size_t) NT);
+            boost_apply(bo, bstate, boost, NT, blank);
+            boost[blank] = -INFINITY;
+            token        = argmax(boost, NT);
+        }
+        const int duration = m->durations[argmax(logits + NT, m->n_dur)];
+        const int is_blank = token == blank;
+        if (!is_blank) {
+            if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;
+            last_token   = token;
+            float * swap = cur;
+            cur          = nxt;
+            nxt          = swap;
+            dirty        = 1;
+            if (bo) bstate = boost_next(bo, bstate, token);
+        }
+        if (is_blank && last_token < 0 && step1_before_first) {
+            step += 1;
+            new_symbols = 0;
+            if (m->global_budget) --remaining;
+            continue;
+        }
+        if (m->global_budget) {
+            step += (is_blank && duration == 0) ? 1 : duration;
+            --remaining;
+            continue;
+        }
+        step += duration;
+        new_symbols += 1;
+        if (duration != 0) {
+            new_symbols = 0;
+        } else if (m->max_symbols > 0 && new_symbols >= m->max_symbols) {
+            step += 1;
+            new_symbols = 0;
+        } else if (is_blank && m->max_symbols > 0) {
+            // A blank that does not advance repeats until the per-frame limit
+            // moves it on; skip straight there.
+            const int skip = m->max_symbols - new_symbols;
+            if (skip > 0 && iter + skip < max_iters) {
+                iter += skip;
+                step += 1;
+                new_symbols = 0;
+            }
+        }
+    }
+    return 1;
+}
+
 int ore_decode(struct ore_session * s, const float * enc, int T) {
     const struct ore_model * m  = s->m;
     ore_dec *                d  = &s->dec;
     const int                H  = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
-    const int                NT = m->n_token_cls, blank = m->blank_id;
+    const int                NT = m->n_token_cls;
     d->n_raw                    = 0;
 
     float * pred_p = ore_buf_need(&d->pred_proj, (size_t) JH);
@@ -1233,76 +1339,13 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
         return ore_decode_beam(s, proj, T, s->beam_width);
     }
 
-    // Committed state, and the state the predictor writes: [h, c] per layer.
-    float * cur = st, *nxt = st + (size_t) 2 * L * H;
-    memset(st, 0, sizeof(float) * (size_t) 4 * L * H);
-
-    int        last_token = -1, step = 0, new_symbols = 0, iter = 0, dirty = 1;
-    const int  max_iters  = 16 * T + 1024;
-    int64_t    remaining  = (int64_t) m->max_symbols * T;
-    const struct ore_boost * bo = d->boost;
-    int        bstate     = 0;
-
-    while (step < T && iter < max_iters && (!m->global_budget || remaining > 0)) {
-        ++iter;
-        if ((iter & 63) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) return 0;
-        // The predictor and its joint projection move only after a token is written.
-        if (dirty) {
-            predictor_step(s, cur, last_token, nxt, pred_p, xin, ga, re);
-            dirty = 0;
-        }
-
-        // Joint network: combine cached pred_proj with this frame's enc_proj.
-        const float * ep = proj + (size_t) step * JH;
-        for (int i = 0; i < JH; ++i) {
-            const float summed = ep[i] + pred_p[i];
-            act[i]             = summed > 0.f ? summed : 0.f;
-        }
-        gemv_mat(s, &m->out_w, m->joint_n, JH, act, logits);
-        for (int i = 0; i < m->joint_n; ++i) logits[i] = logits[i] + m->out_b[i];
-
-        // The model alone decides whether to write; taught words only choose
-        // among tokens once it has.
-        int token = argmax(logits, NT);
-        if (bo && token != blank) {
-            memcpy(boost, logits, sizeof(float) * (size_t) NT);
-            boost_apply(bo, bstate, boost, NT, blank);
-            boost[blank] = -INFINITY;
-            token        = argmax(boost, NT);
-        }
-        const int duration = m->durations[argmax(logits + NT, m->n_dur)];
-        const int is_blank = token == blank;
-        if (!is_blank) {
-            if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;
-            last_token   = token;
-            float * swap = cur;
-            cur          = nxt;
-            nxt          = swap;
-            dirty        = 1;
-            if (bo) bstate = boost_next(bo, bstate, token);
-        }
-        if (m->global_budget) {
-            step += (is_blank && duration == 0) ? 1 : duration;
-            --remaining;
-            continue;
-        }
-        step += duration;
-        new_symbols += 1;
-        if (duration != 0) {
-            new_symbols = 0;
-        } else if (m->max_symbols > 0 && new_symbols >= m->max_symbols) {
-            step += 1;
-            new_symbols = 0;
-        } else if (is_blank && m->max_symbols > 0) {
-            // A blank that does not advance repeats until the per-frame limit
-            // moves it on; skip straight there.
-            const int skip = m->max_symbols - new_symbols;
-            if (skip > 0 && iter + skip < max_iters) {
-                iter += skip;
-                step += 1;
-                new_symbols = 0;
-            }
-        }
+    if (!decode_greedy(s, proj, T, 0, 0.0f)) return 0;
+    // On short utterances (<= 2.0 s, 25 frames at 80 ms/frame), a blank
+    // duration jump can skip over a brief word onset whose margin sits just
+    // under blank. Rescan the already-projected frames one step at a time with
+    // a small onset bias; once the first token unlocks, the rest decodes plain.
+    if (d->n_raw == 0 && T <= 25) {
+        if (!decode_greedy(s, proj, T, 1, 0.75f)) return 0;
     }
     return 1;
 }

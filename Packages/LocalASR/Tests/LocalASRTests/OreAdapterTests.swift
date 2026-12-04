@@ -51,9 +51,8 @@ final class OreAdapterTests: XCTestCase {
         }
     }
 
-    func testMinimumEngineSamplesMatchesRustPort() {
-        XCTAssertEqual(OreAdapter.minimumEngineSamples, 16_000 * 5 / 4)
-        XCTAssertEqual(OreAdapter.minimumEngineSamples, 20_000)
+    func testRequiredSampleRateMatchesEngine() {
+        XCTAssertEqual(OreAdapter.requiredSampleRate, 16_000)
     }
 
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {
