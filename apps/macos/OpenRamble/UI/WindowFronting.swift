@@ -2,33 +2,46 @@ import AppKit
 
 /// Bring a just-opened window in front of every other application.
 ///
-/// OpenRamble has no Dock icon (`LSUIElement`), so macOS never raises its
-/// windows on its own. `NSApp.activate()` alone is not enough either: SwiftUI
-/// creates the Settings window *after* the menu action returns, so activation
-/// lands on an app that has no window yet, and the window then appears
-/// wherever the window server put it — behind the editor the person was just
-/// working in. They then have to hunt for the window they just opened.
+/// OpenRamble launches with `LSUIElement`, so macOS does not always raise its
+/// windows on its own — especially when the user runs it in the menu bar alone.
+/// `NSApp.activate()` alone is not enough either: SwiftUI creates a window
+/// *after* the menu action returns, so activation lands on an app that has no
+/// window yet, and the window then appears behind whatever the person was just
+/// working in.
 ///
-/// So the raise has to wait for the window to exist. That waiting is the whole
-/// logic here, and `WindowRaiserTests` pins it through `Raisable`.
+/// So the raise has to wait for the window to exist, and activation policy has
+/// to follow both open (or minimized) windows and the user's chosen
+/// `AppPresence`. Every policy decision lives in `WindowRaiser` and
+/// `DockMenuPolicy` so `WindowRaiserTests` and `AppPresenceTests` pin it
+/// without needing a window server.
 @MainActor
 protocol Raisable {
-    /// Whether this window is one the person should be looking at.
+    /// Whether this window is one the person can work in (visible or minimized).
     ///
     /// Not matched by title: the Settings window renames itself after the
     /// selected tab ("General", "About", …), so a title would go stale the
     /// moment someone switches tabs. Main-capable is the honest criterion —
-    /// the dictation panel is a borderless non-activating `NSPanel` and can
-    /// never become main, so it is excluded by construction.
+    /// the dictation panel and HUDs are borderless non-activating `NSPanel`s
+    /// and can never become main, so they are excluded by construction.
     var isRaisableWindow: Bool { get }
-    /// Put it in front and make it key, even while the app is still inactive.
+    /// Whether the window is currently minimized in the Dock.
+    var isMiniaturizedWindow: Bool { get }
+    /// Un-minimize if needed, put it in front, and make it key.
     func raiseToFront()
 }
 
+extension Raisable {
+    var isMiniaturizedWindow: Bool { false }
+}
+
 extension NSWindow: Raisable {
-    var isRaisableWindow: Bool { canBecomeMain && isVisible }
+    var isRaisableWindow: Bool { canBecomeMain && (isVisible || isMiniaturized) }
+    var isMiniaturizedWindow: Bool { isMiniaturized }
 
     func raiseToFront() {
+        if isMiniaturized {
+            deminiaturize(nil)
+        }
         // `orderFrontRegardless` is the part that works from an accessory app
         // whose activation may still be a moment away.
         orderFrontRegardless()
@@ -36,7 +49,7 @@ extension NSWindow: Raisable {
     }
 }
 
-/// Look for the window over a few run-loop turns, then raise it exactly once.
+/// Pure rules for window raising, activation policy, and reopening via the app icon.
 @MainActor
 enum WindowRaiser {
     /// How many turns to look before giving up. Far longer than SwiftUI needs;
@@ -53,12 +66,73 @@ enum WindowRaiser {
         case giveUp
     }
 
-    /// Which policy suits this set of windows.
+    /// What clicking OpenRamble's app icon (Dock, Applications, Spotlight,
+    /// Launchpad) should do while OpenRamble is already running.
+    enum ReopenAction: Equatable {
+        /// First-run setup is unfinished — bring the Welcome window forward.
+        case openOnboarding
+        /// At least one main window is open or minimized — surface it.
+        case raiseExisting
+        /// No main window is open — open History.
+        case openHistory
+    }
+
+    /// Which activation policy suits this set of windows and idle presence.
     ///
-    /// Pure, and separate from the raise, because it answers a question asked
-    /// at two different moments: when a window opens and when one closes.
-    static func policy(for windows: [any Raisable]) -> NSApplication.ActivationPolicy {
-        windows.contains(where: \.isRaisableWindow) ? .regular : .accessory
+    /// Any open (or minimized) main-capable window needs `.regular` so macOS
+    /// grants activation and keeps the window reachable. Once no windows
+    /// remain, the policy falls back to whatever the person chose in Settings.
+    static func policy(
+        for windows: [any Raisable],
+        presence: AppPresence = .menuBar
+    ) -> NSApplication.ActivationPolicy {
+        if windows.contains(where: \.isRaisableWindow) || presence.showsDockIcon {
+            return .regular
+        }
+        return .accessory
+    }
+
+    /// Decide what a reopen event should open or surface.
+    static func reopenAction(
+        onboardingCompleted: Bool,
+        windows: [any Raisable]
+    ) -> ReopenAction {
+        guard onboardingCompleted else { return .openOnboarding }
+        return windows.contains(where: \.isRaisableWindow) ? .raiseExisting : .openHistory
+    }
+
+    /// Bring existing main windows forward on app reopen.
+    ///
+    /// Matches standard macOS Dock-click behavior: if any window is already
+    /// visible, raise visible windows and leave intentionally minimized ones in
+    /// the Dock; if every main window is minimized, deminiaturize them.
+    @discardableResult
+    static func raiseExisting(windows: [any Raisable]) -> Bool {
+        let eligible = windows.filter(\.isRaisableWindow)
+        guard !eligible.isEmpty else { return false }
+        let visible = eligible.filter { !$0.isMiniaturizedWindow }
+        let targets = visible.isEmpty ? eligible : visible
+        targets.forEach { $0.raiseToFront() }
+        return true
+    }
+
+    /// Match a SwiftUI `Window` scene ID against an `NSWindow.identifier`.
+    ///
+    /// SwiftUI uses the exact scene ID for single-instance `Window` scenes and
+    /// `<id>-AppWindow-N` for multi-instance scenes; accepting both avoids
+    /// brittle misses across macOS releases.
+    static func matches(windowIdentifier: String?, sceneID: String) -> Bool {
+        guard let windowIdentifier else { return false }
+        return windowIdentifier == sceneID || windowIdentifier.hasPrefix("\(sceneID)-")
+    }
+
+    /// Delay before the next lookup attempt, in milliseconds, or `nil` when
+    /// attempts are exhausted. The first few turns run immediately on the next
+    /// run-loop pass; later attempts wait a short frame budget so a window
+    /// created after menu dismissal is still caught.
+    static func retryDelayMilliseconds(forAttempt attempt: Int) -> Int? {
+        guard attempt + 1 < maximumAttempts else { return nil }
+        return attempt < 4 ? 0 : 25
     }
 
     /// One attempt. Pure, so the rule is testable without a window server.
@@ -80,20 +154,56 @@ enum WindowRaiser {
     }
 }
 
+/// Items offered when right-clicking OpenRamble's Dock icon.
+///
+/// Pure data so tests pin every recording state without instantiating `NSMenu`.
+enum DockMenuAction: Equatable {
+    case openHistory
+    case openSettings
+    case separator
+    case startRecording
+    case startScreenRecording
+    case pauseRecording
+    case resumeRecording
+    case stopRecording
+    case recordingStatus(String)
+}
+
+enum DockMenuPolicy {
+    static func items(recordingState: AppState.MeetingState) -> [DockMenuAction] {
+        var rows: [DockMenuAction] = [.openHistory, .openSettings, .separator]
+        switch recordingState {
+        case .idle:
+            rows.append(contentsOf: [.startRecording, .startScreenRecording])
+        case .recording:
+            rows.append(contentsOf: [.pauseRecording, .stopRecording])
+        case .paused:
+            rows.append(contentsOf: [.resumeRecording, .stopRecording])
+        case .starting:
+            rows.append(.recordingStatus(L10n.tr("Starting recording")))
+        case .stopping:
+            rows.append(.recordingStatus(L10n.tr("Saving recording")))
+        }
+        return rows
+    }
+}
+
 @MainActor
 enum WindowFronting {
-    /// Live only while the app is a regular one, so the observer costs nothing
-    /// in the state the app spends nearly all its time in.
+    /// Live only while a main window is open (or being raised), so the observer
+    /// costs nothing when the app is idle in the background.
     private static var closeObserver: (any NSObjectProtocol)?
 
-    /// What policy to return to once the last window closes. Set by the app.
-    static var onWindowsClosed: (@MainActor () -> NSApplication.ActivationPolicy)?
+    /// Scene IDs currently being raised. Keeps activation `.regular` across the
+    /// gap when one window closes while another (e.g. Onboarding -> History) is
+    /// still materializing.
+    private static var pendingRaises: Set<String> = []
 
-    /// Watch for the last window closing, and go back to the menu bar.
-    ///
-    /// Registered on the way up rather than at launch: an app that has never
-    /// opened a window has nothing to observe, and "nothing ticks at rest"
-    /// holds here as everywhere else.
+    /// Reads the user's current `AppPresence` whenever windows close or a raise
+    /// finishes. Wired once at app launch by `AppDelegate`.
+    static var idlePresence: (@MainActor () -> AppPresence)?
+
+    /// Watch for the last window closing, and reconcile the activation policy.
     private static func observeWindowClosing() {
         guard closeObserver == nil else { return }
         closeObserver = NotificationCenter.default.addObserver(
@@ -103,68 +213,136 @@ enum WindowFronting {
         ) { notification in
             // The closing window is still in `NSApp.windows` and still reports
             // itself visible, so it has to be excluded by hand — otherwise the
-            // app would stay in the Dock after its last window is gone.
+            // app would stay in the Dock after its last window is gone when
+            // running in menu-bar-only mode.
             //
             // Read here, on the notification's own queue (`.main`), so nothing
             // of the notification crosses into the task below.
             let closing = notification.object as? NSWindow
             Task { @MainActor in
-                let remaining = NSApp.windows.filter { $0 !== closing }
-                returnToMenuBar(ifNoWindowsAmong: remaining)
+                syncActivationPolicy(excluding: closing)
             }
         }
     }
 
-    /// Drop the Dock icon once nothing is left to look at.
-    static func returnToMenuBar(ifNoWindowsAmong windows: [any Raisable]) {
-        guard WindowRaiser.policy(for: windows) == .accessory else { return }
-        if let closeObserver {
-            NotificationCenter.default.removeObserver(closeObserver)
-            self.closeObserver = nil
+    private static func stopObservingWindowClosing() {
+        guard let closeObserver else { return }
+        NotificationCenter.default.removeObserver(closeObserver)
+        self.closeObserver = nil
+    }
+
+    /// Reconcile AppKit's activation policy with open windows and `presence`.
+    ///
+    /// Safe to call from tests where `NSApp` is `nil`, at launch from
+    /// `applicationDidFinishLaunching`, when changing `AppPresence` in
+    /// Settings, and when any window closes.
+    static func syncActivationPolicy(
+        presence: AppPresence? = nil,
+        excluding closing: NSWindow? = nil
+    ) {
+        guard let app = NSApp else { return }
+        let effectivePresence = presence ?? idlePresence?() ?? SettingsDefaults.presence
+        let remaining = app.windows.filter { $0 !== closing }
+        let hasRaisable = remaining.contains(where: \.isRaisableWindow)
+        let target: NSApplication.ActivationPolicy = pendingRaises.isEmpty
+            ? WindowRaiser.policy(for: remaining, presence: effectivePresence)
+            : .regular
+
+        if hasRaisable || !pendingRaises.isEmpty {
+            observeWindowClosing()
+        } else {
+            stopObservingWindowClosing()
         }
-        // Back to whatever the person chose, not blindly to accessory: a
-        // Dock icon they asked for must survive closing a window.
-        NSApp.setActivationPolicy(onWindowsClosed?() ?? .accessory)
+
+        if app.activationPolicy() != target {
+            app.setActivationPolicy(target)
+        }
+    }
+
+    /// Surface already-open (or minimized) windows when the app is reopened.
+    @discardableResult
+    static func raiseExistingWindows() -> Bool {
+        guard let app = NSApp else { return false }
+        let promotedFromAccessory = app.activationPolicy() != .regular
+        if promotedFromAccessory {
+            app.setActivationPolicy(.regular)
+        }
+        observeWindowClosing()
+        app.activate(ignoringOtherApps: true)
+        let raised = WindowRaiser.raiseExisting(windows: app.windows)
+        if raised, promotedFromAccessory {
+            // Give WindowServer one run-loop turn after `.accessory -> .regular`
+            // so the raise is never dropped during the policy transition.
+            DispatchQueue.main.async {
+                app.activate(ignoringOtherApps: true)
+                WindowRaiser.raiseExisting(windows: app.windows)
+            }
+        }
+        return raised
     }
 
     /// Bring the requested window forward as soon as it exists.
     ///
     /// The app is activated on every attempt, not only on success: a person
-    /// who clicked a menu item expects OpenRamble to be the front app even in
-    /// the fraction of a second before its window materializes.
+    /// who clicked a menu item or app icon expects OpenRamble to be the front
+    /// app even in the fraction of a second before its window materializes.
     static func raiseOpenedWindow(id: String, attempt: Int = 0) {
+        guard let app = NSApp else { return }
+        if attempt == 0 {
+            pendingRaises.insert(id)
+        }
+
         // The policy change is the part that works, and it is not decoration.
         //
         // Activation on macOS is cooperative: `activate` *asks* the app in
         // front to yield, and an accessory app — one with no Dock icon — is
-        // not granted the front. Measured on macOS 26 with Settings already
-        // open behind a browser: clicking Settings again left the window
-        // *below* the browser whether activation passed `ignoringOtherApps` or
-        // not, and whether it was retried on later run-loop turns or not. That
-        // is the "I have to hide other windows to find it" report, reproduced.
-        //
-        // A regular app is granted the front. So the app becomes one for
-        // exactly as long as it has a window worth looking at, and drops back
-        // to the menu bar when the last one closes — see `returnToMenuBar`.
-        // The Dock icon appearing alongside a visible window is what every
-        // other Mac app does; a Dock icon with nothing behind it is what this
-        // app still refuses.
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
+        // not granted the front. A regular app is granted it, so the app
+        // stays regular while any main window is open (and at rest whenever
+        // `AppPresence.showsDockIcon` is true).
+        let promotedFromAccessory = app.activationPolicy() != .regular
+        if promotedFromAccessory {
+            app.setActivationPolicy(.regular)
+        }
+        app.activate(ignoringOtherApps: true)
         observeWindowClosing()
 
         // Raising every window can cover the requested one with Settings.
         // SwiftUI's scene ID stays stable even when the window title changes.
-        let windows = NSApp.windows.filter { $0.identifier?.rawValue == id }
+        let windows = app.windows.filter {
+            WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: id)
+        }
         switch WindowRaiser.step(windows: windows, attempt: attempt) {
-        case .raised, .giveUp:
+        case .raised:
+            pendingRaises.remove(id)
+            if promotedFromAccessory {
+                DispatchQueue.main.async {
+                    app.activate(ignoringOtherApps: true)
+                    let refreshed = app.windows.filter {
+                        WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: id)
+                    }
+                    WindowRaiser.step(windows: refreshed, attempt: 0)
+                }
+            }
+            return
+        case .giveUp:
+            pendingRaises.remove(id)
+            syncActivationPolicy()
             return
         case .retry:
-            // The next run-loop turn, not a timer: SwiftUI creates the window
-            // within the same cycle, and a repeating timer would outlive the
-            // reason it exists.
-            DispatchQueue.main.async {
-                raiseOpenedWindow(id: id, attempt: attempt + 1)
+            guard let delay = WindowRaiser.retryDelayMilliseconds(forAttempt: attempt) else {
+                pendingRaises.remove(id)
+                syncActivationPolicy()
+                return
+            }
+            let next: @Sendable () -> Void = {
+                Task { @MainActor in
+                    raiseOpenedWindow(id: id, attempt: attempt + 1)
+                }
+            }
+            if delay == 0 {
+                DispatchQueue.main.async(execute: next)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delay), execute: next)
             }
         }
     }

@@ -968,10 +968,10 @@ public final class AppState: ObservableObject {
     }
 
     /// The Dock icon follows the choice; the menu bar icon follows it in the
-    /// view. `WindowFronting` may still raise the app to `.regular` while a
-    /// window is open, and puts it back to whatever this says afterwards.
+    /// scene. `WindowFronting` keeps the app `.regular` while any main window
+    /// is open (or minimized) and applies this choice once windows close.
     static func applyDockPresence(_ presence: AppPresence) {
-        NSApp?.setActivationPolicy(presence.showsDockIcon ? .regular : .accessory)
+        WindowFronting.syncActivationPolicy(presence: presence)
     }
 
     /// The shortcut that pastes the last take anywhere, or nothing.

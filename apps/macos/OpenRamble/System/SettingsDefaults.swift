@@ -17,7 +17,7 @@ public enum SettingsDefaults {
     public static let appendsTrailingSpace = false
     public static let launchAtLogin = false
     public static let overlayPlacement: DictationOverlayPlacement = .top
-    public static let presence: AppPresence = .menuBar
+    public static let presence: AppPresence = .both
     public static let detailedLogging = true
     public static let stopsOnSilence = false
     public static let showsLivePreview = true
@@ -31,11 +31,12 @@ public enum SettingsDefaults {
 /// cannot open to make visible again — the setting would be a door that locks
 /// behind you. So this chooses *where* OpenRamble appears, never whether.
 public enum AppPresence: String, CaseIterable, Identifiable, Sendable {
-    /// The menu bar only, which is what a dictation utility wants.
+    /// The menu bar only, for people who want a quiet Dock.
     case menuBar
     /// The Dock only, for people who keep a clean menu bar.
     case dock
-    /// Both.
+    /// Both — the default, so a crowded menu bar or MacBook notch never hides
+    /// the only way to open OpenRamble.
     case both
 
     public var id: Self { self }
