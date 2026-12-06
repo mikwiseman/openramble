@@ -794,8 +794,8 @@ struct OnboardingView: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             OnboardingStepHeader(
-                title: L10n.tr("In your menu bar"),
-                subtitle: L10n.tr("OpenRamble stays quietly at the top of your screen. You can replay this walkthrough anytime in Settings.")
+                title: L10n.tr("In your menu bar and Dock"),
+                subtitle: L10n.tr("OpenRamble stays in your menu bar and Dock. You can change this or replay this walkthrough anytime in Settings.")
             )
 
             MenuBarAnchorDiagram(
@@ -917,9 +917,9 @@ struct OnboardingView: View {
 
                     if step == .ready {
                         Button(L10n.tr("Open History")) {
-                            finishOnboarding()
                             openWindow(id: RecordingsWindow.windowID)
                             WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+                            finishOnboarding()
                         }
                         .buttonStyle(SoftButtonStyle())
                         .disabled(isDictationBusy)

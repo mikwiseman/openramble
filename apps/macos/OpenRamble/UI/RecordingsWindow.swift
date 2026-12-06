@@ -9,6 +9,7 @@ struct RecordingsWindow: View {
     static let windowID = "recordings"
 
     @ObservedObject var state: AppState
+    @Environment(\.openWindow) private var openWindow
     @StateObject private var player = RecordingPlayer()
     @StateObject private var dictationPlayer = HistoryAudioPlayer()
     @State private var selection = Set<UUID>()
@@ -162,6 +163,22 @@ struct RecordingsWindow: View {
                     .help(deleteTitle)
                     .accessibilityLabel(deleteTitle)
                 }
+            }
+
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openWindow(id: "settings")
+                    WindowFronting.raiseOpenedWindow(id: "settings")
+                } label: {
+                    MenuLabel(L10n.tr("Settings…"), symbol: "gearshape")
+                }
+                .help(L10n.tr("Settings"))
+                .accessibilityLabel(L10n.tr("Settings…"))
+                .accessibilityIdentifier("open-settings")
             }
         }
         .onChange(of: selection) { _, id in

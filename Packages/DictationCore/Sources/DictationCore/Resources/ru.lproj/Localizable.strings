@@ -1175,6 +1175,8 @@
 "Asked on first recording" = "Спросит при первой записи";
 "In your menu bar" = "В строке меню";
 "OpenRamble stays quietly at the top of your screen. You can replay this walkthrough anytime in Settings." = "OpenRamble тихо живёт наверху экрана. Вернуться к этому обзору можно в любой момент в Настройках.";
+"In your menu bar and Dock" = "В строке меню и Dock";
+"OpenRamble stays in your menu bar and Dock. You can change this or replay this walkthrough anytime in Settings." = "OpenRamble живёт в строке меню и Dock. Это можно изменить в Настройках, там же доступен повтор обзора.";
 "Edit Mode" = "Режим правки";
 "Highlight text in any app, press %@, and say how to change it, like \"make this shorter\" or \"translate to English\"." = "Выделите текст в любом приложении, нажмите %@ и скажите, что изменить, например «сделай короче» или «переведи на английский».";
 "On-device with Apple Intelligence on macOS 26" = "Локально с Apple Intelligence на macOS 26";

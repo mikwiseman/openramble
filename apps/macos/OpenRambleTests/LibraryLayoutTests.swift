@@ -55,4 +55,27 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frames.split.minY, -1, "and none of it has slid out of sight")
         XCTAssertLessThanOrEqual(frames.split.maxY, frames.window.maxY + 1)
     }
+
+    /// Reopening the app via its icon lands on History; Settings stays one click
+    /// away right in the History toolbar.
+    func testHistoryToolbarIncludesSettingsButton() async throws {
+        let state = harness.makeState()
+        let controller = NSHostingController(rootView: RecordingsWindow(state: state))
+        let window = NSWindow(contentViewController: controller)
+        defer { window.close() }
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        try await Task.sleep(for: .milliseconds(250))
+
+        let toolbarItems = window.toolbar?.items ?? []
+        let hasSettings = toolbarItems.contains { item in
+            item.label.localizedCaseInsensitiveContains("Settings")
+                || item.toolTip?.localizedCaseInsensitiveContains("Settings") == true
+                || item.view?.accessibilityIdentifier() == "open-settings"
+                || item.view?.accessibilityLabel()?.localizedCaseInsensitiveContains("Settings") == true
+        }
+        XCTAssertTrue(hasSettings, "History toolbar should include a Settings button")
+    }
 }

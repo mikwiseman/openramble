@@ -1,16 +1,209 @@
 import AppKit
+import Combine
 import CoreSpotlight
 import DictationCore
 import SwiftUI
 
-/// Termination hook.
+/// AppKit lifecycle, Dock presence, reopen handling, and termination hook.
 ///
-/// SwiftUI's `App` has no "about to quit" callback, and the engine must be
-/// released before the process exits — the inference runtime tears its Metal
-/// device down from a static destructor, and doing that with a model still
-/// loaded aborts instead of exiting.
-private final class TerminationObserver: NSObject, NSApplicationDelegate {
+/// Kept on the app delegate rather than on `MenuBarExtra`'s views so everything
+/// works identically in all three `AppPresence` modes — including `.dock`,
+/// where `MenuBarExtra` is not inserted at all.
+@MainActor
+private final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var state: AppState?
+    private var openWindow: (@MainActor (String) -> Void)?
+    private var didFinishLaunching = false
+    private var hasStarted = false
+    private var pendingLaunchURLs: [URL] = []
+    private var cancellables: Set<AnyCancellable> = []
+
+    func configure(
+        state: AppState,
+        openWindow: @escaping @MainActor (String) -> Void
+    ) {
+        self.state = state
+        self.openWindow = openWindow
+        if didFinishLaunching, !hasStarted {
+            // Avoid mutating SwiftUI scene state synchronously during `App.body`.
+            DispatchQueue.main.async { [weak self] in
+                self?.startIfReady()
+            }
+        }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        didFinishLaunching = true
+        startIfReady()
+    }
+
+    private func startIfReady() {
+        guard didFinishLaunching, !hasStarted, let state else { return }
+        hasStarted = true
+
+        WindowFronting.idlePresence = { [weak state] in
+            state?.presence ?? SettingsDefaults.presence
+        }
+        WindowFronting.syncActivationPolicy(presence: state.presence)
+
+        if !pendingLaunchURLs.isEmpty {
+            let urls = pendingLaunchURLs
+            pendingLaunchURLs = []
+            state.receiveOpenedFiles(urls)
+        }
+
+        // Observe window-opening triggers from the delegate rather than from
+        // `MenuBarLabel` so global shortcuts, Finder "Open With", Spotlight,
+        // and the voice upgrade sheet work even when the menu bar icon is off.
+        state.$isSystemAudioIntroPresented
+            .removeDuplicates()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.openAndRaise(RecordingsWindow.windowID)
+                }
+            }
+            .store(in: &cancellables)
+
+        state.$isScreenRecordingSetupPresented
+            .removeDuplicates()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.openAndRaise(RecordingsWindow.windowID)
+                }
+            }
+            .store(in: &cancellables)
+
+        state.$pendingOpenedFiles
+            .filter { !$0.isEmpty }
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.openAndRaise(RecordingsWindow.windowID)
+                }
+            }
+            .store(in: &cancellables)
+
+        state.$pendingSpotlightItemID
+            .removeDuplicates()
+            .compactMap { $0 }
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.openAndRaise(RecordingsWindow.windowID)
+                }
+            }
+            .store(in: &cancellables)
+
+        state.$isVoiceUpgradeOfferPresented
+            .removeDuplicates()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.openAndRaise(VoiceUpgradeView.windowID)
+                }
+            }
+            .store(in: &cancellables)
+
+        // The first launch must show setup itself so a person who just dragged
+        // the app out of the disk image immediately sees permissions and the
+        // speech model download.
+        if !UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey) {
+            Task { @MainActor [weak self] in
+                self?.openAndRaise("onboarding")
+            }
+        }
+    }
+
+    private func openAndRaise(_ id: String) {
+        openWindow?(id)
+        WindowFronting.raiseOpenedWindow(id: id)
+    }
+
+    /// Reopening OpenRamble via its icon (Dock, Applications, Spotlight, or
+    /// Launchpad) must always show the person the app: resume unfinished setup,
+    /// surface an existing or minimized window, or open History.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        let onboardingCompleted = UserDefaults.standard.bool(forKey: AppState.onboardingCompletedKey)
+        switch WindowRaiser.reopenAction(
+            onboardingCompleted: onboardingCompleted,
+            windows: sender.windows
+        ) {
+        case .openOnboarding:
+            openAndRaise("onboarding")
+        case .raiseExisting:
+            WindowFronting.raiseExistingWindows()
+        case .openHistory:
+            openAndRaise(RecordingsWindow.windowID)
+        }
+        return false
+    }
+
+    /// Right-clicking the Dock icon offers direct access to History, Settings,
+    /// and recording controls — essential when the user runs in Dock-only mode.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard let state else { return nil }
+        let menu = NSMenu()
+        for row in DockMenuPolicy.items(recordingState: state.meetingState) {
+            switch row {
+            case .openHistory:
+                menu.addItem(makeDockItem(title: L10n.tr("History"), action: #selector(dockOpenHistory)))
+            case .openSettings:
+                menu.addItem(makeDockItem(title: L10n.tr("Settings…"), action: #selector(dockOpenSettings)))
+            case .separator:
+                menu.addItem(.separator())
+            case .startRecording:
+                menu.addItem(makeDockItem(title: L10n.tr("Start Recording"), action: #selector(dockStartRecording)))
+            case .startScreenRecording:
+                menu.addItem(makeDockItem(title: L10n.tr("Record Screen…"), action: #selector(dockStartScreenRecording)))
+            case .pauseRecording:
+                menu.addItem(makeDockItem(title: L10n.tr("Pause Recording"), action: #selector(dockPauseRecording)))
+            case .resumeRecording:
+                menu.addItem(makeDockItem(title: L10n.tr("Resume Recording"), action: #selector(dockResumeRecording)))
+            case .stopRecording:
+                menu.addItem(makeDockItem(title: L10n.tr("Stop Recording"), action: #selector(dockStopRecording)))
+            case let .recordingStatus(title):
+                let status = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                status.isEnabled = false
+                menu.addItem(status)
+            }
+        }
+        return menu
+    }
+
+    private func makeDockItem(title: String, action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func dockOpenHistory() {
+        openAndRaise(RecordingsWindow.windowID)
+    }
+
+    @objc private func dockOpenSettings() {
+        openAndRaise(OpenRambleApp.settingsWindowID)
+    }
+
+    @objc private func dockStartRecording() {
+        state?.startRecording()
+    }
+
+    @objc private func dockStartScreenRecording() {
+        openAndRaise(RecordingsWindow.windowID)
+        state?.prepareScreenRecording()
+    }
+
+    @objc private func dockPauseRecording() {
+        state?.pauseRecording()
+    }
+
+    @objc private func dockResumeRecording() {
+        state?.resumeRecording()
+    }
+
+    @objc private func dockStopRecording() {
+        state?.stopRecording()
+    }
 
     /// Quitting mid-recording is the one place a dialog is right: it is the
     /// only irreversible act in the feature. The recording is filed before
@@ -28,7 +221,11 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
     }
 
     func application(_ sender: NSApplication, open urls: [URL]) {
-        state?.receiveOpenedFiles(urls)
+        if let state {
+            state.receiveOpenedFiles(urls)
+        } else {
+            pendingLaunchURLs.append(contentsOf: urls)
+        }
     }
 
     func application(
@@ -53,6 +250,9 @@ private final class TerminationObserver: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Release the recognition engine before the process exits — the inference
+    /// runtime tears its Metal device down from a static destructor, and doing
+    /// that with a model still loaded aborts instead of exiting.
     func applicationWillTerminate(_ notification: Notification) {
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()
@@ -67,7 +267,7 @@ struct OpenRambleApp: App {
     static let settingsWindowID = "settings"
 
     @StateObject private var state = AppState()
-    @NSApplicationDelegateAdaptor(TerminationObserver.self) private var termination
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage("onboardingCompleted") private var onboardingCompleted = false
     @Environment(\.openWindow) private var openWindow
 
@@ -79,11 +279,12 @@ struct OpenRambleApp: App {
 
     var body: some Scene {
         // The adaptor creates the delegate before any scene exists, so it
-        // cannot be handed the state at construction.
-        let _ = { termination.state = state }()
+        // cannot be handed the state or `openWindow` at construction.
+        let _ = delegate.configure(
+            state: state,
+            openWindow: { id in openWindow(id: id) }
+        )
 
-        // The application lives in the menu bar: dictation does not have its own
-        // window, it works on top of where the user is now.
         // Shown unless the person moved the app to the Dock alone. There is no
         // choice that hides both — see `AppPresence`.
         MenuBarExtra(isInserted: .constant(state.presence.showsMenuBarIcon)) {
@@ -92,16 +293,6 @@ struct OpenRambleApp: App {
                 showOnboarding: { onboardingCompleted = false }
             )
             .environment(\.locale, L10n.shared.language.locale)
-            // The menu is the one piece of this app that exists from launch —
-            // every window here is opened later, or never.
-            .task {
-                AppState.applyDockPresence(state.presence)
-                // Closing the settings window must not take away a Dock icon
-                // the person asked to keep.
-                WindowFronting.onWindowsClosed = { [weak state = state] in
-                    (state?.presence.showsDockIcon ?? false) ? .regular : .accessory
-                }
-            }
         } label: {
             // The brand mark is permanent. A small dot over its corner carries
             // the temporary states: red while recording, blue while working on
@@ -119,48 +310,6 @@ struct OpenRambleApp: App {
                 recordingIsDegraded: state.liveCaptureHealth.marksRecordingDegraded,
                 microphoneMissing: state.liveMicrophoneHealth.marksRecordingDegraded
             )
-            .task {
-                // The first launch must show the setup itself. Without this
-                // the application silently goes to the menu bar: there is no
-                // icon in the dock, there is no window, and the person who
-                // just dragged the app out of the image sees nothing at all —
-                // neither permissions nor the model, without which dictation
-                // does not work.
-                guard !onboardingCompleted else { return }
-                openWindow(id: "onboarding")
-                WindowFronting.raiseOpenedWindow(id: "onboarding")
-            }
-            .onChange(of: state.isSystemAudioIntroPresented) { _, presented in
-                // The intro sheet lives on the Recordings window. The label
-                // is the one view that exists while the menu is closed, so a
-                // global shortcut that needs the sheet can open it from here.
-                guard presented else { return }
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            }
-            .onChange(of: state.isScreenRecordingSetupPresented) { _, presented in
-                // The same for the screen recording choices, which the
-                // Record Screen shortcut opens from any app.
-                guard presented else { return }
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            }
-            .onChange(of: state.pendingOpenedFiles) { _, files in
-                // Audio or video opened from Finder ("Open With") opens the Library.
-                guard !files.isEmpty else { return }
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            }
-            .onChange(of: state.pendingSpotlightItemID) { _, id in
-                guard id != nil else { return }
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            }
-            .onChange(of: state.isVoiceUpgradeOfferPresented, initial: true) { _, presented in
-                guard presented else { return }
-                openWindow(id: VoiceUpgradeView.windowID)
-                WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
-            }
         }
 
         // The content here is unconditional. While it was hiding behind
