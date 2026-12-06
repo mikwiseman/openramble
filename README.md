@@ -6,21 +6,32 @@ OpenRamble runs on Mac, iPhone, Windows, Linux, and Android using our own speech
 
 [Download](https://waiwai.is/ramble) | [How we built Voice v3](https://waiwai.is/ramble/voice-v3) | [Hugging Face (GGUF)](https://huggingface.co/mikwiseman/openramble-voice-v3-gguf) | [Hugging Face (float32)](https://huggingface.co/mikwiseman/openramble-voice-v3)
 
-## Built for noisy rooms
+![OpenRamble Voice v3 benchmark overview comparing noisy pauses, cafe chatter, Google SVQ, engine speed and memory, and Dictation Bench](research/voice-2026-11/publish/openramble-voice-v3-infographic.png)
 
-Most local speech models break down in a cafe or office, pulling background speakers into your text whenever you pause. We trained [OpenRamble Voice v3](https://waiwai.is/ramble/voice-v3) to stay focused on your voice and built `ore`, a C and Metal speech engine with zero third-party runtime dependencies.
+## Where OpenRamble leads
 
-| Benchmark (4-bit Mac gate) | Base Parakeet Ultra | OpenRamble Voice v3 |
-|---|---|---|
-| Pauses beside a background speaker (-15 dB, EN / RU bad takes) | 78.0% / 93.0% | 3.0% / 4.0% |
-| Silence in four-person cafe chatter (EN / RU invented words/min) | 53.5 / 67.8 | 0.0 / 0.0 |
-| Recorded background speech, Google SVQ (EN / RU WER) | 14.39% / 20.57% | 11.72% / 13.88% |
+- **Noisy rooms and background voices.** In pauses beside a background speaker (-15 dB), Voice v3 leaks other people's speech on 3.0% of English takes and 4.0% of Russian takes, compared with 9.0% / 9.0% for FluidVoice Pro, 14.0% / 25.0% for Whisper Large-v3 Turbo, 76.0% for Apple Speech, and 78.0% / 93.0% for base Parakeet Ultra.
+- **Silence without invented words.** Left open in four-person cafe chatter, Voice v3 averages 1.0 word per minute in English and 2.5 in Russian, down from 22.6 to 67.8 across the other tested models, and invents 0.0 words per minute across 2,000 recorded non-speech clips.
+- **Drafts ready to send without editing.** On the 151-clip Dictation Bench (code, notes, email, work chat, and messaging), Voice v3 produces 53.6% zero-edit drafts with 1.15% characters to change, ahead of base Parakeet Ultra (50.3%, 1.52%) and FluidVoice Pro (49.7%, 1.56%).
+- **Fast, lightweight native engine (`ore`).** Written in C and Metal with zero third-party runtime dependencies, `ore` transcribes 30 seconds of audio in 133 ms on an M4 Pro (about 2x faster than `transcribe.cpp`), uses about 60 MB of peak memory (down from about 299 MB), and finishes a 1-hour file in 34.1 seconds.
+- **Ramble freely without LLM rewording.** Deterministic rules strip filler words, stutters, restarts, and "scratch that" with 0 real words dropped across 160 blind test examples ([PR #73](https://github.com/mikwiseman/openramble/pull/73)), while keeping your own phrasing intact.
+- **Open code, open weights, verified offline.** Both the app and engine are MIT licensed, OpenRamble Voice v3 weights are CC BY 4.0 on Hugging Face, and CI enforces the zero-network recognition surface on every commit ([`docs/privacy.md`](docs/privacy.md)).
 
-On an M4 Pro Mac, `ore` finishes 30 seconds of audio in 133 ms using about 60 MB of peak memory. Read the full 42-suite benchmarks and training notes at [waiwai.is/ramble/voice-v3](https://waiwai.is/ramble/voice-v3).
+### Head-to-head on the same Mac
+
+All models below were measured locally on Apple Silicon with the same audio clips and scoring scripts (4-bit Mac gate; full 42-suite results at [waiwai.is/ramble/voice-v3](https://waiwai.is/ramble/voice-v3)):
+
+| Benchmark | OpenRamble Voice v3 | FluidVoice Pro | Whisper Large-v3 Turbo | Apple Speech | Base Parakeet Ultra |
+|---|---|---|---|---|---|
+| Pauses beside background speech (-15 dB, EN / RU bad takes) | **3.0% / 4.0%** | 9.0% / 9.0% | 14.0% / 25.0% | 76.0% / n/a | 78.0% / 93.0% |
+| Silence in 4-person cafe chatter (EN / RU words/min) | **1.0 / 2.5** | 30.5 / 48.9 | 33.6 / 27.9 | 22.6 / n/a | 53.5 / 67.8 |
+| Google SVQ background speech (EN / RU extra words per 100) | **1.31 / 2.54** | 1.61 / 4.91 | n/a | 14.88 / n/a | 4.43 / 8.35 |
+| Google SVQ background speech (RU word error rate) | **13.88%** | 16.60% | n/a | n/a | 20.57% |
+| Dictation Bench zero-edit drafts (higher is better) | **53.6%** | 49.7% | n/a | n/a | 50.3% |
 
 ## Ramble freely, keep your own words
 
-Speak naturally, pause to think, repeat yourself, or cancel a thought with "scratch that". Deterministic rules strip filler words, stutters, and restarts without using an LLM to rewrite your meaning.
+Think out loud, pause, stumble, or cancel a sentence with "scratch that". Clean Verbatim deletes only fillers and false starts and never paraphrases you:
 
 | You say | OpenRamble types |
 |---|---|
@@ -28,8 +39,6 @@ Speak naturally, pause to think, repeat yourself, or cancel a thought with "scra
 | It's a, uh, a leak. | It's a leak. |
 | Мы, э, думаем, что, ээ, надо подождать. | Мы думаем, что надо подождать. |
 | Um 5 Uhr treffen wir uns im Büro. | Um 5 Uhr treffen wir uns im Büro. |
-
-Scored blind on 160 examples with 0 real words dropped ([PR #73](https://github.com/mikwiseman/openramble/pull/73)).
 
 ## Install
 
@@ -54,7 +63,7 @@ hf download mikwiseman/openramble-voice-v3-gguf openramble-voice-v3-Q8_0.gguf
 - **25 European languages plus optional Hebrew**, detected automatically ([`docs/guide.md`](docs/guide.md)).
 - **Offline meeting, screen, and file transcription**, plus the `openramble` CLI and Linux server ([`docs/guide.md`](docs/guide.md), [`docs/server.md`](docs/server.md)).
 - **Safe in terminals.** Protects code tokens, avoids stray newlines, and supports "Send it." in terminals ([`docs/guide.md`](docs/guide.md)).
-- **Enforced offline privacy.** Connects only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates ([`docs/privacy.md`](docs/privacy.md), enforced in CI by [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh)).
+- **Enforced offline privacy.** Connects only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates ([`docs/privacy.md`](docs/privacy.md), checked in CI by [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh)).
 
 ## Build from source
 
