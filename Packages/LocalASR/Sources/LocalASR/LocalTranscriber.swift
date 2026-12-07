@@ -330,6 +330,40 @@ public actor LocalTranscriber {
         )
     }
 
+    /// Recognize a ready buffer while allowing a higher-priority caller (such as
+    /// live dictation preempting a background meeting segment) to interrupt
+    /// cooperatively between encoder/decoder steps.
+    public func transcribe(
+        samples: [Float],
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult {
+        guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
+        guard !samples.isEmpty else {
+            throw ASREngineError.unsupportedAudioFormat("empty recording")
+        }
+        guard samples.count <= 30 * 16_000, engine is any BatchASREngineAdapting else {
+            return try await transcribe(samples: samples)
+        }
+        let arrived = ContinuousClock.now
+        let results = try await transcribe(
+            batch: [Self.levelled(samples)], timestamps: false, shouldYield: shouldYield
+        )
+        guard results.count == 1, let result = results.first else {
+            throw ASREngineError.inferenceFailed("the engine returned an incomplete result")
+        }
+        let heard = try result.get()
+        return ASRResult(
+            text: heard.text,
+            words: heard.words,
+            audioDuration: heard.audioDuration,
+            processingDuration: heard.processingDuration,
+            engineDispatchDuration: heard.engineDispatchDuration,
+            queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
+                - heard.processingDuration - heard.engineDispatchDuration),
+            phaseTimings: heard.phaseTimings
+        )
+    }
+
     /// Recognize a ready buffer and say when each word was spoken.
     ///
     /// For a caller that shows words while the person is still speaking and

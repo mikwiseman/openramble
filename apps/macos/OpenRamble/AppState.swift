@@ -376,6 +376,7 @@ public struct AppEnvironment {
         let transcriber = LocalTranscriber()
         let restoreReporter = ClipboardRestoreReporter()
         let activeApplication = ActiveApplicationSnapshot()
+        let sharedMicrophoneFeed = SharedMicrophoneFeed()
         return AppEnvironment(
             defaults: .standard,
             paths: .standard(),
@@ -400,7 +401,8 @@ public struct AppEnvironment {
                     onFailure: $1,
                     onSamples: $2,
                     onMemoryLimitReached: $3,
-                    preferredInputDevice: $4
+                    preferredInputDevice: $4,
+                    sharedMicrophoneFeed: sharedMicrophoneFeed
                 )
             },
             transcribe: { engineDirectory in
@@ -441,6 +443,29 @@ public struct AppEnvironment {
                 try LegacyAgentStagingCleanup.removeAbandonedAudio(
                     bundleIdentifier: Bundle.main.bundleIdentifier
                         ?? "is.waiwai.dictation"
+                )
+            },
+            makeMeetingCapture: { directory, device, includeSystemAudio, onLevels, onSegment, onFailure in
+                MeetingCapture(
+                    directory: directory,
+                    microphone: MicrophoneAudioSource(preferredInputDeviceID: device),
+                    systemAudio: includeSystemAudio ? AppEnvironment.makeSystemAudioSource() : nil,
+                    onLevels: onLevels,
+                    onSegment: onSegment,
+                    onFailure: onFailure,
+                    sharedMicrophoneFeed: sharedMicrophoneFeed
+                )
+            },
+            makeScreenMeetingCapture: { directory, device, includeMicrophone, includeSystemAudio, audioSink, onLevels, onSegment, onFailure in
+                MeetingCapture(
+                    directory: directory,
+                    microphone: includeMicrophone ? MicrophoneAudioSource(preferredInputDeviceID: device) : nil,
+                    systemAudio: includeSystemAudio ? AppEnvironment.makeSystemAudioSource() : nil,
+                    onLevels: onLevels,
+                    onSegment: onSegment,
+                    onFailure: onFailure,
+                    audioSink: audioSink,
+                    sharedMicrophoneFeed: sharedMicrophoneFeed
                 )
             },
         )
@@ -529,7 +554,14 @@ public final class AppState: ObservableObject {
             if isEngineReady { hasEngineBeenReady = true }
             let arbiter = engineArbiter
             let ready = isEngineReady
-            Task { await arbiter.setEngineReady(ready) }
+            let queue = transcriptionQueue
+            Task {
+                await arbiter.setEngineReady(ready)
+                if ready, let queue, await queue.isPaused {
+                    await queue.resume()
+                    await MainActor.run { [weak self] in self?.isTranscriptionPaused = false }
+                }
+            }
         }
     }
     /// Whether the engine has ever been ready in this process.
@@ -1263,6 +1295,7 @@ public final class AppState: ObservableObject {
     private let openSystemAudioSettingsPane: @MainActor () -> Void
     private let playSystemAudioProbe: @Sendable () -> Void
     private var lastProbeAt: ContinuousClock.Instant?
+    private var silentSystemProbeAt: ContinuousClock.Instant?
 
     /// Updates. A separate object with its own subscribers: check mark
     /// autochecks live in Sparkle settings, not in our `defaults`.
@@ -1627,9 +1660,10 @@ public final class AppState: ObservableObject {
                     // stopping is not possible: the person speaks into emptiness, and the reason
                     // must be shown exactly.
                     Task { @MainActor in
-                        // The microphone itself went away: what was recorded
-                        // until then is sound, and is kept for Retry.
-                        if error == .deviceDisconnected {
+                        // The microphone itself went away or stopped delivering
+                        // audio: what was recorded until then is sound, and is
+                        // kept for Retry.
+                        if error == .deviceDisconnected || error == .noAudioArriving {
                             self?.diagnostics.record(.audioConfigurationChanged)
                             self?.controller?.preserveActiveRecording(
                                 session: session,
@@ -1856,10 +1890,9 @@ public final class AppState: ObservableObject {
                     }
                 }
                 // A session that has started owns the engine until it ends;
-                // a meeting decode that has not started yet waits.
-                if let arbiter = self?.engineArbiter {
-                    Task { await arbiter.setDictationActive(state != .idle) }
-                }
+                // flip the synchronous yield flag immediately so any in-flight
+                // meeting decode yields before dictation reaches recognition.
+                self?.engineArbiter.setDictationActiveImmediately(state != .idle)
                 // The person is speaking and will be for a while: reload a
                 // resting engine now, under their voice. Not at `.preparing`:
                 // the first word lives in the microphone start, and a ~0.3 s
@@ -2146,6 +2179,8 @@ public final class AppState: ObservableObject {
             return L10n.tr("Recording stopped unexpectedly.")
         case .deviceDisconnected:
             return L10n.tr("The microphone or audio device was disconnected. Dictation stopped.")
+        case .noAudioArriving:
+            return L10n.tr("No audio is arriving from the microphone. Check that your headset is connected to this Mac.")
         }
     }
 
@@ -3631,6 +3666,7 @@ public final class AppState: ObservableObject {
         lastAnnouncedHealth = nil
         lastAnnouncedMicrophoneHealth = nil
         lastProbeAt = .now
+        silentSystemProbeAt = nil
         liveCaptureHealth = options.systemAudioEnabled ? .verifying : .notRequested
         liveMicrophoneHealth = options.microphoneEnabled ? .verifying : .idle
         beginTranscription(for: metadata.id, directory: directory)
@@ -3925,6 +3961,7 @@ public final class AppState: ObservableObject {
         lastAnnouncedHealth = nil
         lastAnnouncedMicrophoneHealth = nil
         lastProbeAt = .now
+        silentSystemProbeAt = nil
         liveCaptureHealth = includingSystemAudio ? .verifying : .notRequested
         liveMicrophoneHealth = .verifying
         beginTranscription(for: metadata.id, directory: directory)
@@ -4722,7 +4759,10 @@ public final class AppState: ObservableObject {
             },
             decode: { samples in
                 guard let transcriber else { throw ASREngineError.modelsNotLoaded }
-                let result = try await transcriber.transcribe(samples: samples)
+                let result = try await transcriber.transcribe(
+                    samples: samples,
+                    shouldYield: { arbiter.isDictationActiveNow }
+                )
                 // The same dictionary and typography as dictation; the
                 // trailing command a dictation may end with is not a thing a
                 // meeting says.
@@ -4731,6 +4771,12 @@ public final class AppState: ObservableObject {
             awaitTurn: { await arbiter.awaitMeetingTurn() },
             emit: { [weak self] segment, outcome in
                 await MainActor.run { self?.segmentDecoded(segment, outcome) }
+            },
+            shouldRetry: { error in
+                if let asr = error as? ASREngineError {
+                    return asr == .cancelled || asr == .modelsNotLoaded
+                }
+                return error is CancellationError
             }
         )
         // The engine is wanted now and stays until this is done.
@@ -4982,11 +5028,42 @@ public final class AppState: ObservableObject {
             health: microphoneChannel,
             now: now
         )
-        if case .unheard = nextSystem, lastProbeAt.map({ $0.duration(to: .now) >= .seconds(10) }) ?? true {
-            lastProbeAt = .now
-            playSystemAudioProbe()
+        if case let .unheard(unheardElapsed) = nextSystem {
+            if lastProbeAt.map({ $0.duration(to: .now) >= .seconds(10) }) ?? true {
+                lastProbeAt = .now
+        silentSystemProbeAt = nil
+                playSystemAudioProbe()
+            }
+            if unheardElapsed >= 5 {
+                await capture.recoverSystemAudio()
+            }
+            silentSystemProbeAt = nil
+        } else if case .wentSilent = nextSystem {
+            // Probe first without interrupting a healthy tap when the other side
+            // is simply listening quietly; if the probe does not arrive within
+            // 4 seconds, rebuild the tap (e.g. after an AirPods HFP switch).
+            if let probed = silentSystemProbeAt {
+                if probed.duration(to: now) >= .seconds(4) {
+                    silentSystemProbeAt = nil
+                    await capture.recoverSystemAudio()
+                }
+            } else {
+                silentSystemProbeAt = now
+                playSystemAudioProbe()
+            }
+        } else {
+            silentSystemProbeAt = nil
         }
+
+        let micBuffersStalled = microphoneChannel.lastBlockAt.map {
+            min(elapsed, $0.duration(to: now).appSeconds) >= 4
+        } ?? false
+        let micWentDigitallyDead = microphoneChannel.lastNonZeroAt.map {
+            min(elapsed, $0.duration(to: now).appSeconds) >= 5
+        } ?? false
         if case .unheard = nextMicrophone {
+            await capture.recoverMicrophone()
+        } else if micBuffersStalled || micWentDigitallyDead {
             await capture.recoverMicrophone()
         }
         if nextMicrophone != liveMicrophoneHealth {
@@ -5007,6 +5084,7 @@ public final class AppState: ObservableObject {
     private func stopLiveDurationTimer() {
         liveDurationTimer?.invalidate()
         liveDurationTimer = nil
+        silentSystemProbeAt = nil
     }
 
     // MARK: - Permissions

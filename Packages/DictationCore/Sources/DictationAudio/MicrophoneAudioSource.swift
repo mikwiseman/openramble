@@ -41,6 +41,8 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
     private let lock = NSLock()
     private var preferredInputDeviceID: AudioDeviceID?
     private var name: String?
+    private var runningDeviceID: AudioDeviceID?
+    private var runningKind: MicrophoneKind = .other
     private var session: Session = .idle
     private var defaultInputListener: AudioObjectPropertyListenerBlock?
     private var deviceListener: AudioObjectPropertyListenerBlock?
@@ -61,6 +63,16 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         lock.lock()
         defer { lock.unlock() }
         return name
+    }
+
+    /// The Core Audio input device currently open, if running.
+    public var activeDeviceID: AudioDeviceID? {
+        lock.withLock { runningDeviceID }
+    }
+
+    /// Transport kind of the currently open input device.
+    public var activeMicrophoneKind: MicrophoneKind {
+        lock.withLock { runningKind }
     }
 
     public func prepareForRecovery() {
@@ -107,6 +119,8 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             engine.stop()
         }
         session = .idle
+        runningDeviceID = nil
+        runningKind = .other
     }
 
     // MARK: - HAL
@@ -148,6 +162,11 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             throw MeetingSourceFailure.startFailed(String(describing: error))
         }
 
+        let configChanged = OnceFlag()
+        let reportConfigChange: @Sendable () -> Void = {
+            guard configChanged.claim() else { return }
+            onFailure(.configurationChanged)
+        }
         let reported = UncheckedBox(false)
         var procID: AudioDeviceIOProcID?
         var status = AudioDeviceCreateIOProcIDWithBlock(&procID, device, ioQueue) { _, inputData, inputTime, _, _ in
@@ -155,7 +174,13 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
                 pcmFormat: sourceFormat,
                 bufferListNoCopy: inputData,
                 deallocator: nil
-            ), buffer.frameLength > 0 else { return }
+            ) else {
+                if inputData.pointee.mNumberBuffers > 0 {
+                    reportConfigChange()
+                }
+                return
+            }
+            guard buffer.frameLength > 0 else { return }
             let samples: [Float]
             do {
                 samples = try MicrophoneCapture.extractSamples(from: buffer, using: converter, target: target)
@@ -184,7 +209,9 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
 
         session = .hal(device: device, procID: procID)
         name = Self.name(of: device)
-        listenForChanges(device: device, format: sourceFormat, pinned: preferred != nil, onFailure: onFailure)
+        runningDeviceID = device
+        runningKind = MicrophoneKind(transport: CaptureInputs.transportType(of: device))
+        listenForChanges(device: device, format: sourceFormat, pinned: preferred != nil, onChanged: reportConfigChange)
     }
 
     // MARK: - Engine fallback
@@ -247,15 +274,19 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
             throw MeetingSourceFailure.startFailed(error.localizedDescription)
         }
 
+        let engineChanged = OnceFlag()
         let observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange,
             object: engine,
             queue: nil
         ) { _ in
-            onFailure(.configurationChanged)
+            if engineChanged.claim() { onFailure(.configurationChanged) }
         }
         session = .engine(engine, observer: observer)
         name = Self.currentDeviceName(of: input)
+        let resolvedDevice = preferred ?? Self.defaultInputDevice()
+        runningDeviceID = resolvedDevice
+        runningKind = resolvedDevice.map { MicrophoneKind(transport: CaptureInputs.transportType(of: $0)) } ?? .other
     }
 
     // MARK: - Route changes
@@ -269,20 +300,19 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         device: AudioDeviceID,
         format: AVAudioFormat,
         pinned: Bool,
-        onFailure: @escaping @Sendable (MeetingSourceFailure) -> Void
+        onChanged: @escaping @Sendable () -> Void
     ) {
         if !pinned {
             var address = Self.defaultInputAddress
-            let block: AudioObjectPropertyListenerBlock = { _, _ in onFailure(.configurationChanged) }
+            let block: AudioObjectPropertyListenerBlock = { _, _ in onChanged() }
             AudioObjectAddPropertyListenerBlock(
                 AudioObjectID(kAudioObjectSystemObject), &address, nil, block
             )
             defaultInputListener = block
         }
-        let reported = OnceFlag()
         let changed: AudioObjectPropertyListenerBlock = { _, _ in
-            guard !CaptureInputs.delivers(format, from: device), reported.claim() else { return }
-            onFailure(.configurationChanged)
+            guard !CaptureInputs.delivers(format, from: device) else { return }
+            onChanged()
         }
         for var address in CaptureInputs.watched {
             AudioObjectAddPropertyListenerBlock(device, &address, nil, changed)

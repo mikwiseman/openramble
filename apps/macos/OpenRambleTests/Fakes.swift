@@ -1329,6 +1329,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
         everDeliveredBuffers: true, everDeliveredAudio: true, lastBlockAt: .now, lastAudibleAt: .now
     )
     private(set) var recoverCount = 0
+    private(set) var recoverSystemAudioCount = 0
     private(set) var healthReadCount = 0
     /// What `stop()` reports.
     var frames = 32_000
@@ -1352,6 +1353,10 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
 
     func recoverMicrophone() async {
         lock.withLock { recoverCount += 1 }
+    }
+
+    func recoverSystemAudio() async {
+        lock.withLock { recoverSystemAudioCount += 1 }
     }
 
     /// Hand the app a stretch of the file, as the real recorder would.

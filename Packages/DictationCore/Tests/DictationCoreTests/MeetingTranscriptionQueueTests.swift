@@ -149,4 +149,34 @@ final class MeetingTranscriptionQueueTests: XCTestCase {
         await queue.drain()
         XCTAssertEqual(recorder.outcomes, [])
     }
+
+    /// When a dictation preempts an in-flight meeting decode (or reloads a wedged
+    /// engine), the segment must wait for the next turn and retry cleanly rather
+    /// than emitting a failed paragraph or tripping the 3-failure pause limit.
+    func testPreemptedDecodesRetryWithoutFailingOrPausingTheQueue() async {
+        let recorder = Recorder()
+        let arbiter = EngineArbiter(engineReady: true)
+        let preemptionsLeft = UncheckedBox(4)
+        let queue = MeetingTranscriptionQueue(
+            read: { Self.read($0) },
+            decode: { samples in
+                if preemptionsLeft.value > 0 {
+                    preemptionsLeft.value -= 1
+                    throw ASREngineError.cancelled
+                }
+                return "decoded@\(Int(samples[0]))"
+            },
+            awaitTurn: { await arbiter.awaitMeetingTurn() },
+            emit: { recorder.record($0, $1) },
+            shouldRetry: { error in
+                (error as? ASREngineError) == .cancelled || error is CancellationError
+            }
+        )
+        await queue.submit(ref(.system, 16_000))
+        await queue.drain()
+
+        let paused = await queue.isPaused
+        XCTAssertFalse(paused, "preemptions past failuresBeforePause must never pause the queue")
+        XCTAssertEqual(recorder.outcomes, [.decoded(text: "decoded@16000")])
+    }
 }

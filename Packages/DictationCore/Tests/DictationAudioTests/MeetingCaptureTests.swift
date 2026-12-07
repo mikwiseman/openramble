@@ -598,6 +598,166 @@ extension MeetingCaptureTests {
         XCTAssertTrue(summary.microphoneEverDeliveredAudio)
         XCTAssertEqual(summary.gaps.map(\.reason), [.microphoneUnavailable])
     }
+
+    func testSystemAudioTapDetectsBluetoothProfileFormatChanges() {
+        guard #available(macOS 14.2, *) else { return }
+        let a2dp = SystemAudioTapSource.NativeFormat(sampleRate: 48_000, channels: 2, interleaved: true)
+        let same = SystemAudioTapSource.NativeFormat(sampleRate: 48_000, channels: 2, interleaved: true)
+        let hfp24k = SystemAudioTapSource.NativeFormat(sampleRate: 24_000, channels: 2, interleaved: true)
+        let hfp16kMono = SystemAudioTapSource.NativeFormat(sampleRate: 16_000, channels: 1, interleaved: false)
+        let nonInterleaved = SystemAudioTapSource.NativeFormat(sampleRate: 48_000, channels: 2, interleaved: false)
+
+        XCTAssertFalse(SystemAudioTapSource.formatChanged(opened: a2dp, current: same))
+        XCTAssertTrue(SystemAudioTapSource.formatChanged(opened: a2dp, current: hfp24k), "A2DP -> HFP rate drop")
+        XCTAssertTrue(SystemAudioTapSource.formatChanged(opened: a2dp, current: hfp16kMono), "A2DP -> HFP mono")
+        XCTAssertTrue(SystemAudioTapSource.formatChanged(opened: a2dp, current: nonInterleaved), "interleaving flip")
+    }
+
+    /// AirPods A2DP<->HFP renegotiation fires bursts of Core Audio property
+    /// notifications and can transiently refuse start for a fraction of a second.
+    /// Coalescing avoids 20-gap storms, and bounded retry revives the channel
+    /// instead of permanently losing the other side of the call.
+    func testRapidRouteChangesCoalesceAndRetryTransientStartFailure() async throws {
+        final class TransientFailingSource: MeetingAudioSource, @unchecked Sendable {
+            private let lock = NSLock()
+            private var onBlock: (@Sendable (MeetingAudioBlock) -> Void)?
+            private var onFailure: (@Sendable (MeetingSourceFailure) -> Void)?
+            private var starts = 0
+            private var stops = 0
+            private var failuresOnStart: Int
+            var startCount: Int { lock.withLock { starts } }
+            var stopCount: Int { lock.withLock { stops } }
+            var deviceName: String? { "bluetooth" }
+
+            init(failRestartCount: Int) {
+                self.failuresOnStart = failRestartCount
+            }
+
+            func start(
+                onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
+                onFailure: @escaping @Sendable (MeetingSourceFailure) -> Void
+            ) throws {
+                try lock.withLock {
+                    starts += 1
+                    if starts > 1, failuresOnStart > 0 {
+                        failuresOnStart -= 1
+                        throw MeetingSourceFailure.startFailed("transient bluetooth switch")
+                    }
+                    self.onBlock = onBlock
+                    self.onFailure = onFailure
+                }
+            }
+
+            func stop() {
+                lock.withLock {
+                    stops += 1
+                    onBlock = nil
+                    onFailure = nil
+                }
+            }
+
+            func deliver(_ samples: [Float]) {
+                let handler = lock.withLock { onBlock }
+                handler?(MeetingAudioBlock(hostNanoseconds: nil, samples: samples))
+            }
+
+            func triggerConfigChange() {
+                let handler = lock.withLock { onFailure }
+                handler?(.configurationChanged)
+            }
+        }
+
+        let microphone = ScriptedAudioSource()
+        let system = TransientFailingSource(failRestartCount: 1)
+        let failures = UncheckedBox<[MeetingCapture.Failure]>([])
+        let probes = UncheckedBox(0)
+        let capture = MeetingCapture(
+            directory: directory,
+            microphone: microphone,
+            systemAudio: system,
+            onFailure: { failures.value.append($0) },
+            probe: { probes.value += 1 },
+            routeRestartDelay: .milliseconds(30),
+            routeRestartRetryDelays: [.milliseconds(30), .milliseconds(30)]
+        )
+        try await capture.start()
+        microphone.deliver(constant(0.5, 1_600))
+        system.deliver(constant(-0.5, 1_600))
+
+        // Burst of 5 route changes from a single Bluetooth profile switch.
+        for _ in 0..<5 {
+            system.triggerConfigChange()
+        }
+        // Start #1 (initial), Start #2 (transient failure), Start #3 (succeeds).
+        try await waitUntil { system.startCount == 3 && probes.value == 2 }
+        XCTAssertTrue(failures.value.isEmpty, "transient switch error should retry, not fail permanently")
+
+        microphone.deliver(constant(0.5, 1_600))
+        system.deliver(constant(-0.5, 1_600))
+        let summary = try await capture.stop()
+        XCTAssertEqual(summary.gaps.count, 1, "burst coalesces into a single gap")
+        XCTAssertEqual(summary.gaps.first?.reason, .systemAudioRouteChange)
+    }
+
+    func testRecoverSystemAudioRestartsTapProbesAndRespectsCooldown() async throws {
+        let microphone = ScriptedAudioSource()
+        let system = ScriptedAudioSource()
+        let probes = UncheckedBox(0)
+        let capture = MeetingCapture(
+            directory: directory,
+            microphone: microphone,
+            systemAudio: system,
+            probe: { probes.value += 1 },
+            recoveryCooldown: .milliseconds(60)
+        )
+        try await capture.start()
+        XCTAssertEqual(probes.value, 1)
+
+        await capture.recoverSystemAudio()
+        XCTAssertEqual(system.startCount, 2)
+        XCTAssertEqual(system.stopCount, 1)
+        XCTAssertEqual(probes.value, 2)
+
+        // Immediate duplicate within cooldown is ignored.
+        await capture.recoverSystemAudio()
+        XCTAssertEqual(system.startCount, 2)
+
+        // After cooldown, a later silent episode can recover again.
+        try await Task.sleep(for: .milliseconds(80))
+        await capture.recoverSystemAudio()
+        XCTAssertEqual(system.startCount, 3)
+        XCTAssertEqual(probes.value, 3)
+
+        _ = try await capture.stop()
+    }
+
+    func testChannelHealthTracksNonZeroNoiseFloorSeparatelyFromAudibleSpeech() async throws {
+        let microphone = ScriptedAudioSource()
+        let capture = MeetingCapture(directory: directory, microphone: microphone, systemAudio: nil)
+        try await capture.start()
+
+        microphone.deliver(constant(0, 1_600))
+        var silentHealth = await capture.health(of: .microphone)
+        for _ in 0..<200 where !silentHealth.everDeliveredBuffers {
+            try await Task.sleep(for: .milliseconds(5))
+            silentHealth = await capture.health(of: .microphone)
+        }
+        XCTAssertTrue(silentHealth.everDeliveredBuffers)
+        XCTAssertFalse(silentHealth.everDeliveredAudio)
+        XCTAssertNil(silentHealth.lastNonZeroAt, "bit-exact zeros are not live hardware noise")
+
+        // Low-level room noise (below audibleThreshold 0.0005, above 0).
+        microphone.deliver(constant(0.0001, 1_600))
+        var quietRoomHealth = await capture.health(of: .microphone)
+        for _ in 0..<200 where quietRoomHealth.lastNonZeroAt == nil {
+            try await Task.sleep(for: .milliseconds(5))
+            quietRoomHealth = await capture.health(of: .microphone)
+        }
+        XCTAssertFalse(quietRoomHealth.everDeliveredAudio, "still below speech/audible floor")
+        XCTAssertNotNil(quietRoomHealth.lastNonZeroAt, "live mic noise floor proves hardware is alive")
+
+        _ = try await capture.stop()
+    }
 }
 
 extension MeetingCaptureTests {

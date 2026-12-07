@@ -12,6 +12,15 @@ import Foundation
 /// started; a HAL I/O proc is live in ~48 ms. Either way the device itself
 /// then needs ~180 ms before real sound arrives, which nothing that opens at
 /// the key-down can remove (research/first-word-2026-10).
+/// Why a running capture input stopped being usable under its current format.
+enum CaptureInputLossReason: Sendable, Equatable {
+    /// The device disappeared, Core Audio overflowed, or the engine broke.
+    case deviceRemoved
+    /// The same device stayed alive, only its stream format or sample rate
+    /// changed (e.g. Bluetooth A2DP<->HFP or Voice Processing 1ch<->3ch).
+    case formatChanged
+}
+
 protocol CaptureInput: AnyObject, Sendable {
     /// What the handler receives: the device's own format.
     var format: AVAudioFormat { get }
@@ -19,9 +28,16 @@ protocol CaptureInput: AnyObject, Sendable {
     var kind: MicrophoneKind { get }
     /// Set once: before `start`, or after it when `handlerMayFollowStart`.
     /// `onLost` runs at most once, on any thread, when the device disappears
-    /// or changes its format under a running take: from then on nothing it
-    /// delivers can be trusted.
+    /// or can no longer be trusted.
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void)
+    /// Variant that distinguishes a live format/rate switch on the same alive
+    /// device from a true disconnect, so capture can reopen seamlessly without
+    /// aborting the take.
+    func install(
+        _ handler: @escaping CaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    )
     /// Whether the device may start before `install` and hold what it hears
     /// until a handler arrives, so a take's microphone starts before the
     /// converter it needs has been built.
@@ -35,6 +51,14 @@ protocol CaptureInput: AnyObject, Sendable {
 
 extension CaptureInput {
     var handlerMayFollowStart: Bool { false }
+
+    func install(
+        _ handler: @escaping CaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    ) {
+        install(handler, onLost: onLost)
+    }
 }
 
 /// Receives each buffer in the device's format. On an I/O proc the buffer is
@@ -105,19 +129,42 @@ enum CaptureInputs {
         ),
     ]
 
+    /// Whether an input-only HAL I/O proc should carry a device.
+    ///
+    /// Includes Bluetooth headsets: `AVAudioEngine.inputNode` binds an
+    /// aggregate containing BOTH Bluetooth input and output, which conflicts
+    /// with HFP calls, stalls startup for ~3.2 s, and causes SCO disconnects
+    /// (`reason:719`) leaving minutes of digital zeros. An input-only HAL I/O
+    /// proc touches only the input stream, matching `MicrophoneAudioSource`.
+    static func mayUseHAL(transport _: UInt32, inputStreamCount: Int) -> Bool {
+        inputStreamCount == 1
+    }
+
+    /// Bluetooth I/O procs are never kept registered after stop so headsets
+    /// exit HFP immediately back to A2DP and never inherit stale SCO state.
+    static func shouldKeepAfterStop(kind: MicrophoneKind) -> Bool {
+        kind != .bluetooth
+    }
+
+    static func isAlive(_ device: AudioDeviceID) -> Bool {
+        var address = watched[0]
+        var alive: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &alive) == noErr && alive != 0
+    }
+
     /// Whether the device still delivers the stream a reader opened as
     /// `format`: alive, at the same rate and channel count. A call that turns
     /// voice processing on takes a Mac's built-in microphones from one
     /// channel to three, and back when it ends; every I/O cycle after that
     /// no longer fits the format and is dropped.
     static func delivers(_ format: AVAudioFormat, from device: AudioDeviceID) -> Bool {
-        var address = watched[0]
-        var alive: UInt32 = 0
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &alive) == noErr, alive != 0 else {
-            return false
-        }
-        return isSameStream(inputFormat(of: device), as: format)
+        lossReason(expected: format, device: device) == nil
+    }
+
+    static func lossReason(expected format: AVAudioFormat, device: AudioDeviceID) -> CaptureInputLossReason? {
+        guard isAlive(device) else { return .deviceRemoved }
+        return isSameStream(inputFormat(of: device), as: format) ? nil : .formatChanged
     }
 
     static func isSameStream(_ current: AudioStreamBasicDescription?, as opened: AVAudioFormat) -> Bool {
@@ -288,6 +335,7 @@ final class CaptureRing: @unchecked Sendable {
     private let destinations: UnsafeMutablePointer<UnsafeMutableRawPointer?>
     private let capacities: UnsafeMutablePointer<Int>
     private let bufferCount: Int
+    private let channelsPerBuffer: Int
     private let bytesPerFrame: Int
     private let frames: UnsafeMutablePointer<AVAudioFrameCount>
     private let times: UnsafeMutablePointer<AudioTimeStamp>
@@ -321,6 +369,7 @@ final class CaptureRing: @unchecked Sendable {
         self.format = format
         self.buffers = buffers
         bufferCount = audioBuffers
+        channelsPerBuffer = format.isInterleaved ? Int(format.channelCount) : 1
         bytesPerFrame = bytes
         destinations = .allocate(capacity: slotCount * audioBuffers)
         capacities = .allocate(capacity: slotCount * audioBuffers)
@@ -370,8 +419,22 @@ final class CaptureRing: @unchecked Sendable {
 
     private func copy(_ input: UnsafePointer<AudioBufferList>, at time: UnsafePointer<AudioTimeStamp>, into slot: Int) {
         let source = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
+        // Core Audio can emit a transient buffer mid-transition (e.g. Bluetooth
+        // HFP switch or 1ch<->3ch Voice Processing) before the property listener
+        // runs. Drop a misaligned cycle cleanly rather than copying garbage.
+        guard source.count == bufferCount else {
+            frames[slot] = 0
+            times[slot] = time.pointee
+            return
+        }
         var length = 0
-        for index in 0..<min(source.count, bufferCount) {
+        for index in 0..<bufferCount {
+            let channels = Int(source[index].mNumberChannels)
+            if channels > 0, channels != channelsPerBuffer {
+                frames[slot] = 0
+                times[slot] = time.pointee
+                return
+            }
             let bytes = min(Int(source[index].mDataByteSize), capacities[slot * bufferCount + index])
             if let data = source[index].mData, let destination = destinations[slot * bufferCount + index] {
                 memcpy(destination, data, bytes)
@@ -478,31 +541,42 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         private let lock = NSLock()
         private var handler: CaptureHandler?
         private var onLost: (@Sendable () -> Void)?
-        private var lost = false
+        private var onFormatChanged: (@Sendable () -> Void)?
+        private var pendingLoss: CaptureInputLossReason?
         private let reported = OnceFlag()
 
         /// A loss reported before the handler arrived is passed on now: the
         /// device starts first, and may change in between.
-        func set(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
-            let lostAlready = lock.withLock {
+        func set(
+            _ handler: @escaping CaptureHandler,
+            onLost: @escaping @Sendable () -> Void,
+            onFormatChanged: (@Sendable () -> Void)? = nil
+        ) {
+            let formatCallback = onFormatChanged ?? onLost
+            let lostAlready: CaptureInputLossReason? = lock.withLock {
                 self.handler = handler
                 self.onLost = onLost
-                return lost
+                self.onFormatChanged = formatCallback
+                return pendingLoss
             }
-            if lostAlready { onLost() }
+            switch lostAlready {
+            case .deviceRemoved: onLost()
+            case .formatChanged: formatCallback()
+            case nil: break
+            }
         }
 
         func get() -> CaptureHandler? {
             lock.withLock { handler }
         }
 
-        func reportLost() {
+        func reportLost(_ reason: CaptureInputLossReason = .deviceRemoved) {
             guard reported.claim() else { return }
-            let onLost = lock.withLock {
-                lost = true
-                return self.onLost
+            let callback: (@Sendable () -> Void)? = lock.withLock {
+                pendingLoss = reason
+                return reason == .formatChanged ? self.onFormatChanged : self.onLost
             }
-            onLost?()
+            callback?()
         }
     }
 
@@ -547,10 +621,10 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     }
 
     /// `nil` when the I/O proc cannot carry this device: none at all, another
-    /// process holding it exclusively, several input streams, a format that
-    /// does not describe itself, or Bluetooth. A Bluetooth headset can switch
-    /// profile and format as its microphone opens, which is unmeasured on the
-    /// I/O proc; the engine handles each of these the way it always has.
+    /// process holding it exclusively, several input streams, or a format that
+    /// does not describe itself. Bluetooth headsets ARE carried here so they
+    /// open only the input stream rather than `AVAudioEngine`'s bidirectional
+    /// `CADefaultDeviceAggregate`.
     init?(device preferred: AudioDeviceID?) {
         let epoch = CaptureInputs.kept.epoch
         guard let device = preferred ?? MicrophoneAudioSource.defaultInputDevice(), device != 0 else {
@@ -563,9 +637,7 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
             return nil
         }
         let transport = CaptureInputs.transportType(of: device)
-        guard transport != kAudioDeviceTransportTypeBluetooth,
-              transport != kAudioDeviceTransportTypeBluetoothLE,
-              Self.inputStreamCount(of: device) == 1,
+        guard CaptureInputs.mayUseHAL(transport: transport, inputStreamCount: Self.inputStreamCount(of: device)),
               let description = CaptureInputs.inputFormat(of: device),
               let format = CaptureInputs.format(of: description),
               format.sampleRate > 0,
@@ -606,8 +678,16 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
     }
 
     func install(_ handler: @escaping CaptureHandler, onLost: @escaping @Sendable () -> Void) {
+        install(handler, onLost: onLost, onFormatChanged: onLost)
+    }
+
+    func install(
+        _ handler: @escaping CaptureHandler,
+        onLost: @escaping @Sendable () -> Void,
+        onFormatChanged: @escaping @Sendable () -> Void
+    ) {
         let take = lock.withLock { self.take }
-        take?.slot.set(handler, onLost: onLost)
+        take?.slot.set(handler, onLost: onLost, onFormatChanged: onFormatChanged)
         take?.ring.wake()
     }
 
@@ -660,7 +740,10 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         AudioDeviceStop(device, lock.withLock { procID })
         let (take, keep): (Take?, Bool) = lock.withLock {
             defer { self.take = nil }
-            return (self.take, proven && !invalid && !destroyed)
+            return (
+                self.take,
+                proven && !invalid && !destroyed && CaptureInputs.shouldKeepAfterStop(kind: kind)
+            )
         }
         // The device has stopped writing; hand over what it already wrote.
         if let take, lock.withLock({ take.worker }) != nil { take.ring.finish() }
@@ -686,7 +769,9 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         let device = device
         let expected = format
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            if !CaptureInputs.delivers(expected, from: device) { self?.lost() }
+            if let reason = CaptureInputs.lossReason(expected: expected, device: device) {
+                self?.lost(reason)
+            }
         }
         lock.withLock { listener = block }
         for var address in CaptureInputs.watched {
@@ -694,12 +779,12 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
         }
     }
 
-    private func lost() {
+    private func lost(_ reason: CaptureInputLossReason) {
         let slot: HandlerSlot? = lock.withLock {
             invalid = true
             return take?.slot
         }
-        slot?.reportLost()
+        slot?.reportLost(reason)
     }
 
     private func stopListening() {

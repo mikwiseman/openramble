@@ -469,6 +469,7 @@
 "The key you hold down while dictating" = "The key you hold down while dictating";
 "The last recording heard nothing from what this Mac plays. Allow OpenRamble under Screen & System Audio Recording, then relaunch the app." = "The last recording heard nothing from what this Mac plays. Allow OpenRamble under Screen & System Audio Recording, then relaunch the app.";
 "The microphone or audio device was disconnected. Dictation stopped." = "The microphone or audio device was disconnected. Dictation stopped.";
+"No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "No audio is arriving from the microphone. Check that your headset is connected to this Mac.";
 "The microphone stopped (%@)." = "The microphone stopped (%@).";
 "The microphone stopped responding: %@" = "The microphone stopped responding: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "The microphone you chose isn't connected. Dictation is using the system default.";

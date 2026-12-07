@@ -29,6 +29,7 @@ public protocol DictationRecognizing: Sendable {
     func prepare(modelDirectory: URL) async throws
     func transcribe(fileURL: URL) async throws -> ASRResult
     func transcribe(samples: [Float]) async throws -> ASRResult
+    func transcribe(samples: [Float], shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult
     func warmUpInference() async throws
     func unload() async
     func unloadIfIdle() async -> Bool
@@ -44,6 +45,13 @@ extension DictationRecognizing {
     public var idleDuration: Duration? { get async { nil } }
 
     public func setVocabulary(_ terms: [String]) async {}
+
+    public func transcribe(
+        samples: [Float],
+        shouldYield _: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult {
+        try await transcribe(samples: samples)
+    }
 }
 
 extension LocalTranscriber: DictationRecognizing {}

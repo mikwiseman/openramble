@@ -13,7 +13,15 @@ import Foundation
 /// An engine that is not loaded is nobody's turn either: the queue waits for
 /// readiness the same way it waits for dictation to finish.
 public actor EngineArbiter {
-    private var dictationActive = false
+    private final class AtomicFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Bool
+        init(_ initial: Bool) { value = initial }
+        var current: Bool { lock.withLock { value } }
+        func set(_ newValue: Bool) { lock.withLock { value = newValue } }
+    }
+
+    private let dictationActiveFlag = AtomicFlag(false)
     private var engineReady: Bool
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var dictationWaiters: [CheckedContinuation<Void, Never>] = []
@@ -22,12 +30,33 @@ public actor EngineArbiter {
         self.engineReady = engineReady
     }
 
-    public var isFree: Bool { !dictationActive && engineReady }
+    /// Synchronous read safe from any thread (including an in-flight ASR
+    /// `shouldYield` callback on the engine queue) so a background meeting
+    /// decode yields the instant dictation starts.
+    public nonisolated var isDictationActiveNow: Bool {
+        dictationActiveFlag.current
+    }
+
+    /// Updates the single atomic dictation flag synchronously so both
+    /// `isDictationActiveNow` and `awaitMeetingTurn()` observe the new state
+    /// immediately with no out-of-order Task race.
+    public nonisolated func setDictationActiveImmediately(_ active: Bool) {
+        dictationActiveFlag.set(active)
+        if !active {
+            Task { await self.wakeAfterDictationEnded() }
+        }
+    }
+
+    public var isFree: Bool { !dictationActiveFlag.current && engineReady }
 
     public func setDictationActive(_ active: Bool) {
-        dictationActive = active
+        dictationActiveFlag.set(active)
+        wakeAfterDictationEnded()
+    }
+
+    private func wakeAfterDictationEnded() {
         resumeWaitersIfFree()
-        guard !active else { return }
+        guard !dictationActiveFlag.current else { return }
         let resumed = dictationWaiters
         dictationWaiters = []
         for waiter in resumed { waiter.resume() }
@@ -50,7 +79,7 @@ public actor EngineArbiter {
     /// own, such as an imported file: it does not need the dictation engine
     /// to be ready, only to stay out of a dictation's way on the processor.
     public func awaitDictationEnd() async {
-        guard dictationActive else { return }
+        guard dictationActiveFlag.current else { return }
         await withCheckedContinuation { continuation in
             dictationWaiters.append(continuation)
         }

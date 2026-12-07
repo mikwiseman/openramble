@@ -470,6 +470,10 @@ public enum AudioCaptureError: Error, Sendable, Equatable {
     /// Carries no detail on purpose: the application shows its own localized
     /// sentence and keeps the take, exactly as for an engine route change.
     case deviceDisconnected
+    /// The microphone stopped delivering audio (callbacks stalled or delivered
+    /// only digital zeros continuously, e.g. a Bluetooth headset whose call
+    /// link dropped or stayed attached to another device).
+    case noAudioArriving
 }
 
 // MARK: - Insert text

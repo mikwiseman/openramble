@@ -140,4 +140,19 @@ final class AppStateSystemAudioTests: XCTestCase {
         XCTAssertNil(RecordingsPlaceholder.degradedNote(for: filed))
         XCTAssertEqual(filed.systemAudio.outputTransport, "fake")
     }
+
+    func testUnheardOtherSideAttemptsTapRecoveryAfterGrace() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        harness.defaults.set(true, forKey: AppState.systemAudioIntroShownKey)
+        let state = harness.makeState()
+        guard state.systemAudioMode == .enabled else { throw XCTSkip("this Mac cannot record what it plays") }
+
+        state.startRecording()
+        try await waitUntil { state.meetingState == .recording }
+        try await waitUntil({ harness.meetingCapture.recoverSystemAudioCount >= 1 }, timeout: .seconds(8))
+
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+    }
 }

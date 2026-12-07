@@ -58,4 +58,25 @@ final class EngineArbiterTests: XCTestCase {
         let free = await arbiter.isFree
         XCTAssertTrue(free)
     }
+
+    func testSynchronousDictationFlagUpdatesImmediatelyForYieldChecks() async throws {
+        let arbiter = EngineArbiter(engineReady: true)
+        XCTAssertFalse(arbiter.isDictationActiveNow)
+
+        arbiter.setDictationActiveImmediately(true)
+        XCTAssertTrue(arbiter.isDictationActiveNow, "in-flight meeting decode sees yield synchronously")
+
+        let proceeded = UncheckedBox(false)
+        let waiter = Task {
+            await arbiter.awaitMeetingTurn()
+            proceeded.value = true
+        }
+        try await Task.sleep(for: .milliseconds(40))
+        XCTAssertFalse(proceeded.value)
+
+        arbiter.setDictationActiveImmediately(false)
+        XCTAssertFalse(arbiter.isDictationActiveNow)
+        await waiter.value
+        XCTAssertTrue(proceeded.value)
+    }
 }

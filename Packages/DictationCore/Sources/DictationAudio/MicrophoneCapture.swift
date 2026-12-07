@@ -1714,6 +1714,7 @@ private final class RecordingEngineShutdownLease: @unchecked Sendable {
     private let containment: RecordingEngineShutdownContainment
     private var reservation: RecordingEngineShutdownReservation?
     private var microphone: (any CaptureInput)?
+    private var lastMetadata: TakeMicrophone?
 
     init(
         reservation: RecordingEngineShutdownReservation,
@@ -1725,11 +1726,41 @@ private final class RecordingEngineShutdownLease: @unchecked Sendable {
 
     /// Called once, by the start job, the moment the microphone is open.
     func adopt(_ microphone: any CaptureInput) {
-        lock.withLock { self.microphone = microphone }
+        lock.withLock {
+            self.microphone = microphone
+            lastMetadata = TakeMicrophone(kind: microphone.kind, sampleRate: microphone.format.sampleRate)
+        }
     }
 
     var adopted: (any CaptureInput)? {
         lock.withLock { microphone }
+    }
+
+    var microphoneMetadata: TakeMicrophone? {
+        lock.withLock { lastMetadata }
+    }
+
+    /// Detaches the current input before an in-take hot-swap stops it on the
+    /// reopen queue, transferring sole `stop()` ownership to the caller while
+    /// keeping the shutdown reservation alive for the replacement input.
+    func detachForReplacement() -> (any CaptureInput)? {
+        lock.withLock {
+            guard reservation != nil else { return nil }
+            defer { microphone = nil }
+            return microphone
+        }
+    }
+
+    /// Installs the replacement input after a hot-swap. Returns `false` if the
+    /// take already ended (reservation scheduled), in which case the caller
+    /// must stop `replacement` itself.
+    func installReplacement(_ replacement: any CaptureInput) -> Bool {
+        lock.withLock {
+            guard reservation != nil else { return false }
+            microphone = replacement
+            lastMetadata = TakeMicrophone(kind: replacement.kind, sampleRate: replacement.format.sampleRate)
+            return true
+        }
     }
 
     func schedule() {
@@ -2086,9 +2117,62 @@ final class DeviceContinuity: @unchecked Sendable {
         }
     }
 
+    /// Drops the running sample-time anchor when an input is reopened mid-take
+    /// so a new stream's sample timeline does not appear as missing audio.
+    func resetAnchor() {
+        lock.withLock { next = nil }
+    }
+
     var lost: Duration {
         lock.withLock { sampleRate > 0 ? .seconds(Double(missing) / sampleRate) : .zero }
     }
+}
+
+/// Lock-protected stream-health tracker shared between audio callbacks and the
+/// capture actor's watchdog.
+private final class RecordingStreamHealthMonitor: @unchecked Sendable {
+    private let lock = NSLock()
+    private let origin = ContinuousClock.now
+    private var state: CaptureStreamHealth
+
+    init(kind: MicrophoneKind = .other, thresholds: CaptureStreamHealth.Thresholds) {
+        state = CaptureStreamHealth(kind: kind, startedAt: 0, thresholds: thresholds)
+    }
+
+    private func elapsed(at instant: ContinuousClock.Instant = .now) -> TimeInterval {
+        let duration = origin.duration(to: instant)
+        return Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+
+    func noteStarted(kind: MicrophoneKind) {
+        let now = elapsed()
+        lock.withLock { state.noteInputReconfigured(kind: kind, at: now) }
+    }
+
+    func noteReconfigured(kind: MicrophoneKind) {
+        let now = elapsed()
+        lock.withLock { state.noteInputReconfigured(kind: kind, at: now) }
+    }
+
+    func noteRestarted(kind: MicrophoneKind) {
+        let now = elapsed()
+        lock.withLock { state.noteInputRestarted(kind: kind, at: now) }
+    }
+
+    func observe(samples: [Float], at instant: ContinuousClock.Instant) {
+        let now = elapsed(at: instant)
+        lock.withLock { state.observe(samples: samples, at: now) }
+    }
+
+    func evaluate() -> CaptureStreamHealth.Verdict {
+        let now = elapsed()
+        return lock.withLock { state.evaluate(at: now) }
+    }
+}
+
+private enum InputReopenReason: Sendable {
+    case formatChange
+    case stallRecovery
 }
 
 private final class RecordingContext: @unchecked Sendable {
@@ -2096,6 +2180,7 @@ private final class RecordingContext: @unchecked Sendable {
     let session: DictationSessionID
     let disposition: RecordingDisposition
     let url: URL
+    let targetFormat: AVAudioFormat
     let pcm: RecordingPCMBuffer
     let conversionSequencer: RecordingTapConversionSequencer
     let captureFailure: RecordingCaptureFailureLedger
@@ -2106,12 +2191,21 @@ private final class RecordingContext: @unchecked Sendable {
     let freezeRecoveryLease: RecordingFreezeRecoveryLease
     let startedAt: ContinuousClock.Instant
     let continuity: DeviceContinuity
+    let streamHealth: RecordingStreamHealthMonitor
+    let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler
+    let onLost: @Sendable () -> Void
+    // Actor-isolated state for in-take reconfiguration and liveness checks.
+    var isReopeningInput = false
+    var pendingFormatChange = false
+    var formatReconfigurationCount = 0
+    var watchdogTask: Task<Void, Never>?
 
     init(
         id: UUID,
         session: DictationSessionID,
         disposition: RecordingDisposition,
         url: URL,
+        targetFormat: AVAudioFormat,
         pcm: RecordingPCMBuffer,
         conversionSequencer: RecordingTapConversionSequencer,
         captureFailure: RecordingCaptureFailureLedger,
@@ -2120,13 +2214,20 @@ private final class RecordingContext: @unchecked Sendable {
         shutdownLease: RecordingEngineShutdownLease,
         freezeRecoveryLease: RecordingFreezeRecoveryLease,
         startedAt: ContinuousClock.Instant,
-        continuity: DeviceContinuity
+        continuity: DeviceContinuity,
+        streamHealth: RecordingStreamHealthMonitor,
+        makeHandler: @escaping @Sendable (AVAudioConverter?) -> CaptureHandler,
+        onLost: @escaping @Sendable () -> Void
     ) {
         self.continuity = continuity
+        self.streamHealth = streamHealth
+        self.makeHandler = makeHandler
+        self.onLost = onLost
         self.id = id
         self.session = session
         self.disposition = disposition
         self.url = url
+        self.targetFormat = targetFormat
         self.pcm = pcm
         self.conversionSequencer = conversionSequencer
         self.captureFailure = captureFailure
@@ -2439,10 +2540,9 @@ private func finalizeRecordingContext(
     let startupLatency = frozen.firstFrameAt.map {
         context.startedAt.duration(to: $0)
     }
-    // The lease still holds the microphone this take opened, stopped or not.
-    let microphone = context.shutdownLease.adopted.map {
-        TakeMicrophone(kind: $0.kind, sampleRate: $0.format.sampleRate)
-    }
+    // The lease still holds the microphone metadata this take opened, even if
+    // frozen mid-reopen.
+    let microphone = context.shutdownLease.microphoneMetadata
     // The barrier. Past this line every frame the segmenter was given has been
     // processed, so the count is exact: the tail begins where the last segment
     // ended, with no frame recognized twice and none lost between them.
@@ -2701,6 +2801,17 @@ public actor MicrophoneCapture: AudioCapturing {
     private let preferredInputDevice: @Sendable () -> AudioDeviceID?
     /// Opens the microphone for one take, at the key-down and never earlier.
     private let openInput: CaptureInputOpener
+    /// Optional live microphone feed published by an active `MeetingCapture`.
+    /// Reused on normal starts so dictation never contends with a background
+    /// recording on Bluetooth/Core Audio, and bypassed on stall recovery.
+    private let sharedMicrophoneFeed: SharedMicrophoneFeed?
+    private let streamHealthThresholds: CaptureStreamHealth.Thresholds
+    private let streamHealthPollInterval: Duration
+    private static let reopenQueue = DispatchQueue(
+        label: "is.waiwai.dictation.audio-reopen",
+        qos: .userInitiated
+    )
+    private static let maxFormatReconfigurationsPerTake = 4
 
     public init(
         directory: URL,
@@ -2708,7 +2819,8 @@ public actor MicrophoneCapture: AudioCapturing {
         onSamples: @escaping @Sendable ([Float]) -> Void = { _ in },
         onMemoryLimitReached: @escaping @Sendable (DictationSessionID) -> Void = { _ in },
         converterFactory: @escaping ConverterFactory = { AVAudioConverter(from: $0, to: $1) },
-        preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil }
+        preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil },
+        sharedMicrophoneFeed: SharedMicrophoneFeed? = nil
     ) {
         self.init(
             directory: directory,
@@ -2717,7 +2829,8 @@ public actor MicrophoneCapture: AudioCapturing {
             onMemoryLimitReached: onMemoryLimitReached,
             converterFactory: converterFactory,
             preferredInputDevice: preferredInputDevice,
-            openInput: CaptureInputs.open
+            openInput: CaptureInputs.open,
+            sharedMicrophoneFeed: sharedMicrophoneFeed
         )
     }
 
@@ -2728,15 +2841,21 @@ public actor MicrophoneCapture: AudioCapturing {
         onMemoryLimitReached: @escaping @Sendable (DictationSessionID) -> Void = { _ in },
         converterFactory: @escaping ConverterFactory = { AVAudioConverter(from: $0, to: $1) },
         preferredInputDevice: @escaping @Sendable () -> AudioDeviceID? = { nil },
-        openInput: @escaping CaptureInputOpener
+        openInput: @escaping CaptureInputOpener,
+        sharedMicrophoneFeed: SharedMicrophoneFeed? = nil,
+        streamHealthThresholds: CaptureStreamHealth.Thresholds = .standard,
+        streamHealthPollInterval: Duration = .milliseconds(500)
     ) {
         self.openInput = openInput
+        self.sharedMicrophoneFeed = sharedMicrophoneFeed
         self.preferredInputDevice = preferredInputDevice
         self.directory = directory
         failureObserver = CoalescingCaptureFailureObserver(consume: onFailure)
         memoryLimitObserver = CoalescingCaptureLimitObserver(consume: onMemoryLimitReached)
         sampleObserver = CoalescingSampleObserver(consume: onSamples)
         self.converterFactory = converterFactory
+        self.streamHealthThresholds = streamHealthThresholds
+        self.streamHealthPollInterval = streamHealthPollInterval
     }
 
     /// How long from actor acceptance of `startRecording` to the first
@@ -2883,27 +3002,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let segmentAttachment = RecordingSegmentAttachment()
         segmentAttachment.setSink(segmentSink)
         let continuity = DeviceContinuity()
-        let context = RecordingContext(
-            id: sessionID,
-            session: session,
-            disposition: disposition,
-            url: url,
-            pcm: pcm,
-            conversionSequencer: conversionSequencer,
-            captureFailure: captureFailure,
-            diskAttachment: diskAttachment,
-            segmentAttachment: segmentAttachment,
-            shutdownLease: shutdownLease,
-            freezeRecoveryLease: freezeRecoveryLease,
-            startedAt: acceptedAt,
-            continuity: continuity
-        )
-        pendingStart = RecordingPendingStart(
-            reservation: startReservation,
-            context: context
-        )
-        timingSessionID = context.id
-
+        let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
         let sampleObserver = sampleObserver
         sampleObserver.reset()
         // The handler for whatever format the microphone turns out to have,
@@ -2925,6 +3024,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         )
                         guard !samples.isEmpty else { return samples }
                         let at = ContinuousClock.now
+                        streamHealth.observe(samples: samples, at: at)
                         let append = diskAttachment.append(
                             samples,
                             frame: frame,
@@ -2991,10 +3091,8 @@ public actor MicrophoneCapture: AudioCapturing {
                 }
             }
         }
-        // A microphone unplugged, or reformatted, under a running take. Not a
-        // capture failure: everything recorded until now is sound, and the
-        // application keeps it for Retry exactly as it did for an engine
-        // route change. One report per take.
+        // A microphone unplugged under a running take. Everything recorded
+        // until now is sound and kept for Retry. One report per take.
         let deviceLost = OnceFlag()
         let onLost: @Sendable () -> Void = { [weak self] in
             guard deviceLost.claim() else { return }
@@ -3002,6 +3100,37 @@ public actor MicrophoneCapture: AudioCapturing {
                 await self?.reportLiveFailure(.deviceDisconnected, sessionID: sessionID, url: url)
             }
         }
+        let initialFormatChanged = OnceFlag()
+        let onInitialFormatChanged: @Sendable () -> Void = { [weak self] in
+            guard initialFormatChanged.claim() else { return }
+            Task { [weak self] in
+                await self?.handleFormatChanged(sessionID: sessionID, url: url)
+            }
+        }
+        let context = RecordingContext(
+            id: sessionID,
+            session: session,
+            disposition: disposition,
+            url: url,
+            targetFormat: targetFormat,
+            pcm: pcm,
+            conversionSequencer: conversionSequencer,
+            captureFailure: captureFailure,
+            diskAttachment: diskAttachment,
+            segmentAttachment: segmentAttachment,
+            shutdownLease: shutdownLease,
+            freezeRecoveryLease: freezeRecoveryLease,
+            startedAt: acceptedAt,
+            continuity: continuity,
+            streamHealth: streamHealth,
+            makeHandler: makeHandler,
+            onLost: onLost
+        )
+        pendingStart = RecordingPendingStart(
+            reservation: startReservation,
+            context: context
+        )
+        timingSessionID = context.id
 
         let reportDiskFailure: @Sendable (AudioCaptureError) -> Void = { [weak self] error in
             Task { [weak self] in
@@ -3049,10 +3178,18 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         let converterFactory = converterFactory
+        let sharedFeed = sharedMicrophoneFeed
+        let directOpen = openInput
+        let openWithShared: CaptureInputOpener = { device in
+            if let shared = sharedFeed?.openSharedInput(for: device) {
+                return shared
+            }
+            return try directOpen(device)
+        }
         let startJob = RecordingEngineStartJob(
             reservation: startReservation,
             device: preferredInputDevice,
-            open: openInput,
+            open: openWithShared,
             lease: shutdownLease,
             prepare: { microphone in
                 let inputFormat = microphone.format
@@ -3066,7 +3203,11 @@ public actor MicrophoneCapture: AudioCapturing {
                     to: targetFormat,
                     factory: converterFactory
                 )
-                microphone.install(makeHandler(converter), onLost: onLost)
+                microphone.install(
+                    makeHandler(converter),
+                    onLost: onLost,
+                    onFormatChanged: onInitialFormatChanged
+                )
             }
         )
         startWasSubmitted = true
@@ -3111,6 +3252,14 @@ public actor MicrophoneCapture: AudioCapturing {
             pendingStart = nil
             activeContext = context
             self.microphone = shutdownLease.adopted
+            if let adopted = shutdownLease.adopted {
+                context.streamHealth.noteStarted(kind: adopted.kind)
+            }
+            context.watchdogTask = startStreamHealthWatchdog(sessionID: context.id, url: context.url)
+            if context.pendingFormatChange {
+                context.pendingFormatChange = false
+                reopenActiveInput(sessionID: context.id, url: context.url, reason: .formatChange)
+            }
             return url
 
         case let .failed(error):
@@ -3235,6 +3384,8 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         wakeFirstFrameWaiters(arrived: false)
+        context.watchdogTask?.cancel()
+        context.watchdogTask = nil
         context.pcm.closeAdmission()
         context.conversionSequencer.cancelPending()
         microphone = nil
@@ -3297,8 +3448,169 @@ public actor MicrophoneCapture: AudioCapturing {
         url: URL
     ) {
         guard let context = currentContext(sessionID: sessionID, url: url) else { return }
+        context.watchdogTask?.cancel()
+        context.watchdogTask = nil
         logger.error("Recording interrupted: \(String(describing: error), privacy: .public)")
         failureObserver.submit(session: context.session, error: error)
+    }
+
+    private func handleFormatChanged(sessionID: UUID, url: URL) {
+        if pendingStart?.context.id == sessionID, pendingStart?.context.url == url {
+            pendingStart?.context.pendingFormatChange = true
+            return
+        }
+        reopenActiveInput(sessionID: sessionID, url: url, reason: .formatChange)
+    }
+
+    private func startStreamHealthWatchdog(sessionID: UUID, url: URL) -> Task<Void, Never> {
+        let interval = streamHealthPollInterval
+        return Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self else { return }
+                let keepWatching = await self.evaluateStreamHealth(sessionID: sessionID, url: url)
+                if !keepWatching { return }
+            }
+        }
+    }
+
+    private func evaluateStreamHealth(sessionID: UUID, url: URL) -> Bool {
+        guard let context = activeContext,
+              context.id == sessionID,
+              context.url == url else { return false }
+        guard !context.isReopeningInput else { return true }
+        switch context.streamHealth.evaluate() {
+        case .healthy:
+            return true
+        case .recover:
+            reopenActiveInput(sessionID: sessionID, url: url, reason: .stallRecovery)
+            return true
+        case .failed:
+            reportLiveFailure(.noAudioArriving, sessionID: sessionID, url: url)
+            return false
+        }
+    }
+
+    /// Reopens the live microphone in place when the device changes stream
+    /// format (Bluetooth A2DP<->HFP, Voice Processing 1ch<->3ch) or stops
+    /// delivering usable audio (SCO dropped to exact zeros), without dropping
+    /// the active take or losing already-recorded speech.
+    private func reopenActiveInput(sessionID: UUID, url: URL, reason: InputReopenReason) {
+        guard let context = activeContext,
+              context.id == sessionID,
+              context.url == url else { return }
+        guard !context.isReopeningInput else { return }
+        if reason == .formatChange {
+            guard context.formatReconfigurationCount < Self.maxFormatReconfigurationsPerTake else {
+                reportLiveFailure(.deviceDisconnected, sessionID: sessionID, url: url)
+                return
+            }
+            context.formatReconfigurationCount += 1
+        }
+        context.isReopeningInput = true
+        let previousInput = context.shutdownLease.detachForReplacement()
+        let openInput = openInput
+        let preferredInputDevice = preferredInputDevice
+        let converterFactory = converterFactory
+        let targetFormat = context.targetFormat
+        let makeHandler = context.makeHandler
+        let onLost = context.onLost
+
+        let formatChangedOnce = OnceFlag()
+        let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
+            guard formatChangedOnce.claim() else { return }
+            Task { [weak self] in
+                await self?.handleFormatChanged(sessionID: sessionID, url: url)
+            }
+        }
+
+        Self.reopenQueue.async { [weak self] in
+            previousInput?.stop()
+            let outcome: Result<any CaptureInput, AudioCaptureError>
+            do {
+                let nextInput = try openInput(preferredInputDevice())
+                let inputFormat = nextInput.format
+                guard inputFormat.sampleRate > 0 else {
+                    nextInput.stop()
+                    throw AudioCaptureError.engineUnavailable("microphone unavailable")
+                }
+                let converter = try Self.converter(
+                    from: inputFormat,
+                    to: targetFormat,
+                    factory: converterFactory
+                )
+                if !nextInput.handlerMayFollowStart {
+                    nextInput.install(
+                        makeHandler(converter),
+                        onLost: onLost,
+                        onFormatChanged: onNextFormatChanged
+                    )
+                }
+                do {
+                    try nextInput.start()
+                } catch {
+                    nextInput.stop()
+                    throw error
+                }
+                if nextInput.handlerMayFollowStart {
+                    nextInput.install(
+                        makeHandler(converter),
+                        onLost: onLost,
+                        onFormatChanged: onNextFormatChanged
+                    )
+                }
+                outcome = .success(nextInput)
+            } catch let error as AudioCaptureError {
+                outcome = .failure(error)
+            } catch {
+                outcome = .failure(.engineUnavailable(error.localizedDescription))
+            }
+
+            Task { [weak self] in
+                await self?.finishReopenActiveInput(
+                    sessionID: sessionID,
+                    url: url,
+                    reason: reason,
+                    outcome: outcome
+                )
+            }
+        }
+    }
+
+    private func finishReopenActiveInput(
+        sessionID: UUID,
+        url: URL,
+        reason: InputReopenReason,
+        outcome: Result<any CaptureInput, AudioCaptureError>
+    ) {
+        guard let context = activeContext,
+              context.id == sessionID,
+              context.url == url else {
+            if case let .success(orphaned) = outcome {
+                Self.reopenQueue.async { orphaned.stop() }
+            }
+            return
+        }
+        context.isReopeningInput = false
+
+        switch outcome {
+        case let .success(nextInput):
+            guard context.shutdownLease.installReplacement(nextInput) else {
+                Self.reopenQueue.async { nextInput.stop() }
+                return
+            }
+            self.microphone = nextInput
+            context.continuity.resetAnchor()
+            switch reason {
+            case .formatChange:
+                context.streamHealth.noteReconfigured(kind: nextInput.kind)
+            case .stallRecovery:
+                context.streamHealth.noteRestarted(kind: nextInput.kind)
+            }
+        case .failure:
+            let failure: AudioCaptureError = reason == .formatChange ? .deviceDisconnected : .noAudioArriving
+            reportLiveFailure(failure, sessionID: sessionID, url: url)
+        }
     }
 
     private func reportMemoryLimitReached(sessionID: UUID, url: URL) {
@@ -3375,6 +3687,8 @@ public actor MicrophoneCapture: AudioCapturing {
         // Logical ownership and callback admission close before any AVFAudio
         // join. `stop()`/`removeTap()` occasionally block inside the framework;
         // that abandoned generation is contained off-actor so N+1 can start.
+        context.watchdogTask?.cancel()
+        context.watchdogTask = nil
         context.pcm.closeAdmission()
         context.conversionSequencer.cancelPending()
         self.microphone = nil
@@ -3475,6 +3789,8 @@ public actor MicrophoneCapture: AudioCapturing {
         // Technical recovery owns every late path unless Escape already won.
         _ = context.disposition.keepInBackground()
         wakeFirstFrameWaiters(arrived: false)
+        context.watchdogTask?.cancel()
+        context.watchdogTask = nil
         context.pcm.closeAdmission()
         context.conversionSequencer.cancelPending()
         self.microphone = nil
@@ -3569,6 +3885,8 @@ public actor MicrophoneCapture: AudioCapturing {
 
         wakeFirstFrameWaiters(arrived: false)
         let context = activeContext
+        context?.watchdogTask?.cancel()
+        context?.watchdogTask = nil
         context?.pcm.closeAdmission()
         context?.conversionSequencer.cancelPending()
         activeContext = nil

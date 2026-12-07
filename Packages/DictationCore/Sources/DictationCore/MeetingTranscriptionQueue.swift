@@ -34,6 +34,9 @@ public actor MeetingTranscriptionQueue {
     private let emit: Emit
     private let sampleRate: Int
     private let deadline: @Sendable (TimeInterval) -> Duration
+    private let shouldRetry: @Sendable (Error) -> Bool
+
+    private static let maxTransientRetriesPerSegment = 20
 
     private var tail: Task<Void, Never>?
     private var pending = 0
@@ -54,7 +57,8 @@ public actor MeetingTranscriptionQueue {
         decode: @escaping Decode,
         awaitTurn: @escaping AwaitTurn,
         emit: @escaping Emit,
-        deadline: @escaping @Sendable (TimeInterval) -> Duration = { .seconds(max(60, $0 * 8)) }
+        deadline: @escaping @Sendable (TimeInterval) -> Duration = { .seconds(max(60, $0 * 8)) },
+        shouldRetry: @escaping @Sendable (Error) -> Bool = { _ in false }
     ) {
         self.sampleRate = sampleRate
         self.read = read
@@ -62,6 +66,7 @@ public actor MeetingTranscriptionQueue {
         self.awaitTurn = awaitTurn
         self.emit = emit
         self.deadline = deadline
+        self.shouldRetry = shouldRetry
     }
 
     /// Segments submitted and not yet finished.
@@ -106,27 +111,46 @@ public actor MeetingTranscriptionQueue {
 
     private func process(_ segment: MeetingSegmentRef) async {
         defer { pending -= 1 }
-        if isPaused {
-            held.append(segment)
-            return
-        }
-        await awaitTurn()
         let seconds = Double(segment.frameCount) / Double(sampleRate)
-        let outcome: Outcome
-        do {
-            let samples = try read(segment)
-            let text = try await Self.withDeadline(deadline(seconds)) { [decode] in
-                try await decode(samples)
+        var transientRetries = 0
+        while true {
+            if isPaused {
+                held.append(segment)
+                return
             }
-            outcome = .decoded(text: text.trimmingCharacters(in: .whitespacesAndNewlines))
-            consecutiveFailures = 0
-        } catch {
-            outcome = .failed(String(describing: error))
-            consecutiveFailures += 1
-            if consecutiveFailures >= Self.failuresBeforePause { isPaused = true }
+            let waitStart = ContinuousClock.now
+            await awaitTurn()
+            let waited = waitStart.duration(to: .now)
+            if isPaused {
+                held.append(segment)
+                return
+            }
+            do {
+                let samples = try read(segment)
+                let text = try await Self.withDeadline(deadline(seconds)) { [decode] in
+                    try await decode(samples)
+                }
+                consecutiveFailures = 0
+                decodedFrames[segment.channel] = max(decodedFrames[segment.channel] ?? 0, segment.endFrame)
+                await emit(segment, .decoded(text: text.trimmingCharacters(in: .whitespacesAndNewlines)))
+                return
+            } catch {
+                if shouldRetry(error), transientRetries < Self.maxTransientRetriesPerSegment {
+                    transientRetries += 1
+                    // Yield briefly if awaitTurn returned immediately (e.g. an
+                    // engine reload hasn't marked not-ready yet) so we don't spin.
+                    if waited < .milliseconds(10) {
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                    continue
+                }
+                consecutiveFailures += 1
+                if consecutiveFailures >= Self.failuresBeforePause { isPaused = true }
+                decodedFrames[segment.channel] = max(decodedFrames[segment.channel] ?? 0, segment.endFrame)
+                await emit(segment, .failed(String(describing: error)))
+                return
+            }
         }
-        decodedFrames[segment.channel] = max(decodedFrames[segment.channel] ?? 0, segment.endFrame)
-        await emit(segment, outcome)
     }
 
     struct TimedOut: Error {}

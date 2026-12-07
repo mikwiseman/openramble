@@ -274,6 +274,30 @@ final class AppStateIdleTests: XCTestCase {
         )
     }
 
+    /// Bluetooth headset SCO link drops mid-take (digital zeros): stops live
+    /// instead of letting the person talk for minutes into nothing, preserves
+    /// whatever was spoken before the drop, and explains why.
+    func testNoAudioArrivingPreservesActiveTakeAndExplainsHeadsetIssue() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        monitor.onPress?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+
+        let recordedSession = await capture.session
+        let session = try XCTUnwrap(recordedSession)
+        harness.captureFailure?(session, .noAudioArriving)
+
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        let recovery = try AppPaths(root: harness.root).audioRecovery()
+        try await waitFor("WAV kept for safety") {
+            ((try? FileManager.default.contentsOfDirectory(atPath: recovery.path)) ?? []).isEmpty == false
+        }
+        XCTAssertEqual(state.lastNotice?.kind, .failure)
+        XCTAssertTrue(
+            state.lastNotice?.message.contains("No audio is arriving") ?? false,
+            "got \(String(describing: state.lastNotice?.message))"
+        )
+    }
+
     /// Another audio engine in the process changed its route: History
     /// playback, or the recorder, when headphones come and go. That says
     /// nothing about the microphone of the take being spoken, and used to end

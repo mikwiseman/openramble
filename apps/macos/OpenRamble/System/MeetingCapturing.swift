@@ -17,6 +17,7 @@ public protocol MeetingCapturing: Sendable {
     var state: MeetingCapture.State { get async }
     func health(of channel: MeetingChannel) async -> MeetingCapture.ChannelHealth
     func recoverMicrophone() async
+    func recoverSystemAudio() async
 }
 
 extension MeetingCapture: MeetingCapturing {}

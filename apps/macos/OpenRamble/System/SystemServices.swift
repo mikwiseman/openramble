@@ -298,11 +298,29 @@ public struct SystemAccessibilityManager: AccessibilityManaging {
 private final class SoundSessionFence: @unchecked Sendable {
     private let lock = NSLock()
     private var latest: DictationSessionID?
+    private var activeSound: NSSound?
 
     func advance(to session: DictationSessionID) {
-        lock.lock()
-        if latest.map({ session >= $0 }) ?? true { latest = session }
-        lock.unlock()
+        let toStop: NSSound? = lock.withLock {
+            if latest.map({ session >= $0 }) ?? true { latest = session }
+            defer { activeSound = nil }
+            return activeSound
+        }
+        // Stop any lingering attention chime before the next take opens a
+        // Bluetooth headset: holding A2DP output open competes with HFP bringup.
+        if let toStop {
+            Task { @MainActor in toStop.stop() }
+        }
+    }
+
+    func track(_ sound: NSSound?) {
+        let previous: NSSound? = lock.withLock {
+            defer { activeSound = sound }
+            return activeSound
+        }
+        if let previous, previous !== sound {
+            Task { @MainActor in previous.stop() }
+        }
     }
 
     func accepts(_ session: DictationSessionID) -> Bool {
@@ -331,7 +349,9 @@ public struct SystemSounds: Sounding {
         guard enabled() else { return }
         // Submarine: low and calm. What happened is recoverable — the text is
         // still offered in the menu — so the sound must not read as an alarm.
-        NSSound(named: "Submarine")?.play()
+        let sound = NSSound(named: "Submarine")
+        sessionFence.track(sound)
+        sound?.play()
     }
 
     nonisolated public func advance(to session: DictationSessionID) {

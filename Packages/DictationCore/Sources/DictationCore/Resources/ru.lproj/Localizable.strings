@@ -469,6 +469,7 @@
 "The key you hold down while dictating" = "Клавиша, которую нужно удерживать во время диктовки";
 "The last recording heard nothing from what this Mac plays. Allow OpenRamble under Screen & System Audio Recording, then relaunch the app." = "В прошлый раз системный звук не поступал. Разрешите OpenRamble доступ в разделе «Запись экрана и системного аудио» и перезапустите приложение.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Микрофон или аудиоустройство отключены. Диктовка остановлена.";
+"No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "С микрофона не поступает звук. Проверьте, что наушники подключены к этому Mac.";
 "The microphone stopped (%@)." = "Микрофон остановился (%@).";
 "The microphone stopped responding: %@" = "Микрофон перестал отвечать: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Выбранный микрофон не подключён. Для диктовки используется системный микрофон.";

@@ -20,6 +20,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         private let lock = NSLock()
         private var handler: (@Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void)?
         private var onLost: (@Sendable () -> Void)?
+        private var onFormatChanged: (@Sendable () -> Void)?
         private var startCount = 0
         private var stopCount = 0
         private var calls: [String] = []
@@ -41,9 +42,18 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             _ handler: @escaping @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void,
             onLost: @escaping @Sendable () -> Void
         ) {
+            install(handler, onLost: onLost, onFormatChanged: onLost)
+        }
+
+        func install(
+            _ handler: @escaping @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void,
+            onLost: @escaping @Sendable () -> Void,
+            onFormatChanged: @escaping @Sendable () -> Void
+        ) {
             lock.withLock {
                 self.handler = handler
                 self.onLost = onLost
+                self.onFormatChanged = onFormatChanged
                 calls.append("install")
             }
         }
@@ -64,16 +74,24 @@ final class MicrophoneCaptureInputTests: XCTestCase {
             handler?(buffer, AVAudioTime(sampleTime: sampleTime, atRate: format.sampleRate))
         }
 
-        /// The device went away, or changed its format under the take.
+        /// The device went away.
         func deviceLost() {
             let onLost = lock.withLock { self.onLost }
             onLost?()
         }
+
+        /// The same device stayed alive but changed its stream format/rate.
+        func formatChanged() {
+            let onFormatChanged = lock.withLock { self.onFormatChanged }
+            onFormatChanged?()
+        }
     }
 
-    /// Opens fake microphones. Can wedge one open call, or fail some.
+    /// Opens fake microphones. Can wedge one open call, fail some, or switch
+    /// format across successive opens (e.g. Bluetooth A2DP -> HFP).
     private final class Opener: @unchecked Sendable {
-        let format: AVAudioFormat
+        var format: AVAudioFormat
+        var nextFormats: [AVAudioFormat] = []
         var handlerMayFollowStart = false
         var kind: MicrophoneKind = .builtIn
         private let lock = NSLock()
@@ -109,16 +127,17 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         }
 
         func open(_ device: AudioDeviceID?) throws -> any CaptureInput {
-            let (call, wedge, fails): (Int, DispatchSemaphore?, Bool) = lock.withLock {
+            let (call, wedge, fails, chosenFormat): (Int, DispatchSemaphore?, Bool, AVAudioFormat) = lock.withLock {
                 calls += 1
                 devices.append(device)
                 let fails = failuresLeft > 0
                 if fails { failuresLeft -= 1 }
-                return (calls, calls == wedgedCall ? self.wedge : nil, fails)
+                let chosen = nextFormats.isEmpty ? format : nextFormats.removeFirst()
+                return (calls, calls == wedgedCall ? self.wedge : nil, fails, chosen)
             }
             wedge?.wait()
             if fails { throw AudioCaptureError.engineUnavailable("no microphone") }
-            let input = FakeInput(format: format, handlerMayFollowStart: handlerMayFollowStart, kind: kind)
+            let input = FakeInput(format: chosenFormat, handlerMayFollowStart: handlerMayFollowStart, kind: kind)
             lock.withLock { inputs[call] = input }
             return input
         }
@@ -567,5 +586,230 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         nextInput.deviceLost()
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(failures.all.count, 1)
+    }
+
+    func testBluetoothUsesHALAndIsNeverKeptAfterStop() {
+        XCTAssertTrue(CaptureInputs.mayUseHAL(transport: kAudioDeviceTransportTypeBluetooth, inputStreamCount: 1))
+        XCTAssertTrue(CaptureInputs.mayUseHAL(transport: kAudioDeviceTransportTypeBluetoothLE, inputStreamCount: 1))
+        XCTAssertTrue(CaptureInputs.mayUseHAL(transport: kAudioDeviceTransportTypeBuiltIn, inputStreamCount: 1))
+        XCTAssertFalse(CaptureInputs.mayUseHAL(transport: kAudioDeviceTransportTypeBluetooth, inputStreamCount: 0))
+        XCTAssertFalse(CaptureInputs.mayUseHAL(transport: kAudioDeviceTransportTypeBuiltIn, inputStreamCount: 2))
+
+        XCTAssertFalse(CaptureInputs.shouldKeepAfterStop(kind: .bluetooth),
+                       "Bluetooth I/O procs must close at stop so AirPods exit HFP immediately")
+        XCTAssertTrue(CaptureInputs.shouldKeepAfterStop(kind: .builtIn))
+        XCTAssertTrue(CaptureInputs.shouldKeepAfterStop(kind: .usb))
+    }
+
+    /// Bluetooth headsets switch sample rate (48 kHz A2DP -> 24/16 kHz HFP) and
+    /// built-in mics switch 1ch <-> 3ch when a call starts. Reopening the input
+    /// in place preserves the live take instead of aborting dictation.
+    func testFormatChangeMidTakeReopensInputAndKeepsRecording() async throws {
+        let failures = FailureLog()
+        let hfp24k = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: interleavedStereo)
+        opener.kind = .bluetooth
+        opener.nextFormats = [interleavedStereo, hfp24k]
+        let capture = MicrophoneCapture(
+            directory: directory,
+            onFailure: { failures.append($0, $1) },
+            openInput: opener.open
+        )
+
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let firstInput = try XCTUnwrap(opener.input(call: 1))
+
+        // 0.5 s at 48 kHz stereo before HFP negotiates down to 24 kHz mono.
+        for start in stride(from: 0, to: 24_000, by: 512) {
+            firstInput.deliver(
+                cycle(from: start, frames: min(512, 24_000 - start), format: interleavedStereo),
+                sampleTime: AVAudioFramePosition(start)
+            )
+        }
+        firstInput.formatChanged()
+        try await waitUntil { opener.input(call: 2)?.starts == 1 }
+        XCTAssertEqual(firstInput.stops, 1, "superseded input is stopped cleanly")
+
+        let secondInput = try XCTUnwrap(opener.input(call: 2))
+        // 0.5 s at 24 kHz mono on the reopened input (sampleTime restarts at 0).
+        for start in stride(from: 0, to: 12_000, by: 480) {
+            secondInput.deliver(
+                cycle(from: start, frames: min(480, 12_000 - start), format: hfp24k),
+                sampleTime: AVAudioFramePosition(start)
+            )
+        }
+
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
+        try await waitUntil { secondInput.stops == 1 }
+
+        XCTAssertTrue(failures.all.isEmpty, "format switch should not abort dictation: \(failures.all)")
+        let samples = try XCTUnwrap(recording.samples)
+        XCTAssertEqual(Double(samples.count), 16_000, accuracy: 256, "both halves preserved at 16 kHz")
+        XCTAssertEqual(recording.lostAudio, .zero, "sampleTime reset on reopen is not lost audio")
+        XCTAssertEqual(recording.microphone, TakeMicrophone(kind: .bluetooth, sampleRate: 24_000))
+    }
+
+    /// Simulates Bluetooth SCO disconnecting mid-take (`reason:719`): audio flows,
+    /// then turns to bit-exact zeros. Capture automatically reopens once; if the
+    /// reopened input stays digitally dead, it reports `.noAudioArriving` while
+    /// preserving the prefix spoken before the drop.
+    func testMidTakeDigitalSilenceReopensThenReportsNoAudioArriving() async throws {
+        let failures = FailureLog()
+        let hfp = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: hfp)
+        opener.kind = .bluetooth
+        let fastHealth = CaptureStreamHealth.Thresholds(
+            startupNoFrames: 0.12,
+            bluetoothStartupNoFrames: 0.12,
+            midTakeNoFrames: 0.12,
+            initialDigitalSilence: 0.12,
+            bluetoothInitialDigitalSilence: 0.12,
+            midTakeDigitalSilence: 0.10,
+            maxRecoveryAttempts: 1,
+            maxTotalRecoveryAttempts: 2
+        )
+        let capture = MicrophoneCapture(
+            directory: directory,
+            onFailure: { failures.append($0, $1) },
+            openInput: opener.open,
+            streamHealthThresholds: fastHealth,
+            streamHealthPollInterval: .milliseconds(25)
+        )
+
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let firstInput = try XCTUnwrap(opener.input(call: 1))
+
+        // Real audio first, then exact zeros (SCO dropped).
+        firstInput.deliver(cycle(from: 0, frames: 1_600, format: hfp), sampleTime: 0)
+
+        // Pump exact zeros on firstInput until capture triggers reopen.
+        let pump1 = Task {
+            let zeros = AVAudioPCMBuffer(pcmFormat: hfp, frameCapacity: 1_600)!
+            zeros.frameLength = 1_600
+            memset(zeros.floatChannelData![0], 0, 1_600 * MemoryLayout<Float>.size)
+            var t: AVAudioFramePosition = 1_600
+            while opener.openCalls < 2, !Task.isCancelled {
+                firstInput.deliver(zeros, sampleTime: t)
+                t += 1_600
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        try await waitUntil { opener.input(call: 2)?.starts == 1 }
+        pump1.cancel()
+
+        // Second input also delivers only exact zeros -> live failure.
+        let secondInput = try XCTUnwrap(opener.input(call: 2))
+        let pump2 = Task {
+            let zeros = AVAudioPCMBuffer(pcmFormat: hfp, frameCapacity: 1_600)!
+            zeros.frameLength = 1_600
+            memset(zeros.floatChannelData![0], 0, 1_600 * MemoryLayout<Float>.size)
+            var t: AVAudioFramePosition = 0
+            while failures.all.isEmpty, !Task.isCancelled {
+                secondInput.deliver(zeros, sampleTime: t)
+                t += 1_600
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        try await waitUntil { failures.all.count == 1 }
+        pump2.cancel()
+
+        XCTAssertEqual(failures.all.first?.0, session)
+        XCTAssertEqual(failures.all.first?.1, .noAudioArriving)
+
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
+        XCTAssertGreaterThanOrEqual(recording.samples?.count ?? 0, 1_600, "speech before SCO drop is kept")
+    }
+
+    func testMidTakeDigitalSilenceRecoversWhenReopenedInputBringsBackAudio() async throws {
+        let failures = FailureLog()
+        let hfp = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: hfp)
+        opener.kind = .bluetooth
+        let fastHealth = CaptureStreamHealth.Thresholds(
+            startupNoFrames: 0.12,
+            bluetoothStartupNoFrames: 0.12,
+            midTakeNoFrames: 0.12,
+            initialDigitalSilence: 0.12,
+            bluetoothInitialDigitalSilence: 0.12,
+            midTakeDigitalSilence: 0.10,
+            maxRecoveryAttempts: 1,
+            maxTotalRecoveryAttempts: 2
+        )
+        let capture = MicrophoneCapture(
+            directory: directory,
+            onFailure: { failures.append($0, $1) },
+            openInput: opener.open,
+            streamHealthThresholds: fastHealth,
+            streamHealthPollInterval: .milliseconds(25)
+        )
+
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let firstInput = try XCTUnwrap(opener.input(call: 1))
+        firstInput.deliver(cycle(from: 0, frames: 1_600, format: hfp), sampleTime: 0)
+
+        let pump = Task {
+            let zeros = AVAudioPCMBuffer(pcmFormat: hfp, frameCapacity: 1_600)!
+            zeros.frameLength = 1_600
+            memset(zeros.floatChannelData![0], 0, 1_600 * MemoryLayout<Float>.size)
+            var t: AVAudioFramePosition = 1_600
+            while opener.openCalls < 2, !Task.isCancelled {
+                firstInput.deliver(zeros, sampleTime: t)
+                t += 1_600
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        try await waitUntil { opener.input(call: 2)?.starts == 1 }
+        pump.cancel()
+
+        // Reopened input delivers real speech -> take stays healthy with no failure.
+        let secondInput = try XCTUnwrap(opener.input(call: 2))
+        for i in 0..<8 {
+            secondInput.deliver(cycle(from: i * 1_600, frames: 1_600, format: hfp), sampleTime: AVAudioFramePosition(i * 1_600))
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertTrue(failures.all.isEmpty)
+
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
+        XCTAssertGreaterThanOrEqual(recording.samples?.count ?? 0, 1_600 * 9)
+    }
+
+    func testStalledInputWithZeroCallbacksReopensThenReportsNoAudioArriving() async throws {
+        let failures = FailureLog()
+        let hfp = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: hfp)
+        opener.kind = .bluetooth
+        let fastHealth = CaptureStreamHealth.Thresholds(
+            startupNoFrames: 0.08,
+            bluetoothStartupNoFrames: 0.08,
+            midTakeNoFrames: 0.08,
+            initialDigitalSilence: 0.08,
+            bluetoothInitialDigitalSilence: 0.08,
+            midTakeDigitalSilence: 0.08,
+            maxRecoveryAttempts: 1,
+            maxTotalRecoveryAttempts: 2
+        )
+        let capture = MicrophoneCapture(
+            directory: directory,
+            onFailure: { failures.append($0, $1) },
+            openInput: opener.open,
+            streamHealthThresholds: fastHealth,
+            streamHealthPollInterval: .milliseconds(20)
+        )
+
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        try await waitUntil { failures.all.count == 1 }
+        XCTAssertEqual(opener.openCalls, 2, "attempted one automatic reopen before failing")
+        XCTAssertEqual(failures.all.first?.0, session)
+        XCTAssertEqual(failures.all.first?.1, .noAudioArriving)
+
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        _ = try? await recording.durableURL()
     }
 }

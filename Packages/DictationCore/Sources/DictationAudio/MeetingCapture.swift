@@ -51,17 +51,23 @@ public actor MeetingCapture {
         public var everDeliveredAudio: Bool
         public var lastBlockAt: ContinuousClock.Instant?
         public var lastAudibleAt: ContinuousClock.Instant?
+        /// Most recent buffer containing any non-zero sample (even quiet-room
+        /// thermal/codec noise below `audibleThreshold`). Distinguishes a quiet
+        /// room from a digitally dead/SCO-dropped stream of exact zeros.
+        public var lastNonZeroAt: ContinuousClock.Instant?
 
         public init(
             everDeliveredBuffers: Bool,
             everDeliveredAudio: Bool,
             lastBlockAt: ContinuousClock.Instant? = nil,
-            lastAudibleAt: ContinuousClock.Instant? = nil
+            lastAudibleAt: ContinuousClock.Instant? = nil,
+            lastNonZeroAt: ContinuousClock.Instant? = nil
         ) {
             self.everDeliveredBuffers = everDeliveredBuffers
             self.everDeliveredAudio = everDeliveredAudio
             self.lastBlockAt = lastBlockAt
             self.lastAudibleAt = lastAudibleAt
+            self.lastNonZeroAt = lastNonZeroAt
         }
 
         public static let none = ChannelHealth(everDeliveredBuffers: false, everDeliveredAudio: false)
@@ -120,8 +126,17 @@ public actor MeetingCapture {
     private var pauses: [MeetingInterval] = []
     private var pausedAt: Date?
     private var endReason: MeetingEndReason?
-    private var microphoneRecoveryAttempted = false
+    private var lastRecoveryAt: [MeetingChannel: ContinuousClock.Instant] = [:]
+    private var recoveryAttempts: [MeetingChannel: Int] = [:]
+    private let recoveryCooldown: Duration
+    private let routeRestartDelay: Duration
+    private let routeRestartRetryDelays: [Duration]
+    private var restartTasks: [MeetingChannel: Task<Void, Never>] = [:]
     private var silentClockTask: Task<Void, Never>?
+    private let sharedMicrophoneFeed: SharedMicrophoneFeed?
+    private let sharedFeedToken = UUID()
+
+    private static let maxRecoveriesPerChannel = 6
 
     /// - Parameters:
     ///   - directory: where `audio.wav` and `peaks.bin` go; created if needed.
@@ -145,13 +160,21 @@ public actor MeetingCapture {
         onFailure: @escaping @Sendable (Failure) -> Void = { _ in },
         freeBytes: @escaping @Sendable (URL) -> Int64? = MeetingCapture.freeBytes(at:),
         probe: @escaping @Sendable () -> Void = SystemAudioProbe.play,
-        audioSink: (any MeetingAudioBlockSink)? = nil
+        audioSink: (any MeetingAudioBlockSink)? = nil,
+        routeRestartDelay: Duration = .milliseconds(150),
+        routeRestartRetryDelays: [Duration] = [.milliseconds(250), .milliseconds(600), .milliseconds(1_200)],
+        recoveryCooldown: Duration = .seconds(20),
+        sharedMicrophoneFeed: SharedMicrophoneFeed? = nil
     ) {
         self.directory = directory
         self.microphone = microphone
         self.systemAudio = systemAudio
         self.onFailure = onFailure
         self.probe = probe
+        self.routeRestartDelay = routeRestartDelay
+        self.routeRestartRetryDelays = routeRestartRetryDelays
+        self.recoveryCooldown = recoveryCooldown
+        self.sharedMicrophoneFeed = sharedMicrophoneFeed
         var active: Set<MeetingChannel> = []
         if microphone != nil { active.insert(.microphone) }
         if systemAudio != nil { active.insert(.system) }
@@ -284,13 +307,24 @@ public actor MeetingCapture {
             Task { await self.pipelineFailed(failure) }
         }
         if let microphone {
+            let feed = sharedMicrophoneFeed
+            let token = sharedFeedToken
             do {
                 try microphone.start(
-                    onBlock: { pipeline.ingest(.microphone, $0) },
+                    onBlock: {
+                        feed?.deliver(token: token, block: $0)
+                        pipeline.ingest(.microphone, $0)
+                    },
                     onFailure: { [weak self] failure in
                         guard let self else { return }
                         Task { await self.sourceFailed(.microphone, failure) }
                     }
+                )
+                let micSource = microphone as? MicrophoneAudioSource
+                feed?.publish(
+                    token: token,
+                    deviceID: { micSource?.activeDeviceID },
+                    kind: { micSource?.activeMicrophoneKind ?? .other }
                 )
             } catch let failure as MeetingSourceFailure {
                 // A meeting still has the other side. Aborting would throw
@@ -324,8 +358,11 @@ public actor MeetingCapture {
     }
 
     private func stopSources() {
+        for task in restartTasks.values { task.cancel() }
+        restartTasks.removeAll()
         silentClockTask?.cancel()
         silentClockTask = nil
+        sharedMicrophoneFeed?.unpublish(token: sharedFeedToken)
         microphone?.stop()
         systemAudio?.stop()
     }
@@ -352,31 +389,83 @@ public actor MeetingCapture {
         )
     }
 
-    /// The microphone has been delivering silence while the rest of the
-    /// recording is clearly alive. Stop it, drop a pinned device, and start
-    /// again on the default input. Once per recording: a second attempt
-    /// that also hears nothing is a fact, not a loop.
+    /// The microphone has been delivering silence (or stopped delivering
+    /// buffers) while the rest of the recording is alive. Stop it, drop a
+    /// pinned device, and start again on the default input. Rate-limited by
+    /// `recoveryCooldown` and bounded per recording so a permanently silent
+    /// device never loops, while a mid-meeting Bluetooth drop can still recover.
     public func recoverMicrophone() {
         guard state == .recording else { return }
-        guard !microphoneRecoveryAttempted else { return }
         guard let microphone else { return }
-        microphoneRecoveryAttempted = true
+        guard allowRecovery(for: .microphone) else { return }
+        restartTasks.removeValue(forKey: .microphone)?.cancel()
         microphone.stop()
         pipeline.markDown(.microphone, reason: .microphoneUnavailable)
         microphone.prepareForRecovery()
+        let feed = sharedMicrophoneFeed
+        let token = sharedFeedToken
         do {
             try microphone.start(
-                onBlock: { [pipeline] in pipeline.ingest(.microphone, $0) },
+                onBlock: { [pipeline] in
+                    feed?.deliver(token: token, block: $0)
+                    pipeline.ingest(.microphone, $0)
+                },
                 onFailure: { [weak self] failure in
                     guard let self else { return }
                     Task { await self.sourceFailed(.microphone, failure) }
                 }
             )
+            let micSource = microphone as? MicrophoneAudioSource
+            feed?.publish(
+                token: token,
+                deviceID: { micSource?.activeDeviceID },
+                kind: { micSource?.activeMicrophoneKind ?? .other }
+            )
         } catch let error as MeetingSourceFailure {
+            feed?.unpublish(token: token)
             onFailure(.microphone(error))
         } catch {
+            feed?.unpublish(token: token)
             onFailure(.microphone(.startFailed(String(describing: error))))
         }
+    }
+
+    /// Rebuilds the system audio tap when the other side went silent or stayed
+    /// unheard (for example after an AirPods A2DP<->HFP switch). Rate-limited
+    /// and bounded per recording.
+    public func recoverSystemAudio() {
+        guard state == .recording else { return }
+        guard let systemAudio else { return }
+        guard allowRecovery(for: .system) else { return }
+        restartTasks.removeValue(forKey: .system)?.cancel()
+        systemAudio.stop()
+        pipeline.markDown(.system, reason: .systemAudioRouteChange)
+        do {
+            try systemAudio.start(
+                onBlock: { [pipeline] in pipeline.ingest(.system, $0) },
+                onFailure: { [weak self] failure in
+                    guard let self else { return }
+                    Task { await self.sourceFailed(.system, failure) }
+                }
+            )
+            probe()
+        } catch let error as MeetingSourceFailure {
+            onFailure(.systemAudio(error))
+        } catch {
+            onFailure(.systemAudio(.startFailed(String(describing: error))))
+        }
+    }
+
+    private func allowRecovery(for channel: MeetingChannel) -> Bool {
+        let now = ContinuousClock.now
+        if let last = lastRecoveryAt[channel], last.duration(to: now) < recoveryCooldown {
+            return false
+        }
+        let count = recoveryAttempts[channel, default: 0]
+        guard count < Self.maxRecoveriesPerChannel else { return false }
+        lastRecoveryAt[channel] = now
+        recoveryAttempts[channel] = count + 1
+        return true
     }
 
     private func sourceFailed(_ channel: MeetingChannel, _ failure: MeetingSourceFailure) {
@@ -388,50 +477,75 @@ public actor MeetingCapture {
                 : (failure == .configurationChanged ? .systemAudioRouteChange : .systemAudioStalled)
         )
         switch (channel, failure) {
-        case (.microphone, .configurationChanged):
-            // The device moved; start again on whatever is default now. The
-            // aligner fills the seconds in between with silence and the gap
-            // is recorded, so the recording continues rather than ending.
-            guard let microphone else { return }
-            microphone.stop()
-            do {
-                try microphone.start(
-                    onBlock: { [pipeline] in pipeline.ingest(.microphone, $0) },
-                    onFailure: { [weak self] failure in
-                        guard let self else { return }
-                        Task { await self.sourceFailed(.microphone, failure) }
-                    }
-                )
-            } catch let error as MeetingSourceFailure {
-                onFailure(.microphone(error))
-            } catch {
-                onFailure(.microphone(.startFailed(String(describing: error))))
-            }
+        case (.microphone, .configurationChanged), (.system, .configurationChanged):
+            scheduleCoalescedRestart(for: channel)
         case (.microphone, _):
             onFailure(.microphone(failure))
-        case (.system, .configurationChanged):
-            // The output moved — AirPods came on, a display was plugged in.
-            // A fresh tap follows the route; the seconds in between are a
-            // gap on that channel, and the probe asks the new route whether
-            // it can be heard at all.
-            guard let systemAudio else { return }
-            systemAudio.stop()
-            do {
-                try systemAudio.start(
-                    onBlock: { [pipeline] in pipeline.ingest(.system, $0) },
-                    onFailure: { [weak self] failure in
-                        guard let self else { return }
-                        Task { await self.sourceFailed(.system, failure) }
-                    }
-                )
-                probe()
-            } catch let error as MeetingSourceFailure {
-                onFailure(.systemAudio(error))
-            } catch {
-                onFailure(.systemAudio(.startFailed(String(describing: error))))
-            }
         case (.system, _):
             onFailure(.systemAudio(failure))
+        }
+    }
+
+    /// Coalesces bursts of Core Audio route/format notifications (common during
+    /// Bluetooth A2DP<->HFP transitions) into one restart, and retries transient
+    /// start failures briefly before surfacing a channel failure.
+    private func scheduleCoalescedRestart(for channel: MeetingChannel) {
+        guard restartTasks[channel] == nil else { return }
+        let source: (any MeetingAudioSource)? = channel == .microphone ? microphone : systemAudio
+        guard let source else { return }
+        source.stop()
+
+        let settleDelay = routeRestartDelay
+        let retryDelays = routeRestartRetryDelays
+        restartTasks[channel] = Task { [weak self] in
+            if settleDelay > .zero {
+                try? await Task.sleep(for: settleDelay)
+            }
+            guard !Task.isCancelled, let self else { return }
+            await self.performCoalescedRestart(for: channel, retryDelays: retryDelays)
+        }
+    }
+
+    private func performCoalescedRestart(for channel: MeetingChannel, retryDelays: [Duration]) async {
+        defer { restartTasks[channel] = nil }
+        guard state == .recording else { return }
+        let source: (any MeetingAudioSource)? = channel == .microphone ? microphone : systemAudio
+        guard let source else { return }
+
+        var lastError: MeetingSourceFailure = .startFailed("failed to restart source")
+        for attempt in 0...retryDelays.count {
+            guard state == .recording, !Task.isCancelled else { return }
+            if attempt > 0 {
+                try? await Task.sleep(for: retryDelays[attempt - 1])
+                guard state == .recording, !Task.isCancelled else { return }
+            }
+            do {
+                let feed = channel == .microphone ? sharedMicrophoneFeed : nil
+                let token = sharedFeedToken
+                try source.start(
+                    onBlock: { [pipeline] in
+                        feed?.deliver(token: token, block: $0)
+                        pipeline.ingest(channel, $0)
+                    },
+                    onFailure: { [weak self] failure in
+                        guard let self else { return }
+                        Task { await self.sourceFailed(channel, failure) }
+                    }
+                )
+                if channel == .system { probe() }
+                return
+            } catch let error as MeetingSourceFailure {
+                lastError = error
+            } catch {
+                lastError = .startFailed(String(describing: error))
+            }
+        }
+        guard state == .recording else { return }
+        if channel == .microphone {
+            sharedMicrophoneFeed?.unpublish(token: sharedFeedToken)
+            onFailure(.microphone(lastError))
+        } else {
+            onFailure(.systemAudio(lastError))
         }
     }
 
@@ -738,6 +852,9 @@ final class MeetingPipeline: @unchecked Sendable {
         var health = channelHealth[channel] ?? .none
         health.everDeliveredBuffers = true
         health.lastBlockAt = now
+        if peak > 0 {
+            health.lastNonZeroAt = now
+        }
         if peak >= MeetingCapture.audibleThreshold {
             health.everDeliveredAudio = true
             health.lastAudibleAt = now

@@ -41,11 +41,12 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
     public static let sampleRate: Double = 16_000
 
     private let lock = NSLock()
+    private let ioQueue = DispatchQueue(label: "is.waiwai.dictation.meeting-system-audio")
+    private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.meeting-system-audio-route")
     private var tapID = AudioObjectID.max
     private var aggregateID = AudioObjectID.max
     private var ioProcID: AudioDeviceIOProcID?
-    private var routeListener: (@Sendable (UInt32, UnsafePointer<AudioObjectPropertyAddress>) -> Void)?
-    private var routeListenerBlock: AudioObjectPropertyListenerBlock?
+    private var listeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var transport: String?
 
     public init() {}
@@ -115,26 +116,48 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
             throw MeetingSourceFailure.startFailed("couldn't describe the tap's audio format")
         }
         let converter: AVAudioConverter?
-        do {
-            converter = try MicrophoneCapture.converter(from: sourceFormat, to: target) {
-                AVAudioConverter(from: $0, to: $1)
+        if MicrophoneCapture.formatsMatch(sourceFormat, target) {
+            converter = nil
+        } else if let built = AVAudioConverter(from: sourceFormat, to: target) {
+            // Stereo (2 ch) mixes L+R naturally so audio panned to either ear
+            // is kept; >2 discrete channels pick channel 0 explicitly.
+            if sourceFormat.channelCount > 2 {
+                built.channelMap = [0]
             }
-        } catch {
+            converter = built
+        } else {
             AudioHardwareDestroyAggregateDevice(aggregate)
             AudioHardwareDestroyProcessTap(tap)
-            throw MeetingSourceFailure.startFailed(String(describing: error))
+            throw MeetingSourceFailure.startFailed(
+                "couldn't convert \(Int(sourceFormat.sampleRate)) Hz / \(sourceFormat.channelCount) ch to 16 kHz mono"
+            )
+        }
+
+        let configChanged = OnceFlag()
+        let reportConfigChange: @Sendable () -> Void = {
+            guard configChanged.claim() else { return }
+            onFailure(.configurationChanged)
         }
 
         let reported = UncheckedBox(false)
         var procID: AudioDeviceIOProcID?
-        status = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregate, nil) { _, inputData, inputTime, _, _ in
+        status = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregate, ioQueue) { _, inputData, inputTime, _, _ in
             // The buffer list is wrapped, not copied: the converter reads it
-            // in place and hands back 16 kHz mono of its own.
+            // in place and hands back 16 kHz mono of its own. If Bluetooth
+            // switched profile (A2DP <-> HFP) before the property listener
+            // fired, `AVAudioPCMBuffer` returns nil on layout mismatch — report
+            // configurationChanged once so the tap rebuilds at the new format.
             guard let buffer = AVAudioPCMBuffer(
                 pcmFormat: sourceFormat,
                 bufferListNoCopy: inputData,
                 deallocator: nil
-            ), buffer.frameLength > 0 else { return }
+            ) else {
+                if inputData.pointee.mNumberBuffers > 0 {
+                    reportConfigChange()
+                }
+                return
+            }
+            guard buffer.frameLength > 0 else { return }
             let samples: [Float]
             do {
                 samples = try MicrophoneCapture.extractSamples(from: buffer, using: converter, target: target)
@@ -169,23 +192,80 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
         aggregateID = aggregate
         ioProcID = procID
 
-        // The output route moved — to AirPods, to a display. Say so once; the
-        // owner starts a fresh tap on whatever is default now and records the
-        // seconds in between as a gap.
-        var address = Self.defaultOutputAddress
-        let block: AudioObjectPropertyListenerBlock = { _, _ in onFailure(.configurationChanged) }
-        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, nil, block)
-        routeListenerBlock = block
+        // Watch both output-device switches (Mac speakers <-> AirPods) AND
+        // in-place format/rate changes on the tap, aggregate, and output device
+        // (AirPods switching A2DP 48 kHz <-> HFP 24/16 kHz without changing the
+        // default output device ID). All fire through one `OnceFlag`.
+        let routeChanged: AudioObjectPropertyListenerBlock = { _, _ in
+            reportConfigChange()
+        }
+        addListener(on: AudioObjectID(kAudioObjectSystemObject), address: Self.defaultOutputAddress, block: routeChanged)
+
+        let formatWatcher: AudioObjectPropertyListenerBlock = { _, _ in
+            let current = Self.nativeFormat(tap: tap, aggregate: aggregate, output: output)
+            let alive = Self.isAlive(aggregate) && (output.map(Self.isAlive) ?? true)
+            if !alive || Self.formatChanged(opened: native, current: current) {
+                reportConfigChange()
+            }
+        }
+        addListener(
+            on: tap,
+            address: AudioObjectPropertyAddress(
+                mSelector: kAudioTapPropertyFormat,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            ),
+            block: formatWatcher
+        )
+        for address in [
+            AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreamFormat,
+                mScope: kAudioObjectPropertyScopeInput,
+                mElement: kAudioObjectPropertyElementMain
+            ),
+            AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyNominalSampleRate,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            ),
+            AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyDeviceIsAlive,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            ),
+        ] {
+            addListener(on: aggregate, address: address, block: formatWatcher)
+        }
+        if let output {
+            for address in [
+                AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyNominalSampleRate,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                ),
+                AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyStreamFormat,
+                    mScope: kAudioObjectPropertyScopeOutput,
+                    mElement: kAudioObjectPropertyElementMain
+                ),
+                AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyDeviceIsAlive,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                ),
+            ] {
+                addListener(on: output, address: address, block: formatWatcher)
+            }
+        }
     }
 
     public func stop() {
         lock.lock()
         defer { lock.unlock() }
-        if let block = routeListenerBlock {
-            var address = Self.defaultOutputAddress
-            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, nil, block)
-            routeListenerBlock = nil
+        for (objectID, var address, block) in listeners {
+            AudioObjectRemovePropertyListenerBlock(objectID, &address, listenerQueue, block)
         }
+        listeners.removeAll()
         guard tapID != AudioObjectID.max else { return }
         // Stop, then destroy from the outside in: the IOProc, the device that
         // carried it, the tap the device was built on.
@@ -198,6 +278,18 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
         ioProcID = nil
         aggregateID = AudioObjectID.max
         tapID = AudioObjectID.max
+    }
+
+    private func addListener(
+        on objectID: AudioObjectID,
+        address: AudioObjectPropertyAddress,
+        block: @escaping AudioObjectPropertyListenerBlock
+    ) {
+        var mutableAddress = address
+        let status = AudioObjectAddPropertyListenerBlock(objectID, &mutableAddress, listenerQueue, block)
+        if status == noErr {
+            listeners.append((objectID, address, block))
+        }
     }
 
     // MARK: - Core Audio queries
@@ -222,10 +314,25 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
     /// The tap's own format first; the aggregate's input scope if that is
     /// refused; the output device's nominal rate as a last resort — assuming
     /// stereo, which every output device this could be is.
-    private struct NativeFormat {
+    struct NativeFormat: Sendable, Equatable {
         let sampleRate: Double
         let channels: Int
         let interleaved: Bool
+    }
+
+    static func formatChanged(opened: NativeFormat, current: NativeFormat) -> Bool {
+        opened != current
+    }
+
+    private static func isAlive(_ device: AudioObjectID) -> Bool {
+        var alive: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceIsAlive,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &alive) == noErr && alive != 0
     }
 
     private static func nativeFormat(tap: AudioObjectID, aggregate: AudioObjectID, output: AudioObjectID?) -> NativeFormat {

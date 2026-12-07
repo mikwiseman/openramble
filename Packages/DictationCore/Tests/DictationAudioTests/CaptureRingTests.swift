@@ -206,4 +206,34 @@ final class CaptureRingTests: XCTestCase {
 
         XCTAssertEqual(received.all.map(\.frames), [1_024])
     }
+
+    /// During a Bluetooth HFP switch or Voice Processing 1ch<->3ch transition,
+    /// Core Audio can deliver a cycle whose channel count no longer matches the
+    /// format the ring was built for before the property listener runs. Drop
+    /// that misaligned cycle cleanly instead of copying garbage samples.
+    func testMismatchedChannelTransitionCycleIsDroppedSafely() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        let received = Received()
+        _ = worker(ring, into: received)
+
+        var badSamples = [Float](repeating: 1.0, count: 512 * 3)
+        var list = AudioBufferList()
+        var time = AudioTimeStamp()
+        time.mSampleTime = 0
+        time.mFlags = .sampleTimeValid
+        badSamples.withUnsafeMutableBytes { bytes in
+            list.mNumberBuffers = 1
+            list.mBuffers = AudioBuffer(
+                mNumberChannels: 3,
+                mDataByteSize: UInt32(bytes.count),
+                mData: bytes.baseAddress
+            )
+            ring.write(&list, at: &time)
+        }
+        Cycle(value: 0.25, frames: 512, sampleTime: 512).write(into: ring)
+        ring.finish()
+
+        XCTAssertEqual(received.all.count, 1)
+        XCTAssertEqual(received.all.first?.first, 0.25)
+    }
 }
