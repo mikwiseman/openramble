@@ -232,13 +232,13 @@ final class SharedMicrophoneCaptureInput: CaptureInput, @unchecked Sendable {
 
     private func deliver(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
-        let (handler, sampleTime): (CaptureHandler?, AVAudioFramePosition) = lock.withLock {
-            guard !stopped, let handler else { return (nil, 0) }
+        let (callback, sampleTime): (CaptureHandler?, AVAudioFramePosition) = lock.withLock {
+            guard !stopped, let currentHandler = self.handler else { return (nil, 0) }
             let start = sampleCursor
             sampleCursor += AVAudioFramePosition(samples.count)
-            return (handler, start)
+            return (currentHandler, start)
         }
-        guard let handler else { return }
+        guard let callback else { return }
         guard let buffer = AVAudioPCMBuffer(
             pcmFormat: format,
             frameCapacity: AVAudioFrameCount(samples.count)
@@ -251,7 +251,7 @@ final class SharedMicrophoneCaptureInput: CaptureInput, @unchecked Sendable {
                 }
             }
         }
-        handler(buffer, AVAudioTime(sampleTime: sampleTime, atRate: format.sampleRate))
+        callback(buffer, AVAudioTime(sampleTime: sampleTime, atRate: format.sampleRate))
     }
 
     private func sourceEnded() {
