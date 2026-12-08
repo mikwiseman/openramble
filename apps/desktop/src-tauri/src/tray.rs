@@ -124,15 +124,16 @@ pub fn linux_bar(desktop: Option<&str>, theme: Option<tauri::Theme>) -> Bar {
 }
 
 /// What the tray says when pointed at: the state in words, so the picture is
-/// never the only place it is said.
-pub fn tooltip(state: TrayState, key: &str, model_ready: bool, microphone_missing: bool) -> String {
+/// never the only place it is said. The sentence's id in the language tables;
+/// the one at rest names the dictation key as `{key}`.
+pub fn tooltip(state: TrayState, model_ready: bool, microphone_missing: bool) -> &'static str {
     match state {
-        TrayState::Listening => "OpenRamble: listening".into(),
-        TrayState::Writing => "OpenRamble: writing".into(),
-        TrayState::NeedsYou if !model_ready => "OpenRamble: no voice model".into(),
-        TrayState::NeedsYou if microphone_missing => "OpenRamble: no microphone".into(),
-        TrayState::NeedsYou => "OpenRamble: your words are waiting".into(),
-        TrayState::Ready => format!("OpenRamble: hold {key} to dictate"),
+        TrayState::Listening => "tray.listening",
+        TrayState::Writing => "tray.writing",
+        TrayState::NeedsYou if !model_ready => "tray.noModel",
+        TrayState::NeedsYou if microphone_missing => "tray.noMicrophone",
+        TrayState::NeedsYou => "tray.waiting",
+        TrayState::Ready => "tray.ready",
     }
 }
 
@@ -219,9 +220,12 @@ impl Tray {
             if memory.picture == Some((state, bar)) {
                 return;
             }
-            let key = crate::adapters::hotkey::Hotkey::default().title();
             let missing = memory.take.microphone_missing;
-            let tip = tooltip(state, key, model_ready, missing);
+            let tip = app.try_state::<crate::l10n::Words>().map(|words| {
+                let key = crate::adapters::hotkey::Hotkey::default().words();
+                let key = words.say(key, &[]);
+                words.say(tooltip(state, model_ready, missing), &[("key", &key)])
+            });
             memory.picture = Some((state, bar));
             (state, bar, tip)
         };
@@ -236,7 +240,7 @@ impl Tray {
                 .flatten()
                 .map_or(1.0, |monitor| monitor.scale_factor());
             let _ = icon.set_icon(Some(picture(state, picture_size(scale), bar)));
-            let _ = icon.set_tooltip(Some(tip));
+            let _ = icon.set_tooltip(tip);
         });
     }
 
@@ -266,6 +270,27 @@ pub fn refresh(app: &tauri::AppHandle) {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .picture = None;
     tray.show(app, &block);
+}
+
+/// The tray menu's items, kept so that their words can change with the
+/// language.
+pub struct TrayMenu {
+    pub settings: tauri::menu::MenuItem<tauri::Wry>,
+    pub quit: tauri::menu::MenuItem<tauri::Wry>,
+}
+
+/// Say everything the tray says again, in the language chosen now: the menu
+/// and the words under the pointer.
+pub fn speak(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let (Some(menu), Some(words)) = (
+        app.try_state::<TrayMenu>(),
+        app.try_state::<crate::l10n::Words>(),
+    ) {
+        let _ = menu.settings.set_text(words.say("settings", &[]));
+        let _ = menu.quit.set_text(words.say("tray.quit", &[]));
+    }
+    refresh(app);
 }
 
 /// The tray icon's id.
@@ -380,22 +405,63 @@ mod tests {
         assert_eq!(linux_bar(Some("XFCE"), Some(Dark)), Bar::Dark);
     }
 
+    /// The words under the pointer, as the tray would say them in `code`.
+    fn tip(code: &str, state: TrayState, model_ready: bool, microphone_missing: bool) -> String {
+        let language = crate::l10n::named(code).unwrap();
+        let key = crate::l10n::say(language, Hotkey::default().words(), &[]);
+        let id = tooltip(state, model_ready, microphone_missing);
+        crate::l10n::say(language, id, &[("key", &key)])
+    }
+
     /// The words under the pointer name what needs the person.
     #[test]
     fn the_tooltip_says_what_needs_you() {
-        let key = Hotkey::default().title();
         assert_eq!(
-            tooltip(TrayState::NeedsYou, key, false, false),
-            "OpenRamble: no voice model"
+            tip("en", TrayState::NeedsYou, false, false),
+            "OpenRamble: no speech model"
         );
         assert_eq!(
-            tooltip(TrayState::NeedsYou, key, true, true),
+            tip("en", TrayState::NeedsYou, true, true),
             "OpenRamble: no microphone"
         );
         assert_eq!(
-            tooltip(TrayState::NeedsYou, key, true, false),
+            tip("en", TrayState::NeedsYou, true, false),
             "OpenRamble: your words are waiting"
         );
+    }
+
+    /// The tray speaks the chosen language, and names the key in it.
+    #[test]
+    fn the_tooltip_follows_the_language() {
+        assert_eq!(
+            tip("en", TrayState::Ready, true, false),
+            "OpenRamble: hold right Ctrl to dictate"
+        );
+        assert_eq!(
+            tip("ru", TrayState::Ready, true, false),
+            "OpenRamble: удерживайте правый Ctrl, чтобы диктовать"
+        );
+        assert_eq!(
+            tip("ru", TrayState::Listening, true, false),
+            "OpenRamble: слушаю"
+        );
+        assert_eq!(
+            tip("ru", TrayState::NeedsYou, false, false),
+            "OpenRamble: нет речевой модели"
+        );
+        // Every state has its words, with nothing left to fill in.
+        for state in [
+            TrayState::Ready,
+            TrayState::Listening,
+            TrayState::Writing,
+            TrayState::NeedsYou,
+        ] {
+            for (model_ready, microphone_missing) in [(true, false), (false, false), (true, true)] {
+                let said = tip("en", state, model_ready, microphone_missing);
+                assert!(said.starts_with("OpenRamble: "), "{said}");
+                assert!(!said.contains('{'), "{said}");
+            }
+        }
     }
 
     /// 16 pixels at 100 %, and the drawn size that fits each common scale.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,7 +43,7 @@
 
       /* Measured, and the window is made exactly this size. The margin keeps
          the capsule clear of the taskbar and the screen edge, and holds its
-         shadow. */
+         shadow. The corner is the window's own, whichever way the text runs. */
       #stage { position: absolute; top: 0; left: 0; width: max-content; padding: calc(6 * var(--grid)); }
 
       /* ---------- the capsule ---------- */
@@ -54,7 +54,8 @@
         height: var(--size-capsule-height);
         min-width: var(--size-capsule-min-width);
         max-width: var(--size-capsule-max-width);
-        padding: 0 calc(4 * var(--grid)) 0 14px;
+        padding-block: 0;
+        padding-inline: 14px calc(4 * var(--grid));
         border-radius: var(--size-capsule-radius);
         background: var(--soft);
         box-shadow:
@@ -135,7 +136,7 @@
       }
       /* what else you must know, in ink: it is not a footnote */
       .note { margin: 0; font: var(--t-note); color: var(--ink); }
-      /* the action, then the way out beside it, on the panel's left edge */
+      /* the action, then the way out beside it, where the panel's lines begin */
       .actions { display: flex; align-items: center; gap: var(--size-button-gap); }
       #act[hidden] + .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
 
@@ -249,7 +250,7 @@
           <span id="reason"></span>
         </p>
         <div class="said">
-          <p class="words" id="words"></p>
+          <p class="words" id="words" dir="auto"></p>
           <p class="note" id="note" hidden></p>
         </div>
         <div class="actions">
@@ -260,47 +261,20 @@
     </main>
 
     <script type="module">
+      import { words } from "./l10n.mjs";
+
       const invoke = window.__TAURI__.core.invoke;
       const listen = window.__TAURI__.event.listen;
 
       const el = (id) => document.getElementById(id);
       const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-      // Every word the block can say, in English and in Russian, side by side
-      // so that one cannot be written without the other. The app's own words
-      // are lowercase; sentences, names and the keys' own legends keep their
-      // capitals.
-      const words = {
-        writing: ["writing", "записываю"],
-        notPasted: ["Not pasted.", "Не вставлено."],
-        copied: ["Copied. Press Ctrl+V to paste.", "Скопировано. Нажмите Ctrl+V, чтобы вставить."],
-        notKept: [
-          "This dictation couldn’t be saved to history.",
-          "Не удалось сохранить эту диктовку в истории.",
-        ],
-        pastes: ["pastes", "вставит"],
-        copies: ["copies", "скопирует"],
-        paste: ["paste", "вставить"],
-        copy: ["copy", "скопировать"],
-        later: ["later", "позже"],
-        laterKeeps: ["Keeps the words in history", "Сохраняет слова в истории"],
-        pasted: ["pasted", "вставлено"],
-        copiedShort: ["copied · Ctrl+V pastes", "скопировано · Ctrl+V вставит"],
-        kept: ["kept", "сохранено"],
-        noMicrophone: ["no microphone", "нет микрофона"],
-        microphonePermission: ["allow mic access", "разрешите доступ к микрофону"],
-        listening: ["listening", "слушаю"],
-        // The dictation key, as it is drawn on its cap: the side in
-        // lowercase, the key as its own legend.
-        rightControl: ["right Ctrl", "правый Ctrl"],
-        rightAlt: ["right Alt", "правый Alt"],
-        rightShift: ["right Shift", "правый Shift"],
-        leftControl: ["left Ctrl", "левый Ctrl"],
-      };
-
-      // Read each time, so the block follows the system's language.
-      const russian = () => (navigator.language || "en").toLowerCase().startsWith("ru");
-      const say = (name) => words[name][russian() ? 1 : 0];
+      // Every word the block says comes from the language tables, by its id
+      // (ui/l10n.mjs). The app's own words are drawn as labels, in lowercase;
+      // sentences, names and the keys' own legends keep their capitals. Until
+      // the words arrive, a block that came first waits in `latest`.
+      let say = null;
+      let latest = null;
 
       // ---------- the skyline ----------
       // Five columns of five blocks, moved by the microphone's level. A block
@@ -359,8 +333,8 @@
           cells.forEach((_, c) => grow(c, 1 + Math.round(level * (ROWS - 1) * shape[c] * wobble[c]), now));
         }, still.matches ? 250 : 40);
       }
-      // After the key comes up: no colour at once, the columns drop right to
-      // left 20 ms apart, and the row goes by 240 ms.
+      // After the key comes up: no colour at once, the columns drop from the
+      // last back to the first 20 ms apart, and the row goes by 240 ms.
       function packAway() {
         clearInterval(timer);
         delete sky.dataset.live;
@@ -393,14 +367,46 @@
         for (const id of ["sky", "dots", "done", "need", "word", "clock"]) el(id).toggleAttribute("hidden", !shown.includes(id));
       }
 
+      // ---------- saying ----------
+      // What a block says, apart from what it draws. Said when the block
+      // arrives and again, on its own, when the language changes.
+      function sayTake({ mark }) {
+        const word = say.label(mark === "working" ? "take.writing" : "take.listening");
+        el("word").textContent = mark === "working" ? word : "";
+        el("caps").setAttribute("aria-label", word);
+      }
+
+      function sayEnding({ ending }) {
+        const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
+        el("word").textContent = word;
+        el("caps").setAttribute("aria-label", word);
+      }
+
+      function sayWaiting({ copied, job, key }) {
+        el("note").textContent = say.say("take.notKept");
+        el("reason").textContent = copied
+          ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
+          : say.say("take.notPasted");
+        el("act").setAttribute("aria-label", say.say(job === "copy" ? "take.copy" : "take.paste"));
+        // The key as it is drawn on its cap: its side in the language in
+        // use, then the legend printed on the key.
+        el("key").textContent = say.say(`key.${key}`);
+        el("verb").textContent = say.label(job === "copy" ? "take.copies" : "take.pastes");
+        el("later").textContent = say.label("take.later");
+        el("later").title = say.say("take.laterKeeps");
+      }
+
+      function sayBlock(block) {
+        if (block.kind === "take") sayTake(block);
+        if (block.kind === "ending") sayEnding(block);
+        if (block.kind === "waiting") sayWaiting(block);
+      }
+
       let mark = "";
       function drawTake({ mark: next, elapsedMs }) {
-        el("caps").setAttribute("aria-label", say("listening"));
         if (next === "working") {
           // Still writing after half a second: the blue dots land, and the word.
           only("dots", "word");
-          el("word").textContent = say("writing");
-          el("caps").setAttribute("aria-label", say("writing"));
           const dots = el("dots");
           dots.style.animation = "none";
           void dots.offsetWidth;
@@ -437,27 +443,18 @@
         sign.classList.remove("is-new");
         void sign.getBoundingClientRect();
         sign.classList.add("is-new");
-        el("word").textContent = say(ending === "copied" ? "copiedShort" : ending);
-        el("caps").setAttribute("aria-label", el("word").textContent);
       }
 
-      function drawWaiting({ words: said, copied, job, keptNowhereElse, key, keyDown }) {
+      function drawWaiting({ words: said, copied, keptNowhereElse, keyDown }) {
         // textContent, never innerHTML: these are dictated words.
         el("words").textContent = said;
         el("note").hidden = !keptNowhereElse;
-        el("note").textContent = say("notKept");
         // On the clipboard the words are safe: the green sign, and only the
         // way out. Otherwise the yellow one, and the key that lands them.
-        el("reason").textContent = say(copied ? "copied" : "notPasted");
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
         el("act").hidden = copied;
-        el("act").setAttribute("aria-label", say(job));
-        el("key").textContent = say(key);
         el("key").toggleAttribute("data-down", keyDown);
-        el("verb").textContent = say(job === "copy" ? "copies" : "pastes");
-        el("later").textContent = say("later");
-        el("later").title = say("laterKeeps");
       }
 
       let shown = "hidden";
@@ -487,9 +484,16 @@
         rest();
       }
 
+      // The window is made the size the block came to, and shown then.
+      function fit() {
+        const box = el("stage").getBoundingClientRect();
+        invoke("take_block_fits", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+      }
+
       function draw(block) {
+        latest = block;
+        if (!say) return;
         stopClock();
-        document.documentElement.lang = russian() ? "ru" : "en";
         const kind = block.kind;
         if (kind !== "take") {
           clearInterval(timer);
@@ -506,6 +510,7 @@
         if (kind === "take") drawTake(block);
         if (kind === "waiting") drawWaiting(block);
         if (kind === "ending") drawEnding(block);
+        sayBlock(block);
 
         // The capsule arrives once; after that it only changes.
         const surface = el(kind === "waiting" ? "panel" : "caps");
@@ -516,10 +521,25 @@
           surface.style.animation = "";
         }
         shown = kind;
+        fit();
+      }
 
-        // The window is made the size the block came to, and shown then.
-        const box = el("stage").getBoundingClientRect();
-        invoke("take_block_fits", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+      // The words, in the language in use: once when they arrive, and again
+      // whenever the language changes. A block already on screen says itself
+      // again where it stands, and the window takes its new size; a take's
+      // clock and columns are not touched.
+      function speak(page) {
+        const first = !say;
+        say = words(page);
+        document.documentElement.lang = say.language;
+        document.documentElement.dir = say.direction;
+        if (!latest) return;
+        if (first) {
+          draw(latest);
+        } else if (shown !== "hidden") {
+          sayBlock(latest);
+          fit();
+        }
       }
 
       el("act").addEventListener("click", () => invoke("take_block_act"));
@@ -542,6 +562,11 @@
       });
       invoke("take_block").then((block) => {
         if (!arrived) draw(block);
+      });
+
+      listen("language", ({ payload }) => speak(payload));
+      invoke("l10n").then((page) => {
+        if (!say) speak(page);
       });
     </script>
   </body>

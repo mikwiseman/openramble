@@ -47,16 +47,13 @@ pub enum InjectionTier {
 }
 
 impl InjectionTier {
-    /// What to tell the person. `None` when nothing needs saying.
+    /// What to tell the person, as the sentence's id in the language tables.
+    /// `None` when nothing needs saying.
     pub fn notice(self) -> Option<&'static str> {
         match self {
             InjectionTier::Direct | InjectionTier::VirtualDevice => None,
             InjectionTier::CompositorProtocol => None,
-            InjectionTier::ClipboardOnly => Some(
-                "This desktop does not allow applications to type into other windows. \
-                 Dictated text is placed on the clipboard — press paste to insert it. \
-                 Installing ydotool lets OpenRamble insert it for you.",
-            ),
+            InjectionTier::ClipboardOnly => Some("notice.clipboardOnly"),
         }
     }
 
@@ -91,15 +88,13 @@ pub struct SessionCapabilities {
 }
 
 impl SessionCapabilities {
-    /// Everything a person should be told, in plain sentences.
+    /// Everything a person should be told: plain sentences, each named by
+    /// its id in the language tables.
     ///
     /// Empty when the session can do everything.
     pub fn notices(&self) -> Vec<&'static str> {
         if self.hotkey == HotkeyCapability::Unavailable {
-            return vec![
-                "Keyboard dictation is unavailable in this Wayland session. \
-                 Sign in to an X11 session to use the dictation key.",
-            ];
+            return vec!["notice.noKey"];
         }
 
         let mut notices = Vec::new();
@@ -107,10 +102,7 @@ impl SessionCapabilities {
             notices.push(notice);
         }
         if self.hotkey == HotkeyCapability::ToggleOnly {
-            notices.push(
-                "This desktop reports only when the dictation key is pressed, not when it \
-                 is released. Press once to start dictating and again to stop.",
-            );
+            notices.push("notice.toggleOnly");
         }
         notices
     }
@@ -230,6 +222,20 @@ fn which(command: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// What the session tells the person, as the English table says it.
+    fn said(session: &SessionCapabilities) -> Vec<String> {
+        let english = crate::l10n::named("en").unwrap();
+        session
+            .notices()
+            .into_iter()
+            .map(|id| {
+                let sentence = crate::l10n::say(english, id, &[]);
+                assert_ne!(sentence, id, "no sentence for {id}");
+                sentence
+            })
+            .collect()
+    }
+
     #[test]
     fn the_wayland_socket_outranks_what_the_session_claims() {
         // A session can be launched under Wayland while the variable still says
@@ -310,7 +316,7 @@ mod tests {
             hotkey: HotkeyCapability::HoldToTalk,
         };
         assert!(!limited.is_fully_supported());
-        let notices = limited.notices();
+        let notices = said(&limited);
         assert_eq!(notices.len(), 1);
         // It says what to do about it, not merely what is wrong.
         assert!(notices[0].contains("clipboard"), "{}", notices[0]);
@@ -325,8 +331,7 @@ mod tests {
             hotkey: choose_hotkey(DisplayServer::Wayland),
         };
         assert_eq!(session.hotkey, HotkeyCapability::Unavailable);
-        assert!(session
-            .notices()
+        assert!(said(&session)
             .iter()
             .any(|notice| notice.contains("Wayland") && notice.contains("X11")));
     }
@@ -338,7 +343,7 @@ mod tests {
             injection: InjectionTier::VirtualDevice,
             hotkey: HotkeyCapability::ToggleOnly,
         };
-        let notices = toggle.notices();
+        let notices = said(&toggle);
         assert_eq!(notices.len(), 1);
         assert!(notices[0].contains("again to stop"), "{}", notices[0]);
     }

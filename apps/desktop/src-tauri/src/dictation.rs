@@ -86,7 +86,7 @@ const SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
 };
 
 /// The application's own directory for things it keeps.
-fn support_root() -> Option<PathBuf> {
+pub fn support_root() -> Option<PathBuf> {
     let models = models_root()?;
     // Models live inside it, so its parent is the root itself.
     models.parent().map(Path::to_path_buf)
