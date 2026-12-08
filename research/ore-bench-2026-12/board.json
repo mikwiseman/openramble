@@ -1,0 +1,454 @@
+{
+  "generated_at": "2026-12-08T22:04:37Z",
+  "machine": "arm64 / macOS 27.0.1",
+  "support_logs": {
+    "files": 7,
+    "pre_ore_6_10s": {
+      "n": 18,
+      "p50": 125.5,
+      "p90": 151.8
+    },
+    "ore_6_10s": {
+      "n": 87,
+      "p50": 148.0,
+      "p90": 225.0,
+      "p95": 307.5
+    },
+    "ore_all": {
+      "n": 588,
+      "freeze_p50": 50.0,
+      "engine_p50": 134.5,
+      "engine_p95": 271.89999999999986,
+      "total_p50": 187.0,
+      "total_p95": 371.4999999999998,
+      "paste_p50": 215.0
+    }
+  },
+  "suites": {
+    "fleurs200": {
+      "ore-metal-v3-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 52.8,
+        "p95_ms": 102.9,
+        "p99_ms": 133.6,
+        "keyup_p50_ms": 52.8,
+        "rtf": 0.0057,
+        "x_realtime": 174.3,
+        "wer_en": 5.57,
+        "wer_ru": 5.95,
+        "wer_pooled": 5.75,
+        "lost_words": 0,
+        "load_s": 0.05,
+        "footprint_mb": 238.0,
+        "rss_mb": 62.0,
+        "label": "ORE Metal (Q8_0)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (Q8_0)",
+        "model_mb": 739.5,
+        "memory_note": null
+      },
+      "ore-cpu-v3-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 255.9,
+        "p95_ms": 446.3,
+        "p99_ms": 593.4,
+        "keyup_p50_ms": 255.9,
+        "rtf": 0.0267,
+        "x_realtime": 37.5,
+        "wer_en": 5.57,
+        "wer_ru": 6.06,
+        "wer_pooled": 5.8,
+        "lost_words": 0,
+        "load_s": 0.0,
+        "footprint_mb": 188.0,
+        "rss_mb": 927.0,
+        "label": "ORE CPU 4t (Q8_0)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (Q8_0)",
+        "model_mb": 739.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.05,
+          "ci95": [
+            -0.05,
+            0.17
+          ]
+        }
+      },
+      "tcpp-metal-v3-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 100.2,
+        "p95_ms": 172.4,
+        "p99_ms": 252.2,
+        "keyup_p50_ms": null,
+        "rtf": 0.0106,
+        "x_realtime": 94.3,
+        "wer_en": 5.57,
+        "wer_ru": 5.95,
+        "wer_pooled": 5.75,
+        "lost_words": 0,
+        "load_s": 1.21,
+        "footprint_mb": 323.0,
+        "rss_mb": 299.0,
+        "label": "transcribe.cpp Metal (Q8_0)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (Q8_0)",
+        "model_mb": 739.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "tcpp-cpu-v3-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 415.5,
+        "p95_ms": 802.5,
+        "p99_ms": 1094.2,
+        "keyup_p50_ms": null,
+        "rtf": 0.044,
+        "x_realtime": 22.7,
+        "wer_en": 5.52,
+        "wer_ru": 6.06,
+        "wer_pooled": 5.77,
+        "lost_words": 0,
+        "load_s": 0.2,
+        "footprint_mb": 686.0,
+        "rss_mb": 1464.0,
+        "label": "transcribe.cpp CPU 4t (Q8_0)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (Q8_0)",
+        "model_mb": 739.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.02,
+          "ci95": [
+            -0.1,
+            0.15
+          ]
+        }
+      },
+      "fluidaudio-ane-v3": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 59.6,
+        "p95_ms": 122.8,
+        "p99_ms": 148.6,
+        "keyup_p50_ms": null,
+        "rtf": 0.0064,
+        "x_realtime": 155.6,
+        "wer_en": 6.08,
+        "wer_ru": 7.44,
+        "wer_pooled": 6.72,
+        "lost_words": 9,
+        "load_s": 0.21,
+        "footprint_mb": 59.0,
+        "rss_mb": 109.0,
+        "label": "FluidAudio CoreML (ANE)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (CoreML)",
+        "model_mb": 483.1,
+        "memory_note": "ANE hides model outside process footprint",
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.97,
+          "ci95": [
+            0.4,
+            1.58
+          ]
+        }
+      },
+      "sherpa-cpu-v3-int8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 278.6,
+        "p95_ms": 512.9,
+        "p99_ms": 818.1,
+        "keyup_p50_ms": null,
+        "rtf": 0.0295,
+        "x_realtime": 33.9,
+        "wer_en": 7.62,
+        "wer_ru": 8.77,
+        "wer_pooled": 8.16,
+        "lost_words": 13,
+        "load_s": 0.93,
+        "footprint_mb": 2196.0,
+        "rss_mb": 2212.0,
+        "label": "sherpa-onnx CPU 4t (int8)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (ONNX int8)",
+        "model_mb": 670.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 2.41,
+          "ci95": [
+            1.52,
+            3.34
+          ]
+        }
+      },
+      "mlx-gpu-v3-bf16": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 161.9,
+        "p95_ms": 356.1,
+        "p99_ms": 580.7,
+        "keyup_p50_ms": null,
+        "rtf": 0.0179,
+        "x_realtime": 55.8,
+        "wer_en": 5.89,
+        "wer_ru": 6.38,
+        "wer_pooled": 6.12,
+        "lost_words": 0,
+        "load_s": 0.51,
+        "footprint_mb": 18335.0,
+        "rss_mb": 841.0,
+        "label": "parakeet-mlx GPU (bf16)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (MLX bf16)",
+        "model_mb": 2508.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.37,
+          "ci95": [
+            -0.03,
+            0.77
+          ]
+        }
+      },
+      "ore-metal-voice-v3-q4km": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 52.6,
+        "p95_ms": 84.7,
+        "p99_ms": 117.2,
+        "keyup_p50_ms": 52.6,
+        "rtf": 0.0054,
+        "x_realtime": 185.1,
+        "wer_en": 5.71,
+        "wer_ru": 5.47,
+        "wer_pooled": 5.6,
+        "lost_words": 0,
+        "load_s": 0.07,
+        "footprint_mb": 235.0,
+        "rss_mb": 60.0,
+        "label": "ORE Metal (Voice v3 Q4_K_M — shipped)",
+        "group": "product_ref",
+        "weights": "OpenRamble Voice v3 (Q4_K_M)",
+        "model_mb": 486.3,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": -0.15,
+          "ci95": [
+            -0.69,
+            0.38
+          ]
+        }
+      },
+      "ore-metal-voice-v4-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 52.3,
+        "p95_ms": 89.6,
+        "p99_ms": 120.7,
+        "keyup_p50_ms": 52.3,
+        "rtf": 0.0054,
+        "x_realtime": 183.8,
+        "wer_en": 5.61,
+        "wer_ru": 4.94,
+        "wer_pooled": 5.3,
+        "lost_words": 0,
+        "load_s": 0.12,
+        "footprint_mb": 238.0,
+        "rss_mb": 63.0,
+        "label": "ORE Metal (Voice v4 flagship Q8_0)",
+        "group": "product_ref",
+        "weights": "OpenRamble Voice v4 flagship-b6 (Q8_0)",
+        "model_mb": 740.4,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": -0.45,
+          "ci95": [
+            -0.98,
+            0.1
+          ]
+        }
+      },
+      "thestage-metal-q8": {
+        "n_clips": 200,
+        "n_samples": 400,
+        "p50_ms": 723.4,
+        "p95_ms": 951.3,
+        "p99_ms": 1114.5,
+        "keyup_p50_ms": null,
+        "rtf": 0.073,
+        "x_realtime": 13.7,
+        "wer_en": 5.43,
+        "wer_ru": 4.41,
+        "wer_pooled": 4.95,
+        "lost_words": 0,
+        "load_s": 0.22,
+        "footprint_mb": 256.0,
+        "rss_mb": 213.0,
+        "label": "TheStage Whisper Turbo (Metal Q8_0)",
+        "group": "product_ref",
+        "weights": "TheStage Whisper Large-v3 Turbo (Q8_0)",
+        "model_mb": 886.4,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": -0.8,
+          "ci95": [
+            -1.58,
+            -0.02
+          ]
+        }
+      }
+    },
+    "cadence5s": {
+      "ore-metal-v3-q8": {
+        "n_clips": 10,
+        "n_samples": 20,
+        "p50_ms": 56.6,
+        "p95_ms": 86.7,
+        "p99_ms": 88.4,
+        "keyup_p50_ms": 104.8,
+        "rtf": 0.0067,
+        "x_realtime": 149.1,
+        "wer_en": 5.26,
+        "wer_ru": 5.13,
+        "wer_pooled": 5.2,
+        "lost_words": 0,
+        "load_s": 0.04,
+        "footprint_mb": 195.0,
+        "rss_mb": 50.0,
+        "label": "ORE Metal (Q8_0)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (Q8_0)",
+        "model_mb": 739.5,
+        "memory_note": null
+      },
+      "fluidaudio-ane-v3": {
+        "n_clips": 10,
+        "n_samples": 20,
+        "p50_ms": 75.8,
+        "p95_ms": 232.2,
+        "p99_ms": 350.7,
+        "keyup_p50_ms": null,
+        "rtf": 0.0117,
+        "x_realtime": 85.3,
+        "wer_en": 4.21,
+        "wer_ru": 5.13,
+        "wer_pooled": 4.62,
+        "lost_words": 0,
+        "load_s": 0.17,
+        "footprint_mb": 46.0,
+        "rss_mb": 90.0,
+        "label": "FluidAudio CoreML (ANE)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (CoreML)",
+        "model_mb": 483.1,
+        "memory_note": "ANE hides model outside process footprint",
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": -0.58,
+          "ci95": [
+            -1.72,
+            0.0
+          ]
+        }
+      },
+      "mlx-gpu-v3-bf16": {
+        "n_clips": 10,
+        "n_samples": 20,
+        "p50_ms": 143.7,
+        "p95_ms": 503.8,
+        "p99_ms": 627.1,
+        "keyup_p50_ms": null,
+        "rtf": 0.0211,
+        "x_realtime": 47.4,
+        "wer_en": 5.26,
+        "wer_ru": 6.41,
+        "wer_pooled": 5.78,
+        "lost_words": 0,
+        "load_s": 0.56,
+        "footprint_mb": 4202.0,
+        "rss_mb": 832.0,
+        "label": "parakeet-mlx GPU (bf16)",
+        "group": "same_weights_v3",
+        "weights": "Base Parakeet v3 (MLX bf16)",
+        "model_mb": 2508.5,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.58,
+          "ci95": [
+            0.0,
+            2.08
+          ]
+        }
+      },
+      "ore-metal-voice-v3-q4km": {
+        "n_clips": 10,
+        "n_samples": 20,
+        "p50_ms": 56.7,
+        "p95_ms": 85.3,
+        "p99_ms": 89.2,
+        "keyup_p50_ms": 106.2,
+        "rtf": 0.0066,
+        "x_realtime": 150.8,
+        "wer_en": 5.26,
+        "wer_ru": 3.85,
+        "wer_pooled": 4.62,
+        "lost_words": 0,
+        "load_s": 0.04,
+        "footprint_mb": 193.0,
+        "rss_mb": 48.0,
+        "label": "ORE Metal (Voice v3 Q4_K_M — shipped)",
+        "group": "product_ref",
+        "weights": "OpenRamble Voice v3 (Q4_K_M)",
+        "model_mb": 486.3,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": -0.58,
+          "ci95": [
+            -1.91,
+            0.0
+          ]
+        }
+      },
+      "ore-metal-voice-v4-q8": {
+        "n_clips": 10,
+        "n_samples": 20,
+        "p50_ms": 57.5,
+        "p95_ms": 78.5,
+        "p99_ms": 81.9,
+        "keyup_p50_ms": 108.1,
+        "rtf": 0.0066,
+        "x_realtime": 151.0,
+        "wer_en": 6.32,
+        "wer_ru": 5.13,
+        "wer_pooled": 5.78,
+        "lost_words": 0,
+        "load_s": 0.05,
+        "footprint_mb": 194.0,
+        "rss_mb": 48.0,
+        "label": "ORE Metal (Voice v4 flagship Q8_0)",
+        "group": "product_ref",
+        "weights": "OpenRamble Voice v4 flagship-b6 (Q8_0)",
+        "model_mb": 740.4,
+        "memory_note": null,
+        "wer_delta_vs_ore_v3": {
+          "delta_pp": 0.58,
+          "ci95": [
+            0.0,
+            1.8
+          ]
+        }
+      }
+    }
+  }
+}
