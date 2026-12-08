@@ -272,12 +272,14 @@ struct OpenRambleApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
-        // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
-        // infinite recursion before any window or accessibility client attaches.
-        AccessibilityLabelRecursionGuard.install()
         // Before anything is drawn: the first window already speaks the Mac's
         // language, without asking on the Welcome screen.
         L10n.shared.followTheMacUntilChosen()
+        // Before AppKit starts: it decides once which way window frames run.
+        InterfaceDirection.applyAtLaunch(language: L10n.shared.language)
+        // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
+        // infinite recursion before any window or accessibility client attaches.
+        AccessibilityLabelRecursionGuard.install()
     }
 
     var body: some Scene {

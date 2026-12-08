@@ -81,6 +81,6 @@ extension View {
     func followingInterfaceLanguage() -> some View {
         let language = L10n.shared.language
         return environment(\.locale, language.locale)
-            .environment(\.layoutDirection, language.isRightToLeft ? .rightToLeft : .leftToRight)
+            .environment(\.layoutDirection, InterfaceDirection.ofContent(in: language))
     }
 }

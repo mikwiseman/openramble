@@ -69,6 +69,7 @@ struct RecordingsWindow: View {
                     .accessibilityHidden(true)
             }
             .navigationSplitViewColumnWidth(min: 248, ideal: 296, max: 390)
+            .followingInterfaceLanguage()
         } detail: {
             VStack(spacing: 0) {
                 if let waiting = state.waitingWords {
@@ -93,7 +94,11 @@ struct RecordingsWindow: View {
             .frame(minWidth: 440)
             .background(Bauspiel.Palette.page)
             .clipped()
+            .followingInterfaceLanguage()
         }
+        // The sidebar's side belongs to the window frame, which macOS turns
+        // only at launch. The two columns above follow the language at once.
+        .followingTheWindowFrame()
         .frame(minWidth: 860, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History & Recordings"))
