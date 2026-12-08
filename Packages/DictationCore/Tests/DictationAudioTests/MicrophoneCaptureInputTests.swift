@@ -729,10 +729,15 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         let hfp = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
         let opener = Opener(format: hfp)
         opener.kind = .bluetooth
+        // Only the silence limit is under test, so only it is short. Once the
+        // input has been reopened, the recovery budget is spent and any gap
+        // without frames is a failure; on a slow machine the pauses between
+        // this test's own deliveries passed 0.12 s and failed it. The limits
+        // on a gap are therefore backstops of seconds, not part of the case.
         let fastHealth = CaptureStreamHealth.Thresholds(
-            startupNoFrames: 0.12,
-            bluetoothStartupNoFrames: 0.12,
-            midTakeNoFrames: 0.12,
+            startupNoFrames: 10,
+            bluetoothStartupNoFrames: 10,
+            midTakeNoFrames: 10,
             initialDigitalSilence: 0.12,
             bluetoothInitialDigitalSilence: 0.12,
             midTakeDigitalSilence: 0.10,
