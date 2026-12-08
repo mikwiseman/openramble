@@ -364,6 +364,15 @@ void ore_session_set_gpu_enabled(ore_session * s, int enabled) {
     ore_atomic_store_i32(&s->gpu_enabled, enabled ? 1 : 0);
 }
 
+void ore_session_prewarm_gpu(ore_session * s) {
+    if (!s) return;
+#if ORE_HAS_METAL
+    if (!ore_session_gpu_allowed(s)) return;
+    if (ore_atomic_load_i32(&s->in_flight) != 0) return;
+    if (s->metal) ore_metal_session_prewarm(s->metal);
+#endif
+}
+
 void ore_session_set_active_threads(ore_session * s, int threads) {
     if (!s) return;
     ore_pool_set_active_threads(s->pool, threads);
@@ -410,14 +419,21 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
         // of its length. A model with no rule for cutting long audio is given
         // at most two minutes.
         if (!m->has_vad && n_samples > 120 * m->mel.sample_rate) return ORE_ERR_INVALID;
-        return run_piece(s, samples, n_samples, 0.0, -1.0);
+        ore_atomic_store_i32(&s->in_flight, 1);
+        const ore_status st = run_piece(s, samples, n_samples, 0.0, -1.0);
+        ore_atomic_store_i32(&s->in_flight, 0);
+        return st;
     }
 
     // Longer than one segment: cut at pauses, recognize each piece as a clip
     // of its own, and join the results.
+    ore_atomic_store_i32(&s->in_flight, 1);
     ore_segment * seg   = NULL;
     int           n_seg = 0;
-    if (!ore_segments(s, samples, n_samples, &seg, &n_seg)) return failure(s);
+    if (!ore_segments(s, samples, n_samples, &seg, &n_seg)) {
+        ore_atomic_store_i32(&s->in_flight, 0);
+        return failure(s);
+    }
     ore_status   st   = ORE_OK;
     const double rate = (double) m->mel.sample_rate;
     for (int i = 0; i < n_seg && st == ORE_OK; ++i) {
@@ -430,6 +446,7 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     }
     free(seg);
     if (st != ORE_OK) result_clear((ore_result *) s->res);
+    ore_atomic_store_i32(&s->in_flight, 0);
     return st;
 }
 

@@ -153,6 +153,9 @@ final class DictationLogFileTests: XCTestCase {
                 recognition: .milliseconds(3600),
                 engineProcessing: .milliseconds(360),
                 engineProcessingTotal: .milliseconds(3620),
+                engineMel: .milliseconds(4),
+                engineEncode: .milliseconds(280),
+                engineDecode: .milliseconds(76),
                 lostAudio: .milliseconds(21),
                 audioDuration: .seconds(22),
                 streamedSegments: 1
@@ -169,6 +172,9 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertEqual(lines.count, 2)
         XCTAssertTrue(lines[0].contains("\"engineMilliseconds\":360"), lines[0])
         XCTAssertTrue(lines[0].contains("\"engineTotalMilliseconds\":3620"), lines[0])
+        XCTAssertTrue(lines[0].contains("\"melMilliseconds\":4"), lines[0])
+        XCTAssertTrue(lines[0].contains("\"encodeMilliseconds\":280"), lines[0])
+        XCTAssertTrue(lines[0].contains("\"decodeMilliseconds\":76"), lines[0])
         XCTAssertTrue(lines[0].contains("\"diskReadBytes\":365000000"), lines[0])
         XCTAssertTrue(lines[0].contains("\"engineIdleSeconds\":266"), lines[0])
         XCTAssertTrue(lines[0].contains("\"lostAudioMilliseconds\":21"), lines[0])

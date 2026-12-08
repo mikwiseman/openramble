@@ -68,6 +68,14 @@ public actor OreAdapter: BatchASREngineAdapting {
                 }
             }
         }
+
+        func prewarmGPU() {
+            lock.withLock {
+                if let session {
+                    ore_session_prewarm_gpu(session)
+                }
+            }
+        }
     }
 
     /// Owns the two C pointers and frees them in order: the session before
@@ -125,6 +133,13 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// iOS `willResignActive` / `didEnterBackground`).
     public nonisolated func setGPUEnabledImmediately(_ enabled: Bool) {
         control.setGPUEnabled(enabled)
+    }
+
+    /// Fires a lightweight non-blocking Metal command on the engine's queue at
+    /// key-up so IOGPU power-domain wakeup overlaps microphone capture freeze
+    /// instead of adding 13–40 ms to `ore_run`. Safe to call from any thread.
+    public nonisolated func prewarmGPUImmediately() {
+        control.prewarmGPU()
     }
 
     public func setGPUEnabled(_ enabled: Bool) async {
@@ -305,12 +320,17 @@ public actor OreAdapter: BatchASREngineAdapting {
             default:
                 return .failure(.inferenceFailed("the model cannot take this clip", code: Int(status.rawValue)))
             }
+            var timings = ore_timings()
+            ore_last_timings(session, &timings)
             return .success(ASRResult(
                 text: String(cString: ore_text(session)).trimmingCharacters(in: .whitespacesAndNewlines),
                 words: timestamps ? words(of: session, duration: duration) : [],
                 audioDuration: duration,
                 processingDuration: elapsed,
-                engineDispatchDuration: max(0, queuedAt.duration(to: .now).seconds - elapsed)
+                engineDispatchDuration: max(0, queuedAt.duration(to: .now).seconds - elapsed),
+                melDuration: timings.mel_ms / 1000.0,
+                encodeDuration: timings.encode_ms / 1000.0,
+                decodeDuration: timings.decode_ms / 1000.0
             ))
         }
     }

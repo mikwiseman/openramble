@@ -155,8 +155,9 @@ static void * worker_main(void * arg) {
     ore_pool * p    = w->pool;
     int        seen = 0;
 #if defined(__APPLE__)
-    // Recognition is something a person is waiting for.
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+    // Recognition runs on the critical key-up path: interactive QoS keeps
+    // worker threads on performance cores under desktop load.
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
     for (;;) {
         // Spin briefly for the next job, then sleep.

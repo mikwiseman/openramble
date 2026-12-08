@@ -35,6 +35,9 @@ public protocol DictationRecognizing: Sendable {
     func unloadIfIdle() async -> Bool
     /// Words the person taught, for a recognizer that can lean toward them.
     func setVocabulary(_ terms: [String]) async
+    /// Fires a non-blocking GPU wake-up at key-up so IOGPU wakeup overlaps
+    /// microphone freeze before recognition begins.
+    nonisolated func prewarmGPUImmediately()
 }
 
 extension DictationRecognizing {
@@ -45,6 +48,8 @@ extension DictationRecognizing {
     public var idleDuration: Duration? { get async { nil } }
 
     public func setVocabulary(_ terms: [String]) async {}
+
+    public nonisolated func prewarmGPUImmediately() {}
 
     public func transcribe(
         samples: [Float],

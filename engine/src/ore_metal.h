@@ -42,6 +42,10 @@ void                ore_metal_session_destroy(ore_metal_session * ms);
 // zero-copy weight buffer and compiled pipeline states intact.
 void ore_metal_session_trim(ore_metal_session * ms, int trim_model_cache);
 
+// Submits a lightweight async compute touch on the model's command queue so
+// IOGPU power-domain wakeup happens before ore_metal_encode().
+void ore_metal_session_prewarm(ore_metal_session * ms);
+
 // Runs subsampling + all 24 Conformer blocks on Metal.
 // On success *enc_out points to [*T_out][d_model] floats owned by the session.
 // Returns 1 on success, 0 on abort or out-of-memory, or -1 when GPU work is

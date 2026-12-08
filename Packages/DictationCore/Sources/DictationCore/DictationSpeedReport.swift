@@ -90,6 +90,11 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
     /// A piece still running at key-up is waited for. When one paged the model
     /// back in from swap, the tail alone read 0.36 s beside a 3.67 s take.
     public let engineProcessingTotal: Duration?
+    /// Engine-internal mel spectrogram, conformer encoder, and TDT decoder
+    /// durations for the tail call (`ore_last_timings`).
+    public let engineMel: Duration?
+    public let engineEncode: Duration?
+    public let engineDecode: Duration?
     /// How long the take waited before the engine started on it.
     ///
     /// The stage that was missing. `recognition` minus `engineProcessing` used
@@ -149,6 +154,9 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
         recognition: Duration,
         engineProcessing: Duration?,
         engineProcessingTotal: Duration? = nil,
+        engineMel: Duration? = nil,
+        engineEncode: Duration? = nil,
+        engineDecode: Duration? = nil,
         engineQueueing: Duration? = nil,
         audioDecoding: Duration? = nil,
         recordingReadable: Duration? = nil,
@@ -167,6 +175,9 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
         self.recognition = recognition
         self.engineProcessing = engineProcessing
         self.engineProcessingTotal = engineProcessingTotal
+        self.engineMel = engineMel
+        self.engineEncode = engineEncode
+        self.engineDecode = engineDecode
         self.engineQueueing = engineQueueing
         self.audioDecoding = audioDecoding
         self.recordingReadable = recordingReadable

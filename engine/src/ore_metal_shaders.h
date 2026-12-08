@@ -581,6 +581,15 @@ static const char * const k_ore_metal_source =
 "    }\n"
 "    float v = fma(acc, bn_scale[c], bn_bias[c]);\n"
 "    cv[(ulong)t * p.d + c] = half(v / (1.0f + exp(-v)));\n"
+"}\n"
+"\n"
+"kernel void ore_prewarm(\n"
+"    device const uchar * w [[buffer(0)]], device float * out [[buffer(1)]],\n"
+"    uint id [[thread_position_in_grid]]\n"
+") {\n"
+"    float4 x = float4(float(w[(id * 4096u) & 0xFFFFFFu]) * 0.001f);\n"
+"    for (int i = 0; i < 400; ++i) x = fma(x, float4(1.00001f), float4(0.00001f));\n"
+"    out[id & 1023u] = x.x + x.y + x.z + x.w;\n"
 "}\n";
 
 #endif  // ORE_METAL_SHADERS_H

@@ -40,6 +40,10 @@ final class DictationLogFile: @unchecked Sendable {
         /// `engineMilliseconds` is the tail; this adds the pieces recognized
         /// while the person was still speaking.
         var engineTotalMilliseconds: Int? = nil
+        /// Engine-internal stage breakdown of the tail recognition call.
+        var melMilliseconds: Int? = nil
+        var encodeMilliseconds: Int? = nil
+        var decodeMilliseconds: Int? = nil
         let decodingMilliseconds: Int?
         let streamedSegments: Int
         let fileBacked: Bool
@@ -290,6 +294,9 @@ extension DictationLogFile.Recognition {
             audioMilliseconds: ms(phases.audioDuration.appSeconds),
             engineMilliseconds: phases.engineProcessing.flatMap { ms($0.appSeconds) },
             engineTotalMilliseconds: phases.engineProcessingTotal.flatMap { ms($0.appSeconds) },
+            melMilliseconds: phases.engineMel.flatMap { ms($0.appSeconds) },
+            encodeMilliseconds: phases.engineEncode.flatMap { ms($0.appSeconds) },
+            decodeMilliseconds: phases.engineDecode.flatMap { ms($0.appSeconds) },
             decodingMilliseconds: phases.audioDecoding.flatMap { ms($0.appSeconds) },
             streamedSegments: phases.streamedSegments,
             fileBacked: phases.recordingReadable != nil,

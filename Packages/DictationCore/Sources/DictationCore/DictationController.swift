@@ -1173,6 +1173,9 @@ public final class DictationController {
 
         var processing = 0.0
         var dispatch = 0.0
+        var melDuration: TimeInterval?
+        var encodeDuration: TimeInterval?
+        var decodeDuration: TimeInterval?
         let tail = Array(samples[tailStart...])
         if !tail.isEmpty {
             let result = try await transcribe(tail)
@@ -1183,6 +1186,9 @@ public final class DictationController {
             words?.append(contentsOf: Self.shift(result.words, by: tailStart))
             processing = result.processingDuration
             dispatch = result.engineDispatchDuration
+            melDuration = result.melDuration
+            encodeDuration = result.encodeDuration
+            decodeDuration = result.decodeDuration
         }
 
         let text = pieces
@@ -1201,7 +1207,10 @@ public final class DictationController {
             audioDuration: Double(samples.count) / Double(sampleRate),
             processingDuration: processing,
             engineDispatchDuration: dispatch,
-            decodingDuration: decodingDuration
+            decodingDuration: decodingDuration,
+            melDuration: melDuration,
+            encodeDuration: encodeDuration,
+            decodeDuration: decodeDuration
         )
     }
 
@@ -1601,6 +1610,9 @@ public final class DictationController {
                     ? .seconds(recognized.processingDuration)
                     : nil,
                 engineProcessingTotal: engineTotal > 0 ? .seconds(engineTotal) : nil,
+                engineMel: recognized.melDuration.map { .seconds($0) },
+                engineEncode: recognized.encodeDuration.map { .seconds($0) },
+                engineDecode: recognized.decodeDuration.map { .seconds($0) },
                 engineQueueing: recognized.queueingDuration > 0
                     ? .seconds(recognized.queueingDuration)
                     : nil,
