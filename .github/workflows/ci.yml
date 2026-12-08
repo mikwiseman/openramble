@@ -245,6 +245,14 @@ jobs:
         shell: bash
         run: cargo test -p openramble-desktop --locked
 
+      # The pages' half of the language tables: label case, plural forms,
+      # dates, and that the pages and the tables name the same strings. The
+      # pages have no build step, so this is Node's own test runner and
+      # nothing is installed.
+      - name: Page language tests
+        shell: bash
+        run: node --test apps/desktop/tests/l10n.test.mjs
+
       - name: Lint
         shell: bash
         run: cargo clippy -p openramble-desktop --all-targets -- -D warnings
