@@ -157,6 +157,8 @@ struct MenuContent: View {
                         Text(device.name).tag(String?.some(device.uid))
                     }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             } label: {
                 Self.label(L10n.tr("Microphone"), asset: "ic-microphone-16")
             }
@@ -183,7 +185,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                Self.label(L10n.tr("History"), asset: "ic-history-16")
+                Self.label(L10n.mac("History & Recordings"), asset: "ic-history-16")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q

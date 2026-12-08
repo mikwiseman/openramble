@@ -22,7 +22,12 @@
 "Download Again · %@ MB" = "Загрузить заново · %@ МБ";
 "Retry · %@ MB" = "Повторить · %@ МБ";
 
-/* The list of dictations and recordings is "history", never "Library". */
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "История и записи";
+"Search history & recordings" = "Поиск по истории и записям";
+"Filter words or heard-as…" = "Фильтр по словам и вариантам…";
+"No matching words" = "Совпадений нет";
+"Clear filter" = "Очистить фильтр";
 "The file is copied into your history. Nothing leaves this Mac." = "Файл копируется в историю. С этого Mac ничего не уходит.";
 "Couldn't add “%@” to history." = "Не удалось добавить «%@» в историю.";
 "Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Диктовки хранятся в истории, рядом с записями. Сохранённые остаются сверх лимита.";

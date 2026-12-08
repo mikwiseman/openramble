@@ -60,7 +60,7 @@ struct RecordingsWindow: View {
                 text: $query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
-                prompt: Text(L10n.tr("Search what you said"))
+                prompt: Text(L10n.mac("Search history & recordings"))
             )
             .background {
                 Button("") { isSearchPresented = true }
@@ -96,7 +96,7 @@ struct RecordingsWindow: View {
         }
         .frame(minWidth: 860, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
-        .navigationTitle(L10n.tr("History"))
+        .navigationTitle(L10n.mac("History & Recordings"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

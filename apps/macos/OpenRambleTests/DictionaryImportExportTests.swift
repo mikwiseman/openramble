@@ -246,13 +246,21 @@ final class DictionaryImportExportTests: XCTestCase {
         let settingsSize = NSHostingView(rootView: settings).fittingSize
         XCTAssertEqual(settingsSize.width, 720, accuracy: 1)
 
+        // With >8 word groups, the inline filter bar appears cleanly inside Words.
+        for extra in ["Bauspiel", "SwiftEye", "WaiPay", "WaiGoals", "WaiMoney", "OpenAccs", "ElevenLabs"] {
+            state.addDictionaryWord(written: extra)
+        }
+        let filteredSettings = SettingsView(state: state, pane: .dictionary).frame(width: 720, height: 640)
+        let filteredSize = NSHostingView(rootView: filteredSettings).fittingSize
+        XCTAssertEqual(filteredSize.width, 720, accuracy: 1)
+
         if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_SYNC_SHOTS"]
             ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_SYNC_SHOTS"] {
             let dir = URL(fileURLWithPath: outDir, isDirectory: true)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let renders: [(String, AnyView, NSSize, NSAppearance.Name)] = [
-                ("dictionary-settings-dark.png", AnyView(settings.environment(\.colorScheme, .dark)), NSSize(width: 720, height: 640), .darkAqua),
-                ("dictionary-settings-light.png", AnyView(settings.environment(\.colorScheme, .light)), NSSize(width: 720, height: 640), .aqua),
+                ("dictionary-settings-dark.png", AnyView(filteredSettings.environment(\.colorScheme, .dark)), NSSize(width: 720, height: 640), .darkAqua),
+                ("dictionary-settings-light.png", AnyView(filteredSettings.environment(\.colorScheme, .light)), NSSize(width: 720, height: 640), .aqua),
                 ("sync-popover.png", AnyView(popover.background(Color(nsColor: .windowBackgroundColor))), popoverSize, .darkAqua),
             ]
             for (name, view, size, appearanceName) in renders {

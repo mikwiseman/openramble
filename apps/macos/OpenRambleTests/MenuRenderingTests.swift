@@ -95,7 +95,7 @@ final class MenuRenderingTests: XCTestCase {
 
         // The places: no shortcut printed, because none works from another app.
         XCTAssertEqual(Array(shown.suffix(3)), [
-            Row(title: "History", shortcut: ""),
+            Row(title: "History & Recordings", shortcut: ""),
             Row(title: "Settings…", shortcut: ""),
             Row(title: "Quit OpenRamble", shortcut: ""),
         ])
@@ -127,5 +127,29 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertTrue(shown.contains(Row(title: "Start Recording", shortcut: "")), "\(shown)")
         let screen = try XCTUnwrap(shown.first { $0.title == "Record Screen…" })
         XCTAssertFalse(screen.shortcut.isEmpty, "a bare function key is printed too")
+    }
+
+    /// Hovering Microphone must reveal the device list directly, not a second
+    /// nested Microphone submenu.
+    func testMicrophoneSubmenuListsDevicesDirectlyWithoutDoubleNesting() async throws {
+        guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        let menu = NSHostingMenu(rootView: MenuContent(state: state, showOnboarding: {}))
+        menu.update()
+        let micItem = try XCTUnwrap(menu.items.first { $0.title == "Microphone" })
+        let submenu = try XCTUnwrap(micItem.submenu)
+        submenu.update()
+        let directTitles = submenu.items.filter { !$0.isSeparatorItem }.map(\.title)
+        XCTAssertTrue(
+            directTitles.contains("System default"),
+            "Microphone submenu should list devices directly, got: \(directTitles)"
+        )
+        XCTAssertFalse(
+            submenu.items.contains { $0.title == "Microphone" && $0.submenu != nil },
+            "Microphone submenu must not contain a redundant nested Microphone submenu"
+        )
     }
 }

@@ -552,7 +552,7 @@ struct FeatureGuideWindowView: View {
             BlockDivider(inset: 0)
 
             HStack(spacing: 10) {
-                Button(L10n.tr("History")) {
+                Button(L10n.mac("History & Recordings")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }

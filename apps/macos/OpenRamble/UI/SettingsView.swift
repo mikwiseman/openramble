@@ -934,6 +934,7 @@ private struct DictionarySettings: View {
     @ObservedObject var state: AppState
     @State private var spoken = ""
     @State private var written = ""
+    @State private var wordQuery = ""
     @State private var snippetTrigger = ""
     @State private var snippetExpansion = ""
     @State private var showImporter = false
@@ -963,11 +964,16 @@ private struct DictionarySettings: View {
                 .accessibilityLabel(L10n.tr("Dictionary can't be edited. %@", String(describing: problem.message)))
             }
 
+            let groups = DictionaryWordGroup.group(state.replacements)
+            let visibleGroups = filteredWordGroups(groups)
+            let wordsTitle = groups.isEmpty
+                ? L10n.tr("Words")
+                : "\(L10n.tr("Words")) · \(groups.count)"
+
             BlockSection(
-                L10n.tr("Words"),
+                wordsTitle,
                 footer: L10n.tr("OpenRamble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in.")
             ) {
-                let groups = DictionaryWordGroup.group(state.replacements)
                 if groups.isEmpty {
                     VStack(spacing: 8) {
                         ToolIcon(symbol: "character.book.closed", size: 24)
@@ -987,14 +993,57 @@ private struct DictionarySettings: View {
                     .padding(.horizontal, 20)
                     .accessibilityElement(children: .combine)
                 } else {
-                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                        if index > 0 { BlockDivider(inset: 16) }
-                        DictionaryWordRow(
-                            group: group,
-                            isEditable: state.isDictionaryEditable,
-                            onDeleteWord: { removeWordGroup(group) },
-                            onDeleteVariant: { removeReplacement($0) }
-                        )
+                    if groups.count > 8 {
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.small)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .accessibilityHidden(true)
+                            TextField(
+                                L10n.mac("Filter words or heard-as…"),
+                                text: $wordQuery,
+                                prompt: Text(L10n.mac("Filter words or heard-as…"))
+                            )
+                            .textFieldStyle(.plain)
+                            .font(.detail)
+                            .accessibilityLabel(L10n.mac("Filter words or heard-as…"))
+                            if !wordQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Text("\(visibleGroups.count) / \(groups.count)")
+                                    .font(.small.monospacedDigit())
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                Button {
+                                    wordQuery = ""
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.small)
+                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(L10n.mac("Clear filter"))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        BlockDivider(inset: 0)
+                    }
+
+                    if visibleGroups.isEmpty {
+                        Text(L10n.mac("No matching words"))
+                            .font(.detail)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 20)
+                            .padding(.horizontal, 16)
+                    } else {
+                        ForEach(Array(visibleGroups.enumerated()), id: \.element.id) { index, group in
+                            if index > 0 { BlockDivider(inset: 16) }
+                            DictionaryWordRow(
+                                group: group,
+                                isEditable: state.isDictionaryEditable,
+                                onDeleteWord: { removeWordGroup(group) },
+                                onDeleteVariant: { removeReplacement($0) }
+                            )
+                        }
                     }
                 }
                 BlockDivider(inset: 0)
@@ -1058,8 +1107,12 @@ private struct DictionarySettings: View {
                 }
             }
 
+            let snippetsTitle = state.snippets.isEmpty
+                ? L10n.tr("Voice snippets")
+                : "\(L10n.tr("Voice snippets")) · \(state.snippets.count)"
+
             BlockSection(
-                L10n.tr("Voice snippets"),
+                snippetsTitle,
                 footer: L10n.tr("Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline.")
             ) {
                 if state.snippets.isEmpty {
@@ -1181,6 +1234,19 @@ private struct DictionarySettings: View {
             activity.isEligibleForHandoff = true
             if let payload = try? DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets) {
                 activity.userInfo = ["bundle": payload]
+            }
+        }
+    }
+
+    private func filteredWordGroups(_ groups: [DictionaryWordGroup]) -> [DictionaryWordGroup] {
+        let needle = wordQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return groups }
+        return groups.filter { group in
+            if group.written.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+                return true
+            }
+            return group.entries.contains {
+                $0.spoken.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }
     }

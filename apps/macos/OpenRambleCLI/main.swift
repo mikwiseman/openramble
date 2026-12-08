@@ -520,6 +520,13 @@ func resolveDictionaryDefaults() throws -> (suite: String, defaults: UserDefault
     let suite = ProcessInfo.processInfo.environment["OPENRAMBLE_DEFAULTS_SUITE"]
         .flatMap { $0.isEmpty ? nil : $0 }
         ?? "is.waiwai.dictation"
+    // Foundation rejects passing the process's own bundle identifier to
+    // `UserDefaults(suiteName:)`. When `openramble-cli` runs from inside
+    // `OpenRamble.app/Contents/MacOS/`, its main bundle ID IS `is.waiwai.dictation`,
+    // so `UserDefaults.standard` opens the exact same preferences domain.
+    if suite == Bundle.main.bundleIdentifier {
+        return (suite, .standard)
+    }
     guard let defaults = UserDefaults(suiteName: suite) else {
         throw CLIError(code: 70, message: "Could not open preferences suite '\(suite)'.")
     }

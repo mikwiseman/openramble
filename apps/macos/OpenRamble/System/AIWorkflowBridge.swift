@@ -83,7 +83,7 @@ enum AIWorkflowBridge {
     }
 
     static let personalizePrompt =
-        "Use OpenRamble to learn the names of people, companies, and projects from all my work sources (including pronunciation and mishearing variations), import them into OpenRamble on my Mac, and show a QR code so I can sync them to my iPhone."
+        "Run the openramble-personalize skill thoroughly across every source available to you — not just the current folder: scan my local repos and git authors, notes and second-brain vaults, OpenRamble's own dictation history and recordings for real mishearings, and every connected tool (chats, email, calendar, CRM, company knowledge, Notion). Extract all real people, companies, clients, products, projects, acronyms, and useful voice snippets with full pronunciation and cross-script variations, show a source-coverage summary, import them live into OpenRamble on my Mac, and generate a QR code to sync to my iPhone."
 
     private static let launchAgentRelativePath = "Library/LaunchAgents/is.waiwai.openramble.bridge.plist"
     private static let bridgeConfigRelativePath = ".openramble/bridge/config.json"

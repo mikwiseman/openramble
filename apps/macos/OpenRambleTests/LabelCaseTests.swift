@@ -45,6 +45,8 @@ final class LabelCaseTests: XCTestCase {
         XCTAssertEqual(L10n.mac("No microphone", language: .english), "No microphone")
         XCTAssertEqual(L10n.mac("No microphone", language: .russian), "Нет микрофона")
         XCTAssertEqual(L10n.mac("History", language: .russian), "История")
+        XCTAssertEqual(L10n.mac("History & Recordings", language: .russian), "История и записи")
+        XCTAssertEqual(L10n.mac("Search history & recordings", language: .russian), "Поиск по истории и записям")
         XCTAssertEqual(L10n.mac("%@ ago", "5 min", language: .english), "5 min ago")
     }
 }
