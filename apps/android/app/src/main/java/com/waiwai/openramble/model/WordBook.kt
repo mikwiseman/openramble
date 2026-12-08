@@ -43,14 +43,23 @@ data class DictionaryMergeResult(
     val snippets: List<VoiceSnippet>,
     val added: Int,
     val updated: Int,
-) {
-    fun summary(): String = when {
-        added == 0 && updated == 0 -> "Every entry in that file is already here."
-        updated == 0 -> if (added == 1) "1 entry added." else "$added entries added."
-        added == 0 -> if (updated == 1) "1 entry changed." else "$updated entries changed."
-        else -> "$added added, $updated changed."
-    }
+)
+
+/** What is wrong with a dictionary file or sync link, as a kind the app can word in its own language. */
+enum class DictionaryProblem {
+    NOT_A_DICTIONARY,
+    FILE_NEEDS_NEWER_APP,
+    NOT_A_SYNC_LINK,
+    LINK_UNREADABLE,
+    LINK_NEEDS_NEWER_APP,
+    LINK_TOO_LARGE,
 }
+
+/** [format] is the format number a newer OpenRamble wrote, for the two "needs newer" problems. */
+class DictionaryException(
+    val problem: DictionaryProblem,
+    val format: Int = 0,
+) : IllegalArgumentException(problem.name)
 
 /**
  * Exact `DictionaryTransfer` v1 JSON envelope compatible with OpenRamble on Mac and iPhone.
@@ -119,12 +128,10 @@ object DictionaryTransfer {
         val env = try {
             prettyJson.decodeFromString<Envelope>(rawJson)
         } catch (e: Exception) {
-            throw IllegalArgumentException("This file is not an OpenRamble dictionary.")
+            throw DictionaryException(DictionaryProblem.NOT_A_DICTIONARY)
         }
         if (env.openRambleDictionary > CURRENT_VERSION) {
-            throw IllegalArgumentException(
-                "This dictionary file needs a newer version of OpenRamble (format ${env.openRambleDictionary}).",
-            )
+            throw DictionaryException(DictionaryProblem.FILE_NEEDS_NEWER_APP, env.openRambleDictionary)
         }
         val replacements = env.replacements.mapNotNull { e ->
             val spoken = e.spoken.trim()
@@ -241,17 +248,17 @@ object DictionarySyncLink {
 
     fun decode(uriString: String): DictionaryBundle {
         val uri = runCatching { URI(uriString.trim()) }.getOrNull()
-            ?: throw IllegalArgumentException("This link is not an OpenRamble dictionary sync link.")
+            ?: throw DictionaryException(DictionaryProblem.NOT_A_SYNC_LINK)
         if (!uri.scheme.equals(SCHEME, ignoreCase = true) || !uri.host.equals(HOST, ignoreCase = true)) {
-            throw IllegalArgumentException("This link is not an OpenRamble dictionary sync link.")
+            throw DictionaryException(DictionaryProblem.NOT_A_SYNC_LINK)
         }
         val query = parseQuery(uri.rawQuery.orEmpty())
         query["v"]?.let { rawV ->
             val v = rawV.toIntOrNull()
-                ?: throw IllegalArgumentException("The dictionary sync link couldn't be read.")
-            if (v < 1) throw IllegalArgumentException("The dictionary sync link couldn't be read.")
+                ?: throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
+            if (v < 1) throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
             if (v > CURRENT_VERSION) {
-                throw IllegalArgumentException("This dictionary link needs a newer version of OpenRamble (format $v).")
+                throw DictionaryException(DictionaryProblem.LINK_NEEDS_NEWER_APP, v)
             }
         }
         val rawZ = query["z"]
@@ -261,11 +268,11 @@ object DictionarySyncLink {
             !rawJ.isNullOrEmpty() -> {
                 val decoded = base64UrlDecode(rawJ)
                 if (decoded.size > MAX_DECODED_BYTES) {
-                    throw IllegalArgumentException("The dictionary sync link is too large.")
+                    throw DictionaryException(DictionaryProblem.LINK_TOO_LARGE)
                 }
                 decoded
             }
-            else -> throw IllegalArgumentException("The dictionary sync link couldn't be read.")
+            else -> throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
         }
         return DictionaryTransfer.readBundle(jsonBytes.toString(Charsets.UTF_8))
     }
@@ -288,17 +295,17 @@ object DictionarySyncLink {
             0 -> value
             2 -> "$value=="
             3 -> "$value="
-            else -> throw IllegalArgumentException("The dictionary sync link couldn't be read.")
+            else -> throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
         }
         return runCatching { Base64.getUrlDecoder().decode(padded) }
-            .getOrElse { throw IllegalArgumentException("The dictionary sync link couldn't be read.") }
+            .getOrElse { throw DictionaryException(DictionaryProblem.LINK_UNREADABLE) }
     }
 
     private fun decompress(bytes: ByteArray): ByteArray {
         // Try raw deflate first (Apple NSData.compressed(.zlib)), then RFC 1950 zlib (Python zlib).
         inflate(bytes, nowrap = true)?.let { return it }
         inflate(bytes, nowrap = false)?.let { return it }
-        throw IllegalArgumentException("The dictionary sync link couldn't be read.")
+        throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
     }
 
     private fun inflate(input: ByteArray, nowrap: Boolean): ByteArray? {

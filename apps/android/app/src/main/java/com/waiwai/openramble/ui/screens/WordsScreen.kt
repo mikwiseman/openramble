@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,10 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.WordBook
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.Clipboard
 import com.waiwai.openramble.ui.components.BauspielSegment
 import com.waiwai.openramble.ui.components.FieldBlock
@@ -40,11 +44,20 @@ import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.isolated
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import java.io.File
+import java.io.IOException
 
+/** The same on every device and in every language: the Mac and the iPhone read this file and this link. */
+private const val EXPORT_FILE_NAME = "OpenRamble Dictionary.json"
+private const val LINK_PLACEHOLDER = "openramble://dictionary?v=1&z=..."
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WordsScreen(
     wordBook: WordBook,
@@ -52,6 +65,7 @@ fun WordsScreen(
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
+    val resources = context.resources
     val entries by wordBook.entries.collectAsState()
     val snippets by wordBook.snippets.collectAsState()
 
@@ -68,18 +82,17 @@ fun WordsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("Could not read file.")
-            val res = wordBook.mergeJson(raw)
-            statusMessage = res.summary()
+                ?: throw IOException()
+            statusMessage = Wording.dictionarySummary(resources, wordBook.mergeJson(raw))
         }.onFailure { err ->
-            statusMessage = err.message ?: "Could not import dictionary."
+            statusMessage = Wording.dictionaryProblem(resources, err, R.string.dictionary_import_failed)
         }
     }
 
     fun exportDictionaryFile() {
         runCatching {
             val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-            val file = File(dir, "OpenRamble Dictionary.json")
+            val file = File(dir, EXPORT_FILE_NAME)
             file.writeText(wordBook.exportJson())
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -87,9 +100,9 @@ fun WordsScreen(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "Export OpenRamble Dictionary"))
+            context.startActivity(Intent.createChooser(intent, resources.getString(R.string.words_export_title)))
         }.onFailure {
-            statusMessage = "Could not export dictionary."
+            statusMessage = resources.getString(R.string.dictionary_export_failed)
         }
     }
 
@@ -108,11 +121,11 @@ fun WordsScreen(
         ) {
             IconBlock(
                 iconRes = R.drawable.bs_ic_back,
-                contentDesc = "Back",
+                contentDesc = stringResource(R.string.action_back),
                 onClick = onBack,
             )
             Text(
-                text = "your words",
+                text = labelResource(R.string.words_title),
                 style = Bauspiel.Typography.title.textStyle(),
                 color = palette.ink,
                 modifier = Modifier
@@ -129,7 +142,10 @@ fun WordsScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             BauspielSegment(
-                options = listOf("words (${entries.size})", "snippets (${snippets.size})"),
+                options = listOf(
+                    stringResource(R.string.words_tab_words, entries.size),
+                    stringResource(R.string.words_tab_snippets, snippets.size),
+                ),
                 selectedIndex = tab,
                 onSelect = { tab = it },
             )
@@ -139,15 +155,15 @@ fun WordsScreen(
                     FieldBlock(
                         value = written,
                         onValueChange = { written = it },
-                        placeholder = "Write it this way (e.g. OpenRamble)",
+                        placeholder = stringResource(R.string.words_written_placeholder),
                     )
                     FieldBlock(
                         value = spoken,
                         onValueChange = { spoken = it },
-                        placeholder = "Heard as (optional, e.g. open ramble)",
+                        placeholder = stringResource(R.string.words_spoken_placeholder),
                     )
                     SoftButton(
-                        text = "add word",
+                        text = stringResource(R.string.words_add_word),
                         enabled = written.trim().isNotEmpty(),
                         onClick = {
                             if (wordBook.add(spoken = spoken, written = written)) {
@@ -163,16 +179,16 @@ fun WordsScreen(
                     FieldBlock(
                         value = trigger,
                         onValueChange = { trigger = it },
-                        placeholder = "Say this phrase (e.g. my calendar)",
+                        placeholder = stringResource(R.string.words_trigger_placeholder),
                     )
                     FieldBlock(
                         value = expansion,
                         onValueChange = { expansion = it },
-                        placeholder = "Insert exact text or link",
+                        placeholder = stringResource(R.string.words_expansion_placeholder),
                         singleLine = false,
                     )
                     SoftButton(
-                        text = "add snippet",
+                        text = stringResource(R.string.words_add_snippet),
                         enabled = trigger.trim().isNotEmpty() && expansion.isNotEmpty(),
                         onClick = {
                             if (wordBook.addSnippet(trigger = trigger, expansion = expansion)) {
@@ -185,31 +201,30 @@ fun WordsScreen(
                 }
             }
 
-            // Mac / iPhone zero-cloud sync actions
-            Row(
+            // Mac / iPhone zero-cloud sync actions. They wrap, so a longer language loses none of them.
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 QuietButton(
-                    text = "import json",
+                    text = stringResource(R.string.words_import_json),
                     onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
                 QuietButton(
-                    text = "paste link",
+                    text = stringResource(R.string.words_paste_link),
                     onClick = { showLinkImport = true },
                 )
                 if (entries.isNotEmpty() || snippets.isNotEmpty()) {
-                    QuietButton(text = "export", onClick = { exportDictionaryFile() })
+                    QuietButton(text = stringResource(R.string.words_export), onClick = { exportDictionaryFile() })
+                    QuietButton(
+                        text = stringResource(R.string.words_copy_link),
+                        onClick = {
+                            Clipboard.copy(context, wordBook.exportSyncLink())
+                            statusMessage = resources.getString(R.string.words_link_copied)
+                        },
+                    )
                 }
-            }
-            if (entries.isNotEmpty() || snippets.isNotEmpty()) {
-                QuietButton(
-                    text = "copy openramble:// sync link",
-                    onClick = {
-                        Clipboard.copy(context, wordBook.exportSyncLink())
-                        statusMessage = "Sync link copied."
-                    },
-                )
             }
 
             statusMessage?.let { msg ->
@@ -225,7 +240,7 @@ fun WordsScreen(
             if (tab == 0) {
                 if (entries.isEmpty()) {
                     Text(
-                        text = "Names, acronyms, and project terms you add here stay on this phone and guide recognition.",
+                        text = stringResource(R.string.words_empty_words),
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
                     )
@@ -240,12 +255,12 @@ fun WordsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = entry.written,
-                                    style = Bauspiel.Typography.words.textStyle(),
+                                    style = Bauspiel.Typography.words.contentStyle(),
                                     color = palette.ink,
                                 )
                                 if (!entry.spoken.equals(entry.written, ignoreCase = true)) {
                                     Text(
-                                        text = "heard as “${entry.spoken}”",
+                                        text = stringResource(R.string.words_heard_as, isolated(entry.spoken)),
                                         style = Bauspiel.Typography.note.textStyle(),
                                         color = palette.grey,
                                     )
@@ -253,7 +268,7 @@ fun WordsScreen(
                             }
                             IconBlock(
                                 iconRes = R.drawable.bs_ic_close_16,
-                                contentDesc = "Remove ${entry.written}",
+                                contentDesc = stringResource(R.string.words_remove, entry.written),
                                 tint = palette.grey,
                                 onClick = { wordBook.removeWord(entry.id) },
                             )
@@ -264,7 +279,7 @@ fun WordsScreen(
             } else {
                 if (snippets.isEmpty()) {
                     Text(
-                        text = "Voice snippets expand a short spoken trigger into an exact link, address, or template.",
+                        text = stringResource(R.string.words_empty_snippets),
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
                     )
@@ -278,20 +293,20 @@ fun WordsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "“${snippet.trigger}”",
+                                    text = stringResource(R.string.words_snippet_phrase, isolated(snippet.trigger)),
                                     style = Bauspiel.Typography.label.textStyle(),
                                     color = palette.ink,
                                 )
                                 Text(
                                     text = snippet.expansion,
-                                    style = Bauspiel.Typography.note.textStyle(),
+                                    style = Bauspiel.Typography.note.contentStyle(),
                                     color = palette.grey,
                                     maxLines = 3,
                                 )
                             }
                             IconBlock(
                                 iconRes = R.drawable.bs_ic_close_16,
-                                contentDesc = "Remove ${snippet.trigger}",
+                                contentDesc = stringResource(R.string.words_remove, snippet.trigger),
                                 tint = palette.grey,
                                 onClick = { wordBook.removeSnippet(snippet.id) },
                             )
@@ -311,7 +326,7 @@ fun WordsScreen(
             containerColor = palette.page,
             title = {
                 Text(
-                    "import sync link",
+                    labelResource(R.string.words_import_link_title),
                     style = Bauspiel.Typography.heading.textStyle(),
                     color = palette.ink,
                 )
@@ -320,29 +335,30 @@ fun WordsScreen(
                 FieldBlock(
                     value = linkText,
                     onValueChange = { linkText = it },
-                    placeholder = "openramble://dictionary?v=1&z=...",
+                    placeholder = isolated(LINK_PLACEHOLDER),
                     singleLine = false,
                 )
             },
             confirmButton = {
                 InkButton(
-                    text = "import",
+                    text = stringResource(R.string.action_import),
                     enabled = linkText.trim().isNotEmpty(),
                     onClick = {
                         runCatching {
-                            val res = wordBook.mergeSyncLink(linkText.trim())
-                            statusMessage = res.summary()
+                            val result = wordBook.mergeSyncLink(linkText.trim())
+                            statusMessage = Wording.dictionarySummary(resources, result)
                             linkText = ""
                             showLinkImport = false
                         }.onFailure { err ->
-                            statusMessage = err.message ?: "Invalid sync link."
+                            statusMessage =
+                                Wording.dictionaryProblem(resources, err, R.string.dictionary_link_unreadable)
                             showLinkImport = false
                         }
                     },
                 )
             },
             dismissButton = {
-                QuietButton(text = "cancel", onClick = { showLinkImport = false })
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { showLinkImport = false })
             },
         )
     }

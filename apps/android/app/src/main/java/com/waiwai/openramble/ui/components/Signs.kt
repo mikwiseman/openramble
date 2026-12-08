@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -174,6 +175,7 @@ fun CopyBlock(
     val palette = BauspielPaletteCurrent
     val haptics = LocalHapticFeedback.current
     var copied by remember { mutableStateOf(false) }
+    val description = stringResource(if (copied) R.string.action_copied else R.string.action_copy)
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -196,7 +198,7 @@ fun CopyBlock(
                     copied = true
                 },
             )
-            .semantics { contentDescription = if (copied) "Copied" else "Copy" },
+            .semantics { contentDescription = description },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -251,7 +253,7 @@ fun NoticeCapsule(
             Notice.Copied -> {
                 SignView(BauspielSign.DONE, size = 16.dp)
                 Text(
-                    text = "copied",
+                    text = labelResource(R.string.action_copied),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.onInk,
                 )
@@ -259,7 +261,7 @@ fun NoticeCapsule(
             Notice.Kept -> {
                 SignView(BauspielSign.DONE, size = 16.dp)
                 Text(
-                    text = "kept",
+                    text = labelResource(R.string.state_kept),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.onInk,
                 )
@@ -267,14 +269,14 @@ fun NoticeCapsule(
             Notice.MicrophoneDenied -> {
                 SignView(BauspielSign.NEEDS_YOU, size = 16.dp)
                 Text(
-                    text = "microphone is off",
+                    text = labelResource(R.string.notice_microphone_off),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.onInk,
                 )
                 if (onAction != null && actionLabel != null) {
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = actionLabel,
+                        text = labelCase(actionLabel),
                         style = Bauspiel.Typography.labelCompact.textStyle(),
                         color = palette.yellow,
                         modifier = Modifier.clickable(onClick = onAction),

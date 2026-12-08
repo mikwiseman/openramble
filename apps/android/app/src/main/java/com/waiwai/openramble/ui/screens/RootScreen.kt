@@ -7,8 +7,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.waiwai.openramble.AppContainer
+import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.ModelPhase
 
 sealed interface Screen {
@@ -19,7 +22,39 @@ sealed interface Screen {
     data object Guide : Screen
     data object Licenses : Screen
     data object Walkthrough : Screen
+    data object Language : Screen
 }
+
+/**
+ * Keeps the open page across the redraw a change of language causes, so the
+ * person stays on the list they chose from and sees it in the new language.
+ */
+private val ScreenSaver = Saver<Screen, String>(
+    save = { screen ->
+        when (screen) {
+            Screen.Home -> "home"
+            is Screen.TakeDetail -> "take:${screen.takeId}"
+            Screen.Settings -> "settings"
+            Screen.Words -> "words"
+            Screen.Guide -> "guide"
+            Screen.Licenses -> "licenses"
+            Screen.Walkthrough -> "walkthrough"
+            Screen.Language -> "language"
+        }
+    },
+    restore = { saved ->
+        when {
+            saved.startsWith("take:") -> Screen.TakeDetail(saved.removePrefix("take:"))
+            saved == "settings" -> Screen.Settings
+            saved == "words" -> Screen.Words
+            saved == "guide" -> Screen.Guide
+            saved == "licenses" -> Screen.Licenses
+            saved == "walkthrough" -> Screen.Walkthrough
+            saved == "language" -> Screen.Language
+            else -> Screen.Home
+        }
+    },
+)
 
 @Composable
 fun RootScreen(
@@ -27,13 +62,16 @@ fun RootScreen(
     onRequestRecordToggle: () -> Unit,
     onPickAudioFile: () -> Unit,
     onOpenMicSettings: () -> Unit,
+    onChooseLanguage: (String) -> Unit,
 ) {
     val modelPhase by container.modelSetup.phase.collectAsState()
     val settingsState by container.settings.state.collectAsState()
     val takes by container.takeStore.takes.collectAsState()
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     var setupGuideOpen by remember { mutableStateOf(false) }
+    val modelName = container.modelSetup.modelName
+    val modelMegabytes = DownloadPace.megabytes(container.modelSetup.byteCount)
 
     val modelReady = modelPhase is ModelPhase.Ready
 
@@ -47,7 +85,7 @@ fun RootScreen(
     if (!modelReady) {
         if (setupGuideOpen) {
             BackHandler { setupGuideOpen = false }
-            GuideScreen(onClose = { setupGuideOpen = false })
+            GuideScreen(modelName, modelMegabytes, onClose = { setupGuideOpen = false })
         } else {
             SetupScreen(
                 setup = container.modelSetup,
@@ -59,7 +97,7 @@ fun RootScreen(
 
     BackHandler(enabled = screen != Screen.Home) {
         screen = when (screen) {
-            Screen.Words, Screen.Licenses -> Screen.Settings
+            Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
             Screen.Walkthrough -> {
                 container.settings.setOnboardingCompleted(true)
                 Screen.Home
@@ -94,6 +132,7 @@ fun RootScreen(
             modelSetup = container.modelSetup,
             dictation = container.dictation,
             onOpenWords = { screen = Screen.Words },
+            onOpenLanguage = { screen = Screen.Language },
             onOpenGuide = { screen = Screen.Guide },
             onReplayWalkthrough = { screen = Screen.Walkthrough },
             onOpenLicenses = { screen = Screen.Licenses },
@@ -104,10 +143,16 @@ fun RootScreen(
             onBack = { screen = Screen.Settings },
         )
         Screen.Guide -> GuideScreen(
+            modelName = modelName,
+            modelMegabytes = modelMegabytes,
             onClose = { screen = Screen.Home },
         )
         Screen.Licenses -> LicensesScreen(
             onClose = { screen = Screen.Settings },
+        )
+        Screen.Language -> LanguageScreen(
+            onChoose = onChooseLanguage,
+            onBack = { screen = Screen.Settings },
         )
     }
 }

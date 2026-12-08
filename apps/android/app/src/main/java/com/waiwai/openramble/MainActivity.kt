@@ -1,6 +1,7 @@
 package com.waiwai.openramble
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,6 +14,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.waiwai.openramble.model.DictionarySyncLink
+import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
 
@@ -43,6 +46,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The activity draws in the language the person chose, on every Android version. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.localized(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -56,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         audioFilePicker.launch(arrayOf("audio/*", "video/*"))
                     },
                     onOpenMicSettings = ::openAppSettings,
+                    onChooseLanguage = { tag -> AppLanguage.choose(this, tag) },
                 )
             }
         }
@@ -114,10 +123,12 @@ class MainActivity : ComponentActivity() {
                     }
                     DictionarySyncLink.isDictionaryUrl(raw) -> {
                         runCatching {
-                            val res = container.wordBook.mergeSyncLink(raw)
-                            container.dictation.showMessage(res.summary())
+                            val result = container.wordBook.mergeSyncLink(raw)
+                            container.dictation.showMessage(Wording.dictionarySummary(resources, result))
                         }.onFailure { err ->
-                            container.dictation.showMessage(err.message ?: "Could not read dictionary link.")
+                            container.dictation.showMessage(
+                                Wording.dictionaryProblem(resources, err, R.string.dictionary_link_unreadable),
+                            )
                         }
                     }
                     intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true -> {

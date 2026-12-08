@@ -2,6 +2,8 @@ package com.waiwai.openramble.model
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
+import com.waiwai.openramble.R
 import com.waiwai.openramble.engine.NativeBridge
 import com.waiwai.openramble.engine.NativeSpeechSegmenter
 import com.waiwai.openramble.engine.NativeTimedWord
@@ -9,7 +11,9 @@ import com.waiwai.openramble.engine.PipelineConfigInput
 import com.waiwai.openramble.engine.PipelineReplacementInput
 import com.waiwai.openramble.engine.PipelineSnippetInput
 import com.waiwai.openramble.engine.SpeechEngine
+import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.AudioDecoder
+import com.waiwai.openramble.system.AudioImportException
 import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.Clipboard
 import com.waiwai.openramble.system.RecordingService
@@ -189,6 +193,12 @@ class DictationController(
         }
     }
 
+    /** Recognition ended without words; [failure] says whether it was cut short or went wrong. */
+    private class RecognitionStopped(val failure: TakeFailure) : Exception()
+
+    /** The app's own words, in the language the person chose. */
+    private fun text(@StringRes id: Int): String = AppLanguage.localized(context).getString(id)
+
     suspend fun onModelReady(file: File?) {
         if (file == null) {
             engine.close()
@@ -199,8 +209,8 @@ class DictationController(
             engine.open(file, threads = 0)
             syncVocabulary()
             _ui.value = _ui.value.copy(kernels = engine.lastKernels.ifEmpty { NativeBridge.processorKernels() })
-        }.onFailure { err ->
-            showNotice(Notice.Error(err.message ?: "Could not open the voice model."), 4000L)
+        }.onFailure {
+            showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
         }
     }
 
@@ -215,7 +225,7 @@ class DictationController(
     fun startRecording(forIme: Boolean = false): Boolean {
         if (_ui.value.isRecording) return true
         if (!engine.isReady) {
-            showNotice(Notice.Message("The voice model is still getting ready."), 2400L)
+            showNotice(Notice.Message(text(R.string.notice_model_getting_ready)), 2400L)
             return false
         }
 
@@ -227,7 +237,7 @@ class DictationController(
         } catch (t: Throwable) {
             stream?.cancel()
             wavFile.delete()
-            showNotice(Notice.Error(t.message ?: "Could not start the microphone."), 3200L)
+            showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
             return false
         }
 
@@ -291,7 +301,7 @@ class DictationController(
             if (wasIme) {
                 onImeResult?.invoke("")
             } else {
-                showNotice(Notice.Message("Too short to hear anything."), 1800L)
+                showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
             }
             return
         }
@@ -349,7 +359,7 @@ class DictationController(
 
     fun importAudioUri(uri: Uri) {
         if (!engine.isReady) {
-            showNotice(Notice.Message("Download the voice model first to transcribe files."), 2800L)
+            showNotice(Notice.Message(text(R.string.notice_model_needed_for_files)), 2800L)
             return
         }
         val id = UUID.randomUUID().toString()
@@ -370,26 +380,22 @@ class DictationController(
                 transcribeTake(id, autoCopy = false)
             } catch (t: Throwable) {
                 wavFile.delete()
-                val safeMessage = when {
-                    t.message?.contains("no sound", ignoreCase = true) == true -> "This file has no sound in it."
-                    t.message?.contains("Only local", ignoreCase = true) == true -> "Only local audio and video files can be opened."
-                    else -> "That file could not be opened in OpenRamble."
-                }
+                val failure = AudioImportException.failureOf(t)
                 store.update(id) {
                     it.copy(
                         audioFileName = null,
                         state = TakeState.FAILED,
-                        errorDetail = safeMessage,
+                        failure = failure,
                     )
                 }
-                showNotice(Notice.Error(safeMessage), 3200L)
+                showNotice(Notice.Error(text(Wording.failure(failure))), 3200L)
             }
         }
     }
 
     fun rewriteTake(id: String) {
         scope.launch {
-            store.update(id) { it.copy(state = TakeState.WRITING, errorDetail = null) }
+            store.update(id) { it.copy(state = TakeState.WRITING, failure = null) }
             transcribeTake(id, autoCopy = false)
         }
     }
@@ -466,7 +472,7 @@ class DictationController(
             val slice = samples.copyOfRange(offset, end)
             val res = engine.recognize(slice)
             if (res.status != "ok") {
-                throw IllegalStateException(res.error ?: "The words could not be written.")
+                throw RecognitionStopped(failureOf(res.status))
             }
             val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
             val chunkText = res.text.trim()
@@ -501,7 +507,7 @@ class DictationController(
         val take = store.take(id) ?: return null
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) {
-            store.update(id) { it.copy(state = TakeState.FAILED, errorDetail = "Recording file is missing.") }
+            store.update(id) { it.copy(state = TakeState.FAILED, failure = TakeFailure.RECORDING_MISSING) }
             return null
         }
 
@@ -583,7 +589,7 @@ class DictationController(
                     text = polished,
                     words = timedWords,
                     state = TakeState.WRITTEN,
-                    errorDetail = null,
+                    failure = null,
                 )
             }
 
@@ -601,7 +607,7 @@ class DictationController(
             store.update(id) {
                 it.copy(
                     state = TakeState.FAILED,
-                    errorDetail = t.message ?: "The words could not be written.",
+                    failure = (t as? RecognitionStopped)?.failure ?: TakeFailure.NOT_WRITTEN,
                 )
             }
             null
@@ -610,6 +616,10 @@ class DictationController(
             _ui.value = _ui.value.copy(isTranscribing = false)
         }
     }
+
+    /** The engine reports how a recognition ended as a status code: "ok", "aborted" or "error". */
+    private fun failureOf(status: String): TakeFailure =
+        if (status == "aborted") TakeFailure.INTERRUPTED else TakeFailure.NOT_WRITTEN
 
     private fun runTextPipeline(raw: String, words: List<NativeTimedWord>): String {
         val s = settings.state.value

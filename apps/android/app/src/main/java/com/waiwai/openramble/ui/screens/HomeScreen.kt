@@ -32,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeGrouping
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.CircleActionButton
@@ -54,8 +57,11 @@ import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SkylineView
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.labelCase
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 
 @Composable
@@ -69,6 +75,7 @@ fun HomeScreen(
     onOpenMicPermission: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
     val ui by dictation.ui.collectAsState()
     val takes by dictation.store.takes.collectAsState()
 
@@ -101,12 +108,12 @@ fun HomeScreen(
                     FieldBlock(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = "Search takes",
+                        placeholder = stringResource(R.string.home_search_placeholder),
                         modifier = Modifier.weight(1f),
                     )
                     IconBlock(
                         iconRes = R.drawable.bs_ic_close,
-                        contentDesc = "Close search",
+                        contentDesc = stringResource(R.string.home_close_search),
                         onClick = {
                             query = ""
                             searching = false
@@ -140,7 +147,7 @@ fun HomeScreen(
                                 .padding(32.dp),
                         ) {
                             Text(
-                                text = "no matching takes.",
+                                text = labelResource(R.string.home_no_matches),
                                 style = Bauspiel.Typography.heading.textStyle(),
                                 color = palette.grey,
                             )
@@ -157,9 +164,9 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             groups.forEach { group ->
-                                item(key = "header-${group.title}") {
+                                item(key = "header-${group.label}") {
                                     Text(
-                                        text = group.title,
+                                        text = labelCase(Wording.dayLabel(context, group.label)),
                                         style = Bauspiel.Typography.smallLabel.textStyle(),
                                         color = palette.grey,
                                         modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
@@ -197,7 +204,7 @@ fun HomeScreen(
                             notice = notice,
                             onDismiss = { dictation.clearNotice() },
                             onAction = onOpenMicPermission,
-                            actionLabel = "allow",
+                            actionLabel = stringResource(R.string.action_allow),
                         )
                     }
                 }
@@ -217,7 +224,7 @@ fun HomeScreen(
                     ) {
                         CircleActionButton(
                             iconRes = R.drawable.bs_ic_close,
-                            contentDesc = "Discard",
+                            contentDesc = stringResource(R.string.action_discard),
                             diameter = 48.dp,
                             onClick = { dictation.discardRecording() },
                         )
@@ -247,7 +254,7 @@ fun HomeScreen(
                 ) {
                     CircleActionButton(
                         iconRes = R.drawable.bs_ic_search,
-                        contentDesc = "Search",
+                        contentDesc = stringResource(R.string.action_search),
                         onClick = {
                             searching = !searching
                             if (!searching) query = ""
@@ -260,7 +267,7 @@ fun HomeScreen(
                     Box {
                         CircleActionButton(
                             iconRes = R.drawable.bs_ic_more,
-                            contentDesc = "More",
+                            contentDesc = stringResource(R.string.action_more),
                             onClick = { showMoreMenu = true },
                         )
                         DropdownMenu(
@@ -272,7 +279,7 @@ fun HomeScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Open Audio File",
+                                        text = stringResource(R.string.home_menu_open_file),
                                         style = Bauspiel.Typography.body.textStyle(),
                                         color = palette.ink,
                                     )
@@ -293,7 +300,7 @@ fun HomeScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "How It Works",
+                                        text = stringResource(R.string.guide_title),
                                         style = Bauspiel.Typography.body.textStyle(),
                                         color = palette.ink,
                                     )
@@ -314,7 +321,7 @@ fun HomeScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Settings",
+                                        text = stringResource(R.string.settings_title),
                                         style = Bauspiel.Typography.body.textStyle(),
                                         color = palette.ink,
                                     )
@@ -349,14 +356,14 @@ private fun EmptyPage(modifier: Modifier = Modifier) {
         modifier = modifier.padding(horizontal = 32.dp),
     ) {
         Text(
-            text = "say anything.",
+            text = labelResource(R.string.home_empty_title),
             style = Bauspiel.Typography.display.textStyle(),
             color = palette.ink,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Tap the red block to dictate privately on this phone.",
+            text = stringResource(R.string.home_empty_note),
             style = Bauspiel.Typography.note.textStyle(),
             color = palette.grey,
             textAlign = TextAlign.Center,
@@ -381,7 +388,7 @@ private fun LiveListeningStage(
         if (liveDraft.isNotBlank()) {
             Text(
                 text = liveDraft,
-                style = Bauspiel.Typography.words.textStyle(),
+                style = Bauspiel.Typography.words.contentStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Start,
                 maxLines = 8,
@@ -390,7 +397,7 @@ private fun LiveListeningStage(
             )
         } else {
             Text(
-                text = "listening…",
+                text = labelResource(R.string.state_listening),
                 style = Bauspiel.Typography.smallLabel.textStyle(),
                 color = palette.grey,
             )
@@ -409,6 +416,7 @@ private fun TakeRow(
     onRetry: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -425,7 +433,7 @@ private fun TakeRow(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = take.metaLabel(),
+                    text = Wording.takeMeta(context, take),
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
@@ -433,7 +441,7 @@ private fun TakeRow(
                     TakeState.WRITTEN -> if (justKept) {
                         SignView(BauspielSign.DONE, size = 14.dp)
                         Text(
-                            text = "kept",
+                            text = labelResource(R.string.state_kept),
                             style = Bauspiel.Typography.smallLabel.textStyle(),
                             color = palette.ink,
                         )
@@ -441,14 +449,16 @@ private fun TakeRow(
                     TakeState.WRITING -> {
                         WritingDots(dotSize = 4.dp)
                         Text(
-                            text = WritingLine.label(progress),
+                            text = WritingLine.percent(progress)
+                                ?.let { labelResource(R.string.state_writing_progress, it) }
+                                ?: labelResource(R.string.state_writing),
                             style = Bauspiel.Typography.smallLabel.textStyle(),
                             color = palette.ink,
                         )
                     }
                     TakeState.SILENT -> {
                         Text(
-                            text = "nothing heard",
+                            text = labelResource(R.string.state_nothing_heard),
                             style = Bauspiel.Typography.smallLabel.textStyle(),
                             color = palette.grey,
                         )
@@ -456,7 +466,7 @@ private fun TakeRow(
                     TakeState.FAILED -> {
                         SignView(BauspielSign.NEEDS_YOU, size = 14.dp)
                         Text(
-                            text = "not written",
+                            text = labelResource(R.string.state_not_written),
                             style = Bauspiel.Typography.smallLabel.textStyle(),
                             color = palette.ink,
                         )
@@ -471,12 +481,14 @@ private fun TakeRow(
         when (take.state) {
             TakeState.WRITTEN -> {
                 Spacer(Modifier.height(4.dp))
+                // Full width, so a short take sits on the side its own script starts from.
                 Text(
                     text = take.text,
-                    style = Bauspiel.Typography.wordsSmall.textStyle(),
+                    style = Bauspiel.Typography.wordsSmall.contentStyle(),
                     color = palette.ink,
                     maxLines = 8,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             TakeState.WRITING -> {
@@ -484,10 +496,11 @@ private fun TakeRow(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = draft,
-                        style = Bauspiel.Typography.wordsSmall.textStyle(),
+                        style = Bauspiel.Typography.wordsSmall.contentStyle(),
                         color = palette.grey,
                         maxLines = 8,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -499,14 +512,14 @@ private fun TakeRow(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = take.errorDetail ?: "The recording is kept.",
+                        text = stringResource(Wording.failure(take.failure)),
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
                         modifier = Modifier.weight(1f),
                     )
                     if (take.audioFileName != null) {
                         Spacer(Modifier.width(12.dp))
-                        SoftButton(text = "try again", onClick = onRetry)
+                        SoftButton(text = stringResource(R.string.action_try_again), onClick = onRetry)
                     }
                 }
             }

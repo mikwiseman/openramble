@@ -1,5 +1,6 @@
 package com.waiwai.openramble.model
 
+import com.waiwai.openramble.system.ModelDamagedException
 import com.waiwai.openramble.system.ModelDownload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -12,13 +13,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** Why the speech model is not there after a download, as a kind the app words in its own language. */
+enum class ModelFailure {
+    DOWNLOAD_STOPPED,
+    DAMAGED,
+}
+
 sealed interface ModelPhase {
     data object Checking : ModelPhase
     data object Absent : ModelPhase
     data class Downloading(val received: Long, val total: Long) : ModelPhase
     data object Verifying : ModelPhase
     data class Ready(val modelFile: File) : ModelPhase
-    data class Failed(val message: String, val detail: String? = null) : ModelPhase
+    data class Failed(val reason: ModelFailure) : ModelPhase
     data object Removing : ModelPhase
 }
 
@@ -97,8 +104,7 @@ class ModelSetup(
                 _phase.value = ModelPhase.Absent
             } catch (t: Throwable) {
                 _phase.value = ModelPhase.Failed(
-                    message = "The voice model could not be downloaded.",
-                    detail = t.message,
+                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
                 )
             }
         }

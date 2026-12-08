@@ -8,6 +8,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
+import com.waiwai.openramble.R
 
 class DictationTileService : TileService() {
     override fun onStartListening() {
@@ -45,7 +46,8 @@ class DictationTileService : TileService() {
         val tile = qsTile ?: return
         val recording = (application as? OpenRambleApp)?.container?.dictation?.ui?.value?.isRecording == true
         tile.state = if (recording) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = if (recording) "Stop" else "Dictate"
+        tile.label = AppLanguage.localized(this)
+            .getString(if (recording) R.string.action_stop else R.string.tile_label)
         tile.updateTile()
     }
 }

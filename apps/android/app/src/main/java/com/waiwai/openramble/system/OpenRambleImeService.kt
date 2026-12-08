@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -23,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -30,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * OpenRamble Voice Keyboard: offline Bauspiel dictation directly into any Android app.
@@ -63,6 +67,20 @@ class OpenRambleImeService : InputMethodService() {
     private var chipsRow: LinearLayout? = null
     private var stripToggle: TextView? = null
 
+    /** The keyboard's words: a context in the language chosen in the app. */
+    private var strings: Context = this
+    private var locale: Locale = Locale.ENGLISH
+    private var builtInLanguage: String? = null
+
+    /** The way the keyboard's own sentences run, whatever their first letter is. */
+    private var ownTextDirection = View.TEXT_DIRECTION_LTR
+
+    /** A sentence from the strings. */
+    private fun text(@StringRes id: Int, vararg args: Any): String = strings.getString(id, *args)
+
+    /** A key or a state from the strings, written the way the app writes labels. */
+    private fun label(@StringRes id: Int, vararg args: Any): String = LabelCase.text(text(id, *args), locale)
+
     private fun isDark(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
@@ -80,8 +98,18 @@ class OpenRambleImeService : InputMethodService() {
         val labelFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_bold)
         val textFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light)
 
+        // The keyboard appears inside other apps, so it asks for the app's
+        // language itself and lays its rows out the way that language runs.
+        strings = AppLanguage.localized(this)
+        locale = AppLanguage.locale(strings)
+        builtInLanguage = AppLanguage.current(this)
+        val rightToLeft = TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
+        val direction = if (rightToLeft) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        ownTextDirection = if (rightToLeft) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = direction
             setBackgroundColor(cPage())
             clipChildren = false
             clipToPadding = false
@@ -113,7 +141,7 @@ class OpenRambleImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val toggle = makeSoftKey(this, "snippets", labelFont, 13f).apply {
+        val toggle = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                 marginEnd = dp(6f)
             }
@@ -151,7 +179,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val sky = ImeSkylineView(this, cRed()).apply {
+        val sky = ImeSkylineView(this, cRed(), rightToLeft).apply {
             layoutParams = LinearLayout.LayoutParams(dp(44f), dp(26f))
             visibility = View.GONE
         }
@@ -159,11 +187,13 @@ class OpenRambleImeService : InputMethodService() {
         leftBox.addView(sky)
 
         val status = TextView(this).apply {
-            text = "tap to speak offline"
+            text = label(R.string.ime_tap_to_speak)
+            textDirection = ownTextDirection
             setTextColor(cGrey())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = textFont
             maxLines = 2
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         }
         statusView = status
         leftBox.addView(status)
@@ -176,7 +206,7 @@ class OpenRambleImeService : InputMethodService() {
             }
             clipChildren = false
             clipToPadding = false
-            contentDescription = "Dictate"
+            contentDescription = text(R.string.tile_label)
             setOnClickListener { onRecordTapped() }
         }
         val rim = View(this).apply {
@@ -206,7 +236,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val discard = makeSoftKey(this, "discard", labelFont, 13f).apply {
+        val discard = makeSoftKey(this, label(R.string.action_discard), labelFont, 13f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f))
             setPadding(dp(12f), 0, dp(12f), 0)
             visibility = View.INVISIBLE
@@ -219,15 +249,18 @@ class OpenRambleImeService : InputMethodService() {
         stage.addView(rightBox)
         root.addView(stage)
 
-        // Bottom utility row: Next keyboard, Undo, Space, Return, Backspace
+        // Bottom utility row: Next keyboard, Undo, Space, Return, Backspace.
+        // It keeps its places in every language, as the keys of a keyboard do:
+        // Return and Backspace are on the right on a Hebrew keyboard too.
         val util = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val globe = makeSoftKey(this, "abc", labelFont, 14f).apply {
+        val globe = makeSoftKey(this, label(R.string.ime_abc), labelFont, 14f).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
-            contentDescription = "Next keyboard"
+            contentDescription = text(R.string.ime_next_keyboard)
             setOnClickListener {
                 if (!switchToNextInputMethod(false)) {
                     (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showInputMethodPicker()
@@ -236,7 +269,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(globe)
 
-        val undo = makeSoftKey(this, "undo", labelFont, 14f).apply {
+        val undo = makeSoftKey(this, label(R.string.ime_undo), labelFont, 14f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)).apply {
                 marginEnd = dp(6f)
             }
@@ -253,7 +286,7 @@ class OpenRambleImeService : InputMethodService() {
         undoButton = undo
         util.addView(undo)
 
-        val space = makeSoftKey(this, "space", labelFont, 14f).apply {
+        val space = makeSoftKey(this, label(R.string.ime_space), labelFont, 14f).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginEnd = dp(6f) }
             setOnClickListener {
                 currentInputConnection?.commitText(" ", 1)
@@ -265,7 +298,7 @@ class OpenRambleImeService : InputMethodService() {
 
         val ret = makeSoftKey(this, "↵", labelFont, 16f).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
-            contentDescription = "Return"
+            contentDescription = text(R.string.ime_return)
             setOnClickListener {
                 sendDefaultEditorAction(false)
                 currentInputConnection?.commitText("\n", 1)
@@ -277,7 +310,7 @@ class OpenRambleImeService : InputMethodService() {
 
         val del = makeSoftKey(this, "⌫", labelFont, 16f).apply {
             layoutParams = LinearLayout.LayoutParams(dp(52f), dp(44f))
-            contentDescription = "Delete"
+            contentDescription = text(R.string.ime_backspace)
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
@@ -315,6 +348,10 @@ class OpenRambleImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // The language may have been changed in the app since the keys were drawn.
+        if (AppLanguage.current(this) != builtInLanguage) {
+            setInputView(onCreateInputView())
+        }
         lastInsertedCount = 0
         undoButton?.visibility = View.GONE
         rebuildChips(ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light))
@@ -388,13 +425,21 @@ class OpenRambleImeService : InputMethodService() {
                         Manifest.permission.RECORD_AUDIO,
                     ) == PackageManager.PERMISSION_GRANTED
 
+                    recordButton?.contentDescription =
+                        text(if (rec) R.string.record_stop else R.string.tile_label)
+
+                    // The person's own words run the way they are written; the
+                    // keyboard's own words run the way its language does.
+                    val showsDraft = rec && ui.liveDraft.isNotBlank() && c.modelSetup.isReady && hasMic
+                    statusView?.textDirection =
+                        if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
                     statusView?.text = when {
-                        !c.modelSetup.isReady -> "tap to download voice model"
-                        !hasMic -> "tap to allow microphone"
-                        rec && ui.liveDraft.isNotBlank() -> ui.liveDraft
-                        rec -> "listening · ${TimeFormatting.duration(ui.elapsedSec)}"
-                        writing -> "writing…"
-                        else -> "tap to speak offline"
+                        !c.modelSetup.isReady -> label(R.string.ime_tap_download)
+                        !hasMic -> label(R.string.ime_tap_allow_mic)
+                        showsDraft -> ui.liveDraft
+                        rec -> label(R.string.ime_listening, TimeFormatting.duration(ui.elapsedSec))
+                        writing -> label(R.string.state_writing_now)
+                        else -> label(R.string.ime_tap_to_speak)
                     }
                 }
             }
@@ -411,7 +456,7 @@ class OpenRambleImeService : InputMethodService() {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
-        stripToggle?.text = if (stripModeSnippets) "recent" else "snippets"
+        stripToggle?.text = label(if (stripModeSnippets) R.string.ime_recent else R.string.ime_snippets)
 
         val items: List<Pair<String, String>> = if (stripModeSnippets) {
             c.wordBook.snippets.value.map { it.trigger to it.expansion }
@@ -424,11 +469,8 @@ class OpenRambleImeService : InputMethodService() {
 
         if (items.isEmpty()) {
             val hint = TextView(this).apply {
-                text = if (stripModeSnippets) {
-                    "Add voice snippets in OpenRamble."
-                } else {
-                    "Recent takes appear here, one tap to insert."
-                }
+                text = text(if (stripModeSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
+                textDirection = ownTextDirection
                 setTextColor(cGrey())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = textFont
@@ -474,7 +516,12 @@ class OpenRambleImeService : InputMethodService() {
         return if (oneLine.length <= 32) oneLine else oneLine.take(31) + "…"
     }
 
-    private class ImeSkylineView(context: Context, color: Int) : View(context) {
+    /** The listening sign. In a right-to-left language the newest moment is on the left. */
+    private class ImeSkylineView(
+        context: Context,
+        color: Int,
+        private val rightToLeft: Boolean,
+    ) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
         private var heights: List<Int> = List(Skyline.COLUMNS) { 1 }
         private val rect = RectF()
@@ -496,7 +543,8 @@ class OpenRambleImeService : InputMethodService() {
             val radius = colW * 0.2f
             for (c in 0 until cols) {
                 val h = heights.getOrElse(c) { 1 }.coerceIn(1, rows)
-                val x = c * (colW + gap)
+                val fromStart = c * (colW + gap)
+                val x = if (rightToLeft) width - fromStart - colW else fromStart
                 for (r in 0 until h) {
                     val y = height - (r + 1) * rowH - r * gap
                     rect.set(x, y, x + colW, y + rowH)

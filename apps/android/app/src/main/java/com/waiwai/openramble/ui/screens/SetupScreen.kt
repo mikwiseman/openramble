@@ -25,11 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.ModelSetup
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.ProgressBlocks
@@ -37,13 +40,14 @@ import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
 /**
- * First screen before the voice model is installed:
+ * First screen before the speech model is installed:
  * two words, one sentence, the download button, and the iconic red record block
  * already under the thumb (pressing either starts the download).
  */
@@ -57,6 +61,7 @@ fun SetupScreen(
     val pace = remember { DownloadPace() }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val context = LocalContext.current
+    val downloadLabel = stringResource(R.string.setup_download, DownloadPace.megabytes(setup.byteCount))
 
     val isDownloading = phase is ModelPhase.Downloading || phase is ModelPhase.Verifying
     DisposableEffect(isDownloading) {
@@ -104,13 +109,13 @@ fun SetupScreen(
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
             Text(
-                text = "say anything.",
+                text = labelResource(R.string.home_empty_title),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "The voice model is downloaded once and stays on this phone.",
+                text = stringResource(R.string.setup_note),
                 style = Bauspiel.Typography.note.textStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,
@@ -124,20 +129,28 @@ fun SetupScreen(
                 }
                 ModelPhase.Absent -> {
                     InkButton(
-                        text = "download · ${DownloadPace.size(setup.byteCount)}",
+                        text = downloadLabel,
                         onClick = { setup.download() },
                     )
                     Spacer(Modifier.height(4.dp))
-                    QuietButton(text = "how it works", onClick = onOpenGuide)
+                    QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
                 }
                 is ModelPhase.Downloading -> {
                     val fraction = if (p.total > 0L) p.received.toFloat() / p.total.toFloat() else 0f
                     val stalled = pace.isStalled(nowMs)
-                    val eta = if (stalled) "waiting for the network" else pace.left(p.total, nowMs)
+                    val eta = if (stalled) {
+                        stringResource(R.string.setup_waiting_network)
+                    } else {
+                        pace.minutesLeft(p.total, nowMs)?.let { Wording.minutesLeft(context.resources, it) }
+                    }
                     ProgressBlocks(fraction = fraction, stalled = stalled)
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = DownloadPace.sizes(p.received, p.total),
+                        text = stringResource(
+                            R.string.setup_progress,
+                            DownloadPace.megabytesReceived(p.received),
+                            DownloadPace.megabytes(p.total),
+                        ),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -148,12 +161,12 @@ fun SetupScreen(
                             color = palette.grey,
                         )
                     }
-                    QuietButton(text = "cancel", onClick = { setup.cancelDownload() })
+                    QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
                 }
                 ModelPhase.Verifying -> {
                     WritingDots(dotSize = 6.dp)
                     Text(
-                        text = "checking the model",
+                        text = labelResource(R.string.setup_checking),
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = palette.ink,
                     )
@@ -161,21 +174,13 @@ fun SetupScreen(
                 is ModelPhase.Failed -> {
                     SignView(BauspielSign.NEEDS_YOU, size = 24.dp)
                     Text(
-                        text = p.message,
+                        text = stringResource(Wording.modelFailure(p.reason)),
                         style = Bauspiel.Typography.body.textStyle(),
                         color = palette.ink,
                         textAlign = TextAlign.Center,
                     )
-                    if (!p.detail.isNullOrBlank()) {
-                        Text(
-                            text = p.detail,
-                            style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
                     Spacer(Modifier.height(4.dp))
-                    InkButton(text = "try again", onClick = { setup.download() })
+                    InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
                 }
             }
         }
@@ -190,6 +195,7 @@ fun SetupScreen(
                 }
             },
             enabled = phase is ModelPhase.Absent || phase is ModelPhase.Failed,
+            contentDesc = downloadLabel,
             modifier = Modifier.padding(bottom = 8.dp),
         )
     }

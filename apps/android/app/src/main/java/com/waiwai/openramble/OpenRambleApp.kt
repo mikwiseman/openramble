@@ -9,6 +9,7 @@ import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
+import com.waiwai.openramble.system.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,6 +60,7 @@ class OpenRambleApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLanguage.handOverToSystem(this)
         container = AppContainer(this)
     }
 

@@ -8,10 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.waiwai.openramble.R
 
@@ -30,7 +33,25 @@ val BauspielPaletteCurrent: BauspielPalette
     @ReadOnlyComposable
     get() = LocalBauspielPalette.current
 
-fun Bauspiel.Typography.Role.textStyle(): TextStyle {
+/**
+ * The style for the app's own words. They run the way the app's language
+ * runs, never the way their first letter suggests: a Hebrew sentence that
+ * opens with "OpenRamble" is still a right-to-left sentence.
+ */
+@Composable
+@ReadOnlyComposable
+fun Bauspiel.Typography.Role.textStyle(): TextStyle = style(
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr,
+)
+
+/**
+ * The style for the person's own words (a take, a dictionary entry, text
+ * being typed) and for text that is the same in every language. Each
+ * paragraph runs the way it is written, whatever language the app is in.
+ */
+fun Bauspiel.Typography.Role.contentStyle(): TextStyle = style(TextDirection.Content)
+
+private fun Bauspiel.Typography.Role.style(direction: TextDirection): TextStyle {
     val weight = when (face) {
         Bauspiel.Typography.Face.Label -> FontWeight.Bold
         Bauspiel.Typography.Face.Text -> FontWeight.Light
@@ -42,6 +63,7 @@ fun Bauspiel.Typography.Role.textStyle(): TextStyle {
         lineHeight = lineHeight,
         letterSpacing = trackingRatio.em,
         fontFeatureSettings = if (tabular) "tnum" else null,
+        textDirection = direction,
     )
 }
 

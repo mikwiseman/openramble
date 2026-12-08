@@ -822,4 +822,44 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "Buy oats.");
     }
+
+    fn written(raw: &str) -> String {
+        let cfg = r#"{"includeStarter":false,"proseMode":true,"spokenCorrections":true}"#;
+        let out = run_pipeline(raw, cfg).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        v["text"].as_str().unwrap().to_string()
+    }
+
+    /// The app's own text names these phrases to the person (Settings, How it
+    /// works, the walkthrough). Each one has to do what the text says.
+    #[test]
+    fn every_phrase_the_app_names_works() {
+        for phrase in [
+            "Scratch that",
+            "Отмени последнее",
+            "Удали последнее",
+            "Сотри последнее",
+            "Забудь это",
+        ] {
+            assert_eq!(
+                written(&format!("Buy milk. {phrase}. Buy oats.")),
+                "Buy oats.",
+                "{phrase}"
+            );
+        }
+        for phrase in ["New paragraph", "Новый абзац"] {
+            assert_eq!(
+                written(&format!("First. {phrase}. Second.")),
+                "First.\n\nSecond.",
+                "{phrase}"
+            );
+        }
+        for phrase in ["Bullet point", "New bullet", "Новый пункт", "Буллет"] {
+            assert_eq!(
+                written(&format!("To buy. {phrase} milk. {phrase} oats.")),
+                "To buy.\n- Milk.\n- Oats.",
+                "{phrase}"
+            );
+        }
+    }
 }
