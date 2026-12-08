@@ -285,23 +285,26 @@ struct IOSOnboardingFlowView: View {
         if dictation.isRecording, !settled.isEmpty || !tentative.isEmpty {
             Text(LivePage.words(settled: settled, tentative: tentative))
                 .typeset(Bauspiel.Typography.words)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .inItsOwnDirection(settled + tentative)
         } else if !dictation.isRecording, let take = activeTrialTake, take.hasWords {
             Text(take.text)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(take.text)
         } else if !dictation.isRecording, let take = activeTrialTake, take.state == .writing,
                   let draft = dictation.drafts[take.id], !draft.isEmpty {
             Text(draft)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(draft)
         } else {
             Text(selectedPrompt.phrase)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(selectedPrompt.phrase)
         }
     }
 

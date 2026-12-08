@@ -28,6 +28,24 @@ extension Take {
     }
 }
 
+extension String {
+    /// Whether these words run from the right, by their first letter that has
+    /// a direction (Unicode's own rule). A paragraph is aligned by its
+    /// language, not by the interface's, so English stays at the left in
+    /// Hebrew and Hebrew at the right in English.
+    var runsRightToLeft: Bool {
+        for scalar in unicodeScalars {
+            switch scalar.value {
+            case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF:
+                if scalar.properties.isAlphabetic { return true }
+            default:
+                if scalar.properties.isAlphabetic { return false }
+            }
+        }
+        return false
+    }
+}
+
 /// How large a take's words are set on its own page: a short take is read at
 /// a glance, a long one like a page.
 enum WordsSize: Equatable {

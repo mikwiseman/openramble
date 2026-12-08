@@ -33,6 +33,21 @@ final class TakeFactsTests: XCTestCase {
                        "a take still being recorded has only its time")
     }
 
+    /// A person's own words are aligned by their language, not by the
+    /// interface's: English stays at the left in Hebrew, Hebrew at the right
+    /// in English. The first letter that has a direction decides, as in
+    /// Unicode's own rule.
+    func testWordsRunInTheDirectionOfTheirOwnLanguage() {
+        XCTAssertFalse("Plan for tomorrow.".runsRightToLeft)
+        XCTAssertFalse("План на завтра.".runsRightToLeft)
+        XCTAssertTrue("תוכנית למחר.".runsRightToLeft)
+        XCTAssertTrue("مرحبا بالعالم".runsRightToLeft)
+        XCTAssertTrue("“12, שלום”".runsRightToLeft, "quotes, digits and commas have no direction")
+        XCTAssertFalse("OpenRamble היא".runsRightToLeft, "the first letter decides")
+        XCTAssertFalse("".runsRightToLeft)
+        XCTAssertFalse("12:30".runsRightToLeft)
+    }
+
     func testWordsTakeTheSizeTheirLengthAllows() {
         XCTAssertEqual(WordsSize.for(String(repeating: "a", count: 140)), .large)
         XCTAssertEqual(WordsSize.for(String(repeating: "a", count: 141)), .medium)

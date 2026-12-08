@@ -637,12 +637,12 @@ private struct ContinuationReader: View {
                         Text(existing)
                             .typeset(role)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(existing)
                     }
                     if hasLive {
                         Text(LivePage.words(settled: settled, tentative: tentative))
                             .typeset(role)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(settled + tentative)
                     } else {
                         HStack(spacing: 8) {
                             SignView(sign: .listening, size: 16)
@@ -689,7 +689,7 @@ private struct ContinuationWritingReader: View {
                     Text(existing)
                         .typeset(role)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .inItsOwnDirection(existing)
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
@@ -703,7 +703,7 @@ private struct ContinuationWritingReader: View {
                         Text(draft)
                             .typeset(role)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(draft)
                     }
                 }
             }
@@ -744,7 +744,7 @@ private struct Reader: View {
                     }
                 }
                 .typeset(role)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
                 .padding(.horizontal, TakeView.margin)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
@@ -973,6 +973,7 @@ private struct TakeSummarySheet: View {
                                 .typeset(Bauspiel.Typography.words)
                                 .foregroundStyle(Bauspiel.Palette.ink)
                                 .textSelection(.enabled)
+                                .inItsOwnDirection(summary.overview)
                         }
                     }
                     bulletSection("decisions", items: summary.decisions)
@@ -1052,6 +1053,7 @@ private struct TakeSummarySheet: View {
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
                     }
+                    .inItsOwnDirection(item)
                 }
             }
         }

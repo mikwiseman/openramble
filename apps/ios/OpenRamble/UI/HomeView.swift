@@ -286,13 +286,13 @@ private struct LiveRow: View {
                 Text(existingPreview)
                     .typeset(Bauspiel.Typography.wordsSmall)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inItsOwnDirection(existingPreview)
                     .padding(.top, 4)
             }
             if hasLive {
                 Text(LivePage.words(settled: settled, tentative: tentative))
                     .typeset(Bauspiel.Typography.wordsSmall)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inItsOwnDirection(settled + tentative)
                     .padding(.top, existingPreview.isEmpty ? 4 : 12)
             } else if continuingTake != nil {
                 HStack(spacing: 8) {
@@ -352,6 +352,7 @@ struct SearchResults: View {
                                     .foregroundStyle(Bauspiel.Palette.ink)
                                     .lineLimit(5)
                                     .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
+                                    .inItsOwnDirection(hit.snippet)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 8)
@@ -595,6 +596,7 @@ struct TakeRow: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(8)
                 .multilineTextAlignment(.leading)
+                .inItsOwnDirection(take.text)
         case .writing:
             // What the page showed when the take stopped, or arriving words
             // from a long file, in grey until the final words settle it.
@@ -604,6 +606,7 @@ struct TakeRow: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .lineLimit(8)
                     .multilineTextAlignment(.leading)
+                    .inItsOwnDirection(draft)
             }
         case .silent:
             EmptyView()

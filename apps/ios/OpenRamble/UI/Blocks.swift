@@ -312,4 +312,12 @@ extension View {
             }
         }
     }
+
+    /// A person's own words, across the width and aligned by their language
+    /// rather than the interface's: an English take stays at the left when
+    /// the app is in Hebrew.
+    func inItsOwnDirection(_ words: String) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
+    }
 }
