@@ -44,6 +44,12 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         var baseDuration: TimeInterval
     }
 
+    /// True for a take spoken into the dictation keyboard. Its words went
+    /// where the person was typing, so they are not copied as well. Not a
+    /// `Source`, so a build from before the keyboard could listen still reads
+    /// the list.
+    var fromKeyboard: Bool?
+
     enum Source: String, Codable, Sendable {
         case microphone
         case file

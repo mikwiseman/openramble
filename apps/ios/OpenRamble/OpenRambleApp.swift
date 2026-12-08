@@ -25,7 +25,10 @@ struct OpenRambleApp: App {
                     app.dictation.hasReader = active
                     app.dictation.handleApplicationState(active: active)
                     if active {
-                        Task { await app.dictation.importPendingSharedFiles() }
+                        Task {
+                            await app.dictation.importPendingSharedFiles()
+                            await app.dictation.importKeyboardTakes()
+                        }
                     }
                 }
                 // An audio, video, or dictionary file opened from Files, AirDrop,

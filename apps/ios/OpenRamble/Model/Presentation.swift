@@ -56,61 +56,6 @@ enum WordsSize: Equatable {
     }
 }
 
-/// The listening sign while you speak: five columns of red blocks, the newest
-/// fifth of a second on the right. Silence is one flat row; a block that
-/// appears stays at least `Seconds.skylineHold`; under Reduce Motion a column
-/// changes at most once every `Seconds.skylineStep`.
-struct Skyline: Equatable {
-    static let columns = 5
-    static let rows = 5
-    /// Samples (at twenty a second) behind each column: a fifth of a second.
-    static let window = 4
-
-    private(set) var heights = Array(repeating: 1, count: Skyline.columns)
-    private var risenAt = Array(repeating: -TimeInterval.infinity, count: Skyline.columns)
-    private var steppedAt = -TimeInterval.infinity
-    let reduceMotion: Bool
-
-    init(reduceMotion: Bool = false) {
-        self.reduceMotion = reduceMotion
-    }
-
-    /// `levels` is the voice's loudness, 0 to 1, newest last.
-    mutating func hear(_ levels: [Float], at now: TimeInterval) {
-        if reduceMotion {
-            guard now - steppedAt >= Bauspiel.Motion.Seconds.skylineStep else { return }
-        }
-        let targets = Self.targets(levels)
-        var changed = false
-        for column in 0..<Self.columns {
-            let target = targets[column]
-            if target > heights[column] {
-                heights[column] = target
-                risenAt[column] = now
-                changed = true
-            } else if target < heights[column],
-                      reduceMotion || now - risenAt[column] >= Bauspiel.Motion.Seconds.skylineHold {
-                heights[column] = target
-                changed = true
-            }
-        }
-        if changed { steppedAt = now }
-    }
-
-    /// The height each column's window of samples asks for: room noise stays
-    /// at one block, a raised voice reaches the top.
-    static func targets(_ levels: [Float]) -> [Int] {
-        (0..<columns).map { column in
-            let end = levels.count - (columns - 1 - column) * window
-            let start = max(0, end - window)
-            guard end > start else { return 1 }
-            let loudest = levels[start..<end].max() ?? 0
-            let reach = (Double(loudest) - 0.2) / 0.6
-            return 1 + min(rows - 1, max(0, Int((reach * Double(rows - 1)).rounded())))
-        }
-    }
-}
-
 /// What the model download says while it runs: how much has arrived, how
 /// long is left at the pace so far, and whether the network has gone quiet.
 struct DownloadPace: Equatable {

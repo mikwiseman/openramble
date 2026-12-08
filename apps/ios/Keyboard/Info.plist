@@ -38,6 +38,8 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>KeyboardViewController</string>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The OpenRamble keyboard listens while you speak and writes your words on this iPhone. The recording is never sent anywhere.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>GeologicaBauspiel-Bold.ttf</string>

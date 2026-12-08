@@ -44,6 +44,16 @@ struct Polish: Sendable, Equatable {
             .output.text
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// The written forms the engine is told about: what the person taught,
+    /// each once, without the entries marked as text-only. The Mac's rule.
+    var vocabulary: [String] {
+        var seen = Set<String>()
+        return replacements
+            .filter { !$0.noAcousticBoost }
+            .map(\.written)
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
 }
 
 /// Turns audio into the words the engine heard.

@@ -127,6 +127,8 @@ struct Rig {
     let recorder: FakeRecorder
     let dictation: Dictation
     let defaults: UserDefaults
+    /// What the app and its keyboard share.
+    var group: URL { root.appending(path: "group", directoryHint: .isDirectory) }
 
     init(modelReady: Bool = true, engine other: (any ASREngineAdapting)? = nil) async {
         root = URL.temporaryDirectory.appending(path: "rig-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -139,7 +141,8 @@ struct Rig {
             writer: Writer(transcriber: LocalTranscriber(engine: other ?? engine)),
             recorder: recorder,
             liveActivity: nil,
-            defaults: defaults
+            defaults: defaults,
+            keyboardContainer: root.appending(path: "group", directoryHint: .isDirectory)
         )
         if modelReady { await dictation.modelBecameReady(at: root) }
     }

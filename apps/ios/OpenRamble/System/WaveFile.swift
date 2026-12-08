@@ -54,6 +54,24 @@ final class WaveFileWriter {
         try? handle.close()
     }
 
+    /// Brings the sizes in a recording's header up to what its file holds.
+    ///
+    /// A recording whose writer was ended in the middle of a sentence says it
+    /// is up to a second shorter than it is. The sound is all there.
+    static func mend(_ url: URL) throws {
+        let handle = try FileHandle(forUpdating: url)
+        defer { try? handle.close() }
+        let size = Int(try handle.seekToEnd())
+        guard size >= headerLength else { return }
+        let whole = header(frames: (size - headerLength) / 2)
+        try handle.seek(toOffset: 0)
+        // Only a file this writer began, and only when it says less.
+        guard let found = try handle.read(upToCount: headerLength), found.count == headerLength,
+              found[8..<40] == whole[8..<40], found != whole else { return }
+        try handle.seek(toOffset: 0)
+        try handle.write(contentsOf: whole)
+    }
+
     private func writeSizes() throws {
         let header = Self.header(frames: frames)
         try handle.seek(toOffset: 0)

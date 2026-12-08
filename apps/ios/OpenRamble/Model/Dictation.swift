@@ -98,8 +98,11 @@ final class Dictation {
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
-    private var pendingKeyboardReturn = false
+    /// The take the red block of the keyboard opened the app for.
+    private var keyboardTake: Take.ID?
     private var cachedSnippets: [VoiceSnippet] = []
+    /// The folder shared with the keyboard. Nil is the App Group's own.
+    private let keyboardContainer: URL?
 
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
@@ -112,8 +115,10 @@ final class Dictation {
         writer: Writer,
         recorder: any VoiceRecording,
         liveActivity: LiveActivityController? = LiveActivityController(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        keyboardContainer: URL? = nil
     ) {
+        self.keyboardContainer = keyboardContainer
         self.store = store
         self.writer = writer
         self.recorder = recorder
@@ -215,19 +220,24 @@ final class Dictation {
     func learn(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet] = []) {
         cachedSnippets = snippets
         polish = Polish(replacements: replacements, snippets: snippets)
-        let terms = Self.vocabulary(from: replacements)
+        let terms = polish.vocabulary
         Task { await writer.know(terms) }
         syncKeyboardSnapshot()
+        // The keyboard writes words down itself, so it is given the same book.
+        if let file = try? DictionaryTransfer.export(replacements, snippets: snippets) {
+            KeyboardBridge.saveWords(file, container: keyboardContainer)
+        }
     }
 
     /// Starts recording when invoked from the OpenRamble iOS Dictation Keyboard.
     /// When the take finishes writing, its text is staged in the shared App Group
     /// container so switching back inserts it at the active cursor.
     func startForKeyboard() async {
-        pendingKeyboardReturn = true
         if phase == .idle {
             await start()
         }
+        // A take being added to was not spoken for the keyboard.
+        keyboardTake = continuingID == nil ? current?.id : nil
     }
 
     func syncKeyboardSnapshot() {
@@ -240,18 +250,9 @@ final class Dictation {
             KeyboardBridge.Snippet(id: $0.id, trigger: $0.trigger, expansion: $0.expansion)
         }
         KeyboardBridge.saveSnapshot(
-            KeyboardBridge.Snapshot(recentTakes: recent, snippets: snippets, isModelReady: isModelOpen)
+            KeyboardBridge.Snapshot(recentTakes: recent, snippets: snippets, isModelReady: isModelOpen),
+            container: keyboardContainer
         )
-    }
-
-    /// The written forms the engine is told about: what the person taught,
-    /// each once, without the entries marked as text-only. The Mac's rule.
-    static func vocabulary(from replacements: [DictionaryReplacement]) -> [String] {
-        var seen = Set<String>()
-        return replacements
-            .filter { !$0.noAcousticBoost }
-            .map(\.written)
-            .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     // MARK: - Recording
@@ -543,12 +544,13 @@ final class Dictation {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
-            let forKeyboard = pendingKeyboardReturn && current.hasWords
-            pendingKeyboardReturn = false
+            let forKeyboard = keyboardTake == id && current.hasWords
+            if keyboardTake == id { keyboardTake = nil }
             if forKeyboard {
-                KeyboardBridge.writePendingInsertion(current.text)
+                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer)
             }
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
+                && current.fromKeyboard != true
             if copied {
                 Clipboard.copy(current.text)
                 show(forKeyboard ? .message("Ready for your keyboard. Return to your app to insert.") : .copied)
@@ -640,6 +642,52 @@ final class Dictation {
         for url in pending {
             _ = await open(file: url)
         }
+    }
+
+    /// Brings in the takes spoken into the dictation keyboard since the app
+    /// was last open. One the keyboard wrote arrives with its words and their
+    /// times; one it could not finish is written here, like any take whose
+    /// writing was interrupted. The clipboard is left alone: these words
+    /// already went where the person was typing.
+    func importKeyboardTakes() async {
+        guard let folder = KeyboardTakes.folder(container: keyboardContainer) else { return }
+        KeyboardTakes.removeLateNotes(in: folder)
+        var unwritten: [Take.ID] = []
+        for waiting in KeyboardTakes.waiting(in: folder) {
+            guard store.take(waiting.id) == nil else {
+                KeyboardTakes.remove(waiting.id, in: folder)
+                continue
+            }
+            let audio = store.newAudioURL(for: waiting.id)
+            try? FileManager.default.removeItem(at: audio)
+            // A recording that cannot be moved stays where it is, for next time.
+            guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
+            KeyboardTakes.remove(waiting.id, in: folder)
+            var take = Take(
+                id: waiting.id, recordedAt: waiting.recordedAt, duration: waiting.note?.duration ?? 0,
+                audioFileName: audio.lastPathComponent
+            )
+            take.fromKeyboard = true
+            guard let note = waiting.note else {
+                // The keyboard was ended before it could finish the file.
+                try? WaveFileWriter.mend(audio)
+                store.insert(take)
+                unwritten.append(take.id)
+                continue
+            }
+            take.text = note.text
+            take.state = note.text.isEmpty ? .silent : .written
+            take.writtenIn = note.writtenIn
+            store.insert(take)
+            store.setTimes(note.heard, for: take.id)
+            if spotlightIndexingEnabled, take.hasWords {
+                SpotlightIndexer.indexTake(id: take.id, text: take.text, date: take.recordedAt)
+            }
+        }
+        syncKeyboardSnapshot()
+        // Without the model they wait as `.writing`, and are written when it opens.
+        guard isModelOpen else { return }
+        for id in unwritten { await write(id) }
     }
 
     func reportFilePickerFailure(_ error: any Error) {

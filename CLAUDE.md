@@ -28,7 +28,10 @@ The iPhone app (`apps/ios`) has one:
 
 4. The explicit model download through
    `apps/ios/OpenRamble/System/ModelDownload.swift`, a background transfer.
-   Its widget extension and the `OpenRambleKit` package have none.
+   Its widget extension and the `OpenRambleKit` package have none. Its
+   keyboard has none either: `apps/ios/Keyboard/WebMicrophone.swift` is the
+   one file that may name a web view, the only microphone iOS gives a
+   keyboard, and the gate holds it to a built-in page that loads nothing.
 
 The Linux server has one, inbound only:
 
@@ -62,7 +65,11 @@ the public privacy description in `README.md` if this boundary ever changes.
   `TakeStore` and the person's dictionary by `WordBook`, both documented in
   README's privacy section. Intents that a widget
   button or control runs live in the `OpenRambleKit` package so the app,
-  not the extension, performs them. `./scripts/test-ios.sh` builds and tests it;
+  not the extension, performs them. The keyboard (`apps/ios/Keyboard`) hears
+  and writes in place: `InPlaceDictation` runs the same engine on two CPU
+  threads with the model in the shared container (`SharedModel`), its takes
+  wait in `KeyboardTakes` until the app files them, and `KeyboardMemory`
+  sends the red block to the app when the keyboard has too little memory. `./scripts/test-ios.sh` builds and tests it;
   `./scripts/upload-ios.sh` sends a build to TestFlight (raise
   `CURRENT_PROJECT_VERSION` in `apps/ios/project.yml` first).
 - `apps/android` is the Android app (`is.waiwai.dictation`, minSdk 29, targetSdk

@@ -95,10 +95,10 @@ final class LayoutTests: XCTestCase {
     }
 
     func testLevelsFillTheRangeOfSpeech() {
-        XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -160), 0)
-        XCTAssertEqual(MicrophoneRecorder.normalized(decibels: 0), 1)
-        XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -25), 0.5, accuracy: 0.001)
-        XCTAssertEqual(MicrophoneRecorder.normalized(decibels: -.infinity), 0)
+        XCTAssertEqual(AudioSink.normalized(decibels: -160), 0)
+        XCTAssertEqual(AudioSink.normalized(decibels: 0), 1)
+        XCTAssertEqual(AudioSink.normalized(decibels: -25), 0.5, accuracy: 0.001)
+        XCTAssertEqual(AudioSink.normalized(decibels: -.infinity), 0)
     }
 
     @MainActor

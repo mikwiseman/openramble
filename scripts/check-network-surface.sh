@@ -12,6 +12,12 @@
 # it carries on when they leave the app. Its widget extension and the
 # OpenRambleKit package have none.
 #
+# The iPhone keyboard hears through a web view, because iOS gives a keyboard no
+# other microphone. apps/ios/Keyboard/WebMicrophone.swift is the one file that
+# may name one, it is no network place, and it is held to that below: the page
+# is a constant that forbids every load, it is never opened from an address,
+# and every other symbol on the list is as forbidden there as anywhere.
+#
 # The Linux transcription server (apps/cli) accepts connections and makes
 # none: exactly one file, apps/cli/src/listen.rs, may name a socket, and it
 # may only listen; unsafe code is forbidden and the dependencies are an
@@ -48,8 +54,11 @@ SHIPPING_PATHS=(
   apps/ios/Keyboard
 )
 
+# The one file that may name a web view: the iPhone keyboard's microphone.
+WEB_MICROPHONE='apps/ios/Keyboard/WebMicrophone.swift'
+
 # Symbols that can go online.
-FORBIDDEN='URLSession|NWConnection|NWBrowser|CFNetwork|CFStream|WKWebView|NSNetService|NSURLConnection'
+FORBIDDEN='URLSession|NWConnection|NWBrowser|CFNetwork|CFStream|NSNetService|NSURLConnection'
 # Silent download methods: These initializers take a URL and silently go to the network.
 # `AVURLAsset(` is the other spelling of the same silent fetch; without it the
 # line above reads as complete while an export path walks straight past it.
@@ -60,6 +69,10 @@ FORBIDDEN+='|SFSpeechRecognizer'
 FORBIDDEN+='|NSUbiquitousKeyValueStore|CKContainer|CKDatabase'
 # Loading models past our manifest.
 FORBIDDEN+='|MLModelCollection'
+# A web view comes last, so the file that may name one is still held to
+# everything above.
+FORBIDDEN_IN_WEB_MICROPHONE="$FORBIDDEN"
+FORBIDDEN+='|WKWebView|import[[:space:]]+WebKit'
 
 status=0
 
@@ -67,6 +80,9 @@ echo "Checking network symbols..."
 while IFS= read -r hit; do
   file="${hit%%:*}"
   if [[ "$file" =~ $ALLOWED ]]; then
+    continue
+  fi
+  if [[ "$file" == "$WEB_MICROPHONE" ]] && ! grep -qE "$FORBIDDEN_IN_WEB_MICROPHONE" <<< "${hit#*:*:}"; then
     continue
   fi
   if [[ $status -eq 0 ]]; then
@@ -80,6 +96,43 @@ done < <(grep -rnE "$FORBIDDEN" "${SHIPPING_PATHS[@]}" 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -vE 'URLSessionModelDownloader\(\)|: ModelDownloading' \
   || true)
+
+# The keyboard's web view reaches nothing, and each line that makes it so is
+# pinned here. Changing one means changing this check in the same review.
+if [[ -f "$WEB_MICROPHONE" ]]; then
+  echo "Checking the keyboard's microphone..."
+  web_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the keyboard's web view could reach the network."
+      status=1
+    fi
+    echo "  $WEB_MICROPHONE: $1"
+  }
+  # The page forbids every load of its own, keeps nothing, and is the only
+  # thing the view ever opens.
+  for required in \
+    "content=\"default-src 'none'; script-src 'unsafe-inline'\"" \
+    'URL(string: "https://keyboard.openramble.invalid/")' \
+    'websiteDataStore = .nonPersistent()' \
+    '!isLoaded && navigationAction.request.url == Self.address ? .allow : .cancel'; do
+    grep -qF -- "$required" "$WEB_MICROPHONE" || web_violation "no longer has the line '$required'"
+  done
+  # It is loaded from the constant, never from an address or a file, and the
+  # one address the file names is the page's own, which cannot exist.
+  while IFS= read -r hit; do
+    web_violation "opens something other than its own page: $hit"
+  done < <(grep -nE 'URLRequest|\.load\(|loadFileURL|loadSimulatedRequest|loadHTMLString|URL\(' "$WEB_MICROPHONE" \
+    | grep -vE '^[0-9]+: *//' \
+    | grep -vF 'loadHTMLString(Self.page, baseURL: Self.address)' \
+    | grep -vF 'URL(string: "https://keyboard.openramble.invalid/")' \
+    || true)
+  # The page's script names no way out either.
+  while IFS= read -r hit; do
+    web_violation "the page names a way to the network: $hit"
+  done < <(grep -nE 'fetch\(|XMLHttpRequest|WebSocket|EventSource|RTCPeerConnection|sendBeacon|importScripts|import\(|src=|href=|location|window\.open' "$WEB_MICROPHONE" \
+    | grep -vE '^[0-9]+: *//' || true)
+fi
 
 # On the iPhone the same leak has other spellings: the plain UIPasteboard
 # setters hand a take to Universal Clipboard. Words are copied only through

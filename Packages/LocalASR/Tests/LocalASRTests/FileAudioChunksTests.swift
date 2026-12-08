@@ -84,6 +84,23 @@ final class FileAudioChunksTests: XCTestCase {
         XCTAssertGreaterThan(fromFile.count, 1)
     }
 
+    /// The iPhone keyboard may hand its engine twenty seconds at a time and
+    /// no more, so audio between twenty and thirty seconds, which a file
+    /// keeps whole, is cut for it.
+    func testAudioInMemoryIsCutAtTheCapEvenUnderThirtySeconds() {
+        let speech = (0..<26 * 16_000).map { self.syllables($0, level: 0.1) }
+        let pieces = FilePiecePlanner.pieces(of: speech)
+        XCTAssertEqual(pieces.count, 2)
+        XCTAssertEqual(pieces.first?.lowerBound, 0)
+        XCTAssertEqual(pieces.first?.upperBound, pieces.last?.lowerBound, "continuous speech leaves no gap")
+        XCTAssertEqual(pieces.last?.upperBound, speech.count)
+        for piece in pieces { XCTAssertLessThanOrEqual(piece.count, 20 * 16_000) }
+
+        let fits = Array(speech.prefix(20 * 16_000))
+        XCTAssertEqual(FilePiecePlanner.pieces(of: fits), [0..<fits.count], "audio that fits goes whole")
+        XCTAssertEqual(FilePiecePlanner.pieces(of: []), [])
+    }
+
     func testThePlannerKeepsAShortFileWholeAndCutsNothingFromNothing() {
         var short = FilePiecePlanner()
         short.push([Float](repeating: 0, count: 29 * 16_000))

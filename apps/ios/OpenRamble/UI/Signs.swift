@@ -125,16 +125,20 @@ struct WritingDots: View {
 /// that is how far it travels; while you speak it is the stop block, the same
 /// block squared at 6/7 the size. It never greys out: when something stands
 /// in the way, pressing it starts the fix.
+///
+/// `onPress` hears the block go down and come up, for the keyboard, where
+/// holding it is a way to speak.
 struct RecordBlock: View {
     let recording: Bool
     let action: () -> Void
+    var onPress: ((Bool) -> Void)?
 
     var body: some View {
         Button(action: action) {
             // The style draws the block; the label only gives it its size.
             Color.clear.frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record + Bauspiel.Size.recordRim)
         }
-        .buttonStyle(RecordBlockStyle(recording: recording))
+        .buttonStyle(RecordBlockStyle(recording: recording, onPress: onPress))
         .accessibilityLabel(recording ? "Stop" : "Record")
         .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
     }
@@ -142,6 +146,7 @@ struct RecordBlock: View {
 
 private struct RecordBlockStyle: ButtonStyle {
     let recording: Bool
+    let onPress: ((Bool) -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -165,5 +170,6 @@ private struct RecordBlockStyle: ButtonStyle {
         .contentShape(.rect)
         .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
         .animation(reduceMotion ? .linear(duration: Bauspiel.Motion.Seconds.crossFade) : Bauspiel.Motion.move, value: recording)
+        .onChange(of: pressed) { _, pressed in onPress?(pressed) }
     }
 }
