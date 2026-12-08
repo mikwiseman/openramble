@@ -2,10 +2,11 @@
 //!
 //! One table per language in `l10n/`: a flat map from a string's id to its
 //! text, with `{name}` where a value goes in. English has every id. Any other
-//! table may lack one, and English stands in for it, so a language that is
-//! not translated yet still shows a whole interface. English and Russian are
-//! written by hand; `scripts/desktop-l10n.py` writes the translators' file
-//! from them and builds every other table from what a translator sends back.
+//! table lacks only what is the same in every language (a product's name, a
+//! sample of speech, a spoken command), and English stands in for it. English
+//! and Russian are written by hand; `scripts/desktop-l10n.py` writes the
+//! translators' file from them and builds every other table from what a
+//! translator sends back.
 //!
 //! The pages get their table through the `l10n` command, because the page's
 //! content policy lets it fetch nothing. The tray reads the same table here.
@@ -474,8 +475,8 @@ mod tests {
         assert_eq!((page.language, page.locale.as_str()), ("ru", "ru-RU"));
         assert_eq!(page.strings["tray.quit"], "Выйти из OpenRamble");
 
-        // Hebrew runs right to left, and until it is translated every string
-        // is still there, in English.
+        // Hebrew runs right to left. What its table leaves to English, a
+        // product's name for one, is still on the page.
         words.choose("he").unwrap();
         let page = words.page();
         assert_eq!(
@@ -483,7 +484,8 @@ mod tests {
             ("he", "rtl", "he")
         );
         assert_eq!(page.strings.len(), table(english()).len());
-        assert!(!page.strings["tray.quit"].is_empty());
+        assert_eq!(page.strings["tray.quit"], "יציאה מ-OpenRamble");
+        assert_eq!(page.strings["voice.title"], "OpenRamble Voice");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -509,20 +511,24 @@ mod tests {
             ),
             "OpenRamble: удерживайте правый Ctrl, чтобы диктовать"
         );
-        // No table of its own yet: English stands in.
+        // A string its table leaves out is said in English.
+        assert!(!table(named("mt").unwrap()).contains_key("voice.title"));
         assert_eq!(
-            say(named("mt").unwrap(), "tray.quit", &[]),
-            say(english(), "tray.quit", &[])
+            say(named("mt").unwrap(), "voice.title", &[]),
+            "OpenRamble Voice"
         );
     }
 
     /// Every table parses, names only strings English has, and keeps each
     /// string's `{name}` places. A plural form is its string's id, `#`, and
     /// the form (`#one`, `#few`, `#many`, `#other`); a language may have forms
-    /// English lacks.
+    /// English lacks. And every table is whole: it has each string that is
+    /// not the same in every language, so no window is half in English.
     #[test]
     fn every_table_fits_the_english_one() {
         let english: HashMap<String, String> = serde_json::from_str(english().table).unwrap();
+        let notes: HashMap<String, String> =
+            serde_json::from_str(include_str!("../l10n/notes.json")).unwrap();
         let whole = |id: &str| id.split('#').next().unwrap_or(id).to_string();
         let known: BTreeSet<String> = english.keys().map(|id| whole(id)).collect();
         for (id, text) in &english {
@@ -543,6 +549,16 @@ mod tests {
                 if let Some(source) = source {
                     assert_eq!(places(text), places(source), "{}: {id}", language.code);
                 }
+            }
+            for id in english.keys().filter(|id| notes[*id] != "KEEP") {
+                let own = table
+                    .get(id)
+                    .or_else(|| table.get(&format!("{}#other", whole(id))));
+                assert!(
+                    own.is_some_and(|text| !text.trim().is_empty()),
+                    "{}: {id} is not translated",
+                    language.code
+                );
             }
         }
     }
@@ -599,10 +615,16 @@ mod tests {
         // The two practice sentences that take something back.
         assert_eq!(typed(&english["said.cleanup.en"]), "Let's meet Wednesday.");
         assert_eq!(typed(&english["said.cleanup.ru"]), "Встретимся в среду.");
-        // A plain sentence arrives as it was said.
-        for language in ["en", "ru"] {
-            let sentence = say(named(language).unwrap(), "try.sentencePhrase", &[]);
-            assert_eq!(typed(&sentence), sentence);
+        // A plain sentence arrives as it was said, in every language. French
+        // sets a space before its question mark, and the app writes none.
+        for language in &LANGUAGES {
+            let sentence = say(language, "try.sentencePhrase", &[]);
+            assert_eq!(
+                typed(&sentence),
+                sentence.replace("\u{a0}?", "?"),
+                "{}",
+                language.code
+            );
         }
 
         // Every command the guide names does what the guide says.
