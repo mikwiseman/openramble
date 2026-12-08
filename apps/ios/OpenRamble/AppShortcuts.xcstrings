@@ -12,6 +12,15 @@
               "Start ${applicationName}"
             ]
           }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Диктовать в ${applicationName}",
+              "Запусти ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -25,6 +34,14 @@
               "Get my latest ${applicationName} take"
             ]
           }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Последняя запись ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -36,6 +53,14 @@
             "state" : "new",
             "values" : [
               "Write audio as text with ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Аудио в текст в ${applicationName}"
             ]
           }
         }

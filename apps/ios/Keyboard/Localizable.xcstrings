@@ -2,91 +2,294 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Allow Full Access in Settings, Keyboards, to speak here." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите полный доступ в Настройках, в разделе «Клавиатуры», чтобы диктовать здесь."
+          }
+        }
+      }
     },
     "Delete" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
     },
     "Hold to speak and let go, or press once to start and again to stop." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте и говорите, затем отпустите. Или нажмите один раз, чтобы начать, и ещё раз, чтобы закончить."
+          }
+        }
+      }
     },
     "I heard no words." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слов не слышно."
+          }
+        }
+      }
     },
     "Listening" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушаю"
+          }
+        }
+      }
     },
     "Next keyboard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая клавиатура"
+          }
+        }
+      }
     },
     "Not written here. This take is waiting in OpenRamble." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь не написано. Эта запись ждёт в OpenRamble."
+          }
+        }
+      }
     },
     "Record" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать"
+          }
+        }
+      }
     },
     "Return" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ввод"
+          }
+        }
+      }
     },
     "Show recent takes" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать последние записи"
+          }
+        }
+      }
     },
     "Show voice snippets" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать голосовые сниппеты"
+          }
+        }
+      }
     },
     "Space" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пробел"
+          }
+        }
+      }
     },
     "Speak with OpenRamble" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктовать в OpenRamble"
+          }
+        }
+      }
     },
     "Starts listening." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинает слушать."
+          }
+        }
+      }
     },
     "Stop" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
     },
     "Stops listening and writes your words here." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перестаёт слушать и пишет текст сюда."
+          }
+        }
+      }
     },
     "Stops listening and writes your words." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перестаёт слушать и пишет ваш текст."
+          }
+        }
+      }
     },
     "The field changed. Your words are above." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поле изменилось. Ваш текст выше."
+          }
+        }
+      }
     },
     "Too short to hear anything." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком коротко, ничего не слышно."
+          }
+        }
+      }
     },
     "Turn on Allow Full Access in Settings, Keyboards." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите «Разрешить полный доступ» в Настройках, в разделе «Клавиатуры»."
+          }
+        }
+      }
     },
     "Undo" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        }
+      }
     },
     "Writing your words" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишу ваш текст"
+          }
+        }
+      }
     },
     "Your recent takes appear here, one press to insert." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь появятся последние записи, вставка одним нажатием."
+          }
+        }
+      }
     },
     "Your words are in." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст вставлен."
+          }
+        }
+      }
     },
     "space" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пробел"
+          }
+        }
+      }
     },
     "speak" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "говорить"
+          }
+        }
+      }
     },
     "the audio format could not be made" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не удалось задать формат звука"
+          }
+        }
+      }
     },
     "the microphone’s audio could not be converted" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не удалось преобразовать звук с микрофона"
+          }
+        }
+      }
     },
     "undo" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "отменить"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

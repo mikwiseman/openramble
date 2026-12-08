@@ -9,6 +9,12 @@
             "state" : "translated",
             "value" : "The OpenRamble keyboard listens while you speak and writes your words on this iPhone. The recording is never sent anywhere."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиатура OpenRamble слушает, пока вы говорите, и пишет текст на этом iPhone. Звук никуда не отправляется."
+          }
         }
       }
     }

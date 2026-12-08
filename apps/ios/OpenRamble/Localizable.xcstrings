@@ -8,14 +8,34 @@
             "state" : "new",
             "value" : "%1$@ of %2$@ MB"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ из %2$@ МБ"
+          }
         }
       }
     },
     "%@ · continuing" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · продолжаю"
+          }
+        }
+      }
     },
     "%@ · ready to send" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · готово к отправке"
+          }
+        }
+      }
     },
     "%@%@" : {
       "localizations" : {
@@ -29,7 +49,14 @@
       "shouldTranslate" : false
     },
     "%@, waiting for the network" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ожидание сети"
+          }
+        }
+      }
     },
     "%lld added, %lld changed." : {
       "localizations" : {
@@ -37,6 +64,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld added, %2$lld changed."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено: %1$lld, изменено: %2$lld."
           }
         }
       }
@@ -56,6 +89,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символа"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символа"
                 }
               }
             }
@@ -82,6 +145,36 @@
               }
             }
           }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символа в сообщении"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символов в сообщении"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символ в сообщении"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld символа в сообщении"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -103,6 +196,12 @@
                 }
               }
             }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено: %lld."
           }
         }
       }
@@ -126,6 +225,12 @@
               }
             }
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменено: %lld."
+          }
         }
       }
     },
@@ -144,6 +249,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld speakers"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld диктора"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дикторов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld диктор"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld диктора"
                 }
               }
             }
@@ -170,389 +305,1309 @@
               }
             }
           }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слово"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова"
+                }
+              }
+            }
+          }
         }
       }
     },
     "2 files · .txt and .%@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 файла · .txt и .%@"
+          }
+        }
+      }
     },
     "25 European languages detected automatically" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоопределение 25 европейских языков"
+          }
+        }
+      }
     },
     "A word, written your way" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово, как вы его пишете"
+          }
+        }
+      }
     },
     "Action button" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка действия"
+          }
+        }
+      }
     },
     "Add from a File" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить из файла"
+          }
+        }
+      }
     },
     "Add the OpenRamble control to Control Center or your Lock Screen to start and stop takes without unlocking." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте элемент OpenRamble в Пункт управления или на экран блокировки, чтобы начинать и заканчивать запись без разблокировки."
+          }
+        }
+      }
     },
     "Audio" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио"
+          }
+        }
+      }
     },
     "Clean Verbatim" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Verbatim"
+          }
+        }
+      }
     },
     "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Verbatim убирает слова-паразиты и всё, что вы отменили словами «отмени последнее», не меняя ваших формулировок."
+          }
+        }
+      }
     },
     "Clear" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить"
+          }
+        }
+      }
     },
     "Close" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть"
+          }
+        }
+      }
     },
     "Close search" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть поиск"
+          }
+        }
+      }
     },
     "Comparison" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сравнение"
+          }
+        }
+      }
     },
     "Continue" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить"
+          }
+        }
+      }
     },
     "Continue Recording" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить запись"
+          }
+        }
+      }
     },
     "Continue a take on your Mac" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжите запись на Mac"
+          }
+        }
+      }
     },
     "Continue recording" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить запись"
+          }
+        }
+      }
     },
     "Control Center and Lock Screen" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пункт управления и экран блокировки"
+          }
+        }
+      }
     },
     "Copied" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировано"
+          }
+        }
+      }
     },
     "Copy" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копировать"
+          }
+        }
+      }
     },
     "Copy Each Take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копировать каждую запись"
+          }
+        }
+      }
     },
     "Could not open the share sheet." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть меню «Поделиться»."
+          }
+        }
+      }
     },
     "Could not prepare this take for sharing." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подготовить запись к отправке."
+          }
+        }
+      }
     },
     "Custom spellings and spoken triggers that expand into links or templates. Moves with the Mac app as one file." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свои написания и голосовые фразы, которые превращаются в ссылки или шаблоны. Переносятся в приложение на Mac одним файлом."
+          }
+        }
+      }
     },
     "Delete" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
     },
     "Delete Take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить запись"
+          }
+        }
+      }
     },
     "Delete this take?" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить эту запись?"
+          }
+        }
+      }
     },
     "Dictate" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктовать"
+          }
+        }
+      }
     },
     "Dictate and insert voice snippets inside Messages, Telegram, WhatsApp, Mail, Safari, and Notes." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктуйте и вставляйте голосовые сниппеты в Сообщениях, Telegram, WhatsApp, Почте, Safari и Заметках."
+          }
+        }
+      }
     },
     "Dictation Keyboard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиатура для диктовки"
+          }
+        }
+      }
     },
     "Discard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
     },
     "Discard New Part" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить новую часть"
+          }
+        }
+      }
     },
     "Discard the new recording?" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить новый звук?"
+          }
+        }
+      }
     },
     "Done" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово"
+          }
+        }
+      }
     },
     "Download speaker identification, %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать определение дикторов, %@"
+          }
+        }
+      }
     },
     "Download, %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать, %@"
+          }
+        }
+      }
     },
     "Downloads the voice model." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачивает речевую модель."
+          }
+        }
+      }
     },
     "Dynamic Island and Lock Screen privacy" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dynamic Island и приватность экрана блокировки"
+          }
+        }
+      }
     },
     "Edit" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить"
+          }
+        }
+      }
     },
     "Every entry in that file is already here." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё из этого файла уже есть здесь."
+          }
+        }
+      }
     },
     "Every take keeps its recording. Open a take and tap any word to jump playback straight to that moment." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У каждой записи сохраняется звук. Откройте запись и нажмите на любое слово, чтобы сразу прослушать этот момент."
+          }
+        }
+      }
     },
     "Every word you type has to be in the take, in any order." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждое введённое слово должно быть в записи, порядок не важен."
+          }
+        }
+      }
     },
     "Everything stays on this iPhone" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё остаётся на этом iPhone"
+          }
+        }
+      }
     },
     "Excluded from iCloud Backup" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не входит в резервную копию iCloud"
+          }
+        }
+      }
     },
     "Finds a take by its words." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Находит запись по словам."
+          }
+        }
+      }
     },
     "Formats spoken items into a clean bulleted list." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформляет сказанное в аккуратный маркированный список."
+          }
+        }
+      }
     },
     "Get Latest Take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя запись"
+          }
+        }
+      }
     },
     "Getting ready" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовлюсь"
+          }
+        }
+      }
     },
     "Heard as, if it comes out differently" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как слышится, если пишется иначе"
+          }
+        }
+      }
     },
     "How It Works" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как это работает"
+          }
+        }
+      }
     },
     "How each feature works on this iPhone, offline." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как каждая функция работает на этом iPhone без интернета."
+          }
+        }
+      }
     },
     "Identify Speakers" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Определить дикторов"
+          }
+        }
+      }
     },
     "Insert exact text or link" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставить точный текст или ссылку"
+          }
+        }
+      }
     },
     "Its words and its recording are removed from this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Её текст и звук будут удалены с этого iPhone."
+          }
+        }
+      }
     },
     "Keeps listening when locked" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушает и на заблокированном экране"
+          }
+        }
+      }
     },
     "Language" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Язык"
+          }
+        }
+      }
     },
     "Latest Take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя запись"
+          }
+        }
+      }
     },
     "Let's meet Wednesday." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встретимся в среду."
+          }
+        }
+      }
     },
     "Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи можно искать через Spotlight только на этом iPhone. Если выключить, они сразу пропадут из Spotlight."
+          }
+        }
+      }
     },
     "Listening" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушаю"
+          }
+        }
+      }
     },
     "Live Activities show recording status and word count only. Your spoken words never appear on the Lock Screen." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Activity показывает только состояние записи и число слов. Сказанное никогда не появляется на экране блокировки."
+          }
+        }
+      }
     },
     "Local-only clipboard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только локальный буфер обмена"
+          }
+        }
+      }
     },
     "More" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё"
+          }
+        }
+      }
     },
     "New recording kept." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый звук сохранён."
+          }
+        }
+      }
     },
     "No words were heard in this recording." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой записи не слышно слов."
+          }
+        }
+      }
     },
     "None yet" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет"
+          }
+        }
+      }
     },
     "Nothing new heard." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего нового не слышно."
+          }
+        }
+      }
     },
     "Nothing you say leaves this iPhone. Takes, their recordings, your words and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего из сказанного не покидает этот iPhone. Записи, их звук, ваши слова и модель хранятся только в этом приложении, не попадают в резервную копию iCloud и исчезают, когда вы удаляете их или приложение. В интернет приложение выходит один раз, чтобы скачать модель."
+          }
+        }
+      }
     },
     "Offline speaker identification" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Определение дикторов без интернета"
+          }
+        }
+      }
     },
     "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На iOS 26 с Apple Intelligence откройте запись и выберите «Переписать», чтобы очистить текст, сделать список, набросать короткое письмо, перевести или свести к решениям и задачам."
+          }
+        }
+      }
     },
     "Open Audio File" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть аудиофайл"
+          }
+        }
+      }
     },
     "Open OpenRamble in the list and turn on Allow Full Access." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте OpenRamble в списке и включите «Разрешить полный доступ»."
+          }
+        }
+      }
     },
     "Open OpenRamble once to allow the microphone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте OpenRamble один раз, чтобы разрешить микрофон."
+          }
+        }
+      }
     },
     "Open OpenRamble once to download its voice model." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте OpenRamble один раз, чтобы скачать речевую модель."
+          }
+        }
+      }
     },
     "Open Settings on this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Настройки на этом iPhone."
+          }
+        }
+      }
     },
     "Open iOS Settings, tap Action Button, choose Controls, and pick Dictate to start recording with one press." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Настройки iOS, выберите «Кнопка действия», затем «Элементы управления» и «Диктовать», чтобы начинать запись одним нажатием."
+          }
+        }
+      }
     },
     "OpenRamble Dictionary" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Словарь OpenRamble"
+          }
+        }
+      }
     },
     "OpenRamble Take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись OpenRamble"
+          }
+        }
+      }
     },
     "OpenRamble listens to the recording once more. The new words replace these, with any changes you made." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble ещё раз прослушает звук. Новый текст заменит этот вместе с вашими правками."
+          }
+        }
+      }
     },
     "Over %lld characters. Sharing as a .txt file works reliably in Telegram and chat apps." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше %lld символов. Файл .txt надёжнее отправляется в Telegram и мессенджерах."
+          }
+        }
+      }
     },
     "Pause" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза"
+          }
+        }
+      }
     },
     "Play" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Воспроизвести"
+          }
+        }
+      }
     },
     "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите поиск рядом с красным блоком, чтобы найти любое сказанное слово. В Настройках можно также показывать записи в Spotlight."
+          }
+        }
+      }
     },
     "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите красный блок и говорите. Устоявшиеся слова темнеют по ходу, а длинные записи пишутся по частям."
+          }
+        }
+      }
     },
     "Press, speak, press again. Your words are written on this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, говорите, нажмите снова. Текст пишется на этом iPhone."
+          }
+        }
+      }
     },
     "Privacy Policy" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика конфиденциальности"
+          }
+        }
+      }
     },
     "Ready for your keyboard. Return to your app to insert." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово для клавиатуры. Вернитесь в своё приложение, чтобы вставить."
+          }
+        }
+      }
     },
     "Recognition runs on the iPhone processor with OpenRamble’s own engine, so you can lock the screen or switch apps while recording." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание идёт на процессоре iPhone собственным движком OpenRamble, поэтому во время записи можно заблокировать экран или переключиться на другое приложение."
+          }
+        }
+      }
     },
     "Record" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать"
+          }
+        }
+      }
     },
     "Recording time" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время записи"
+          }
+        }
+      }
     },
     "Records more audio onto the end of this take." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дописывает звук в конец этой записи."
+          }
+        }
+      }
     },
     "Remove" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
     },
     "Remove %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %@"
+          }
+        }
+      }
     },
     "Remove Voice Model" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить речевую модель"
+          }
+        }
+      }
     },
     "Remove the voice model?" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить речевую модель?"
+          }
+        }
+      }
     },
     "Removes the phrase or sentence you said right before it." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убирает фразу или предложение, сказанные прямо перед этим."
+          }
+        }
+      }
     },
     "Replay Walkthrough" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пройти знакомство заново"
+          }
+        }
+      }
     },
     "Restore with one tap" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть одним нажатием"
+          }
+        }
+      }
     },
     "Rewrite" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переписать"
+          }
+        }
+      }
     },
     "Rewrite or summarize any take" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перепишите или кратко изложите любую запись"
+          }
+        }
+      }
     },
     "Rewrites run strictly on this iPhone with zero cloud requests, and you can restore your original spoken words with one tap." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переписывание идёт только на этом iPhone без единого запроса в облако, а исходные слова можно вернуть одним нажатием."
+          }
+        }
+      }
     },
     "Rewritten on this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переписано на этом iPhone."
+          }
+        }
+      }
     },
     "Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чистка по правилам убирает запинки, повторы и устные поправки, сохраняя ваши слова."
+          }
+        }
+      }
     },
     "Runs on this iPhone for offline speech recognition and speaker identification." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает на этом iPhone: распознаёт речь и определяет дикторов без интернета."
+          }
+        }
+      }
     },
     "Russian fillers" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова-паразиты на русском"
+          }
+        }
+      }
     },
     "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажите короткую фразу, например «мой календарь», и она превратится в ссылку, адрес почты или шаблон."
+          }
+        }
+      }
     },
     "Say “bullet point” or “new bullet” to format spoken items as a list automatically." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажите «новый пункт» или «буллет», и сказанное само станет списком."
+          }
+        }
+      }
     },
     "Search" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск"
+          }
+        }
+      }
     },
     "Search your history and Spotlight" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск по истории и в Spotlight"
+          }
+        }
+      }
     },
     "Section" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Раздел"
+          }
+        }
+      }
     },
     "Send it to john dot smith at example dot com." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send it to john dot smith at example dot com."
+          }
+        }
+      }
     },
     "Send it to john.smith@example.com." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send it to john.smith@example.com."
+          }
+        }
+      }
     },
     "Settings" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки"
+          }
+        }
+      }
     },
     "Share" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться"
+          }
+        }
+      }
     },
     "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправьте любое аудио- или видеосообщение в OpenRamble через меню «Поделиться» другого приложения или нажмите «Ещё» и выберите «Открыть аудиофайл»."
+          }
+        }
+      }
     },
     "Share as a File" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться файлом"
+          }
+        }
+      }
     },
     "Share from Telegram, WhatsApp, or Files" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка из Telegram, WhatsApp или Файлов"
+          }
+        }
+      }
     },
     "Show Takes in Spotlight" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать записи в Spotlight"
+          }
+        }
+      }
     },
     "Siri and Shortcuts" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri и Быстрые команды"
+          }
+        }
+      }
     },
     "Source on GitHub" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исходный код на GitHub"
+          }
+        }
+      }
     },
     "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more, one language per take, without changing a setting." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Говорите по-английски, по-русски, по-немецки, по-французски, по-испански, по-итальянски, по-польски, по-украински или ещё на 17 языках, по одному на запись, ничего не переключая."
+          }
+        }
+      }
     },
     "Speaker %lld" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктор %lld"
+          }
+        }
+      }
     },
     "Speaker Identification" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Определение дикторов"
+          }
+        }
+      }
     },
     "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание речи, определение дикторов, сниппеты и переписывание работают на этом iPhone. Нет ни аккаунта, ни аналитики, ни телеметрии."
+          }
+        }
+      }
     },
     "Starts a new paragraph or adds a line break. Also works in Russian as “новый абзац” and “новая строка”." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинает новый абзац или переносит строку. По-английски: “new paragraph” и “new line”."
+          }
+        }
+      }
     },
     "Starts listening." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинает слушать."
+          }
+        }
+      }
     },
     "Starts recording a take, or stops the one being recorded. The words are written on this device and copied." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинает запись или останавливает текущую. Текст пишется на этом устройстве и копируется."
+          }
+        }
+      }
     },
     "Step %@ of %@" : {
       "localizations" : {
@@ -561,128 +1616,416 @@
             "state" : "new",
             "value" : "Step %1$@ of %2$@"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаг %1$@ из %2$@"
+          }
         }
       }
     },
     "Stop" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
     },
     "Stop Recording" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить запись"
+          }
+        }
+      }
     },
     "Stops listening and keeps your earlier recording untouched." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останавливает запись, прежний звук не меняется."
+          }
+        }
+      }
     },
     "Stops listening and throws this take away." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останавливает запись и удаляет её."
+          }
+        }
+      }
     },
     "Stops listening and writes your words." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перестаёт слушать и пишет ваш текст."
+          }
+        }
+      }
     },
     "Stops the take and writes its words." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останавливает запись и пишет текст."
+          }
+        }
+      }
     },
     "Summarize" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сводка"
+          }
+        }
+      }
     },
     "Tap Add New Keyboard and pick OpenRamble." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Новые клавиатуры» и выберите OpenRamble."
+          }
+        }
+      }
     },
     "Tap General, then Keyboard, then Keyboards." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите «Основные», затем «Клавиатура», затем «Клавиатуры»."
+          }
+        }
+      }
     },
     "Tap any word to hear it" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на слово, чтобы его услышать"
+          }
+        }
+      }
     },
     "Teach OpenRamble a name or a term once. It listens for it, and writes it your way in every take." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Научите OpenRamble имени или термину один раз. Он будет его слышать и писать по-вашему в каждой записи."
+          }
+        }
+      }
     },
     "Teach custom names and spoken triggers in Settings, under Your Words. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляйте свои имена и голосовые фразы в Настройках, в разделе «Ваши слова». Переносите их с Mac без интернета по QR-коду, файлом через AirDrop или через Continuity Handoff. Или пусть плагин OpenRamble в Antigravity, Claude или Codex соберёт имена из ваших проектов и покажет QR-код."
+          }
+        }
+      }
     },
     "That audio could not be read." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать этот звук."
+          }
+        }
+      }
     },
     "That file could not be opened. %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть этот файл. %@"
+          }
+        }
+      }
     },
     "The 14 MB speaker model bundled with OpenRamble Voice separates different voices in multi-person recordings and voice notes on this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель дикторов на 14 МБ из комплекта OpenRamble Voice разделяет голоса в записях разговоров и голосовых заметках на этом iPhone."
+          }
+        }
+      }
     },
     "The app’s model description is missing." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Описание модели в приложении отсутствует."
+          }
+        }
+      }
     },
     "The download arrived damaged and was thrown away. Try again." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка пришла повреждённой и удалена. Повторите попытку."
+          }
+        }
+      }
     },
     "The download stopped. Try again when you’re online." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка остановилась. Повторите, когда будет интернет."
+          }
+        }
+      }
     },
     "The download was cancelled." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка отменена."
+          }
+        }
+      }
     },
     "The list of takes could not be read and was set aside." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать список записей, он отложен в сторону."
+          }
+        }
+      }
     },
     "The microphone did not start." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон не включился."
+          }
+        }
+      }
     },
     "The microphone did not start. %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон не включился. %@"
+          }
+        }
+      }
     },
     "The microphone is off for OpenRamble." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон для OpenRamble выключен."
+          }
+        }
+      }
     },
     "The model could not be installed. Try again." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось установить модель. Повторите попытку."
+          }
+        }
+      }
     },
     "The new part could not be written. %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось написать новую часть. %@"
+          }
+        }
+      }
     },
     "The new recording is missing." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый звук пропал."
+          }
+        }
+      }
     },
     "The recording is kept." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук сохранён."
+          }
+        }
+      }
     },
     "The recording is missing." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук пропал."
+          }
+        }
+      }
     },
     "The speaker model could not be downloaded." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось скачать модель дикторов."
+          }
+        }
+      }
     },
     "The take could not be written again. Its words are as they were." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось написать запись заново. Текст остался прежним."
+          }
+        }
+      }
     },
     "The voice model could not be opened. Remove it in Settings and download it again." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть речевую модель. Удалите её в Настройках и скачайте снова."
+          }
+        }
+      }
     },
     "The voice model is downloaded once and stays on this iPhone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель скачивается один раз и остаётся на этом iPhone."
+          }
+        }
+      }
     },
     "The voice model is not open yet." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель ещё не открыта."
+          }
+        }
+      }
     },
     "The voice model is not open." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель не открыта."
+          }
+        }
+      }
     },
     "The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст готов к вставке сразу после записи. Он остаётся на этом iPhone и не передаётся на другие ваши устройства."
+          }
+        }
+      }
     },
     "The words could not be written." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось написать текст."
+          }
+        }
+      }
     },
     "The words of your most recent take." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст вашей последней записи."
+          }
+        }
+      }
     },
     "The words were not written." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст не написан."
+          }
+        }
+      }
     },
     "There are no takes yet." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записей пока нет."
+          }
+        }
+      }
     },
     "There isn’t enough free space on this phone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На телефоне недостаточно свободного места."
+          }
+        }
+      }
     },
     "There isn’t enough free space. The model needs %@, and this iPhone has %@ free." : {
       "localizations" : {
@@ -691,368 +2034,1214 @@
             "state" : "new",
             "value" : "There isn’t enough free space. The model needs %1$@, and this iPhone has %2$@ free."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недостаточно свободного места. Модели нужно %1$@, а на этом iPhone свободно %2$@."
+          }
         }
       }
     },
     "This audio format could not be read." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать этот формат звука."
+          }
+        }
+      }
     },
     "This file has no sound in it." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом файле нет звука."
+          }
+        }
+      }
     },
     "Too short to hear anything." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком коротко, ничего не слышно."
+          }
+        }
+      }
     },
     "Topic" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        }
+      }
     },
     "Try" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать"
+          }
+        }
+      }
     },
     "Turn on OpenRamble in Settings, Keyboards, with Allow Full Access, to dictate and insert snippets from any app. The keyboard has no network code." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите OpenRamble в Настройках, в разделе «Клавиатуры», с полным доступом, чтобы диктовать и вставлять сниппеты в любом приложении. В клавиатуре нет сетевого кода."
+          }
+        }
+      }
     },
     "Turn on the dictation keyboard, or start a take from your Lock Screen and the Action button." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите клавиатуру для диктовки или начинайте запись с экрана блокировки и кнопкой действия."
+          }
+        }
+      }
     },
     "Um, let's meet Tuesday, scratch that, let's meet Wednesday." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ээ, встретимся во вторник, отмени последнее, встретимся в среду."
+          }
+        }
+      }
     },
     "Use Siri to start dictation, or build a Shortcut that turns any audio file into text offline." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинайте диктовку через Siri или соберите быструю команду, которая превращает любой аудиофайл в текст без интернета."
+          }
+        }
+      }
     },
     "Voice model" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель"
+          }
+        }
+      }
     },
     "When Copy Each Take is on, copied words stay on this iPhone only and are never sent to Universal Clipboard on other devices." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда включено «Копировать каждую запись», скопированный текст остаётся только на этом iPhone и не попадает в Универсальный буфер обмена на других устройствах."
+          }
+        }
+      }
     },
     "When I say, for example my calendar" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда я говорю, например «мой календарь»"
+          }
+        }
+      }
     },
     "When you view a take on iPhone, local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы смотрите запись на iPhone, Apple Continuity Handoff позволяет открыть её на Mac по Bluetooth и прямому Wi-Fi, без облака."
+          }
+        }
+      }
     },
     "Words and voice snippets" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова и голосовые сниппеты"
+          }
+        }
+      }
     },
     "Words appear on this iPhone as you talk, and are copied when you stop." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова появляются на этом iPhone, пока вы говорите, и копируются, когда вы закончите."
+          }
+        }
+      }
     },
     "Words appear while you speak" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова появляются, пока вы говорите"
+          }
+        }
+      }
     },
     "Write Again" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написать заново"
+          }
+        }
+      }
     },
     "Write Audio as Text" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио в текст"
+          }
+        }
+      }
     },
     "Write this take again?" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написать эту запись заново?"
+          }
+        }
+      }
     },
     "Writes the words spoken in an audio file, on this device. The file is kept as a take in OpenRamble." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишет текст сказанного в аудиофайле, на этом устройстве. Файл сохраняется как запись в OpenRamble."
+          }
+        }
+      }
     },
     "Writing was stopped." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись текста остановлена."
+          }
+        }
+      }
     },
     "You can leave the app. The download carries on." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно выйти из приложения, загрузка продолжится."
+          }
+        }
+      }
     },
     "You can open this again from the more button, under How It Works." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это можно открыть снова через кнопку «Ещё», пункт «Как это работает»."
+          }
+        }
+      }
     },
     "Your Words" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши слова"
+          }
+        }
+      }
     },
     "Your earlier take and its recording stay untouched." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прежняя запись и её звук не изменятся."
+          }
+        }
+      }
     },
     "Your takes could not be saved: %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить записи: %@"
+          }
+        }
+      }
     },
     "Your takes stay. To write new ones, the model is downloaded again." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи останутся. Для новых модель придётся скачать снова."
+          }
+        }
+      }
     },
     "Your takes, recordings, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи, звук, слова и модели не попадают в резервную копию iCloud и удаляются, когда вы удаляете их или приложение."
+          }
+        }
+      }
     },
     "Your words could not be read and were set aside." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать ваши слова, они отложены в сторону."
+          }
+        }
+      }
     },
     "Your words could not be saved: %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить ваши слова: %@"
+          }
+        }
+      }
     },
     "about %@ left" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось около %@"
+          }
+        }
+      }
     },
     "action items" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "задачи"
+          }
+        }
+      }
     },
     "add" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "добавить"
+          }
+        }
+      }
     },
     "any app" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "везде"
+          }
+        }
+      }
     },
     "audio" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "звук"
+          }
+        }
+      }
     },
     "back" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "назад"
+          }
+        }
+      }
     },
     "bullet list" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "список"
+          }
+        }
+      }
     },
     "cancel" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "отмена"
+          }
+        }
+      }
     },
     "clean up" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "чистка"
+          }
+        }
+      }
     },
     "continue" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "продолжить"
+          }
+        }
+      }
     },
     "continuing" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "продолжаю"
+          }
+        }
+      }
     },
     "copied" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скопировано"
+          }
+        }
+      }
     },
     "correction" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "исправление"
+          }
+        }
+      }
     },
     "decisions" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "решения"
+          }
+        }
+      }
     },
     "deleted" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "удалено"
+          }
+        }
+      }
     },
     "details" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подробнее"
+          }
+        }
+      }
     },
     "dictation" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "диктовка"
+          }
+        }
+      }
     },
     "download\n%@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скачать\n%@"
+          }
+        }
+      }
     },
     "download · %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скачать · %@"
+          }
+        }
+      }
     },
     "email address" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "адрес почты"
+          }
+        }
+      }
     },
     "from a file" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "из файла"
+          }
+        }
+      }
     },
     "from anywhere" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "откуда угодно"
+          }
+        }
+      }
     },
     "getting ready" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "готовлюсь"
+          }
+        }
+      }
     },
     "getting speakers ready" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "готовлю определение дикторов"
+          }
+        }
+      }
     },
     "guide" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "руководство"
+          }
+        }
+      }
     },
     "heard as %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "слышится как %@"
+          }
+        }
+      }
     },
     "hide details" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скрыть"
+          }
+        }
+      }
     },
     "how it works" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "как это работает"
+          }
+        }
+      }
     },
     "iOS requires Allow Full Access so the keyboard can hand off audio to the OpenRamble app on this iPhone. The keyboard has no network code." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS требует полный доступ, чтобы клавиатура могла передать звук приложению OpenRamble на этом iPhone. В клавиатуре нет сетевого кода."
+          }
+        }
+      }
     },
     "in any app." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в любом приложении."
+          }
+        }
+      }
     },
     "kept" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сохранено"
+          }
+        }
+      }
     },
     "less than a minute left" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "меньше минуты"
+          }
+        }
+      }
     },
     "listening" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "слушаю"
+          }
+        }
+      }
     },
     "live words" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "живой текст"
+          }
+        }
+      }
     },
     "new part kept" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "новая часть сохранена"
+          }
+        }
+      }
     },
     "not in history." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нет в истории."
+          }
+        }
+      }
     },
     "not written" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не написано"
+          }
+        }
+      }
     },
     "nothing heard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ничего не слышно"
+          }
+        }
+      }
     },
     "open questions" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открытые вопросы"
+          }
+        }
+      }
     },
     "open settings" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открыть настройки"
+          }
+        }
+      }
     },
     "original" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "оригинал"
+          }
+        }
+      }
     },
     "overview" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "обзор"
+          }
+        }
+      }
     },
     "plain text" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "простой текст"
+          }
+        }
+      }
     },
     "playback" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "прослушивание"
+          }
+        }
+      }
     },
     "press and speak." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нажмите и говорите."
+          }
+        }
+      }
     },
     "privacy" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "приватность"
+          }
+        }
+      }
     },
     "rewrite" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переписать"
+          }
+        }
+      }
     },
     "rewrite and Mac" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переписать и Mac"
+          }
+        }
+      }
     },
     "said" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сказано"
+          }
+        }
+      }
     },
     "say anything." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "говорите что угодно."
+          }
+        }
+      }
     },
     "search what you said" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "поиск по сказанному"
+          }
+        }
+      }
     },
     "settings" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "настройки"
+          }
+        }
+      }
     },
     "share" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "поделиться"
+          }
+        }
+      }
     },
     "skip" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пропустить"
+          }
+        }
+      }
     },
     "snippets" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сниппеты"
+          }
+        }
+      }
     },
     "speaker identification" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "определение дикторов"
+          }
+        }
+      }
     },
     "spoken commands" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голосовые команды"
+          }
+        }
+      }
     },
     "start" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "начать"
+          }
+        }
+      }
     },
     "summary" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сводка"
+          }
+        }
+      }
     },
     "text" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "текст"
+          }
+        }
+      }
     },
     "text file" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "текстовый файл"
+          }
+        }
+      }
     },
     "text file & audio" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "текст и звук"
+          }
+        }
+      }
     },
     "the audio format could not be made" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не удалось задать формат звука"
+          }
+        }
+      }
     },
     "the keyboard" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "клавиатура"
+          }
+        }
+      }
     },
     "the microphone is not available" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "микрофон недоступен"
+          }
+        }
+      }
     },
     "the microphone’s audio could not be converted" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не удалось преобразовать звук с микрофона"
+          }
+        }
+      }
     },
     "today" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сегодня"
+          }
+        }
+      }
     },
     "try again" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "повторить"
+          }
+        }
+      }
     },
     "try saying" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скажите, например"
+          }
+        }
+      }
     },
     "voice" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голос"
+          }
+        }
+      }
     },
     "voice messages" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голосовые сообщения"
+          }
+        }
+      }
     },
     "voice notes" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голосовые заметки"
+          }
+        }
+      }
     },
     "voice snippets" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голосовые сниппеты"
+          }
+        }
+      }
     },
     "waiting for the network" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "жду сеть"
+          }
+        }
+      }
     },
     "what it does." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "что он умеет."
+          }
+        }
+      }
     },
     "words" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "слова"
+          }
+        }
+      }
     },
     "words and Mac" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "слова и Mac"
+          }
+        }
+      }
     },
     "working on this iPhone" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "работаю на этом iPhone"
+          }
+        }
+      }
     },
     "writing" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пишу"
+          }
+        }
+      }
     },
     "writing · %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пишу · %@"
+          }
+        }
+      }
     },
     "written" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "написано"
+          }
+        }
+      }
     },
     "written in %@" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "написано за %@"
+          }
+        }
+      }
     },
     "yesterday" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вчера"
+          }
+        }
+      }
     },
     "your words" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ваши слова"
+          }
+        }
+      }
     },
     "zero cloud" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "без облака"
+          }
+        }
+      }
     },
     "“Bullet point” or “новый пункт”" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Новый пункт», «буллет» или “Bullet point”"
+          }
+        }
+      }
     },
     "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Встретимся во вторник. Отмени последнее. Встретимся в среду.»"
+          }
+        }
+      }
     },
     "“New paragraph” and “new line”" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Новый абзац» и «новая строка»"
+          }
+        }
+      }
     },
     "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«План на завтра. Новый пункт позвонить Алексу. Новый пункт отправить слайды.»"
+          }
+        }
+      }
     },
     "“Scratch that” or “отмени последнее”" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Отмени последнее» или “Scratch that”"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

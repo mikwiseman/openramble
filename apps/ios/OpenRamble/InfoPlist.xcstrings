@@ -9,6 +9,12 @@
             "state" : "translated",
             "value" : "Audio and Video"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио и видео"
+          }
         }
       }
     },
@@ -20,6 +26,12 @@
             "state" : "translated",
             "value" : "OpenRamble listens while you record and turns your speech into text on this iPhone. The recording is never sent anywhere."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble слушает во время записи и превращает речь в текст на этом iPhone. Звук никуда не отправляется."
+          }
         }
       }
     },
@@ -30,6 +42,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRamble Dictionary"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Словарь OpenRamble"
           }
         }
       }

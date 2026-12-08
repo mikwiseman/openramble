@@ -2,31 +2,94 @@
   "sourceLanguage" : "en",
   "strings" : {
     "No audio or video file found." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио- или видеофайл не найден."
+          }
+        }
+      }
     },
     "Record" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать"
+          }
+        }
+      }
     },
     "Starts listening." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинает слушать."
+          }
+        }
+      }
     },
     "Stop" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
     },
     "Stops listening and writes your words." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перестаёт слушать и пишет ваш текст."
+          }
+        }
+      }
     },
     "That file could not be opened in OpenRamble." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть этот файл в OpenRamble."
+          }
+        }
+      }
     },
     "There isn’t enough free space on this phone." : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На телефоне недостаточно свободного места."
+          }
+        }
+      }
     },
     "done" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "готово"
+          }
+        }
+      }
     },
     "opening in OpenRamble" : {
-
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открываю в OpenRamble"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
