@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "בעזרת המיקרופון, OpenRamble הופך את הדיבור שלך לטקסט. הקול שלך נשאר ב-Mac זה ואף פעם לא נשלח לשום מקום.";
+"NSAudioCaptureUsageDescription" = "כדי שגם שאר המשתתפים בפגישה יופיעו בתמליל, OpenRamble מקליט את מה שמתנגן ב-Mac שלך. ההקלטה נשארת ב-Mac זה ואף פעם לא נשלחת לשום מקום.";
+"NSCameraUsageDescription" = "המצלמה משמשת את OpenRamble רק כשמפעילים את בועת המצלמה בהקלטת מסך. הווידאו נשאר ב-Mac זה.";
+"NSScreenCaptureUsageDescription" = "כשמתחילים הקלטת מסך, OpenRamble מקליט את המסך שבחרת. הווידאו נשאר ב-Mac זה.";

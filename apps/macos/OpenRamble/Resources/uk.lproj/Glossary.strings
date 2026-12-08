@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Немає мікрофона";
+"Writing" = "Записую";
+"Hold, speak, let go" = "Утримуйте, говоріть, відпустіть";
+"Ready. Hold %@ and speak." = "Готово. Утримуйте %@ і говоріть.";
+"Listening. Press %@ to finish." = "Слухаю. Натисніть %@, щоб завершити.";
+"only your microphone" = "лише ваш мікрофон";
+"not your microphone" = "ваш мікрофон не записується";
+"nothing arriving" = "звук не надходить";
+"Pasted" = "Вставлено";
+"Dictation works" = "Диктування працює";
+"Press Escape to cancel" = "Натисніть Escape, щоб скасувати";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Викачати модель · %@ МБ";
+"Redownload Model · %@ MB" = "Викачати модель знову · %@ МБ";
+"Download · %@ MB" = "Викачати · %@ МБ";
+"Download Again · %@ MB" = "Викачати знову · %@ МБ";
+"Retry · %@ MB" = "Повторити · %@ МБ";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Історія й записи";
+"Search history & recordings" = "Пошук в історії й записах";
+"Filter words or heard-as…" = "Фільтр слів і варіантів…";
+"No matching words" = "Немає відповідних слів";
+"Clear filter" = "Очистити фільтр";
+"The file is copied into your history. Nothing leaves this Mac." = "Файл копіюється в історію. Ніщо не залишає цей Mac.";
+"Couldn't add “%@” to history." = "Не вдалося додати «%@» до історії.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Ваші диктування лежать в історії поруч із записами. Збережені залишаються, навіть коли ліміт перевищено.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Якщо курсор не в текстовому полі, OpenRamble одразу копіює диктування в буфер обміну цього Mac і показує ненав’язливий попередній перегляд. Просто клацніть у будь-якому полі й натисніть ⌘V або знайдіть диктування пізніше в історії.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Вбудована модель мовців (14 МБ) розрізняє кілька голосів офлайн. Клацніть підпис мовця в історії, щоб перейменувати людину й за бажанням запам’ятати її голос локально для наступних записів.";
+"Screen recording, history, and file imports" = "Запис екрана, історія та імпорт файлів";
+"History, audio files, and Spotlight" = "Історія, аудіофайли та Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Відкрийте історію, щоб шукати в усіх диктуваннях і записах за допомогою %@, клацнути будь-яке слово й почути цей момент, зберегти потрібні диктування або перетягнути файли M4A, MP3, WAV, MP4 і MOV, щоб розшифрувати їх офлайн. Локальний пошук у Spotlight можна за бажанням увімкнути в Параметрах.";

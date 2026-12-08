@@ -12,7 +12,19 @@ extension DictationCore.L10n {
     static func mac(_ key: String, _ arguments: CVarArg..., language: AppLanguage? = nil) -> String {
         let selected = language ?? shared.language
         let format = MacGlossary.format(for: key, language: selected) ?? tr(key, language: selected)
-        return arguments.isEmpty ? format : String(format: format, locale: selected.locale, arguments: arguments)
+        return selected.inItsDirection(
+            arguments.isEmpty ? format : String(format: format, locale: selected.locale, arguments: arguments))
+    }
+}
+
+/// The Mac's own languages, in the person's order. `Locale.preferredLanguages`
+/// stops answering with them once a language is chosen inside OpenRamble,
+/// because that choice is stored as this app's `AppleLanguages`. macOS's own
+/// windows and questions, and the head of the language list, follow the Mac.
+enum MacLanguages {
+    static var preferred: [String] {
+        UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String]
+            ?? Locale.preferredLanguages
     }
 }
 

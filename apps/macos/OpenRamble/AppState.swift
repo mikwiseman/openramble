@@ -523,6 +523,10 @@ public final class AppState: ObservableObject {
     /// switch on for a stale entry that does not match this build.
     @Published public private(set) var accessibilityReturnedWithoutGrant = false
     @Published public private(set) var microphoneGranted = false
+    /// macOS has answered "no" to the microphone question. From then on the
+    /// system shows no question at all: only System Settings can change the
+    /// answer, and setup says so instead of offering a button that asks again.
+    @Published public private(set) var microphoneRefused = false
     @Published public private(set) var lastNotice: DictationNotice? {
         didSet {
             if lastNotice?.kind == .failure {
@@ -5140,6 +5144,7 @@ public final class AppState: ObservableObject {
         // come both on a timer and with each opening of the settings.
         if accessibility != accessibilityGranted { accessibilityGranted = accessibility }
         if microphone != microphoneGranted { microphoneGranted = microphone }
+        if microphone, microphoneRefused { microphoneRefused = false }
 
         if accessibility {
             // The person turned it on in the System Settings window we opened.
@@ -5309,6 +5314,7 @@ public final class AppState: ObservableObject {
     public func requestMicrophone() {
         Task {
             let granted = await requestMicrophoneAccess()
+            if microphoneRefused == granted { microphoneRefused = !granted }
             if granted {
                 // The TCC prompt can restore focus to whichever app was active before
                 // this menu-bar app. Bring the Welcome window back after a successful

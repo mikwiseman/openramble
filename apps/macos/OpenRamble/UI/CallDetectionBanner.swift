@@ -13,7 +13,7 @@ final class CallDetectionBanner {
     func show(appName: String?, onRecord: @escaping () -> Void, onDismiss: @escaping () -> Void) {
         let view = CallDetectionBannerView(appName: appName, onRecord: onRecord, onDismiss: onDismiss)
         if let panel {
-            panel.contentView = NSHostingView(rootView: view)
+            panel.contentView = NSHostingView(rootView: view.followingInterfaceLanguage())
             position(panel)
             panel.orderFrontRegardless()
             return
@@ -32,7 +32,7 @@ final class CallDetectionBanner {
         panel.hasShadow = true
         panel.sharingType = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: view)
+        panel.contentView = NSHostingView(rootView: view.followingInterfaceLanguage())
         self.panel = panel
         position(panel)
         panel.orderFrontRegardless()

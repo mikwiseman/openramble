@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Ingen mikrofon";
+"Writing" = "Skriver ned";
+"Hold, speak, let go" = "Hold nede, tal, slip";
+"Ready. Hold %@ and speak." = "Klar. Hold %@ nede, og tal.";
+"Listening. Press %@ to finish." = "Lytter. Tryk på %@ for at afslutte.";
+"only your microphone" = "kun din mikrofon";
+"not your microphone" = "uden din mikrofon";
+"nothing arriving" = "der kommer ingen lyd";
+"Pasted" = "Indsat";
+"Dictation works" = "Dikteringen virker";
+"Press Escape to cancel" = "Tryk på Escape for at annullere";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Hent model · %@ MB";
+"Redownload Model · %@ MB" = "Hent model igen · %@ MB";
+"Download · %@ MB" = "Hent · %@ MB";
+"Download Again · %@ MB" = "Hent igen · %@ MB";
+"Retry · %@ MB" = "Prøv igen · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Historik og optagelser";
+"Search history & recordings" = "Søg i historik og optagelser";
+"Filter words or heard-as…" = "Filtrer ord eller »høres som«…";
+"No matching words" = "Ingen ord passer";
+"Clear filter" = "Ryd filter";
+"The file is copied into your history. Nothing leaves this Mac." = "Filen kopieres til din historik. Intet forlader denne Mac.";
+"Couldn't add “%@” to history." = "»%@« kunne ikke føjes til historikken.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Dine dikteringer ligger i historikken ved siden af dine optagelser. Dem, du beholder, bliver liggende, også når grænsen er nået.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Hvis markøren ikke står i et tekstfelt, kopierer OpenRamble din diktering direkte til udklipsholderen på denne Mac og viser en diskret forhåndsvisning. Klik bare i et felt, og tryk på ⌘V, eller find den senere i historikken.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Den medfølgende talermodel på 14 MB skelner mellem flere stemmer offline. Klik på et talernavn i historikken for at omdøbe personen og eventuelt huske stemmen lokalt til kommende optagelser.";
+"Screen recording, history, and file imports" = "Skærmoptagelse, historik og import af filer";
+"History, audio files, and Spotlight" = "Historik, lydfiler og Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Åbn historikken for at søge i alle dikteringer og optagelser med %@. Klik på et ord for at springe til det sted i afspilningen, behold de dikteringer, du vil gemme, eller slip M4A-, MP3-, WAV-, MP4- og MOV-filer for at transskribere dem offline. Valgfri lokal søgning med Spotlight kan slås til i Indstillinger.";

@@ -128,7 +128,7 @@ final class SetupScreenBarTests: XCTestCase {
         XCTAssertFalse(state.modelState.isReady, "the run starts with no model on disk")
         XCTAssertEqual(
             screen.footer,
-            "Download the model first. Without it there is nothing to recognize with.",
+            "Download the speech model first. Without it OpenRamble cannot understand speech.",
             "before the download the screen blocks on the person, which is honest"
         )
 
@@ -200,7 +200,7 @@ final class SetupScreenBarTests: XCTestCase {
 
         XCTAssertEqual(
             screen.footer,
-            "The model is damaged. Redownload it explicitly.",
+            "The speech model is damaged. Download it again.",
             "the block is real and the person owns it"
         )
         XCTAssertEqual(screen.card.actions, [.repair], "one control, and it is the way out")

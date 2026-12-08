@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Žiadny mikrofón";
+"Writing" = "Zapisujem";
+"Hold, speak, let go" = "Podržte, hovorte, pustite";
+"Ready. Hold %@ and speak." = "Pripravené. Podržte %@ a hovorte.";
+"Listening. Press %@ to finish." = "Počúvam. Na ukončenie stlačte %@.";
+"only your microphone" = "len váš mikrofón";
+"not your microphone" = "bez vášho mikrofónu";
+"nothing arriving" = "nič neprichádza";
+"Pasted" = "Vložené";
+"Dictation works" = "Diktovanie funguje";
+"Press Escape to cancel" = "Zrušíte stlačením klávesu Escape";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Stiahnuť model · %@ MB";
+"Redownload Model · %@ MB" = "Znova stiahnuť model · %@ MB";
+"Download · %@ MB" = "Stiahnuť · %@ MB";
+"Download Again · %@ MB" = "Stiahnuť znova · %@ MB";
+"Retry · %@ MB" = "Skúsiť znova · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "História a nahrávky";
+"Search history & recordings" = "Vyhľadať v histórii a nahrávkach";
+"Filter words or heard-as…" = "Filtrovať slová alebo „znie ako“…";
+"No matching words" = "Nenašli sa žiadne slová";
+"Clear filter" = "Zrušiť filter";
+"The file is copied into your history. Nothing leaves this Mac." = "Súbor sa skopíruje do histórie. Z tohto Macu nič neodíde.";
+"Couldn't add “%@” to history." = "Súbor „%@“ sa nepodarilo pridať do histórie.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Vaše diktáty nájdete v histórii vedľa nahrávok. Ponechané zostanú aj po prekročení limitu.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Ak kurzor nie je v textovom poli, OpenRamble skopíruje diktát rovno do schránky tohto Macu a zobrazí nenápadný náhľad. Stačí kliknúť do ľubovoľného poľa a stlačiť ⌘V, alebo si ho neskôr nájdete v histórii.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Pribalený model na rozpoznávanie hovoriacich (14 MB) rozlišuje viaceré hlasy offline. Kliknutím na označenie hovoriaceho v histórii danú osobu premenujete a jej hlas si môžete lokálne zapamätať pre budúce nahrávky.";
+"Screen recording, history, and file imports" = "Nahrávanie obrazovky, história a import súborov";
+"History, audio files, and Spotlight" = "História, zvukové súbory a Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otvorte históriu a skratkou %@ prehľadajte všetky diktáty a nahrávky, kliknutím na slovo preskočte na dané miesto, ponechajte si diktáty, ktoré chcete, alebo pretiahnite súbory M4A, MP3, WAV, MP4 a MOV a prepíšu sa offline. Voliteľné lokálne vyhľadávanie cez Spotlight zapnete v Nastaveniach.";

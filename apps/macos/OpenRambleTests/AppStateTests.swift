@@ -339,6 +339,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 1)
         XCTAssertEqual(harness.microphonePermissionFlow.openSettingsCount, 0)
         XCTAssertTrue(state.microphoneGranted)
+        XCTAssertFalse(state.microphoneRefused)
     }
 
     func testDeniedMicrophoneRequestKeepsSystemSettingsInFront() async throws {
@@ -356,6 +357,27 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.microphonePermissionFlow.openSettingsCount, 1)
         XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 0)
         XCTAssertFalse(state.microphoneGranted)
+        XCTAssertTrue(state.microphoneRefused, "setup now points at System Settings instead of asking again")
+    }
+
+    /// The refusal is not a verdict: once the switch is flipped in System
+    /// Settings, setup stops talking about it.
+    func testTurningTheMicrophoneOnInSystemSettingsClearsTheRefusal() async throws {
+        permissions.microphoneGranted = false
+        harness.microphonePermissionFlow.requestResult = false
+        let state = makeState()
+        state.requestMicrophone()
+        for _ in 0..<200 where !state.microphoneRefused {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(state.microphoneRefused)
+
+        permissions.microphoneGranted = true
+        state.refreshPermissions()
+
+        XCTAssertTrue(state.microphoneGranted)
+        XCTAssertFalse(state.microphoneRefused)
     }
 
     func testScenario009() async {

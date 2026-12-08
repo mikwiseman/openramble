@@ -1,76 +1,186 @@
 import DictationCore
 import SwiftUI
 
-// MARK: - Step 1: Tactile Key + Live Capsule Preview
+// Every picture in onboarding is built from the family's own blocks and signs,
+// and from leading and trailing edges only, so the whole set mirrors for a
+// language written from the right without a second drawing.
 
-/// The key stage from Bauspiel's motion sheet: pressing the real dictation key
-/// pushes the key cap down and lights the five-column red skyline inside a tiny
-/// floating capsule directly above it.
-struct WelcomeKeyStage: View {
+// MARK: - Step 1: the gesture, playing by itself
+
+/// The whole product in one loop: the key goes down, the voice sign listens,
+/// the dots write, and clean words land in a note. Nobody has to press
+/// anything to understand what the app is for. Pressing the real key pushes
+/// the drawn one down, so the first touch already answers.
+struct WelcomeDemoStage: View {
     let hotkeyTitle: String
     let hotkeyShortTitle: String
     let isKeyDown: Bool
     let wasPressed: Bool
 
+    enum Phase: Equatable {
+        case rest, listening, writing, done
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: Phase = .rest
+    @State private var heardWords = 0
+
+    private var spokenWords: [String] { OnboardingDemo.spoken().split(separator: " ").map(String.init) }
+
+    /// Reduce Motion shows where the loop ends: everything said, everything typed.
+    private var shown: Phase { reduceMotion ? .done : phase }
 
     var body: some View {
         VStack(spacing: 14) {
-            miniCapsule
+            note
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    L10n.tr("You say") + ": " + OnboardingDemo.spoken() + " "
+                        + L10n.tr("It types") + ": " + OnboardingDemo.typed()
+                )
+
+            capsule
                 .accessibilityHidden(true)
 
-            KeyCap(title: hotkeyShortTitle, size: .hero, isPressed: isKeyDown)
+            KeyCap(title: hotkeyShortTitle, size: .hero, isPressed: isKeyDown || shown == .listening)
 
             HStack(spacing: 6) {
-                if wasPressed && !isKeyDown {
+                if wasPressed {
                     SignView(sign: .done, size: 16)
                         .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                 }
-                Text(statusLine)
+                Text(wasPressed ? L10n.tr("That is your dictation key.") : L10n.tr("Press %@ to test your key.", hotkeyTitle))
                     .bauspiel(Bauspiel.Typography.body)
-                    .foregroundStyle(isKeyDown || wasPressed ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .foregroundStyle(wasPressed ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(height: 20)
+            .frame(minHeight: 20)
             .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: wasPressed)
-            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isKeyDown)
-            .accessibilityHidden(true)
+        }
+        .task(id: reduceMotion) {
+            guard !reduceMotion else { return }
+            await play()
         }
     }
 
-    private var statusLine: String {
-        if isKeyDown {
-            return L10n.tr("Listening. Let go to paste your words.")
+    /// The note the words land in: what was said above, what was typed below.
+    private var note: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            line(
+                label: L10n.tr("You say"),
+                full: OnboardingDemo.spoken(),
+                visible: spokenSoFar,
+                role: Bauspiel.Typography.wordsSmall,
+                colour: Bauspiel.Palette.grey
+            )
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+
+            BlockDivider(inset: 0)
+
+            line(
+                label: L10n.tr("It types"),
+                full: OnboardingDemo.typed(),
+                visible: shown == .done ? OnboardingDemo.typed() : "",
+                role: Bauspiel.Typography.words,
+                colour: Bauspiel.Palette.ink
+            )
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
         }
-        if wasPressed {
-            return L10n.tr("That is your dictation key.")
-        }
-        return L10n.tr("Press %@ to test your key.", hotkeyTitle)
+        .frame(maxWidth: 520, alignment: .leading)
+        .contentBlock(padding: 0)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: shown)
     }
 
-    private var miniCapsule: some View {
+    /// One line of the note. The whole sentence holds its room from the start,
+    /// so nothing below it moves while the words arrive.
+    private func line(
+        label: String,
+        full: String,
+        visible: String,
+        role: Bauspiel.Typography.Role,
+        colour: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabelText(label, role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.grey)
+            Text(full)
+                .bauspiel(role)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .hidden()
+                .overlay(alignment: .topLeading) {
+                    Text(visible)
+                        .bauspiel(role)
+                        .foregroundStyle(colour)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+        }
+    }
+
+    private var spokenSoFar: String {
+        switch shown {
+        case .rest: return ""
+        case .listening: return spokenWords.prefix(heardWords).joined(separator: " ")
+        case .writing, .done: return OnboardingDemo.spoken()
+        }
+    }
+
+    private var capsule: some View {
         HStack(spacing: 10) {
-            if isKeyDown {
-                LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
-                LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-            } else if wasPressed {
-                SignView(sign: .done, size: 16)
-                    .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                LabelText(L10n.mac("Pasted"), role: Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-            } else {
+            switch shown {
+            case .rest:
                 SkylineSign(levels: Skyline.rest, colour: Bauspiel.Palette.soft3, rests: true)
                     .scaleEffect(0.75)
                     .frame(width: 28, height: 18)
                 LabelText(L10n.tr("Ready"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.grey)
+            case .listening:
+                LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            case .writing:
+                WritingDots(dot: 6)
+                LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            case .done:
+                SignView(sign: .done, size: 16)
+                    .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                LabelText(L10n.mac("Pasted"), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
             }
         }
         .padding(.horizontal, 14)
         .frame(height: 32)
         .glassBlock(.capsule)
-        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: isKeyDown)
-        .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: wasPressed)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: shown)
+    }
+
+    /// Rest, listen while the words arrive, write, land, and again.
+    private func play() async {
+        let pause: (Double) async -> Bool = { seconds in
+            (try? await Task.sleep(for: .seconds(seconds))) != nil
+        }
+        while !Task.isCancelled {
+            phase = .rest
+            heardWords = 0
+            guard await pause(1.1) else { return }
+            phase = .listening
+            for count in 1...max(1, spokenWords.count) {
+                heardWords = count
+                guard await pause(0.26) else { return }
+            }
+            guard await pause(0.3) else { return }
+            phase = .writing
+            guard await pause(0.9) else { return }
+            phase = .done
+            guard await pause(3.2) else { return }
+        }
     }
 }
 
@@ -107,20 +217,436 @@ struct LiveDemoSkyline: View {
     }
 }
 
-// MARK: - Step 4: Visual Previews for Meetings, Screen & Files
+// MARK: - Step 2: what the Mac is about to show
 
-/// Miniature architectural diagram of OpenRamble's local two-channel meeting
-/// recorder: floating record bar, separated You/Others speaker turns, and
-/// optional call-detection Record pill.
+/// The question macOS asks about the microphone, drawn before it appears, with
+/// the answer marked. A person who has seen the picture recognises the real
+/// thing and is not startled by it.
+struct MicrophoneAlertPicture: View {
+    /// The question in macOS's own words, so the picture and the real thing agree.
+    let question: MicrophoneQuestion
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var beat = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            BrandMarkGlyph(size: 30)
+
+            Text(question.question)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                answer(question.deny, chosen: false)
+                answer(question.allow, chosen: true)
+            }
+        }
+        .padding(18)
+        .frame(width: 300)
+        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
+                .strokeBorder(Bauspiel.Palette.soft3, lineWidth: 1)
+        }
+        // The answers sit where macOS will put them, not where this window would.
+        .environment(\.layoutDirection, question.isRightToLeft ? .rightToLeft : .leftToRight)
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .contentBlock(padding: 0)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("macOS will ask once. Choose “%@”.", question.allow))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: Bauspiel.Motion.Seconds.dotsPulse).repeatForever(autoreverses: true)) {
+                beat = true
+            }
+        }
+    }
+
+    private func answer(_ title: String, chosen: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
+        return Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(Bauspiel.Palette.soft, in: shape)
+            .overlay {
+                if chosen {
+                    shape.strokeBorder(Bauspiel.Palette.ink, lineWidth: 2)
+                        .padding(-4)
+                        .opacity(beat ? 1 : Bauspiel.Motion.pulseLow)
+                }
+            }
+    }
+}
+
+/// The list in System Settings with OpenRamble's row in it and its switch
+/// going on: the one thing to do there, shown before the person gets there.
+struct SettingsSwitchPicture: View {
+    /// Already on: the switch rests there instead of showing how.
+    let isOn: Bool
+    /// The same instruction in words, for VoiceOver.
+    let spoken: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            placeholderRow(width: 92)
+            BlockDivider(inset: 12)
+            HStack(spacing: 10) {
+                BrandMarkGlyph(size: 20)
+                Text("OpenRamble")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 8)
+                MiniSwitch(isOn: isOn || shown)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            BlockDivider(inset: 12)
+            placeholderRow(width: 64)
+        }
+        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
+                .strokeBorder(Bauspiel.Palette.soft3, lineWidth: 1)
+        }
+        // System Settings speaks the Mac's language, so its switch is on the
+        // side the Mac puts it, not the side this window would.
+        .environment(\.layoutDirection, MicrophoneQuestion.current().isRightToLeft ? .rightToLeft : .leftToRight)
+        .padding(16)
+        .contentBlock(padding: 0)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .task(id: isOn || reduceMotion) {
+            guard !isOn, !reduceMotion else {
+                shown = true
+                return
+            }
+            while !Task.isCancelled {
+                shown = false
+                guard (try? await Task.sleep(for: .seconds(1.1))) != nil else { return }
+                shown = true
+                guard (try? await Task.sleep(for: .seconds(1.9))) != nil else { return }
+            }
+        }
+    }
+
+    private func placeholderRow(width: CGFloat) -> some View {
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                .fill(Bauspiel.Palette.soft)
+                .frame(width: 20, height: 20)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                .fill(Bauspiel.Palette.soft)
+                .frame(width: width, height: 8)
+            Spacer(minLength: 8)
+            MiniSwitch(isOn: false)
+                .opacity(0.5)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The family's switch, drawn only: a block that slides in a slot.
+private struct MiniSwitch: View {
+    let isOn: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let width: CGFloat = 32, height: CGFloat = 20, inset: CGFloat = 3
+        let side = height - 2 * inset
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                .fill(isOn ? Bauspiel.Palette.ink : Bauspiel.Palette.soft)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                .fill(isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.grey)
+                .frame(width: side, height: side)
+                .offset(x: isOn ? width - inset - side : inset)
+        }
+        .frame(width: width, height: height)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: isOn)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Step 4: one picture for each thing the app does
+
+/// The picture that goes with a tour topic.
+struct OnboardingTourScene: View {
+    let topic: OnboardingTourTopic
+    let keys: OnboardingTourKeys
+    let callDetectionEnabled: Bool
+
+    var body: some View {
+        Group {
+            switch topic {
+            case .cleanUp: CleanUpScene()
+            case .handsFree: HandsFreeScene(key: keys.dictation)
+            case .words: WordsScene()
+            case .languages: LanguagesScene()
+            case .editByVoice: EditByVoiceScene(shortcut: keys.editSelection)
+            case .calls: MeetingsPreviewCanvas(callDetectionEnabled: callDetectionEnabled)
+            case .screen: ScreenRecordingPreviewCanvas()
+            case .files: FileImportPreviewCanvas()
+            case .history: HistoryScene(lastTake: keys.lastTake)
+            case .developers: TerminalScene()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// A scene's frame: one soft block, its content centred.
+private struct SceneBlock<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentBlock(padding: 0)
+    }
+}
+
+/// A white card inside a scene.
+private struct SceneCard<Content: View>: View {
+    var alignment: HorizontalAlignment = .leading
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: alignment, spacing: 6) { content }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)
+            .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+    }
+}
+
+/// Said messy above, typed clean below.
+private struct CleanUpScene: View {
+    var body: some View {
+        SceneBlock {
+            VStack(spacing: 10) {
+                SceneCard {
+                    LabelText(L10n.tr("You say"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    Text(OnboardingDemo.spoken())
+                        .bauspiel(Bauspiel.Typography.wordsSmall)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                SignView(sign: .dots, size: 16)
+                SceneCard {
+                    LabelText(L10n.tr("It types"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    Text(OnboardingDemo.typed())
+                        .bauspiel(Bauspiel.Typography.words)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The key twice, then a running take with nothing held.
+private struct HandsFreeScene: View {
+    let key: String
+
+    var body: some View {
+        SceneBlock {
+            VStack(spacing: 18) {
+                HStack(spacing: 10) {
+                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                    Text("0:42")
+                        .bauspiel(Bauspiel.Typography.timer)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    KeyCap(title: key)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .glassBlock(.capsule)
+
+                HStack(spacing: 8) {
+                    KeyCap(title: key, size: .large)
+                    Text("× 2")
+                        .bauspiel(Bauspiel.Typography.title)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A name spelled right, and a short phrase that becomes a long one.
+private struct WordsScene: View {
+    var body: some View {
+        SceneBlock {
+            VStack(spacing: 10) {
+                pair(heard: "open ramble", written: "OpenRamble")
+                pair(heard: L10n.tr("my email"), written: "anna@example.com")
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func pair(heard: String, written: String) -> some View {
+        SceneCard {
+            HStack(spacing: 10) {
+                Text(heard)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                ToolIcon(symbol: "arrow.right", size: 14)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .flipsForRightToLeftLayoutDirection(true)
+                Text(written)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
+/// The same greeting in the languages the model understands. Nothing here is
+/// translated: each word is already in its own language.
+private struct LanguagesScene: View {
+    private static let greetings = [
+        "Hello", "Привет", "Γεια σου", "Bonjour", "Hola", "Hallo", "Ciao", "Cześć",
+        "Olá", "Привіт", "Hej", "Ahoj", "Здравей", "Bună", "Szia", "Tere", "Moi",
+        "Sveiki", "Labas", "Bok", "Živjo", "Bongu", "שלום",
+    ]
+
+    var body: some View {
+        SceneBlock {
+            FlowRows(spacing: 8) {
+                ForEach(Self.greetings, id: \.self) { word in
+                    Text(word)
+                        .bauspiel(Bauspiel.Typography.wordsSmall)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Words in rows, wrapping like text, centred.
+private struct FlowRows: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.reduce(CGFloat(0)) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX + (bounds.width - row.width) / 2
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
+                    proposal: ProposedViewSize(size)
+                )
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].items.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if needed > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row())
+            }
+            let last = rows.count - 1
+            rows[last].width = rows[last].items.isEmpty ? size.width : rows[last].width + spacing + size.width
+            rows[last].height = max(rows[last].height, size.height)
+            rows[last].items.append(index)
+        }
+        return rows
+    }
+}
+
+/// Selected text, the shortcut, and what to say to it.
+private struct EditByVoiceScene: View {
+    let shortcut: String
+
+    var body: some View {
+        SceneBlock {
+            VStack(spacing: 14) {
+                SceneCard {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach([1.0, 0.86, 0.6], id: \.self) { part in
+                            GeometryReader { proxy in
+                                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                                    .fill(Bauspiel.Palette.blue.opacity(0.28))
+                                    .frame(width: proxy.size.width * part)
+                            }
+                            .frame(height: 10)
+                        }
+                    }
+                }
+                HStack(spacing: 10) {
+                    KeyCap(title: shortcut, size: .large)
+                    HStack(spacing: 8) {
+                        LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                        Text(L10n.tr("“Make it shorter.”"))
+                            .bauspiel(Bauspiel.Typography.wordsSmall)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .glassBlock(.capsule)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Miniature of the meeting recorder: the two sides of a call, written down
+/// with who said what, and the quiet pill that offers to record.
 struct MeetingsPreviewCanvas: View {
     let callDetectionEnabled: Bool
-    let recordingShortcut: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Compact recording capsule — room for full labels in every language
             HStack(spacing: 8) {
                 SignView(sign: .rec, size: 13)
                 Text("14:22")
@@ -146,12 +672,7 @@ struct MeetingsPreviewCanvas: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Bauspiel.Palette.page, in: Capsule(style: .continuous))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(Bauspiel.Palette.soft3, lineWidth: 1)
-            }
 
-            // Miniature live transcript with speaker labels
             VStack(alignment: .leading, spacing: 9) {
                 speakerTurn(
                     speaker: L10n.tr("You"),
@@ -169,14 +690,15 @@ struct MeetingsPreviewCanvas: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
 
-            // Optional floating call-detection capsule preview
+            Spacer(minLength: 0)
+
             HStack(spacing: 8) {
                 ToolIcon(symbol: "person.2", size: 14)
                     .foregroundStyle(callDetectionEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                 Text(L10n.tr("%@ call detected", "Zoom"))
                     .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(callDetectionEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 SignView(sign: .rec, size: 14, ink: callDetectionEnabled ? nil : Bauspiel.Palette.soft3)
             }
@@ -184,26 +706,16 @@ struct MeetingsPreviewCanvas: View {
             .padding(.vertical, 7)
             .background(Bauspiel.Palette.page, in: Capsule(style: .continuous))
             .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        callDetectionEnabled ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3,
-                        lineWidth: callDetectionEnabled ? 1.5 : 1
-                    )
+                if callDetectionEnabled {
+                    Capsule(style: .continuous).strokeBorder(Bauspiel.Palette.ink, lineWidth: 1.5)
+                }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: callDetectionEnabled)
-
-            // Bottom honest tags — plain ink/grey, never colored pills
-            HStack(spacing: 6) {
-                previewTag(L10n.tr("No bots join"))
-                previewTag(L10n.tr("Offline speakers"))
-                previewTag(recordingShortcut)
-            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentBlock(padding: 0)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.tr("Preview of local meeting recording showing You and Others audio levels, separated speaker transcript lines, and the optional call detected pill."))
+        .accessibilityHidden(true)
     }
 
     private func speakerTurn(speaker: String, time: String, line: String) -> some View {
@@ -232,23 +744,11 @@ struct MeetingsPreviewCanvas: View {
         }
         .frame(height: 12, alignment: .bottom)
     }
-
-    private func previewTag(_ title: String) -> some View {
-        Text(title)
-            .bauspiel(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-            .lineLimit(1)
-    }
 }
 
-/// Interactive miniature display showing screen recording with a clickable
-/// movable camera bubble and floating stop bar.
+/// Miniature display with the camera in a corner and the stop bar under it.
+/// Clicking the camera moves it, as it does on the real screen.
 struct ScreenRecordingPreviewCanvas: View {
-    let screenShortcut: String
-
     @State private var bubbleCorner: BubbleCorner = .bottomLeading
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -276,7 +776,6 @@ struct ScreenRecordingPreviewCanvas: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Display surface
             ZStack(alignment: bubbleCorner.alignment) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 5) {
@@ -302,8 +801,8 @@ struct ScreenRecordingPreviewCanvas: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .accessibilityHidden(true)
 
-                // Interactive movable camera bubble
                 Button {
                     withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
                         bubbleCorner = bubbleCorner.next
@@ -325,9 +824,7 @@ struct ScreenRecordingPreviewCanvas: View {
                 .help(L10n.tr("Click to move the camera bubble"))
                 .accessibilityLabel(L10n.tr("Move camera bubble preview"))
             }
-            .frame(height: 156)
 
-            // Floating HUD capsule beneath display
             HStack(spacing: 8) {
                 SignView(sign: .rec, size: 12)
                 Text("01:24")
@@ -341,29 +838,7 @@ struct ScreenRecordingPreviewCanvas: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(Bauspiel.Palette.page, in: Capsule(style: .continuous))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(Bauspiel.Palette.soft3, lineWidth: 1)
-            }
-
-            HStack(spacing: 6) {
-                Text(L10n.tr("Local MP4 + transcript"))
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                Text(screenShortcut)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                Spacer(minLength: 0)
-                Text(L10n.tr("Click bubble"))
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            }
+            .accessibilityHidden(true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -371,8 +846,7 @@ struct ScreenRecordingPreviewCanvas: View {
     }
 }
 
-/// Miniature Bauspiel drop zone matching `ImportDropOverlay`, flowing into a
-/// searchable word-timed transcript.
+/// A file dropped in, a transcript out, a word clicked to hear its moment.
 struct FileImportPreviewCanvas: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -384,6 +858,8 @@ struct FileImportPreviewCanvas: View {
 
                 LabelText(L10n.tr("Drop to transcribe"), role: Bauspiel.Typography.label)
                     .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 5) {
                     ForEach(["M4A", "MP3", "WAV", "MP4", "MOV"], id: \.self) { ext in
@@ -395,9 +871,10 @@ struct FileImportPreviewCanvas: View {
                             .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous))
                     }
                 }
+                .environment(\.layoutDirection, .leftToRight)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.vertical, 14)
             .padding(.horizontal, 10)
             .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             .overlay {
@@ -405,21 +882,14 @@ struct FileImportPreviewCanvas: View {
                     .strokeBorder(Bauspiel.Palette.edge, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             }
 
-            // Resulting searchable word-timed transcript preview
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    ToolIcon(symbol: "play.fill", size: 12)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("00:42")
-                        .bauspiel(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                    Spacer()
-                    KeyCap(title: "⌘K", size: .inline)
-                }
-                Text(L10n.tr("Tap any word to jump playback straight to that moment."))
-                    .bauspiel(Bauspiel.Typography.note)
+            HStack(spacing: 8) {
+                ToolIcon(symbol: "play.fill", size: 12)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("00:42")
+                    .bauspiel(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                wordBars
+                Spacer(minLength: 0)
             }
             .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -428,166 +898,128 @@ struct FileImportPreviewCanvas: View {
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentBlock(padding: 0)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.tr("Preview of dropping M4A, MP3, WAV, MP4, or MOV files into History to get a searchable, clickable transcript."))
+        .accessibilityHidden(true)
+    }
+
+    /// A line of words as bars, one of them picked out: the word being heard.
+    private var wordBars: some View {
+        HStack(spacing: 4) {
+            ForEach(Array([22, 34, 16, 40, 26, 30].enumerated()), id: \.offset) { index, width in
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    .fill(index == 3 ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
+                    .frame(width: CGFloat(width), height: 8)
+            }
+        }
     }
 }
 
-// MARK: - Step 5: Menu Bar Anchor, 4 Signs, Interactive Cards
-
-/// Anchors where OpenRamble lives once onboarding closes: the macOS menu bar
-/// at the top of the screen, its four one-click actions, and the four Bauspiel signs.
-struct MenuBarAnchorDiagram: View {
-    let lastTakeShortcut: String
-    let recordingShortcut: String
-    let screenShortcut: String
+/// A search, and what it found: dictations, a call, a screen recording.
+private struct HistoryScene: View {
+    let lastTake: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // White page block: top bar identity + 4 untruncated menu actions
-            VStack(alignment: .leading, spacing: 10) {
+        SceneBlock {
+            VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    BrandMarkGlyph(size: 16)
-                        .padding(4)
-                        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                                .strokeBorder(Bauspiel.Palette.ink, lineWidth: 1.5)
-                        }
-                    LabelText(L10n.tr("Menu bar"), role: Bauspiel.Typography.label)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(L10n.tr("Top right of your screen"))
-                        .bauspiel(Bauspiel.Typography.note)
+                    ToolIcon(symbol: "magnifyingglass", size: 14)
                         .foregroundStyle(Bauspiel.Palette.grey)
-                    Spacer(minLength: 8)
-                    // Subtle miniature macOS status bar cues on the right
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: 14, height: 6)
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(Bauspiel.Palette.soft3)
-                            .frame(width: 10, height: 6)
-                        Text("09:41")
-                            .bauspiel(Bauspiel.Typography.meta)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
-                    .accessibilityHidden(true)
+                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                        .fill(Bauspiel.Palette.soft3)
+                        .frame(width: 70, height: 8)
+                    Spacer(minLength: 0)
+                    KeyCap(title: "⌘K")
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                        .strokeBorder(Bauspiel.Palette.ink, lineWidth: Bauspiel.Line.field)
                 }
 
-                Rectangle()
-                    .fill(Bauspiel.Palette.soft)
-                    .frame(height: 1)
-                    .accessibilityHidden(true)
+                row(symbol: "mic", widths: [120, 60])
+                row(symbol: "person.2", widths: [90, 110])
+                row(symbol: "display", widths: [140, 40])
 
-                // Four spacious menu bar controls — zero truncation in English or Russian
-                HStack(spacing: 10) {
-                    menuActionTile(symbol: "doc.on.clipboard", label: L10n.tr("Last 3 takes"), key: lastTakeShortcut)
-                    menuActionTile(symbol: "person.2", label: L10n.tr("Record"), key: recordingShortcut)
-                    menuActionTile(symbol: "display", label: L10n.tr("Screen"), key: screenShortcut)
-                    menuActionTile(symbol: "books.vertical", label: L10n.tr("History"), key: "⌘K")
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    ToolIcon(symbol: "doc.on.clipboard", size: 14)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    KeyCap(title: lastTake)
                 }
+                .padding(.top, 4)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-
-            // The four signs — one colour, one meaning
-            HStack(spacing: 0) {
-                signLegend(sign: .sky, title: L10n.tr("Listening"))
-                Spacer(minLength: 8)
-                signLegend(sign: .dots, title: L10n.mac("Writing"))
-                Spacer(minLength: 8)
-                signLegend(sign: .done, title: L10n.tr("Done / copied"))
-                Spacer(minLength: 8)
-                signLegend(sign: .need, title: L10n.tr("Needs you"))
-            }
-            .padding(.horizontal, 6)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentBlock(padding: 0)
+        .accessibilityHidden(true)
     }
 
-    private func menuActionTile(symbol: String, label: String, key: String) -> some View {
-        HStack(spacing: 6) {
+    private func row(symbol: String, widths: [CGFloat]) -> some View {
+        HStack(spacing: 10) {
             ToolIcon(symbol: symbol, size: 14)
                 .foregroundStyle(Bauspiel.Palette.ink)
-            Text(label)
-                .bauspiel(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1)
-            Spacer(minLength: 2)
-            Text(key)
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-
-    private func signLegend(sign: Sign, title: String) -> some View {
-        HStack(spacing: 7) {
-            SignView(sign: sign, size: 16)
-            LabelText(title, role: Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Interactive Clean Verbatim before/after card on Step 5.
-struct OnboardingCleanVerbatimCard: View {
-    @State private var showCleaned = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ToolIcon(symbol: "text.badge.checkmark", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                LabelText(L10n.tr("Clean Verbatim"))
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Spacer(minLength: 4)
-                BlockSwitcher(
-                    options: [false, true],
-                    selection: $showCleaned,
-                    title: { $0 ? L10n.tr("Typed") : L10n.tr("Spoken") }
-                )
+            ForEach(widths, id: \.self) { width in
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: width, height: 8)
             }
-
-            Text(showCleaned
-                ? L10n.tr("The deploy passed.")
-                : L10n.tr("Um, so the deploy failed, uh, scratch that, the deploy passed."))
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(showCleaned ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: showCleaned)
-
-            Text(L10n.tr("Drops fillers and cancellations without rewriting. Terminals stay single-line and support \"Send it\"."))
-                .bauspiel(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock(padding: 14)
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
     }
 }
 
-/// Compact one-click AI app setup card on Step 5 (Antigravity, Claude, Codex).
-struct OnboardingAIConnectCard: View {
+/// A terminal line, dictated. Where spoken commands exist, it also runs when
+/// you say so.
+private struct TerminalScene: View {
+    var body: some View {
+        SceneBlock {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 5) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Circle().fill(Bauspiel.Palette.soft3).frame(width: 6, height: 6)
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Text("$")
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                        Text("git status")
+                            .font(.system(size: 13, weight: .regular, design: .monospaced))
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Spacer(minLength: 0)
+                        if OnboardingDemo.cleansUp() {
+                            KeyCap(title: "↩")
+                        }
+                    }
+                }
+                .padding(12)
+                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .environment(\.layoutDirection, .leftToRight)
+
+                HStack(spacing: 8) {
+                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                    Text(OnboardingDemo.cleansUp() ? L10n.tr("“Git status. Send it.”") : "“Git status.”")
+                        .bauspiel(Bauspiel.Typography.wordsSmall)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .glassBlock(.capsule)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One push that connects the AI apps on this Mac to the person's recordings,
+/// and says so when it is done.
+struct OnboardingAIConnectButton: View {
     @State private var snapshot: AIWorkflowBridge.BridgeSnapshot
     @State private var isWorking = false
-    @State private var promptCopied = false
     @State private var errorMessage: String?
     private let refreshOnAppear: Bool
 
@@ -600,75 +1032,30 @@ struct OnboardingAIConnectCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ToolIcon(symbol: "sparkles", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                LabelText(L10n.tr("AI apps and auto-publish"))
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                if snapshot.isConnected {
-                    SignView(sign: .done, size: 16)
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                connect()
+            } label: {
+                if isWorking {
+                    WritingDots()
+                } else {
+                    ToolLabel(
+                        snapshot.isConnected ? L10n.tr("Connected") : L10n.tr("Set Up Automatically"),
+                        symbol: snapshot.isConnected ? nil : "sparkles",
+                        done: snapshot.isConnected
+                    )
                 }
             }
-
-            Text(L10n.tr("Connect Antigravity, Claude, or Codex in one click to personalize names and auto-publish finished meetings."))
-                .bauspiel(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 8) {
-                Button {
-                    connect()
-                } label: {
-                    if isWorking {
-                        WritingDots()
-                    } else {
-                        ToolLabel(
-                            snapshot.isConnected ? L10n.tr("Connected") : L10n.tr("Set Up Automatically"),
-                            symbol: snapshot.isConnected ? nil : "sparkles",
-                            done: snapshot.isConnected
-                        )
-                        .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                .buttonStyle(SoftButtonStyle())
-                .disabled(isWorking)
-
-                if snapshot.isConnected {
-                    Button {
-                        if (try? HostOnlyPasteboard().copyHostOnly(AIWorkflowBridge.personalizePrompt)) != nil {
-                            promptCopied = true
-                            Task {
-                                try? await Task.sleep(for: .seconds(2))
-                                promptCopied = false
-                            }
-                        }
-                    } label: {
-                        ToolLabel(
-                            promptCopied ? L10n.tr("Copied") : L10n.tr("Prompt"),
-                            symbol: "doc.on.doc",
-                            done: promptCopied
-                        )
-                        .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                    .help(L10n.tr("Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary"))
-                }
-            }
+            .buttonStyle(SoftButtonStyle())
+            .disabled(isWorking || snapshot.isConnected)
 
             if let errorMessage {
                 Text(errorMessage)
-                    .bauspiel(Bauspiel.Typography.meta)
+                    .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock(padding: 14)
         .onAppear {
             if refreshOnAppear {
                 snapshot = AIWorkflowBridge.inspect()
@@ -693,5 +1080,72 @@ struct OnboardingAIConnectCard: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Step 5: where it lives, and what its signs mean
+
+/// The strip at the top of the screen with OpenRamble's mark picked out: the
+/// place to look once this window is closed. Its ends follow the language, as
+/// the real menu bar does.
+struct MenuBarHomePicture: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach([34, 26, 40], id: \.self) { width in
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: CGFloat(width), height: 7)
+            }
+            Spacer(minLength: 12)
+            BrandMarkGlyph(size: 16)
+                .padding(5)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
+                        .strokeBorder(Bauspiel.Palette.ink, lineWidth: 2)
+                }
+            ForEach([12, 16], id: \.self) { width in
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    .fill(Bauspiel.Palette.soft3)
+                    .frame(width: CGFloat(width), height: 9)
+            }
+            Text("09:41")
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 40)
+        .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
+        .padding(12)
+        .contentBlock(padding: 0)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The four signs the app ever shows, and what each one means. One colour,
+/// one meaning: learn them here and nothing on screen needs reading again.
+struct SignsLegend: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            sign(.sky, L10n.tr("Listening"), L10n.tr("It hears you."))
+            sign(.dots, L10n.mac("Writing"), L10n.tr("Your speech is becoming text."))
+            sign(.done, L10n.tr("Done"), L10n.tr("The words are in place."))
+            sign(.need, L10n.tr("Needs you"), L10n.tr("Something is waiting for you."))
+        }
+    }
+
+    private func sign(_ sign: Sign, _ title: String, _ meaning: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SignView(sign: sign, size: 24)
+            LabelText(title)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(meaning)
+                .bauspiel(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentBlock(padding: 14)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -3,16 +3,23 @@ import DictationCore
 import LocalASR
 import SwiftUI
 
-/// Five-step interactive onboarding:
-/// 1. Welcome & live key press
-/// 2. Unified setup (speech model, permissions, dictation key)
-/// 3. Hands-on dictation try-out
-/// 4. Visual guide to meetings, screen recording, and audio/video files (+ live call detection toggle)
-/// 5. Where OpenRamble lives in the menu bar, the 4 signs, and power tools
+/// Five screens, one idea each:
+/// 1. What it does: the gesture, playing by itself, in the person's language.
+/// 2. What it needs: the microphone, then typing, one question at a time.
+/// 3. The first real dictation.
+/// 4. Everything else it does, one picture each.
+/// 5. Where it lives afterwards, and what its four signs mean.
+///
+/// Every screen has one button that matters, and it is always in the same
+/// place: the trailing end of the footer.
 struct OnboardingView: View {
     static let windowSize = CGSize(width: 780, height: 680)
 
     @ObservedObject var state: AppState
+    /// The window's height. `nil` lets a screen take the height it asks for,
+    /// which is how the tests prove that every step, state and language fits
+    /// the window instead of being cut off by it.
+    let height: CGFloat?
     let onFinish: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -27,8 +34,8 @@ struct OnboardingView: View {
     @State private var trial = ""
     @State private var trialStartCount = 0
     @State private var trialSkipped = false
-    @State private var selectedPrompt: OnboardingTryOutPrompt = .cleanUp
-    @State private var recordingTab: OnboardingRecordingTab = .meetings
+    @State private var topic: OnboardingTourTopic
+    @State private var tourPlaysByItself = true
     @State private var showAccessibilityRepairConfirmation = false
     @FocusState private var trialFocused: Bool
     @StateObject private var keyEcho = KeyEcho()
@@ -36,17 +43,21 @@ struct OnboardingView: View {
     /// - Parameters:
     ///   - step: where to open. `nil` picks the first step that still has something to do.
     ///   - isReplay: opened intentionally from Settings or Help so the person can step freely.
+    ///   - topic: the tour topic shown first.
+    ///   - height: the window's height, or `nil` to measure what a screen asks for.
     init(
         state: AppState,
         step: OnboardingStep? = nil,
         isReplay: Bool = false,
-        recordingTab: OnboardingRecordingTab = .meetings,
+        topic: OnboardingTourTopic = .cleanUp,
+        height: CGFloat? = OnboardingView.windowSize.height,
         onFinish: @escaping () -> Void
     ) {
         self.state = state
+        self.height = height
         self.onFinish = onFinish
         _isReplay = State(initialValue: isReplay)
-        _recordingTab = State(initialValue: recordingTab)
+        _topic = State(initialValue: topic)
         _step = State(initialValue: step ?? OnboardingStep.first(
             microphoneGranted: state.microphoneGranted,
             accessibilityGranted: state.accessibilityGranted
@@ -56,9 +67,9 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.horizontal, 40)
-                .padding(.top, 30)
+                .padding(.top, 26)
                 .padding(.bottom, 12)
                 .id(step)
                 .transition(
@@ -77,12 +88,27 @@ struct OnboardingView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 16)
         }
-        .frame(width: Self.windowSize.width, height: Self.windowSize.height)
+        .frame(width: Self.windowSize.width, height: height)
         .background(SurfacePalette.canvas(for: colorScheme))
         .tint(Bauspiel.Palette.ink)
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
             guard let request else { return }
             applyLaunchRequest(request)
+        }
+        .onChange(of: setupIsComplete) { wasComplete, isComplete in
+            guard OnboardingGate.leavesSetupByItself(
+                step: step,
+                wasComplete: wasComplete,
+                isComplete: isComplete,
+                isReplay: isReplay,
+                hasOffer: state.offersHebrewModelInSetup
+            ) else { return }
+            Task {
+                // Long enough to see the last tick land, short enough not to wait.
+                try? await Task.sleep(for: .seconds(1.1))
+                guard step == .setup, setupIsComplete, !isDictationBusy else { return }
+                forward()
+            }
         }
         .confirmationDialog(
             L10n.tr("Repair Accessibility access?"),
@@ -104,21 +130,25 @@ struct OnboardingView: View {
         case .welcome: welcome
         case .setup: setup
         case .tryIt: tryIt
-        case .meetings: meetings
+        case .tour: tour
         case .ready: ready
         }
     }
 
-    // MARK: - Step 1: Welcome
+    // MARK: - Step 1: what it does
 
     private var welcome: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 4)
+            HStack(spacing: 8) {
+                BrandMarkGlyph(size: 20)
+                    .accessibilityHidden(true)
+                LabelText("OpenRamble", role: Bauspiel.Typography.heading)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 12)
+                LanguageMenu()
+            }
 
-            BrandMarkGlyph(size: 44)
-                .frame(width: 52, height: 52)
-                .padding(.bottom, 16)
-                .accessibilityHidden(true)
+            Spacer(minLength: 10)
 
             LabelText(L10n.mac("Hold, speak, let go"), role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
@@ -126,7 +156,7 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(L10n.tr("Dictate into any app, record meetings without bots, and capture your screen, all offline on this Mac."))
+            Text(L10n.tr("Talk instead of typing, in any app on your Mac."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -134,48 +164,19 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
 
-            WelcomeKeyStage(
+            WelcomeDemoStage(
                 hotkeyTitle: state.hotkey.title,
                 hotkeyShortTitle: state.hotkey.shortTitle,
                 isKeyDown: keyEcho.isDown,
                 wasPressed: keyEcho.wasPressed
             )
-            .padding(.top, 26)
+            .padding(.top, 22)
 
-            Spacer(minLength: 20)
+            Spacer(minLength: 10)
 
-            HStack(spacing: 10) {
-                welcomePillar(
-                    symbol: "mic",
-                    title: L10n.tr("Dictate anywhere"),
-                    detail: L10n.tr("Hold or double-press in any app. Clean Verbatim removes fillers without rewriting.")
-                )
-                welcomePillar(
-                    symbol: "person.2",
-                    title: L10n.tr("Meetings and screen"),
-                    detail: L10n.tr("Records both sides of a call with no bots, or your screen with a camera bubble.")
-                )
-                welcomePillar(
-                    symbol: "laptopcomputer",
-                    title: L10n.tr("100% offline"),
-                    detail: L10n.tr("Everything runs on this Mac. No account, no cloud, open source.")
-                )
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.bottom, 14)
-
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                ToolIcon(symbol: "laptopcomputer", size: 14)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
-                Text(PrivacySentence.text)
-                    .bauspiel(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 640, alignment: .center)
-            .padding(.bottom, 4)
+            promise(symbol: "laptopcomputer", text: PrivacySentence.text)
+                .frame(maxWidth: 600)
+                .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -185,150 +186,266 @@ struct OnboardingView: View {
         .onDisappear { keyEcho.stop() }
     }
 
-    private func welcomePillar(symbol: String, title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ToolIcon(symbol: symbol, size: 20)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .padding(.bottom, 2)
-            LabelText(title)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(detail)
-                .bauspiel(Bauspiel.Typography.note)
+    /// A promise, under the thing it is about: an icon and one plain sentence.
+    private func promise(symbol: String, text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            ToolIcon(symbol: symbol, size: 14)
                 .foregroundStyle(Bauspiel.Palette.grey)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock(padding: 14)
-    }
-
-    // MARK: - Step 2: Setup
-
-    private var setup: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                OnboardingStepHeader(
-                    title: L10n.tr("Set up OpenRamble"),
-                    subtitle: L10n.tr("One speech model and two permissions. Speech never leaves this Mac.")
-                )
-                .padding(.bottom, 22)
-
-                VStack(spacing: 0) {
-                    ModelStatusView(
-                        status: modelCard,
-                        symbol: "waveform.circle",
-                        install: state.installModel,
-                        cancel: state.cancelModelInstall,
-                        delete: state.deleteModel
-                    )
-                    if state.offersHebrewModelInSetup {
-                        BlockDivider(inset: 56)
-                        ModelStatusView(
-                            status: ModelStatus.hebrew(
-                                state: state.hebrewModelState,
-                                place: .onboarding,
-                                downloadMegabytes: state.hebrewModelMegabytes,
-                                hasKeyboard: state.hasHebrewKeyboard
-                            ),
-                            symbol: "globe",
-                            install: state.installHebrewModel,
-                            cancel: state.cancelHebrewModelInstall,
-                            delete: state.deleteHebrewModel,
-                            openKeyboardSettings: state.openKeyboardSettings
-                        )
-                    }
-                    BlockDivider(inset: 56)
-
-                    OnboardingPermission(
-                        status: PermissionStatus(
-                            title: L10n.tr("Microphone"),
-                            detail: L10n.tr("Hears your voice during dictation and recordings you start."),
-                            granted: state.microphoneGranted
-                        ),
-                        symbol: "mic.fill",
-                        action: state.requestMicrophone
-                    )
-                    BlockDivider(inset: 56)
-                    OnboardingPermission(
-                        status: PermissionStatus.accessibility(
-                            state: state.accessibilityState,
-                            detail: L10n.tr("Notices your dictation key and types the finished text at your cursor.")
-                        ),
-                        symbol: "accessibility",
-                        action: performAccessibilityAction
-                    ) {
-                        if needsAccessibilityRepair {
-                            HStack(spacing: 8) {
-                                Button {
-                                    state.revealApplicationForAccessibility()
-                                } label: {
-                                    LabelText(L10n.tr("Show the app in Finder"))
-                                }
-                                Button {
-                                    state.openAccessibilitySettings()
-                                } label: {
-                                    LabelText(L10n.tr("Open System Settings"))
-                                }
-                            }
-                            .buttonStyle(SoftButtonStyle())
-                            .padding(.top, 6)
-                        }
-                        if AccessibilityRepairLink.isShown(
-                            state: state.accessibilityState,
-                            returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
-                        ) {
-                            AccessibilityRepairLinkButton(modelState: state.modelState) {
-                                showAccessibilityRepairConfirmation = true
-                            }
-                            .padding(.top, 4)
-                        }
-                    }
-                    BlockDivider(inset: 56)
-                    BlockRow(
-                        title: L10n.tr("Dictation key"),
-                        detail: L10n.tr("Hold to talk, or double-press to speak hands-free."),
-                        symbol: "keyboard"
-                    ) {
-                        Picker("", selection: $state.hotkey) {
-                            ForEach(DictationHotkey.allCases, id: \.self) { key in
-                                Text(key.title).tag(key)
-                            }
-                        }
-                        .labelsHidden()
-                        .tint(Bauspiel.Palette.ink)
-                        .accessibilityLabel(L10n.tr("Dictation key"))
-                    }
-                }
-                .groupedCardSurface()
-
-                VStack(alignment: .leading, spacing: 8) {
-                    setupNote(
-                        symbol: "keyboard",
-                        text: L10n.tr("Accessibility is used only to notice your dictation key and insert finished text. Other keystrokes are never logged or stored. Input Monitoring is not needed.")
-                    )
-                    setupNote(
-                        symbol: "person.2",
-                        text: L10n.tr("System Audio and Screen Recording permissions are optional. macOS asks for them only the first time you record a meeting or your screen.")
-                    )
-                }
-                .padding(.horizontal, 6)
-                .padding(.top, 14)
-            }
-            .padding(.bottom, 8)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func setupNote(symbol: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            ToolIcon(symbol: symbol, size: 15)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .padding(.top, 1)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                .accessibilityHidden(true)
             Text(text)
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    // MARK: - Step 2: what it needs
+
+    private var setup: some View {
+        let task = OnboardingSetupTask.current(currentConditions)
+        return VStack(spacing: 0) {
+            SetupTracker(conditions: currentConditions)
+                .padding(.bottom, 24)
+
+            Group {
+                switch task {
+                case .microphone: microphoneTask
+                case .typing: typingTask
+                case .voice: voiceTask
+                case nil: setupDone
+                }
+            }
+            .id(task)
+            .transition(reduceMotion ? .identity : .opacity)
+            .frame(maxHeight: .infinity)
+
+            // The download keeps going under the two permission questions, and
+            // says so, so nobody wonders whether it started.
+            if task == .microphone || task == .typing, let line = modelCard.setupLine {
+                HStack(spacing: 8) {
+                    if isDownloadInMotion {
+                        WritingDots(dot: 5)
+                    }
+                    Text(line)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(modelCard.announcement)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: task)
+    }
+
+    private var microphoneTask: some View {
+        VStack(spacing: 0) {
+            if state.microphoneRefused {
+                OnboardingStepHeader(
+                    title: L10n.tr("Turn the microphone on"),
+                    subtitle: L10n.tr("macOS has the microphone turned off for OpenRamble. Turn it on in System Settings, then come back.")
+                )
+                Spacer(minLength: 24)
+                SettingsSwitchPicture(
+                    isOn: false,
+                    spoken: L10n.tr("Turn on OpenRamble in the list.")
+                )
+                .frame(maxWidth: 380)
+            } else {
+                OnboardingStepHeader(
+                    title: L10n.tr("First, your microphone"),
+                    subtitle: L10n.tr("OpenRamble listens only while you hold your key, or while a recording you started is running.")
+                )
+                let question = MicrophoneQuestion.current()
+                Spacer(minLength: 24)
+                MicrophoneAlertPicture(question: question)
+                    .frame(maxWidth: 380)
+                Text(L10n.tr("macOS will ask once. Choose “%@”.", question.allow))
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
+            }
+
+            promise(
+                symbol: "laptopcomputer",
+                text: L10n.tr("Your voice becomes text on this Mac. It is never sent anywhere.")
+            )
+            .frame(maxWidth: 520)
+            .padding(.top, 18)
+
+            // Twice the room below as above: the picture sits at the optical
+            // centre, a little higher than the measured one.
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var typingTask: some View {
+        VStack(spacing: 0) {
+            OnboardingStepHeader(
+                title: L10n.tr("Now, let it type"),
+                subtitle: L10n.tr("This lets OpenRamble notice your key in any app and put your words where the cursor is.")
+            )
+
+            Spacer(minLength: 24)
+
+            HStack(alignment: .center, spacing: 24) {
+                VStack(alignment: .leading, spacing: 12) {
+                    let steps = TypingPermissionFlow.current.steps()
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, text in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(String(index + 1))
+                                .bauspiel(Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .frame(width: 22, height: 22)
+                                .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
+                            Text(text)
+                                .bauspiel(Bauspiel.Typography.wordsSmall)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                SettingsSwitchPicture(
+                    isOn: false,
+                    spoken: L10n.tr("Turn on OpenRamble in the list. Your Mac may ask for your password.")
+                )
+                .frame(width: 290)
+            }
+
+            promise(symbol: "keyboard", text: L10n.tr("It never logs or stores what you type."))
+                .frame(maxWidth: 520)
+                .padding(.top, 20)
+
+            typingStatus
+                .padding(.top, 12)
+
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// What is happening with the typing permission right now, when anything is.
+    @ViewBuilder
+    private var typingStatus: some View {
+        switch state.accessibilityState {
+        case .waitingForSettings:
+            VStack(spacing: 4) {
+                HStack(spacing: 8) {
+                    WritingDots(dot: 5)
+                    Text(L10n.tr("Waiting for you in System Settings"))
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                .accessibilityElement(children: .combine)
+                if AccessibilityRepairLink.isShown(
+                    state: state.accessibilityState,
+                    returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
+                ) {
+                    AccessibilityRepairLinkButton(modelState: state.modelState) {
+                        showAccessibilityRepairConfirmation = true
+                    }
+                }
+            }
+        case .repairing, .failed:
+            VStack(spacing: 8) {
+                Text(PermissionStatus.accessibility(state: state.accessibilityState, detail: "").detail)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if needsAccessibilityRepair {
+                    HStack(spacing: 8) {
+                        Button {
+                            state.revealApplicationForAccessibility()
+                        } label: {
+                            LabelText(L10n.tr("Show the app in Finder"))
+                        }
+                        Button {
+                            state.openAccessibilitySettings()
+                        } label: {
+                            LabelText(L10n.tr("Open System Settings"))
+                        }
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                }
+            }
+        case .denied, .granted:
+            EmptyView()
+        }
+    }
+
+    private var voiceTask: some View {
+        VStack(spacing: 0) {
+            OnboardingStepHeader(
+                title: L10n.tr("Almost there"),
+                subtitle: isDownloadInMotion
+                    ? L10n.tr("The speech model is finishing its download. This happens once.")
+                    : L10n.tr("OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.")
+            )
+            Spacer(minLength: 24)
+            modelCards
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var setupDone: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 12)
+            SignView(sign: .done, size: 40)
+                .padding(.bottom, 18)
+                .accessibilityHidden(true)
+            OnboardingStepHeader(
+                title: L10n.tr("Everything is set"),
+                subtitle: L10n.tr("Next: your first dictation.")
+            )
+            if state.offersHebrewModelInSetup {
+                modelCards
+                    .padding(.top, 28)
+            }
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// The speech model, and the Hebrew one where the Mac has a Hebrew keyboard.
+    private var modelCards: some View {
+        VStack(spacing: 0) {
+            ModelStatusView(
+                status: modelCardBesideTheFooter,
+                symbol: "waveform.circle",
+                install: state.installModel,
+                cancel: state.cancelModelInstall,
+                delete: state.deleteModel
+            )
+            if state.offersHebrewModelInSetup {
+                BlockDivider(inset: 56)
+                ModelStatusView(
+                    status: ModelStatus.hebrew(
+                        state: state.hebrewModelState,
+                        place: .onboarding,
+                        downloadMegabytes: state.hebrewModelMegabytes,
+                        hasKeyboard: state.hasHebrewKeyboard
+                    ),
+                    symbol: "globe",
+                    install: state.installHebrewModel,
+                    cancel: state.cancelHebrewModelInstall,
+                    delete: state.deleteHebrewModel,
+                    openKeyboardSettings: state.openKeyboardSettings
+                )
+            }
+        }
+        .groupedCardSurface()
     }
 
     private var modelCard: ModelStatus {
@@ -343,54 +460,70 @@ struct OnboardingView: View {
         )
     }
 
+    /// The footer's button already downloads, retries and repairs. The card
+    /// keeps what only it can do: show progress and cancel.
+    private var modelCardBesideTheFooter: ModelStatus {
+        var card = modelCard
+        card.actions.removeAll { $0 == .install || $0 == .retry || $0 == .repair }
+        return card
+    }
+
+    private var isDownloadInMotion: Bool {
+        switch state.modelState {
+        case .downloading, .verifying: return true
+        case .notInstalled, .ready, .repairRequired, .failed, .deleting: return false
+        }
+    }
+
     private var needsAccessibilityRepair: Bool {
         if case .failed = state.accessibilityState { return true }
         return false
     }
 
-    private func performAccessibilityAction() {
-        switch state.accessibilityState {
-        case .denied:
-            state.requestAccessibility()
-        case .waitingForSettings:
-            state.openAccessibilitySettings()
-        case .failed:
+    private var setupIsComplete: Bool {
+        OnboardingSetupTask.current(currentConditions) == nil
+    }
+
+    private var setupAction: OnboardingSetupAction {
+        OnboardingSetupAction.current(
+            currentConditions,
+            microphoneAsked: state.microphoneRefused,
+            typingRepairFailed: needsAccessibilityRepair,
+            downloadMegabytes: state.remainingDownloadMegabytes
+        )
+    }
+
+    private func perform(_ action: OnboardingSetupAction) {
+        switch action {
+        case .askMicrophone:
+            state.requestMicrophone()
+        case .openMicrophoneSettings:
+            state.openMicrophoneSettings()
+        case .openTypingSettings:
+            if state.accessibilityState == .denied {
+                state.requestAccessibility()
+            } else {
+                state.openAccessibilitySettings()
+            }
+        case .repairTyping:
             showAccessibilityRepairConfirmation = true
-        case .repairing, .granted:
+        case .download, .retryDownload:
+            state.installModel()
+        case .wait:
             break
+        case .next:
+            forward()
         }
     }
 
-    // MARK: - Step 3: Interactive Try-Out
+    // MARK: - Step 3: the first dictation
 
     private var tryIt: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             OnboardingStepHeader(
-                title: L10n.tr("Hold %@ and say something.", String(describing: state.hotkey.shortTitle)),
-                subtitle: L10n.tr("Let go when you are done. The words land in the note below.")
+                title: L10n.tr("Now say something"),
+                subtitle: L10n.tr("Hold %@, talk, then let go.", state.hotkey.titleInSentence)
             )
-
-            HStack(spacing: 8) {
-                BlockSwitcher(
-                    options: OnboardingTryOutPrompt.allCases,
-                    selection: $selectedPrompt,
-                    title: { $0.title() }
-                ) {
-                    if !trialSucceeded { trial = "" }
-                    trialFocused = true
-                }
-                .fixedSize()
-                .disabled(isDictationBusy)
-                Spacer()
-                if !trial.isEmpty {
-                    Button(L10n.tr("Clear")) {
-                        trial = ""
-                        trialFocused = true
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                    .disabled(isDictationBusy)
-                }
-            }
 
             if let line = modelCard.setupLine {
                 HStack(spacing: 8) {
@@ -407,80 +540,13 @@ struct OnboardingView: View {
                 .accessibilityLabel(modelCard.announcement)
             }
 
-            // Live dictation pad with real Bauspiel status strip
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    if trialSucceeded {
-                        SignView(sign: .done, size: 16)
-                            .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                        LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    } else if isListening {
-                        LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.65)
-                        LabelText(
-                            state.isHandsFreeActive ? L10n.tr("Hands-free · press key to finish") : L10n.tr("Listening"),
-                            role: Bauspiel.Typography.smallLabel
-                        )
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                    } else if state.dictationState == .transcribing {
-                        WritingDots(dot: 5)
-                        LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    } else {
-                        LabelText(L10n.tr("Try saying"), role: Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
-                    Spacer()
-                    if isDictationBusy {
-                        EscapeHint()
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 14)
-                .padding(.bottom, 6)
-                .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: trialSucceeded)
-                .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: state.dictationState)
+            trialPad
 
-                TextEditor(text: $trial)
-                    .font(Bauspiel.Typography.words.font())
-                    .lineSpacing(Bauspiel.Typography.words.lineHeight - Bauspiel.Typography.words.size * 1.2)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(minHeight: 130, maxHeight: .infinity)
-                    .focused($trialFocused)
-                    .scrollContentBackground(.hidden)
-                    .onAppear { trialFocused = true }
-                    .accessibilityLabel(L10n.tr("Trial dictation field"))
-                    .overlay(alignment: .topLeading) {
-                        if trial.isEmpty {
-                            Text(selectedPrompt.phrase())
-                                .bauspiel(Bauspiel.Typography.words)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.leading, 5)
-                                .padding(.top, 1)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
-
-                BlockDivider(inset: 0)
-
-                HStack(spacing: 18) {
-                    gestureLegend(key: state.hotkey.shortTitle, label: L10n.tr("Hold to talk"))
-                    gestureLegend(key: "\(state.hotkey.shortTitle) ×2", label: L10n.tr("Hands-free"))
-                    gestureLegend(key: "esc", label: L10n.tr("Cancel"))
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-            }
-            .contentBlock(padding: 0)
-
-            Text(selectedPrompt.note(hotkeyTitle: state.hotkey.title))
+            Text(OnboardingDemo.note())
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
 
             // The key, and what it does now.
@@ -491,71 +557,15 @@ struct OnboardingView: View {
                 )
                 .disabled(isDictationBusy)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    if trialSucceeded {
-                        HStack(spacing: 8) {
-                            SignView(sign: .done, size: 16)
-                            LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.heading)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .combine)
-                        Text(L10n.tr("Continue to see how meeting recordings, screen capture, and your menu bar work."))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else if isDictationBusy {
-                        HStack(spacing: 8) {
-                            StateGlyphView(glyph: isListening ? .listening : .working, size: 16)
-                            LabelText(isListening ? L10n.tr("Listening") : L10n.mac("Writing"), role: Bauspiel.Typography.heading)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(isListening ? L10n.tr("Recording") : L10n.mac("Writing"))
-                        Text(L10n.tr("Press Escape to cancel, or let go when you finish speaking."))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    } else if let warning = state.hotkeyWarning {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            StateGlyphView(glyph: .attention, size: 16)
-                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                            Text(warning)
-                                .bauspiel(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
-                    } else {
-                        LabelText(L10n.mac("Hold, speak, let go"), role: Bauspiel.Typography.heading)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        Text(L10n.tr("Hold to talk. Double-press for hands-free.") + " " + L10n.tr("Click the key to choose another."))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                keyCaption
+
                 Spacer(minLength: 10)
 
-                if !trialSucceeded {
-                    HStack(spacing: 8) {
-                        if isDictationBusy {
-                            Button(L10n.tr("Cancel Dictation")) { state.cancelCurrentDictation() }
-                                .buttonStyle(SoftButtonStyle())
-                                .accessibilityHint(L10n.tr("Stops the current dictation so you can continue setup."))
-                        }
-                        if !isReplay {
-                            Button(L10n.tr("Skip the try-out")) {
-                                trialSkipped = true
-                                forward()
-                            }
-                            .buttonStyle(QuietButtonStyle())
-                            .disabled(isDictationBusy)
-                            .accessibilityHint(
-                                isDictationBusy ? L10n.tr("Finish or cancel the current dictation first") : ""
-                            )
-                        }
-                    }
-                    .fixedSize()
+                if isDictationBusy {
+                    Button(L10n.tr("Cancel Dictation")) { state.cancelCurrentDictation() }
+                        .buttonStyle(SoftButtonStyle())
+                        .accessibilityHint(L10n.tr("Stops the current dictation so you can continue setup."))
+                        .fixedSize()
                 }
             }
             .frame(minHeight: KeyCap.Size.large.height + KeyCap.Size.large.travel)
@@ -563,184 +573,127 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Step 4: Meetings, Screen & Files
-
-    private var meetings: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            OnboardingStepHeader(
-                title: L10n.tr("Record meetings and screen"),
-                subtitle: L10n.tr("No bots join your calls. Audio, video, and transcripts stay on this Mac.")
-            )
-
-            HStack {
-                Spacer()
-                BlockSwitcher(
-                    options: OnboardingRecordingTab.allCases,
-                    selection: $recordingTab,
-                    title: { $0.title() }
-                )
-                Spacer()
-            }
-
-            // Two-column architectural visual showcase
-            HStack(alignment: .top, spacing: 16) {
-                recordingPreview
-                    .frame(width: 320, height: 268)
-
-                recordingInstructions
-                    .frame(maxWidth: .infinity, minHeight: 268, alignment: .topLeading)
-            }
-            .id(recordingTab)
-            .transition(reduceMotion ? .identity : .opacity)
-            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: recordingTab)
-
-            // Live actionable meeting settings right inside onboarding
-            VStack(spacing: 0) {
-                BlockRow(
-                    title: L10n.tr("Notify when a call starts"),
-                    detail: L10n.tr("Shows a quiet Record pill when Zoom, Meet, Teams, or Slack opens your microphone. Never joins calls or reads your calendar."),
-                    symbol: "phone.badge.waveform"
-                ) {
-                    Toggle("", isOn: $state.detectCalls)
-                        .labelsHidden()
-                        .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Notify when a call starts"))
-                }
-
-                BlockDivider(inset: 54)
-
-                systemAudioCompactRow
-            }
-            .groupedCardSurface()
-        }
-    }
-
-    @ViewBuilder
-    private var recordingPreview: some View {
-        switch recordingTab {
-        case .meetings:
-            MeetingsPreviewCanvas(
-                callDetectionEnabled: state.detectCalls,
-                recordingShortcut: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R")
-            )
-        case .screen:
-            ScreenRecordingPreviewCanvas(
-                screenShortcut: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R")
-            )
-        case .files:
-            FileImportPreviewCanvas()
-        }
-    }
-
-    @ViewBuilder
-    private var recordingInstructions: some View {
-        let recKey = shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R")
-        let screenKey = shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R")
-
-        VStack(alignment: .leading, spacing: 14) {
-            LabelText(recordingTab.headline(), role: Bauspiel.Typography.heading)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-
-            switch recordingTab {
-            case .meetings:
-                VStack(alignment: .leading, spacing: 12) {
-                    numberedInstruction(
-                        index: 1,
-                        title: L10n.tr("Start from anywhere"),
-                        detail: L10n.tr("Press %@, choose Start Recording in the menu bar, or press the red button in History.", recKey),
-                        badge: recKey
-                    )
-                    numberedInstruction(
-                        index: 2,
-                        title: L10n.tr("Both sides, separated locally"),
-                        detail: L10n.tr("Captures your mic (You) and Mac audio (Others), then separates speakers offline. Click any speaker in History to name them and save their Voiceprint.")
-                    )
-                    numberedInstruction(
-                        index: 3,
-                        title: L10n.tr("Headphones and summaries"),
-                        detail: L10n.tr("Headphones keep both sides cleanly separated. On macOS 26, click Summarize for on-device decisions and action items, or Copy for Agent.")
-                    )
-                }
-
-            case .screen:
-                VStack(alignment: .leading, spacing: 12) {
-                    numberedInstruction(
-                        index: 1,
-                        title: L10n.tr("Open screen choices anywhere"),
-                        detail: L10n.tr("Press %@ from any app, or click Record Screen in the menu bar or History.", screenKey),
-                        badge: screenKey
-                    )
-                    numberedInstruction(
-                        index: 2,
-                        title: L10n.tr("Choose display, audio, and camera"),
-                        detail: L10n.tr("Pick which screen to capture and toggle the movable camera bubble, your microphone, and Mac audio.")
-                    )
-                    numberedInstruction(
-                        index: 3,
-                        title: L10n.tr("Local MP4 video and transcript"),
-                        detail: L10n.tr("Press Stop (or %@ again) to save an H.264 MP4 video alongside a searchable transcript in History with zero uploads.", screenKey)
-                    )
-                }
-
-            case .files:
-                VStack(alignment: .leading, spacing: 12) {
-                    numberedInstruction(
-                        index: 1,
-                        title: L10n.tr("Drop files into History"),
-                        detail: L10n.tr("Drag any M4A, MP3, WAV, MP4, or MOV file into the History window, or click Import in its toolbar.")
-                    )
-                    numberedInstruction(
-                        index: 2,
-                        title: L10n.tr("Or open straight from Finder"),
-                        detail: L10n.tr("Right-click any audio or video file in Finder and choose Open With → OpenRamble.")
-                    )
-                    numberedInstruction(
-                        index: 3,
-                        title: L10n.tr("Search everything with %@", "⌘K"),
-                        detail: L10n.tr("All dictations, meetings, screen videos, and imported files live together in History. Tap any word to jump playback."),
-                        badge: "⌘K"
-                    )
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(.top, 2)
-    }
-
-    private func numberedInstruction(
-        index: Int,
-        title: String,
-        detail: String,
-        badge: String? = nil
-    ) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(index)")
-                .bauspiel(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Bauspiel.Palette.onInk)
-                .frame(width: 20, height: 20)
-                .background(Bauspiel.Palette.ink, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                .padding(.top, 1)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+    /// The note the first words land in, with the state of the take above it.
+    private var trialPad: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if trialSucceeded {
+                    SignView(sign: .done, size: 16)
+                        .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                    LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Spacer(minLength: 4)
-                    if let badge {
-                        KeyCap(title: badge, size: .inline)
+                } else if isListening {
+                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.65)
+                    LabelText(
+                        state.isHandsFreeActive ? L10n.tr("Hands-free · press key to finish") : L10n.tr("Listening"),
+                        role: Bauspiel.Typography.smallLabel
+                    )
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                } else if state.dictationState == .transcribing {
+                    WritingDots(dot: 5)
+                    LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                } else {
+                    LabelText(L10n.tr("Try saying"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+                Spacer()
+                if isDictationBusy {
+                    EscapeHint()
+                } else if !trial.isEmpty {
+                    Button(L10n.tr("Clear")) {
+                        trial = ""
+                        trialFocused = true
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 6)
+            .frame(minHeight: 44)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: trialSucceeded)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: state.dictationState)
+
+            TextEditor(text: $trial)
+                .font(Bauspiel.Typography.words.font())
+                .lineSpacing(Bauspiel.Typography.words.lineHeight - Bauspiel.Typography.words.size * 1.2)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .frame(minHeight: 110, maxHeight: .infinity)
+                .focused($trialFocused)
+                .scrollContentBackground(.hidden)
+                .onAppear { trialFocused = true }
+                .accessibilityLabel(L10n.tr("Trial dictation field"))
+                .overlay(alignment: .topLeading) {
+                    if trial.isEmpty {
+                        Text(OnboardingDemo.suggestion())
+                            .bauspiel(Bauspiel.Typography.words)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.leading, 5)
+                            .padding(.top, 1)
+                            .allowsHitTesting(false)
                     }
                 }
-                Text(detail)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 10)
+
+            BlockDivider(inset: 0)
+
+            HStack(spacing: 18) {
+                gestureLegend(key: state.hotkey.shortTitle, label: L10n.tr("Hold to talk"))
+                gestureLegend(key: "\(state.hotkey.shortTitle) ×2", label: L10n.tr("Hands-free"))
+                gestureLegend(key: "esc", label: L10n.tr("Cancel"))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+        .contentBlock(padding: 0)
+    }
+
+    /// Beside the key: what to do with it, or what it is doing.
+    @ViewBuilder
+    private var keyCaption: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if trialSucceeded {
+                Text(L10n.tr("It works the same way in every app. Put the cursor where you want the words."))
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if isDictationBusy {
+                HStack(spacing: 8) {
+                    StateGlyphView(glyph: isListening ? .listening : .working, size: 16)
+                    LabelText(isListening ? L10n.tr("Listening") : L10n.mac("Writing"), role: Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(isListening ? L10n.tr("Recording") : L10n.mac("Writing"))
+                Text(L10n.tr("Press Escape to cancel, or let go when you finish speaking."))
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let warning = state.hotkeyWarning {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    StateGlyphView(glyph: .attention, size: 16)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    Text(warning)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
+            } else {
+                LabelText(L10n.tr("Your dictation key"), role: Bauspiel.Typography.heading)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L10n.tr("Click the key to choose another."))
                     .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func gestureLegend(key: String, label: String) -> some View {
@@ -754,134 +707,227 @@ struct OnboardingView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var systemAudioCompactRow: some View {
-        let status = PermissionStatus.systemAudio(mode: state.systemAudioPermission)
-        let compactDetail = state.systemAudioPermission == .notChecked
-            ? L10n.tr("Lets OpenRamble record the other people in a call. Used only while you are recording.")
-            : status.detail
-        return HStack(spacing: 12) {
-            SetupStateBadge(glyph: status.glyph, symbol: "speaker.wave.2.fill")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(status.title)
-                    .font(.system(size: 13, weight: .medium))
+    // MARK: - Step 4: everything else
+
+    private var tour: some View {
+        VStack(spacing: 16) {
+            OnboardingStepHeader(
+                title: L10n.tr("And there’s more"),
+                subtitle: L10n.tr("A quick look at the rest. All of it runs on this Mac.")
+            )
+
+            HStack(alignment: .top, spacing: 18) {
+                tourList
+                    .frame(width: 216, alignment: .topLeading)
+                tourStage
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .id(topic)
+                    .transition(reduceMotion ? .identity : .opacity)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        // Until the person picks a topic, the list walks through itself once,
+        // so someone who only watches still sees what there is.
+        .task(id: tourPlaysByItself) {
+            guard tourPlaysByItself, !reduceMotion else { return }
+            let all = OnboardingTourTopic.allCases
+            for _ in 1..<all.count {
+                guard (try? await Task.sleep(for: .seconds(5))) != nil, tourPlaysByItself else { return }
+                let next = all[((all.firstIndex(of: topic) ?? 0) + 1) % all.count]
+                withAnimation(Bauspiel.Motion.quick) { topic = next }
+            }
+            tourPlaysByItself = false
+        }
+    }
+
+    private var tourList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(OnboardingTourTopic.Group.allCases) { group in
+                LabelText(group.title(), role: Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .padding(.leading, 10)
+                    .padding(.top, group == .dictation ? 0 : 12)
+                    .padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(group.topics) { candidate in
+                    tourRow(candidate)
+                }
+            }
+        }
+    }
+
+    private func tourRow(_ candidate: OnboardingTourTopic) -> some View {
+        let isChosen = candidate == topic
+        return Button {
+            tourPlaysByItself = false
+            withAnimation(reduceMotion ? nil : Bauspiel.Motion.quick) { topic = candidate }
+        } label: {
+            HStack(spacing: 8) {
+                ToolIcon(symbol: candidate.symbol, size: 15)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                Text(compactDetail)
-                    .font(.detail)
+                    .frame(width: 18)
+                Text(candidate.title())
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(
+                isChosen ? Bauspiel.Palette.soft : Color.clear,
+                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+            )
+            .overlay(alignment: .leading) {
+                if isChosen {
+                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                        .fill(Bauspiel.Palette.ink)
+                        .frame(width: Bauspiel.Line.selectionBar)
+                        .padding(.vertical, 6)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    private var tourStage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            OnboardingTourScene(
+                topic: topic,
+                keys: tourKeys,
+                callDetectionEnabled: state.detectCalls
+            )
+            .frame(height: 236)
+
+            LabelText(topic.title(), role: Bauspiel.Typography.heading)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(topic.detail(tourKeys))
+                .bauspiel(Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+
+            tourExtra
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Spacer()
+                Button(L10n.tr("Open the full guide")) {
+                    tourPlaysByItself = false
+                    openWindow(id: FeatureGuideWindowView.windowID)
+                    WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
+                }
+                .buttonStyle(QuietButtonStyle())
+            }
+        }
+    }
+
+    /// The one live control a topic has, where it has one.
+    @ViewBuilder
+    private var tourExtra: some View {
+        switch topic {
+        case .calls:
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(isOn: Binding(
+                    get: { state.detectCalls },
+                    set: { state.detectCalls = $0; tourPlaysByItself = false }
+                )) {
+                    Text(L10n.tr("Tell me when a call starts"))
+                        .bauspiel(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                .toggleStyle(BlockSwitchStyle(showsLabel: true))
+                Text(L10n.tr("The first time you record, macOS asks to let OpenRamble hear the call."))
+                    .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
-            if let actionTitle = status.actionTitle {
-                Button(action: state.performSystemAudioAction) {
-                    LabelText(actionTitle)
-                }
-                .buttonStyle(SoftButtonStyle())
-            } else if status.granted {
-                StatusPill(title: L10n.tr("Working"))
-            } else {
-                StatusPill(title: L10n.tr("Asked on first recording"))
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 48)
-    }
-
-    // MARK: - Step 5: Menu Bar & Power Tools
-
-    private var ready: some View {
-        let editKey = shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E")
-
-        return VStack(alignment: .leading, spacing: 14) {
-            OnboardingStepHeader(
-                title: L10n.tr("In your menu bar and Dock"),
-                subtitle: L10n.tr("OpenRamble stays in your menu bar and Dock. You can change this or replay this walkthrough anytime in Settings.")
-            )
-
-            MenuBarAnchorDiagram(
-                lastTakeShortcut: shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V"),
-                recordingShortcut: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R"),
-                screenShortcut: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R")
-            )
-
-            // 2 × 2 high-signal interactive power tools
-            VStack(spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
-                    OnboardingCleanVerbatimCard()
-                    editModeCard(shortcut: editKey)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-
-                HStack(alignment: .top, spacing: 10) {
-                    dictionaryAndLanguagesCard
-                    OnboardingAIConnectCard()
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-    }
-
-    private func editModeCard(shortcut: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ToolIcon(symbol: "wand.and.stars", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                LabelText(L10n.tr("Edit Mode"))
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Spacer(minLength: 4)
-                KeyCap(title: shortcut, size: .inline)
-            }
-
-            Text(L10n.tr("Highlight text in any app, press %@, and say how to change it, like \"make this shorter\" or \"translate to English\".", shortcut))
+        case .screen:
+            Text(L10n.tr("The first time you record, macOS asks to let OpenRamble see the screen."))
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
+        case .editByVoice:
             HStack(spacing: 6) {
                 if state.isOnDeviceIntelligenceAvailable {
                     SignView(sign: .done, size: 14)
                     Text(L10n.tr("Available on this Mac"))
-                        .bauspiel(Bauspiel.Typography.meta)
+                        .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else {
-                    Text(L10n.tr("On-device with Apple Intelligence on macOS 26"))
-                        .bauspiel(Bauspiel.Typography.meta)
+                    Text(L10n.tr("Not available on this Mac yet: it needs Apple Intelligence turned on."))
+                        .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .accessibilityElement(children: .combine)
+        case .developers:
+            OnboardingAIConnectButton()
+        case .cleanUp, .handsFree, .words, .languages, .files, .history:
+            EmptyView()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock(padding: 14)
     }
 
-    private var dictionaryAndLanguagesCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ToolIcon(symbol: "character.book.closed", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                LabelText(L10n.tr("Dictionary and languages"))
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Spacer(minLength: 4)
+    private var tourKeys: OnboardingTourKeys {
+        OnboardingTourKeys(
+            dictation: state.hotkey.titleInSentence,
+            editSelection: shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E"),
+            recording: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R"),
+            screenRecording: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R"),
+            lastTake: shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V")
+        )
+    }
+
+    // MARK: - Step 5: where it lives
+
+    private var ready: some View {
+        VStack(spacing: 0) {
+            OnboardingStepHeader(
+                title: L10n.tr("You’re all set"),
+                subtitle: L10n.tr("Put the cursor anywhere, hold %@ and talk.", state.hotkey.titleInSentence)
+            )
+
+            Spacer(minLength: 24)
+
+            if state.presence.showsMenuBarIcon {
+                MenuBarHomePicture()
             }
 
-            Text(L10n.tr("Teach names and spoken snippets in Settings → Dictionary, then sync offline to iPhone via QR code or AirDrop."))
+            Text(OnboardingHome.sentence(for: state.presence))
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+
+            LabelText(L10n.tr("Four signs, four meanings"), role: Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 26)
+                .padding(.bottom, 8)
+                .accessibilityAddTraits(.isHeader)
+
+            SignsLegend()
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 6)
+            Spacer(minLength: 6)
+
+            Text(L10n.tr("You can replay this tour anytime from Settings."))
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
-            Text(L10n.tr("25 European languages auto-detected and optional Hebrew"))
-                .bauspiel(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 4)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentBlock(padding: 14)
     }
 
     // MARK: - Footer & Navigation
@@ -905,62 +951,82 @@ struct OnboardingView: View {
                             .disabled(isDictationBusy)
                     }
 
-                    if step == .ready {
-                        Button(L10n.tr("Feature Guide")) {
-                            openWindow(id: FeatureGuideWindowView.windowID)
-                            WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
+                    if step == .tryIt, !isReplay, !trialSucceeded {
+                        Button(L10n.tr("Skip")) {
+                            trialSkipped = true
+                            forward()
                         }
                         .buttonStyle(QuietButtonStyle())
+                        .disabled(isDictationBusy)
+                        .accessibilityHint(
+                            isDictationBusy ? L10n.tr("Finish or cancel the current dictation first") : ""
+                        )
                     }
 
                     Spacer()
 
-                    if step == .ready {
-                        Button(L10n.tr("Open History")) {
-                            openWindow(id: RecordingsWindow.windowID)
-                            WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-                            finishOnboarding()
-                        }
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(isDictationBusy)
-                    }
-
-                    nextButton
+                    primaryButton
                 }
             }
 
             // Centered below the step indicator so the footer stays optically balanced.
-            Text(navigationBlockReason ?? " ")
+            Text(footnote ?? " ")
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .accessibilityHidden(navigationBlockReason == nil)
+                .accessibilityHidden(footnote == nil)
         }
     }
 
-    private var nextButton: some View {
+    /// The one button that matters on each screen. On setup it is the task in
+    /// hand; everywhere else it moves on.
+    private var primaryButton: some View {
         Button {
-            if step.isLast {
+            switch step {
+            case .setup:
+                perform(setupAction)
+            case .ready:
                 finishOnboarding()
-            } else {
+            case .welcome, .tryIt, .tour:
                 if step.downloadsOnContinue(modelState: state.modelState) {
                     state.installModel()
                 }
                 forward()
             }
         } label: {
-            LabelText(step.continueTitle(
-                modelState: state.modelState,
-                downloadMegabytes: state.remainingDownloadMegabytes
-            ))
+            LabelText(primaryTitle)
         }
         .keyboardShortcut(.defaultAction)
-        .disabled(navigationBlockReason != nil)
-        .accessibilityHint(navigationBlockReason ?? "")
+        .disabled(primaryBlockReason != nil)
+        .accessibilityHint(primaryBlockReason ?? "")
         .prominentActionButtonStyle()
+    }
+
+    private var primaryTitle: String {
+        step == .setup
+            ? setupAction.title
+            : step.continueTitle(
+                modelState: state.modelState,
+                downloadMegabytes: state.remainingDownloadMegabytes
+            )
+    }
+
+    /// Why the button is dead, in words; `nil` when it works.
+    private var primaryBlockReason: String? {
+        OnboardingGate.buttonBlockReason(
+            step: step,
+            conditions: currentConditions,
+            setupAction: setupAction,
+            isRepairingTyping: state.accessibilityState == .repairing
+        )
+    }
+
+    /// The line under the buttons: why the button is dead, or what it will cost.
+    private var footnote: String? {
+        primaryBlockReason ?? step.continueNote(modelState: state.modelState)
     }
 
     private var currentConditions: OnboardingConditions {
@@ -969,10 +1035,6 @@ struct OnboardingView: View {
             trialSucceeded: trialSucceeded || trialSkipped,
             isReplay: isReplay
         )
-    }
-
-    private var navigationBlockReason: String? {
-        OnboardingGate.blockReason(step: step, conditions: currentConditions)
     }
 
     private var isListening: Bool {
@@ -992,8 +1054,8 @@ struct OnboardingView: View {
         trial = ""
         trialStartCount = state.successfulDictationCount
         trialSkipped = false
-        selectedPrompt = .cleanUp
-        recordingTab = .meetings
+        topic = .cleanUp
+        tourPlaysByItself = true
         step = request.step
         state.consumeOnboardingLaunchRequest()
     }
@@ -1063,7 +1125,10 @@ private struct OnboardingStepHeader: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            PageTitle(title)
+            // Always the label face, like the motto on the first screen. A
+            // title that takes five words in Greek or Russian is still the
+            // step's name, and the steps must look like one family.
+            LabelText(title, role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1071,14 +1136,57 @@ private struct OnboardingStepHeader: View {
 
             if let subtitle {
                 Text(subtitle)
-                    .bauspiel(Bauspiel.Typography.body)
+                    .bauspiel(Bauspiel.Typography.wordsSmall)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 520)
+                    .frame(maxWidth: 540)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The three things setup needs, in a row: done, now, later. It answers "how
+/// much is left?" without a sentence.
+private struct SetupTracker: View {
+    let conditions: OnboardingConditions
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let current = OnboardingSetupTask.current(conditions)
+        HStack(spacing: 6) {
+            ForEach(OnboardingSetupTask.allCases) { task in
+                let isDone = task.isDone(conditions)
+                let isCurrent = task == current
+                HStack(spacing: 6) {
+                    if isDone {
+                        SignView(sign: .done, size: 14)
+                            .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                    } else {
+                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                            .fill(isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
+                            .frame(width: 8, height: 8)
+                            .frame(width: 14, height: 14)
+                    }
+                    LabelText(task.title(), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(isDone || isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                        .fixedSize()
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .background(
+                    isCurrent ? Bauspiel.Palette.soft : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(task.title())
+                .accessibilityValue(isDone ? L10n.tr("Done") : "")
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            }
+        }
+        .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: current)
     }
 }
 
@@ -1146,47 +1254,5 @@ struct EscapeHint: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.mac("Press Escape to cancel"))
-    }
-}
-
-/// A permission row inside the unified setup card.
-private struct OnboardingPermission<Secondary: View>: View {
-    let status: PermissionStatus
-    let symbol: String
-    let action: () -> Void
-    @ViewBuilder var secondary: Secondary
-
-    init(
-        status: PermissionStatus,
-        symbol: String,
-        action: @escaping () -> Void,
-        @ViewBuilder secondary: () -> Secondary = { EmptyView() }
-    ) {
-        self.status = status
-        self.symbol = symbol
-        self.action = action
-        self.secondary = secondary()
-    }
-
-    var body: some View {
-        SetupRow(
-            glyph: status.glyph,
-            title: status.title,
-            detail: status.detail,
-            symbol: symbol,
-            spoken: (status.accessibilityLabel, status.accessibilityValue),
-            action: {
-                if let title = status.actionTitle {
-                    Button(action: action) { LabelText(title) }
-                        .buttonStyle(SoftButtonStyle())
-                        .accessibilityLabel(status.actionAccessibilityLabel ?? title)
-                } else if status.glyph == .pasted {
-                    // The leading sign already says done.
-                    StatusPill(title: L10n.tr("Allowed"))
-                        .accessibilityHidden(true)
-                }
-            },
-            below: { secondary }
-        )
     }
 }

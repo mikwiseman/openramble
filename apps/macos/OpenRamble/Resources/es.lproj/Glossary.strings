@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "No hay micrófono";
+"Writing" = "Escribiendo";
+"Hold, speak, let go" = "Mantén pulsado, habla, suelta";
+"Ready. Hold %@ and speak." = "Listo. Mantén pulsado %@ y habla.";
+"Listening. Press %@ to finish." = "Escuchando. Pulsa %@ para terminar.";
+"only your microphone" = "solo tu micrófono";
+"not your microphone" = "sin tu micrófono";
+"nothing arriving" = "no llega sonido";
+"Pasted" = "Pegado";
+"Dictation works" = "El dictado funciona";
+"Press Escape to cancel" = "Pulsa Escape para cancelar";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Descargar modelo · %@ MB";
+"Redownload Model · %@ MB" = "Volver a descargar modelo · %@ MB";
+"Download · %@ MB" = "Descargar · %@ MB";
+"Download Again · %@ MB" = "Volver a descargar · %@ MB";
+"Retry · %@ MB" = "Reintentar · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Historial y grabaciones";
+"Search history & recordings" = "Buscar en el historial y las grabaciones";
+"Filter words or heard-as…" = "Filtrar palabras o variantes…";
+"No matching words" = "No hay palabras que coincidan";
+"Clear filter" = "Borrar filtro";
+"The file is copied into your history. Nothing leaves this Mac." = "El archivo se copia en tu historial. Nada sale de este Mac.";
+"Couldn't add “%@” to history." = "No se pudo añadir «%@» al historial.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Tus dictados están en el historial, junto a tus grabaciones. Los que conserves no se eliminan al llegar al límite.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Si el cursor no está en un campo de texto, OpenRamble copia el dictado directamente al portapapeles de este Mac y muestra una vista previa discreta. Haz clic en cualquier campo y pulsa ⌘V, o búscalo más tarde en el historial.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "El modelo de hablantes incluido (14 MB) separa varias voces sin conexión. Haz clic en la etiqueta de un hablante en el historial para cambiarle el nombre y, si quieres, recordar su voz en este Mac para futuras grabaciones.";
+"Screen recording, history, and file imports" = "Grabación de pantalla, historial e importación de archivos";
+"History, audio files, and Spotlight" = "Historial, archivos de audio y Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Abre el historial para buscar en todos los dictados y grabaciones con %@, hacer clic en cualquier palabra para oír ese momento, conservar los dictados que quieras o soltar archivos M4A, MP3, WAV, MP4 y MOV para transcribirlos sin conexión. La búsqueda local con Spotlight es opcional y se activa en Ajustes.";

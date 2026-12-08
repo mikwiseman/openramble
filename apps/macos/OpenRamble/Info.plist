@@ -71,7 +71,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Mik Wiseman. MIT.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenRamble needs the microphone to record your speech. The recording is processed on this Mac and is never sent anywhere.</string>
+	<string>OpenRamble uses the microphone to turn your speech into text. Your voice stays on this Mac and is never sent anywhere.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>OpenRamble records the display you choose when you start a screen recording. The video stays on this Mac.</string>
 	<key>NSUserActivityTypes</key>

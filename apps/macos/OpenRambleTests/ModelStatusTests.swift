@@ -229,7 +229,7 @@ final class ModelStatusTests: XCTestCase {
 
         XCTAssertEqual(
             onboarding.detail,
-            "Keep going. Grant the permissions below while it downloads."
+            "After that, OpenRamble works without the internet."
         )
         XCTAssertEqual(
             settings.detail,

@@ -105,10 +105,10 @@ struct WaitingWords: Equatable {
         }
     }
 
-    /// The key's name inside a sentence. English keeps "Right ⌘"; Russian
-    /// writes «правый ⌘», because a capital there reads as a new sentence.
+    /// The key's name inside a sentence. English keeps "Right ⌘"; the others
+    /// write «правый ⌘», because a capital there reads as a new sentence.
     static func midSentence(_ key: String) -> String {
-        guard L10n.shared.language == .russian, let first = key.first else { return key }
+        guard L10n.shared.language != .english, let first = key.first else { return key }
         return first.lowercased() + key.dropFirst()
     }
 
@@ -195,4 +195,7 @@ extension DictationHotkey {
         case .rightControl: return L10n.tr("Right ⌃")
         }
     }
+
+    /// The same name inside a sentence: "hold Right ⌘", «удерживайте правый ⌘».
+    var titleInSentence: String { WaitingWords.midSentence(shortTitle) }
 }

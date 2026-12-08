@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Az OpenRamble arra használja a mikrofont, hogy a beszédéből szöveg legyen. A hangja ezen a Macen marad, és soha nem kerül máshová.";
+"NSAudioCaptureUsageDescription" = "Az OpenRamble rögzíti a Macen szóló hangot, hogy a megbeszélés többi résztvevője is bekerüljön az átiratba. A felvétel ezen a Macen marad, és soha nem kerül máshová.";
+"NSCameraUsageDescription" = "Az OpenRamble csak akkor használja a kamerát, ha képernyőfelvételhez bekapcsolja a kamerabuborékot. A videó ezen a Macen marad.";
+"NSScreenCaptureUsageDescription" = "Az OpenRamble azt a kijelzőt rögzíti, amelyet a képernyőfelvétel indításakor kiválaszt. A videó ezen a Macen marad.";

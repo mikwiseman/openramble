@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Nema mikrofona";
+"Writing" = "Zapisujem";
+"Hold, speak, let go" = "Držite, govorite, pustite";
+"Ready. Hold %@ and speak." = "Spremno. Držite %@ i govorite.";
+"Listening. Press %@ to finish." = "Slušam. Pritisnite %@ za kraj.";
+"only your microphone" = "samo vaš mikrofon";
+"not your microphone" = "bez vašeg mikrofona";
+"nothing arriving" = "zvuk ne stiže";
+"Pasted" = "Zalijepljeno";
+"Dictation works" = "Diktat radi";
+"Press Escape to cancel" = "Pritisnite Escape za poništavanje";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Preuzmi model · %@ MB";
+"Redownload Model · %@ MB" = "Ponovno preuzmi model · %@ MB";
+"Download · %@ MB" = "Preuzmi · %@ MB";
+"Download Again · %@ MB" = "Preuzmi ponovno · %@ MB";
+"Retry · %@ MB" = "Pokušaj ponovno · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Povijest i snimke";
+"Search history & recordings" = "Pretraži povijest i snimke";
+"Filter words or heard-as…" = "Filtriraj riječi ili varijante…";
+"No matching words" = "Nema odgovarajućih riječi";
+"Clear filter" = "Očisti filtar";
+"The file is copied into your history. Nothing leaves this Mac." = "Datoteka se kopira u Povijest. Ništa ne napušta ovaj Mac.";
+"Couldn't add “%@” to history." = "Nije moguće dodati „%@” u Povijest.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Vaši su diktati u Povijesti, uz vaše snimke. Sačuvani ostaju bez obzira na ograničenje.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Ako kursor nije u polju za tekst, OpenRamble kopira diktat ravno u međuspremnik ovog Maca i prikazuje diskretan pregled. Samo kliknite u bilo koje polje i pritisnite ⌘V ili ga kasnije pronađite u Povijesti.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Ugrađeni model za prepoznavanje govornika od 14 MB razdvaja više glasova bez interneta. Kliknite bilo koju oznaku govornika u Povijesti da biste preimenovali tu osobu i, ako želite, lokalno zapamtili njezin glas za buduće snimke.";
+"Screen recording, history, and file imports" = "Snimanje zaslona, povijest i importiranje datoteka";
+"History, audio files, and Spotlight" = "Povijest, zvučne datoteke i Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otvorite Povijest da biste kraticom %@ pretražili sve diktate i snimke, klikom na riječ skočili na taj trenutak u snimci, sačuvali diktate koje želite ili ispustili datoteke M4A, MP3, WAV, MP4 i MOV za transkripciju bez interneta. Lokalno pretraživanje u Spotlightu po želji možete uključiti u Postavkama.";

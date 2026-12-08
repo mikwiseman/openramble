@@ -6,11 +6,15 @@ import LocalASR
 ///
 /// Kept as small pure types outside the view so every gate, replay path, and
 /// step jump is verified by tests rather than discovered on a live screen.
+///
+/// Five screens, one idea each: what the app does, the two permissions it
+/// cannot work without, the first real dictation, everything else it can do,
+/// and where it lives afterwards.
 enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     case welcome
     case setup
     case tryIt
-    case meetings
+    case tour
     case ready
 
     var id: Self { self }
@@ -40,22 +44,28 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
         case .welcome:
             return L10n.tr("Welcome", language: language)
         case .setup:
-            return L10n.tr("Setup", language: language)
+            return L10n.tr("Permissions", language: language)
         case .tryIt:
             return L10n.tr("Try dictating", language: language)
-        case .meetings:
-            return L10n.tr("Meetings and screen", language: language)
+        case .tour:
+            return L10n.tr("What else it does", language: language)
         case .ready:
-            return L10n.tr("Menu bar and tools", language: language)
+            return L10n.tr("Ready", language: language)
         }
     }
 
     /// Signature of the transition button.
-    var nextButtonTitle: String { isLast ? L10n.tr("Done") : L10n.tr("Continue") }
+    var nextButtonTitle: String {
+        switch self {
+        case .welcome: return L10n.tr("Get Started")
+        case .setup, .tryIt, .tour: return L10n.tr("Continue")
+        case .ready: return L10n.tr("Done")
+        }
+    }
 
     /// Welcome's button starts the model download when there is none: it then
-    /// runs during the two System Settings round-trips instead of waiting for
-    /// the person to find a button on the next screen.
+    /// runs during the two permission steps instead of waiting for the person
+    /// to find a button on the next screen.
     func downloadsOnContinue(modelState: ModelState) -> Bool {
         guard self == .welcome, case .notInstalled = modelState else { return false }
         return true
@@ -64,14 +74,14 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     /// The button says what it costs before it is pressed.
     func continueTitle(modelState: ModelState, downloadMegabytes: Int) -> String {
         guard downloadsOnContinue(modelState: modelState) else { return nextButtonTitle }
-        return L10n.tr("Continue and download %@ MB", String(describing: downloadMegabytes))
+        return L10n.tr("Get Started · %@ MB", String(describing: downloadMegabytes))
     }
 
-    /// One sentence to say in the try-out, chosen to land visibly cleaner than
-    /// it was said. "Scratch that" is English only; Russian heard "Зачеркни"
-    /// as "Зачерпни", so it gets a hesitation instead.
-    static func tryOutSuggestion(language: AppLanguage? = nil) -> String {
-        OnboardingTryOutPrompt.cleanUp.phrase(language: language)
+    /// What those megabytes are, in the line under the button: a size alone
+    /// tells nobody what they are agreeing to.
+    func continueNote(modelState: ModelState) -> String? {
+        guard downloadsOnContinue(modelState: modelState) else { return nil }
+        return L10n.tr("Downloads the speech model once, so OpenRamble understands you without the internet.")
     }
 
     var progressText: String {
@@ -86,76 +96,309 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Interactive practice prompts on the try-out step so a new user can test
-/// Clean Verbatim, hands-free lists, and terminal commands right away.
-enum OnboardingTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
-    case cleanUp
-    case handsFree
-    case terminal
+/// What onboarding shows being said and being typed.
+///
+/// Nothing here may promise more than the shipping text pipeline does.
+/// Hesitations, repeated words and spoken corrections are removed for English
+/// and Russian speech only (`CleanVerbatim`), so those two languages show a
+/// messy sentence landing clean. Every other language shows what holds for
+/// all of them: punctuation and capitals arrive by themselves. The
+/// interface language stands in for the language the person will speak.
+enum OnboardingDemo {
+    static func cleansUp(_ language: AppLanguage? = nil) -> Bool {
+        let language = language ?? L10n.shared.language
+        return language == .english || language == .russian
+    }
+
+    /// The sentence as it leaves the mouth.
+    static func spoken(language: AppLanguage? = nil) -> String {
+        cleansUp(language)
+            ? L10n.tr("Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.", language: language)
+            : L10n.tr("can we meet on wednesday at three", language: language)
+    }
+
+    /// The same sentence as it lands in the document.
+    static func typed(language: AppLanguage? = nil) -> String {
+        cleansUp(language)
+            ? L10n.tr("Let’s meet Wednesday.", language: language)
+            : L10n.tr("Can we meet on Wednesday at three?", language: language)
+    }
+
+    /// What the try-out suggests saying, in quotation marks.
+    static func suggestion(language: AppLanguage? = nil) -> String {
+        cleansUp(language)
+            ? L10n.tr("“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”", language: language)
+            : L10n.tr("“Can we meet on Wednesday at three?”", language: language)
+    }
+
+    /// The line under the try-out pad: what just happened to the words.
+    static func note(language: AppLanguage? = nil) -> String {
+        cleansUp(language)
+            ? L10n.tr("“Um” and “scratch that” disappear by themselves. Your wording stays.", language: language)
+            : L10n.tr("Punctuation and capital letters arrive by themselves.", language: language)
+    }
+}
+
+/// The three things setup needs, asked for one at a time.
+///
+/// A checklist of four equal rows asks a person to plan; one question at a
+/// time asks them only to answer. The order is the order of dependence: the
+/// microphone gets a plain system question, typing needs a trip to System
+/// Settings, and the download runs by itself underneath both.
+enum OnboardingSetupTask: Int, CaseIterable, Identifiable, Sendable {
+    case microphone
+    case typing
+    case voice
 
     var id: Self { self }
 
+    /// The first thing still open, or `nil` when setup is complete.
+    static func current(_ conditions: OnboardingConditions) -> OnboardingSetupTask? {
+        allCases.first { !$0.isDone(conditions) }
+    }
+
+    func isDone(_ conditions: OnboardingConditions) -> Bool {
+        switch self {
+        case .microphone: return conditions.microphoneGranted
+        case .typing: return conditions.accessibilityGranted
+        case .voice: return conditions.modelState.isReady
+        }
+    }
+
+    /// The word on the tracker.
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .cleanUp:
-            return L10n.tr("Clean up fillers", language: language)
-        case .handsFree:
-            return L10n.tr("Hands-free list", language: language)
-        case .terminal:
-            return L10n.tr("Terminal command", language: language)
-        }
-    }
-
-    func phrase(language: AppLanguage? = nil) -> String {
-        switch self {
-        case .cleanUp:
-            return L10n.tr("“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”", language: language)
-        case .handsFree:
-            return L10n.tr("\"Shopping list. Bullet point coffee beans. Bullet point oat milk. Bullet point sourdough.\"", language: language)
-        case .terminal:
-            return L10n.tr("\"Run the test suite and show the git diff. Send it.\"", language: language)
-        }
-    }
-
-    func note(hotkeyTitle: String, language: AppLanguage? = nil) -> String {
-        switch self {
-        case .cleanUp:
-            return L10n.tr("Clean Verbatim drops filler words and removes anything you cancel out loud without rewriting your phrasing.", language: language)
-        case .handsFree:
-            return L10n.tr("Double-press %@ to talk without holding it, then press it once more to finish.", hotkeyTitle, language: language)
-        case .terminal:
-            return L10n.tr("In Terminal, iTerm2, Warp, or Ghostty, ending with \"Send it\" presses Return for you. Code paths and backticks stay untouched.", language: language)
+        case .microphone: return L10n.tr("Microphone", language: language)
+        case .typing: return L10n.tr("Typing", language: language)
+        case .voice: return L10n.tr("Speech model", language: language)
         }
     }
 }
 
-/// Three recording modes demonstrated visually on Step 4.
-enum OnboardingRecordingTab: String, CaseIterable, Identifiable, Sendable {
-    case meetings
-    case screen
-    case files
+/// How this Mac hands out the permission that lets an app notice a key and type.
+///
+/// The steps never name the pane. System Settings speaks the Mac's language,
+/// which need not be the app's, and Apple renamed the pane in macOS 27 and split
+/// it in 27.3, so a name printed here would be wrong for someone. The button
+/// opens the right pane; the steps say what to do once there.
+enum TypingPermissionFlow: Equatable, Sendable {
+    /// One switch in a list: through macOS 27.2.
+    case oneSwitch
+    /// A switch, then a question about how far it reaches: macOS 27.3 and later.
+    case switchThenScope
 
-    var id: Self { self }
+    static func on(_ version: OperatingSystemVersion) -> TypingPermissionFlow {
+        if version.majorVersion > 27 { return .switchThenScope }
+        if version.majorVersion == 27, version.minorVersion >= 3 { return .switchThenScope }
+        return .oneSwitch
+    }
 
-    func title(language: AppLanguage? = nil) -> String {
-        switch self {
-        case .meetings:
-            return L10n.tr("Meetings", language: language)
-        case .screen:
-            return L10n.tr("Screen", language: language)
-        case .files:
-            return L10n.tr("Audio and video", language: language)
+    static var current: TypingPermissionFlow {
+        on(ProcessInfo.processInfo.operatingSystemVersion)
+    }
+
+    /// What to do, in order. The last step is always the same promise: nobody
+    /// has to find their own way back.
+    func steps(language: AppLanguage? = nil) -> [String] {
+        var steps = [
+            L10n.tr("Press the button below. System Settings opens.", language: language),
+            L10n.tr("Turn on OpenRamble in the list. Your Mac may ask for your password.", language: language),
+        ]
+        if self == .switchThenScope {
+            steps.append(L10n.tr("If your Mac asks how far this goes, allow it for all apps, so you can dictate anywhere.", language: language))
+        }
+        steps.append(L10n.tr("This window comes back by itself.", language: language))
+        return steps
+    }
+}
+
+/// What the one button on the setup screen does right now.
+///
+/// The screen asks one thing at a time, so its button is that thing. It is
+/// only ever dead while a download is in motion, and the gate's sentence says so.
+enum OnboardingSetupAction: Equatable, Sendable {
+    /// Ask macOS for the microphone. The system then shows its own question,
+    /// so the button says "Continue" and never "Allow".
+    case askMicrophone
+    /// The question was already answered with no: only System Settings can change it.
+    case openMicrophoneSettings
+    case openTypingSettings
+    /// The repair of a stale permission entry failed; try it again.
+    case repairTyping
+    case download(megabytes: Int)
+    case retryDownload
+    /// Work in motion that ends by itself.
+    case wait
+    case next
+
+    static func current(
+        _ conditions: OnboardingConditions,
+        microphoneAsked: Bool,
+        typingRepairFailed: Bool,
+        downloadMegabytes: Int
+    ) -> OnboardingSetupAction {
+        switch OnboardingSetupTask.current(conditions) {
+        case .microphone:
+            return microphoneAsked ? .openMicrophoneSettings : .askMicrophone
+        case .typing:
+            return typingRepairFailed ? .repairTyping : .openTypingSettings
+        case .voice:
+            switch conditions.modelState {
+            case .notInstalled, .repairRequired: return .download(megabytes: downloadMegabytes)
+            case .failed: return .retryDownload
+            case .downloading, .verifying, .deleting: return .wait
+            case .ready: return .next
+            }
+        case nil:
+            return .next
         }
     }
 
-    func headline(language: AppLanguage? = nil) -> String {
+    var title: String {
         switch self {
-        case .meetings:
-            return L10n.tr("Record both sides of any call, with no bots", language: language)
+        case .askMicrophone, .next, .wait: return L10n.tr("Continue")
+        case .openMicrophoneSettings, .openTypingSettings: return L10n.tr("Open System Settings")
+        case .repairTyping: return L10n.tr("Repair")
+        case let .download(megabytes): return L10n.mac("Download · %@ MB", String(describing: megabytes))
+        case .retryDownload: return L10n.tr("Try Again")
+        }
+    }
+}
+
+/// Everything else the app does, one picture and one sentence each.
+///
+/// Onboarding teaches one gesture; this is the page that says what that
+/// gesture is the door to. Ordered from what every person will use to what a
+/// few will.
+enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
+    case cleanUp
+    case handsFree
+    case words
+    case languages
+    case editByVoice
+    case calls
+    case screen
+    case files
+    case history
+    case developers
+
+    var id: Self { self }
+
+    enum Group: Int, CaseIterable, Identifiable, Sendable {
+        case dictation
+        case recording
+        case more
+
+        var id: Self { self }
+
+        func title(language: AppLanguage? = nil) -> String {
+            switch self {
+            case .dictation: return L10n.tr("Dictation", language: language)
+            // Not "Recording": that key is the state ("Recording · 0:12"),
+            // and many languages write a state and a thing differently.
+            case .recording: return L10n.tr("Recordings", language: language)
+            case .more: return L10n.tr("More", language: language)
+            }
+        }
+
+        var topics: [OnboardingTourTopic] {
+            OnboardingTourTopic.allCases.filter { $0.group == self }
+        }
+    }
+
+    var group: Group {
+        switch self {
+        case .cleanUp, .handsFree, .words, .languages, .editByVoice: return .dictation
+        case .calls, .screen, .files, .history: return .recording
+        case .developers: return .more
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .cleanUp: return "text.badge.checkmark"
+        case .handsFree: return "mic"
+        case .words: return "character.book.closed"
+        case .languages: return "globe"
+        case .editByVoice: return "wand.and.stars"
+        case .calls: return "person.2"
+        case .screen: return "display"
+        case .files: return "square.and.arrow.down"
+        case .history: return "books.vertical"
+        case .developers: return "sparkles"
+        }
+    }
+
+    func title(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .cleanUp:
+            return OnboardingDemo.cleansUp(language)
+                ? L10n.tr("Say it messy", language: language)
+                : L10n.tr("Punctuation by itself", language: language)
+        case .handsFree: return L10n.tr("Talk hands-free", language: language)
+        case .words: return L10n.tr("Teach it your words", language: language)
+        case .languages: return L10n.tr("25 languages", language: language)
+        case .editByVoice: return L10n.tr("Edit by voice", language: language)
+        case .calls: return L10n.tr("Record a call", language: language)
+        case .screen: return L10n.tr("Record your screen", language: language)
+        case .files: return L10n.tr("Turn files into text", language: language)
+        case .history: return L10n.tr("Find what you said", language: language)
+        case .developers: return L10n.tr("Terminals and AI apps", language: language)
+        }
+    }
+
+    /// One sentence, in the words of someone who has never seen the app.
+    func detail(_ keys: OnboardingTourKeys, language: AppLanguage? = nil) -> String {
+        switch self {
+        case .cleanUp:
+            return OnboardingDemo.cleansUp(language)
+                ? L10n.tr("“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.", language: language)
+                : L10n.tr("Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.", language: language)
+        case .handsFree:
+            return L10n.tr("Press %@ twice and let go. Talk as long as you like, then press it once to finish.", keys.dictation, language: language)
+        case .words:
+            return L10n.tr("Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary.", language: language)
+        case .languages:
+            return L10n.tr("Speak any of them. OpenRamble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
+        case .editByVoice:
+            return L10n.tr("Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.", keys.editSelection, language: language)
+        case .calls:
+            return L10n.tr("Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call.", keys.recording, language: language)
         case .screen:
-            return L10n.tr("Record your display with a movable camera bubble", language: language)
+            return L10n.tr("Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too.", keys.screenRecording, language: language)
         case .files:
-            return L10n.tr("Drop any recording to transcribe it offline", language: language)
+            return L10n.tr("Drop any audio or video file into History. Click a word to hear that moment.", language: language)
+        case .history:
+            return L10n.tr("Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@.", "⌘K", keys.lastTake, language: language)
+        case .developers:
+            // "Send it" is a spoken command, and those exist in English and Russian.
+            let connect = L10n.tr("One click lets Claude, Codex or Antigravity learn your names and publish finished recordings.", language: language)
+            guard OnboardingDemo.cleansUp(language) else { return connect }
+            return L10n.tr("In a terminal, end with “send it” to press Return.", language: language) + " " + connect
+        }
+    }
+}
+
+/// The person's own shortcuts, as they would read them off the keyboard.
+struct OnboardingTourKeys: Equatable, Sendable {
+    var dictation: String
+    var editSelection: String
+    var recording: String
+    var screenRecording: String
+    var lastTake: String
+}
+
+/// Where to find the app once the window is closed, for the place the person
+/// chose. It never says which corner: the menu bar's end follows the language.
+enum OnboardingHome {
+    static func sentence(for presence: AppPresence, language: AppLanguage? = nil) -> String {
+        switch presence {
+        case .both:
+            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen, and in the Dock.", language: language)
+        case .menuBar:
+            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen.", language: language)
+        case .dock:
+            return L10n.tr("OpenRamble stays in your Dock.", language: language)
         }
     }
 }
@@ -236,33 +479,71 @@ enum OnboardingGate {
         }
 
         switch step {
-        case .welcome, .meetings, .ready:
+        case .welcome, .tour, .ready:
             return nil
 
         case .tryIt:
             if conditions.isReplay || conditions.trialSucceeded { return nil }
             if let refusal = conditions.dictationRefusal { return refusal }
-            return L10n.tr("Try dictation first, or press “Skip the try-out”.")
+            return L10n.tr("Say a few words first, or press “Skip”.")
 
         case .setup:
             // Permissions and the local model are one setup job.
             switch (conditions.microphoneGranted, conditions.accessibilityGranted) {
             case (true, true): break
-            case (false, false): return L10n.tr("Two permissions left to grant: Microphone and Accessibility.")
-            case (false, true): return L10n.tr("Microphone is still needed.")
-            case (true, false): return L10n.tr("Accessibility is still needed.")
+            case (false, false): return L10n.tr("Two permissions to go: the microphone, then typing.")
+            case (false, true): return L10n.tr("The microphone is still off for OpenRamble.")
+            case (true, false): return L10n.tr("One permission to go: typing.")
             }
 
             switch conditions.modelState {
             case .ready: return nil
-            case .notInstalled: return L10n.tr("Download the model first. Without it there is nothing to recognize with.")
-            case .downloading: return L10n.tr("Wait for the download to finish.")
-            case .verifying: return L10n.tr("The download is being verified.")
-            case .repairRequired: return L10n.tr("The model is damaged. Redownload it explicitly.")
-            case .failed: return L10n.tr("The download failed. Try again.")
-            case .deleting: return L10n.tr("The model is being deleted.")
+            case .notInstalled: return L10n.tr("Download the speech model first. Without it OpenRamble cannot understand speech.")
+            case .downloading: return L10n.tr("The speech model is still downloading.")
+            case .verifying: return L10n.tr("The download is being checked.")
+            case .repairRequired: return L10n.tr("The speech model is damaged. Download it again.")
+            case .failed: return L10n.tr("The download stopped. Try again.")
+            case .deleting: return L10n.tr("The speech model is being removed.")
             }
         }
+    }
+
+    /// Why the screen's one button is dead, or `nil` when pressing it does
+    /// something.
+    ///
+    /// On setup the button is the task in hand (ask, open System Settings,
+    /// download), so it is alive whenever there is something the person can
+    /// do, and dead only while work is in motion. Everywhere else the button
+    /// moves on, and the gate decides.
+    static func buttonBlockReason(
+        step: OnboardingStep,
+        conditions: OnboardingConditions,
+        setupAction: OnboardingSetupAction,
+        isRepairingTyping: Bool
+    ) -> String? {
+        guard step == .setup, !conditions.isDictationBusy else {
+            return blockReason(step: step, conditions: conditions)
+        }
+        if isRepairingTyping, OnboardingSetupTask.current(conditions) == .typing {
+            return L10n.tr("Removing the old entry and relaunching OpenRamble.")
+        }
+        guard setupAction == .wait else { return nil }
+        return blockReason(step: step, conditions: conditions)
+    }
+
+    /// Setup moves on by itself the moment its last item lands, so a person
+    /// coming back from System Settings is not left looking for a button.
+    /// Only when it completes under their eyes: never on a replay, never when
+    /// they walked back to a finished screen, and never while this screen
+    /// still offers something (the optional Hebrew model).
+    static func leavesSetupByItself(
+        step: OnboardingStep,
+        wasComplete: Bool,
+        isComplete: Bool,
+        isReplay: Bool,
+        hasOffer: Bool
+    ) -> Bool {
+        step == .setup && !wasComplete && isComplete && !isReplay && !hasOffer
     }
 
     static func canAdvance(

@@ -303,7 +303,6 @@ struct OverlayContent: Equatable {
     /// "5 s" VoiceOver reads as "5 es". For the only sign that
     /// The recording is really going on, but that’s not enough.
     static func spokenSeconds(_ elapsed: TimeInterval) -> String {
-        let value = Int(max(0, elapsed).rounded())
-        return RecordingTime.spokenUnit(value, "second")
+        RecordingTime.spokenSeconds(elapsed)
     }
 }

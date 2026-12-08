@@ -61,6 +61,7 @@ hf download mikwiseman/openramble-voice-v3-gguf openramble-voice-v3-Q8_0.gguf
 ## Also included
 
 - **25 European languages plus optional Hebrew**, detected automatically ([`docs/guide.md`](docs/guide.md)).
+- **The Mac app in 26 languages.** Menus, Settings and the first run follow your Mac's language, from Bulgarian to Ukrainian, with Hebrew laid out from the right. Change it on the first screen or in Settings.
 - **Offline meeting, screen, and file transcription**, plus the `openramble` CLI and Linux server ([`docs/guide.md`](docs/guide.md), [`docs/server.md`](docs/server.md)).
 - **Safe in terminals.** Protects code tokens, avoids stray newlines, and supports "Send it." in terminals ([`docs/guide.md`](docs/guide.md)).
 - **Enforced offline privacy.** Connects only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates ([`docs/privacy.md`](docs/privacy.md), checked in CI by [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh)).

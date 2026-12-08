@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble käyttää mikrofonia muuntaakseen puheesi tekstiksi. Äänesi pysyy tällä Macilla, eikä sitä koskaan lähetetä minnekään.";
+"NSAudioCaptureUsageDescription" = "OpenRamble tallentaa Macin toistaman äänen, jotta kokouksen muut osallistujat näkyvät tekstimuunnoksessa. Tallenne pysyy tällä Macilla, eikä sitä koskaan lähetetä minnekään.";
+"NSCameraUsageDescription" = "OpenRamble käyttää kameraa vain, kun laitat kamerakuplan päälle näytön tallennusta varten. Video pysyy tällä Macilla.";
+"NSScreenCaptureUsageDescription" = "OpenRamble tallentaa valitsemasi näytön, kun aloitat näytön tallennuksen. Video pysyy tällä Macilla.";

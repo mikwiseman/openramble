@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Nav mikrofona";
+"Writing" = "Pierakstu";
+"Hold, speak, let go" = "Turiet, runājiet, atlaidiet";
+"Ready. Hold %@ and speak." = "Var diktēt. Turiet taustiņu %@ un runājiet.";
+"Listening. Press %@ to finish." = "Klausos. Lai pabeigtu, nospiediet taustiņu %@.";
+"only your microphone" = "tikai jūsu mikrofons";
+"not your microphone" = "bez jūsu mikrofona";
+"nothing arriving" = "skaņa nepienāk";
+"Pasted" = "Ielīmēts";
+"Dictation works" = "Diktēšana darbojas";
+"Press Escape to cancel" = "Nospiediet Escape, lai atceltu";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Lejupielādēt modeli · %@ MB";
+"Redownload Model · %@ MB" = "Lejupielādēt modeli vēlreiz · %@ MB";
+"Download · %@ MB" = "Lejupielādēt · %@ MB";
+"Download Again · %@ MB" = "Lejupielādēt vēlreiz · %@ MB";
+"Retry · %@ MB" = "Mēģināt vēlreiz · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Vēsture un ieraksti";
+"Search history & recordings" = "Meklēt vēsturē un ierakstos";
+"Filter words or heard-as…" = "Filtrēt vārdus vai variantus…";
+"No matching words" = "Nav atbilstošu vārdu";
+"Clear filter" = "Notīrīt filtru";
+"The file is copied into your history. Nothing leaves this Mac." = "Fails tiek kopēts jūsu vēsturē. Nekas neatstāj šo Mac.";
+"Couldn't add “%@” to history." = "Neizdevās pievienot „%@” vēsturei.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Jūsu diktāti glabājas vēsturē līdzās ierakstiem. Saglabātie paliek arī tad, kad limits ir pārsniegts.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Ja kursors nav teksta laukā, OpenRamble uzreiz nokopē diktātu šī Mac starpliktuvē un parāda neuzkrītošu priekšskatījumu. Noklikšķiniet jebkurā laukā un nospiediet ⌘V vai atrodiet diktātu vēlāk vēsturē.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Iebūvētais 14 MB runātāju modelis bezsaistē atšķir vairākas balsis. Vēsturē noklikšķiniet uz jebkuras runātāja atzīmes, lai pārdēvētu šo cilvēku un, ja vēlaties, lokāli saglabātu viņa balsi turpmākajiem ierakstiem.";
+"Screen recording, history, and file imports" = "Ekrāna ierakstīšana, vēsture un failu importēšana";
+"History, audio files, and Spotlight" = "Vēsture, audio faili un Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atveriet vēsturi, lai ar %@ meklētu visos diktātos un ierakstos, noklikšķinātu uz jebkura vārda un pārietu uz šo vietu ierakstā, saglabātu vajadzīgos diktātus vai ievilktu M4A, MP3, WAV, MP4 un MOV failus un atšifrētu tos bezsaistē. Lokālo Spotlight meklēšanu var ieslēgt iestatījumos.";

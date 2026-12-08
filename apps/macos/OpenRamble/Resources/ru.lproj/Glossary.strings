@@ -2,8 +2,6 @@
    English is the key itself. */
 
 "No microphone" = "Нет микрофона";
-"The microphone is off for OpenRamble." = "Микрофон для OpenRamble выключен.";
-"Open Settings" = "Открыть настройки";
 "Writing" = "Записываю";
 "Hold, speak, let go" = "Удерживайте, говорите, отпустите";
 "Ready. Hold %@ and speak." = "Готово. Удерживайте %@ и говорите.";

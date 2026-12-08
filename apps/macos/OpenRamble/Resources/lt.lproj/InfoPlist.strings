@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble naudoja mikrofoną, kad jūsų kalbą paverstų tekstu. Jūsų balsas lieka šiame Mac kompiuteryje ir niekur nesiunčiamas.";
+"NSAudioCaptureUsageDescription" = "OpenRamble įrašo garsą, kurį groja jūsų Mac, kad transkripcijoje būtų ir kitų susitikimo dalyvių žodžiai. Įrašas lieka šiame Mac kompiuteryje ir niekur nesiunčiamas.";
+"NSCameraUsageDescription" = "OpenRamble naudoja kamerą tik tada, kai įrašydami ekraną įjungiate kameros langelį. Vaizdo įrašas lieka šiame Mac kompiuteryje.";
+"NSScreenCaptureUsageDescription" = "OpenRamble įrašo ekraną, kurį pasirenkate pradėdami ekrano įrašymą. Vaizdo įrašas lieka šiame Mac kompiuteryje.";

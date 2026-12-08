@@ -371,10 +371,10 @@ struct ModelStatus: Equatable {
             return ModelStatus(
                 title: L10n.tr("Downloading model"),
                 // The same fact serves two different moments: in onboarding the
-                // person is mid-checklist and the download must not read as a
-                // blocker; in settings they are just visiting.
+                // card stands under a title that already says it is downloading,
+                // so it says what the wait buys; in settings they are just visiting.
                 detail: place == .onboarding
-                    ? L10n.tr("Keep going. Grant the permissions below while it downloads.")
+                    ? L10n.tr("After that, OpenRamble works without the internet.")
                     : L10n.tr("You can keep working. The download won't be interrupted."),
                 progress: state.progress,
                 progressLabel: label,
