@@ -89,6 +89,12 @@ final class LocalizationTests: XCTestCase {
         XCTAssert(problems.isEmpty, "\(problems.count) problems:\n" + problems.prefix(60).joined(separator: "\n"))
     }
 
+    /// A quoted phrase takes its language's quotation marks: «так» in Russian.
+    func testQuotationMarksAreTranslated() throws {
+        let russian = try XCTUnwrap(Bundle(url: Bundle.main.bundleURL.appending(path: "ru.lproj")))
+        XCTAssertEqual(russian.localizedString(forKey: "“%@”", value: "\u{1}", table: nil), "«%@»")
+    }
+
     func testOnlyTheTwentySixLanguagesAreAwaited() {
         let languages = Set(AppLanguage.allCases.map(\.rawValue))
         XCTAssertEqual(languages.count, 26)

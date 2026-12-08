@@ -2158,7 +2158,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда я говорю, например «мой календарь»"
+            "value" : "Фраза, например «мой календарь»"
           }
         }
       }
@@ -3189,6 +3189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "без облака"
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@»"
           }
         }
       }

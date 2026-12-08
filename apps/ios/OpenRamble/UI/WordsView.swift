@@ -185,7 +185,8 @@ struct WordsView: View {
                             .typeset(Bauspiel.Typography.words)
                             .foregroundStyle(Bauspiel.Palette.ink)
                         if !group.variants.isEmpty {
-                            let heard = group.variants.map { "“\($0.spoken)”" }.joined(separator: ", ")
+                            let heard = group.variants.map { String(localized: "“\($0.spoken)”") }
+                                .joined(separator: ", ")
                             Text("heard as \(heard)")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
@@ -203,7 +204,7 @@ struct WordsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(book.snippets.reversed()) { snippet in
                     ListRow(remove: "Remove \(snippet.trigger)", action: { book.removeSnippet(snippet.id) }) {
-                        Text(verbatim: "“\(snippet.trigger)”")
+                        Text("“\(snippet.trigger)”")
                             .typeset(Bauspiel.Typography.body)
                             .fontWeight(.semibold)
                             .foregroundStyle(Bauspiel.Palette.ink)
