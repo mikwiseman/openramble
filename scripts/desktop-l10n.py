@@ -18,6 +18,9 @@ reading the app.
         Build l10n/<language>.json from a translator's file: one line per
         string, the id, then a vertical bar or a tab, then the translation.
 
+    ./scripts/desktop-l10n.py check <language> <file>
+        Say what `import` would refuse, and write nothing.
+
 What a translation must keep, and what `import` refuses without:
 
   {name}   a place the app fills in. Every one in the English appears in
@@ -88,7 +91,7 @@ def read_translation(source: pathlib.Path) -> dict[str, str]:
     return sent
 
 
-def build(language: str, source: pathlib.Path) -> None:
+def build(language: str, source: pathlib.Path, write: bool = True) -> None:
     english, notes = table("en"), table("notes")
     if language in ("en", "ru", "notes") or not (TABLES / f"{language}.json").exists():
         sys.exit(f"{language}: not a language this script builds. English and Russian are written by hand.")
@@ -113,6 +116,9 @@ def build(language: str, source: pathlib.Path) -> None:
             problems.append(f"{key}: not translated.")
     if problems:
         sys.exit("\n".join(problems) + f"\n{language}.json was not written.")
+    if not write:
+        print("ok")
+        return
 
     # Laid out as en.json is, group by group, so two tables read side by side.
     extra_forms: dict[str, list[str]] = {}
@@ -143,8 +149,8 @@ def main() -> None:
     arguments = sys.argv[1:]
     if arguments[:1] == ["export"] and len(arguments) <= 2:
         export(pathlib.Path(arguments[1]) if len(arguments) == 2 else HANDOFF)
-    elif arguments[:1] == ["import"] and len(arguments) == 3:
-        build(arguments[1], pathlib.Path(arguments[2]))
+    elif arguments[:1] in (["import"], ["check"]) and len(arguments) == 3:
+        build(arguments[1], pathlib.Path(arguments[2]), write=arguments[0] == "import")
     else:
         sys.exit(__doc__)
 
