@@ -236,7 +236,8 @@ final class Dictation {
         if phase == .idle {
             await start()
         }
-        keyboardTake = current?.id
+        // A take being added to was not spoken for the keyboard.
+        keyboardTake = continuingID == nil ? current?.id : nil
     }
 
     func syncKeyboardSnapshot() {

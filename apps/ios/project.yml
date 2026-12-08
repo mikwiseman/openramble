@@ -142,6 +142,7 @@ targets:
       - path: OpenRamble/Model/KeyboardTakes.swift
       - path: OpenRamble/Model/LiveTake.swift
       - path: OpenRamble/Model/LiveWriting.swift
+      - path: OpenRamble/Model/TakeContinuation.swift
       - path: OpenRamble/Model/WordTimeline.swift
       - path: OpenRamble/System/AudioSink.swift
       - path: OpenRamble/System/WaveFile.swift

@@ -295,6 +295,29 @@ final class KeyboardTakesTests: XCTestCase {
         )
     }
 
+    func testATakeBeingAddedToIsNotSpokenForTheKeyboard() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("the first part")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let take = try XCTUnwrap(rig.store.takes.last)
+
+        // The person is adding to that take when the red block opens the app.
+        await rig.engine.say("the second part")
+        await rig.dictation.continueRecording(take.id)
+        await rig.dictation.startForKeyboard()
+        await rig.dictation.finish()
+        XCTAssertNil(KeyboardBridge.consumePendingInsertion(container: rig.group))
+
+        // Written again later, its words still go nowhere.
+        await rig.dictation.writeAgain(take.id)
+        XCTAssertNil(
+            KeyboardBridge.consumePendingInsertion(container: rig.group),
+            "a take that was added to was not spoken for the keyboard"
+        )
+    }
+
     func testAKeyboardTakeWrittenLaterLeavesTheClipboardAlone() async throws {
         // The app was closed: its model opens after the takes are brought in.
         let rig = await Rig(modelReady: false)
