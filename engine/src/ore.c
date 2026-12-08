@@ -66,6 +66,58 @@ static int result_clear(ore_result * r) {
     return 1;
 }
 
+static int is_greek_letter(uint32_t cp) {
+    if (cp >= 0x0386u && cp <= 0x03CEu) {
+        return cp != 0x0387u && cp != 0x038Bu && cp != 0x038Du && cp != 0x03A2u;
+    }
+    return cp >= 0x1F00u && cp <= 0x1FFFu;
+}
+
+static size_t decode_utf8(const char * s, size_t len, uint32_t * out) {
+    const unsigned char c0 = (unsigned char) s[0];
+    if (c0 < 0x80u) {
+        *out = c0;
+        return 1;
+    }
+    size_t n = (c0 & 0xE0u) == 0xC0u ? 2 : (c0 & 0xF0u) == 0xE0u ? 3 : (c0 & 0xF8u) == 0xF0u ? 4 : 1;
+    if (n > len) n = 1;
+    uint32_t cp = n == 2 ? (c0 & 0x1Fu) : n == 3 ? (c0 & 0x0Fu) : n == 4 ? (c0 & 0x07u) : c0;
+    for (size_t k = 1; k < n; ++k) {
+        if (((unsigned char) s[k] & 0xC0u) != 0x80u) {
+            *out = c0;
+            return 1;
+        }
+        cp = (cp << 6) | ((unsigned char) s[k] & 0x3Fu);
+    }
+    *out = cp;
+    return n;
+}
+
+// Restores Modern Greek word-final sigma (σ -> ς) in place. Both characters are
+// two UTF-8 bytes (CF 83 -> CF 82), so length never changes and non-Greek text
+// is untouched.
+void ore_fix_greek_final_sigma(char * s, size_t n) {
+    int prev_greek = 0;
+    for (size_t i = 0; i < n;) {
+        uint32_t     cp = 0;
+        const size_t l  = decode_utf8(s + i, n - i, &cp);
+        if (cp == 0x03C3u && l == 2 && prev_greek) {
+            int next_greek = 0;
+            if (i + l < n) {
+                uint32_t ncp = 0;
+                decode_utf8(s + i + l, n - (i + l), &ncp);
+                next_greek = is_greek_letter(ncp);
+            }
+            if (!next_greek) {
+                s[i + 1] = (char) 0x82;  // U+03C2 (ς)
+                cp       = 0x03C2u;
+            }
+        }
+        prev_greek = is_greek_letter(cp);
+        i += l;
+    }
+}
+
 // Appends the decoder's raw tokens as tokens, words and transcript text. For
 // a piece of a long clip, `offset_ms` moves the times to the piece's place in
 // the clip and `end_ms` (when not negative) is the piece's end, which no time
@@ -131,7 +183,8 @@ static int result_append(struct ore_session * s, double offset_ms, double end_ms
             memcpy(dst + w, tx, n);
             w += n;
         }
-        dst[w]        = 0;
+        dst[w] = 0;
+        ore_fix_greek_final_sigma(dst, w);
         res_word * wd = &r->word[r->n_word++];
         wd->t0        = r->tok[i].t0;
         wd->t1        = r->tok[j - 1].t1;
@@ -158,6 +211,7 @@ static int result_append(struct ore_session * s, double offset_ms, double end_ms
     while (w > start && dst[w - 1] == ' ') --w;
     if (w == start) w = 0;  // nothing but spaces: no separator either
     dst[w] = 0;
+    if (w > start) ore_fix_greek_final_sigma(dst + start, w - start);
     r->text_len += w;
     return 1;
 }

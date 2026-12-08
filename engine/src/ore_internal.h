@@ -212,5 +212,6 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
 int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 
 double ore_now_ms(void);
+void   ore_fix_greek_final_sigma(char * s, size_t n);
 
 #endif  // ORE_INTERNAL_H

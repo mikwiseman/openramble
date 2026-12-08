@@ -161,6 +161,11 @@ static int encode_term(const struct ore_model * m, const piece_map * pm, const c
             const size_t              ll    = strlen(lig[cp - 0xFB00]);
             memcpy(ws + w, lig[cp - 0xFB00], ll);
             w += ll;
+        } else if (cp == 0x03C2u && piece_map_find(m, pm, "\xCF\x82", 2) < 0) {
+            // Vocabularies without final sigma (ς) write medial sigma (σ); fold
+            // Greek boost terms so they encode instead of being silently dropped.
+            ws[w++] = (char) 0xCF;
+            ws[w++] = (char) 0x83;
         } else {
             memcpy(ws + w, term + i, l);
             w += l;

@@ -7,6 +7,7 @@
 // rounding). The half-precision conversions, exp, the thread pool, the model
 // file reader and the mel front end are checked against definitions written
 // out here. Exits nonzero on the first failure.
+#include "../src/ore_internal.h"
 #include "../src/ore_gguf.h"
 #include "../src/ore_internal.h"
 #include "../src/ore_kernels.h"
@@ -513,10 +514,30 @@ static void test_short_clip_rescan(void) {
     free(zero_ob);
 }
 
+static void test_greek_final_sigma(void) {
+    struct {
+        const char * in;
+        const char * want;
+    } cases[] = {
+        { "ο κόσμοσ, το σπίτι και ο λόγοσ.", "ο κόσμος, το σπίτι και ο λόγος." },
+        { "σ' αγαπώ", "σ' αγαπώ" },
+        { "Μάρτιοσ-Απρίλιοσ· τέλοσ!", "Μάρτιος-Απρίλιος· τέλος!" },
+        { "σπίτι αστέρι κόσμοσ", "σπίτι αστέρι κόσμος" },
+        { "hello world, привет мир, 123", "hello world, привет мир, 123" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        char buf[256];
+        snprintf(buf, sizeof(buf), "%s", cases[i].in);
+        ore_fix_greek_final_sigma(buf, strlen(buf));
+        CHECK(strcmp(buf, cases[i].want) == 0, "greek final sigma case %zu: got '%s', want '%s'", i, buf, cases[i].want);
+    }
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
     test_exp();
+    test_greek_final_sigma();
     const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
     printf("kernel tables:");
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
