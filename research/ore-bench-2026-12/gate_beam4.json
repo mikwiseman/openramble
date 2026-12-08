@@ -1,0 +1,170 @@
+{
+  "en_fleurs": {
+    "label": "EN Quiet (FLEURS 647)",
+    "n": 647,
+    "base": 5.42,
+    "cand": 6.55,
+    "delta": 1.13,
+    "ci95": [
+      0.13,
+      2.42
+    ],
+    "verdict": "WORSE"
+  },
+  "ru_fleurs": {
+    "label": "RU Quiet (FLEURS 775)",
+    "n": 775,
+    "base": 4.99,
+    "cand": 4.97,
+    "delta": -0.03,
+    "ci95": [
+      -0.16,
+      0.11
+    ],
+    "verdict": "tie/noise"
+  },
+  "en_voice5": {
+    "label": "EN Over 1 voice (-5 dB)",
+    "n": 100,
+    "base": 15.9,
+    "cand": 18.01,
+    "delta": 2.1,
+    "ci95": [
+      0.05,
+      5.21
+    ],
+    "verdict": "WORSE"
+  },
+  "ru_voice5": {
+    "label": "RU Over 1 voice (-5 dB)",
+    "n": 100,
+    "base": 13.97,
+    "cand": 13.76,
+    "delta": -0.21,
+    "ci95": [
+      -0.94,
+      0.52
+    ],
+    "verdict": "tie/noise"
+  },
+  "en_cg_far1": {
+    "label": "EN Over 1 voice 1029-gate (far1_5)",
+    "n": 459,
+    "base": 8.39,
+    "cand": 10.09,
+    "delta": 1.7,
+    "ci95": [
+      0.52,
+      3.09
+    ],
+    "verdict": "WORSE"
+  },
+  "ru_cg_far1": {
+    "label": "RU Over 1 voice 1029-gate (far1_5)",
+    "n": 570,
+    "base": 7.9,
+    "cand": 7.85,
+    "delta": -0.05,
+    "ci95": [
+      -0.31,
+      0.26
+    ],
+    "verdict": "tie/noise"
+  },
+  "en_cg_babble": {
+    "label": "EN 4-voice crowd 1029-gate (babble4_5)",
+    "n": 459,
+    "base": 8.81,
+    "cand": 11.16,
+    "delta": 2.35,
+    "ci95": [
+      0.98,
+      3.87
+    ],
+    "verdict": "WORSE"
+  },
+  "ru_cg_babble": {
+    "label": "RU 4-voice crowd 1029-gate (babble4_5)",
+    "n": 570,
+    "base": 11.67,
+    "cand": 11.69,
+    "delta": 0.03,
+    "ci95": [
+      -0.53,
+      0.62
+    ],
+    "verdict": "tie/noise"
+  },
+  "en_cg_only_far1": {
+    "label": "EN Think 1 voice 1029-gate (wpm)",
+    "n": 459,
+    "base": 16.07,
+    "cand": 8.7,
+    "delta": -7.37,
+    "ci95": [
+      -10.13,
+      -4.88
+    ],
+    "verdict": "BETTER"
+  },
+  "ru_cg_only_far1": {
+    "label": "RU Think 1 voice 1029-gate (wpm)",
+    "n": 570,
+    "base": 33.48,
+    "cand": 24.67,
+    "delta": -8.81,
+    "ci95": [
+      -10.94,
+      -7.0
+    ],
+    "verdict": "BETTER"
+  },
+  "en_cg_only_babble": {
+    "label": "EN Think 4 voices 1029-gate (wpm)",
+    "n": 459,
+    "base": 3.43,
+    "cand": 0.54,
+    "delta": -2.89,
+    "ci95": [
+      -4.42,
+      -1.59
+    ],
+    "verdict": "BETTER"
+  },
+  "ru_cg_only_babble": {
+    "label": "RU Think 4 voices 1029-gate (wpm)",
+    "n": 570,
+    "base": 2.8,
+    "cand": 0.71,
+    "delta": -2.09,
+    "ci95": [
+      -3.14,
+      -1.17
+    ],
+    "verdict": "BETTER"
+  },
+  "en_cg_after10": {
+    "label": "EN After10 1029-gate bad (%)",
+    "n": 459,
+    "base": 6.97,
+    "cand": 8.93,
+    "delta": 1.96,
+    "ci95": [
+      -0.22,
+      4.36
+    ],
+    "verdict": "tie/noise"
+  },
+  "ru_cg_after10": {
+    "label": "RU After10 1029-gate bad (%)",
+    "n": 570,
+    "base": 5.26,
+    "cand": 4.56,
+    "delta": -0.7,
+    "ci95": [
+      -2.11,
+      0.53
+    ],
+    "verdict": "tie/noise"
+  }
+}

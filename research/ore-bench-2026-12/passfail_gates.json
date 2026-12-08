@@ -1,0 +1,62 @@
+{
+  "all_pass": false,
+  "model": "voice-v4-q8-pw-q8.gguf",
+  "gates": {
+    "short_and_silence": {
+      "pass": false,
+      "short_0db_nonempty": "6/10",
+      "short_m12db_nonempty": "5/10",
+      "silence_hallucinated_words": 0,
+      "silence_outputs": {
+        "sil_zero_1s.wav": "",
+        "sil_zero_2s.wav": "",
+        "sil_noise_m60db_1p5s.wav": "",
+        "sil_noise_m50db_3s.wav": ""
+      }
+    },
+    "dictionary_boost": {
+      "pass": true,
+      "fp_terms_loaded": 50,
+      "fp_insertions": 2,
+      "fp_rate_pct_of_words": 0.05,
+      "fp_hits": [
+        {
+          "clip": "en_us-9431561488681290113.wav",
+          "term": "openai"
+        },
+        {
+          "clip": "ru_ru-9046861204650565592.wav",
+          "term": "кубернетес"
+        }
+      ],
+      "base_wer_pct": 5.3,
+      "boost_wer_pct": 5.32,
+      "delta_pp": 0.025,
+      "changed_clips": "4/200",
+      "target_term_recall": "13/16 (base 13/16)"
+    },
+    "one_hour_longform": {
+      "pass": false,
+      "audio_s": 3604.7,
+      "clips_concatenated": 331,
+      "wall_s": 19.52,
+      "rt_x": 184.7,
+      "ref_words": 6780,
+      "hyp_words": 6738,
+      "completeness_ratio": 0.9938,
+      "wer_pct": 5.56,
+      "pcm_buf_mb": 220.0,
+      "footprint_mb": 694.06,
+      "rss_mb": 467.3
+    },
+    "kernel_parity": {
+      "pass": true,
+      "clips": 10,
+      "neon_vs_generic_exact": "10/10",
+      "metal_vs_neon_exact": "10/10",
+      "wer_metal_pct": 3.02,
+      "wer_neon_pct": 3.02,
+      "wer_generic_pct": 3.02
+    }
+  }
+}
