@@ -209,7 +209,7 @@ class AudioRecorder {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(destination: File) {
+    fun start(destination: File, onFrame: ((FloatArray) -> Unit)? = null) {
         if (recording.get()) return
         destination.parentFile?.mkdirs()
 
@@ -235,7 +235,7 @@ class AudioRecorder {
 
         record.startRecording()
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
-            captureLoop(record, destination)
+            captureLoop(record, destination, onFrame)
         }
     }
 
@@ -259,7 +259,11 @@ class AudioRecorder {
         return null
     }
 
-    private fun captureLoop(record: AudioRecord, destination: File) {
+    private fun captureLoop(
+        record: AudioRecord,
+        destination: File,
+        onFrame: ((FloatArray) -> Unit)?,
+    ) {
         val shortBuf = ShortArray(1600) // 100 ms chunks at 16 kHz
         val byteBuf = ByteBuffer.allocate(shortBuf.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         var dataBytes = 0L
@@ -273,11 +277,13 @@ class AudioRecorder {
 
                     byteBuf.clear()
                     var sumSq = 0.0
+                    val frameFloats = if (onFrame != null) FloatArray(read) else null
                     synchronized(ringLock) {
                         for (i in 0 until read) {
                             val s = shortBuf[i]
                             byteBuf.putShort(s)
                             val f = s / 32768f
+                            frameFloats?.set(i, f)
                             sumSq += (f * f).toDouble()
                             previewRing[ringWritePos] = f
                             ringWritePos = (ringWritePos + 1) % previewRing.size
@@ -287,6 +293,10 @@ class AudioRecorder {
                     out.write(byteBuf.array(), 0, read * 2)
                     dataBytes += read * 2L
                     totalSamplesWritten += read
+
+                    if (frameFloats != null) {
+                        onFrame?.invoke(frameFloats)
+                    }
 
                     val rms = sqrt(sumSq / read).toFloat()
                     // Perceptual scaling so normal speech hits ~0.5..0.85 while room noise stays low.

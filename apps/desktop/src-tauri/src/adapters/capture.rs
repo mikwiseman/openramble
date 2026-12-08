@@ -8,6 +8,7 @@
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
+use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
 use std::sync::{Arc, Mutex};
 
 /// How long one dictation may run before capture stops on its own.
@@ -27,10 +28,15 @@ pub const MAXIMUM_TAKE_SECONDS: usize = 600;
 /// accepting samples and remembers that it did, so the session can tell the
 /// person their recording was cut short instead of silently handing back the
 /// first ten minutes as though that were everything.
+type SegmentCallback = Box<dyn FnMut(Vec<f32>) + Send>;
+
 pub struct TakeBuffer {
     samples: Vec<f32>,
     limit: usize,
     truncated: bool,
+    segmenter: Option<SpeechSegmenter>,
+    segmented_offset: usize,
+    on_segment: Option<SegmentCallback>,
 }
 
 impl TakeBuffer {
@@ -39,6 +45,24 @@ impl TakeBuffer {
             samples: Vec::new(),
             limit: sample_rate as usize * MAXIMUM_TAKE_SECONDS,
             truncated: false,
+            segmenter: None,
+            segmented_offset: 0,
+            on_segment: None,
+        }
+    }
+
+    pub fn with_segmenter(
+        sample_rate: u32,
+        segmenter: SpeechSegmenter,
+        on_segment: SegmentCallback,
+    ) -> Self {
+        TakeBuffer {
+            samples: Vec::new(),
+            limit: sample_rate as usize * MAXIMUM_TAKE_SECONDS,
+            truncated: false,
+            segmenter: Some(segmenter),
+            segmented_offset: 0,
+            on_segment: Some(on_segment),
         }
     }
 
@@ -48,11 +72,27 @@ impl TakeBuffer {
             return;
         }
         let room = self.limit - self.samples.len();
-        if incoming.len() > room {
-            self.samples.extend_from_slice(&incoming[..room]);
+        let accepted = if incoming.len() > room {
             self.truncated = true;
+            &incoming[..room]
         } else {
-            self.samples.extend_from_slice(incoming);
+            incoming
+        };
+        self.samples.extend_from_slice(accepted);
+
+        if !accepted.is_empty() {
+            if let Some(segmenter) = self.segmenter.as_mut() {
+                if let Some(cut) = segmenter.observe(peak_magnitude(accepted), accepted.len()) {
+                    let end = (self.segmented_offset + cut).min(self.samples.len());
+                    if end > self.segmented_offset {
+                        let segment = self.samples[self.segmented_offset..end].to_vec();
+                        self.segmented_offset = end;
+                        if let Some(callback) = self.on_segment.as_mut() {
+                            callback(segment);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -78,6 +118,9 @@ impl TakeBuffer {
     pub fn take(&mut self) -> (Vec<f32>, bool) {
         let truncated = self.truncated;
         self.truncated = false;
+        self.segmented_offset = 0;
+        self.segmenter = None;
+        self.on_segment = None;
         let mut samples = std::mem::take(&mut self.samples);
         // Muted devices can supply frames of digital silence instead of stopping.
         if samples.iter().all(|sample| *sample == 0.0) {
@@ -190,6 +233,22 @@ where
 
 impl Capture {
     pub fn start() -> Result<Self, CaptureError> {
+        Self::start_inner(None::<fn(u32) -> SegmentCallback>)
+    }
+
+    /// Start recording and emit pause-bounded segments via `make_sink(sample_rate)`
+    /// while the person is still speaking.
+    pub fn start_streaming<F>(make_sink: F) -> Result<Self, CaptureError>
+    where
+        F: FnOnce(u32) -> SegmentCallback,
+    {
+        Self::start_inner(Some(make_sink))
+    }
+
+    fn start_inner<F>(make_sink: Option<F>) -> Result<Self, CaptureError>
+    where
+        F: FnOnce(u32) -> SegmentCallback,
+    {
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
         let config = device.default_input_config();
@@ -214,7 +273,15 @@ impl Capture {
 
         let sample_rate = config.sample_rate();
         let channels = config.channels();
-        let buffer = Arc::new(Mutex::new(TakeBuffer::new(sample_rate)));
+        let take_buffer = match make_sink {
+            Some(factory) => TakeBuffer::with_segmenter(
+                sample_rate,
+                SpeechSegmenter::new(sample_rate),
+                factory(sample_rate),
+            ),
+            None => TakeBuffer::new(sample_rate),
+        };
+        let buffer = Arc::new(Mutex::new(take_buffer));
 
         let format = config.sample_format();
         let config = config.into();

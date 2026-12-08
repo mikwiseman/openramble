@@ -8,9 +8,10 @@ use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use jni::objects::{JClass, JFloatArray, JObjectArray, JString};
-use jni::sys::{jint, jlong, jstring};
+use jni::objects::{JClass, JFloatArray, JIntArray, JObjectArray, JString};
+use jni::sys::{jfloat, jint, jintArray, jlong, jstring};
 use jni::JNIEnv;
+use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
 use ramble_text::{starter, PromptMode, VoiceSnippet};
@@ -683,6 +684,94 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
             throw_runtime(&mut env, &e);
             std::ptr::null_mut()
         }
+    }
+}
+
+// ---- Pause-only SpeechSegmenter JNI bridge (shared with ramble-core) --------
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterCreate(
+    _env: JNIEnv,
+    _class: JClass,
+    sample_rate: jint,
+) -> jlong {
+    let rate = if sample_rate > 0 { sample_rate as u32 } else { 16_000 };
+    let seg = Box::new(Mutex::new(SpeechSegmenter::new(rate)));
+    Box::into_raw(seg) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterObserve(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    peak: jfloat,
+    count: jint,
+) -> jint {
+    if handle == 0 || count < 0 {
+        return -1;
+    }
+    let seg = unsafe { &*(handle as *const Mutex<SpeechSegmenter>) };
+    let mut guard = seg.lock().unwrap_or_else(|e| e.into_inner());
+    match guard.observe(peak, count as usize) {
+        Some(cut) => cut as jint,
+        None => -1,
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterReset(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let seg = unsafe { &*(handle as *const Mutex<SpeechSegmenter>) };
+    let mut guard = seg.lock().unwrap_or_else(|e| e.into_inner());
+    guard.reset();
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegmenterClose(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle != 0 {
+        let _ = unsafe { Box::from_raw(handle as *mut Mutex<SpeechSegmenter>) };
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeTailStart(
+    env: JNIEnv,
+    _class: JClass,
+    total_samples: jint,
+    segment_counts: JIntArray,
+    min_tail_samples: jint,
+) -> jintArray {
+    let len = match env.get_array_length(&segment_counts) {
+        Ok(l) if l >= 0 => l as usize,
+        _ => 0,
+    };
+    let mut raw_counts = vec![0i32; len];
+    if len > 0 {
+        let _ = env.get_int_array_region(&segment_counts, 0, &mut raw_counts);
+    }
+    let counts: Vec<usize> = raw_counts.into_iter().map(|c| c.max(0) as usize).collect();
+    let (kept, tail_start) = tail_start_after_segments(
+        total_samples.max(0) as usize,
+        &counts,
+        min_tail_samples.max(0) as usize,
+    );
+    match env.new_int_array(2) {
+        Ok(out) => {
+            let _ = env.set_int_array_region(&out, 0, &[kept as jint, tail_start as jint]);
+            out.into_raw()
+        }
+        Err(_) => std::ptr::null_mut(),
     }
 }
 

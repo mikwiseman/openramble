@@ -9,6 +9,7 @@ pub mod commands;
 pub mod dictation;
 pub mod runner;
 pub mod session;
+pub mod stream;
 pub mod take;
 pub mod tray;
 

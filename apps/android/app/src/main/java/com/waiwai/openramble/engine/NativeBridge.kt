@@ -94,6 +94,11 @@ object NativeBridge {
     external fun nativeTrim(handle: Long)
     external fun nativeRecognize(handle: Long, samples: FloatArray): String
     external fun nativeProcessText(rawText: String, configJson: String): String
+    external fun nativeSegmenterCreate(sampleRate: Int): Long
+    external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
+    external fun nativeSegmenterReset(handle: Long)
+    external fun nativeSegmenterClose(handle: Long)
+    external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -113,6 +118,46 @@ object NativeBridge {
 
     fun decodeRecognizeResult(rawJson: String): RecognizeResult =
         json.decodeFromString(rawJson)
+
+    fun tailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): Pair<Int, Int> {
+        ensureLoaded()
+        val pair = nativeTailStart(totalSamples, segmentCounts, minTailSamples)
+        return if (pair.size >= 2) pair[0] to pair[1] else segmentCounts.size to totalSamples
+    }
+}
+
+/**
+ * Pause-only speech segmenter backed directly by `core/ramble-core` over JNI,
+ * guaranteeing identical boundary rules across Mac, Windows, Linux, and Android.
+ */
+class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
+    private var handle: Long = 0L
+
+    init {
+        NativeBridge.ensureLoaded()
+        handle = NativeBridge.nativeSegmenterCreate(sampleRate)
+    }
+
+    /** Returns cut offset within the pending segment, or null if no cut yet. */
+    fun observe(peak: Float, count: Int): Int? {
+        val h = handle
+        if (h == 0L) return null
+        val cut = NativeBridge.nativeSegmenterObserve(h, peak, count)
+        return if (cut >= 0) cut else null
+    }
+
+    fun reset() {
+        val h = handle
+        if (h != 0L) NativeBridge.nativeSegmenterReset(h)
+    }
+
+    override fun close() {
+        val h = handle
+        if (h != 0L) {
+            handle = 0L
+            NativeBridge.nativeSegmenterClose(h)
+        }
+    }
 }
 
 /**

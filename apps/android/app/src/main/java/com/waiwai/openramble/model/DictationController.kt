@@ -3,6 +3,7 @@ package com.waiwai.openramble.model
 import android.content.Context
 import android.net.Uri
 import com.waiwai.openramble.engine.NativeBridge
+import com.waiwai.openramble.engine.NativeSpeechSegmenter
 import com.waiwai.openramble.engine.NativeTimedWord
 import com.waiwai.openramble.engine.PipelineConfigInput
 import com.waiwai.openramble.engine.PipelineReplacementInput
@@ -16,6 +17,7 @@ import com.waiwai.openramble.system.WavFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import kotlin.math.abs
 
 sealed interface Notice {
     data object Copied : Notice
@@ -72,8 +75,119 @@ class DictationController(
     private var recordingForIme: Boolean = false
     private var meteringJob: Job? = null
     private var livePreviewJob: Job? = null
+    private var liveStream: LiveSegmentStream? = null
     private var noticeJob: Job? = null
     private var keptBadgeJob: Job? = null
+
+    private data class StreamedResult(
+        val texts: List<String>,
+        val words: List<List<NativeTimedWord>>,
+        val sampleCounts: List<Int>,
+        val failed: Boolean,
+    )
+
+    /**
+     * Recognizes pause-bounded segments during recording via `ramble-core`'s
+     * `SpeechSegmenter` over JNI. Keeps at most one decode in flight; any error
+     * abandons the stream so `stopAndTranscribe` falls back to whole-take decode.
+     */
+    private inner class LiveSegmentStream {
+        private val segmenter = NativeSpeechSegmenter(WavFile.SAMPLE_RATE)
+        private val pendingLock = Any()
+        private var pending = FloatArray(WavFile.SAMPLE_RATE * 20)
+        private var pendingLen = 0
+        private val channel = Channel<FloatArray>(Channel.UNLIMITED)
+
+        @Volatile
+        var hasSubmittedSegment: Boolean = false
+            private set
+
+        @Volatile
+        private var cancelled: Boolean = false
+
+        @Volatile
+        private var failed: Boolean = false
+
+        private val texts = mutableListOf<String>()
+        private val words = mutableListOf<List<NativeTimedWord>>()
+        private val sampleCounts = mutableListOf<Int>()
+
+        private val worker: Job = scope.launch(Dispatchers.Default) {
+            for (segment in channel) {
+                if (cancelled || failed) continue
+                val res = runCatching { engine.recognize(segment) }.getOrNull()
+                if (res == null || res.status != "ok") {
+                    failed = true
+                    continue
+                }
+                texts.add(res.text.trim())
+                words.add(res.words)
+                sampleCounts.add(segment.size)
+                val joined = texts.filter { it.isNotEmpty() }.joinToString(" ")
+                if (joined.isNotEmpty() && recorder.isRecording && !cancelled) {
+                    _ui.value = _ui.value.copy(liveDraft = joined)
+                }
+            }
+        }
+
+        fun onFrame(frame: FloatArray) {
+            if (cancelled || failed || frame.isEmpty()) return
+            var peak = 0f
+            for (s in frame) {
+                val a = abs(s)
+                if (a > peak) peak = a
+            }
+            var readySegment: FloatArray? = null
+            synchronized(pendingLock) {
+                val needed = pendingLen + frame.size
+                if (needed > pending.size) {
+                    val grown = FloatArray(maxOf(needed, pending.size * 2))
+                    System.arraycopy(pending, 0, grown, 0, pendingLen)
+                    pending = grown
+                }
+                System.arraycopy(frame, 0, pending, pendingLen, frame.size)
+                pendingLen = needed
+
+                val cut = segmenter.observe(peak, frame.size)
+                if (cut != null && cut > 0 && cut <= pendingLen) {
+                    readySegment = pending.copyOfRange(0, cut)
+                    val rem = pendingLen - cut
+                    if (rem > 0) {
+                        System.arraycopy(pending, cut, pending, 0, rem)
+                    }
+                    pendingLen = rem
+                }
+            }
+            readySegment?.let { seg ->
+                if (!hasSubmittedSegment) {
+                    hasSubmittedSegment = true
+                    // Stop rolling preview once real pause-bounded streaming takes over.
+                    livePreviewJob?.cancel()
+                    livePreviewJob = null
+                }
+                channel.trySend(seg)
+            }
+        }
+
+        suspend fun finishAndDrain(): StreamedResult {
+            channel.close()
+            worker.join()
+            synchronized(pendingLock) { segmenter.close() }
+            return StreamedResult(
+                texts = texts.toList(),
+                words = words.toList(),
+                sampleCounts = sampleCounts.toList(),
+                failed = failed || cancelled,
+            )
+        }
+
+        fun cancel() {
+            cancelled = true
+            channel.close()
+            worker.cancel()
+            synchronized(pendingLock) { segmenter.close() }
+        }
+    }
 
     suspend fun onModelReady(file: File?) {
         if (file == null) {
@@ -107,14 +221,17 @@ class DictationController(
 
         val id = UUID.randomUUID().toString()
         val wavFile = store.newAudioFile(id)
+        val stream = runCatching { LiveSegmentStream() }.getOrNull()
         try {
-            recorder.start(wavFile)
+            recorder.start(wavFile, onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } })
         } catch (t: Throwable) {
+            stream?.cancel()
             wavFile.delete()
             showNotice(Notice.Error(t.message ?: "Could not start the microphone."), 3200L)
             return false
         }
 
+        liveStream = stream
         activeTakeId = id
         activeAudioFile = wavFile
         recordingForIme = forIme
@@ -141,7 +258,13 @@ class DictationController(
     fun stopAndTranscribe(onImeResult: ((String) -> Unit)? = null) {
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
-        engine.abortCurrent() // interrupt any running live preview immediately
+        val stream = liveStream
+        liveStream = null
+        // Only abort a throwaway rolling preview; let a committed pause-bounded
+        // segment finish so its work is reused instead of redone at key-up.
+        if (stream == null || !stream.hasSubmittedSegment) {
+            engine.abortCurrent()
+        }
 
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
@@ -163,6 +286,7 @@ class DictationController(
         )
 
         if (wavFile == null || !wavFile.exists() || duration < 0.25) {
+            stream?.cancel()
             wavFile?.delete()
             if (wasIme) {
                 onImeResult?.invoke("")
@@ -185,7 +309,12 @@ class DictationController(
         }
 
         scope.launch {
-            val written = transcribeTake(id, autoCopy = !wasIme && settings.state.value.autoCopy)
+            val streamed = stream?.finishAndDrain()
+            val written = transcribeTake(
+                id,
+                autoCopy = !wasIme && settings.state.value.autoCopy,
+                streamed = streamed,
+            )
             if (wasIme) {
                 onImeResult?.invoke(written.orEmpty())
             }
@@ -199,6 +328,8 @@ class DictationController(
     fun discardRecording() {
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
+        liveStream?.cancel()
+        liveStream = null
         engine.abortCurrent()
         val wasIme = recordingForIme
         recorder.discard()
@@ -297,7 +428,76 @@ class DictationController(
         }
     }
 
-    private suspend fun transcribeTake(id: String, autoCopy: Boolean): String? {
+    private suspend fun recognizeRange(
+        id: String,
+        samples: FloatArray,
+        rangeStart: Int,
+        allText: StringBuilder,
+        allWords: MutableList<NativeTimedWord>,
+    ) {
+        val maxRun = 30 * WavFile.SAMPLE_RATE
+        val frame = 320 // 20 ms
+        val searchWindow = 5 * WavFile.SAMPLE_RATE
+        var offset = rangeStart
+        while (offset < samples.size) {
+            val end = if (samples.size - offset <= maxRun) {
+                samples.size
+            } else {
+                // Cut at the quietest 20 ms frame in the last 5 s before the 30 s limit
+                // (matches core/ramble-engine's `runs()` rule, avoiding mid-word cuts).
+                val limit = offset + maxRun
+                var bestAt = limit
+                var bestEnergy = Double.POSITIVE_INFINITY
+                var pos = limit - searchWindow
+                while (pos <= limit - frame) {
+                    var e = 0.0
+                    for (i in pos until pos + frame) {
+                        val v = samples[i].toDouble()
+                        e += v * v
+                    }
+                    if (e < bestEnergy) {
+                        bestEnergy = e
+                        bestAt = pos + frame / 2
+                    }
+                    pos += frame
+                }
+                bestAt
+            }
+            val slice = samples.copyOfRange(offset, end)
+            val res = engine.recognize(slice)
+            if (res.status != "ok") {
+                throw IllegalStateException(res.error ?: "The words could not be written.")
+            }
+            val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
+            val chunkText = res.text.trim()
+            if (chunkText.isNotEmpty()) {
+                if (allText.isNotEmpty()) allText.append(' ')
+                allText.append(chunkText)
+            }
+            for (w in res.words) {
+                allWords.add(
+                    NativeTimedWord(
+                        text = w.text,
+                        t0Ms = w.t0Ms + offsetMs,
+                        t1Ms = w.t1Ms + offsetMs,
+                    ),
+                )
+            }
+            offset = end
+            if (samples.size > maxRun) {
+                setProgress(id, offset.toFloat() / samples.size.toFloat())
+                if (allText.isNotEmpty()) {
+                    setDraft(id, allText.toString())
+                }
+            }
+        }
+    }
+
+    private suspend fun transcribeTake(
+        id: String,
+        autoCopy: Boolean,
+        streamed: StreamedResult? = null,
+    ): String? {
         val take = store.take(id) ?: return null
         val file = store.audioFileFor(take)
         if (file == null || !file.exists()) {
@@ -313,49 +513,54 @@ class DictationController(
                 return ""
             }
 
-            // For long files (> 30s), chunk in 28s windows with live progress % so
-            // long voice messages and meetings show steady progress and arriving words.
-            val chunkSamples = 28 * WavFile.SAMPLE_RATE
             val allText = StringBuilder()
             val allWords = mutableListOf<NativeTimedWord>()
 
-            if (samples.size <= 30 * WavFile.SAMPLE_RATE) {
-                val res = engine.recognize(samples)
-                if (res.status != "ok") {
-                    throw IllegalStateException(res.error ?: "The words could not be written.")
+            var usedStreamed = false
+            if (streamed != null && !streamed.failed && streamed.texts.isNotEmpty() &&
+                streamed.texts.size == streamed.sampleCounts.size
+            ) {
+                val (kept, tailStart) = NativeBridge.tailStart(
+                    samples.size,
+                    streamed.sampleCounts.toIntArray(),
+                    2 * WavFile.SAMPLE_RATE,
+                )
+                if (tailStart <= samples.size) {
+                    var offsetSamples = 0L
+                    for (i in 0 until kept) {
+                        val segText = streamed.texts[i].trim()
+                        if (segText.isNotEmpty()) {
+                            if (allText.isNotEmpty()) allText.append(' ')
+                            allText.append(segText)
+                        }
+                        val offsetMs = (offsetSamples * 1000L) / WavFile.SAMPLE_RATE.toLong()
+                        for (w in streamed.words[i]) {
+                            allWords.add(
+                                NativeTimedWord(
+                                    text = w.text,
+                                    t0Ms = w.t0Ms + offsetMs,
+                                    t1Ms = w.t1Ms + offsetMs,
+                                ),
+                            )
+                        }
+                        offsetSamples += streamed.sampleCounts[i].toLong()
+                    }
+                    val tailOk = runCatching {
+                        if (tailStart < samples.size) {
+                            recognizeRange(id, samples, tailStart, allText, allWords)
+                        }
+                    }.isSuccess
+                    if (tailOk) {
+                        usedStreamed = true
+                    } else {
+                        allText.clear()
+                        allWords.clear()
+                    }
                 }
-                allText.append(res.text)
-                allWords.addAll(res.words)
-            } else {
-                var offset = 0
-                while (offset < samples.size) {
-                    val end = minOf(samples.size, offset + chunkSamples)
-                    val slice = samples.copyOfRange(offset, end)
-                    val res = engine.recognize(slice)
-                    if (res.status != "ok") {
-                        throw IllegalStateException(res.error ?: "The words could not be written.")
-                    }
-                    val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
-                    val chunkText = res.text.trim()
-                    if (chunkText.isNotEmpty()) {
-                        if (allText.isNotEmpty()) allText.append(' ')
-                        allText.append(chunkText)
-                    }
-                    for (w in res.words) {
-                        allWords.add(
-                            NativeTimedWord(
-                                text = w.text,
-                                t0Ms = w.t0Ms + offsetMs,
-                                t1Ms = w.t1Ms + offsetMs,
-                            ),
-                        )
-                    }
-                    offset = end
-                    setProgress(id, offset.toFloat() / samples.size.toFloat())
-                    if (allText.isNotEmpty()) {
-                        setDraft(id, allText.toString())
-                    }
-                }
+            }
+
+            if (!usedStreamed) {
+                recognizeRange(id, samples, 0, allText, allWords)
             }
 
             val raw = allText.toString().trim()
