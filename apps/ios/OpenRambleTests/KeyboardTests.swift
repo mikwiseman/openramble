@@ -132,13 +132,13 @@ final class AudioSinkTests: XCTestCase {
         let sink = try AudioSink(url: url, continuation: continuation)
 
         // Two seconds at 48 kHz in stretches of 4,096, as the page sends them.
-        let tone = (0..<96_000).map { 0.3 * sin(Float($0) * 2 * .pi * 440 / 48_000) }
-        for start in stride(from: 0, to: tone.count, by: 4_096) {
-            try sink.receive(Array(tone[start..<min(start + 4_096, tone.count)]), rate: 48_000)
+        let first = tone(frames: 96_000, rate: 48_000)
+        for start in stride(from: 0, to: first.count, by: 4_096) {
+            try sink.receive(Array(first[start..<min(start + 4_096, first.count)]), rate: 48_000)
         }
         XCTAssertGreaterThan(sink.level, 0.5, "a voice at this loudness fills most of the skyline")
         // Headphones go on: the page's rate changes in the middle of a take.
-        let other = (0..<44_100).map { 0.3 * sin(Float($0) * 2 * .pi * 440 / 44_100) }
+        let other = tone(frames: 44_100, rate: 44_100)
         try sink.receive(other, rate: 44_100)
 
         let frames = sink.close()
@@ -148,6 +148,16 @@ final class AudioSinkTests: XCTestCase {
         XCTAssertEqual(heard, frames, "the page of words hears exactly what the file holds")
         let size = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int)
         XCTAssertEqual(size, 44 + frames * 2)
+    }
+
+    /// A steady tone at the page's rate. Every step is typed, because the
+    /// compiler on CI gives up on the same sum written as one expression.
+    private func tone(frames: Int, rate: Float) -> [Float] {
+        let step: Float = 2 * .pi * 440 / rate
+        return (0..<frames).map { (index: Int) -> Float in
+            let phase: Float = Float(index) * step
+            return 0.3 * sin(phase)
+        }
     }
 }
 
