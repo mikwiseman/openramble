@@ -436,6 +436,7 @@ actor FakeOverlay: OverlayPresenting {
 nonisolated final class FakePermissions: PermissionReading, @unchecked Sendable {
     var accessibilityGranted: Bool
     var microphoneGranted: Bool
+    var microphoneRefused = false
 
     init(accessibility: Bool = true, microphone: Bool = true) {
         accessibilityGranted = accessibility

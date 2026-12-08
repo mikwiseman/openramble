@@ -5094,9 +5094,13 @@ public final class AppState: ObservableObject {
     // MARK: - Permissions
 
     public func refreshPermissions() {
+        let microphone = permissions.microphoneGranted
         applyPermissionSnapshot(
             accessibility: permissions.accessibilityGranted,
-            microphone: permissions.microphoneGranted
+            microphone: microphone,
+            // Asked only while the microphone is off, so a working app adds
+            // no second permission read to every poll.
+            microphoneRefused: !microphone && permissions.microphoneRefused
         )
     }
 
@@ -5127,16 +5131,18 @@ public final class AppState: ObservableObject {
         Self.permissionQueue.async { [weak self] in
             let accessibility = reader.accessibilityGranted
             let microphone = reader.microphoneGranted
+            let refused = !microphone && reader.microphoneRefused
             Task { @MainActor in
                 self?.applyPermissionSnapshot(
                     accessibility: accessibility,
-                    microphone: microphone
+                    microphone: microphone,
+                    microphoneRefused: refused
                 )
             }
         }
     }
 
-    private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool) {
+    private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
 
@@ -5145,6 +5151,9 @@ public final class AppState: ObservableObject {
         if accessibility != accessibilityGranted { accessibilityGranted = accessibility }
         if microphone != microphoneGranted { microphoneGranted = microphone }
         if microphone, microphoneRefused { microphoneRefused = false }
+        // Refused before this run, or in System Settings: macOS will not ask
+        // again, so setup shows the switch instead of promising a question.
+        if refused, !microphoneRefused { microphoneRefused = true }
 
         if accessibility {
             // The person turned it on in the System Settings window we opened.

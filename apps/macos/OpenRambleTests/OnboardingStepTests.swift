@@ -66,6 +66,7 @@ final class OnboardingStepTests: XCTestCase {
 
     private let keys = OnboardingTourKeys(
         dictation: "KEY-D",
+        dictationKeyCap: "KEY-D-CAP",
         editSelection: "KEY-E",
         recording: "KEY-R",
         screenRecording: "KEY-S",

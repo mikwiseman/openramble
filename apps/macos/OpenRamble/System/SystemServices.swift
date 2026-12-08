@@ -180,12 +180,17 @@ public enum Permissions {
 public protocol PermissionReading: Sendable {
     nonisolated var accessibilityGranted: Bool { get }
     nonisolated var microphoneGranted: Bool { get }
+    /// macOS already has a "no" for the microphone, from the person or from a
+    /// rule on this Mac. It will not ask again, so setup must not promise a
+    /// question: only System Settings can turn the microphone on.
+    nonisolated var microphoneRefused: Bool { get }
 }
 
 public struct SystemPermissions: PermissionReading {
     public init() {}
     public nonisolated var accessibilityGranted: Bool { Permissions.accessibility == .granted }
     public nonisolated var microphoneGranted: Bool { Permissions.microphone == .granted }
+    public nonisolated var microphoneRefused: Bool { Permissions.microphoneCaptureState.needsSettings }
 }
 
 /// The state of the live process, and not the position of the switch in Settings.

@@ -879,6 +879,7 @@ struct OnboardingView: View {
     private var tourKeys: OnboardingTourKeys {
         OnboardingTourKeys(
             dictation: state.hotkey.titleInSentence,
+            dictationKeyCap: state.hotkey.shortTitle,
             editSelection: shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E"),
             recording: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R"),
             screenRecording: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R"),

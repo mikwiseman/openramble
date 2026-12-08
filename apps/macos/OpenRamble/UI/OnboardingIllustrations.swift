@@ -393,7 +393,7 @@ struct OnboardingTourScene: View {
         Group {
             switch topic {
             case .cleanUp: CleanUpScene()
-            case .handsFree: HandsFreeScene(key: keys.dictation)
+            case .handsFree: HandsFreeScene(key: keys.dictationKeyCap)
             case .words: WordsScene()
             case .languages: LanguagesScene()
             case .editByVoice: EditByVoiceScene(shortcut: keys.editSelection)

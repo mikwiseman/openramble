@@ -23,7 +23,10 @@ extension DictationCore.L10n {
 /// windows and questions, and the head of the language list, follow the Mac.
 enum MacLanguages {
     static var preferred: [String] {
-        UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String]
+        // The person's own setting, then one set for every user of this Mac
+        // (a managed Mac), and only then what this process was told.
+        (UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String])
+            ?? (CFPreferencesCopyAppValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication) as? [String])
             ?? Locale.preferredLanguages
     }
 }

@@ -380,6 +380,37 @@ final class AppStateTests: XCTestCase {
         XCTAssertFalse(state.microphoneRefused)
     }
 
+    /// "Don't Allow" was chosen in an earlier run, or the switch was turned
+    /// off in System Settings. macOS will not ask again, so setup must show
+    /// the switch from the start instead of promising a question.
+    func testAMicrophoneRefusedBeforeThisRunIsKnownWithoutAsking() {
+        permissions.microphoneGranted = false
+        permissions.microphoneRefused = true
+        let state = makeState()
+
+        state.refreshPermissions()
+
+        XCTAssertTrue(state.microphoneRefused)
+        XCTAssertEqual(harness.microphonePermissionFlow.requestCount, 0)
+
+        permissions.microphoneGranted = true
+        permissions.microphoneRefused = false
+        state.refreshPermissions()
+
+        XCTAssertFalse(state.microphoneRefused)
+    }
+
+    /// Never asked: the question is still to come, and setup says so.
+    func testAMicrophoneNeverAskedAboutIsNotARefusal() {
+        permissions.microphoneGranted = false
+        permissions.microphoneRefused = false
+        let state = makeState()
+
+        state.refreshPermissions()
+
+        XCTAssertFalse(state.microphoneRefused)
+    }
+
     func testScenario009() async {
         permissions.accessibilityGranted = false
         accessibilityManager.resetError = CocoaError(.fileWriteNoPermission)

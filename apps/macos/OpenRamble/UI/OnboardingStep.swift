@@ -381,7 +381,10 @@ enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
 
 /// The person's own shortcuts, as they would read them off the keyboard.
 struct OnboardingTourKeys: Equatable, Sendable {
+    /// The dictation key as it reads inside a sentence.
     var dictation: String
+    /// The same key as it is drawn on a key cap.
+    var dictationKeyCap: String
     var editSelection: String
     var recording: String
     var screenRecording: String

@@ -12,7 +12,7 @@ final class MicrophoneQuestionTests: XCTestCase {
         "he": words("לאפשר גישה של ״%@״ למיקרופון?", "אישור", "סירוב"),
     ]
 
-    private static func words(_ question: String, _ allow: String, _ deny: String) -> [String: Any] {
+    nonisolated private static func words(_ question: String, _ allow: String, _ deny: String) -> [String: Any] {
         [
             "REQUEST_ACCESS_SERVICE_kTCCServiceMicrophone": question,
             "REQUEST_ACCESS_ALLOW": allow,

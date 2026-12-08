@@ -50,9 +50,10 @@ final class RightToLeftTextTests: XCTestCase {
     }
 
     func testAKeyNameThatArrivesAsAnArgumentIsAnchoredToo() {
-        let shown = L10n.tr("Hold %@, talk, then let go.", "Command", language: .hebrew)
+        // The Hebrew sentence opens with its argument, a Latin key name.
+        let shown = L10n.tr("%@ copies.", "Command", language: .hebrew)
         XCTAssertFalse(shown.contains("%@"))
-        let firstLetter = shown.unicodeScalars.first { $0.properties.isAlphabetic || $0.value == 0x200F }
-        XCTAssertTrue(firstLetter.map { $0.value == 0x200F || (0x0590...0x05FF).contains($0.value) } ?? false)
+        XCTAssertTrue(shown.contains("Command"))
+        XCTAssertEqual(shown.unicodeScalars.first?.value, 0x200F)
     }
 }

@@ -75,12 +75,23 @@ struct LanguageMenu: View {
     }
 }
 
+/// The language is read inside `body`, so SwiftUI redraws whatever carries
+/// this when the language changes. That matters for panels AppKit builds once
+/// and keeps, such as the dictation overlay: read outside a body, the first
+/// language's direction would stay until the app restarts.
+private struct FollowingInterfaceLanguage: ViewModifier {
+    func body(content: Content) -> some View {
+        let language = L10n.shared.language
+        content
+            .environment(\.locale, language.locale)
+            .environment(\.layoutDirection, InterfaceDirection.ofContent(in: language))
+    }
+}
+
 extension View {
     /// Dates, numbers and the direction of the whole layout follow the
     /// interface language. Hebrew mirrors every window that carries this.
     func followingInterfaceLanguage() -> some View {
-        let language = L10n.shared.language
-        return environment(\.locale, language.locale)
-            .environment(\.layoutDirection, InterfaceDirection.ofContent(in: language))
+        modifier(FollowingInterfaceLanguage())
     }
 }
