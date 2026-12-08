@@ -310,17 +310,6 @@ private struct LiveRow: View {
     }
 }
 
-enum LivePage {
-    /// Settled words in ink, the ones still being heard in grey.
-    static func words(settled: String, tentative: String) -> AttributedString {
-        var kept = AttributedString(settled)
-        kept.foregroundColor = Bauspiel.Palette.ink
-        var heard = AttributedString((settled.isEmpty || tentative.isEmpty ? "" : " ") + tentative)
-        heard.foregroundColor = Bauspiel.Palette.grey
-        return kept + heard
-    }
-}
-
 /// What a search found: each take around the first place the words are, the
 /// found words on an ink block. Newest first, from the top, because the
 /// keyboard has the bottom.

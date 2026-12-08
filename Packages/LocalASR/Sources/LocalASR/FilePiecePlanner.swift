@@ -12,7 +12,7 @@ public struct FilePiecePlanner: Sendable {
     /// The longest piece, in seconds: what the Linux server sends its engine.
     public static let defaultSeconds = 20
     /// A file this short goes to the engine whole.
-    static let wholeSeconds = 30.0
+    public static let wholeSeconds = 30.0
 
     private var envelope = LoudnessEnvelope()
     private var total = 0
@@ -34,5 +34,20 @@ public struct FilePiecePlanner: Sendable {
         guard total > 0 else { return [] }
         if Double(total) / Double(Self.sampleRate) <= Self.wholeSeconds { return [0..<total] }
         return PiecePlan.pieces(envelope.finish(), samples: total, cap: Float(seconds))
+    }
+
+    /// Audio already in memory, in pieces no longer than `seconds`.
+    ///
+    /// For a caller that must bound what the engine holds at one time, as the
+    /// iPhone keyboard must under its memory limit. Audio that fits goes
+    /// whole; longer audio is cut as a file is, with its silence left out.
+    public static func pieces(of samples: [Float], atMost seconds: Int = defaultSeconds) -> [Range<Int>] {
+        precondition((15...60).contains(seconds))
+        guard samples.count > seconds * sampleRate else {
+            return samples.isEmpty ? [] : [0..<samples.count]
+        }
+        var envelope = LoudnessEnvelope()
+        for sample in samples { envelope.push(sample) }
+        return PiecePlan.pieces(envelope.finish(), samples: samples.count, cap: Float(seconds))
     }
 }

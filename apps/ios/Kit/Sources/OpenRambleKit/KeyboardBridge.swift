@@ -12,6 +12,7 @@ public enum KeyboardBridge {
     private static let folderName = "KeyboardBridge"
     private static let snapshotFileName = "snapshot.json"
     private static let pendingFileName = "pending.json"
+    private static let wordsFileName = "words.json"
 
     public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
         public let id: UUID
@@ -96,6 +97,22 @@ public enum KeyboardBridge {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return (try? decoder.decode(Snapshot.self, from: data)) ?? Snapshot()
+    }
+
+    /// Hands the keyboard the person's dictionary and snippets, in the file
+    /// format the app keeps them in, so words spoken into the keyboard are
+    /// cleaned up and spelled as the app would.
+    public static func saveWords(_ file: Data, container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        try? file.write(
+            to: folder.appending(path: wordsFileName),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    public static func loadWords(container: URL? = nil) -> Data? {
+        guard let folder = bridgeDirectory(container: container) else { return nil }
+        return FileManager.default.contents(atPath: folder.appending(path: wordsFileName).path)
     }
 
     public static func writePendingInsertion(_ text: String, now: Date = Date(), container: URL? = nil) {

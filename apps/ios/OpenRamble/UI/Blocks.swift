@@ -165,41 +165,6 @@ struct GlassCircle: View {
     }
 }
 
-/// The listening sign while you speak: five columns of red blocks that the
-/// voice builds. Before the microphone is live the row is soft.
-struct LiveSkyline: View {
-    let levels: [Float]
-    var live = true
-    /// A block's width.
-    var unit: CGFloat = 12
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sky = Skyline()
-
-    var body: some View {
-        let blockHeight = unit * 0.55
-        HStack(alignment: .bottom, spacing: unit * 0.28) {
-            ForEach(0..<Skyline.columns, id: \.self) { column in
-                VStack(spacing: unit * 0.2) {
-                    ForEach(0..<sky.heights[column], id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(live ? Palette.red : Palette.soft3)
-                            .frame(width: unit, height: blockHeight)
-                    }
-                }
-            }
-        }
-        .frame(height: unit * 4.2, alignment: .bottom)
-        .onAppear { sky = Skyline(reduceMotion: reduceMotion) }
-        .onChange(of: reduceMotion) { _, reduce in sky = Skyline(reduceMotion: reduce) }
-        .onChange(of: levels) { _, levels in
-            guard live else { return }
-            sky.hear(levels, at: Date.timeIntervalSinceReferenceDate)
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Listening")
-    }
-}
-
 /// Ten blocks; the one in progress fills in proportion. Blue while bytes
 /// arrive, grey while the network is quiet.
 struct ProgressBlocks: View {

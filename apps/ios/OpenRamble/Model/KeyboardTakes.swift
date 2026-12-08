@@ -1,0 +1,115 @@
+import Foundation
+import OpenRambleKit
+
+/// Takes spoken into the dictation keyboard, waiting in the shared App Group
+/// container until the app next opens and moves them into its own takes.
+///
+/// The keyboard writes a take's audio as it is heard, into `<id>.wav`, and
+/// when the words are written it leaves a note beside it, `<id>.json`. A
+/// recording without a note is one the keyboard could not finish: the app
+/// writes it, like any take whose writing was interrupted. A note without a
+/// recording came too late, and is removed. So what is said
+/// into the keyboard is kept exactly as what is said into the app, and
+/// nothing is lost when the keyboard is closed in the middle of a sentence.
+/// The folder is out of iCloud Backup and readable after the first unlock.
+enum KeyboardTakes {
+    /// What the keyboard wrote down about a take.
+    struct Note: Codable, Equatable, Sendable {
+        let id: UUID
+        let recordedAt: Date
+        var duration: TimeInterval
+        /// The words as the person got them. Empty when nothing was said.
+        var text: String
+        /// What the engine heard, word by word, with times.
+        var heard: [TimedWord]
+        /// Seconds from the end of the recording to the words.
+        var writtenIn: TimeInterval?
+    }
+
+    /// A take ready for the app: its recording, and its note if it has one.
+    struct Waiting: Equatable, Sendable {
+        let id: UUID
+        let audio: URL
+        let note: Note?
+        /// When the recording was started.
+        let recordedAt: Date
+    }
+
+    static let folderName = "KeyboardTakes"
+    /// A recording nothing has been added to for this long is over. One that
+    /// is still being spoken grows several times a second.
+    static let settled: TimeInterval = 5
+
+    static func folder(container: URL? = nil) -> URL? {
+        guard let root = container ?? FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SharedImports.appGroupIdentifier
+        ) else { return nil }
+        var folder = root.appending(path: folderName, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+        ])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        return folder
+    }
+
+    static func audioURL(for id: UUID, in folder: URL) -> URL {
+        folder.appending(path: "\(id.uuidString).wav")
+    }
+
+    private static func noteURL(for id: UUID, in folder: URL) -> URL {
+        folder.appending(path: "\(id.uuidString).json")
+    }
+
+    static func save(_ note: Note, in folder: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(note).write(
+            to: noteURL(for: note.id, in: folder),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    /// Every take that is over, oldest first: one with a note, or one whose
+    /// recording has lain untouched for `settled`.
+    static func waiting(in folder: URL, now: Date = .now) -> [Waiting] {
+        let manager = FileManager.default
+        let keys: [URLResourceKey] = [.creationDateKey, .contentModificationDateKey]
+        let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return files.compactMap { audio -> Waiting? in
+            guard audio.pathExtension == "wav",
+                  let id = UUID(uuidString: audio.deletingPathExtension().lastPathComponent) else { return nil }
+            let values = try? audio.resourceValues(forKeys: Set(keys))
+            let note = manager.contents(atPath: noteURL(for: id, in: folder).path)
+                .flatMap { try? decoder.decode(Note.self, from: $0) }
+            let touched = values?.contentModificationDate ?? .distantPast
+            guard note != nil || now.timeIntervalSince(touched) >= settled else { return nil }
+            return Waiting(
+                id: id, audio: audio, note: note,
+                recordedAt: note?.recordedAt ?? values?.creationDate ?? touched
+            )
+        }
+        .sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// Removes notes whose recording has gone. The keyboard can be put to
+    /// sleep in the middle of writing a take, and wake to finish its note
+    /// after the app took the recording and wrote the take itself.
+    static func removeLateNotes(in folder: URL) {
+        let manager = FileManager.default
+        let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for note in files where note.pathExtension == "json" {
+            let audio = note.deletingPathExtension().appendingPathExtension("wav")
+            if !manager.fileExists(atPath: audio.path) { try? manager.removeItem(at: note) }
+        }
+    }
+
+    /// Removes what is left of a take once the app has it, or it is thrown away.
+    static func remove(_ id: UUID, in folder: URL) {
+        try? FileManager.default.removeItem(at: audioURL(for: id, in: folder))
+        try? FileManager.default.removeItem(at: noteURL(for: id, in: folder))
+    }
+}

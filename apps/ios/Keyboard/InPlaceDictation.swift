@@ -1,0 +1,284 @@
+import AVFAudio
+import DictationCore
+import LocalASR
+import Observation
+import OpenRambleKit
+import os
+import UIKit
+
+/// A take spoken into the keyboard and written there, without leaving the app
+/// the person is typing in.
+///
+/// The same path as a take in OpenRamble itself: the sound is brought to
+/// 16 kHz and written to the take's file as it is heard (`AudioSink`), the
+/// words are written while the person speaks (`LiveWriting`), by the same
+/// engine with the same model, cleaned up with the same dictionary. Three
+/// things differ. The microphone is a page (`WebMicrophone`). The engine works
+/// on two CPU threads and is never handed more than twenty seconds at once
+/// (`Stretches`), because a keyboard is allowed far less memory than an app.
+/// And the take waits in the shared container (`KeyboardTakes`) until the app
+/// next opens and files it with the others.
+///
+/// When the keyboard cannot listen here, `start()` says so and the red block
+/// opens the app, as it did before the keyboard could hear.
+@MainActor
+@Observable
+final class InPlaceDictation {
+    enum Phase: Equatable {
+        case idle
+        /// The microphone is opening.
+        case starting
+        case listening
+        /// The take is over and its last words are on their way.
+        case writing
+    }
+
+    enum Outcome: Equatable {
+        /// The words, for the cursor.
+        case words(String)
+        /// Nothing for the cursor, and a sentence when there is one to say.
+        case nothing(String?)
+    }
+
+    private(set) var phase = Phase.idle
+    /// The voice's loudness, 0 to 1, twenty times a second, newest last.
+    private(set) var levels = InPlaceDictation.quiet
+    /// The words of the take being spoken.
+    private(set) var live: LiveWriting?
+    /// Counts the takes whose words arrived.
+    private(set) var wordsArrived = 0
+    /// The microphone went away in the middle of a take.
+    @ObservationIgnored var onLost: (() -> Void)?
+
+    /// Shorter than this is a slip of the thumb, not a take.
+    static let shortestTake: TimeInterval = 0.5
+    /// The engine's threads: the two fast cores, and room left for the page.
+    static let threads = 2
+    private static let quiet = [Float](repeating: 0, count: Skyline.columns * Skyline.window)
+
+    @ObservationIgnored private let microphone = WebMicrophone()
+    @ObservationIgnored private let writer = Writer(
+        transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false))
+    )
+    @ObservationIgnored private var polish = Polish()
+    /// The model being opened, or open. Once for all the takes of one visit.
+    @ObservationIgnored private var opening: Task<Void, any Error>?
+    @ObservationIgnored private var take: Running?
+    @ObservationIgnored private var metering: Task<Void, Never>?
+    @ObservationIgnored private var isAway = true
+    /// The take was let go of while its microphone was still opening.
+    @ObservationIgnored private var letGo = false
+
+    private struct Running {
+        let id: UUID
+        let folder: URL
+        let audio: URL
+        let recordedAt: Date
+        let sink: AudioSink
+        let listening: Task<Void, Never>
+    }
+
+    init() {
+        microphone.onEnd = { [weak self] in self?.onLost?() }
+    }
+
+    /// The keyboard came up in `view`.
+    func arrive(in view: UIView) {
+        isAway = false
+        microphone.attach(to: view)
+        polish = Self.book()
+        #if DEBUG
+        microphone.replay = KeyboardBridge.bridgeDirectory()
+            .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
+        #endif
+    }
+
+    /// The keyboard went away. A take in progress ends here and is kept; the
+    /// model is put down.
+    func leave() async {
+        isAway = true
+        if phase == .starting || phase == .listening { _ = await finish() }
+        await rest()
+    }
+
+    /// Starts a take. False when the keyboard cannot listen here: there is no
+    /// model, too little memory, or no microphone.
+    func start() async -> Bool {
+        // A take is on already, or the keyboard has left.
+        guard phase == .idle, !isAway else { return true }
+        guard let folder = KeyboardTakes.folder(), let model = Self.model(),
+              opening != nil || KeyboardMemory.fits(headroom: Int(os_proc_available_memory()))
+        else { return false }
+        let id = UUID()
+        let audio = KeyboardTakes.audioURL(for: id, in: folder)
+        let (heard, continuation) = AsyncStream<[Float]>.makeStream()
+        guard let sink = try? AudioSink(url: audio, continuation: continuation) else { return false }
+        phase = .starting
+        letGo = false
+        let ready = open(model)
+        microphone.onSound = { samples, rate in try? sink.receive(samples, rate: rate) }
+        var failure: (any Error)?
+        do {
+            // The first time, the system asks the person whether the keyboard
+            // may listen, and waits for the answer.
+            let asked = AVAudioApplication.shared.recordPermission != .undetermined
+            try await microphone.start(patience: asked ? .seconds(4) : .seconds(60))
+        } catch {
+            failure = error
+        }
+        // A take can be let go of in the moment its microphone opens. Then
+        // nothing failed, and there is no take either.
+        guard failure == nil, !letGo else {
+            // Open, and not wanted any more. Closed here, so that the next
+            // take cannot start before this microphone is shut.
+            if failure == nil { await microphone.stop() }
+            _ = sink.close()
+            KeyboardTakes.remove(id, in: folder)
+            phase = .idle
+            await rest()
+            // Let go of before the microphone was open: nothing was asked for.
+            return letGo || failure is CancellationError
+        }
+        let writer = writer
+        let live = LiveWriting(
+            listen: { samples, shouldYield in
+                try await ready.value
+                return try await Stretches.hear(samples, shouldYield: shouldYield) {
+                    try await writer.hear($0, shouldYield: $1)
+                }
+            },
+            polish: polish
+        )
+        self.live = live
+        take = Running(
+            id: id, folder: folder, audio: audio, recordedAt: .now, sink: sink,
+            listening: Task { for await samples in heard { live.hear(samples) } }
+        )
+        phase = .listening
+        meter(sink)
+        return true
+    }
+
+    /// Ends the take and answers with its words.
+    func finish() async -> Outcome {
+        let outcome = await end()
+        await rest()
+        return outcome
+    }
+
+    private func end() async -> Outcome {
+        if phase == .starting {
+            // `start()` is still waiting for the microphone, and now makes no
+            // take. One that is opening is told to stop; one that opened in
+            // this moment is closed by `start()`.
+            letGo = true
+            if microphone.isOpening { await microphone.stop() }
+            return .nothing(nil)
+        }
+        guard phase == .listening, let take else { return .nothing(nil) }
+        self.take = nil
+        phase = .writing
+        metering?.cancel()
+        levels = Self.quiet
+        await microphone.stop()
+        let duration = TimeInterval(take.sink.close()) / TimeInterval(WaveFileWriter.sampleRate)
+        let stoppedAt = ContinuousClock.now
+        let live = live
+        defer {
+            self.live = nil
+            phase = .idle
+        }
+        guard duration >= Self.shortestTake else {
+            live?.cancel()
+            KeyboardTakes.remove(take.id, in: take.folder)
+            return .nothing("Too short to hear anything.")
+        }
+        // The microphone is closed, so its stream ends: wait until the page
+        // has heard all of it, then ask for the last words.
+        await take.listening.value
+        let polish = polish
+        var words: Writer.Words?
+        if let heard = await live?.finish() {
+            words = Writer.Words(
+                text: await Task.detached { polish(heard.text, words: heard.words) }.value,
+                heard: heard.words.map(TimedWord.init),
+                audioDuration: duration
+            )
+        } else if duration > FilePiecePlanner.wholeSeconds {
+            // Speech that never paused. Its file is long enough to be cut into
+            // pieces the keyboard has room for.
+            words = try? await writer.write(fileURL: take.audio, polish: polish)
+        }
+        guard let words else {
+            // The recording is in its file, and the app writes it when it
+            // next opens. The engine is opened afresh for the next take.
+            opening = nil
+            await writer.unload()
+            return .nothing("Not written here. This take is waiting in OpenRamble.")
+        }
+        let passed = stoppedAt.duration(to: .now).components
+        try? KeyboardTakes.save(
+            KeyboardTakes.Note(
+                id: take.id, recordedAt: take.recordedAt, duration: duration, text: words.text, heard: words.heard,
+                writtenIn: TimeInterval(passed.seconds) + TimeInterval(passed.attoseconds) / 1e18
+            ),
+            in: take.folder
+        )
+        wordsArrived += 1
+        return words.text.isEmpty ? .nothing("I heard no words.") : .words(words.text)
+    }
+
+    // MARK: - The model
+
+    /// The installed model's folder, in the container the app shares.
+    private static func model() -> URL? {
+        guard let manifest = try? ModelManifest.bundled(), let root = SharedModel.root(),
+              let layout = try? ModelInstallLayout(manifest: manifest, root: root),
+              FileManager.default.fileExists(atPath: layout.readyMarker.path)
+        else { return nil }
+        return layout.engineDirectory
+    }
+
+    /// The person's dictionary and snippets, as the app last saved them.
+    private static func book() -> Polish {
+        guard let file = KeyboardBridge.loadWords(), let book = try? DictionaryTransfer.readBundle(file) else {
+            return Polish()
+        }
+        return Polish(replacements: book.replacements, snippets: book.snippets)
+    }
+
+    /// Opens the model while the microphone opens, so neither waits for the other.
+    private func open(_ model: URL) -> Task<Void, any Error> {
+        if let opening { return opening }
+        let writer = writer
+        let terms = polish.vocabulary
+        let task = Task {
+            try await writer.prepare(modelDirectory: model)
+            await writer.setActiveCPUThreads(Self.threads)
+            await writer.know(terms)
+            await writer.warmUp()
+        }
+        opening = task
+        return task
+    }
+
+    /// Puts the model down once the keyboard is away and nothing is being written.
+    private func rest() async {
+        guard isAway, phase == .idle, opening != nil else { return }
+        opening = nil
+        await writer.unload()
+    }
+
+    private func meter(_ sink: AudioSink) {
+        metering = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard let self, !Task.isCancelled else { return }
+                var levels = levels
+                levels.removeFirst()
+                levels.append(sink.level)
+                self.levels = levels
+            }
+        }
+    }
+}

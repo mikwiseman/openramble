@@ -1,6 +1,7 @@
 import Foundation
 import LocalASR
 import Observation
+import OpenRambleKit
 
 /// The voice model, as the person sees it: absent, arriving, or ready.
 ///
@@ -61,8 +62,9 @@ final class ModelSetup {
         if store == nil { phase = .failed("The app’s model description is missing.") }
     }
 
-    /// The app's setup: the bundled manifest, Application Support/Models,
-    /// excluded from iCloud Backup, fetched by the background downloader.
+    /// The app's setup: the bundled manifest, the models folder the app
+    /// shares with its keyboard, excluded from iCloud Backup, fetched by the
+    /// background downloader.
     static func standard(companion: DiarizationSetup? = nil) -> ModelSetup {
         guard let manifest = try? ModelManifest.bundled() else {
             return ModelSetup(store: nil, byteCount: 0, companion: companion)
@@ -70,11 +72,12 @@ final class ModelSetup {
         let support = (try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )) ?? URL.temporaryDirectory
-        var root = support.appending(path: "Models", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var own = support.appending(path: "Models", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try? root.setResourceValues(values)
+        try? own.setResourceValues(values)
+        let root = Self.root(for: manifest, own: own, shared: SharedModel.root())
         guard let layout = try? ModelInstallLayout(manifest: manifest, root: root) else {
             return ModelSetup(store: nil, modelName: manifest.displayName, byteCount: 0, companion: companion)
         }
@@ -88,6 +91,26 @@ final class ModelSetup {
             pendingDownload: { await BackgroundModelDownloader.shared.reconnect() },
             discardArrived: { BackgroundModelDownloader.shared.discardArrived() }
         )
+    }
+
+    /// Where the model is installed: the folder shared with the keyboard,
+    /// which opens the same file to write words down itself.
+    ///
+    /// A model that an earlier version installed in the app's own folder is
+    /// moved across, a rename that takes no time and no space. If it cannot be
+    /// moved it stays where it is and is used from there: the keyboard then
+    /// opens the app to listen, as it did before, and nobody downloads twice.
+    static func root(for manifest: ModelManifest, own: URL, shared: URL?) -> URL {
+        guard let shared,
+              let old = try? ModelInstallLayout(manifest: manifest, root: own).modelDirectory,
+              let new = try? ModelInstallLayout(manifest: manifest, root: shared).modelDirectory
+        else { return own }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: old.path) else { return shared }
+        // Whatever is in the new place was left by a move that did not finish.
+        try? manager.removeItem(at: new)
+        try? manager.moveItem(at: old, to: new)
+        return manager.fileExists(atPath: old.path) ? own : shared
     }
 
     var isReady: Bool {
