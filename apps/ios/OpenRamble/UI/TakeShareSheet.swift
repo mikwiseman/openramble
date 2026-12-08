@@ -122,7 +122,7 @@ struct TakeShareSheet: View {
         if !length.isEmpty {
             parts.append(length)
         }
-        return parts.joined(separator: " · ")
+        return parts.dotted
     }
 
     private func title(for format: TakeShare.Format) -> String {
@@ -147,13 +147,13 @@ struct TakeShareSheet: View {
             let count = String(localized: "\(Dictation.wordCount(item.text)) words")
             return String(localized: "\(count) · ready to send")
         case .textFile:
-            return "\(baseName).txt · \(TakeShare.byteSizeText(textBytes))"
+            return ["\(baseName).txt", TakeShare.byteSizeText(textBytes)].dotted
         case .audio:
             var parts: [String] = []
             let length = Take.length(item.duration)
             if !length.isEmpty { parts.append(length) }
             if let audioBytes { parts.append(TakeShare.byteSizeText(audioBytes)) }
-            return parts.isEmpty ? "\(baseName).\(audioExt)" : parts.joined(separator: " · ")
+            return parts.isEmpty ? "\(baseName).\(audioExt)" : parts.dotted
         case .textFileAndAudio:
             return String(localized: "2 files · .txt and .\(audioExt)")
         }

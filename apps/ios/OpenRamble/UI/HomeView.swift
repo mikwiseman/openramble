@@ -373,7 +373,7 @@ struct SearchResults: View {
     /// "monday · 9:41 · 12 s": a found take is not under its day's heading.
     static func caption(_ take: Take) -> String {
         let day = TakeList.title(for: Calendar.current.startOfDay(for: take.recordedAt))
-        return "\(day) · \(take.meta)"
+        return [day, take.meta].dotted
     }
 
     /// The found words stay regular, so the line never reflows while you

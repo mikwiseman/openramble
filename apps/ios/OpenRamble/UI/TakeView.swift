@@ -609,7 +609,7 @@ struct TakeView: View {
                 .units(allowed: [.seconds], width: .condensedAbbreviated, fractionalPart: .show(length: 1)))
             parts.append(String(localized: "written in \(took)"))
         }
-        return parts.joined(separator: " · ")
+        return parts.dotted
     }
 }
 

@@ -28,7 +28,7 @@ final class TakeFactsTests: XCTestCase {
     func testTheTimeComesFirstThenTheLength() {
         let take = Take(duration: 6)
         let time = take.recordedAt.formatted(date: .omitted, time: .shortened)
-        XCTAssertEqual(take.meta, "\(time) · \(Take.length(6))")
+        XCTAssertEqual(take.meta, [time, Take.length(6)].dotted)
         XCTAssertEqual(Take(duration: 0).meta, Take(duration: 0).recordedAt.formatted(date: .omitted, time: .shortened),
                        "a take still being recorded has only its time")
     }
@@ -46,6 +46,14 @@ final class TakeFactsTests: XCTestCase {
         XCTAssertFalse("OpenRamble היא".runsRightToLeft, "the first letter decides")
         XCTAssertFalse("".runsRightToLeft)
         XCTAssertFalse("12:30".runsRightToLeft)
+    }
+
+    /// "14 שנ׳ · 462 kB" read from the right showed "kB 462": each fact on a
+    /// dotted line is isolated, so it stays whole in either direction.
+    func testDottedFactsStayWholeInEitherDirection() {
+        XCTAssertEqual(["14 שנ׳", "462 kB"].dotted, "\u{2068}14 שנ׳\u{2069} · \u{2068}462 kB\u{2069}")
+        XCTAssertEqual(["22 words"].dotted, "\u{2068}22 words\u{2069}")
+        XCTAssertEqual([String]().dotted, "")
     }
 
     func testWordsTakeTheSizeTheirLengthAllows() {

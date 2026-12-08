@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 // Pure rules the screens read. Nothing here draws, reads a clock or touches
@@ -8,7 +9,7 @@ extension Take {
     var meta: String {
         let time = recordedAt.formatted(date: .omitted, time: .shortened)
         let length = Self.length(duration)
-        return length.isEmpty ? time : "\(time) · \(length)"
+        return length.isEmpty ? time : [time, length].dotted
     }
 
     var wordCount: Int {
@@ -43,6 +44,23 @@ extension String {
             }
         }
         return false
+    }
+}
+
+extension [String] {
+    /// Small facts on one line, "13 sec · 22 words", in the interface's
+    /// direction.
+    var dotted: String {
+        dotted(rightToLeft: AppLanguage.preferred(by: Bundle.main.preferredLocalizations).isRightToLeft)
+    }
+
+    /// Each fact is isolated, so "462 kB" stays whole. A line of isolated
+    /// facts has no direction of its own, so in Hebrew a right-to-left mark
+    /// starts it at the right.
+    func dotted(rightToLeft: Bool) -> String {
+        guard !isEmpty else { return "" }
+        let line = map { "\u{2068}\($0)\u{2069}" }.joined(separator: " · ")
+        return rightToLeft ? "\u{200F}" + line : line
     }
 }
 
