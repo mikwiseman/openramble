@@ -42,6 +42,8 @@ final class Dictation {
     private(set) var wordsArrived = 0
     /// The take whose words arrived last, which the history marks as kept.
     private(set) var lastWritten: Take.ID?
+    /// The existing take currently being extended with a new recording.
+    private(set) var continuingID: Take.ID?
     private(set) var isModelOpen = false
     /// The page being written while the person speaks.
     private(set) var live: LiveWriting?
@@ -134,6 +136,24 @@ final class Dictation {
 
     /// The take being recorded, which the list does not show yet.
     var recordingID: Take.ID? { current?.id }
+
+    /// Whether a specific take is currently being extended with live audio.
+    func isRecordingContinuation(of id: Take.ID) -> Bool {
+        isRecording && continuingID == id
+    }
+
+    /// Whether a specific take has a continuation segment currently being written.
+    func isWritingContinuation(of id: Take.ID) -> Bool {
+        writing.contains(id) && store.take(id)?.pendingContinuation != nil
+    }
+
+    /// Whether new audio can be appended to this take right now.
+    func canContinue(_ take: Take) -> Bool {
+        guard phase == .idle, !writing.contains(take.id), take.pendingContinuation == nil else {
+            return false
+        }
+        return take.state == .written || take.state == .silent
+    }
 
     // MARK: - The model
 
@@ -282,10 +302,57 @@ final class Dictation {
         }
     }
 
+    /// Records more audio onto the end of an existing take. Existing words and
+    /// audio stay untouched until the new part finishes, so discarding or
+    /// cancelling leaves the original take intact.
+    func continueRecording(_ id: Take.ID) async {
+        guard phase == .idle, let existing = store.take(id), canContinue(existing) else { return }
+        phase = .starting
+        let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
+        let partURL = store.audioFolder.appending(path: partName)
+        let heard: AsyncStream<[Float]>
+        do {
+            heard = try await recorder.start(to: partURL)
+        } catch RecordingError.microphoneDenied {
+            phase = .idle
+            show(.microphoneDenied, for: nil)
+            return
+        } catch {
+            phase = .idle
+            show(.message("The microphone did not start. \(Self.describe(error))"))
+            return
+        }
+        var updated = existing
+        updated.pendingContinuation = Take.PendingContinuation(
+            audioFileName: partName,
+            baseText: existing.text,
+            baseDuration: existing.duration
+        )
+        store.update(updated)
+        current = updated
+        continuingID = id
+        let since = Date.now.addingTimeInterval(-max(0, existing.duration))
+        phase = .recording(since: since)
+        notice = nil
+        liveActivity?.listening(since: since)
+        startMetering()
+        Task { await writer.warmUp() }
+        let live = LiveWriting(
+            listen: { [writer] samples, shouldYield in try await writer.hear(samples, shouldYield: shouldYield) },
+            polish: polish
+        )
+        live.hasReader = hasReader
+        self.live = live
+        listening = Task {
+            for await samples in heard { live.hear(samples) }
+        }
+    }
+
     func finish() async {
         guard case .recording = phase, var take = current else { return }
+        let isContinuation = continuingID == take.id && take.pendingContinuation != nil
         stopMetering()
-        take.duration = recorder.stop()
+        let segmentDuration = recorder.stop()
         let stoppedAt = ContinuousClock.now
         let live = live
         let listening = listening
@@ -293,35 +360,58 @@ final class Dictation {
         self.listening = nil
         current = nil
         phase = .idle
-        guard take.duration >= Self.shortestTake else {
+        guard segmentDuration >= Self.shortestTake else {
             live?.cancel()
-            store.delete(take.id)
+            if isContinuation {
+                clearPendingContinuation(for: take.id, removeFile: true)
+                continuingID = nil
+            } else {
+                store.delete(take.id)
+            }
             liveActivity?.cancel()
             show(.message("Too short to hear anything."))
             return
         }
-        store.update(take)
-        liveActivity?.writing(duration: take.duration)
-        // The recorder has stopped, so its stream ends: wait until the page
-        // has heard all of it, then ask for the last words.
-        await listening?.value
-        if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
-        let heard = await live?.finish()
-        await write(take.id, since: stoppedAt, heard: heard)
+        if isContinuation {
+            let baseDuration = take.pendingContinuation?.baseDuration ?? take.duration
+            liveActivity?.writing(duration: baseDuration + segmentDuration)
+            await listening?.value
+            if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+            let heard = await live?.finish()
+            await finishContinuation(take.id, since: stoppedAt, heard: heard)
+            if continuingID == take.id { continuingID = nil }
+        } else {
+            take.duration = segmentDuration
+            store.update(take)
+            liveActivity?.writing(duration: take.duration)
+            // The recorder has stopped, so its stream ends: wait until the page
+            // has heard all of it, then ask for the last words.
+            await listening?.value
+            if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
+            let heard = await live?.finish()
+            await write(take.id, since: stoppedAt, heard: heard)
+        }
     }
 
-    /// Stops recording and throws the take away.
+    /// Stops recording and throws the take away. When continuing an existing
+    /// take, only the new recording is discarded; the earlier take stays intact.
     func discard() {
         guard isRecording, let take = current else { return }
+        let isContinuation = continuingID == take.id
         stopMetering()
         recorder.discard()
         live?.cancel()
         live = nil
         listening = nil
-        store.delete(take.id)
         current = nil
+        continuingID = nil
         phase = .idle
         liveActivity?.cancel()
+        if isContinuation {
+            clearPendingContinuation(for: take.id, removeFile: true)
+        } else {
+            store.delete(take.id)
+        }
     }
 
     /// Deletes a take, cancelling any in-flight transcription for it first.
@@ -331,8 +421,29 @@ final class Dictation {
         backgroundPaused.remove(id)
         progress[id] = nil
         drafts[id] = nil
+        if continuingID == id { continuingID = nil }
         store.delete(id)
         SpotlightIndexer.remove(identifiers: [SpotlightIndexer.takeIdentifier(for: id)])
+    }
+
+    /// Retries writing and merging a continuation segment kept on disk.
+    func retryContinuation(_ id: Take.ID) async {
+        await finishContinuation(id)
+    }
+
+    /// Throws away an unmerged continuation segment while keeping the original take.
+    func discardPendingContinuation(_ id: Take.ID) {
+        guard !writing.contains(id), current?.id != id else { return }
+        clearPendingContinuation(for: id, removeFile: true)
+    }
+
+    private func clearPendingContinuation(for id: Take.ID, removeFile: Bool) {
+        guard var saved = store.take(id), let pending = saved.pendingContinuation else { return }
+        if removeFile {
+            try? FileManager.default.removeItem(at: store.audioFolder.appending(path: pending.audioFileName))
+        }
+        saved.pendingContinuation = nil
+        store.update(saved)
     }
 
     // MARK: - Writing
@@ -487,7 +598,7 @@ final class Dictation {
     /// old ones, edits included, which is why the page asks first. The
     /// clipboard is left alone. If it fails, the take keeps the words it had.
     func writeAgain(_ id: Take.ID) async {
-        guard let before = store.take(id), before.state != .writing else { return }
+        guard let before = store.take(id), before.state != .writing, before.pendingContinuation == nil else { return }
         await write(id, copies: false)
         guard before.state == .written, case .failed = store.take(id)?.state else { return }
         store.update(before)
@@ -541,9 +652,167 @@ final class Dictation {
         show(.copied)
     }
 
+    /// Writes a pending continuation segment, appends its audio to the take,
+    /// joins the new words onto the existing text, and shifts word timestamps.
+    func finishContinuation(
+        _ id: Take.ID,
+        since stoppedAt: ContinuousClock.Instant = .now,
+        heard: LiveWriting.Heard? = nil,
+        copies: Bool = true
+    ) async {
+        guard store.take(id)?.pendingContinuation != nil, !writing.contains(id) else { return }
+        if heard != nil {
+            await performContinuationWrite(id, since: stoppedAt, heard: heard, copies: copies)
+            return
+        }
+        let previous = writeTail
+        let job = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            await self.performContinuationWrite(id, since: stoppedAt, heard: nil, copies: copies)
+        }
+        writeTail = job
+        await job.value
+    }
+
+    private func performContinuationWrite(
+        _ id: Take.ID,
+        since stoppedAt: ContinuousClock.Instant,
+        heard: LiveWriting.Heard?,
+        copies: Bool
+    ) async {
+        defer {
+            drafts[id] = nil
+            progress[id] = nil
+            activeWrites[id] = nil
+            backgroundPaused.remove(id)
+            updateIdleTimer()
+        }
+        guard let take = store.take(id), take.pendingContinuation != nil, !writing.contains(id) else { return }
+        guard let partURL = store.pendingAudioURL(for: take) else {
+            clearPendingContinuation(for: id, removeFile: false)
+            liveActivity?.failed(duration: take.duration)
+            show(.message("The new recording is missing."), for: 3)
+            return
+        }
+        writing.insert(id)
+        updateIdleTimer()
+        defer {
+            writing.remove(id)
+            updateIdleTimer()
+        }
+
+        let background = BackgroundAllowance(name: "Continuing a take") { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.pauseForBackground(id)
+            }
+        }
+        defer { background.end() }
+
+        let polish = polish
+        let writer = writer
+        let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
+            Task { @MainActor [weak self] in
+                self?.applyProgress(update, to: id)
+            }
+        }
+        let work = Task<Writer.Words, any Error> {
+            if let heard {
+                return Writer.Words(
+                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
+                    heard: heard.words.map(TimedWord.init),
+                    audioDuration: 0
+                )
+            }
+            return try await writer.write(fileURL: partURL, polish: polish, onProgress: onProgress)
+        }
+        activeWrites[id] = work
+
+        do {
+            let added = try await work.value
+            guard let current = store.take(id) else { return }
+            let trimmedAdded = added.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedAdded.isEmpty else {
+                clearPendingContinuation(for: id, removeFile: true)
+                liveActivity?.cancel()
+                show(.message("Nothing new heard."))
+                return
+            }
+
+            let baseAudioURL = store.audioURL(for: current)
+            let existingFileName = current.audioFileName
+            let audioFolder = store.audioFolder
+            let (finalFileName, merge) = try await Task.detached(priority: .userInitiated) {
+                let tempMerged = audioFolder.appending(path: "\(id.uuidString)-merged-\(UUID().uuidString).wav")
+                let merge = try WaveFileMerger.append(baseURL: baseAudioURL, segmentURL: partURL, to: tempMerged)
+                let finalName = "\(id.uuidString).wav"
+                let finalURL = audioFolder.appending(path: finalName)
+                let manager = FileManager.default
+                if manager.fileExists(atPath: finalURL.path) {
+                    _ = try manager.replaceItemAt(finalURL, withItemAt: tempMerged)
+                } else {
+                    try manager.moveItem(at: tempMerged, to: finalURL)
+                }
+                if let existingFileName, existingFileName != finalName {
+                    try? manager.removeItem(at: audioFolder.appending(path: existingFileName))
+                }
+                try? manager.setAttributes([
+                    .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+                ], ofItemAtPath: finalURL.path)
+                try? manager.removeItem(at: partURL)
+                return (finalName, merge)
+            }.value
+
+            guard var latest = store.take(id) else { return }
+            let existingText = latest.text
+            let existingTimes = store.times(for: id)
+            let joined = TakeContinuation.joinText(existing: existingText, addition: trimmedAdded)
+            let mergedTimes = TakeContinuation.mergeTimes(
+                existing: existingTimes,
+                existingText: existingText,
+                addition: added.heard,
+                offset: merge.segmentOffset
+            )
+
+            latest.text = joined
+            latest.duration = merge.totalDuration
+            latest.audioFileName = finalFileName
+            latest.state = joined.isEmpty ? .silent : .written
+            latest.pendingContinuation = nil
+            latest.speakerSegments = nil
+            latest.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
+            store.update(latest)
+            store.setTimes(mergedTimes, for: latest.id)
+
+            if spotlightIndexingEnabled, latest.hasWords {
+                SpotlightIndexer.indexTake(id: latest.id, text: latest.text, date: latest.recordedAt)
+            }
+            syncKeyboardSnapshot()
+            let copied = copies && latest.hasWords && copiesEachTake
+            if copied {
+                Clipboard.copy(latest.text)
+                show(.copied)
+            }
+            wordsArrived += 1
+            if latest.hasWords { lastWritten = latest.id }
+            liveActivity?.written(wordCount: Self.wordCount(latest.text), copied: copied, duration: latest.duration)
+        } catch {
+            guard let current = store.take(id) else { return }
+            if backgroundPaused.contains(id) {
+                return
+            }
+            liveActivity?.failed(duration: current.duration)
+            show(.message("The new part could not be written. \(Self.describe(error))"), for: 3.5)
+        }
+    }
+
     private func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && !writing.contains(take.id) {
-            await write(take.id)
+            if take.pendingContinuation != nil {
+                await finishContinuation(take.id)
+            } else {
+                await write(take.id)
+            }
         }
     }
 

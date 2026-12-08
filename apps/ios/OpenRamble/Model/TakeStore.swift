@@ -51,6 +51,12 @@ final class TakeStore {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    func pendingAudioURL(for take: Take) -> URL? {
+        guard let name = take.pendingContinuation?.audioFileName else { return nil }
+        let url = audioFolder.appending(path: name)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     /// The words the engine heard in a take, with their times. Empty for a
     /// take written before times were kept, or by an engine that gives none.
     func times(for id: Take.ID) -> [TimedWord] {
@@ -64,9 +70,10 @@ final class TakeStore {
     }
 
     /// Takes whose writing never finished: recorded, then the app was closed
-    /// or the system ended it before the words arrived.
+    /// or the system ended it before the words arrived, or a continuation that
+    /// still has an unmerged segment on disk.
     var unfinished: [Take] {
-        takes.filter { $0.state == .writing }
+        takes.filter { $0.state == .writing || $0.pendingContinuation != nil }
     }
 
     /// Where a new take's audio goes.
@@ -93,6 +100,9 @@ final class TakeStore {
         let take = takes.remove(at: index)
         if let name = take.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: name))
+        }
+        if let pending = take.pendingContinuation?.audioFileName {
+            try? FileManager.default.removeItem(at: audioFolder.appending(path: pending))
         }
         try? FileManager.default.removeItem(at: timesURL(for: id))
         save()
