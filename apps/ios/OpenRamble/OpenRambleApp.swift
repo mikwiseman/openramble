@@ -79,6 +79,9 @@ final class AppModel {
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
     private init() {
+        // DictationCore's own words (Apple Intelligence presets and errors, the
+        // dictionary's errors) follow the language this app is shown in.
+        L10n.shared.followTheMacUntilChosen(preferredLanguages: Bundle.main.preferredLocalizations)
         let active = UIApplication.shared.applicationState == .active
         let transcriber = LocalTranscriber(engine: OreAdapter(gpuEnabled: active))
         diarization = DiarizationSetup.standard()

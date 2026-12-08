@@ -149,7 +149,7 @@ final class TakeStore {
             // the audio files are still there and the index can be recovered.
             let aside = root.appending(path: "takes-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: indexURL, to: aside)
-            saveFailure = "The list of takes could not be read and was set aside."
+            saveFailure = String(localized: "The list of takes could not be read and was set aside.")
         }
     }
 
@@ -159,7 +159,7 @@ final class TakeStore {
             try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             saveFailure = nil
         } catch {
-            saveFailure = "Your takes could not be saved: \(error.localizedDescription)"
+            saveFailure = String(localized: "Your takes could not be saved: \(error.localizedDescription)")
         }
     }
 }

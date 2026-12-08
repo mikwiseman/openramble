@@ -1,0 +1,33 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "No audio or video file found." : {
+
+    },
+    "Record" : {
+
+    },
+    "Starts listening." : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stops listening and writes your words." : {
+
+    },
+    "That file could not be opened in OpenRamble." : {
+
+    },
+    "There isn’t enough free space on this phone." : {
+
+    },
+    "done" : {
+
+    },
+    "opening in OpenRamble" : {
+
+    }
+  },
+  "version" : "1.0"
+}

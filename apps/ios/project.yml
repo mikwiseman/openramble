@@ -9,7 +9,9 @@ name: OpenRambleiOS
 options:
   bundleIdPrefix: is.waiwai
   developmentLanguage: en
-  knownRegions: [en]
+  # The 26 languages of the interface, as on the Mac (DictationCore's
+  # AppLanguage). Portuguese is Brazilian wording under plain `pt`.
+  knownRegions: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -36,6 +38,10 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    # Every target's words live in its String Catalogs (*.xcstrings); the
+    # compiler lists the strings the code uses so the catalogs can follow it.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
 targets:
   OpenRamble:
@@ -91,6 +97,9 @@ targets:
       path: OpenRamble/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
+        # Every language the interface speaks, translated or not yet: iOS then
+        # offers each in Settings, and lays Hebrew out from the right.
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
@@ -179,6 +188,7 @@ targets:
       path: Keyboard/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
@@ -233,6 +243,7 @@ targets:
       path: Share/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
@@ -290,6 +301,7 @@ targets:
       path: Widgets/Info.plist
       properties:
         CFBundleDisplayName: OpenRamble
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"

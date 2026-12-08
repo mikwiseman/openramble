@@ -169,7 +169,7 @@ final class Dictation {
             syncKeyboardSnapshot()
             await writeUnfinished()
         } catch {
-            show(.message("The voice model could not be opened. Remove it in Settings and download it again."))
+            show(.message(String(localized: "The voice model could not be opened. Remove it in Settings and download it again.")))
         }
     }
 
@@ -279,7 +279,7 @@ final class Dictation {
             return
         } catch {
             phase = .idle
-            show(.message("The microphone did not start. \(Self.describe(error))"))
+            show(.message(String(localized: "The microphone did not start. \(Self.describe(error))")))
             return
         }
         var take = draft
@@ -320,7 +320,7 @@ final class Dictation {
             return
         } catch {
             phase = .idle
-            show(.message("The microphone did not start. \(Self.describe(error))"))
+            show(.message(String(localized: "The microphone did not start. \(Self.describe(error))")))
             return
         }
         var updated = existing
@@ -370,7 +370,7 @@ final class Dictation {
                 store.delete(take.id)
             }
             liveActivity?.cancel()
-            show(.message("Too short to hear anything."))
+            show(.message(String(localized: "Too short to hear anything.")))
             return
         }
         if isContinuation {
@@ -488,7 +488,7 @@ final class Dictation {
         }
         guard var take = store.take(id), !writing.contains(id) else { return }
         guard let audio = store.audioURL(for: take) else {
-            take.state = .failed("The recording is missing.")
+            take.state = .failed(String(localized: "The recording is missing."))
             store.update(take)
             liveActivity?.failed(duration: take.duration)
             return
@@ -553,9 +553,9 @@ final class Dictation {
                 && current.fromKeyboard != true
             if copied {
                 Clipboard.copy(current.text)
-                show(forKeyboard ? .message("Ready for your keyboard. Return to your app to insert.") : .copied)
+                show(forKeyboard ? .message(String(localized: "Ready for your keyboard. Return to your app to insert.")) : .copied)
             } else if forKeyboard {
-                show(.message("Ready for your keyboard. Return to your app to insert."))
+                show(.message(String(localized: "Ready for your keyboard. Return to your app to insert.")))
             }
             wordsArrived += 1
             if current.hasWords { lastWritten = current.id }
@@ -604,7 +604,7 @@ final class Dictation {
         await write(id, copies: false)
         guard before.state == .written, case .failed = store.take(id)?.state else { return }
         store.update(before)
-        show(.message("The take could not be written again. Its words are as they were."), for: 3)
+        show(.message(String(localized: "The take could not be written again. Its words are as they were.")), for: 3)
     }
 
     /// Opens an audio or video file the person chose or shared and writes it
@@ -617,7 +617,7 @@ final class Dictation {
         do {
             stagedName = try await Self.stageImportedFile(from: file, id: takeID, into: audioFolder)
         } catch {
-            show(.message("That file could not be opened. \(Self.describe(error))"), for: 3.5)
+            show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
             return nil
         }
         let take = Take(id: takeID, duration: 0, state: .writing, audioFileName: stagedName, source: .file)
@@ -691,7 +691,7 @@ final class Dictation {
     }
 
     func reportFilePickerFailure(_ error: any Error) {
-        show(.message("That file could not be opened. \(Self.describe(error))"), for: 3.5)
+        show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
     }
 
     func copy(_ take: Take) {
@@ -740,7 +740,7 @@ final class Dictation {
         guard let partURL = store.pendingAudioURL(for: take) else {
             clearPendingContinuation(for: id, removeFile: false)
             liveActivity?.failed(duration: take.duration)
-            show(.message("The new recording is missing."), for: 3)
+            show(.message(String(localized: "The new recording is missing.")), for: 3)
             return
         }
         writing.insert(id)
@@ -783,7 +783,7 @@ final class Dictation {
             guard !trimmedAdded.isEmpty else {
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
-                show(.message("Nothing new heard."))
+                show(.message(String(localized: "Nothing new heard.")))
                 return
             }
 
@@ -850,7 +850,7 @@ final class Dictation {
                 return
             }
             liveActivity?.failed(duration: current.duration)
-            show(.message("The new part could not be written. \(Self.describe(error))"), for: 3.5)
+            show(.message(String(localized: "The new part could not be written. \(Self.describe(error))")), for: 3.5)
         }
     }
 
@@ -984,23 +984,23 @@ final class Dictation {
             switch error {
             case let .unsupportedAudioFormat(detail):
                 if detail.contains("emptyFile") {
-                    return "This file has no sound in it."
+                    return String(localized: "This file has no sound in it.")
                 }
-                return "This audio format could not be read."
+                return String(localized: "This audio format could not be read.")
             case .modelsNotLoaded, .modelsUnavailable:
-                return "The voice model is not open."
+                return String(localized: "The voice model is not open.")
             case .cancelled:
-                return "Writing was stopped."
+                return String(localized: "Writing was stopped.")
             default:
-                return "The words could not be written."
+                return String(localized: "The words could not be written.")
             }
         }
-        if error is Writer.Failure { return "The voice model is not open yet." }
+        if error is Writer.Failure { return String(localized: "The voice model is not open yet.") }
         if case let RecordingError.couldNotStart(reason) = error { return reason }
         let ns = error as NSError
         if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
             || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC)) {
-            return "There isn’t enough free space on this phone."
+            return String(localized: "There isn’t enough free space on this phone.")
         }
         return error.localizedDescription
     }

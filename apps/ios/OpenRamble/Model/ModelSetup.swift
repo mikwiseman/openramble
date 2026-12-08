@@ -59,7 +59,7 @@ final class ModelSetup {
         self.discardArrived = discardArrived
         self.byteCount = byteCount
         self.engineDirectory = engineDirectory
-        if store == nil { phase = .failed("The app’s model description is missing.") }
+        if store == nil { phase = .failed(String(localized: "The app’s model description is missing.")) }
     }
 
     /// The app's setup: the bundled manifest, the models folder the app
@@ -214,15 +214,16 @@ final class ModelSetup {
         switch error {
         case .notEnoughDiskSpace(let required, let available):
             let format = ByteCountFormatStyle(style: .file)
-            return "There isn’t enough free space. The model needs \(required.formatted(format)), and this iPhone has \(available.formatted(format)) free."
+            let needed = required.formatted(format), free = available.formatted(format)
+            return String(localized: "There isn’t enough free space. The model needs \(needed), and this iPhone has \(free) free.")
         case .download:
-            return "The download stopped. Try again when you’re online."
+            return String(localized: "The download stopped. Try again when you’re online.")
         case .verification:
-            return "The download arrived damaged and was thrown away. Try again."
+            return String(localized: "The download arrived damaged and was thrown away. Try again.")
         case .manifest, .install, .repairRequired, .importSource:
-            return "The model could not be installed. Try again."
+            return String(localized: "The model could not be installed. Try again.")
         case .cancelled:
-            return "The download was cancelled."
+            return String(localized: "The download was cancelled.")
         }
     }
 

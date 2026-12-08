@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 /// Settings: the system's own list and switches, tinted ink, on the page
@@ -34,8 +35,14 @@ struct SettingsView: View {
                     } label: {
                         LabeledContent {
                             let count = words.entries.count + words.snippets.count
-                            Text(count == 0 ? "None yet" : "\(count)")
-                                .monospacedDigit()
+                            Group {
+                                if count == 0 {
+                                    Text("None yet")
+                                } else {
+                                    Text(count, format: .number)
+                                }
+                            }
+                            .monospacedDigit()
                         } label: {
                             row("Your Words", tool: "ic-words")
                         }
@@ -45,11 +52,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
+                    Button { Self.openSettings() } label: {
                         leaving(row("Dictation Keyboard", tool: "ic-key"))
                     }
                 } footer: {
@@ -65,12 +68,24 @@ struct SettingsView: View {
                     note("Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately.")
                 }
 
+                // The app speaks the iPhone's language; iOS keeps a choice for
+                // this app alone in its own Settings page, where this leads.
+                Section {
+                    Button { Self.openSettings() } label: {
+                        leaving(LabeledContent {
+                            Text(verbatim: Self.languageName)
+                        } label: {
+                            row("Language", tool: "ic-settings")
+                        })
+                    }
+                }
+
                 Section {
                     LabeledContent {
                         Text(DownloadPace.size(setup.byteCount))
                             .monospacedDigit()
                     } label: {
-                        row(setup.modelName, tool: "ic-microphone")
+                        row(verbatim: setup.modelName, tool: "ic-microphone")
                     }
                     .accessibilityElement(children: .combine)
                     speakers
@@ -117,7 +132,7 @@ struct SettingsView: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 24) {
                         note("Nothing you say leaves this iPhone. Takes, their recordings, your words and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
-                        Text("OpenRamble \(Self.version)")
+                        Text(verbatim: "OpenRamble \(Self.version)")
                             .typeset(Bauspiel.Typography.meta)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .frame(maxWidth: .infinity)
@@ -175,7 +190,7 @@ struct SettingsView: View {
                     Button("cancel") { diarization.cancel() }
                         .buttonStyle(.quiet)
                 }
-                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : "speaker identification")
+                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "speaker identification"))
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }
@@ -194,16 +209,24 @@ struct SettingsView: View {
                 if case let .failed(reason) = diarization.phase {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         SignView(sign: .needsYou, size: 16)
-                        note(reason)
+                        noteText(Text(reason))
                     }
                 }
             }
         }
     }
 
-    private func row(_ title: String, tool: String) -> some View {
+    private func row(_ title: LocalizedStringKey, tool: String) -> some View {
+        row(Text(title), tool: tool)
+    }
+
+    private func row(verbatim title: String, tool: String) -> some View {
+        row(Text(verbatim: title), tool: tool)
+    }
+
+    private func row(_ title: Text, tool: String) -> some View {
         Label {
-            Text(title)
+            title
         } icon: {
             icon(tool)
                 .foregroundStyle(Bauspiel.Palette.ink)
@@ -227,20 +250,25 @@ struct SettingsView: View {
             label
             Spacer(minLength: 0)
             Image("ic-forward-16")
+                .flipsForRightToLeftLayoutDirection(true)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .accessibilityHidden(true)
         }
     }
 
-    private func header(_ title: String) -> some View {
+    private func header(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .typeset(Bauspiel.Typography.smallLabel)
             .foregroundStyle(Bauspiel.Palette.grey)
             .textCase(nil)
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text)
+    private func note(_ text: LocalizedStringKey) -> some View {
+        noteText(Text(text))
+    }
+
+    private func noteText(_ text: Text) -> some View {
+        text
             .typeset(Bauspiel.Typography.note)
             .foregroundStyle(Bauspiel.Palette.grey)
             .fixedSize(horizontal: false, vertical: true)
@@ -253,6 +281,18 @@ struct SettingsView: View {
             ? Bauspiel.UIPalette.grey.resolvedColor(with: traits)
             : Bauspiel.UIPalette.ink.resolvedColor(with: traits)
     })
+
+    /// Settings, at this app's own page: its Language, and the keyboards.
+    private static func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    /// The language the app speaks now, in its own name: "Русский".
+    static var languageName: String {
+        AppLanguage.preferred(by: Bundle.main.preferredLocalizations).title
+    }
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

@@ -70,18 +70,10 @@ enum TakeShare {
         return String(format: "OpenRamble %04d-%02d-%02d %02d-%02d", y, m, d, h, min)
     }
 
-    /// Human-readable file size in tabular form: "840 B", "9 KB", "1.4 MB".
-    static func byteSizeText(_ bytes: Int64) -> String {
-        let clamped = max(0, bytes)
-        if clamped < 1_000 {
-            return "\(clamped) B"
-        }
-        if clamped < 1_000_000 {
-            let kb = max(1, Int((Double(clamped) / 1_000).rounded()))
-            return "\(kb) KB"
-        }
-        let mb = Double(clamped) / 1_000_000
-        return "\(mb.formatted(.number.precision(.fractionLength(1)))) MB"
+    /// A file's size in the system's own words: "840 bytes", "9 kB", "1.5 MB"
+    /// in English, "1,5 МБ" in Russian.
+    static func byteSizeText(_ bytes: Int64, locale: Locale = .autoupdatingCurrent) -> String {
+        max(0, bytes).formatted(.byteCount(style: .file, spellsOutZero: false).locale(locale))
     }
 
     static func fileSize(at url: URL) -> Int64? {

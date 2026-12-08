@@ -101,7 +101,7 @@ enum ShareSheetPresenter {
             }
             return present(items: items, onComplete: onComplete)
         } catch {
-            onFailure?("Could not prepare this take for sharing.")
+            onFailure?(String(localized: "Could not prepare this take for sharing."))
             return false
         }
     }

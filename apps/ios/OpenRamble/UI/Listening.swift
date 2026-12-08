@@ -83,6 +83,9 @@ struct LiveSkyline: View {
             }
         }
         .frame(height: unit * 4.2, alignment: .bottom)
+        // A voice in time, not text: the newest sound is on the right in
+        // Hebrew too.
+        .environment(\.layoutDirection, .leftToRight)
         .onAppear { sky = Skyline(reduceMotion: reduceMotion) }
         .onChange(of: reduceMotion) { _, reduce in sky = Skyline(reduceMotion: reduce) }
         .onChange(of: levels) { _, levels in

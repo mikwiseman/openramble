@@ -1,0 +1,1059 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ of %@ MB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ MB"
+          }
+        }
+      }
+    },
+    "%@ · continuing" : {
+
+    },
+    "%@ · ready to send" : {
+
+    },
+    "%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@, waiting for the network" : {
+
+    },
+    "%lld added, %lld changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld added, %2$lld changed."
+          }
+        }
+      }
+    },
+    "%lld characters" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld characters inline" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character inline"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters inline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries added." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry added."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries added."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries changed." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry changed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries changed."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld speakers" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld speaker"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld speakers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "2 files · .txt and .%@" : {
+
+    },
+    "25 European languages detected automatically" : {
+
+    },
+    "A word, written your way" : {
+
+    },
+    "Action button" : {
+
+    },
+    "Add from a File" : {
+
+    },
+    "Add the OpenRamble control to Control Center or your Lock Screen to start and stop takes without unlocking." : {
+
+    },
+    "Audio" : {
+
+    },
+    "Clean Verbatim" : {
+
+    },
+    "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing." : {
+
+    },
+    "Clear" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close search" : {
+
+    },
+    "Comparison" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue Recording" : {
+
+    },
+    "Continue a take on your Mac" : {
+
+    },
+    "Continue recording" : {
+
+    },
+    "Control Center and Lock Screen" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Each Take" : {
+
+    },
+    "Could not open the share sheet." : {
+
+    },
+    "Could not prepare this take for sharing." : {
+
+    },
+    "Custom spellings and spoken triggers that expand into links or templates. Moves with the Mac app as one file." : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete Take" : {
+
+    },
+    "Delete this take?" : {
+
+    },
+    "Dictate" : {
+
+    },
+    "Dictate and insert voice snippets inside Messages, Telegram, WhatsApp, Mail, Safari, and Notes." : {
+
+    },
+    "Dictation Keyboard" : {
+
+    },
+    "Discard" : {
+
+    },
+    "Discard New Part" : {
+
+    },
+    "Discard the new recording?" : {
+
+    },
+    "Done" : {
+
+    },
+    "Download speaker identification, %@" : {
+
+    },
+    "Download, %@" : {
+
+    },
+    "Downloads the voice model." : {
+
+    },
+    "Dynamic Island and Lock Screen privacy" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Every entry in that file is already here." : {
+
+    },
+    "Every take keeps its recording. Open a take and tap any word to jump playback straight to that moment." : {
+
+    },
+    "Every word you type has to be in the take, in any order." : {
+
+    },
+    "Everything stays on this iPhone" : {
+
+    },
+    "Excluded from iCloud Backup" : {
+
+    },
+    "Finds a take by its words." : {
+
+    },
+    "Formats spoken items into a clean bulleted list." : {
+
+    },
+    "Get Latest Take" : {
+
+    },
+    "Getting ready" : {
+
+    },
+    "Heard as, if it comes out differently" : {
+
+    },
+    "How It Works" : {
+
+    },
+    "How each feature works on this iPhone, offline." : {
+
+    },
+    "Identify Speakers" : {
+
+    },
+    "Insert exact text or link" : {
+
+    },
+    "Its words and its recording are removed from this iPhone." : {
+
+    },
+    "Keeps listening when locked" : {
+
+    },
+    "Language" : {
+
+    },
+    "Latest Take" : {
+
+    },
+    "Let's meet Wednesday." : {
+
+    },
+    "Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately." : {
+
+    },
+    "Listening" : {
+
+    },
+    "Live Activities show recording status and word count only. Your spoken words never appear on the Lock Screen." : {
+
+    },
+    "Local-only clipboard" : {
+
+    },
+    "More" : {
+
+    },
+    "New recording kept." : {
+
+    },
+    "No words were heard in this recording." : {
+
+    },
+    "None yet" : {
+
+    },
+    "Nothing new heard." : {
+
+    },
+    "Nothing you say leaves this iPhone. Takes, their recordings, your words and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model." : {
+
+    },
+    "Offline speaker identification" : {
+
+    },
+    "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items." : {
+
+    },
+    "Open Audio File" : {
+
+    },
+    "Open OpenRamble in the list and turn on Allow Full Access." : {
+
+    },
+    "Open OpenRamble once to allow the microphone." : {
+
+    },
+    "Open OpenRamble once to download its voice model." : {
+
+    },
+    "Open Settings on this iPhone." : {
+
+    },
+    "Open iOS Settings, tap Action Button, choose Controls, and pick Dictate to start recording with one press." : {
+
+    },
+    "OpenRamble Dictionary" : {
+
+    },
+    "OpenRamble Take" : {
+
+    },
+    "OpenRamble listens to the recording once more. The new words replace these, with any changes you made." : {
+
+    },
+    "Over %lld characters. Sharing as a .txt file works reliably in Telegram and chat apps." : {
+
+    },
+    "Pause" : {
+
+    },
+    "Play" : {
+
+    },
+    "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight." : {
+
+    },
+    "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece." : {
+
+    },
+    "Press, speak, press again. Your words are written on this iPhone." : {
+
+    },
+    "Privacy Policy" : {
+
+    },
+    "Ready for your keyboard. Return to your app to insert." : {
+
+    },
+    "Recognition runs on the iPhone processor with OpenRamble’s own engine, so you can lock the screen or switch apps while recording." : {
+
+    },
+    "Record" : {
+
+    },
+    "Recording time" : {
+
+    },
+    "Records more audio onto the end of this take." : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove Voice Model" : {
+
+    },
+    "Remove the voice model?" : {
+
+    },
+    "Removes the phrase or sentence you said right before it." : {
+
+    },
+    "Replay Walkthrough" : {
+
+    },
+    "Restore with one tap" : {
+
+    },
+    "Rewrite" : {
+
+    },
+    "Rewrite or summarize any take" : {
+
+    },
+    "Rewrites run strictly on this iPhone with zero cloud requests, and you can restore your original spoken words with one tap." : {
+
+    },
+    "Rewritten on this iPhone." : {
+
+    },
+    "Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording." : {
+
+    },
+    "Runs on this iPhone for offline speech recognition and speaker identification." : {
+
+    },
+    "Russian fillers" : {
+
+    },
+    "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template." : {
+
+    },
+    "Say “bullet point” or “new bullet” to format spoken items as a list automatically." : {
+
+    },
+    "Search" : {
+
+    },
+    "Search your history and Spotlight" : {
+
+    },
+    "Section" : {
+
+    },
+    "Send it to john dot smith at example dot com." : {
+
+    },
+    "Send it to john.smith@example.com." : {
+
+    },
+    "Settings" : {
+
+    },
+    "Share" : {
+
+    },
+    "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File." : {
+
+    },
+    "Share as a File" : {
+
+    },
+    "Share from Telegram, WhatsApp, or Files" : {
+
+    },
+    "Show Takes in Spotlight" : {
+
+    },
+    "Siri and Shortcuts" : {
+
+    },
+    "Source on GitHub" : {
+
+    },
+    "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more, one language per take, without changing a setting." : {
+
+    },
+    "Speaker %lld" : {
+
+    },
+    "Speaker Identification" : {
+
+    },
+    "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry." : {
+
+    },
+    "Starts a new paragraph or adds a line break. Also works in Russian as “новый абзац” and “новая строка”." : {
+
+    },
+    "Starts listening." : {
+
+    },
+    "Starts recording a take, or stops the one being recorded. The words are written on this device and copied." : {
+      "extractionState" : "manual"
+    },
+    "Step %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "Stop" : {
+
+    },
+    "Stop Recording" : {
+      "extractionState" : "manual"
+    },
+    "Stops listening and keeps your earlier recording untouched." : {
+
+    },
+    "Stops listening and throws this take away." : {
+
+    },
+    "Stops listening and writes your words." : {
+
+    },
+    "Stops the take and writes its words." : {
+      "extractionState" : "manual"
+    },
+    "Summarize" : {
+
+    },
+    "Tap Add New Keyboard and pick OpenRamble." : {
+
+    },
+    "Tap General, then Keyboard, then Keyboards." : {
+
+    },
+    "Tap any word to hear it" : {
+
+    },
+    "Teach OpenRamble a name or a term once. It listens for it, and writes it your way in every take." : {
+
+    },
+    "Teach custom names and spoken triggers in Settings, under Your Words. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan." : {
+
+    },
+    "That audio could not be read." : {
+
+    },
+    "That file could not be opened. %@" : {
+
+    },
+    "The 14 MB speaker model bundled with OpenRamble Voice separates different voices in multi-person recordings and voice notes on this iPhone." : {
+
+    },
+    "The app’s model description is missing." : {
+
+    },
+    "The download arrived damaged and was thrown away. Try again." : {
+
+    },
+    "The download stopped. Try again when you’re online." : {
+
+    },
+    "The download was cancelled." : {
+
+    },
+    "The list of takes could not be read and was set aside." : {
+
+    },
+    "The microphone did not start." : {
+
+    },
+    "The microphone did not start. %@" : {
+
+    },
+    "The microphone is off for OpenRamble." : {
+
+    },
+    "The model could not be installed. Try again." : {
+
+    },
+    "The new part could not be written. %@" : {
+
+    },
+    "The new recording is missing." : {
+
+    },
+    "The recording is kept." : {
+
+    },
+    "The recording is missing." : {
+
+    },
+    "The speaker model could not be downloaded." : {
+
+    },
+    "The take could not be written again. Its words are as they were." : {
+
+    },
+    "The voice model could not be opened. Remove it in Settings and download it again." : {
+
+    },
+    "The voice model is downloaded once and stays on this iPhone." : {
+
+    },
+    "The voice model is not open yet." : {
+
+    },
+    "The voice model is not open." : {
+
+    },
+    "The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices." : {
+
+    },
+    "The words could not be written." : {
+
+    },
+    "The words of your most recent take." : {
+
+    },
+    "The words were not written." : {
+
+    },
+    "There are no takes yet." : {
+
+    },
+    "There isn’t enough free space on this phone." : {
+
+    },
+    "There isn’t enough free space. The model needs %@, and this iPhone has %@ free." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There isn’t enough free space. The model needs %1$@, and this iPhone has %2$@ free."
+          }
+        }
+      }
+    },
+    "This audio format could not be read." : {
+
+    },
+    "This file has no sound in it." : {
+
+    },
+    "Too short to hear anything." : {
+
+    },
+    "Topic" : {
+
+    },
+    "Try" : {
+
+    },
+    "Turn on OpenRamble in Settings, Keyboards, with Allow Full Access, to dictate and insert snippets from any app. The keyboard has no network code." : {
+
+    },
+    "Turn on the dictation keyboard, or start a take from your Lock Screen and the Action button." : {
+
+    },
+    "Um, let's meet Tuesday, scratch that, let's meet Wednesday." : {
+
+    },
+    "Use Siri to start dictation, or build a Shortcut that turns any audio file into text offline." : {
+
+    },
+    "Voice model" : {
+
+    },
+    "When Copy Each Take is on, copied words stay on this iPhone only and are never sent to Universal Clipboard on other devices." : {
+
+    },
+    "When I say, for example my calendar" : {
+
+    },
+    "When you view a take on iPhone, local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage." : {
+
+    },
+    "Words and voice snippets" : {
+
+    },
+    "Words appear on this iPhone as you talk, and are copied when you stop." : {
+
+    },
+    "Words appear while you speak" : {
+
+    },
+    "Write Again" : {
+
+    },
+    "Write Audio as Text" : {
+
+    },
+    "Write this take again?" : {
+
+    },
+    "Writes the words spoken in an audio file, on this device. The file is kept as a take in OpenRamble." : {
+
+    },
+    "Writing was stopped." : {
+
+    },
+    "You can leave the app. The download carries on." : {
+
+    },
+    "You can open this again from the more button, under How It Works." : {
+
+    },
+    "Your Words" : {
+
+    },
+    "Your earlier take and its recording stay untouched." : {
+
+    },
+    "Your takes could not be saved: %@" : {
+
+    },
+    "Your takes stay. To write new ones, the model is downloaded again." : {
+
+    },
+    "Your takes, recordings, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app." : {
+
+    },
+    "Your words could not be read and were set aside." : {
+
+    },
+    "Your words could not be saved: %@" : {
+
+    },
+    "about %@ left" : {
+
+    },
+    "action items" : {
+
+    },
+    "add" : {
+
+    },
+    "any app" : {
+
+    },
+    "audio" : {
+
+    },
+    "back" : {
+
+    },
+    "bullet list" : {
+
+    },
+    "cancel" : {
+
+    },
+    "clean up" : {
+
+    },
+    "continue" : {
+
+    },
+    "continuing" : {
+
+    },
+    "copied" : {
+
+    },
+    "correction" : {
+
+    },
+    "decisions" : {
+
+    },
+    "deleted" : {
+
+    },
+    "details" : {
+
+    },
+    "dictation" : {
+
+    },
+    "download\n%@" : {
+
+    },
+    "download · %@" : {
+
+    },
+    "email address" : {
+
+    },
+    "from a file" : {
+
+    },
+    "from anywhere" : {
+
+    },
+    "getting ready" : {
+
+    },
+    "getting speakers ready" : {
+
+    },
+    "guide" : {
+
+    },
+    "heard as %@" : {
+
+    },
+    "hide details" : {
+
+    },
+    "how it works" : {
+
+    },
+    "iOS requires Allow Full Access so the keyboard can hand off audio to the OpenRamble app on this iPhone. The keyboard has no network code." : {
+
+    },
+    "in any app." : {
+
+    },
+    "kept" : {
+
+    },
+    "less than a minute left" : {
+
+    },
+    "listening" : {
+
+    },
+    "live words" : {
+
+    },
+    "new part kept" : {
+
+    },
+    "not in history." : {
+
+    },
+    "not written" : {
+
+    },
+    "nothing heard" : {
+
+    },
+    "open questions" : {
+
+    },
+    "open settings" : {
+
+    },
+    "original" : {
+
+    },
+    "overview" : {
+
+    },
+    "plain text" : {
+
+    },
+    "playback" : {
+
+    },
+    "press and speak." : {
+
+    },
+    "privacy" : {
+
+    },
+    "rewrite" : {
+
+    },
+    "rewrite and Mac" : {
+
+    },
+    "said" : {
+
+    },
+    "say anything." : {
+
+    },
+    "search what you said" : {
+
+    },
+    "settings" : {
+
+    },
+    "share" : {
+
+    },
+    "skip" : {
+
+    },
+    "snippets" : {
+
+    },
+    "speaker identification" : {
+
+    },
+    "spoken commands" : {
+
+    },
+    "start" : {
+
+    },
+    "summary" : {
+
+    },
+    "text" : {
+
+    },
+    "text file" : {
+
+    },
+    "text file & audio" : {
+
+    },
+    "the audio format could not be made" : {
+
+    },
+    "the keyboard" : {
+
+    },
+    "the microphone is not available" : {
+
+    },
+    "the microphone’s audio could not be converted" : {
+
+    },
+    "today" : {
+
+    },
+    "try again" : {
+
+    },
+    "try saying" : {
+
+    },
+    "voice" : {
+
+    },
+    "voice messages" : {
+
+    },
+    "voice notes" : {
+
+    },
+    "voice snippets" : {
+
+    },
+    "waiting for the network" : {
+
+    },
+    "what it does." : {
+
+    },
+    "words" : {
+
+    },
+    "words and Mac" : {
+
+    },
+    "working on this iPhone" : {
+
+    },
+    "writing" : {
+
+    },
+    "writing · %@" : {
+
+    },
+    "written" : {
+
+    },
+    "written in %@" : {
+
+    },
+    "yesterday" : {
+
+    },
+    "your words" : {
+
+    },
+    "zero cloud" : {
+
+    },
+    "“Bullet point” or “новый пункт”" : {
+
+    },
+    "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”" : {
+
+    },
+    "“New paragraph” and “new line”" : {
+
+    },
+    "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”" : {
+
+    },
+    "“Scratch that” or “отмени последнее”" : {
+
+    }
+  },
+  "version" : "1.0"
+}

@@ -155,8 +155,7 @@ struct SetupView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Voice model")
-                .accessibilityValue(DownloadPace.sizes(received: received, total: total)
-                    + (stalled ? ", waiting for the network" : ""))
+                .accessibilityValue(spokenSizes(received, total, stalled: stalled))
                 if stalled {
                     Text("waiting for the network")
                         .typeset(Bauspiel.Typography.smallLabel)
@@ -185,6 +184,11 @@ struct SetupView: View {
             .buttonStyle(.quiet)
         Button("how it works") { showsGuide = true }
             .buttonStyle(.quiet)
+    }
+
+    private func spokenSizes(_ received: Int64, _ total: Int64, stalled: Bool) -> String {
+        let sizes = DownloadPace.sizes(received: received, total: total)
+        return stalled ? String(localized: "\(sizes), waiting for the network") : sizes
     }
 
     private func sizes(_ received: Int64, _ total: Int64) -> some View {

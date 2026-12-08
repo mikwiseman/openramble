@@ -1,0 +1,17 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The OpenRamble keyboard listens while you speak and writes your words on this iPhone. The recording is never sent anywhere."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

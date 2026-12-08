@@ -53,7 +53,7 @@ struct TakeShareSheet: View {
                     }
 
                     if isLong {
-                        Text("Over \(TakeShare.inlineTextLimit.formatted()) characters. Sharing as a .txt file works reliably in Telegram and chat apps.")
+                        Text("Over \(TakeShare.inlineTextLimit) characters. Sharing as a .txt file works reliably in Telegram and chat apps.")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
@@ -113,10 +113,9 @@ struct TakeShareSheet: View {
     private var facts: String {
         var parts: [String] = []
         if item.hasWords {
-            let words = Dictation.wordCount(item.text)
-            parts.append(words == 1 ? "1 word" : "\(words.formatted()) words")
+            parts.append(String(localized: "\(Dictation.wordCount(item.text)) words"))
             if isLong {
-                parts.append("\(item.text.utf16.count.formatted()) characters")
+                parts.append(String(localized: "\(item.text.utf16.count) characters"))
             }
         }
         let length = Take.length(item.duration)
@@ -129,13 +128,13 @@ struct TakeShareSheet: View {
     private func title(for format: TakeShare.Format) -> String {
         switch format {
         case .text:
-            isLong ? "plain text" : "text"
+            isLong ? String(localized: "plain text") : String(localized: "text")
         case .textFile:
-            "text file"
+            String(localized: "text file")
         case .audio:
-            "audio"
+            String(localized: "audio")
         case .textFileAndAudio:
-            "text file & audio"
+            String(localized: "text file & audio")
         }
     }
 
@@ -143,11 +142,10 @@ struct TakeShareSheet: View {
         switch format {
         case .text:
             if isLong {
-                return "\(item.text.utf16.count.formatted()) characters inline"
+                return String(localized: "\(item.text.utf16.count) characters inline")
             }
-            let words = Dictation.wordCount(item.text)
-            let count = words == 1 ? "1 word" : "\(words.formatted()) words"
-            return "\(count) · ready to send"
+            let count = String(localized: "\(Dictation.wordCount(item.text)) words")
+            return String(localized: "\(count) · ready to send")
         case .textFile:
             return "\(baseName).txt · \(TakeShare.byteSizeText(textBytes))"
         case .audio:
@@ -157,7 +155,7 @@ struct TakeShareSheet: View {
             if let audioBytes { parts.append(TakeShare.byteSizeText(audioBytes)) }
             return parts.isEmpty ? "\(baseName).\(audioExt)" : parts.joined(separator: " · ")
         case .textFileAndAudio:
-            return "2 files · .txt and .\(audioExt)"
+            return String(localized: "2 files · .txt and .\(audioExt)")
         }
     }
 
@@ -187,7 +185,7 @@ struct TakeShareSheet: View {
             }
         )
         if !presented && errorMessage == nil {
-            errorMessage = "Could not open the share sheet."
+            errorMessage = String(localized: "Could not open the share sheet.")
         }
     }
 }
@@ -219,6 +217,7 @@ private struct ShareFormatBlock: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image("ic-forward-16")
+                    .flipsForRightToLeftLayoutDirection(true)
                     .foregroundStyle(primary ? Bauspiel.Palette.onInk.opacity(0.75) : Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
             }

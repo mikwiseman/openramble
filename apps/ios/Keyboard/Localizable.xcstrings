@@ -1,0 +1,93 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Allow Full Access in Settings, Keyboards, to speak here." : {
+
+    },
+    "Delete" : {
+
+    },
+    "Hold to speak and let go, or press once to start and again to stop." : {
+
+    },
+    "I heard no words." : {
+
+    },
+    "Listening" : {
+
+    },
+    "Next keyboard" : {
+
+    },
+    "Not written here. This take is waiting in OpenRamble." : {
+
+    },
+    "Record" : {
+
+    },
+    "Return" : {
+
+    },
+    "Show recent takes" : {
+
+    },
+    "Show voice snippets" : {
+
+    },
+    "Space" : {
+
+    },
+    "Speak with OpenRamble" : {
+
+    },
+    "Starts listening." : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stops listening and writes your words here." : {
+
+    },
+    "Stops listening and writes your words." : {
+
+    },
+    "The field changed. Your words are above." : {
+
+    },
+    "Too short to hear anything." : {
+
+    },
+    "Turn on Allow Full Access in Settings, Keyboards." : {
+
+    },
+    "Undo" : {
+
+    },
+    "Writing your words" : {
+
+    },
+    "Your recent takes appear here, one press to insert." : {
+
+    },
+    "Your words are in." : {
+
+    },
+    "space" : {
+
+    },
+    "speak" : {
+
+    },
+    "the audio format could not be made" : {
+
+    },
+    "the microphone’s audio could not be converted" : {
+
+    },
+    "undo" : {
+
+    }
+  },
+  "version" : "1.0"
+}

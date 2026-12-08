@@ -1,0 +1,76 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Dictate" : {
+
+    },
+    "Open OpenRamble to try again." : {
+
+    },
+    "Record" : {
+
+    },
+    "Record a take. The words are written on this device and copied." : {
+
+    },
+    "Starts listening." : {
+
+    },
+    "Starts recording a take, or stops the one being recorded. The words are written on this device and copied." : {
+      "extractionState" : "manual"
+    },
+    "Stop" : {
+
+    },
+    "Stop Recording" : {
+      "extractionState" : "manual"
+    },
+    "Stops listening and writes your words." : {
+
+    },
+    "Stops the take and writes its words." : {
+      "extractionState" : "manual"
+    },
+    "copied" : {
+
+    },
+    "dictate" : {
+
+    },
+    "kept" : {
+
+    },
+    "listening" : {
+
+    },
+    "not written" : {
+
+    },
+    "writing" : {
+
+    }
+  },
+  "version" : "1.0"
+}

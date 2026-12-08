@@ -77,10 +77,10 @@ struct DictationLiveActivity: Widget {
     /// A state is a short label: lowercase, no ellipsis.
     static func headline(_ state: DictationActivityAttributes.ContentState) -> String {
         switch state.stage {
-        case .listening: "listening"
-        case .writing: "writing"
-        case .written: "kept"
-        case .failed: "not written"
+        case .listening: String(localized: "listening")
+        case .writing: String(localized: "writing")
+        case .written: String(localized: "kept")
+        case .failed: String(localized: "not written")
         }
     }
 
@@ -91,11 +91,11 @@ struct DictationLiveActivity: Widget {
             return nil
         case .written:
             var parts: [String] = []
-            if let words = state.wordCount { parts.append(words == 1 ? "1 word" : "\(words) words") }
-            if state.copied { parts.append("copied") }
+            if let words = state.wordCount { parts.append(String(localized: "\(words) words")) }
+            if state.copied { parts.append(String(localized: "copied")) }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case .failed:
-            return "Open OpenRamble to try again."
+            return String(localized: "Open OpenRamble to try again.")
         }
     }
 }

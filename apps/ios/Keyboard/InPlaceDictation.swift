@@ -191,7 +191,7 @@ final class InPlaceDictation {
         guard duration >= Self.shortestTake else {
             live?.cancel()
             KeyboardTakes.remove(take.id, in: take.folder)
-            return .nothing("Too short to hear anything.")
+            return .nothing(String(localized: "Too short to hear anything."))
         }
         // The microphone is closed, so its stream ends: wait until the page
         // has heard all of it, then ask for the last words.
@@ -214,7 +214,7 @@ final class InPlaceDictation {
             // next opens. The engine is opened afresh for the next take.
             opening = nil
             await writer.unload()
-            return .nothing("Not written here. This take is waiting in OpenRamble.")
+            return .nothing(String(localized: "Not written here. This take is waiting in OpenRamble."))
         }
         let passed = stoppedAt.duration(to: .now).components
         try? KeyboardTakes.save(
@@ -225,7 +225,7 @@ final class InPlaceDictation {
             in: take.folder
         )
         wordsArrived += 1
-        return words.text.isEmpty ? .nothing("I heard no words.") : .words(words.text)
+        return words.text.isEmpty ? .nothing(String(localized: "I heard no words.")) : .words(words.text)
     }
 
     // MARK: - The model

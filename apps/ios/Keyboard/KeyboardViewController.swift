@@ -92,7 +92,7 @@ final class KeyboardViewController: UIInputViewController {
         refreshTakes()
         if let pending = KeyboardBridge.consumePendingInsertion() {
             insert(pending)
-            say("Your words are in.")
+            say(String(localized: "Your words are in."))
         }
     }
 
@@ -162,7 +162,7 @@ final class KeyboardViewController: UIInputViewController {
                 if place == self.place {
                     insert(text)
                 } else if place.visit == visit {
-                    say("The field changed. Your words are above.")
+                    say(String(localized: "The field changed. Your words are above."))
                 }
             case let .nothing(sentence):
                 if let sentence { say(sentence) }
@@ -237,7 +237,7 @@ final class KeyboardViewController: UIInputViewController {
     /// Listens in OpenRamble itself, where the keyboard cannot.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = "Turn on Allow Full Access in Settings, Keyboards."
+            state.statusBanner = String(localized: "Turn on Allow Full Access in Settings, Keyboards.")
             return
         }
         var responder: UIResponder? = self
@@ -361,7 +361,7 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note("Allow Full Access in Settings, Keyboards, to speak here.", in: Bauspiel.Palette.grey)
+            note(String(localized: "Allow Full Access in Settings, Keyboards, to speak here."), in: Bauspiel.Palette.grey)
         } else if dictation.phase == .idle {
             Text("speak")
                 .typeset(Bauspiel.Typography.heading)
@@ -476,7 +476,7 @@ private struct KeyboardBarView: View {
     }
 
     private func key(
-        width: CGFloat? = nil, label: String, action: @escaping () -> Void,
+        width: CGFloat? = nil, label: LocalizedStringKey, action: @escaping () -> Void,
         @ViewBuilder content: () -> some View
     ) -> some View {
         Button(action: action) {
