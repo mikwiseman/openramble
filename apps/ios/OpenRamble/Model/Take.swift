@@ -34,6 +34,15 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     var writtenIn: TimeInterval?
     /// Optional on-device speaker diarization turns for multi-speaker takes.
     var speakerSegments: [DiarizationSegment]?
+    /// A newly recorded continuation segment waiting to be written and merged
+    /// onto this take. Kept on disk so quitting mid-continuation never loses audio.
+    var pendingContinuation: PendingContinuation?
+
+    struct PendingContinuation: Codable, Equatable, Sendable {
+        var audioFileName: String
+        var baseText: String
+        var baseDuration: TimeInterval
+    }
 
     enum Source: String, Codable, Sendable {
         case microphone
@@ -48,7 +57,8 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         state: State = .writing,
         audioFileName: String? = nil,
         source: Source = .microphone,
-        speakerSegments: [DiarizationSegment]? = nil
+        speakerSegments: [DiarizationSegment]? = nil,
+        pendingContinuation: PendingContinuation? = nil
     ) {
         self.id = id
         self.recordedAt = recordedAt
@@ -58,6 +68,7 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         self.audioFileName = audioFileName
         self.source = source
         self.speakerSegments = speakerSegments
+        self.pendingContinuation = pendingContinuation
     }
 
     var hasWords: Bool {

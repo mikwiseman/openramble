@@ -25,7 +25,9 @@ struct TakeView: View {
     @State private var timeline: WordTimeline?
     @State private var confirmsDelete = false
     @State private var confirmsWritingAgain = false
+    @State private var confirmsDiscardContinuation = false
     @State private var copied = false
+    @State private var shareItem: TakeShareItem?
     @State private var workingIntelligence = false
     @State private var previousBeforeRewrite: String?
     @State private var activeSummary: MeetingSummary?
@@ -45,7 +47,9 @@ struct TakeView: View {
     }
 
     private func page(_ take: Take) -> some View {
-        content(take)
+        let continuing = dictation.isRecordingContinuation(of: take.id)
+        let writingContinuation = dictation.isWritingContinuation(of: take.id)
+        return content(take, continuing: continuing, writingContinuation: writingContinuation)
             .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Bauspiel.Palette.page, for: .navigationBar)
@@ -56,9 +60,13 @@ struct TakeView: View {
                 align()
             }
             .onChange(of: take.text) { _, written in
-                // The words arrived, or were written again, while this page was open.
+                // The words arrived, were continued, or were written again while this page was open.
                 guard !editing else { return }
                 text = written
+                align()
+            }
+            .onChange(of: take.duration) { _, _ in
+                guard !editing else { return }
                 align()
             }
             .task(id: text) {
@@ -72,20 +80,54 @@ struct TakeView: View {
                 player.stop()
                 save()
             }
-            .toolbar { toolbar(take) }
-            .toolbar(editing ? .hidden : .visible, for: .bottomBar)
+            .toolbar { toolbar(take, continuing: continuing) }
+            .toolbar(editing || continuing ? .hidden : .visible, for: .bottomBar)
             .overlay(alignment: .bottom) {
-                NoticeView().padding(.bottom, 12)
+                if !continuing {
+                    NoticeView().padding(.bottom, 12)
+                }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                banner
+                banner(for: take, continuing: continuing, writingContinuation: writingContinuation)
                     .animation(reduceMotion ? nil : Bauspiel.Motion.capsuleIn, value: workingIntelligence)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if continuing {
+                    VStack(spacing: 16) {
+                        NoticeView()
+                        LiveSkyline(levels: dictation.levels)
+                            .transition(.opacity)
+                        ListeningControls(
+                            discardHint: "Stops listening and keeps your earlier recording untouched."
+                        )
+                    }
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(Bauspiel.Palette.page)
+                    .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
+            .sheet(item: $shareItem) { item in
+                TakeShareSheet(item: item)
             }
             .sheet(item: Binding(
                 get: { activeSummary.map { SummarySheetItem(summary: $0) } },
                 set: { if $0 == nil { activeSummary = nil } }
             )) { item in
                 TakeSummarySheet(summary: item.summary)
+            }
+            .confirmationDialog(
+                "Discard the new recording?",
+                isPresented: $confirmsDiscardContinuation,
+                titleVisibility: .visible
+            ) {
+                Button("Discard New Part") {
+                    dictation.discardPendingContinuation(take.id)
+                }
+            } message: {
+                Text("Your earlier take and its recording stay untouched.")
             }
             .userActivity(KeyboardBridge.handoffActivityType, isActive: take.hasWords) { activity in
                 activity.title = "OpenRamble Take"
@@ -94,8 +136,13 @@ struct TakeView: View {
             }
     }
 
-    /// One line above the words while a rewrite works, after it, or when it failed.
-    @ViewBuilder private var banner: some View {
+    /// One line above the words while a rewrite works, after it, when a
+    /// continuation awaits retry, or when something failed.
+    @ViewBuilder private func banner(
+        for take: Take,
+        continuing: Bool,
+        writingContinuation: Bool
+    ) -> some View {
         if workingIntelligence {
             bannerRow {
                 WritingDots(dot: 4)
@@ -103,6 +150,19 @@ struct TakeView: View {
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 0)
+            }
+        } else if !continuing, !writingContinuation, take.pendingContinuation != nil {
+            bannerRow {
+                SignView(sign: .needsYou, size: 16)
+                Text("New recording kept.")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 8)
+                Button("try again") {
+                    Task { await dictation.retryContinuation(take.id) }
+                }
+                .buttonStyle(.quiet)
+                closeButton { confirmsDiscardContinuation = true }
             }
         } else if let original = previousBeforeRewrite {
             bannerRow {
@@ -154,20 +214,20 @@ struct TakeView: View {
         .accessibilityLabel("Close")
     }
 
-    @ToolbarContentBuilder private func toolbar(_ take: Take) -> some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
                 Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()).lowercased())
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                Text(details(take))
+                Text(continuing ? "continuing" : details(take))
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }
             .lineLimit(1)
             .accessibilityElement(children: .combine)
         }
-        if take.state == .written {
+        if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
                 if editing {
                     Button("Done", systemImage: "checkmark") { endEditing() }
@@ -192,6 +252,22 @@ struct TakeView: View {
             }
         }
         ToolbarSpacer(.flexible, placement: .bottomBar)
+        if dictation.canContinue(take) {
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    startContinuing(take)
+                } label: {
+                    Label {
+                        Text("Continue")
+                    } icon: {
+                        Sign.record.image(size: 20).renderingMode(.original)
+                    }
+                }
+                .accessibilityLabel("Continue recording")
+                .accessibilityHint("Records more audio onto the end of this take.")
+            }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
         ToolbarItemGroup(placement: .bottomBar) {
             if take.hasWords {
                 Button {
@@ -214,7 +290,11 @@ struct TakeView: View {
                         }
                     }
                 }
-                ShareLink(item: text) {
+            }
+            if take.hasWords || store.audioURL(for: take) != nil {
+                Button {
+                    openShare(take)
+                } label: {
                     Label { Text("Share") } icon: { Tool.image("ic-share") }
                 }
             }
@@ -238,22 +318,17 @@ struct TakeView: View {
                         }
                         .disabled(workingIntelligence)
                     }
-                    if store.audioURL(for: take) != nil, take.state != .writing {
+                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
                         Button("Write Again") { confirmsWritingAgain = true }
                     }
                 }
                 // The recording and the take, each with its drawing.
                 Section {
-                    if let audio = store.audioURL(for: take) {
-                        ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
-                            Label { Text("Share Audio") } icon: { Image("ic-sound") }
+                    if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
+                        Button { Task { await runDiarization(audio: audio) } } label: {
+                            Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
                         }
-                        if diarization.isReady, take.state == .written {
-                            Button { Task { await runDiarization(audio: audio) } } label: {
-                                Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
-                            }
-                            .disabled(workingIntelligence)
-                        }
+                        .disabled(workingIntelligence)
                     }
                     // Delete is an ink word: red here means your voice, never danger.
                     Button { confirmsDelete = true } label: {
@@ -284,78 +359,125 @@ struct TakeView: View {
         }
     }
 
-    @ViewBuilder private func content(_ take: Take) -> some View {
+    @ViewBuilder private func content(
+        _ take: Take,
+        continuing: Bool,
+        writingContinuation: Bool
+    ) -> some View {
         let role = WordsSize.for(text).role
-        switch take.state {
-        case .written:
-            if editing {
-                TextEditor(text: $text)
-                    .focused($editorFocused)
-                    .typeset(role)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .tint(Bauspiel.Palette.ink)
-                    .scrollContentBackground(.hidden)
-                    .padding(.horizontal, Self.margin - 5)
-                    .padding(.top, 10)
-            } else {
-                Reader(
-                    lines: lines,
-                    role: role,
-                    // Before the take is played every word is in full ink.
-                    spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
-                    tappable: timeline != nil && store.audioURL(for: take) != nil
-                ) { word in
-                    guard let timeline, let audio = store.audioURL(for: take) else { return }
-                    player.play(audio, from: timeline.start(of: word))
+        if continuing {
+            ContinuationReader(
+                existing: text,
+                settled: dictation.live?.settled ?? "",
+                tentative: dictation.live?.tentative ?? ""
+            )
+        } else if writingContinuation {
+            ContinuationWritingReader(
+                existing: text,
+                progressLabel: WritingLine.label(for: dictation.progress[take.id]),
+                draft: dictation.drafts[take.id]
+            )
+        } else {
+            switch take.state {
+            case .written:
+                if editing {
+                    TextEditor(text: $text)
+                        .focused($editorFocused)
+                        .typeset(role)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .tint(Bauspiel.Palette.ink)
+                        .scrollContentBackground(.hidden)
+                        .padding(.horizontal, Self.margin - 5)
+                        .padding(.top, 10)
+                } else {
+                    Reader(
+                        lines: lines,
+                        role: role,
+                        // Before the take is played every word is in full ink.
+                        spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
+                        tappable: timeline != nil && store.audioURL(for: take) != nil
+                    ) { word in
+                        guard let timeline, let audio = store.audioURL(for: take) else { return }
+                        player.play(audio, from: timeline.start(of: word))
+                    }
                 }
-            }
-        case .writing:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+            case .writing:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            WritingDots(dot: 4)
+                            Text(WritingLine.label(for: dictation.progress[take.id]))
+                                .typeset(Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                        }
+                        .accessibilityElement(children: .combine)
+                        if let draft = dictation.drafts[take.id], !draft.isEmpty {
+                            Text(draft)
+                                .typeset(WordsSize.for(draft).role)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Self.margin)
+                    .padding(.top, 16)
+                    .padding(.bottom, 32)
+                }
+            case .silent:
+                status {
+                    Text("nothing heard")
+                        .typeset(Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    Text("No words were heard in this recording.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+            case let .failed(reason):
+                status {
                     HStack(spacing: 8) {
-                        WritingDots(dot: 4)
-                        Text(WritingLine.label(for: dictation.progress[take.id]))
-                            .typeset(Bauspiel.Typography.smallLabel)
+                        SignView(sign: .needsYou, size: 20)
+                        Text("not written")
+                            .typeset(Bauspiel.Typography.heading)
                             .foregroundStyle(Bauspiel.Palette.ink)
                     }
-                    .accessibilityElement(children: .combine)
-                    if let draft = dictation.drafts[take.id], !draft.isEmpty {
-                        Text(draft)
-                            .typeset(WordsSize.for(draft).role)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
+                    Text(reason)
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("try again") { Task { await dictation.write(take.id) } }
+                        .buttonStyle(.ink)
+                        .padding(.top, 8)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Self.margin)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
-            }
-        case .silent:
-            status {
-                Text("nothing heard")
-                    .typeset(Bauspiel.Typography.heading)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                Text("No words were heard in this recording.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            }
-        case let .failed(reason):
-            status {
-                HStack(spacing: 8) {
-                    SignView(sign: .needsYou, size: 20)
-                    Text("not written")
-                        .typeset(Bauspiel.Typography.heading)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                }
-                Text(reason)
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("try again") { Task { await dictation.write(take.id) } }
-                    .buttonStyle(.ink)
-                    .padding(.top, 8)
             }
         }
+    }
+
+    private func startContinuing(_ take: Take) {
+        player.stop()
+        if editing { endEditing() } else { save() }
+        Task { await dictation.continueRecording(take.id) }
+    }
+
+    private func openShare(_ take: Take) {
+        save()
+        let audio = store.audioURL(for: take)
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty, let audio {
+            ShareSheetPresenter.shareTake(
+                format: .audio,
+                text: "",
+                recordedAt: take.recordedAt,
+                audioURL: audio,
+                onFailure: { dictation.showMessage($0) }
+            )
+            return
+        }
+        shareItem = TakeShareItem(
+            id: take.id,
+            text: text,
+            recordedAt: take.recordedAt,
+            duration: take.duration,
+            audioURL: audio
+        )
     }
 
     static let margin: CGFloat = 20
@@ -480,6 +602,109 @@ struct TakeView: View {
             parts.append("written in \(seconds.formatted(.number.precision(.fractionLength(1)))) s")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Existing take words with live continuation words streaming directly below
+/// them, scrolled so the newest words always stay in view above the skyline.
+private struct ContinuationReader: View {
+    let existing: String
+    let settled: String
+    let tentative: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var combinedLength: String {
+        TakeContinuation.joinText(existing: existing, addition: [settled, tentative].joined(separator: " "))
+    }
+
+    var body: some View {
+        let role = WordsSize.for(combinedLength).role
+        let hasExisting = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasLive = !settled.isEmpty || !tentative.isEmpty
+
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: role.lineHeight * 0.75) {
+                    if hasExisting {
+                        Text(existing)
+                            .typeset(role)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if hasLive {
+                        Text(LivePage.words(settled: settled, tentative: tentative))
+                            .typeset(role)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        HStack(spacing: 8) {
+                            SignView(sign: .listening, size: 16)
+                            Text("listening")
+                                .typeset(Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id("continuation-end")
+                }
+                .padding(.horizontal, TakeView.margin)
+                .padding(.top, 16)
+                .padding(.bottom, 16)
+            }
+            .onAppear {
+                proxy.scrollTo("continuation-end", anchor: .bottom)
+            }
+            .onChange(of: settled + tentative) { _, _ in
+                withAnimation(reduceMotion ? nil : Bauspiel.Motion.move) {
+                    proxy.scrollTo("continuation-end", anchor: .bottom)
+                }
+            }
+        }
+    }
+}
+
+/// Keeps earlier words visible in ink while the newly recorded continuation
+/// finishes writing beneath them.
+private struct ContinuationWritingReader: View {
+    let existing: String
+    let progressLabel: String
+    let draft: String?
+
+    var body: some View {
+        let role = WordsSize.for(TakeContinuation.joinText(existing: existing, addition: draft ?? "")).role
+        let hasExisting = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: role.lineHeight * 0.75) {
+                if hasExisting {
+                    Text(existing)
+                        .typeset(role)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        WritingDots(dot: 4)
+                        Text(progressLabel)
+                            .typeset(Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                    if let draft, !draft.isEmpty {
+                        Text(draft)
+                            .typeset(role)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, TakeView.margin)
+            .padding(.top, 16)
+            .padding(.bottom, 32)
+        }
+        .defaultScrollAnchor(.bottom)
     }
 }
 
@@ -781,7 +1006,9 @@ private struct TakeSummarySheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
-                        ShareLink(item: summary.markdown) {
+                        Button {
+                            ShareSheetPresenter.shareSmartText(summary.markdown)
+                        } label: {
                             Label { Text("Share") } icon: { Tool.image("ic-share") }
                         }
                         Button("Done", systemImage: "checkmark") { dismiss() }

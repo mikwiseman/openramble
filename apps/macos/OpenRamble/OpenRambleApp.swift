@@ -146,7 +146,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         for row in DockMenuPolicy.items(recordingState: state.meetingState) {
             switch row {
             case .openHistory:
-                menu.addItem(makeDockItem(title: L10n.tr("History"), action: #selector(dockOpenHistory)))
+                menu.addItem(makeDockItem(title: L10n.mac("History & Recordings"), action: #selector(dockOpenHistory)))
             case .openSettings:
                 menu.addItem(makeDockItem(title: L10n.tr("Settings…"), action: #selector(dockOpenSettings)))
             case .separator:
@@ -272,6 +272,9 @@ struct OpenRambleApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
+        // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
+        // infinite recursion before any window or accessibility client attaches.
+        AccessibilityLabelRecursionGuard.install()
         // Before anything is drawn: the first window already speaks the Mac's
         // language, without asking on the Welcome screen.
         L10n.shared.followTheMacUntilChosen()
@@ -338,7 +341,7 @@ struct OpenRambleApp: App {
         // History. A `Window` for the same reason Settings is one, sized
         // for content that is unbounded: a person decides how much of a
         // transcript to look at, not the window.
-        Window(L10n.tr("History"), id: RecordingsWindow.windowID) {
+        Window(L10n.mac("History & Recordings"), id: RecordingsWindow.windowID) {
             RecordingsWindow(state: state)
                 .environment(\.locale, L10n.shared.language.locale)
         }
@@ -372,7 +375,7 @@ struct OpenRambleApp: App {
                     WindowFronting.raiseOpenedWindow(id: Self.settingsWindowID)
                 }
                 .keyboardShortcut(",", modifiers: .command)
-                Button(L10n.tr("History")) {
+                Button(L10n.mac("History & Recordings")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }

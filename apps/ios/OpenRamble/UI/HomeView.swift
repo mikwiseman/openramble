@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var query = ""
     /// The take just kept, and when its words reached the clipboard.
     @State private var kept: Kept?
+    @State private var shareItem: TakeShareItem?
     @FocusState private var searchFocused: Bool
 
     struct Kept: Equatable {
@@ -33,8 +34,19 @@ struct HomeView: View {
                     SearchResults(query: query)
                         .transition(.opacity)
                 } else {
-                    TakeList(kept: kept)
-                        .transition(.opacity)
+                    TakeList(
+                        kept: kept,
+                        onContinueInline: { id in
+                            Task { await dictation.continueRecording(id) }
+                        },
+                        onContinueInDetail: { id in
+                            endSearch()
+                            path = [id]
+                            Task { await dictation.continueRecording(id) }
+                        },
+                        onShare: openShare
+                    )
+                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,6 +87,9 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showsGuide) {
                 IOSFeatureGuideSheet()
+            }
+            .sheet(item: $shareItem) { item in
+                TakeShareSheet(item: item)
             }
             .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio, .movie, .audiovisualContent]) { result in
                 switch result {
@@ -121,6 +136,27 @@ struct HomeView: View {
         searching = false
         query = ""
     }
+
+    private func openShare(_ take: Take) {
+        let audio = store.audioURL(for: take)
+        if !take.hasWords, let audio {
+            ShareSheetPresenter.shareTake(
+                format: .audio,
+                text: "",
+                recordedAt: take.recordedAt,
+                audioURL: audio,
+                onFailure: { dictation.showMessage($0) }
+            )
+            return
+        }
+        shareItem = TakeShareItem(
+            id: take.id,
+            text: take.text,
+            recordedAt: take.recordedAt,
+            duration: take.duration,
+            audioURL: audio
+        )
+    }
 }
 
 /// Your history, grouped by day, the newest take at the bottom.
@@ -129,6 +165,9 @@ struct TakeList: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let kept: HomeView.Kept?
+    var onContinueInline: (Take.ID) -> Void = { _ in }
+    var onContinueInDetail: (Take.ID) -> Void = { _ in }
+    var onShare: (Take) -> Void = { _ in }
 
     private var shown: [Take] {
         store.takes.filter { $0.id != dictation.recordingID }
@@ -137,8 +176,10 @@ struct TakeList: View {
     var body: some View {
         let takes = shown
         let live = dictation.live
+        let continuingTake = dictation.isRecording ? dictation.continuingID.flatMap { store.take($0) } : nil
         let hasLiveWords = !(live?.settled ?? "").isEmpty || !(live?.tentative ?? "").isEmpty
-        if takes.isEmpty, !hasLiveWords {
+        let showsLiveRow = dictation.isRecording && (hasLiveWords || continuingTake != nil)
+        if takes.isEmpty, !showsLiveRow {
             EmptyPage()
         } else {
             ScrollView {
@@ -152,15 +193,26 @@ struct TakeList: View {
                             .padding(.top, 20)
                         ForEach(group.takes) { take in
                             NavigationLink(value: take.id) {
-                                TakeRow(take: take, kept: kept?.id == take.id ? kept : nil)
+                                TakeRow(
+                                    take: take,
+                                    kept: kept?.id == take.id ? kept : nil,
+                                    onContinueInline: { onContinueInline(take.id) },
+                                    onContinueInDetail: { onContinueInDetail(take.id) },
+                                    onShare: { onShare(take) }
+                                )
                             }
                             .buttonStyle(RowStyle())
                             .id(take.id)
                         }
                     }
-                    if dictation.isRecording, hasLiveWords, case let .recording(since) = dictation.phase {
-                        LiveRow(since: since, settled: live?.settled ?? "", tentative: live?.tentative ?? "")
-                            .id("live")
+                    if showsLiveRow, case let .recording(since) = dictation.phase {
+                        LiveRow(
+                            since: since,
+                            continuingTake: continuingTake,
+                            settled: live?.settled ?? "",
+                            tentative: live?.tentative ?? ""
+                        )
+                        .id("live")
                     }
                 }
                 .padding(.horizontal, 4)
@@ -210,19 +262,47 @@ struct TakeList: View {
 /// are settled in ink, the ones still being heard in grey.
 private struct LiveRow: View {
     let since: Date
+    var continuingTake: Take?
     let settled: String
     let tentative: String
 
+    private var caption: String {
+        if let base = continuingTake {
+            return "\(base.recordedAt.formatted(date: .omitted, time: .shortened)) · continuing"
+        }
+        return since.formatted(date: .omitted, time: .shortened)
+    }
+
     var body: some View {
+        let existingPreview = continuingTake.map { TakeContinuation.existingTailPreview($0.text) } ?? ""
+        let hasLive = !settled.isEmpty || !tentative.isEmpty
         VStack(alignment: .leading, spacing: 0) {
-            Text(since.formatted(date: .omitted, time: .shortened))
+            Text(caption)
                 .typeset(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(minHeight: 28, alignment: .leading)
-            Text(LivePage.words(settled: settled, tentative: tentative))
-                .typeset(Bauspiel.Typography.wordsSmall)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
+            if !existingPreview.isEmpty {
+                Text(existingPreview)
+                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+            }
+            if hasLive {
+                Text(LivePage.words(settled: settled, tentative: tentative))
+                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, existingPreview.isEmpty ? 4 : 12)
+            } else if continuingTake != nil {
+                HStack(spacing: 8) {
+                    SignView(sign: .listening, size: 16)
+                    Text("listening")
+                        .typeset(Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+                .padding(.top, existingPreview.isEmpty ? 4 : 12)
+                .accessibilityElement(children: .combine)
+            }
         }
         .padding(.top, 8)
         .padding(.horizontal, 16)
@@ -410,6 +490,9 @@ struct TakeRow: View {
     let take: Take
     /// Set on the take just kept.
     var kept: HomeView.Kept?
+    var onContinueInline: () -> Void = {}
+    var onContinueInDetail: () -> Void = {}
+    var onShare: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -427,8 +510,14 @@ struct TakeRow: View {
                         state
                         Spacer(minLength: 8)
                         if let kept, take.hasWords {
-                            CopyBlock(text: take.text, copiedAt: kept.copiedAt)
-                                .padding(.vertical, -8)
+                            HStack(spacing: 4) {
+                                if dictation.canContinue(take) {
+                                    ContinueBlock(action: onContinueInline)
+                                        .padding(.vertical, -8)
+                                }
+                                CopyBlock(text: take.text, copiedAt: kept.copiedAt)
+                                    .padding(.vertical, -8)
+                            }
                         }
                     }
                 }
@@ -447,41 +536,53 @@ struct TakeRow: View {
                 Button { dictation.copy(take) } label: {
                     Label { Text("Copy") } icon: { Tool.image("ic-copy") }
                 }
-                ShareLink(item: take.text) {
-                    Label { Text("Share Text") } icon: { Tool.image("ic-share") }
+            }
+            if dictation.canContinue(take) {
+                Button { onContinueInDetail() } label: {
+                    Label { Text("Continue Recording") } icon: { Sign.record.image(size: 18).renderingMode(.original) }
                 }
             }
-            if let audio = store.audioURL(for: take) {
-                ShareLink(item: audio, preview: SharePreview("OpenRamble · \(take.meta)")) {
-                    Label { Text("Share Audio") } icon: { Image("ic-sound") }
+            if take.hasWords || store.audioURL(for: take) != nil {
+                Button { onShare() } label: {
+                    Label { Text("Share") } icon: { Tool.image("ic-share") }
                 }
             }
         }
     }
 
-    /// A written take says nothing beside its facts, unless it was just kept.
+    /// A written take says nothing beside its facts, unless it was just kept
+    /// or has a continuation segment writing or waiting for retry.
     private var showsState: Bool {
+        if take.pendingContinuation != nil { return true }
         if case .written = take.state { return kept != nil }
         return true
     }
 
     /// What the take is doing, beside its facts.
     @ViewBuilder private var state: some View {
-        switch take.state {
-        case .written where kept != nil:
-            SignView(sign: .done, size: sign)
-                .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-            stateWord("kept")
-        case .writing:
+        if dictation.isWritingContinuation(of: take.id) {
             WritingDots(dot: sign / 4)
             stateWord(WritingLine.label(for: dictation.progress[take.id]))
-        case .silent:
-            stateWord("nothing heard", grey: true)
-        case .failed:
+        } else if take.pendingContinuation != nil {
             SignView(sign: .needsYou, size: sign)
-            stateWord("not written")
-        case .written:
-            EmptyView()
+            stateWord("new part kept")
+        } else {
+            switch take.state {
+            case .written where kept != nil:
+                SignView(sign: .done, size: sign)
+                    .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                stateWord("kept")
+            case .writing:
+                WritingDots(dot: sign / 4)
+                stateWord(WritingLine.label(for: dictation.progress[take.id]))
+            case .silent:
+                stateWord("nothing heard", grey: true)
+            case .failed:
+                SignView(sign: .needsYou, size: sign)
+                stateWord("not written")
+            case .written:
+                EmptyView()
+            }
         }
     }
 
@@ -523,6 +624,21 @@ struct TakeRow: View {
             }
             .padding(.top, 4)
         }
+    }
+}
+
+/// Continues recording onto the just-kept take: Bauspiel's red record sign
+/// inside a matching soft square beside Copy.
+struct ContinueBlock: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            SignView(sign: .record, size: 16)
+        }
+        .buttonStyle(.iconBlock)
+        .accessibilityLabel("Continue recording")
+        .accessibilityHint("Records more audio onto the end of this take.")
     }
 }
 

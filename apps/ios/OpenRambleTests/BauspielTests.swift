@@ -104,7 +104,7 @@ final class ToolTests: XCTestCase {
     func testEveryToolTheAppNamesIsDrawnInTheFamily() {
         let named = [
             "ic-search", "ic-copy", "ic-share", "ic-delete", "ic-more", "ic-close", "ic-play", "ic-pause",
-            "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-words", "ic-key", "ic-microphone",
+            "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-export", "ic-words", "ic-key", "ic-microphone",
             "ic-download", "ic-sound", "ic-meeting", "ic-forward",
         ]
         for name in named {

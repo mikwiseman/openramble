@@ -1,4 +1,5 @@
 import Foundation
+import LocalASR
 
 /// A take's audio file, written as it is heard and whole at every moment.
 ///
@@ -32,8 +33,16 @@ final class WaveFileWriter {
     func append(_ samples: [Int16]) throws {
         guard !samples.isEmpty else { return }
         let data = samples.withUnsafeBufferPointer { Data(buffer: $0) }
-        try handle.write(contentsOf: data)
-        frames += samples.count
+        try appendPCMBytes(data)
+    }
+
+    /// Appends little-endian 16 kHz mono Int16 PCM bytes directly.
+    func appendPCMBytes(_ data: Data) throws {
+        let usable = data.count - (data.count % 2)
+        guard usable > 0 else { return }
+        let slice = usable == data.count ? data : data.prefix(usable)
+        try handle.write(contentsOf: slice)
+        frames += usable / 2
         if frames - framesInHeader >= Self.sampleRate {
             try writeSizes()
         }
@@ -86,5 +95,181 @@ final class WaveFileWriter {
 
     static func heard(_ stored: Int16) -> Float {
         Float(stored) / 32_768
+    }
+}
+
+/// Appends a newly recorded continuation segment onto an existing take's audio
+/// file without loading long recordings into memory.
+///
+/// Canonical 16 kHz mono 16-bit PCM WAV files (every microphone take) are
+/// streamed in 64 KB chunks; imported formats such as `.m4a` or `.mov` are
+/// decoded through `AudioFileReader` into the same 16 kHz mono WAV format.
+enum WaveFileMerger {
+    struct MergeResult: Equatable, Sendable {
+        let baseDuration: TimeInterval
+        let bridgeDuration: TimeInterval
+        let totalDuration: TimeInterval
+
+        var segmentOffset: TimeInterval { baseDuration + bridgeDuration }
+    }
+
+    struct CanonicalWAV: Equatable, Sendable {
+        let dataOffset: UInt64
+        let dataBytes: UInt64
+        var frames: Int { Int(dataBytes / 2) }
+    }
+
+    private static let streamChunkBytes = 64 * 1024
+
+    static func append(
+        baseURL: URL?,
+        segmentURL: URL,
+        to destinationURL: URL,
+        bridgeSeconds: TimeInterval = TakeContinuation.bridgeDuration
+    ) throws -> MergeResult {
+        let writer = try WaveFileWriter(url: destinationURL)
+        var succeeded = false
+        defer {
+            writer.close()
+            if !succeeded {
+                try? FileManager.default.removeItem(at: destinationURL)
+            }
+        }
+
+        var baseFrames = 0
+        if let baseURL, FileManager.default.fileExists(atPath: baseURL.path) {
+            baseFrames = try writeAudio(from: baseURL, into: writer)
+        }
+
+        var bridgeFrames = 0
+        if baseFrames > 0, bridgeSeconds > 0 {
+            bridgeFrames = Int((bridgeSeconds * Double(WaveFileWriter.sampleRate)).rounded())
+            if bridgeFrames > 0 {
+                try writeSilence(frames: bridgeFrames, into: writer)
+            }
+        }
+
+        _ = try writeAudio(from: segmentURL, into: writer)
+        writer.close()
+        succeeded = true
+
+        let rate = Double(WaveFileWriter.sampleRate)
+        return MergeResult(
+            baseDuration: Double(baseFrames) / rate,
+            bridgeDuration: Double(bridgeFrames) / rate,
+            totalDuration: Double(writer.frames) / rate
+        )
+    }
+
+    /// Inspects a WAV header without loading the file into memory. Returns the
+    /// PCM byte range if and only if the file is 16 kHz, mono, 16-bit PCM.
+    static func inspectCanonicalPCM16kMono(url: URL) throws -> CanonicalWAV? {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+
+        let fileSize = try handle.seekToEnd()
+        guard fileSize >= 44 else { return nil }
+        try handle.seek(toOffset: 0)
+
+        guard let riff = try handle.read(upToCount: 12), riff.count == 12 else { return nil }
+        guard riff[0..<4] == Data("RIFF".utf8), riff[8..<12] == Data("WAVE".utf8) else { return nil }
+
+        var offset: UInt64 = 12
+        var isCanonicalFormat = false
+        var dataChunk: (offset: UInt64, size: UInt64)?
+
+        while offset + 8 <= fileSize {
+            try handle.seek(toOffset: offset)
+            guard let header = try handle.read(upToCount: 8), header.count == 8 else { break }
+            let id = header[0..<4]
+            let size = UInt64(readUInt32LE(header, at: 4))
+            let bodyOffset = offset + 8
+            guard bodyOffset <= fileSize else { break }
+
+            if id == Data("fmt ".utf8), size >= 16, bodyOffset + 16 <= fileSize {
+                guard let fmt = try handle.read(upToCount: 16), fmt.count == 16 else { return nil }
+                let audioFormat = readUInt16LE(fmt, at: 0)
+                let channels = readUInt16LE(fmt, at: 2)
+                let sampleRate = readUInt32LE(fmt, at: 4)
+                let bitsPerSample = readUInt16LE(fmt, at: 14)
+                isCanonicalFormat = audioFormat == 1
+                    && channels == 1
+                    && sampleRate == UInt32(WaveFileWriter.sampleRate)
+                    && bitsPerSample == 16
+            } else if id == Data("data".utf8) {
+                let remaining = fileSize - bodyOffset
+                let effectiveBytes = size == 0 ? remaining : min(size, remaining)
+                let aligned = effectiveBytes - (effectiveBytes % 2)
+                dataChunk = (bodyOffset, aligned)
+                if isCanonicalFormat { break }
+            }
+
+            let paddedSize = size + (size % 2)
+            let next = bodyOffset.addingReportingOverflow(paddedSize)
+            if next.overflow || next.partialValue <= offset { break }
+            offset = next.partialValue
+        }
+
+        guard isCanonicalFormat, let dataChunk else { return nil }
+        return CanonicalWAV(dataOffset: dataChunk.offset, dataBytes: dataChunk.size)
+    }
+
+    private static func writeAudio(from sourceURL: URL, into writer: WaveFileWriter) throws -> Int {
+        let before = writer.frames
+        if let wav = try inspectCanonicalPCM16kMono(url: sourceURL) {
+            try streamPCM(from: sourceURL, range: wav, into: writer)
+        } else {
+            let samples = try AudioFileReader().samples(from: sourceURL)
+            if !samples.isEmpty {
+                let stored = samples.map(WaveFileWriter.stored)
+                try writer.append(stored)
+            }
+        }
+        return writer.frames - before
+    }
+
+    private static func streamPCM(from url: URL, range: CanonicalWAV, into writer: WaveFileWriter) throws {
+        guard range.dataBytes > 0 else { return }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        try handle.seek(toOffset: range.dataOffset)
+
+        var remaining = range.dataBytes
+        while remaining > 0 {
+            let toRead = Int(min(UInt64(streamChunkBytes), remaining))
+            guard let chunk = try handle.read(upToCount: toRead), !chunk.isEmpty else { break }
+            try writer.appendPCMBytes(chunk)
+            remaining -= UInt64(chunk.count)
+        }
+    }
+
+    private static func writeSilence(frames: Int, into writer: WaveFileWriter) throws {
+        let chunkFrames = streamChunkBytes / 2
+        let zeros = Data(count: min(frames, chunkFrames) * 2)
+        var remaining = frames
+        while remaining > 0 {
+            let count = min(remaining, chunkFrames)
+            if count == chunkFrames {
+                try writer.appendPCMBytes(zeros)
+            } else {
+                try writer.appendPCMBytes(Data(count: count * 2))
+            }
+            remaining -= count
+        }
+    }
+
+    private static func readUInt16LE(_ data: Data, at offset: Int) -> UInt16 {
+        let b0 = UInt16(data[data.startIndex + offset])
+        let b1 = UInt16(data[data.startIndex + offset + 1])
+        return b0 | (b1 << 8)
+    }
+
+    private static func readUInt32LE(_ data: Data, at offset: Int) -> UInt32 {
+        let base = data.startIndex + offset
+        let b0 = UInt32(data[base])
+        let b1 = UInt32(data[base + 1])
+        let b2 = UInt32(data[base + 2])
+        let b3 = UInt32(data[base + 3])
+        return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
     }
 }

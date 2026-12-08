@@ -55,23 +55,41 @@ struct RecordControls: View {
     /// Three equal thirds: the cross at the leading edge, stop in the middle,
     /// the time centred in the last third.
     private var listening: some View {
-        HStack(alignment: .top, spacing: 0) {
-            GlassCircle(tool: "ic-close", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
-                .accessibilityHint("Stops listening and throws this take away.")
-                .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            record
-            RunningTime()
-                .frame(height: Bauspiel.Size.record)
-                .frame(maxWidth: .infinity)
-        }
-        .padding(.horizontal, 16)
+        ListeningControls(
+            discardHint: dictation.continuingID == nil
+                ? "Stops listening and throws this take away."
+                : "Stops listening and keeps your earlier recording untouched."
+        )
     }
 
     private var record: some View {
         RecordBlock(recording: dictation.isRecording) {
             Task { await dictation.toggle() }
         }
+    }
+}
+
+/// The active recording deck: discard on the left, red stop block in the
+/// middle, and tabular running time on the right. Shared by the home page and
+/// a take being continued.
+struct ListeningControls: View {
+    @Environment(Dictation.self) private var dictation
+    var discardHint = "Stops listening and throws this take away."
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            GlassCircle(tool: "ic-close", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
+                .accessibilityHint(discardHint)
+                .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RecordBlock(recording: dictation.isRecording) {
+                Task { await dictation.toggle() }
+            }
+            RunningTime()
+                .frame(height: Bauspiel.Size.record)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 16)
     }
 }
 

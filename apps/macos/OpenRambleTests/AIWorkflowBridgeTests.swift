@@ -38,6 +38,8 @@ final class AIWorkflowBridgeTests: XCTestCase {
         XCTAssertEqual(snapshot.target, .codexSites)
         XCTAssertTrue(snapshot.openLinkAutomatically)
         XCTAssertEqual(snapshot.lastPublishedURL, "https://sites.example.com/demo")
+        XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("openramble-personalize"))
+        XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("source-coverage"))
     }
 
     func testMeetingStoreMarkCompletedWritesHiddenMarkerWithoutPollutingList() throws {
