@@ -167,6 +167,8 @@ static void test_kernels(const ore_kernels * k) {
     float * x  = (float *) ore_alloc(sizeof(float) * N * 12);
     float * r  = (float *) ore_alloc(sizeof(float) * N * 5);
     float * o  = (float *) ore_alloc(sizeof(float) * N * 5);
+    memset(r, 0, sizeof(float) * N * 5);
+    memset(o, 0, sizeof(float) * N * 5);
     float * gm = x + N * 9, *bt = x + N * 10, *sc = x + N * 11;
     for (int i = 0; i < N * 12; ++i) x[i] = rnd_f() * 3.0f;
     x[5] = 200.0f;  // exp's overflow and underflow branches
@@ -194,7 +196,9 @@ static void test_kernels(const ore_kernels * k) {
             float  xd[NIN / 32];
             for (int b = 0; b < NIN / 32; ++b) {
                 xd[b] = 0.01f * (float) (b + 1);
-                for (int j = 0; j < 32; ++j) xq[b * 32 + j] = (int8_t) (((b * 7 + j * 13) & 255) - 128);
+                // quantize_vec_q80 clamps activations to [-127, 127] so x86
+                // _mm256_sign_epi8(x, w) never negates INT8_MIN (-128).
+                for (int j = 0; j < 32; ++j) xq[b * 32 + j] = (int8_t) (((b * 7 + j * 13) % 255) - 127);
             }
             kk->gemv_q80(q8, NOUT, NIN, xq, xd, out + 4 * N + 80);
         }

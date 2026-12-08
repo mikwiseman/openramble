@@ -129,7 +129,7 @@ jobs:
 
       - name: Build the engine
         run: |
-          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_TCPP_PREFIX="$PWD/tcpp-prefix"
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_METAL=OFF -DORE_TCPP_PREFIX="$PWD/tcpp-prefix"
           cmake --build engine/build --config Release --parallel 4
 
       # Every part that needs no model: kernels against the plain C ones,
@@ -433,7 +433,7 @@ jobs:
 
       - name: Build the engine
         run: |
-          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_TCPP_PREFIX="$PWD/tcpp-prefix"
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_METAL=OFF -DORE_TCPP_PREFIX="$PWD/tcpp-prefix"
           cmake --build engine/build --config Release --parallel 4
 
       # The public test sets, with each clip named for its language so the
