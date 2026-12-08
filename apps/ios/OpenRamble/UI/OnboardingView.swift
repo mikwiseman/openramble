@@ -497,19 +497,19 @@ struct IOSFeatureGuideContent: View {
                 VStack(alignment: .leading, spacing: 4) {
                     iosExampleBox(
                         label: "correction",
-                        raw: Text("Um, let's meet Tuesday, scratch that, let's meet Wednesday."),
-                        cleaned: Text("Let's meet Wednesday.")
+                        raw: String(localized: "Um, let's meet Tuesday, scratch that, let's meet Wednesday."),
+                        cleaned: String(localized: "Let's meet Wednesday.")
                     )
                     iosExampleBox(
                         label: "email address",
-                        raw: Text("Send it to john dot smith at example dot com."),
-                        cleaned: Text("Send it to john.smith@example.com.")
+                        raw: String(localized: "Send it to john dot smith at example dot com."),
+                        cleaned: String(localized: "Send it to john.smith@example.com.")
                     )
                     // Russian in every language: it shows Russian being cleaned.
                     iosExampleBox(
                         label: "Russian fillers",
-                        raw: Text(verbatim: "Мы, э, думаем, что, ээ, надо подождать."),
-                        cleaned: Text(verbatim: "Мы думаем, что надо подождать.")
+                        raw: "Мы, э, думаем, что, ээ, надо подождать.",
+                        cleaned: "Мы думаем, что надо подождать."
                     )
                 }
             }
@@ -531,15 +531,19 @@ struct IOSFeatureGuideContent: View {
         }
     }
 
-    private func iosExampleBox(label: LocalizedStringKey, raw: Text, cleaned: Text) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    /// The label belongs to the interface; the example is something said, so
+    /// it reads in its own language's direction.
+    private func iosExampleBox(label: LocalizedStringKey, raw: String, cleaned: String) -> some View {
+        let words = showCleaned ? cleaned : raw
+        return VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .typeset(Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.grey)
-            (showCleaned ? cleaned : raw)
+            Text(words)
                 .typeset(Bauspiel.Typography.body)
                 .foregroundStyle(showCleaned ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(words)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
