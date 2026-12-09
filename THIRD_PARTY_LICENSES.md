@@ -137,7 +137,7 @@ Copyright 2020 The Geologica Project Authors. The Mac app, the iPhone app and
 its extensions carry two static instances made from the variable font by
 `design/fonts/make.py`: `GeologicaBauspiel-Bold.ttf` (weight 700) and
 `GeologicaBauspiel-ExtraBold.ttf` (weight 800), each with the round forms on,
-no sharpness and upright, Latin and Cyrillic merged into one file. The Windows
+no sharpness and upright, with Latin and its extensions, Greek and Cyrillic. The Windows
 and Linux app carries the same two as WOFF2. They are renamed "Geologica
 Bauspiel", as the license asks of modified versions. The license text travels
 with them as `Geologica-OFL.txt` (`licenses/Geologica-OFL.txt`) and, in the
