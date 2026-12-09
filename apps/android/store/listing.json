@@ -7,5 +7,5 @@
   "websiteUrl": "https://waiwai.is/ramble",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Initial Android release of OpenRamble:\n• 100% on-device OpenRamble Voice v3 speech recognition (ARM64 NEON)\n• Offline Voice Keyboard (IME) to dictate directly into any app\n• Live rolling preview, Clean Verbatim cleanup, and voice commands\n• Word-synced audio playback — tap any word to hear it\n• Share audio or video messages from Telegram, WhatsApp, or Files\n• Personal dictionary, voice snippets, and zero-cloud Mac/iPhone sync"
+  "releaseNotesEnUs": "OpenRamble 1.0.1:\n• Live pause-based recognition while you speak cuts wait time when you stop recording\n• Safer long-form audio splitting at quiet pauses instead of fixed 28 second cuts\n• Faster speech engine decoding and Modern Greek final sigma support\n• 100% on-device recognition with zero cloud servers"
 }

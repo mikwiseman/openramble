@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -79,8 +80,15 @@ def main() -> int:
     parser.add_argument("--track", default="production", choices=["internal", "alpha", "beta", "production"])
     parser.add_argument("--draft", action="store_true", help="Upload release as draft instead of completed")
     parser.add_argument("--skip-listing", action="store_true", help="Do not overwrite store listing or graphics")
+    parser.add_argument("--version-name", default=None, help="Release display version (default: from build.gradle.kts)")
     parser.add_argument("--validate-only", action="store_true", help="Validate edit without committing")
     args = parser.parse_args()
+
+    version_name = args.version_name
+    if not version_name:
+        gradle_text = (ROOT / "apps/android/app/build.gradle.kts").read_text(encoding="utf-8")
+        m = re.search(r'openrambleVersionName[^\n]*\?:\s*"([^"]+)"', gradle_text)
+        version_name = m.group(1) if m else "1.0.0"
 
     listing = json.loads((STORE / "listing.json").read_text())
     pkg = listing["packageName"]
@@ -110,7 +118,7 @@ def main() -> int:
             "track": args.track,
             "releases": [
                 {
-                    "name": f"1.0.0 ({version_code})",
+                    "name": f"{version_name} ({version_code})",
                     "versionCodes": [str(version_code)],
                     "status": status,
                     "releaseNotes": [
