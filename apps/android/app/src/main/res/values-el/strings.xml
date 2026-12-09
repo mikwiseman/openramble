@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Παράλειψη</string>
-    <string name="onboarding_next">Επόμενο</string>
-    <string name="onboarding_start">Μιλήστε τώρα</string>
-    <string name="onboarding_speak_title">Μιλήστε εκτός σύνδεσης.</string>
-    <string name="onboarding_speak_body">Πατήστε το κόκκινο κουμπί και μιλήστε. Οι λέξεις σας εμφανίζονται καθώς μιλάτε και αντιγράφονται όταν σταματήσετε.</string>
-    <string name="onboarding_speak_tip">Η ομιλία αναγνωρίζεται σε αυτό το τηλέφωνο. Τίποτα δεν φεύγει από αυτό.</string>
-    <string name="onboarding_keyboard_title">Υπαγορεύστε σε κάθε εφαρμογή.</string>
-    <string name="onboarding_keyboard_body">Ενεργοποιήστε το OpenRamble Voice στις ρυθμίσεις πληκτρολογίου του Android για να υπαγορεύετε απευθείας στο WhatsApp, στο Telegram, στο Gmail ή στις σημειώσεις σας.</string>
-    <string name="onboarding_keyboard_tip">Μπορείτε επίσης να προσθέσετε το πλακίδιο «Υπαγόρευση» στις Γρήγορες ρυθμίσεις ή το γραφικό στοιχείο στην αρχική οθόνη.</string>
-    <string name="onboarding_share_title">Κοινοποιήστε φωνητικά μηνύματα.</string>
-    <string name="onboarding_share_body">Κοινοποιήστε στο OpenRamble ένα μήνυμα ήχου ή βίντεο από το Telegram, το WhatsApp ή τα Αρχεία και γίνεται κείμενο στο οποίο μπορείτε να κάνετε αναζήτηση.</string>
-    <string name="onboarding_share_tip">Πατήστε μια λέξη σε μια υπαγόρευση για να ακούσετε την εγγραφή από εκείνη τη λέξη.</string>
-    <string name="onboarding_words_title">Μάθετέ του τις λέξεις σας.</string>
-    <string name="onboarding_words_body">Προσθέστε ονόματα, τεχνικούς όρους και έτοιμα κείμενα στις Ρυθμίσεις ή φέρτε το λεξικό σας από το Mac με έναν σύνδεσμο.</string>
-    <string name="onboarding_words_tip">Όταν μιλάτε αγγλικά, πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση. Στα ρωσικά πείτε «отмени последнее».</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Λέξεις (%1$d)</string>

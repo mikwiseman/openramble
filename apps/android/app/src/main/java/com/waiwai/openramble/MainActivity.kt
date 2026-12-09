@@ -26,9 +26,9 @@ class MainActivity : ComponentActivity() {
     private var pendingRecordAfterPermission = false
 
     private val micPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results ->
-        val micGranted = results[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val micGranted = granted || hasMicPermission()
         if (micGranted && pendingRecordAfterPermission) {
             pendingRecordAfterPermission = false
             container.dictation.startRecording(forIme = false)
@@ -92,12 +92,10 @@ class MainActivity : ComponentActivity() {
             dictation.startRecording(forIme = false)
             return
         }
+        // Only the microphone: notifications are asked at their own moment,
+        // in the first run, where it says why.
         pendingRecordAfterPermission = true
-        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        micPermissionLauncher.launch(perms.toTypedArray())
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     private fun openAppSettings() {

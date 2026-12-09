@@ -142,22 +142,105 @@
     <string name="guide_sync_title">Ваши слова и синхронизация с Mac</string>
     <string name="guide_sync_body">Научите OpenRamble именам, названиям и голосовым сниппетам в разделе «Настройки» → «Ваши слова». Импортируйте и экспортируйте тот же файл JSON или ссылку openramble://, что и в OpenRamble на Mac и iPhone. Ничего не проходит через облако.</string>
 
-    <!-- ===== The walkthrough on first run ===== -->
+    <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="onboarding_skip">Пропустить</string>
-    <string name="onboarding_next">Далее</string>
-    <string name="onboarding_start">Начать говорить</string>
-    <string name="onboarding_speak_title">Говорите без интернета.</string>
-    <string name="onboarding_speak_body">Нажмите на красный блок и говорите. Слова появляются, пока вы говорите, и копируются, когда вы остановитесь.</string>
-    <string name="onboarding_speak_tip">Речь распознаётся на этом телефоне. Ничего никуда не отправляется.</string>
-    <string name="onboarding_keyboard_title">Диктуйте в любом приложении.</string>
-    <string name="onboarding_keyboard_body">Включите OpenRamble Voice в настройках клавиатуры Android, чтобы диктовать прямо в WhatsApp, Telegram, Gmail или заметки.</string>
-    <string name="onboarding_keyboard_tip">Можно также добавить плитку «Диктовать» в быстрые настройки или виджет на главный экран.</string>
-    <string name="onboarding_share_title">Голосовые сообщения в текст.</string>
-    <string name="onboarding_share_body">Поделитесь аудио- или видеосообщением из Telegram, WhatsApp или «Файлов» с OpenRamble, и оно станет текстом, по которому можно искать.</string>
-    <string name="onboarding_share_tip">Нажмите на любое слово в записи, чтобы услышать звук с этого слова.</string>
-    <string name="onboarding_words_title">Научите своим словам.</string>
-    <string name="onboarding_words_body">Добавьте имена, термины и голосовые сниппеты в настройках или перенесите словарь с Mac одной ссылкой.</string>
-    <string name="onboarding_words_tip">Когда говорите по-русски, скажите «отмени последнее», чтобы убрать предыдущее предложение. По-английски скажите “scratch that”.</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_open_settings">Открыть настройки</string>
+    <string name="first_run_step">Шаг %1$d из %2$d</string>
+    <string name="first_run_motto">Нажмите, говорите, нажмите снова</string>
+    <string name="first_run_subtitle">Говорите вместо того, чтобы печатать, в любом приложении на телефоне.</string>
+    <string name="first_run_you_say">Вы говорите</string>
+    <string name="first_run_it_types">В тексте</string>
+    <string name="first_run_privacy">Голос превращается в текст на этом телефоне. Он никуда не отправляется.</string>
+    <string name="first_run_get_started_size">Начать · %1$d МБ</string>
+    <string name="first_run_get_started">Начать</string>
+    <string name="first_run_download_note">Один раз скачивает речевую модель, чтобы OpenRamble понимал вас без интернета.</string>
+
+    <string name="demo_spoken_clean">Ээ, встретимся во вторник. Отмени последнее. Встретимся в среду.</string>
+    <string name="demo_typed_clean">Встретимся в среду.</string>
+    <string name="demo_suggestion_clean">«Встретимся во вторник. Отмени последнее. Встретимся в среду.»</string>
+    <string name="demo_note_clean">«Ээ» и «отмени последнее» исчезают сами. Ваши слова остаются как есть.</string>
+    <string name="demo_spoken_plain">встретимся в среду в три</string>
+    <string name="demo_typed_plain">Встретимся в среду в три?</string>
+    <string name="demo_suggestion_plain">«Встретимся в среду в три?»</string>
+    <string name="demo_note_plain">Знаки препинания и заглавные буквы появляются сами.</string>
+
+    <string name="first_run_task_microphone">Микрофон</string>
+    <string name="first_run_task_notifications">Уведомления</string>
+    <string name="first_run_mic_title">Сначала микрофон</string>
+    <string name="first_run_mic_why">OpenRamble слушает только между двумя нажатиями на красный блок.</string>
+    <string name="first_run_android_asks">Android спросит один раз. Выберите «%1$s».</string>
+    <string name="first_run_mic_question">Разрешить приложению OpenRamble записывать аудио?</string>
+    <string name="first_run_mic_while_using">При использовании приложения</string>
+    <string name="first_run_mic_only_once">Только в этот раз</string>
+    <string name="first_run_mic_deny">Отклонить</string>
+    <string name="first_run_dont_allow">Запретить</string>
+    <string name="first_run_mic_off_title">Включите микрофон</string>
+    <string name="first_run_mic_off_body">В Android микрофон для OpenRamble выключен. Включите его в настройках и вернитесь.</string>
+    <string name="first_run_mic_off_where">В настройках откройте «Разрешения», затем «Микрофон» и разрешите доступ.</string>
+    <string name="first_run_notifications_title">Затем уведомления</string>
+    <string name="first_run_notifications_why">Пока OpenRamble слушает, уведомление говорит об этом и позволяет остановить запись из любого приложения.</string>
+    <string name="first_run_notifications_question">Разрешить приложению OpenRamble отправлять уведомления?</string>
+    <string name="first_run_notifications_privacy">В уведомлении никогда нет ваших слов.</string>
+    <string name="first_run_model_title">Почти готово</string>
+    <string name="first_run_model_downloading">Речевая модель докачивается. Это нужно один раз.</string>
+    <string name="first_run_model_needed">Чтобы понимать вас, OpenRamble нужна речевая модель. Она скачивается один раз, а дальше всё работает без интернета.</string>
+    <string name="first_run_model_line">Речевая модель: %1$d из %2$d МБ</string>
+    <string name="first_run_setup_done_title">Всё настроено</string>
+    <string name="first_run_setup_done_body">Дальше: первая диктовка.</string>
+    <string name="first_run_reason_busy">Сначала завершите или отмените текущую диктовку.</string>
+    <string name="first_run_reason_downloading">Речевая модель ещё скачивается.</string>
+    <string name="first_run_reason_checking">Загрузка проверяется.</string>
+    <string name="first_run_reason_try">Сначала скажите несколько слов или нажмите «Пропустить».</string>
+
+    <string name="first_run_try_title">Теперь скажите что-нибудь</string>
+    <string name="first_run_try_gesture">Нажмите на красный блок, говорите, затем нажмите снова.</string>
+    <string name="first_run_try_saying">Скажите, например</string>
+    <string name="first_run_try_works">Диктовка работает</string>
+
+    <string name="first_run_keyboard_title">Диктуйте в любом приложении</string>
+    <string name="first_run_keyboard_why">Включите клавиатуру OpenRamble Voice, и красный блок будет везде, где вы печатаете.</string>
+    <string name="first_run_keyboard_step_open">Нажмите кнопку ниже. Откроется список клавиатур Android.</string>
+    <string name="first_run_keyboard_step_turn_on">Включите OpenRamble Voice.</string>
+    <string name="first_run_keyboard_step_warning">Android предупредит, что клавиатура может собирать то, что вы печатаете, а затем покажет заметку о перезагрузке. OpenRamble ничего никуда не отправляет, поэтому оба раза нажмите «ОК».</string>
+    <string name="first_run_keyboard_step_back">Затем вернитесь сюда.</string>
+    <string name="first_run_keyboard_pick_title">Теперь выберите её</string>
+    <string name="first_run_keyboard_pick_body">Нажмите «%1$s», выберите OpenRamble Voice и попробуйте здесь.</string>
+    <string name="first_run_keyboard_field">Диктуйте сюда с клавиатуры</string>
+    <string name="first_run_keyboard_ready_title">Клавиатура готова</string>
+    <string name="first_run_keyboard_ready_body">Чтобы вернуться к обычной клавиатуре, нажмите на ней «%1$s».</string>
+
+    <string name="first_run_tour_title">И это ещё не всё</string>
+    <string name="first_run_tour_body">Коротко об остальном. Всё это работает на этом телефоне.</string>
+    <string name="first_run_tour_clean_title">Говорите как получается</string>
+    <string name="first_run_tour_clean_detail">«Ээ», повторы и «отмени последнее» исчезают сами. Остальное остаётся слово в слово.</string>
+    <string name="first_run_tour_plain_title">Знаки препинания сами</string>
+    <string name="first_run_tour_plain_detail">Просто говорите. Знаки препинания и заглавные буквы появляются сами, а слова остаются вашими.</string>
+    <string name="first_run_tour_keyboard_detail">Переключитесь на неё в любом приложении. Над красным блоком ждут последние диктовки и сниппеты.</string>
+    <string name="first_run_tour_tile_title">Плитка в быстрых настройках</string>
+    <string name="first_run_tour_tile_detail">Добавьте плитку «%1$s» в быстрые настройки и начинайте диктовку с любого экрана.</string>
+    <string name="first_run_tour_widget_title">На главном экране</string>
+    <string name="first_run_tour_widget_detail">Поставьте виджет «%1$s» на главный экран. Одно нажатие, и вы говорите.</string>
+    <string name="first_run_tour_files_title">Файлы в текст</string>
+    <string name="first_run_tour_files_detail">Поделитесь голосовым сообщением или видео из любого приложения с OpenRamble, и его слова будут записаны.</string>
+    <string name="first_run_tour_history_title">Найдите сказанное</string>
+    <string name="first_run_tour_history_detail">Каждая запись остаётся на этом телефоне. Ищите по всем и нажмите на любое слово, чтобы услышать этот момент.</string>
+    <string name="first_run_tour_words_title">Научите своим словам</string>
+    <string name="first_run_tour_words_detail">Добавьте имена и термины, чтобы они писались правильно, и короткие фразы, которые превращаются в готовый текст. Они в Настройках, в разделе «Ваши слова».</string>
+    <string name="first_run_tour_words_example">«моя почта»</string>
+    <string name="first_run_tour_languages_title">25 языков</string>
+    <string name="first_run_tour_languages_detail">Говорите на любом из них. OpenRamble сам слышит, какой это язык.</string>
+
+    <string name="first_run_ready_title">Всё готово</string>
+    <string name="first_run_ready_body">Нажмите на красный блок и говорите, здесь или на клавиатуре OpenRamble в любом приложении.</string>
+    <string name="first_run_signs">Четыре знака, четыре значения</string>
+    <string name="first_run_sign_listening">Слушаю</string>
+    <string name="first_run_sign_listening_meaning">Слышит вас.</string>
+    <string name="first_run_sign_writing_meaning">Речь превращается в текст.</string>
+    <string name="first_run_sign_done_meaning">Слова на месте.</string>
+    <string name="first_run_sign_needs_you">Нужны вы</string>
+    <string name="first_run_sign_needs_you_meaning">Что-то ждёт вашего ответа.</string>
+    <string name="first_run_replay_note">Этот обзор можно открыть снова в Настройках.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Слова (%1$d)</string>

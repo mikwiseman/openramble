@@ -144,20 +144,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Preskoči</string>
-    <string name="onboarding_next">Naprej</string>
-    <string name="onboarding_start">Začni govoriti</string>
-    <string name="onboarding_speak_title">Govorite brez interneta.</string>
-    <string name="onboarding_speak_body">Tapnite rdeči gumb in govorite. Besede se pojavljajo, medtem ko govorite, in se kopirajo, ko končate.</string>
-    <string name="onboarding_speak_tip">Govor se prepozna na tem telefonu. Nič ga ne zapusti.</string>
-    <string name="onboarding_keyboard_title">Narekujte v kateri koli aplikaciji.</string>
-    <string name="onboarding_keyboard_body">V nastavitvah tipkovnice v Androidu vklopite OpenRamble Voice in narekujte neposredno v WhatsApp, Telegram, Gmail ali zapiske.</string>
-    <string name="onboarding_keyboard_tip">Ploščico „Narekuj“ lahko dodate tudi med hitre nastavitve, pripomoček pa na začetni zaslon.</string>
-    <string name="onboarding_share_title">Delite glasovna sporočila.</string>
-    <string name="onboarding_share_body">Katero koli zvočno ali video sporočilo iz aplikacij Telegram, WhatsApp ali Datoteke delite z OpenRamble in postalo bo besedilo, po katerem lahko iščete.</string>
-    <string name="onboarding_share_tip">Tapnite katero koli besedo v nareku, da slišite posnetek od te besede naprej.</string>
-    <string name="onboarding_words_title">Naučite ga svojih besed.</string>
-    <string name="onboarding_words_body">V nastavitvah dodajte imena, strokovne izraze in glasovne izrezke ali pa z eno povezavo prenesite slovar z Maca.</string>
-    <string name="onboarding_words_tip">Ko govorite angleško, recite „scratch that“, da prekličete prejšnji stavek. Rusko recite „отмени последнее“.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Besede (%1$d)</string>

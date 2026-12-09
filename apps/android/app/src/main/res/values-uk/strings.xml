@@ -144,20 +144,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Пропустити</string>
-    <string name="onboarding_next">Далі</string>
-    <string name="onboarding_start">Почати говорити</string>
-    <string name="onboarding_speak_title">Говоріть без інтернету.</string>
-    <string name="onboarding_speak_body">Натисніть червоний блок і говоріть. Слова з’являються, поки ви говорите, і копіюються, коли ви зупиняєтеся.</string>
-    <string name="onboarding_speak_tip">Мовлення розпізнається на цьому телефоні. Ніщо його не покидає.</string>
-    <string name="onboarding_keyboard_title">Диктуйте в будь-якому додатку.</string>
-    <string name="onboarding_keyboard_body">Увімкніть OpenRamble Voice у налаштуваннях клавіатури Android, щоб диктувати просто в WhatsApp, Telegram, Gmail чи нотатки.</string>
-    <string name="onboarding_keyboard_tip">Можна також додати плитку «Диктувати» у швидкі налаштування або віджет на головний екран.</string>
-    <string name="onboarding_share_title">Голосові повідомлення в текст.</string>
-    <string name="onboarding_share_body">Поділіться будь-яким аудіо- чи відеоповідомленням з Telegram, WhatsApp або «Файлів», вибравши OpenRamble, і воно стане текстом, у якому можна шукати.</string>
-    <string name="onboarding_share_tip">Натисніть будь-яке слово в диктуванні, щоб почути запис із цього слова.</string>
-    <string name="onboarding_words_title">Навчіть своїх слів.</string>
-    <string name="onboarding_words_body">Додайте імена, технічні терміни й голосові заготовки в налаштуваннях або перенесіть словник із Mac одним посиланням.</string>
-    <string name="onboarding_words_tip">Коли говорите англійською, скажіть «scratch that», щоб скасувати попереднє речення. Російською скажіть «отмени последнее».</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Слова (%1$d)</string>

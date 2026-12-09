@@ -142,20 +142,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">דילוג</string>
-    <string name="onboarding_next">הבא</string>
-    <string name="onboarding_start">מתחילים לדבר</string>
-    <string name="onboarding_speak_title">מדברים בלי אינטרנט.</string>
-    <string name="onboarding_speak_body">מקישים על הכפתור האדום ומדברים. המילים מופיעות תוך כדי דיבור ומועתקות כשמסיימים.</string>
-    <string name="onboarding_speak_tip">הדיבור מזוהה בטלפון הזה. שום דבר לא יוצא ממנו.</string>
-    <string name="onboarding_keyboard_title">מכתיבים בכל אפליקציה.</string>
-    <string name="onboarding_keyboard_body">מפעילים את OpenRamble Voice בהגדרות המקלדת של Android כדי להכתיב ישירות ב-WhatsApp, ב-Telegram, ב-Gmail או בפתקים.</string>
-    <string name="onboarding_keyboard_tip">אפשר גם להוסיף את המשבצת ״הכתבה״ להגדרות המהירות, או את הווידג׳ט למסך הבית.</string>
-    <string name="onboarding_share_title">הודעות קוליות לטקסט.</string>
-    <string name="onboarding_share_body">משתפים עם OpenRamble הודעת שמע או וידאו מ-Telegram, מ-WhatsApp או מ״קבצים״, והיא הופכת לטקסט שאפשר לחפש בו.</string>
-    <string name="onboarding_share_tip">מקישים על מילה בהכתבה כדי לשמוע את ההקלטה מאותה מילה.</string>
-    <string name="onboarding_words_title">מלמדים אותו את המילים שלך.</string>
-    <string name="onboarding_words_body">מוסיפים שמות, מונחים טכניים וקטעים מוכנים בהגדרות, או מעבירים את המילון מה-Mac בקישור אחד.</string>
-    <string name="onboarding_words_tip">כשמדברים אנגלית, אומרים ״scratch that״ כדי לבטל את המשפט הקודם. ברוסית אומרים ״отмени последнее״.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">מילים (%1$d)</string>

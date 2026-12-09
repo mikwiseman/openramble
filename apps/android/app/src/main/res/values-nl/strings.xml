@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Overslaan</string>
-    <string name="onboarding_next">Volgende</string>
-    <string name="onboarding_start">Beginnen met praten</string>
-    <string name="onboarding_speak_title">Praat offline.</string>
-    <string name="onboarding_speak_body">Tik op het rode blok en praat. Je woorden verschijnen terwijl je praat en worden gekopieerd als je stopt.</string>
-    <string name="onboarding_speak_tip">Spraak wordt op deze telefoon herkend. Er gaat niets de deur uit.</string>
-    <string name="onboarding_keyboard_title">Dicteer in elke app.</string>
-    <string name="onboarding_keyboard_body">Schakel OpenRamble Voice in bij de toetsenbordinstellingen van Android om rechtstreeks in WhatsApp, Telegram, Gmail of je notities te dicteren.</string>
-    <string name="onboarding_keyboard_tip">Je kunt ook de tegel “Dicteren” toevoegen aan Snelle instellingen, of de widget aan je startscherm.</string>
-    <string name="onboarding_share_title">Deel spraakberichten.</string>
-    <string name="onboarding_share_body">Deel een audio- of videobericht vanuit Telegram, WhatsApp of Bestanden met OpenRamble, en het wordt tekst waarin je kunt zoeken.</string>
-    <string name="onboarding_share_tip">Tik op een woord in een dictaat om de opname vanaf dat woord te horen.</string>
-    <string name="onboarding_words_title">Leer de app je woorden.</string>
-    <string name="onboarding_words_body">Voeg namen, vaktermen en tekstfragmenten toe in Instellingen, of haal je woordenboek met één link over van je Mac.</string>
-    <string name="onboarding_words_tip">Spreek je Engels, zeg dan “scratch that” om de zin ervoor terug te nemen. In het Russisch zeg je “отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Woorden (%1$d)</string>

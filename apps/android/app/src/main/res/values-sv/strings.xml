@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Hoppa över</string>
-    <string name="onboarding_next">Nästa</string>
-    <string name="onboarding_start">Börja prata</string>
-    <string name="onboarding_speak_title">Prata utan internet.</string>
-    <string name="onboarding_speak_body">Tryck på det röda blocket och prata. Orden visas medan du pratar och kopieras när du slutar.</string>
-    <string name="onboarding_speak_tip">Talet känns igen på den här telefonen. Inget lämnar den.</string>
-    <string name="onboarding_keyboard_title">Diktera i alla appar.</string>
-    <string name="onboarding_keyboard_body">Slå på OpenRamble Voice i Androids tangentbordsinställningar för att diktera direkt i WhatsApp, Telegram, Gmail eller en anteckningsapp.</string>
-    <string name="onboarding_keyboard_tip">Du kan också lägga till rutan Diktera i snabbinställningarna, eller widgeten på startskärmen.</string>
-    <string name="onboarding_share_title">Dela röstmeddelanden.</string>
-    <string name="onboarding_share_body">Dela ett ljud- eller videomeddelande från Telegram, WhatsApp eller Filer med OpenRamble, så blir det text som du kan söka i.</string>
-    <string name="onboarding_share_tip">Tryck på ett ord i en diktering för att höra inspelningen från just det ordet.</string>
-    <string name="onboarding_words_title">Lär den dina ord.</string>
-    <string name="onboarding_words_body">Lägg till namn, tekniska termer och röstsnuttar i Inställningar, eller flytta över ordlistan från din Mac med en enda länk.</string>
-    <string name="onboarding_words_tip">När du pratar engelska säger du ”scratch that” för att ta tillbaka meningen före. På ryska säger du ”отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Ord (%1$d)</string>

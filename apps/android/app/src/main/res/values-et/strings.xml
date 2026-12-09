@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Jäta vahele</string>
-    <string name="onboarding_next">Järgmine</string>
-    <string name="onboarding_start">Hakka rääkima</string>
-    <string name="onboarding_speak_title">Räägi ilma internetita.</string>
-    <string name="onboarding_speak_body">Puudutage punast plokki ja rääkige. Sõnad ilmuvad rääkimise ajal ja kopeeritakse, kui lõpetate.</string>
-    <string name="onboarding_speak_tip">Kõne tuvastatakse selles telefonis. Miski ei lahku sellest.</string>
-    <string name="onboarding_keyboard_title">Dikteeri igas rakenduses.</string>
-    <string name="onboarding_keyboard_body">Lülitage OpenRamble Voice sisse Androidi klaviatuuriseadetes, et dikteerida otse WhatsAppi, Telegrami, Gmaili või märkmetesse.</string>
-    <string name="onboarding_keyboard_tip">Kiirseadetesse saate lisada ka paani „Dikteeri“ või avakuvale vidina.</string>
-    <string name="onboarding_share_title">Jaga häälsõnumeid.</string>
-    <string name="onboarding_share_body">Jagage mis tahes heli- või videosõnumit Telegramist, WhatsAppist või rakendusest Failid OpenRamble\'iga, et muuta see tekstiks, milles saate otsida.</string>
-    <string name="onboarding_share_tip">Puudutage dikteerimises mis tahes sõna, et kuulata heli alates sellest sõnast.</string>
-    <string name="onboarding_words_title">Õpeta oma sõnad selgeks.</string>
-    <string name="onboarding_words_body">Lisage seadetes nimed, tehnilised terminid ja kiirtekstid või tooge oma Maci sõnastik üle ühe lingiga.</string>
-    <string name="onboarding_words_tip">Kui räägite inglise keeles, öelge eelmise lause tagasivõtmiseks „scratch that“. Vene keeles öelge „отмени последнее“.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Sõnad (%1$d)</string>

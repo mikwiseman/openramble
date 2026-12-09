@@ -144,20 +144,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Preskočiť</string>
-    <string name="onboarding_next">Ďalej</string>
-    <string name="onboarding_start">Začať hovoriť</string>
-    <string name="onboarding_speak_title">Hovorte bez internetu.</string>
-    <string name="onboarding_speak_body">Klepnite na červený blok a hovorte. Slová sa objavujú, kým hovoríte, a keď skončíte, skopírujú sa.</string>
-    <string name="onboarding_speak_tip">Reč sa rozpoznáva v tomto telefóne. Nič z neho neodchádza.</string>
-    <string name="onboarding_keyboard_title">Diktujte v každej aplikácii.</string>
-    <string name="onboarding_keyboard_body">Zapnite OpenRamble Voice v nastaveniach klávesnice Androidu a diktujte priamo do WhatsAppu, Telegramu, Gmailu alebo poznámok.</string>
-    <string name="onboarding_keyboard_tip">Do Rýchlych nastavení môžete pridať aj dlaždicu „Diktovať“ alebo na plochu miniaplikáciu.</string>
-    <string name="onboarding_share_title">Zdieľajte hlasové správy.</string>
-    <string name="onboarding_share_body">Zdieľajte do OpenRamble akúkoľvek zvukovú alebo video správu z Telegramu, WhatsAppu či Súborov a zmení sa na text, v ktorom môžete vyhľadávať.</string>
-    <string name="onboarding_share_tip">Klepnite na ľubovoľné slovo v diktáte a vypočujete si záznam od tohto slova.</string>
-    <string name="onboarding_words_title">Naučte OpenRamble svoje slová.</string>
-    <string name="onboarding_words_body">V Nastaveniach pridajte mená, odborné výrazy a hlasové skratky alebo jedným odkazom preneste slovník z Macu.</string>
-    <string name="onboarding_words_tip">Keď hovoríte po anglicky, povedzte „scratch that“ a vezmete späť predchádzajúcu vetu. Po rusky povedzte „отмени последнее“.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Slová (%1$d)</string>

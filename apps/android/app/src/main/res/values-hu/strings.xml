@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Kihagyás</string>
-    <string name="onboarding_next">Tovább</string>
-    <string name="onboarding_start">Kezdjen beszélni</string>
-    <string name="onboarding_speak_title">Beszéljen internet nélkül.</string>
-    <string name="onboarding_speak_body">Koppintson a piros gombra, és beszéljen. A szavai beszéd közben megjelennek, és amikor leállítja, kimásolódnak.</string>
-    <string name="onboarding_speak_tip">A beszédfelismerés ezen a telefonon történik. Semmi sem hagyja el.</string>
-    <string name="onboarding_keyboard_title">Diktáljon bármely alkalmazásban.</string>
-    <string name="onboarding_keyboard_body">Kapcsolja be az OpenRamble Voice-t az Android billentyűzetbeállításaiban, és közvetlenül a WhatsAppba, a Telegramba, a Gmailbe vagy a jegyzeteibe diktálhat.</string>
-    <string name="onboarding_keyboard_tip">A Gyorsbeállításokhoz a „Diktálás” csempét, a kezdőképernyőhöz pedig a modult is hozzáadhatja.</string>
-    <string name="onboarding_share_title">Hangüzenetek megosztása.</string>
-    <string name="onboarding_share_body">Ossza meg az OpenRamble-lel bármely hang- vagy videoüzenetet a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és kereshető szöveg lesz belőle.</string>
-    <string name="onboarding_share_tip">Koppintson egy diktálás bármelyik szavára, és onnan hallgathatja meg a hangfelvételt.</string>
-    <string name="onboarding_words_title">Tanítsa meg a szavaira.</string>
-    <string name="onboarding_words_body">Adjon hozzá neveket, szakszavakat és szövegrészleteket a Beállításokban, vagy hozza át a Mac szótárát egyetlen linkkel.</string>
-    <string name="onboarding_words_tip">Ha angolul beszél, mondja ki: „scratch that”, és az előző mondat törlődik. Oroszul: „отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Szavak (%1$d)</string>

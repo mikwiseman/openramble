@@ -144,20 +144,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Praleisti</string>
-    <string name="onboarding_next">Toliau</string>
-    <string name="onboarding_start">Pradėti kalbėti</string>
-    <string name="onboarding_speak_title">Kalbėkite be interneto.</string>
-    <string name="onboarding_speak_body">Palieskite raudoną mygtuką ir kalbėkite. Žodžiai atsiranda jums kalbant ir nukopijuojami, kai baigiate.</string>
-    <string name="onboarding_speak_tip">Kalba atpažįstama šiame telefone. Niekas iš jo neišsiunčiama.</string>
-    <string name="onboarding_keyboard_title">Diktuokite bet kurioje programoje.</string>
-    <string name="onboarding_keyboard_body">Įjunkite klaviatūrą OpenRamble Voice Android klaviatūros nustatymuose ir diktuokite tiesiai į WhatsApp, Telegram, Gmail ar užrašus.</string>
-    <string name="onboarding_keyboard_tip">Taip pat galite pridėti išklotinę „Diktuoti“ prie sparčiųjų nustatymų arba valdiklį į pagrindinį ekraną.</string>
-    <string name="onboarding_share_title">Balso žinutes paverskite tekstu.</string>
-    <string name="onboarding_share_body">Bet kokią garso ar vaizdo žinutę iš Telegram, WhatsApp ar „Failų“ bendrinkite su OpenRamble, ir ji taps tekstu, kuriame galėsite ieškoti.</string>
-    <string name="onboarding_share_tip">Palieskite bet kurį diktavimo žodį, kad išgirstumėte įrašą nuo to žodžio.</string>
-    <string name="onboarding_words_title">Išmokykite jį savo žodžių.</string>
-    <string name="onboarding_words_body">Pridėkite vardų, techninių terminų ir balso trumpinių Nustatymuose arba perkelkite Mac žodyną viena nuoroda.</string>
-    <string name="onboarding_words_tip">Kai kalbate angliškai, pasakykite „scratch that“, kad atšauktumėte ankstesnį sakinį. Rusiškai sakykite „отмени последнее“.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Žodžiai (%1$d)</string>

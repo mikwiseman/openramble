@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Salta</string>
-    <string name="onboarding_next">Avanti</string>
-    <string name="onboarding_start">Inizia a parlare</string>
-    <string name="onboarding_speak_title">Parla senza internet.</string>
-    <string name="onboarding_speak_body">Tocca il blocco rosso e parla. Le parole compaiono mentre parli e vengono copiate quando ti fermi.</string>
-    <string name="onboarding_speak_tip">Il parlato viene riconosciuto su questo telefono. Nulla lascia il telefono.</string>
-    <string name="onboarding_keyboard_title">Detta in qualsiasi app.</string>
-    <string name="onboarding_keyboard_body">Attiva OpenRamble Voice nelle impostazioni della tastiera di Android per dettare direttamente in WhatsApp, Telegram, Gmail o nelle note.</string>
-    <string name="onboarding_keyboard_tip">Puoi anche aggiungere il riquadro “Detta” alle Impostazioni rapide o il widget alla schermata Home.</string>
-    <string name="onboarding_share_title">Condividi i messaggi vocali.</string>
-    <string name="onboarding_share_body">Condividi con OpenRamble un messaggio audio o video da Telegram, WhatsApp o Files per trasformarlo in testo in cui puoi cercare.</string>
-    <string name="onboarding_share_tip">Tocca una parola in una dettatura per ascoltare l\'audio da quella parola.</string>
-    <string name="onboarding_words_title">Insegnagli le tue parole.</string>
-    <string name="onboarding_words_body">Aggiungi nomi, termini tecnici e testi rapidi in Impostazioni, oppure porta qui il dizionario del Mac con un solo link.</string>
-    <string name="onboarding_words_tip">Quando parli in inglese, di\' “scratch that” per annullare la frase precedente. In russo, di\' “отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Parole (%1$d)</string>

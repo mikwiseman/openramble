@@ -142,20 +142,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Omiteți</string>
-    <string name="onboarding_next">Înainte</string>
-    <string name="onboarding_start">Începeți să vorbiți</string>
-    <string name="onboarding_speak_title">Vorbiți fără internet.</string>
-    <string name="onboarding_speak_body">Atingeți blocul roșu și vorbiți. Cuvintele apar în timp ce vorbiți și sunt copiate când vă opriți.</string>
-    <string name="onboarding_speak_tip">Vorbirea este recunoscută pe acest telefon. Nimic nu pleacă de pe el.</string>
-    <string name="onboarding_keyboard_title">Dictați în orice aplicație.</string>
-    <string name="onboarding_keyboard_body">Activați OpenRamble Voice în setările de tastatură Android ca să dictați direct în WhatsApp, Telegram, Gmail sau în notițe.</string>
-    <string name="onboarding_keyboard_tip">Puteți adăuga și cardul „Dictați” în Setări rapide sau widgetul pe ecranul de pornire.</string>
-    <string name="onboarding_share_title">Distribuiți mesaje vocale.</string>
-    <string name="onboarding_share_body">Distribuiți orice mesaj audio sau video din Telegram, WhatsApp sau Files către OpenRamble, ca să devină text în care puteți căuta.</string>
-    <string name="onboarding_share_tip">Atingeți orice cuvânt dintr-o dictare ca să auziți înregistrarea de la acel cuvânt.</string>
-    <string name="onboarding_words_title">Învățați-l cuvintele dvs.</string>
-    <string name="onboarding_words_body">Adăugați nume, termeni tehnici și fragmente vocale în Setări sau aduceți dicționarul de pe Mac cu un singur link.</string>
-    <string name="onboarding_words_tip">Când vorbiți în engleză, spuneți „scratch that” ca să anulați propoziția dinainte. În rusă, spuneți „отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Cuvinte (%1$d)</string>

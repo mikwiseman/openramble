@@ -144,20 +144,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Pomiń</string>
-    <string name="onboarding_next">Dalej</string>
-    <string name="onboarding_start">Zacznij mówić</string>
-    <string name="onboarding_speak_title">Mów bez internetu.</string>
-    <string name="onboarding_speak_body">Kliknij czerwony przycisk i mów. Słowa pojawiają się, gdy mówisz, i są kopiowane, kiedy skończysz.</string>
-    <string name="onboarding_speak_tip">Mowa jest rozpoznawana na tym telefonie. Nic go nie opuszcza.</string>
-    <string name="onboarding_keyboard_title">Dyktuj w każdej aplikacji.</string>
-    <string name="onboarding_keyboard_body">Włącz OpenRamble Voice w ustawieniach klawiatury Androida, aby dyktować prosto w aplikacjach WhatsApp, Telegram, Gmail lub Notatki.</string>
-    <string name="onboarding_keyboard_tip">Możesz też dodać kafelek „Dyktuj” do Szybkich ustawień albo widżet do ekranu głównego.</string>
-    <string name="onboarding_share_title">Udostępniaj wiadomości głosowe.</string>
-    <string name="onboarding_share_body">Udostępnij do OpenRamble dowolną wiadomość audio lub wideo z aplikacji Telegram, WhatsApp lub Pliki, aby zamienić ją w tekst, który można przeszukiwać.</string>
-    <string name="onboarding_share_tip">Kliknij dowolne słowo w dyktowaniu, aby odsłuchać nagranie od tego słowa.</string>
-    <string name="onboarding_words_title">Naucz OpenRamble swoich słów.</string>
-    <string name="onboarding_words_body">Dodaj imiona, terminy techniczne i wstawki głosowe w Ustawieniach albo przenieś słownik z Maca jednym linkiem.</string>
-    <string name="onboarding_words_tip">Gdy mówisz po angielsku, powiedz „scratch that”, aby cofnąć poprzednie zdanie. Po rosyjsku powiedz „отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Słowa (%1$d)</string>

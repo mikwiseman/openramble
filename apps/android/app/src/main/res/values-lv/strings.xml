@@ -142,20 +142,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Izlaist</string>
-    <string name="onboarding_next">Tālāk</string>
-    <string name="onboarding_start">Sākt runāt</string>
-    <string name="onboarding_speak_title">Runājiet bezsaistē.</string>
-    <string name="onboarding_speak_body">Pieskarieties sarkanajam blokam un runājiet. Vārdi parādās, kamēr runājat, un tiek nokopēti, kad beidzat.</string>
-    <string name="onboarding_speak_tip">Runa tiek atpazīta šajā tālrunī. Nekas to neatstāj.</string>
-    <string name="onboarding_keyboard_title">Diktējiet jebkurā lietotnē.</string>
-    <string name="onboarding_keyboard_body">Ieslēdziet OpenRamble Voice Android tastatūras iestatījumos, lai diktētu tieši WhatsApp, Telegram, Gmail vai piezīmēs.</string>
-    <string name="onboarding_keyboard_tip">Varat arī pievienot elementu „Diktēt” ātrajiem iestatījumiem vai logrīku sākuma ekrānam.</string>
-    <string name="onboarding_share_title">Kopīgojiet balss ziņas.</string>
-    <string name="onboarding_share_body">Kopīgojiet jebkuru audio vai video ziņu no Telegram, WhatsApp vai lietotnes Faili ar OpenRamble, lai pārvērstu to tekstā, kurā var meklēt.</string>
-    <string name="onboarding_share_tip">Pieskarieties jebkuram diktāta vārdam, lai dzirdētu ierakstu no šī vārda.</string>
-    <string name="onboarding_words_title">Iemāciet lietotnei savus vārdus.</string>
-    <string name="onboarding_words_body">Pievienojiet vārdus, tehniskos terminus un balss saīsnes iestatījumos vai pārnesiet savu Mac vārdnīcu ar vienu saiti.</string>
-    <string name="onboarding_words_tip">Kad runājat angliski, sakiet „scratch that”, lai atsauktu iepriekšējo teikumu. Krieviski sakiet „отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Vārdi (%1$d)</string>

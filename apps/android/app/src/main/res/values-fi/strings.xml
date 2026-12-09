@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Ohita</string>
-    <string name="onboarding_next">Seuraava</string>
-    <string name="onboarding_start">Aloita sanelu</string>
-    <string name="onboarding_speak_title">Puhu ilman verkkoa.</string>
-    <string name="onboarding_speak_body">Napauta punaista painiketta ja puhu. Sanasi ilmestyvät puhuessasi ja kopioidaan, kun lopetat.</string>
-    <string name="onboarding_speak_tip">Puhe tunnistetaan tässä puhelimessa. Mikään ei lähde siitä minnekään.</string>
-    <string name="onboarding_keyboard_title">Sanele missä tahansa sovelluksessa.</string>
-    <string name="onboarding_keyboard_body">Ota OpenRamble Voice käyttöön Androidin näppäimistöasetuksissa, niin voit sanella suoraan WhatsAppiin, Telegramiin, Gmailiin tai muistiinpanoihin.</string>
-    <string name="onboarding_keyboard_tip">Voit myös lisätä Sanele-ruudun pika-asetuksiin tai widgetin aloitusnäytölle.</string>
-    <string name="onboarding_share_title">Ääniviestit tekstiksi.</string>
-    <string name="onboarding_share_body">Jaa mikä tahansa ääni- tai videoviesti OpenRamblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin siitä tulee tekstiä, josta voit hakea.</string>
-    <string name="onboarding_share_tip">Napauta mitä tahansa sanelun sanaa, niin kuulet äänen siitä sanasta alkaen.</string>
-    <string name="onboarding_words_title">Opeta sille omat sanasi.</string>
-    <string name="onboarding_words_body">Lisää nimiä, teknisiä termejä ja pikatekstejä asetuksissa tai tuo Macin sanasto yhdellä linkillä.</string>
-    <string name="onboarding_words_tip">Kun puhut englantia, peru edellinen lause sanomalla ”scratch that”. Venäjäksi sano ”отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Sanat (%1$d)</string>

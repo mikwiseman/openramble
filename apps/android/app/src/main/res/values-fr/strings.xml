@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Passer</string>
-    <string name="onboarding_next">Suivant</string>
-    <string name="onboarding_start">Commencer à parler</string>
-    <string name="onboarding_speak_title">Parlez sans Internet.</string>
-    <string name="onboarding_speak_body">Appuyez sur le bloc rouge et parlez. Vos mots s’affichent pendant que vous parlez et sont copiés quand vous vous arrêtez.</string>
-    <string name="onboarding_speak_tip">La parole est reconnue sur ce téléphone. Rien n’en sort.</string>
-    <string name="onboarding_keyboard_title">Dictez dans n’importe quelle application.</string>
-    <string name="onboarding_keyboard_body">Activez OpenRamble Voice dans les paramètres du clavier Android pour dicter directement dans WhatsApp, Telegram, Gmail ou vos notes.</string>
-    <string name="onboarding_keyboard_tip">Vous pouvez aussi ajouter « Dicter » aux Réglages rapides, ou le widget à votre écran d’accueil.</string>
-    <string name="onboarding_share_title">Partagez vos messages vocaux.</string>
-    <string name="onboarding_share_body">Partagez un message audio ou vidéo depuis Telegram, WhatsApp ou Fichiers avec OpenRamble pour le transformer en texte que vous pourrez rechercher.</string>
-    <string name="onboarding_share_tip">Appuyez sur un mot d’une dictée pour écouter l’audio à partir de ce mot.</string>
-    <string name="onboarding_words_title">Apprenez-lui vos mots.</string>
-    <string name="onboarding_words_body">Ajoutez des noms, des termes techniques et des extraits vocaux dans les paramètres, ou importez le dictionnaire de votre Mac avec un seul lien.</string>
-    <string name="onboarding_words_tip">Quand vous parlez anglais, dites « scratch that » pour effacer la phrase précédente. En russe, dites « отмени последнее ».</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Mots (%1$d)</string>

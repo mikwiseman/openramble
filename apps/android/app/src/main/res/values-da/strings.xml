@@ -140,20 +140,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Spring over</string>
-    <string name="onboarding_next">Næste</string>
-    <string name="onboarding_start">Begynd at tale</string>
-    <string name="onboarding_speak_title">Tal uden internet.</string>
-    <string name="onboarding_speak_body">Tryk på den røde blok, og tal. Dine ord dukker op, mens du taler, og kopieres, når du stopper.</string>
-    <string name="onboarding_speak_tip">Talen genkendes på denne telefon. Intet forlader den.</string>
-    <string name="onboarding_keyboard_title">Dikter i alle apps.</string>
-    <string name="onboarding_keyboard_body">Slå OpenRamble Voice til i Androids tastaturindstillinger for at diktere direkte i WhatsApp, Telegram, Gmail eller dine noter.</string>
-    <string name="onboarding_keyboard_tip">Du kan også føje feltet Dikter til kvikmenuen eller sætte widgetten på din startskærm.</string>
-    <string name="onboarding_share_title">Del talebeskeder.</string>
-    <string name="onboarding_share_body">Del en lyd- eller videobesked fra Telegram, WhatsApp eller Filer med OpenRamble, så bliver den til tekst, du kan søge i.</string>
-    <string name="onboarding_share_tip">Tryk på et ord i en diktering for at høre optagelsen fra det ord.</string>
-    <string name="onboarding_words_title">Lær den dine ord.</string>
-    <string name="onboarding_words_body">Tilføj navne, fagudtryk og tekststumper i Indstillinger, eller flyt din ordbog fra din Mac med ét link.</string>
-    <string name="onboarding_words_tip">Når du taler engelsk, kan du sige »scratch that« for at fjerne den forrige sætning. På russisk siger du »отмени последнее«.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Ord (%1$d)</string>

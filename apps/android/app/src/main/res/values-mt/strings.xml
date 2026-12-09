@@ -146,20 +146,6 @@
 
     <!-- ===== The walkthrough on first run ===== -->
     <string name="onboarding_skip">Aqbeż</string>
-    <string name="onboarding_next">Li jmiss</string>
-    <string name="onboarding_start">Ibda tkellem</string>
-    <string name="onboarding_speak_title">Tkellem mingħajr internet.</string>
-    <string name="onboarding_speak_body">Agħfas il-blokk l-aħmar u tkellem. Kliemek jidher waqt li titkellem u jiġi kkupjat meta tieqaf.</string>
-    <string name="onboarding_speak_tip">Id-diskors jingħaraf fuq dan it-telefon. Xejn ma joħroġ minnu.</string>
-    <string name="onboarding_keyboard_title">Iddetta f\'kull app.</string>
-    <string name="onboarding_keyboard_body">Ixgħel OpenRamble Voice fl-issettjar tat-tastiera ta\' Android biex tiddetta dritt f\'WhatsApp, Telegram, Gmail jew fin-noti.</string>
-    <string name="onboarding_keyboard_tip">Tista\' żżid ukoll il-buttuna “Iddetta” fil-Quick Settings, jew il-widget fl-iskrin ewlieni.</string>
-    <string name="onboarding_share_title">Aqsam messaġġi bil-vuċi.</string>
-    <string name="onboarding_share_body">Aqsam kwalunkwe messaġġ bl-awdjo jew bil-vidjo minn Telegram, WhatsApp jew Files ma\' OpenRamble, u jsir test li tista\' tfittex fih.</string>
-    <string name="onboarding_share_tip">Agħfas fuq kwalunkwe kelma f\'dettatura biex tisma\' r-reġistrazzjoni minn dik il-kelma.</string>
-    <string name="onboarding_words_title">Għallmu l-kliem tiegħek.</string>
-    <string name="onboarding_words_body">Żid ismijiet, termini tekniċi u snippets bil-vuċi fl-Issettjar, jew ġib id-dizzjunarju tal-Mac b\'link wieħed.</string>
-    <string name="onboarding_words_tip">Meta titkellem bl-Ingliż, għid “scratch that” biex tirtira s-sentenza ta\' qabel. Bir-Russu, għid “отмени последнее”.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Kliem (%1$d)</string>
