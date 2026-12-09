@@ -15,6 +15,11 @@
 //             &first=1               a first run: the welcome
 //             &notices=notice.clipboardOnly,notice.slowProcessor
 //             &nokey=1               a session that cannot watch a key
+//             &stall=1               a download that stops arriving halfway
+//             &refuse=1              a system that refuses start at sign-in
+//             &empty=1               no history yet
+//             &key=rightAlt          the dictation key: rightControl (default),
+//                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, closed, working,
 //                                    pasted, copied, kept, noMicrophone,
 //                                    microphonePermission, waiting,
@@ -106,13 +111,17 @@ function standIn(languages, tables) {
   ];
   if (asked.has("empty")) history = [];
 
+  // The dictation key: its code in the app, and what a key event calls it.
+  const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
+  const key = asked.get("key") in KEYS ? asked.get("key") : "rightControl";
+
   const waiting = (more) => ({
     kind: "waiting",
     words: "Let’s meet on Wednesday at ten, and bring the printed contract.",
     copied: false,
     job: "paste",
     keptNowhereElse: false,
-    key: "rightControl",
+    key,
     keyDown: false,
     ...more,
   });
@@ -139,7 +148,7 @@ function standIn(languages, tables) {
       chosen = code;
       emit("language", page());
     },
-    dictation_hotkey: () => (asked.has("nokey") ? null : { id: "rightControl", code: "ControlRight" }),
+    dictation_hotkey: () => (asked.has("nokey") ? null : { id: key, code: KEYS[key] }),
     start_at_login: () => atLogin,
     set_start_at_login: ({ enabled }) => {
       if (asked.has("refuse")) throw { id: "refused", with: { detail: "Access is denied. (os error 5)" } };
@@ -151,9 +160,11 @@ function standIn(languages, tables) {
       const total = 639_000_000;
       let received = 0;
       download = setInterval(() => {
+        // A network that goes quiet: past the middle, no more bytes arrive.
+        if (asked.has("stall") && received > total / 2) return;
         received = Math.min(total, received + 21_300_000);
         emit("model-progress", { received, total });
-        if (received < total || asked.has("stall")) return;
+        if (received < total) return;
         clearInterval(download);
         model = "ready";
         emit("model-finished", null);
