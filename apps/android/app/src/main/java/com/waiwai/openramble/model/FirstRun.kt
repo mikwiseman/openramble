@@ -264,7 +264,7 @@ enum class MicrophoneQuestion(val answers: List<Int>, @StringRes val choose: Int
     ),
 
     /** Android 10. */
-    TWO_ANSWERS(listOf(R.string.action_allow, R.string.first_run_mic_deny), R.string.action_allow),
+    TWO_ANSWERS(listOf(R.string.first_run_android_allow, R.string.first_run_mic_deny), R.string.first_run_android_allow),
     ;
 
     companion object {

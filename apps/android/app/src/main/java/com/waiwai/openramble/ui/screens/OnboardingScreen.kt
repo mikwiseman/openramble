@@ -564,12 +564,12 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
             Spacer(Modifier.height(24.dp))
             SystemQuestionPicture(
                 question = stringResource(R.string.first_run_notifications_question),
-                answers = listOf(stringResource(R.string.action_allow), stringResource(R.string.first_run_dont_allow)),
+                answers = listOf(stringResource(R.string.first_run_android_allow), stringResource(R.string.first_run_dont_allow)),
                 chosen = 0,
             )
             Spacer(Modifier.height(14.dp))
             Note(
-                stringResource(R.string.first_run_android_asks, isolated(stringResource(R.string.action_allow))) + " " +
+                stringResource(R.string.first_run_android_asks, isolated(stringResource(R.string.first_run_android_allow))) + " " +
                     stringResource(R.string.first_run_notifications_privacy),
             )
         }

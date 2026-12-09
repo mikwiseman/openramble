@@ -299,6 +299,8 @@
     <string name="first_run_mic_only_once">Only this time</string>
     <!-- A button in Android 10's microphone question: use the words Android uses in your language. -->
     <string name="first_run_mic_deny">Deny</string>
+    <!-- The Allow button in Android's own notification question and Android 10's microphone question: use the word Android uses in your language. -->
+    <string name="first_run_android_allow">Allow</string>
     <!-- A button in Android's own questions about the microphone and notifications: use the words Android uses in your language. -->
     <string name="first_run_dont_allow">Don’t allow</string>
     <!-- Title, when the microphone was refused. -->

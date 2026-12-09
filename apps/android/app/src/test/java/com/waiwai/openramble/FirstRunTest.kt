@@ -263,8 +263,9 @@ class FirstRunTest {
             MicrophoneQuestion.THREE_ANSWERS.answers,
         )
         assertEquals(R.string.first_run_mic_while_using, MicrophoneQuestion.THREE_ANSWERS.choose)
-        assertEquals(listOf(R.string.action_allow, R.string.first_run_mic_deny), MicrophoneQuestion.TWO_ANSWERS.answers)
-        assertEquals(R.string.action_allow, MicrophoneQuestion.TWO_ANSWERS.choose)
+        // Android's own Allow, which is not always the app's own button word.
+        assertEquals(listOf(R.string.first_run_android_allow, R.string.first_run_mic_deny), MicrophoneQuestion.TWO_ANSWERS.answers)
+        assertEquals(R.string.first_run_android_allow, MicrophoneQuestion.TWO_ANSWERS.choose)
     }
 
     @Test

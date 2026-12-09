@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.TourTopic
@@ -515,22 +518,25 @@ private fun KeyboardScene() {
         Spacer(Modifier.height(14.dp))
         MiniRecord(56.dp)
         Spacer(Modifier.height(14.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Key(Modifier.width(52.dp)) {
-                Text(
-                    text = labelResource(R.string.ime_abc),
-                    style = Bauspiel.Typography.smallLabel.textStyle(),
-                    color = palette.ink,
-                    maxLines = 1,
-                )
-            }
-            Key(Modifier.weight(1f)) {}
-            Key(Modifier.width(52.dp)) {
-                Icon(painterResource(R.drawable.bs_ic_back_16), contentDescription = null, tint = palette.ink, modifier = Modifier.size(14.dp))
+        // The keys keep their places in every language, as on the keyboard itself.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Key(Modifier.width(52.dp)) {
+                    Text(
+                        text = labelResource(R.string.ime_abc),
+                        style = Bauspiel.Typography.smallLabel.textStyle(),
+                        color = palette.ink,
+                        maxLines = 1,
+                    )
+                }
+                Key(Modifier.weight(1f)) {}
+                Key(Modifier.width(52.dp)) {
+                    Icon(painterResource(R.drawable.bs_ic_back_16), contentDescription = null, tint = palette.ink, modifier = Modifier.size(14.dp))
+                }
             }
         }
     }
