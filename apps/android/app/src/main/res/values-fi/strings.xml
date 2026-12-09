@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Takaisin</string>
+    <string name="action_close">Sulje</string>
+    <string name="action_cancel">Peruuta</string>
+    <string name="action_done">Valmis</string>
+    <string name="action_delete">Poista</string>
+    <string name="action_remove">Poista</string>
+    <string name="action_import">Tuo</string>
+    <string name="action_try_again">Yritä uudelleen</string>
+    <string name="action_copy">Kopioi</string>
+    <string name="action_copied">Kopioitu</string>
+    <string name="action_share">Jaa</string>
+    <string name="action_edit">Muokkaa</string>
+    <string name="action_search">Haku</string>
+    <string name="action_more">Lisää vaihtoehtoja</string>
+    <string name="action_play">Toista</string>
+    <string name="action_pause">Tauko</string>
+    <string name="action_stop">Lopeta</string>
+    <string name="action_allow">Salli</string>
+    <string name="action_discard">Hylkää</string>
+    <string name="record_start">Aloita tallennus</string>
+    <string name="record_stop">Lopeta tallennus</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Sano mitä vain.</string>
+    <string name="home_empty_note">Napauta punaista painiketta ja sanele. Kaikki pysyy tässä puhelimessa.</string>
+    <string name="home_search_placeholder">Hae saneluista</string>
+    <string name="home_close_search">Sulje haku</string>
+    <string name="home_no_matches">Ei osuvia saneluja.</string>
+    <string name="home_menu_open_file">Avaa äänitiedosto</string>
+    <string name="guide_title">Näin se toimii</string>
+    <string name="settings_title">Asetukset</string>
+    <string name="day_today">Tänään</string>
+    <string name="day_yesterday">Eilen</string>
+    <string name="day_this_week">Tällä viikolla</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Kuunnellaan…</string>
+    <string name="state_writing">Kirjoitetaan</string>
+    <string name="state_writing_progress">Kirjoitetaan · %1$d %%</string>
+    <string name="state_writing_now">Kirjoitetaan…</string>
+    <string name="state_kept">Tallessa</string>
+    <string name="state_nothing_heard">Mitään ei kuulunut</string>
+    <string name="state_not_written">Ei kirjoitettu</string>
+    <string name="failure_not_written">Sanoja ei voitu kirjoittaa.</string>
+    <string name="failure_interrupted">Kirjoittaminen keskeytyi.</string>
+    <string name="failure_recording_missing">Äänitallenne puuttuu.</string>
+    <string name="failure_file_no_sound">Tiedostossa ei ole ääntä.</string>
+    <string name="failure_file_not_on_phone">Vain tähän puhelimeen tallennettuja tiedostoja voi avata.</string>
+    <string name="failure_file_unreadable">Tätä tiedostoa ei voitu avata OpenRamblessa.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofoni on pois päältä</string>
+    <string name="notice_model_getting_ready">Puhemallia valmistellaan vielä.</string>
+    <string name="notice_too_short">Liian lyhyt, mitään ei ehtinyt kuulua.</string>
+    <string name="notice_model_needed_for_files">Lataa ensin puhemalli ja avaa sitten tiedosto.</string>
+    <string name="notice_model_not_opened">Puhemallia ei voitu avata.</string>
+    <string name="notice_microphone_failed">Mikrofonia ei voitu käynnistää.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Puhemalli ladataan kerran, ja se pysyy tässä puhelimessa.</string>
+    <string name="setup_download">Lataa · %1$d Mt</string>
+    <string name="setup_progress">%1$d / %2$d Mt</string>
+    <string name="setup_waiting_network">Odotetaan verkkoyhteyttä</string>
+    <string name="setup_less_than_minute">Alle minuutti jäljellä</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Noin %1$d min jäljellä</item>
+        <item quantity="other">Noin %1$d min jäljellä</item>
+    </plurals>
+    <string name="setup_checking">Tarkistetaan mallia</string>
+    <string name="setup_failed_stopped">Lataus keskeytyi. Tarkista verkkoyhteys ja yritä uudelleen.</string>
+    <string name="setup_failed_damaged">Puhemalli on vioittunut. Lataa se uudelleen.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Poistettu</string>
+    <string name="take_tap_word_hint">Napauta mitä tahansa sanaa, niin kuulet sen.</string>
+    <string name="take_nothing_heard">Mitään ei kuulunut.</string>
+    <string name="take_write_again">Kirjoita uudelleen</string>
+    <string name="take_share_audio">Jaa ääni</string>
+    <string name="take_share_text">Jaa teksti</string>
+    <string name="take_delete_title">Poistetaanko tämä sanelu?</string>
+    <string name="take_delete_body">Sanat ja ääni poistetaan tästä puhelimesta.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Ääninäppäimistö</string>
+    <string name="settings_keyboard_name">OpenRamble Voice -näppäimistö</string>
+    <string name="settings_keyboard_on">Päällä. Vaihda näppäimistöä missä tahansa sovelluksessa ja sanele ilman verkkoa.</string>
+    <string name="settings_keyboard_off">Ota se käyttöön Androidin näppäimistöasetuksissa, niin voit sanella missä tahansa sovelluksessa.</string>
+    <string name="settings_switch_keyboard">Vaihda näppäimistöä</string>
+    <string name="words_title">Omat sanat</string>
+    <string name="settings_words_row">Sanasto ja pikatekstit</string>
+    <string name="settings_section_dictation">Sanelu</string>
+    <string name="settings_auto_copy">Kopioi, kun lopetat</string>
+    <string name="settings_auto_copy_note">Kopioi jokaisen sanelun yksityisesti, niin voit liittää sen minne tahansa.</string>
+    <string name="settings_paragraphs">Kappaleet ja sanellut luettelot</string>
+    <string name="settings_paragraphs_note">Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen. Englanniksi tai venäjäksi voit myös sanoa ”new paragraph” tai ”bullet point” (venäjäksi ”новый абзац” tai ”новый пункт”).</string>
+    <string name="settings_corrections">Puhutut korjaukset</string>
+    <string name="settings_corrections_note">Peru edellinen lause sanomalla ”scratch that”. Venäjäksi sano ”отмени последнее”. Toimii, kun puhut englantia tai venäjää.</string>
+    <string name="settings_starter">Kehittäjien perussanasto</string>
+    <string name="settings_starter_note">Venäjänkieliseen puheeseen: kirjoittaa kehittäjien sanat, kuten pull request ja deploy, niin kuin ne kirjoitetaan englanniksi.</string>
+    <string name="settings_section_model">Puhemalli</string>
+    <string name="model_name_and_size">%1$s · %2$d Mt</string>
+    <string name="settings_engine_line">Moottori: %1$s · toimii ilman internetyhteyttä</string>
+    <string name="settings_engine_default">tämän puhelimen suoritin</string>
+    <string name="settings_remove_model">Poista malli</string>
+    <string name="settings_section_history">Historia</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d sanelu tallessa tässä puhelimessa</item>
+        <item quantity="other">%1$d sanelua tallessa tässä puhelimessa</item>
+    </plurals>
+    <string name="settings_backup_note">Saneluja ei koskaan sisällytetä pilvivarmuuskopioihin.</string>
+    <string name="settings_clear_all">Poista kaikki</string>
+    <string name="settings_clear_title">Poistetaanko kaikki sanelut?</string>
+    <string name="settings_clear_body">Kaikki tallennetut sanat ja äänet poistetaan tästä puhelimesta lopullisesti.</string>
+    <string name="settings_remove_model_title">Poistetaanko puhemalli?</string>
+    <string name="settings_remove_model_body">Vapauttaa %1$d Mt. Voit ladata sen uudelleen milloin tahansa.</string>
+    <string name="settings_section_language">Käyttöliittymän kieli</string>
+    <string name="language_note">Tämä on sovelluksen oma kieli. Se ei muuta kieltä, jolla sanelet.</string>
+    <string name="settings_section_about">Tietosuoja ja tietoja</string>
+    <string name="settings_walkthrough">Näytä opastus uudelleen</string>
+    <string name="settings_privacy_policy">Tietosuojakäytäntö</string>
+    <string name="settings_licences">Avoimen lähdekoodin lisenssit</string>
+    <string name="licences_title">Lisenssit</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Kaikki tapahtuu tässä puhelimessa</string>
+    <string name="guide_on_phone_body">OpenRamble tunnistaa puheen omalla moottorillaan tämän puhelimen suorittimella, mallina %1$s. Kun malli (%2$d Mt) on ladattu kerran, sanelu toimii myös lentokonetilassa.</string>
+    <string name="guide_keyboard_title">Ääninäppäimistö missä tahansa sovelluksessa</string>
+    <string name="guide_keyboard_body">Ota OpenRamble Voice käyttöön Androidin näppäimistöasetuksissa. Vaihda siihen aina, kun haluat sanella suoraan Telegramiin, WhatsAppiin, Slackiin, Gmailiin tai muistiinpanoihin.</string>
+    <string name="guide_clean_title">Clean Verbatim ja komennot</string>
+    <string name="guide_clean_body">Kun puhut englantia tai venäjää, täytesanat ja kahdesti sanotut sanat poistuvat, eikä sanamuotoja muuteta. Sano ”scratch that”, niin edellinen lause perutaan, ”new paragraph”, niin alkaa uusi kappale, tai ”bullet point”, niin alkaa uusi luettelon kohta. Venäjäksi sano ”отмени последнее”, ”новый абзац” tai ”новый пункт”. Pitkä tauko lauseen jälkeen aloittaa uuden kappaleen millä kielellä tahansa.</string>
+    <string name="guide_words_title">Napauta sanaa, niin kuulet sen</string>
+    <string name="guide_words_body">Jokaisen sanelun ääni säilyy tässä puhelimessa, kunnes poistat sen. Avaa sanelu ja napauta mitä tahansa sanaa, niin kuulet äänen siitä kohdasta.</string>
+    <string name="guide_share_title">Ääniviestit tekstiksi</string>
+    <string name="guide_share_body">Jaa ääniviesti tai video OpenRamblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin sen puhe muutetaan tekstiksi tässä puhelimessa ilman internetyhteyttä.</string>
+    <string name="guide_sync_title">Omat sanat ja synkronointi Macin kanssa</string>
+    <string name="guide_sync_body">Opeta OpenRamblelle nimet, tuotetermit ja pikatekstit kohdassa Asetukset → Omat sanat. Tuo tai vie sama JSON-tiedosto tai openramble://-linkki, jota OpenRamble käyttää Macilla ja iPhonella. Mikään ei kulje pilven kautta.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Ohita</string>
+    <string name="onboarding_next">Seuraava</string>
+    <string name="onboarding_start">Aloita sanelu</string>
+    <string name="onboarding_speak_title">Puhu ilman verkkoa.</string>
+    <string name="onboarding_speak_body">Napauta punaista painiketta ja puhu. Sanasi ilmestyvät puhuessasi ja kopioidaan, kun lopetat.</string>
+    <string name="onboarding_speak_tip">Puhe tunnistetaan tässä puhelimessa. Mikään ei lähde siitä minnekään.</string>
+    <string name="onboarding_keyboard_title">Sanele missä tahansa sovelluksessa.</string>
+    <string name="onboarding_keyboard_body">Ota OpenRamble Voice käyttöön Androidin näppäimistöasetuksissa, niin voit sanella suoraan WhatsAppiin, Telegramiin, Gmailiin tai muistiinpanoihin.</string>
+    <string name="onboarding_keyboard_tip">Voit myös lisätä Sanele-ruudun pika-asetuksiin tai widgetin aloitusnäytölle.</string>
+    <string name="onboarding_share_title">Ääniviestit tekstiksi.</string>
+    <string name="onboarding_share_body">Jaa mikä tahansa ääni- tai videoviesti OpenRamblelle Telegramista, WhatsAppista tai Files-sovelluksesta, niin siitä tulee tekstiä, josta voit hakea.</string>
+    <string name="onboarding_share_tip">Napauta mitä tahansa sanelun sanaa, niin kuulet äänen siitä sanasta alkaen.</string>
+    <string name="onboarding_words_title">Opeta sille omat sanasi.</string>
+    <string name="onboarding_words_body">Lisää nimiä, teknisiä termejä ja pikatekstejä asetuksissa tai tuo Macin sanasto yhdellä linkillä.</string>
+    <string name="onboarding_words_tip">Kun puhut englantia, peru edellinen lause sanomalla ”scratch that”. Venäjäksi sano ”отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Sanat (%1$d)</string>
+    <string name="words_tab_snippets">Pikatekstit (%1$d)</string>
+    <string name="words_written_placeholder">Kirjoitusasu (esim. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Kuullaan (valinnainen)</string>
+    <string name="words_add_word">Lisää sana</string>
+    <string name="words_trigger_placeholder">Sano näin (esim. kalenterini)</string>
+    <string name="words_expansion_placeholder">Tarkka teksti tai linkki</string>
+    <string name="words_add_snippet">Lisää pikateksti</string>
+    <string name="words_import_json">Tuo JSON</string>
+    <string name="words_paste_link">Liitä linkki</string>
+    <string name="words_export">Vie</string>
+    <string name="words_copy_link">Kopioi linkki</string>
+    <string name="words_link_copied">Synkronointilinkki kopioitu.</string>
+    <string name="words_empty_words">Tänne lisäämäsi nimet, lyhenteet ja projektitermit pysyvät tässä puhelimessa ja auttavat OpenRamblea kirjoittamaan ne oikein.</string>
+    <string name="words_empty_snippets">Pikateksti muuttaa lyhyen sanotun fraasin tarkaksi linkiksi, osoitteeksi tai tekstipohjaksi.</string>
+    <string name="words_heard_as">Kuullaan ”%1$s”</string>
+    <string name="words_snippet_phrase">”%1$s”</string>
+    <string name="words_remove">Poista %1$s</string>
+    <string name="words_import_link_title">Tuo synkronointilinkki</string>
+    <string name="words_export_title">Vie sanasto</string>
+    <string name="dictionary_nothing_new">Ei mitään uutta. Kaikki sanat ovat jo sanastossasi.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d sana lisätty.</item>
+        <item quantity="other">%1$d sanaa lisätty.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d sana muutettu.</item>
+        <item quantity="other">%1$d sanaa muutettu.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Lisätty: %1$d. Muutettu: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Tämä tiedosto ei ole OpenRamble-sanasto.</string>
+    <string name="dictionary_file_needs_newer">Tämä sanastotiedosto vaatii OpenRamblen uudemman version (muoto %1$d).</string>
+    <string name="dictionary_not_a_link">Tämä ei ole OpenRamble-sanaston synkronointilinkki.</string>
+    <string name="dictionary_link_unreadable">Sanaston synkronointilinkkiä ei voitu lukea.</string>
+    <string name="dictionary_link_needs_newer">Tämä sanastolinkki vaatii OpenRamblen uudemman version (muoto %1$d).</string>
+    <string name="dictionary_link_too_large">Sanaston synkronointilinkki on liian suuri.</string>
+    <string name="dictionary_import_failed">Sanastoa ei voitu tuoda.</string>
+    <string name="dictionary_export_failed">Sanastoa ei voitu viedä.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Pikatekstit</string>
+    <string name="ime_recent">Uusimmat</string>
+    <string name="ime_tap_to_speak">Napauta ja puhu ilman verkkoa</string>
+    <string name="ime_tap_download">Lataa puhemalli napauttamalla</string>
+    <string name="ime_tap_allow_mic">Salli mikrofoni napauttamalla</string>
+    <string name="ime_listening">Kuunnellaan · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Seuraava näppäimistö</string>
+    <string name="ime_undo">Kumoa</string>
+    <string name="ime_space">Välilyönti</string>
+    <string name="ime_return">Rivinvaihto</string>
+    <string name="ime_backspace">Poista</string>
+    <string name="ime_snippets_hint">Lisää pikatekstejä OpenRamblessa.</string>
+    <string name="ime_recent_hint">Uusimmat sanelut näkyvät tässä. Lisää sanelu napauttamalla sitä.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Sanele</string>
+    <string name="widget_label">OpenRamble-sanelu</string>
+    <string name="widget_description">Napauta ja sanele yksityisesti tällä puhelimella.</string>
+    <string name="notification_channel_recording">Sanelun tallennus</string>
+    <string name="notification_recording_title">Kuunnellaan tällä puhelimella</string>
+    <string name="notification_recording_text">Äänesi pysyy tässä puhelimessa.</string>
+</resources>

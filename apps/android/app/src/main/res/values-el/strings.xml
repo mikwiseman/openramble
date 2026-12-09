@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Πίσω</string>
+    <string name="action_close">Κλείσιμο</string>
+    <string name="action_cancel">Ακύρωση</string>
+    <string name="action_done">Τέλος</string>
+    <string name="action_delete">Διαγραφή</string>
+    <string name="action_remove">Αφαίρεση</string>
+    <string name="action_import">Εισαγωγή</string>
+    <string name="action_try_again">Δοκιμή ξανά</string>
+    <string name="action_copy">Αντιγραφή</string>
+    <string name="action_copied">Αντιγράφηκε</string>
+    <string name="action_share">Κοινοποίηση</string>
+    <string name="action_edit">Επεξεργασία</string>
+    <string name="action_search">Αναζήτηση</string>
+    <string name="action_more">Περισσότερα</string>
+    <string name="action_play">Αναπαραγωγή</string>
+    <string name="action_pause">Παύση</string>
+    <string name="action_stop">Διακοπή</string>
+    <string name="action_allow">Να επιτρέπεται</string>
+    <string name="action_discard">Απόρριψη</string>
+    <string name="record_start">Έναρξη εγγραφής</string>
+    <string name="record_stop">Διακοπή εγγραφής</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Πείτε ό,τι θέλετε.</string>
+    <string name="home_empty_note">Πατήστε το κόκκινο κουμπί για να υπαγορεύσετε ιδιωτικά σε αυτό το τηλέφωνο.</string>
+    <string name="home_search_placeholder">Αναζήτηση υπαγορεύσεων</string>
+    <string name="home_close_search">Κλείσιμο αναζήτησης</string>
+    <string name="home_no_matches">Δεν βρέθηκαν υπαγορεύσεις.</string>
+    <string name="home_menu_open_file">Άνοιγμα αρχείου ήχου</string>
+    <string name="guide_title">Πώς λειτουργεί</string>
+    <string name="settings_title">Ρυθμίσεις</string>
+    <string name="day_today">Σήμερα</string>
+    <string name="day_yesterday">Χθες</string>
+    <string name="day_this_week">Αυτή την εβδομάδα</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Ακούω…</string>
+    <string name="state_writing">Γράφω</string>
+    <string name="state_writing_progress">Γράφω · %1$d%%</string>
+    <string name="state_writing_now">Γράφω…</string>
+    <string name="state_kept">Διατηρείται</string>
+    <string name="state_nothing_heard">Δεν ακούστηκε τίποτα</string>
+    <string name="state_not_written">Δεν γράφτηκε</string>
+    <string name="failure_not_written">Δεν ήταν δυνατό να γραφτούν οι λέξεις.</string>
+    <string name="failure_interrupted">Το γράψιμο διακόπηκε.</string>
+    <string name="failure_recording_missing">Η εγγραφή λείπει.</string>
+    <string name="failure_file_no_sound">Αυτό το αρχείο δεν έχει ήχο.</string>
+    <string name="failure_file_not_on_phone">Ανοίγουν μόνο αρχεία που είναι αποθηκευμένα σε αυτό το τηλέφωνο.</string>
+    <string name="failure_file_unreadable">Δεν ήταν δυνατό το άνοιγμα αυτού του αρχείου στο OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Το μικρόφωνο είναι απενεργοποιημένο</string>
+    <string name="notice_model_getting_ready">Το μοντέλο ομιλίας ετοιμάζεται ακόμη.</string>
+    <string name="notice_too_short">Πολύ σύντομο για να ακουστεί κάτι.</string>
+    <string name="notice_model_needed_for_files">Κάντε πρώτα λήψη του μοντέλου ομιλίας και μετά ανοίξτε το αρχείο.</string>
+    <string name="notice_model_not_opened">Δεν ήταν δυνατό το άνοιγμα του μοντέλου ομιλίας.</string>
+    <string name="notice_microphone_failed">Δεν ήταν δυνατή η εκκίνηση του μικροφώνου.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Το μοντέλο ομιλίας κατεβαίνει μία φορά και μένει σε αυτό το τηλέφωνο.</string>
+    <string name="setup_download">Λήψη · %1$d MB</string>
+    <string name="setup_progress">%1$d από %2$d MB</string>
+    <string name="setup_waiting_network">Αναμονή δικτύου</string>
+    <string name="setup_less_than_minute">Απομένει λιγότερο από ένα λεπτό</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Απομένει περίπου %1$d λεπτό</item>
+        <item quantity="other">Απομένουν περίπου %1$d λεπτά</item>
+    </plurals>
+    <string name="setup_checking">Έλεγχος του μοντέλου</string>
+    <string name="setup_failed_stopped">Η λήψη σταμάτησε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="setup_failed_damaged">Το μοντέλο ομιλίας είναι κατεστραμμένο. Κάντε ξανά λήψη.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Διαγράφηκε</string>
+    <string name="take_tap_word_hint">Πατήστε μια λέξη για να την ακούσετε.</string>
+    <string name="take_nothing_heard">Δεν ακούστηκε τίποτα.</string>
+    <string name="take_write_again">Νέα αναγνώριση</string>
+    <string name="take_share_audio">Κοινοποίηση ήχου</string>
+    <string name="take_share_text">Κοινοποίηση κειμένου</string>
+    <string name="take_delete_title">Διαγραφή αυτής της υπαγόρευσης;</string>
+    <string name="take_delete_body">Το κείμενο και η εγγραφή θα αφαιρεθούν από αυτό το τηλέφωνο.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Φωνητικό πληκτρολόγιο</string>
+    <string name="settings_keyboard_name">Πληκτρολόγιο OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Ενεργό. Αλλάξτε πληκτρολόγιο σε οποιαδήποτε εφαρμογή για να υπαγορεύετε εκτός σύνδεσης.</string>
+    <string name="settings_keyboard_off">Ενεργοποιήστε το στις ρυθμίσεις πληκτρολογίου του Android για να υπαγορεύετε σε κάθε εφαρμογή.</string>
+    <string name="settings_switch_keyboard">Αλλαγή πληκτρολογίου</string>
+    <string name="words_title">Οι λέξεις σας</string>
+    <string name="settings_words_row">Λεξικό και έτοιμα κείμενα</string>
+    <string name="settings_section_dictation">Υπαγόρευση</string>
+    <string name="settings_auto_copy">Αυτόματη αντιγραφή μετά τη διακοπή</string>
+    <string name="settings_auto_copy_note">Αντιγράφει ιδιωτικά κάθε υπαγόρευση, για να την επικολλάτε όπου θέλετε.</string>
+    <string name="settings_paragraphs">Παράγραφοι και λίστες με τη φωνή</string>
+    <string name="settings_paragraphs_note">Μια μεγάλη παύση μετά από μια πρόταση ξεκινά νέα παράγραφο. Στα αγγλικά ή στα ρωσικά μπορείτε επίσης να πείτε «new paragraph» ή «bullet point» (στα ρωσικά «новый абзац» ή «новый пункт»).</string>
+    <string name="settings_corrections">Προφορικές διορθώσεις</string>
+    <string name="settings_corrections_note">Πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση. Στα ρωσικά πείτε «отмени последнее». Λειτουργεί όταν μιλάτε αγγλικά ή ρωσικά.</string>
+    <string name="settings_starter">Βασικό λεξικό προγραμματιστών</string>
+    <string name="settings_starter_note">Για ομιλία στα ρωσικά: γράφει λέξεις προγραμματιστών, όπως pull request και deploy, όπως γράφονται στα αγγλικά.</string>
+    <string name="settings_section_model">Μοντέλο ομιλίας</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Μηχανή: %1$s · λειτουργεί χωρίς διαδίκτυο</string>
+    <string name="settings_engine_default">επεξεργαστής του τηλεφώνου</string>
+    <string name="settings_remove_model">Αφαίρεση μοντέλου</string>
+    <string name="settings_section_history">Ιστορικό</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d αποθηκευμένη υπαγόρευση σε αυτό το τηλέφωνο</item>
+        <item quantity="other">%1$d αποθηκευμένες υπαγορεύσεις σε αυτό το τηλέφωνο</item>
+    </plurals>
+    <string name="settings_backup_note">Οι υπαγορεύσεις δεν μπαίνουν ποτέ στα αντίγραφα ασφαλείας στο cloud.</string>
+    <string name="settings_clear_all">Διαγραφή όλων</string>
+    <string name="settings_clear_title">Διαγραφή όλων των υπαγορεύσεων;</string>
+    <string name="settings_clear_body">Όλο το αποθηκευμένο κείμενο και όλες οι εγγραφές θα διαγραφούν οριστικά από αυτό το τηλέφωνο.</string>
+    <string name="settings_remove_model_title">Αφαίρεση του μοντέλου ομιλίας;</string>
+    <string name="settings_remove_model_body">Ελευθερώνει %1$d MB. Μπορείτε να κάνετε ξανά λήψη οποιαδήποτε στιγμή.</string>
+    <string name="settings_section_language">Γλώσσα εφαρμογής</string>
+    <string name="language_note">Αυτή είναι η γλώσσα της ίδιας της εφαρμογής. Δεν αλλάζει τη γλώσσα στην οποία υπαγορεύετε.</string>
+    <string name="settings_section_about">Απόρρητο και πληροφορίες</string>
+    <string name="settings_walkthrough">Ξαναδείτε την ξενάγηση</string>
+    <string name="settings_privacy_policy">Πολιτική απορρήτου</string>
+    <string name="settings_licences">Άδειες ανοιχτού κώδικα</string>
+    <string name="licences_title">Άδειες</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Όλα γίνονται σε αυτό το τηλέφωνο</string>
+    <string name="guide_on_phone_body">Το OpenRamble αναγνωρίζει την ομιλία με τη δική του μηχανή, στον επεξεργαστή του τηλεφώνου, με το %1$s. Μετά τη λήψη του μοντέλου (%2$d MB), που γίνεται μία φορά, η υπαγόρευση λειτουργεί και σε λειτουργία πτήσης.</string>
+    <string name="guide_keyboard_title">Φωνητικό πληκτρολόγιο σε κάθε εφαρμογή</string>
+    <string name="guide_keyboard_body">Ενεργοποιήστε το OpenRamble Voice στις ρυθμίσεις πληκτρολογίου του Android. Αλλάξτε σε αυτό όποτε θέλετε να υπαγορεύσετε απευθείας στο Telegram, στο WhatsApp, στο Slack, στο Gmail ή στις σημειώσεις σας.</string>
+    <string name="guide_clean_title">Clean Verbatim και εντολές</string>
+    <string name="guide_clean_body">Όταν μιλάτε αγγλικά ή ρωσικά, οι λέξεις-γεμίσματα και οι λέξεις που λέγονται δύο φορές αφαιρούνται, χωρίς να αλλάζει η διατύπωσή σας. Πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση, «new paragraph» για νέα παράγραφο ή «bullet point» για νέο στοιχείο λίστας. Στα ρωσικά πείτε «отмени последнее», «новый абзац» ή «новый пункт». Μια μεγάλη παύση μετά από μια πρόταση ξεκινά νέα παράγραφο σε κάθε γλώσσα.</string>
+    <string name="guide_words_title">Πατήστε μια λέξη για να την ακούσετε</string>
+    <string name="guide_words_body">Κάθε υπαγόρευση κρατά την εγγραφή της σε αυτό το τηλέφωνο μέχρι να τη διαγράψετε. Ανοίξτε μια υπαγόρευση και πατήστε μια λέξη για να ακούσετε την εγγραφή από εκείνο το σημείο.</string>
+    <string name="guide_share_title">Κοινοποίηση φωνητικών μηνυμάτων</string>
+    <string name="guide_share_body">Κοινοποιήστε στο OpenRamble ένα φωνητικό μήνυμα ή ένα βίντεο από το Telegram, το WhatsApp ή τα Αρχεία και οι λέξεις του γράφονται σε αυτό το τηλέφωνο, χωρίς διαδίκτυο.</string>
+    <string name="guide_sync_title">Οι λέξεις σας και συγχρονισμός με Mac</string>
+    <string name="guide_sync_body">Μάθετε στο OpenRamble ονόματα, όρους προϊόντων και έτοιμα κείμενα στις Ρυθμίσεις → Οι λέξεις σας. Κάντε εισαγωγή ή εξαγωγή του ίδιου αρχείου JSON ή συνδέσμου openramble:// που χρησιμοποιεί το OpenRamble σε Mac και iPhone. Τίποτα δεν περνά από cloud.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Παράλειψη</string>
+    <string name="onboarding_next">Επόμενο</string>
+    <string name="onboarding_start">Μιλήστε τώρα</string>
+    <string name="onboarding_speak_title">Μιλήστε εκτός σύνδεσης.</string>
+    <string name="onboarding_speak_body">Πατήστε το κόκκινο κουμπί και μιλήστε. Οι λέξεις σας εμφανίζονται καθώς μιλάτε και αντιγράφονται όταν σταματήσετε.</string>
+    <string name="onboarding_speak_tip">Η ομιλία αναγνωρίζεται σε αυτό το τηλέφωνο. Τίποτα δεν φεύγει από αυτό.</string>
+    <string name="onboarding_keyboard_title">Υπαγορεύστε σε κάθε εφαρμογή.</string>
+    <string name="onboarding_keyboard_body">Ενεργοποιήστε το OpenRamble Voice στις ρυθμίσεις πληκτρολογίου του Android για να υπαγορεύετε απευθείας στο WhatsApp, στο Telegram, στο Gmail ή στις σημειώσεις σας.</string>
+    <string name="onboarding_keyboard_tip">Μπορείτε επίσης να προσθέσετε το πλακίδιο «Υπαγόρευση» στις Γρήγορες ρυθμίσεις ή το γραφικό στοιχείο στην αρχική οθόνη.</string>
+    <string name="onboarding_share_title">Κοινοποιήστε φωνητικά μηνύματα.</string>
+    <string name="onboarding_share_body">Κοινοποιήστε στο OpenRamble ένα μήνυμα ήχου ή βίντεο από το Telegram, το WhatsApp ή τα Αρχεία και γίνεται κείμενο στο οποίο μπορείτε να κάνετε αναζήτηση.</string>
+    <string name="onboarding_share_tip">Πατήστε μια λέξη σε μια υπαγόρευση για να ακούσετε την εγγραφή από εκείνη τη λέξη.</string>
+    <string name="onboarding_words_title">Μάθετέ του τις λέξεις σας.</string>
+    <string name="onboarding_words_body">Προσθέστε ονόματα, τεχνικούς όρους και έτοιμα κείμενα στις Ρυθμίσεις ή φέρτε το λεξικό σας από το Mac με έναν σύνδεσμο.</string>
+    <string name="onboarding_words_tip">Όταν μιλάτε αγγλικά, πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση. Στα ρωσικά πείτε «отмени последнее».</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Λέξεις (%1$d)</string>
+    <string name="words_tab_snippets">Κείμενα (%1$d)</string>
+    <string name="words_written_placeholder">Γράφεται ως (π.χ. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Ακούγεται ως (προαιρετικό)</string>
+    <string name="words_add_word">Προσθήκη λέξης</string>
+    <string name="words_trigger_placeholder">Φράση (π.χ. το ημερολόγιό μου)</string>
+    <string name="words_expansion_placeholder">Ακριβές κείμενο ή σύνδεσμος</string>
+    <string name="words_add_snippet">Προσθήκη κειμένου</string>
+    <string name="words_import_json">Εισαγωγή JSON</string>
+    <string name="words_paste_link">Επικόλληση συνδέσμου</string>
+    <string name="words_export">Εξαγωγή</string>
+    <string name="words_copy_link">Αντιγραφή συνδέσμου</string>
+    <string name="words_link_copied">Ο σύνδεσμος συγχρονισμού αντιγράφηκε.</string>
+    <string name="words_empty_words">Τα ονόματα, τα ακρωνύμια και οι όροι έργων που προσθέτετε εδώ μένουν σε αυτό το τηλέφωνο και βοηθούν το OpenRamble να τα γράφει σωστά.</string>
+    <string name="words_empty_snippets">Με ένα έτοιμο κείμενο, μια σύντομη φράση που λέτε γίνεται ακριβώς ένας σύνδεσμος, μια διεύθυνση ή ένα πρότυπο.</string>
+    <string name="words_heard_as">Ακούγεται ως «%1$s»</string>
+    <string name="words_snippet_phrase">«%1$s»</string>
+    <string name="words_remove">Αφαίρεση %1$s</string>
+    <string name="words_import_link_title">Εισαγωγή συνδέσμου συγχρονισμού</string>
+    <string name="words_export_title">Εξαγωγή λεξικού</string>
+    <string name="dictionary_nothing_new">Τίποτα νέο. Όλες οι φράσεις υπάρχουν ήδη στο λεξικό σας.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Προστέθηκε %1$d φράση.</item>
+        <item quantity="other">Προστέθηκαν %1$d φράσεις.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Άλλαξε %1$d φράση.</item>
+        <item quantity="other">Άλλαξαν %1$d φράσεις.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Προσθήκες: %1$d. Αλλαγές: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Αυτό το αρχείο δεν είναι λεξικό OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">Αυτό το αρχείο λεξικού απαιτεί νεότερη έκδοση του OpenRamble (μορφή %1$d).</string>
+    <string name="dictionary_not_a_link">Αυτός δεν είναι σύνδεσμος συγχρονισμού λεξικού OpenRamble.</string>
+    <string name="dictionary_link_unreadable">Δεν ήταν δυνατή η ανάγνωση του συνδέσμου συγχρονισμού λεξικού.</string>
+    <string name="dictionary_link_needs_newer">Αυτός ο σύνδεσμος λεξικού απαιτεί νεότερη έκδοση του OpenRamble (μορφή %1$d).</string>
+    <string name="dictionary_link_too_large">Ο σύνδεσμος συγχρονισμού λεξικού είναι πολύ μεγάλος.</string>
+    <string name="dictionary_import_failed">Δεν ήταν δυνατή η εισαγωγή του λεξικού.</string>
+    <string name="dictionary_export_failed">Δεν ήταν δυνατή η εξαγωγή του λεξικού.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Κείμενα</string>
+    <string name="ime_recent">Πρόσφατα</string>
+    <string name="ime_tap_to_speak">Πατήστε και μιλήστε εκτός σύνδεσης</string>
+    <string name="ime_tap_download">Πατήστε για λήψη του μοντέλου ομιλίας</string>
+    <string name="ime_tap_allow_mic">Πατήστε για να επιτρέψετε το μικρόφωνο</string>
+    <string name="ime_listening">Ακούω · %1$s</string>
+    <string name="ime_abc">αβγ</string>
+    <string name="ime_next_keyboard">Επόμενο πληκτρολόγιο</string>
+    <string name="ime_undo">Αναίρεση</string>
+    <string name="ime_space">Διάστημα</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Διαγραφή</string>
+    <string name="ime_snippets_hint">Προσθέστε έτοιμα κείμενα στο OpenRamble.</string>
+    <string name="ime_recent_hint">Οι πρόσφατες υπαγορεύσεις εμφανίζονται εδώ. Πατήστε μία για να την εισαγάγετε.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Υπαγόρευση</string>
+    <string name="widget_label">Υπαγόρευση OpenRamble</string>
+    <string name="widget_description">Πατήστε για ιδιωτική υπαγόρευση σε αυτό το τηλέφωνο.</string>
+    <string name="notification_channel_recording">Εγγραφή υπαγόρευσης</string>
+    <string name="notification_recording_title">Ακούω σε αυτό το τηλέφωνο</string>
+    <string name="notification_recording_text">Η φωνή σας μένει σε αυτό το τηλέφωνο.</string>
+</resources>

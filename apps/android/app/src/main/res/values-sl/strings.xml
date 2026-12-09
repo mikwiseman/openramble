@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Nazaj</string>
+    <string name="action_close">Zapri</string>
+    <string name="action_cancel">Prekliči</string>
+    <string name="action_done">Končano</string>
+    <string name="action_delete">Izbriši</string>
+    <string name="action_remove">Odstrani</string>
+    <string name="action_import">Uvozi</string>
+    <string name="action_try_again">Poskusi znova</string>
+    <string name="action_copy">Kopiraj</string>
+    <string name="action_copied">Kopirano</string>
+    <string name="action_share">Deli</string>
+    <string name="action_edit">Uredi</string>
+    <string name="action_search">Iskanje</string>
+    <string name="action_more">Več</string>
+    <string name="action_play">Predvajaj</string>
+    <string name="action_pause">Začasno ustavi</string>
+    <string name="action_stop">Ustavi</string>
+    <string name="action_allow">Dovoli</string>
+    <string name="action_discard">Zavrzi</string>
+    <string name="record_start">Začni snemanje</string>
+    <string name="record_stop">Ustavi snemanje</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Recite kar koli.</string>
+    <string name="home_empty_note">Tapnite rdeči gumb in narekujte zasebno, kar na tem telefonu.</string>
+    <string name="home_search_placeholder">Iskanje po narekih</string>
+    <string name="home_close_search">Zapri iskanje</string>
+    <string name="home_no_matches">Ni ustreznih narekov.</string>
+    <string name="home_menu_open_file">Odpri zvočno datoteko</string>
+    <string name="guide_title">Kako deluje</string>
+    <string name="settings_title">Nastavitve</string>
+    <string name="day_today">Danes</string>
+    <string name="day_yesterday">Včeraj</string>
+    <string name="day_this_week">Ta teden</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Poslušam …</string>
+    <string name="state_writing">Zapisujem</string>
+    <string name="state_writing_progress">Zapisujem · %1$d %%</string>
+    <string name="state_writing_now">Zapisujem …</string>
+    <string name="state_kept">Obdržan</string>
+    <string name="state_nothing_heard">Ni govora</string>
+    <string name="state_not_written">Ni zapisano</string>
+    <string name="failure_not_written">Besed ni bilo mogoče zapisati.</string>
+    <string name="failure_interrupted">Zapisovanje je bilo prekinjeno.</string>
+    <string name="failure_recording_missing">Posnetek manjka.</string>
+    <string name="failure_file_no_sound">V tej datoteki ni zvoka.</string>
+    <string name="failure_file_not_on_phone">Odpreti je mogoče samo datoteke, ki so shranjene na tem telefonu.</string>
+    <string name="failure_file_unreadable">Te datoteke ni bilo mogoče odpreti v OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofon je izklopljen</string>
+    <string name="notice_model_getting_ready">Govorni model se še pripravlja.</string>
+    <string name="notice_too_short">Prekratko, nič ni bilo slišati.</string>
+    <string name="notice_model_needed_for_files">Najprej prenesite govorni model, nato odprite datoteko.</string>
+    <string name="notice_model_not_opened">Govornega modela ni bilo mogoče odpreti.</string>
+    <string name="notice_microphone_failed">Mikrofona ni bilo mogoče zagnati.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Govorni model se prenese enkrat in ostane na tem telefonu.</string>
+    <string name="setup_download">Prenesi · %1$d MB</string>
+    <string name="setup_progress">%1$d od %2$d MB</string>
+    <string name="setup_waiting_network">Čakanje na povezavo</string>
+    <string name="setup_less_than_minute">Še manj kot minuta</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Še približno %1$d min</item>
+        <item quantity="two">Še približno %1$d min</item>
+        <item quantity="few">Še približno %1$d min</item>
+        <item quantity="other">Še približno %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Preverjanje modela</string>
+    <string name="setup_failed_stopped">Prenos se je ustavil. Preverite povezavo in poskusite znova.</string>
+    <string name="setup_failed_damaged">Govorni model je poškodovan. Prenesite ga znova.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Izbrisan</string>
+    <string name="take_tap_word_hint">Tapnite katero koli besedo, da jo slišite.</string>
+    <string name="take_nothing_heard">Ni govora.</string>
+    <string name="take_write_again">Zapiši znova</string>
+    <string name="take_share_audio">Deli zvok</string>
+    <string name="take_share_text">Deli besedilo</string>
+    <string name="take_delete_title">Želite izbrisati ta narek?</string>
+    <string name="take_delete_body">Besede in posnetek bodo odstranjeni s tega telefona.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Glasovna tipkovnica</string>
+    <string name="settings_keyboard_name">Tipkovnica OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Vklopljena. V kateri koli aplikaciji preklopite tipkovnico in narekujte brez interneta.</string>
+    <string name="settings_keyboard_off">Vklopite jo v nastavitvah tipkovnice v Androidu, da boste lahko narekovali v kateri koli aplikaciji.</string>
+    <string name="settings_switch_keyboard">Zamenjaj tipkovnico</string>
+    <string name="words_title">Vaše besede</string>
+    <string name="settings_words_row">Slovar in glasovni izrezki</string>
+    <string name="settings_section_dictation">Narekovanje</string>
+    <string name="settings_auto_copy">Samodejno kopiraj po ustavitvi</string>
+    <string name="settings_auto_copy_note">Vsak narek zasebno kopira, da ga lahko prilepite kamor koli.</string>
+    <string name="settings_paragraphs">Odstavki in izgovorjeni seznami</string>
+    <string name="settings_paragraphs_note">Dolg premor po stavku začne nov odstavek. Ko govorite angleško, lahko rečete tudi „new paragraph“ ali „bullet point“, ko govorite rusko, pa „новый абзац“ ali „новый пункт“.</string>
+    <string name="settings_corrections">Izgovorjeni popravki</string>
+    <string name="settings_corrections_note">Recite „scratch that“ in prejšnji stavek se prekliče. Rusko recite „отмени последнее“. Deluje, ko govorite angleško ali rusko.</string>
+    <string name="settings_starter">Začetni slovar za razvijalce</string>
+    <string name="settings_starter_note">Za ruski govor: razvijalske izraze, kot sta pull request in deploy, zapiše tako, kot se pišejo v angleščini.</string>
+    <string name="settings_section_model">Govorni model</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Pogon: %1$s · deluje brez interneta</string>
+    <string name="settings_engine_default">procesor tega telefona</string>
+    <string name="settings_remove_model">Odstrani model</string>
+    <string name="settings_section_history">Zgodovina</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">Na tem telefonu je shranjen %1$d narek</item>
+        <item quantity="two">Na tem telefonu sta shranjena %1$d nareka</item>
+        <item quantity="few">Na tem telefonu so shranjeni %1$d nareki</item>
+        <item quantity="other">Na tem telefonu je shranjenih %1$d narekov</item>
+    </plurals>
+    <string name="settings_backup_note">Nareki nikoli niso vključeni v varnostne kopije v oblaku.</string>
+    <string name="settings_clear_all">Izbriši vse</string>
+    <string name="settings_clear_title">Želite izbrisati vse nareke?</string>
+    <string name="settings_clear_body">Vse shranjene besede in posnetki bodo trajno izbrisani s tega telefona.</string>
+    <string name="settings_remove_model_title">Želite odstraniti govorni model?</string>
+    <string name="settings_remove_model_body">S tem sprostite %1$d MB. Model lahko kadar koli znova prenesete.</string>
+    <string name="settings_section_language">Jezik vmesnika</string>
+    <string name="language_note">To je jezik same aplikacije. Na jezik, v katerem narekujete, ne vpliva.</string>
+    <string name="settings_section_about">Zasebnost in o aplikaciji</string>
+    <string name="settings_walkthrough">Znova prikaži uvod</string>
+    <string name="settings_privacy_policy">Pravilnik o zasebnosti</string>
+    <string name="settings_licences">Odprtokodne licence</string>
+    <string name="licences_title">Licence</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Vse poteka na tem telefonu</string>
+    <string name="guide_on_phone_body">OpenRamble prepoznava govor z lastnim pogonom na procesorju tega telefona, z modelom %1$s. Po enkratnem prenosu modela (%2$d MB) narekovanje deluje tudi v načinu za letalo.</string>
+    <string name="guide_keyboard_title">Glasovna tipkovnica v kateri koli aplikaciji</string>
+    <string name="guide_keyboard_body">V nastavitvah tipkovnice v Androidu vklopite OpenRamble Voice. Preklopite nanjo, kadar koli želite narekovati neposredno v Telegram, WhatsApp, Slack, Gmail ali zapiske.</string>
+    <string name="guide_clean_title">Clean Verbatim in ukazi</string>
+    <string name="guide_clean_body">Ko govorite angleško ali rusko, mašila in dvakrat izrečene besede odpadejo, nič pa ni preoblikovano. Recite „scratch that“, da prekličete prejšnji stavek, „new paragraph“, da začnete odstavek, ali „bullet point“, da začnete novo točko seznama. Rusko recite „отмени последнее“, „новый абзац“ ali „новый пункт“. Dolg premor po stavku v vsakem jeziku začne nov odstavek.</string>
+    <string name="guide_words_title">Tapnite katero koli besedo, da jo slišite</string>
+    <string name="guide_words_body">Vsak narek hrani svoj posnetek na tem telefonu, dokler ga ne izbrišete. Odprite narek in tapnite katero koli besedo, da slišite posnetek od tistega trenutka.</string>
+    <string name="guide_share_title">Delite glasovna sporočila</string>
+    <string name="guide_share_body">Glasovno sporočilo ali video iz aplikacij Telegram, WhatsApp ali Datoteke delite z OpenRamble in njegove besede se zapišejo kar na tem telefonu, brez interneta.</string>
+    <string name="guide_sync_title">Vaše besede in sinhronizacija z Macom</string>
+    <string name="guide_sync_body">V razdelku „Nastavitve → Vaše besede“ naučite OpenRamble imen, izrazov za izdelke in glasovnih izrezkov. Uvozite ali izvozite isto datoteko JSON ali povezavo openramble://, ki jo OpenRamble uporablja na Macu in iPhonu. Nič ne gre prek oblaka.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Preskoči</string>
+    <string name="onboarding_next">Naprej</string>
+    <string name="onboarding_start">Začni govoriti</string>
+    <string name="onboarding_speak_title">Govorite brez interneta.</string>
+    <string name="onboarding_speak_body">Tapnite rdeči gumb in govorite. Besede se pojavljajo, medtem ko govorite, in se kopirajo, ko končate.</string>
+    <string name="onboarding_speak_tip">Govor se prepozna na tem telefonu. Nič ga ne zapusti.</string>
+    <string name="onboarding_keyboard_title">Narekujte v kateri koli aplikaciji.</string>
+    <string name="onboarding_keyboard_body">V nastavitvah tipkovnice v Androidu vklopite OpenRamble Voice in narekujte neposredno v WhatsApp, Telegram, Gmail ali zapiske.</string>
+    <string name="onboarding_keyboard_tip">Ploščico „Narekuj“ lahko dodate tudi med hitre nastavitve, pripomoček pa na začetni zaslon.</string>
+    <string name="onboarding_share_title">Delite glasovna sporočila.</string>
+    <string name="onboarding_share_body">Katero koli zvočno ali video sporočilo iz aplikacij Telegram, WhatsApp ali Datoteke delite z OpenRamble in postalo bo besedilo, po katerem lahko iščete.</string>
+    <string name="onboarding_share_tip">Tapnite katero koli besedo v nareku, da slišite posnetek od te besede naprej.</string>
+    <string name="onboarding_words_title">Naučite ga svojih besed.</string>
+    <string name="onboarding_words_body">V nastavitvah dodajte imena, strokovne izraze in glasovne izrezke ali pa z eno povezavo prenesite slovar z Maca.</string>
+    <string name="onboarding_words_tip">Ko govorite angleško, recite „scratch that“, da prekličete prejšnji stavek. Rusko recite „отмени последнее“.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Besede (%1$d)</string>
+    <string name="words_tab_snippets">Izrezki (%1$d)</string>
+    <string name="words_written_placeholder">Zapiši kot (npr. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Slišano kot (neobvezno)</string>
+    <string name="words_add_word">Dodaj besedo</string>
+    <string name="words_trigger_placeholder">Fraza (npr. moj koledar)</string>
+    <string name="words_expansion_placeholder">Vstavi besedilo ali povezavo</string>
+    <string name="words_add_snippet">Dodaj izrezek</string>
+    <string name="words_import_json">Uvozi JSON</string>
+    <string name="words_paste_link">Prilepi povezavo</string>
+    <string name="words_export">Izvozi</string>
+    <string name="words_copy_link">Kopiraj povezavo</string>
+    <string name="words_link_copied">Povezava za sinhronizacijo je kopirana.</string>
+    <string name="words_empty_words">Imena, kratice in izrazi iz projektov, ki jih dodate tukaj, ostanejo na tem telefonu in OpenRamble pomagajo, da jih zapiše pravilno.</string>
+    <string name="words_empty_snippets">Glasovni izrezek kratko izgovorjeno frazo spremeni v točno povezavo, naslov ali predlogo.</string>
+    <string name="words_heard_as">Slišano kot „%1$s“</string>
+    <string name="words_snippet_phrase">„%1$s“</string>
+    <string name="words_remove">Odstrani: %1$s</string>
+    <string name="words_import_link_title">Uvozi povezavo za sinhronizacijo</string>
+    <string name="words_export_title">Izvozi slovar</string>
+    <string name="dictionary_nothing_new">Nič novega. Vse fraze so že v vašem slovarju.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Dodana je %1$d fraza.</item>
+        <item quantity="two">Dodani sta %1$d frazi.</item>
+        <item quantity="few">Dodane so %1$d fraze.</item>
+        <item quantity="other">Dodanih je %1$d fraz.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Spremenjena je %1$d fraza.</item>
+        <item quantity="two">Spremenjeni sta %1$d frazi.</item>
+        <item quantity="few">Spremenjene so %1$d fraze.</item>
+        <item quantity="other">Spremenjenih je %1$d fraz.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Dodano: %1$d. Spremenjeno: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Ta datoteka ni slovar OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">Ta datoteka slovarja potrebuje novejšo različico OpenRamble (oblika %1$d).</string>
+    <string name="dictionary_not_a_link">To ni povezava za sinhronizacijo slovarja OpenRamble.</string>
+    <string name="dictionary_link_unreadable">Povezave za sinhronizacijo slovarja ni bilo mogoče prebrati.</string>
+    <string name="dictionary_link_needs_newer">Ta povezava slovarja potrebuje novejšo različico OpenRamble (oblika %1$d).</string>
+    <string name="dictionary_link_too_large">Povezava za sinhronizacijo slovarja je prevelika.</string>
+    <string name="dictionary_import_failed">Slovarja ni bilo mogoče uvoziti.</string>
+    <string name="dictionary_export_failed">Slovarja ni bilo mogoče izvoziti.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Izrezki</string>
+    <string name="ime_recent">Nedavno</string>
+    <string name="ime_tap_to_speak">Tapnite in govorite brez interneta</string>
+    <string name="ime_tap_download">Tapnite za prenos govornega modela</string>
+    <string name="ime_tap_allow_mic">Tapnite in dovolite mikrofon</string>
+    <string name="ime_listening">Poslušam · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Naslednja tipkovnica</string>
+    <string name="ime_undo">Razveljavi</string>
+    <string name="ime_space">Preslednica</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Izbriši</string>
+    <string name="ime_snippets_hint">Glasovne izrezke dodajte v aplikaciji OpenRamble.</string>
+    <string name="ime_recent_hint">Tukaj se prikažejo nedavni nareki. Tapnite enega, da ga vstavite.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Narekuj</string>
+    <string name="widget_label">OpenRamble: narekovanje</string>
+    <string name="widget_description">Tapnite in zasebno narekujte, kar na tem telefonu.</string>
+    <string name="notification_channel_recording">Snemanje nareka</string>
+    <string name="notification_recording_title">Poslušam na tem telefonu</string>
+    <string name="notification_recording_text">Vaš glas ostane na tem telefonu.</string>
+</resources>

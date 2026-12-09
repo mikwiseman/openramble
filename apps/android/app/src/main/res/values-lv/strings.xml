@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Atpakaļ</string>
+    <string name="action_close">Aizvērt</string>
+    <string name="action_cancel">Atcelt</string>
+    <string name="action_done">Gatavs</string>
+    <string name="action_delete">Dzēst</string>
+    <string name="action_remove">Noņemt</string>
+    <string name="action_import">Importēt</string>
+    <string name="action_try_again">Atkārtot</string>
+    <string name="action_copy">Kopēt</string>
+    <string name="action_copied">Nokopēts</string>
+    <string name="action_share">Kopīgot</string>
+    <string name="action_edit">Rediģēt</string>
+    <string name="action_search">Meklēt</string>
+    <string name="action_more">Vairāk</string>
+    <string name="action_play">Atskaņot</string>
+    <string name="action_pause">Pauzēt</string>
+    <string name="action_stop">Apturēt</string>
+    <string name="action_allow">Atļaut</string>
+    <string name="action_discard">Atmest</string>
+    <string name="record_start">Sākt ierakstu</string>
+    <string name="record_stop">Apturēt ierakstu</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Sakiet jebko.</string>
+    <string name="home_empty_note">Pieskarieties sarkanajam blokam, lai diktētu privāti šajā tālrunī.</string>
+    <string name="home_search_placeholder">Meklēt diktātos</string>
+    <string name="home_close_search">Aizvērt meklēšanu</string>
+    <string name="home_no_matches">Nav atbilstošu diktātu.</string>
+    <string name="home_menu_open_file">Atvērt audio failu</string>
+    <string name="guide_title">Kā tas darbojas</string>
+    <string name="settings_title">Iestatījumi</string>
+    <string name="day_today">Šodien</string>
+    <string name="day_yesterday">Vakar</string>
+    <string name="day_this_week">Šonedēļ</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Klausos…</string>
+    <string name="state_writing">Pierakstu</string>
+    <string name="state_writing_progress">Pierakstu · %1$d%%</string>
+    <string name="state_writing_now">Pierakstu…</string>
+    <string name="state_kept">Saglabāts</string>
+    <string name="state_nothing_heard">Nekas nav dzirdēts</string>
+    <string name="state_not_written">Nepierakstīts</string>
+    <string name="failure_not_written">Vārdus neizdevās pierakstīt.</string>
+    <string name="failure_interrupted">Pierakstīšana tika pārtraukta.</string>
+    <string name="failure_recording_missing">Ieraksts nav atrasts.</string>
+    <string name="failure_file_no_sound">Šajā failā nav skaņas.</string>
+    <string name="failure_file_not_on_phone">Var atvērt tikai failus, kas glabājas šajā tālrunī.</string>
+    <string name="failure_file_unreadable">Šo failu neizdevās atvērt lietotnē OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofons izslēgts</string>
+    <string name="notice_model_getting_ready">Runas modelis vēl gatavojas.</string>
+    <string name="notice_too_short">Pārāk īss, lai kaut ko sadzirdētu.</string>
+    <string name="notice_model_needed_for_files">Vispirms lejupielādējiet runas modeli, pēc tam atveriet failu.</string>
+    <string name="notice_model_not_opened">Runas modeli neizdevās atvērt.</string>
+    <string name="notice_microphone_failed">Mikrofonu neizdevās ieslēgt.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Runas modelis tiek lejupielādēts vienreiz un paliek šajā tālrunī.</string>
+    <string name="setup_download">Lejupielādēt · %1$d MB</string>
+    <string name="setup_progress">%1$d no %2$d MB</string>
+    <string name="setup_waiting_network">Gaida tīklu</string>
+    <string name="setup_less_than_minute">Atlikusi mazāk nekā minūte</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="zero">Vēl aptuveni %1$d min</item>
+        <item quantity="one">Vēl aptuveni %1$d min</item>
+        <item quantity="other">Vēl aptuveni %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Pārbauda modeli</string>
+    <string name="setup_failed_stopped">Lejupielāde apstājās. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
+    <string name="setup_failed_damaged">Runas modelis ir bojāts. Lejupielādējiet to vēlreiz.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Izdzēsts</string>
+    <string name="take_tap_word_hint">Pieskarieties jebkuram vārdam, lai to dzirdētu.</string>
+    <string name="take_nothing_heard">Nekas nav dzirdēts.</string>
+    <string name="take_write_again">Pierakstīt vēlreiz</string>
+    <string name="take_share_audio">Kopīgot audio</string>
+    <string name="take_share_text">Kopīgot tekstu</string>
+    <string name="take_delete_title">Dzēst šo diktātu?</string>
+    <string name="take_delete_body">Vārdi un ieraksts tiks izdzēsti no šī tālruņa.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Balss tastatūra</string>
+    <string name="settings_keyboard_name">Tastatūra OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Ieslēgta. Lai diktētu bezsaistē, jebkurā lietotnē pārslēdziet tastatūru.</string>
+    <string name="settings_keyboard_off">Ieslēdziet to Android tastatūras iestatījumos, lai diktētu jebkurā lietotnē.</string>
+    <string name="settings_switch_keyboard">Pārslēgt tastatūru</string>
+    <string name="words_title">Jūsu vārdi</string>
+    <string name="settings_words_row">Vārdnīca un balss saīsnes</string>
+    <string name="settings_section_dictation">Diktēšana</string>
+    <string name="settings_auto_copy">Kopēt pēc apturēšanas</string>
+    <string name="settings_auto_copy_note">Privāti nokopē katru diktātu, lai to varētu ielīmēt jebkur.</string>
+    <string name="settings_paragraphs">Rindkopas un saraksti ar balsi</string>
+    <string name="settings_paragraphs_note">Gara pauze pēc teikuma sāk jaunu rindkopu. Runājot angliski vai krieviski, varat arī pateikt „new paragraph” vai „bullet point” (krieviski „новый абзац” vai „новый пункт”).</string>
+    <string name="settings_corrections">Mutiski labojumi</string>
+    <string name="settings_corrections_note">Sakiet „scratch that”, lai atsauktu iepriekšējo teikumu. Krieviski sakiet „отмени последнее”. Darbojas angļu un krievu runai.</string>
+    <string name="settings_starter">Izstrādātāju sākuma vārdnīca</string>
+    <string name="settings_starter_note">Krievu runai: izstrādātāju vārdi, piemēram, pull request un deploy, tiek rakstīti tā, kā angliski.</string>
+    <string name="settings_section_model">Runas modelis</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Dzinējs: %1$s · darbojas bez interneta</string>
+    <string name="settings_engine_default">šī tālruņa procesors</string>
+    <string name="settings_remove_model">Noņemt modeli</string>
+    <string name="settings_section_history">Vēsture</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="zero">Šajā tālrunī saglabāti %1$d diktāti</item>
+        <item quantity="one">Šajā tālrunī saglabāts %1$d diktāts</item>
+        <item quantity="other">Šajā tālrunī saglabāti %1$d diktāti</item>
+    </plurals>
+    <string name="settings_backup_note">Diktāti nekad netiek iekļauti mākoņa dublējumos.</string>
+    <string name="settings_clear_all">Notīrīt visu</string>
+    <string name="settings_clear_title">Dzēst visus diktātus?</string>
+    <string name="settings_clear_body">Visi saglabātie vārdi un ieraksti tiks neatgriezeniski izdzēsti no šī tālruņa.</string>
+    <string name="settings_remove_model_title">Noņemt runas modeli?</string>
+    <string name="settings_remove_model_body">Tiks atbrīvoti %1$d MB. Modeli jebkurā laikā var lejupielādēt vēlreiz.</string>
+    <string name="settings_section_language">Saskarnes valoda</string>
+    <string name="language_note">Tā ir pašas lietotnes valoda. Tā nemaina valodu, kurā diktējat.</string>
+    <string name="settings_section_about">Privātums un par lietotni</string>
+    <string name="settings_walkthrough">Vēlreiz parādīt iepazīšanos</string>
+    <string name="settings_privacy_policy">Privātuma politika</string>
+    <string name="settings_licences">Atvērtā koda licences</string>
+    <string name="licences_title">Licences</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Viss notiek šajā tālrunī</string>
+    <string name="guide_on_phone_body">OpenRamble atpazīst runu ar savu dzinēju šī tālruņa procesorā, izmantojot %1$s. Pēc vienreizējas modeļa lejupielādes (%2$d MB) diktēšana darbojas arī lidojuma režīmā.</string>
+    <string name="guide_keyboard_title">Balss tastatūra jebkurā lietotnē</string>
+    <string name="guide_keyboard_body">Ieslēdziet OpenRamble Voice Android tastatūras iestatījumos. Pārslēdzieties uz to, kad vēlaties diktēt tieši Telegram, WhatsApp, Slack, Gmail vai piezīmēs.</string>
+    <string name="guide_clean_title">Clean Verbatim un komandas</string>
+    <string name="guide_clean_body">Kad runājat angliski vai krieviski, liekvārdi un divreiz pateikti vārdi tiek izņemti, bet nekas netiek pārfrāzēts. Sakiet „scratch that”, lai atsauktu iepriekšējo teikumu, „new paragraph”, lai sāktu rindkopu, vai „bullet point”, lai sāktu saraksta punktu. Krieviski sakiet „отмени последнее”, „новый абзац” vai „новый пункт”. Gara pauze pēc teikuma sāk jaunu rindkopu jebkurā valodā.</string>
+    <string name="guide_words_title">Pieskarieties jebkuram vārdam, lai to dzirdētu</string>
+    <string name="guide_words_body">Katrs diktāts glabā savu ierakstu šajā tālrunī, līdz to izdzēšat. Atveriet diktātu un pieskarieties jebkuram vārdam, lai dzirdētu ierakstu no šīs vietas.</string>
+    <string name="guide_share_title">Kopīgojiet balss ziņas</string>
+    <string name="guide_share_body">Kopīgojiet balss ziņu vai video no Telegram, WhatsApp vai lietotnes Faili ar OpenRamble, un tā vārdi tiks pierakstīti šajā tālrunī bez interneta.</string>
+    <string name="guide_sync_title">Jūsu vārdi un sinhronizācija ar Mac</string>
+    <string name="guide_sync_body">Iemāciet lietotnei OpenRamble vārdus, produktu nosaukumus un balss saīsnes sadaļā „Iestatījumi” → „Jūsu vārdi”. Importējiet vai eksportējiet to pašu JSON failu vai openramble:// saiti, ko OpenRamble izmanto Mac un iPhone. Nekas neiet caur mākoni.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Izlaist</string>
+    <string name="onboarding_next">Tālāk</string>
+    <string name="onboarding_start">Sākt runāt</string>
+    <string name="onboarding_speak_title">Runājiet bezsaistē.</string>
+    <string name="onboarding_speak_body">Pieskarieties sarkanajam blokam un runājiet. Vārdi parādās, kamēr runājat, un tiek nokopēti, kad beidzat.</string>
+    <string name="onboarding_speak_tip">Runa tiek atpazīta šajā tālrunī. Nekas to neatstāj.</string>
+    <string name="onboarding_keyboard_title">Diktējiet jebkurā lietotnē.</string>
+    <string name="onboarding_keyboard_body">Ieslēdziet OpenRamble Voice Android tastatūras iestatījumos, lai diktētu tieši WhatsApp, Telegram, Gmail vai piezīmēs.</string>
+    <string name="onboarding_keyboard_tip">Varat arī pievienot elementu „Diktēt” ātrajiem iestatījumiem vai logrīku sākuma ekrānam.</string>
+    <string name="onboarding_share_title">Kopīgojiet balss ziņas.</string>
+    <string name="onboarding_share_body">Kopīgojiet jebkuru audio vai video ziņu no Telegram, WhatsApp vai lietotnes Faili ar OpenRamble, lai pārvērstu to tekstā, kurā var meklēt.</string>
+    <string name="onboarding_share_tip">Pieskarieties jebkuram diktāta vārdam, lai dzirdētu ierakstu no šī vārda.</string>
+    <string name="onboarding_words_title">Iemāciet lietotnei savus vārdus.</string>
+    <string name="onboarding_words_body">Pievienojiet vārdus, tehniskos terminus un balss saīsnes iestatījumos vai pārnesiet savu Mac vārdnīcu ar vienu saiti.</string>
+    <string name="onboarding_words_tip">Kad runājat angliski, sakiet „scratch that”, lai atsauktu iepriekšējo teikumu. Krieviski sakiet „отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Vārdi (%1$d)</string>
+    <string name="words_tab_snippets">Saīsnes (%1$d)</string>
+    <string name="words_written_placeholder">Rakstīt tā (piem., OpenRamble)</string>
+    <string name="words_spoken_placeholder">Dzirdēts kā (nav obligāti)</string>
+    <string name="words_add_word">Pievienot vārdu</string>
+    <string name="words_trigger_placeholder">Frāze (piem., mans kalendārs)</string>
+    <string name="words_expansion_placeholder">Ievietot šo tekstu vai saiti</string>
+    <string name="words_add_snippet">Pievienot saīsni</string>
+    <string name="words_import_json">Importēt JSON</string>
+    <string name="words_paste_link">Ielīmēt saiti</string>
+    <string name="words_export">Eksportēt</string>
+    <string name="words_copy_link">Kopēt saiti</string>
+    <string name="words_link_copied">Sinhronizācijas saite nokopēta.</string>
+    <string name="words_empty_words">Vārdi, nosaukumi, saīsinājumi un projektu termini, ko šeit pievienojat, paliek šajā tālrunī un palīdz OpenRamble tos uzrakstīt pareizi.</string>
+    <string name="words_empty_snippets">Balss saīsne pārvērš īsu izrunātu frāzi precīzā saitē, adresē vai veidnē.</string>
+    <string name="words_heard_as">Dzirdēts kā „%1$s”</string>
+    <string name="words_snippet_phrase">„%1$s”</string>
+    <string name="words_remove">Noņemt %1$s</string>
+    <string name="words_import_link_title">Importēt sinhronizācijas saiti</string>
+    <string name="words_export_title">Eksportēt vārdnīcu</string>
+    <string name="dictionary_nothing_new">Nekā jauna. Visas frāzes jau ir jūsu vārdnīcā.</string>
+    <plurals name="dictionary_added">
+        <item quantity="zero">Pievienotas %1$d frāzes.</item>
+        <item quantity="one">Pievienota %1$d frāze.</item>
+        <item quantity="other">Pievienotas %1$d frāzes.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="zero">Mainītas %1$d frāzes.</item>
+        <item quantity="one">Mainīta %1$d frāze.</item>
+        <item quantity="other">Mainītas %1$d frāzes.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Pievienotas: %1$d. Mainītas: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Šis nav OpenRamble vārdnīcas fails.</string>
+    <string name="dictionary_file_needs_newer">Šim vārdnīcas failam vajadzīga jaunāka OpenRamble versija (formāts %1$d).</string>
+    <string name="dictionary_not_a_link">Šī nav OpenRamble vārdnīcas sinhronizācijas saite.</string>
+    <string name="dictionary_link_unreadable">Vārdnīcas sinhronizācijas saiti neizdevās nolasīt.</string>
+    <string name="dictionary_link_needs_newer">Šai vārdnīcas saitei vajadzīga jaunāka OpenRamble versija (formāts %1$d).</string>
+    <string name="dictionary_link_too_large">Vārdnīcas sinhronizācijas saite ir pārāk liela.</string>
+    <string name="dictionary_import_failed">Vārdnīcu neizdevās importēt.</string>
+    <string name="dictionary_export_failed">Vārdnīcu neizdevās eksportēt.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Saīsnes</string>
+    <string name="ime_recent">Nesenie</string>
+    <string name="ime_tap_to_speak">Pieskarieties un runājiet bezsaistē</string>
+    <string name="ime_tap_download">Pieskarieties, lai lejupielādētu modeli</string>
+    <string name="ime_tap_allow_mic">Pieskarieties, lai atļautu mikrofonu</string>
+    <string name="ime_listening">Klausos · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Nākamā tastatūra</string>
+    <string name="ime_undo">Atsaukt</string>
+    <string name="ime_space">Atstarpe</string>
+    <string name="ime_return">Ievadīt</string>
+    <string name="ime_backspace">Dzēst</string>
+    <string name="ime_snippets_hint">Pievienojiet balss saīsnes lietotnē OpenRamble.</string>
+    <string name="ime_recent_hint">Šeit parādās nesenie diktāti. Pieskarieties, lai ievietotu.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Diktēt</string>
+    <string name="widget_label">OpenRamble diktēšana</string>
+    <string name="widget_description">Pieskarieties, lai diktētu privāti šajā tālrunī.</string>
+    <string name="notification_channel_recording">Diktēšanas ierakstīšana</string>
+    <string name="notification_recording_title">Klausos šajā tālrunī</string>
+    <string name="notification_recording_text">Jūsu balss paliek šajā tālrunī.</string>
+</resources>

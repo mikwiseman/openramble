@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">חזרה</string>
+    <string name="action_close">סגירה</string>
+    <string name="action_cancel">ביטול</string>
+    <string name="action_done">סיום</string>
+    <string name="action_delete">מחיקה</string>
+    <string name="action_remove">הסרה</string>
+    <string name="action_import">ייבוא</string>
+    <string name="action_try_again">ניסיון חוזר</string>
+    <string name="action_copy">העתקה</string>
+    <string name="action_copied">הועתק</string>
+    <string name="action_share">שיתוף</string>
+    <string name="action_edit">עריכה</string>
+    <string name="action_search">חיפוש</string>
+    <string name="action_more">עוד</string>
+    <string name="action_play">הפעלה</string>
+    <string name="action_pause">השהיה</string>
+    <string name="action_stop">עצירה</string>
+    <string name="action_allow">אישור</string>
+    <string name="action_discard">ביטול ההקלטה</string>
+    <string name="record_start">התחלת הקלטה</string>
+    <string name="record_stop">עצירת ההקלטה</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">אומרים מה שרוצים.</string>
+    <string name="home_empty_note">מקישים על הכפתור האדום ומכתיבים. הכול נשאר בטלפון הזה.</string>
+    <string name="home_search_placeholder">חיפוש בהכתבות</string>
+    <string name="home_close_search">סגירת החיפוש</string>
+    <string name="home_no_matches">אין הכתבות תואמות.</string>
+    <string name="home_menu_open_file">פתיחת קובץ שמע</string>
+    <string name="guide_title">איך זה עובד</string>
+    <string name="settings_title">הגדרות</string>
+    <string name="day_today">היום</string>
+    <string name="day_yesterday">אתמול</string>
+    <string name="day_this_week">השבוע</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">מקשיב…</string>
+    <string name="state_writing">כותב</string>
+    <string name="state_writing_progress">כותב · %1$d%%</string>
+    <string name="state_writing_now">כותב…</string>
+    <string name="state_kept">נשמרה</string>
+    <string name="state_nothing_heard">לא נשמע דבר</string>
+    <string name="state_not_written">לא נכתבה</string>
+    <string name="failure_not_written">לא ניתן היה לכתוב את המילים.</string>
+    <string name="failure_interrupted">הכתיבה נקטעה.</string>
+    <string name="failure_recording_missing">ההקלטה לא נמצאה.</string>
+    <string name="failure_file_no_sound">אין שמע בקובץ הזה.</string>
+    <string name="failure_file_not_on_phone">אפשר לפתוח רק קבצים שנמצאים בטלפון הזה.</string>
+    <string name="failure_file_unreadable">לא ניתן היה לפתוח את הקובץ הזה ב-OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">אין גישה למיקרופון</string>
+    <string name="notice_model_getting_ready">מודל הדיבור עדיין מתכונן.</string>
+    <string name="notice_too_short">קצר מדי, לא נשמע דבר.</string>
+    <string name="notice_model_needed_for_files">יש להוריד קודם את מודל הדיבור, ואז לפתוח את הקובץ.</string>
+    <string name="notice_model_not_opened">לא ניתן היה לפתוח את מודל הדיבור.</string>
+    <string name="notice_microphone_failed">לא ניתן היה להפעיל את המיקרופון.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">מודל הדיבור יורד פעם אחת ונשאר בטלפון הזה.</string>
+    <string name="setup_download">הורדה · %1$d מ״ב</string>
+    <string name="setup_progress">%1$d מתוך %2$d מ״ב</string>
+    <string name="setup_waiting_network">ממתין לרשת</string>
+    <string name="setup_less_than_minute">נותרה פחות מדקה</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">נותרה כ-%1$d דק׳</item>
+        <item quantity="two">נותרו כ-%1$d דק׳</item>
+        <item quantity="other">נותרו כ-%1$d דק׳</item>
+    </plurals>
+    <string name="setup_checking">בודק את המודל</string>
+    <string name="setup_failed_stopped">ההורדה נעצרה. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="setup_failed_damaged">מודל הדיבור פגום. יש להוריד אותו מחדש.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">נמחקה</string>
+    <string name="take_tap_word_hint">מקישים על מילה כדי לשמוע אותה.</string>
+    <string name="take_nothing_heard">לא נשמע דבר.</string>
+    <string name="take_write_again">כתיבה מחדש</string>
+    <string name="take_share_audio">שיתוף השמע</string>
+    <string name="take_share_text">שיתוף הטקסט</string>
+    <string name="take_delete_title">למחוק את ההכתבה הזו?</string>
+    <string name="take_delete_body">המילים וההקלטה יימחקו מהטלפון הזה.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">מקלדת קולית</string>
+    <string name="settings_keyboard_name">מקלדת OpenRamble Voice</string>
+    <string name="settings_keyboard_on">מופעלת. כדי להכתיב בלי אינטרנט, עוברים אליה בכל אפליקציה.</string>
+    <string name="settings_keyboard_off">כדי להכתיב בכל אפליקציה, יש להפעיל אותה בהגדרות המקלדת של Android.</string>
+    <string name="settings_switch_keyboard">החלפת מקלדת</string>
+    <string name="words_title">המילים שלך</string>
+    <string name="settings_words_row">מילון וקטעים מוכנים</string>
+    <string name="settings_section_dictation">הכתבה</string>
+    <string name="settings_auto_copy">העתקה אוטומטית בסיום</string>
+    <string name="settings_auto_copy_note">כל הכתבה מועתקת באופן פרטי, כדי שאפשר יהיה להדביק אותה בכל מקום.</string>
+    <string name="settings_paragraphs">פסקאות ורשימות בדיבור</string>
+    <string name="settings_paragraphs_note">שתיקה ארוכה אחרי משפט מתחילה פסקה חדשה. באנגלית או ברוסית אפשר גם לומר ״new paragraph״ או ״bullet point״ (ברוסית: ״новый абзац״ או ״новый пункт״).</string>
+    <string name="settings_corrections">תיקונים בקול</string>
+    <string name="settings_corrections_note">אומרים ״scratch that״ כדי לבטל את המשפט הקודם. ברוסית אומרים ״отмени последнее״. זה עובד בדיבור באנגלית וברוסית.</string>
+    <string name="settings_starter">מילון בסיסי למפתחים</string>
+    <string name="settings_starter_note">לדיבור ברוסית: כותב מונחי פיתוח כמו pull request ו-deploy באיות האנגלי שלהם.</string>
+    <string name="settings_section_model">מודל הדיבור</string>
+    <string name="model_name_and_size">%1$s · %2$d מ״ב</string>
+    <string name="settings_engine_line">מנוע: %1$s · עובד בלי אינטרנט</string>
+    <string name="settings_engine_default">המעבד של הטלפון</string>
+    <string name="settings_remove_model">הסרת המודל</string>
+    <string name="settings_section_history">היסטוריה</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">הכתבות שמורות בטלפון הזה: %1$d</item>
+        <item quantity="two">הכתבות שמורות בטלפון הזה: %1$d</item>
+        <item quantity="other">הכתבות שמורות בטלפון הזה: %1$d</item>
+    </plurals>
+    <string name="settings_backup_note">ההכתבות אף פעם לא נכללות בגיבוי בענן.</string>
+    <string name="settings_clear_all">מחיקת הכול</string>
+    <string name="settings_clear_title">למחוק את כל ההכתבות?</string>
+    <string name="settings_clear_body">כל המילים וההקלטות השמורות יימחקו לצמיתות מהטלפון הזה.</string>
+    <string name="settings_remove_model_title">להסיר את מודל הדיבור?</string>
+    <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
+    <string name="settings_section_language">שפת הממשק</string>
+    <string name="language_note">זו השפה של האפליקציה עצמה. היא לא משנה את השפה שבה מכתיבים.</string>
+    <string name="settings_section_about">פרטיות ומידע</string>
+    <string name="settings_walkthrough">הצגת סיור ההיכרות שוב</string>
+    <string name="settings_privacy_policy">מדיניות הפרטיות</string>
+    <string name="settings_licences">רישיונות קוד פתוח</string>
+    <string name="licences_title">רישיונות</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">הכול קורה בטלפון הזה</string>
+    <string name="guide_on_phone_body">הדיבור מזוהה במעבד של הטלפון הזה, במנוע של OpenRamble עצמו, בעזרת %1$s. אחרי הורדה חד-פעמית של המודל (%2$d מ״ב), ההכתבה עובדת גם במצב טיסה.</string>
+    <string name="guide_keyboard_title">מקלדת קולית בכל אפליקציה</string>
+    <string name="guide_keyboard_body">מפעילים את OpenRamble Voice בהגדרות המקלדת של Android, ועוברים אליה בכל פעם שרוצים להכתיב ישירות ב-Telegram, ב-WhatsApp, ב-Slack, ב-Gmail או בפתקים.</string>
+    <string name="guide_clean_title">פקודות ו-Clean Verbatim</string>
+    <string name="guide_clean_body">כשמדברים אנגלית או רוסית, מילות מילוי ומילים שנאמרו פעמיים נמחקות, ושום דבר לא מנוסח מחדש. אומרים ״scratch that״ כדי לבטל את המשפט הקודם, ״new paragraph״ כדי להתחיל פסקה, או ״bullet point״ כדי להתחיל פריט ברשימה. ברוסית אומרים ״отмени последнее״, ״новый абзац״ או ״новый пункт״. שתיקה ארוכה אחרי משפט מתחילה פסקה חדשה בכל שפת הכתבה.</string>
+    <string name="guide_words_title">מקישים על מילה כדי לשמוע אותה</string>
+    <string name="guide_words_body">ההקלטה של כל הכתבה נשמרת בטלפון הזה עד שמוחקים אותה. פותחים הכתבה ומקישים על מילה כדי לשמוע את ההקלטה מאותו רגע.</string>
+    <string name="guide_share_title">הודעות קוליות לטקסט</string>
+    <string name="guide_share_body">משתפים עם OpenRamble הודעה קולית או סרטון מ-Telegram, מ-WhatsApp או מ״קבצים״, והמילים נכתבות בטלפון הזה, בלי אינטרנט.</string>
+    <string name="guide_sync_title">המילים שלך וסנכרון עם Mac</string>
+    <string name="guide_sync_body">מלמדים את OpenRamble שמות, מונחים של מוצרים וקטעים מוכנים בהגדרות → המילים שלך. אפשר לייבא ולייצא את אותו קובץ JSON או קישור openramble:// ש-OpenRamble משתמש בהם ב-Mac וב-iPhone. שום דבר לא עובר דרך ענן.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">דילוג</string>
+    <string name="onboarding_next">הבא</string>
+    <string name="onboarding_start">מתחילים לדבר</string>
+    <string name="onboarding_speak_title">מדברים בלי אינטרנט.</string>
+    <string name="onboarding_speak_body">מקישים על הכפתור האדום ומדברים. המילים מופיעות תוך כדי דיבור ומועתקות כשמסיימים.</string>
+    <string name="onboarding_speak_tip">הדיבור מזוהה בטלפון הזה. שום דבר לא יוצא ממנו.</string>
+    <string name="onboarding_keyboard_title">מכתיבים בכל אפליקציה.</string>
+    <string name="onboarding_keyboard_body">מפעילים את OpenRamble Voice בהגדרות המקלדת של Android כדי להכתיב ישירות ב-WhatsApp, ב-Telegram, ב-Gmail או בפתקים.</string>
+    <string name="onboarding_keyboard_tip">אפשר גם להוסיף את המשבצת ״הכתבה״ להגדרות המהירות, או את הווידג׳ט למסך הבית.</string>
+    <string name="onboarding_share_title">הודעות קוליות לטקסט.</string>
+    <string name="onboarding_share_body">משתפים עם OpenRamble הודעת שמע או וידאו מ-Telegram, מ-WhatsApp או מ״קבצים״, והיא הופכת לטקסט שאפשר לחפש בו.</string>
+    <string name="onboarding_share_tip">מקישים על מילה בהכתבה כדי לשמוע את ההקלטה מאותה מילה.</string>
+    <string name="onboarding_words_title">מלמדים אותו את המילים שלך.</string>
+    <string name="onboarding_words_body">מוסיפים שמות, מונחים טכניים וקטעים מוכנים בהגדרות, או מעבירים את המילון מה-Mac בקישור אחד.</string>
+    <string name="onboarding_words_tip">כשמדברים אנגלית, אומרים ״scratch that״ כדי לבטל את המשפט הקודם. ברוסית אומרים ״отмени последнее״.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">מילים (%1$d)</string>
+    <string name="words_tab_snippets">קטעים (%1$d)</string>
+    <string name="words_written_placeholder">איך לכתוב (למשל OpenRamble)</string>
+    <string name="words_spoken_placeholder">נשמע כמו (לא חובה)</string>
+    <string name="words_add_word">הוספת מילה</string>
+    <string name="words_trigger_placeholder">כשאומרים (למשל my calendar)</string>
+    <string name="words_expansion_placeholder">טקסט או קישור מדויק להכנסה</string>
+    <string name="words_add_snippet">הוספת קטע מוכן</string>
+    <string name="words_import_json">ייבוא JSON</string>
+    <string name="words_paste_link">הדבקת קישור</string>
+    <string name="words_export">ייצוא</string>
+    <string name="words_copy_link">העתקת קישור</string>
+    <string name="words_link_copied">קישור הסנכרון הועתק.</string>
+    <string name="words_empty_words">שמות, ראשי תיבות ומונחים של פרויקטים שמוסיפים כאן נשארים בטלפון הזה ועוזרים ל-OpenRamble לאיית אותם נכון.</string>
+    <string name="words_empty_snippets">קטע מוכן הופך ביטוי קצר שנאמר בקול לקישור, לכתובת או לתבנית מדויקים.</string>
+    <string name="words_heard_as">נשמע כמו ״%1$s״</string>
+    <string name="words_snippet_phrase">״%1$s״</string>
+    <string name="words_remove">הסרת %1$s</string>
+    <string name="words_import_link_title">ייבוא מקישור סנכרון</string>
+    <string name="words_export_title">ייצוא המילון</string>
+    <string name="dictionary_nothing_new">אין שום דבר חדש. כל הביטויים כבר נמצאים במילון שלך.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">ביטויים שנוספו: %1$d.</item>
+        <item quantity="two">ביטויים שנוספו: %1$d.</item>
+        <item quantity="other">ביטויים שנוספו: %1$d.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">ביטויים ששונו: %1$d.</item>
+        <item quantity="two">ביטויים ששונו: %1$d.</item>
+        <item quantity="other">ביטויים ששונו: %1$d.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">נוספו: %1$d. שונו: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">הקובץ הזה אינו מילון OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">לקובץ המילון הזה נדרשת גרסה חדשה יותר של OpenRamble (פורמט %1$d).</string>
+    <string name="dictionary_not_a_link">זה לא קישור סנכרון של מילון OpenRamble.</string>
+    <string name="dictionary_link_unreadable">לא ניתן היה לקרוא את קישור הסנכרון של המילון.</string>
+    <string name="dictionary_link_needs_newer">לקישור המילון הזה נדרשת גרסה חדשה יותר של OpenRamble (פורמט %1$d).</string>
+    <string name="dictionary_link_too_large">קישור הסנכרון של המילון גדול מדי.</string>
+    <string name="dictionary_import_failed">לא ניתן היה לייבא את המילון.</string>
+    <string name="dictionary_export_failed">לא ניתן היה לייצא את המילון.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">קטעים</string>
+    <string name="ime_recent">אחרונות</string>
+    <string name="ime_tap_to_speak">מקישים ומדברים בלי אינטרנט</string>
+    <string name="ime_tap_download">מקישים כדי להוריד את מודל הדיבור</string>
+    <string name="ime_tap_allow_mic">מקישים כדי לאשר גישה למיקרופון</string>
+    <string name="ime_listening">מקשיב · %1$s</string>
+    <string name="ime_abc">אבג</string>
+    <string name="ime_next_keyboard">המקלדת הבאה</string>
+    <string name="ime_undo">ביטול</string>
+    <string name="ime_space">רווח</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">מחיקה</string>
+    <string name="ime_snippets_hint">מוסיפים קטעים מוכנים ב-OpenRamble.</string>
+    <string name="ime_recent_hint">ההכתבות האחרונות יופיעו כאן. מקישים על אחת כדי להכניס אותה.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">הכתבה</string>
+    <string name="widget_label">הכתבה ב-OpenRamble</string>
+    <string name="widget_description">מקישים כדי להכתיב. הכול נשאר בטלפון הזה.</string>
+    <string name="notification_channel_recording">הקלטת הכתבה</string>
+    <string name="notification_recording_title">מקשיב בטלפון הזה</string>
+    <string name="notification_recording_text">הקול שלך נשאר בטלפון הזה.</string>
+</resources>

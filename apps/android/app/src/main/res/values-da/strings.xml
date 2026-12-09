@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Tilbage</string>
+    <string name="action_close">Luk</string>
+    <string name="action_cancel">Annuller</string>
+    <string name="action_done">OK</string>
+    <string name="action_delete">Slet</string>
+    <string name="action_remove">Fjern</string>
+    <string name="action_import">Importer</string>
+    <string name="action_try_again">Prøv igen</string>
+    <string name="action_copy">Kopier</string>
+    <string name="action_copied">Kopieret</string>
+    <string name="action_share">Del</string>
+    <string name="action_edit">Rediger</string>
+    <string name="action_search">Søg</string>
+    <string name="action_more">Mere</string>
+    <string name="action_play">Afspil</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_allow">Tillad</string>
+    <string name="action_discard">Kassér</string>
+    <string name="record_start">Start optagelse</string>
+    <string name="record_stop">Stop optagelse</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Sig hvad som helst.</string>
+    <string name="home_empty_note">Tryk på den røde blok for at diktere privat på denne telefon.</string>
+    <string name="home_search_placeholder">Søg i dikteringer</string>
+    <string name="home_close_search">Luk søgning</string>
+    <string name="home_no_matches">Ingen dikteringer passer.</string>
+    <string name="home_menu_open_file">Åbn lydfil</string>
+    <string name="guide_title">Sådan virker det</string>
+    <string name="settings_title">Indstillinger</string>
+    <string name="day_today">I dag</string>
+    <string name="day_yesterday">I går</string>
+    <string name="day_this_week">Denne uge</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Lytter…</string>
+    <string name="state_writing">Skriver ned</string>
+    <string name="state_writing_progress">Skriver ned · %1$d %%</string>
+    <string name="state_writing_now">Skriver ned…</string>
+    <string name="state_kept">Gemt</string>
+    <string name="state_nothing_heard">Intet hørt</string>
+    <string name="state_not_written">Ikke skrevet</string>
+    <string name="failure_not_written">Ordene kunne ikke skrives ned.</string>
+    <string name="failure_interrupted">Nedskrivningen blev afbrudt.</string>
+    <string name="failure_recording_missing">Optagelsen mangler.</string>
+    <string name="failure_file_no_sound">Der er ingen lyd i denne fil.</string>
+    <string name="failure_file_not_on_phone">Kun filer, der ligger på denne telefon, kan åbnes.</string>
+    <string name="failure_file_unreadable">Denne fil kunne ikke åbnes i OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofonen er slået fra</string>
+    <string name="notice_model_getting_ready">Talemodellen gør sig stadig klar.</string>
+    <string name="notice_too_short">For kort til at høre noget.</string>
+    <string name="notice_model_needed_for_files">Hent talemodellen først, og åbn så filen.</string>
+    <string name="notice_model_not_opened">Talemodellen kunne ikke åbnes.</string>
+    <string name="notice_microphone_failed">Mikrofonen kunne ikke startes.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Talemodellen hentes én gang og bliver på denne telefon.</string>
+    <string name="setup_download">Hent · %1$d MB</string>
+    <string name="setup_progress">%1$d af %2$d MB</string>
+    <string name="setup_waiting_network">Venter på netværket</string>
+    <string name="setup_less_than_minute">Under et minut tilbage</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Ca. %1$d min tilbage</item>
+        <item quantity="other">Ca. %1$d min tilbage</item>
+    </plurals>
+    <string name="setup_checking">Kontrollerer modellen</string>
+    <string name="setup_failed_stopped">Overførslen stoppede. Tjek forbindelsen, og prøv igen.</string>
+    <string name="setup_failed_damaged">Talemodellen er beskadiget. Hent den igen.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Slettet</string>
+    <string name="take_tap_word_hint">Tryk på et ord for at høre det.</string>
+    <string name="take_nothing_heard">Intet hørt.</string>
+    <string name="take_write_again">Skriv ned igen</string>
+    <string name="take_share_audio">Del lyd</string>
+    <string name="take_share_text">Del tekst</string>
+    <string name="take_delete_title">Slet denne diktering?</string>
+    <string name="take_delete_body">Ordene og optagelsen fjernes fra denne telefon.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Stemmetastatur</string>
+    <string name="settings_keyboard_name">OpenRamble Voice-tastatur</string>
+    <string name="settings_keyboard_on">Slået til. Skift tastatur i en hvilken som helst app for at diktere uden internet.</string>
+    <string name="settings_keyboard_off">Slå det til i Androids tastaturindstillinger for at diktere i alle apps.</string>
+    <string name="settings_switch_keyboard">Skift tastatur</string>
+    <string name="words_title">Dine ord</string>
+    <string name="settings_words_row">Ordbog og tekststumper</string>
+    <string name="settings_section_dictation">Diktering</string>
+    <string name="settings_auto_copy">Kopier automatisk efter stop</string>
+    <string name="settings_auto_copy_note">Kopierer hver diktering privat, så du kan indsætte den hvor som helst.</string>
+    <string name="settings_paragraphs">Afsnit og lister med stemmen</string>
+    <string name="settings_paragraphs_note">En lang pause efter en sætning starter et nyt afsnit. På engelsk eller russisk kan du også sige »new paragraph« eller »bullet point« (på russisk »новый абзац« eller »новый пункт«).</string>
+    <string name="settings_corrections">Rettelser med stemmen</string>
+    <string name="settings_corrections_note">Sig »scratch that« for at fjerne den forrige sætning. På russisk siger du »отмени последнее«. Virker for tale på engelsk og russisk.</string>
+    <string name="settings_starter">Startordbog for udviklere</string>
+    <string name="settings_starter_note">Til russisk tale: skriver udviklerord som pull request og deploy, sådan som de staves på engelsk.</string>
+    <string name="settings_section_model">Talemodel</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Motor: %1$s · virker uden internet</string>
+    <string name="settings_engine_default">telefonens processor</string>
+    <string name="settings_remove_model">Fjern model</string>
+    <string name="settings_section_history">Historik</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d diktering gemt på denne telefon</item>
+        <item quantity="other">%1$d dikteringer gemt på denne telefon</item>
+    </plurals>
+    <string name="settings_backup_note">Dikteringer kommer aldrig med i sikkerhedskopier i skyen.</string>
+    <string name="settings_clear_all">Slet alle</string>
+    <string name="settings_clear_title">Slet alle dikteringer?</string>
+    <string name="settings_clear_body">Alle gemte ord og optagelser slettes for altid fra denne telefon.</string>
+    <string name="settings_remove_model_title">Fjern talemodellen?</string>
+    <string name="settings_remove_model_body">Frigør %1$d MB. Du kan hente den igen når som helst.</string>
+    <string name="settings_section_language">Appens sprog</string>
+    <string name="language_note">Det er sproget i selve appen. Det ændrer ikke det sprog, du dikterer på.</string>
+    <string name="settings_section_about">Privatliv og om appen</string>
+    <string name="settings_walkthrough">Vis introduktionen igen</string>
+    <string name="settings_privacy_policy">Privatlivspolitik</string>
+    <string name="settings_licences">Licenser for åben kildekode</string>
+    <string name="licences_title">Licenser</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Alt sker på denne telefon</string>
+    <string name="guide_on_phone_body">OpenRamble genkender tale med sin egen motor på telefonens processor og bruger %1$s. Når modellen på %2$d MB er hentet én gang, virker diktering også i flytilstand.</string>
+    <string name="guide_keyboard_title">Stemmetastatur i alle apps</string>
+    <string name="guide_keyboard_body">Slå OpenRamble Voice til i Androids tastaturindstillinger. Skift til det, når du vil diktere direkte i Telegram, WhatsApp, Slack, Gmail eller dine noter.</string>
+    <string name="guide_clean_title">Clean Verbatim og kommandoer</string>
+    <string name="guide_clean_body">Når du taler engelsk eller russisk, fjernes fyldord og ord, du siger to gange, og intet bliver formuleret om. Sig »scratch that« for at fjerne den forrige sætning, »new paragraph« for at starte et afsnit eller »bullet point« for at starte et punkt på en liste. På russisk siger du »отмени последнее«, »новый абзац« eller »новый пункт«. En lang pause efter en sætning starter et nyt afsnit på alle sprog.</string>
+    <string name="guide_words_title">Tryk på et ord for at høre det</string>
+    <string name="guide_words_body">Hver diktering beholder sin optagelse på denne telefon, indtil du sletter den. Åbn en diktering, og tryk på et ord for at høre optagelsen fra det sted.</string>
+    <string name="guide_share_title">Del talebeskeder</string>
+    <string name="guide_share_body">Del en talebesked eller en video fra Telegram, WhatsApp eller Filer med OpenRamble, så bliver ordene skrevet ned på denne telefon uden internet.</string>
+    <string name="guide_sync_title">Dine ord og synkronisering med Mac</string>
+    <string name="guide_sync_body">Lær OpenRamble navne, produktudtryk og tekststumper under Indstillinger → Dine ord. Importer eller eksporter den samme JSON-fil eller det samme openramble://-link, som OpenRamble bruger på Mac og iPhone. Intet går gennem en sky.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Spring over</string>
+    <string name="onboarding_next">Næste</string>
+    <string name="onboarding_start">Begynd at tale</string>
+    <string name="onboarding_speak_title">Tal uden internet.</string>
+    <string name="onboarding_speak_body">Tryk på den røde blok, og tal. Dine ord dukker op, mens du taler, og kopieres, når du stopper.</string>
+    <string name="onboarding_speak_tip">Talen genkendes på denne telefon. Intet forlader den.</string>
+    <string name="onboarding_keyboard_title">Dikter i alle apps.</string>
+    <string name="onboarding_keyboard_body">Slå OpenRamble Voice til i Androids tastaturindstillinger for at diktere direkte i WhatsApp, Telegram, Gmail eller dine noter.</string>
+    <string name="onboarding_keyboard_tip">Du kan også føje feltet Dikter til kvikmenuen eller sætte widgetten på din startskærm.</string>
+    <string name="onboarding_share_title">Del talebeskeder.</string>
+    <string name="onboarding_share_body">Del en lyd- eller videobesked fra Telegram, WhatsApp eller Filer med OpenRamble, så bliver den til tekst, du kan søge i.</string>
+    <string name="onboarding_share_tip">Tryk på et ord i en diktering for at høre optagelsen fra det ord.</string>
+    <string name="onboarding_words_title">Lær den dine ord.</string>
+    <string name="onboarding_words_body">Tilføj navne, fagudtryk og tekststumper i Indstillinger, eller flyt din ordbog fra din Mac med ét link.</string>
+    <string name="onboarding_words_tip">Når du taler engelsk, kan du sige »scratch that« for at fjerne den forrige sætning. På russisk siger du »отмени последнее«.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Ord (%1$d)</string>
+    <string name="words_tab_snippets">Tekststumper (%1$d)</string>
+    <string name="words_written_placeholder">Stav sådan (f.eks. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Høres som (valgfrit)</string>
+    <string name="words_add_word">Tilføj ord</string>
+    <string name="words_trigger_placeholder">Sætning (f.eks. min kalender)</string>
+    <string name="words_expansion_placeholder">Indsæt præcis tekst eller link</string>
+    <string name="words_add_snippet">Tilføj tekststump</string>
+    <string name="words_import_json">Importer JSON</string>
+    <string name="words_paste_link">Indsæt link</string>
+    <string name="words_export">Eksporter</string>
+    <string name="words_copy_link">Kopier link</string>
+    <string name="words_link_copied">Synkroniseringslinket er kopieret.</string>
+    <string name="words_empty_words">Navne, forkortelser og projektudtryk, du tilføjer her, bliver på denne telefon og hjælper OpenRamble med at stave dem rigtigt.</string>
+    <string name="words_empty_snippets">En tekststump gør en kort sætning, du siger, til et præcist link, en adresse eller en skabelon.</string>
+    <string name="words_heard_as">Høres som »%1$s«</string>
+    <string name="words_snippet_phrase">»%1$s«</string>
+    <string name="words_remove">Fjern %1$s</string>
+    <string name="words_import_link_title">Importer et synkroniseringslink</string>
+    <string name="words_export_title">Eksporter ordbog</string>
+    <string name="dictionary_nothing_new">Intet nyt. Alle udtryk er allerede i din ordbog.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d udtryk tilføjet.</item>
+        <item quantity="other">%1$d udtryk tilføjet.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d udtryk ændret.</item>
+        <item quantity="other">%1$d udtryk ændret.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Tilføjet: %1$d. Ændret: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Denne fil er ikke en OpenRamble-ordbog.</string>
+    <string name="dictionary_file_needs_newer">Denne ordbogsfil kræver en nyere version af OpenRamble (format %1$d).</string>
+    <string name="dictionary_not_a_link">Dette er ikke et synkroniseringslink til en OpenRamble-ordbog.</string>
+    <string name="dictionary_link_unreadable">Ordbogens synkroniseringslink kunne ikke læses.</string>
+    <string name="dictionary_link_needs_newer">Dette ordbogslink kræver en nyere version af OpenRamble (format %1$d).</string>
+    <string name="dictionary_link_too_large">Ordbogens synkroniseringslink er for stort.</string>
+    <string name="dictionary_import_failed">Ordbogen kunne ikke importeres.</string>
+    <string name="dictionary_export_failed">Ordbogen kunne ikke eksporteres.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Tekststumper</string>
+    <string name="ime_recent">Seneste</string>
+    <string name="ime_tap_to_speak">Tryk, og tal uden internet</string>
+    <string name="ime_tap_download">Tryk for at hente talemodellen</string>
+    <string name="ime_tap_allow_mic">Tryk for at give mikrofonadgang</string>
+    <string name="ime_listening">Lytter · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Næste tastatur</string>
+    <string name="ime_undo">Fortryd</string>
+    <string name="ime_space">Mellemrum</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Slet</string>
+    <string name="ime_snippets_hint">Tilføj tekststumper i OpenRamble.</string>
+    <string name="ime_recent_hint">Seneste dikteringer vises her. Tryk på en for at indsætte den.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Dikter</string>
+    <string name="widget_label">Dikter med OpenRamble</string>
+    <string name="widget_description">Tryk for at diktere privat på denne telefon.</string>
+    <string name="notification_channel_recording">Optagelse af diktering</string>
+    <string name="notification_recording_title">Lytter på denne telefon</string>
+    <string name="notification_recording_text">Din stemme bliver på denne telefon.</string>
+</resources>

@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Atgal</string>
+    <string name="action_close">Uždaryti</string>
+    <string name="action_cancel">Atšaukti</string>
+    <string name="action_done">Atlikta</string>
+    <string name="action_delete">Ištrinti</string>
+    <string name="action_remove">Pašalinti</string>
+    <string name="action_import">Importuoti</string>
+    <string name="action_try_again">Kartoti</string>
+    <string name="action_copy">Kopijuoti</string>
+    <string name="action_copied">Nukopijuota</string>
+    <string name="action_share">Bendrinti</string>
+    <string name="action_edit">Redaguoti</string>
+    <string name="action_search">Ieškoti</string>
+    <string name="action_more">Daugiau</string>
+    <string name="action_play">Paleisti</string>
+    <string name="action_pause">Pristabdyti</string>
+    <string name="action_stop">Sustabdyti</string>
+    <string name="action_allow">Leisti</string>
+    <string name="action_discard">Atmesti</string>
+    <string name="record_start">Pradėti įrašymą</string>
+    <string name="record_stop">Sustabdyti įrašymą</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Sakykite ką norite.</string>
+    <string name="home_empty_note">Palieskite raudoną mygtuką ir diktuokite privačiai šiame telefone.</string>
+    <string name="home_search_placeholder">Ieškoti diktavimų</string>
+    <string name="home_close_search">Uždaryti paiešką</string>
+    <string name="home_no_matches">Tokių diktavimų nerasta.</string>
+    <string name="home_menu_open_file">Atidaryti garso failą</string>
+    <string name="guide_title">Kaip tai veikia</string>
+    <string name="settings_title">Nustatymai</string>
+    <string name="day_today">Šiandien</string>
+    <string name="day_yesterday">Vakar</string>
+    <string name="day_this_week">Šią savaitę</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Klausausi…</string>
+    <string name="state_writing">Užrašau</string>
+    <string name="state_writing_progress">Užrašau · %1$d%%</string>
+    <string name="state_writing_now">Užrašau…</string>
+    <string name="state_kept">Išsaugota</string>
+    <string name="state_nothing_heard">Nieko negirdėti</string>
+    <string name="state_not_written">Neužrašyta</string>
+    <string name="failure_not_written">Žodžių užrašyti nepavyko.</string>
+    <string name="failure_interrupted">Užrašymas nutrūko.</string>
+    <string name="failure_recording_missing">Garso įrašo nerasta.</string>
+    <string name="failure_file_no_sound">Šiame faile nėra garso.</string>
+    <string name="failure_file_not_on_phone">Galima atidaryti tik šiame telefone saugomus failus.</string>
+    <string name="failure_file_unreadable">Šio failo nepavyko atidaryti programoje OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofonas išjungtas</string>
+    <string name="notice_model_getting_ready">Kalbos modelis dar ruošiamas.</string>
+    <string name="notice_too_short">Per trumpa, nieko negirdėti.</string>
+    <string name="notice_model_needed_for_files">Pirmiausia atsisiųskite kalbos modelį, tada atidarykite failą.</string>
+    <string name="notice_model_not_opened">Nepavyko atidaryti kalbos modelio.</string>
+    <string name="notice_microphone_failed">Nepavyko įjungti mikrofono.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Kalbos modelis atsisiunčiamas vieną kartą ir lieka šiame telefone.</string>
+    <string name="setup_download">Atsisiųsti · %1$d MB</string>
+    <string name="setup_progress">%1$d iš %2$d MB</string>
+    <string name="setup_waiting_network">Laukiama ryšio</string>
+    <string name="setup_less_than_minute">Liko mažiau nei minutė</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Liko apie %1$d min</item>
+        <item quantity="few">Liko apie %1$d min</item>
+        <item quantity="many">Liko apie %1$d min</item>
+        <item quantity="other">Liko apie %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Tikrinamas modelis</string>
+    <string name="setup_failed_stopped">Atsisiuntimas sustojo. Patikrinkite ryšį ir bandykite dar kartą.</string>
+    <string name="setup_failed_damaged">Kalbos modelis sugadintas. Atsisiųskite jį iš naujo.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Ištrinta</string>
+    <string name="take_tap_word_hint">Palieskite bet kurį žodį, kad jį išgirstumėte.</string>
+    <string name="take_nothing_heard">Nieko negirdėti.</string>
+    <string name="take_write_again">Užrašyti iš naujo</string>
+    <string name="take_share_audio">Bendrinti garsą</string>
+    <string name="take_share_text">Bendrinti tekstą</string>
+    <string name="take_delete_title">Ištrinti šį diktavimą?</string>
+    <string name="take_delete_body">Žodžiai ir garso įrašas bus pašalinti iš šio telefono.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Balso klaviatūra</string>
+    <string name="settings_keyboard_name">Klaviatūra OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Įjungta. Bet kurioje programoje perjunkite klaviatūrą ir diktuokite be interneto.</string>
+    <string name="settings_keyboard_off">Įjunkite ją Android klaviatūros nustatymuose, kad galėtumėte diktuoti bet kurioje programoje.</string>
+    <string name="settings_switch_keyboard">Perjungti klaviatūrą</string>
+    <string name="words_title">Jūsų žodžiai</string>
+    <string name="settings_words_row">Žodynas ir balso trumpiniai</string>
+    <string name="settings_section_dictation">Diktavimas</string>
+    <string name="settings_auto_copy">Automatiškai kopijuoti baigus</string>
+    <string name="settings_auto_copy_note">Kiekvieną diktavimą privačiai nukopijuoja, kad galėtumėte jį įklijuoti bet kur.</string>
+    <string name="settings_paragraphs">Pastraipos ir sąrašai balsu</string>
+    <string name="settings_paragraphs_note">Ilga pauzė po sakinio pradeda naują pastraipą. Kalbėdami angliškai ar rusiškai taip pat galite pasakyti „new paragraph“ arba „bullet point“ (rusiškai: „новый абзац“ arba „новый пункт“).</string>
+    <string name="settings_corrections">Pataisymai balsu</string>
+    <string name="settings_corrections_note">Pasakykite „scratch that“, ir ankstesnis sakinys bus atšauktas. Rusiškai sakykite „отмени последнее“. Veikia, kai kalbate angliškai arba rusiškai.</string>
+    <string name="settings_starter">Pradinis programuotojų žodynas</string>
+    <string name="settings_starter_note">Kai kalbate rusiškai: programuotojų žodžius, pavyzdžiui, pull request ir deploy, rašo taip, kaip jie rašomi angliškai.</string>
+    <string name="settings_section_model">Kalbos modelis</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Variklis: %1$s · veikia be interneto</string>
+    <string name="settings_engine_default">šio telefono procesorius</string>
+    <string name="settings_remove_model">Pašalinti modelį</string>
+    <string name="settings_section_history">Istorija</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">Šiame telefone išsaugotas %1$d diktavimas</item>
+        <item quantity="few">Šiame telefone išsaugoti %1$d diktavimai</item>
+        <item quantity="many">Šiame telefone išsaugota %1$d diktavimo</item>
+        <item quantity="other">Šiame telefone išsaugota %1$d diktavimų</item>
+    </plurals>
+    <string name="settings_backup_note">Diktavimai niekada nepatenka į atsargines kopijas debesyje.</string>
+    <string name="settings_clear_all">Ištrinti viską</string>
+    <string name="settings_clear_title">Ištrinti visus diktavimus?</string>
+    <string name="settings_clear_body">Visi išsaugoti žodžiai ir garso įrašai bus visam laikui ištrinti iš šio telefono.</string>
+    <string name="settings_remove_model_title">Pašalinti kalbos modelį?</string>
+    <string name="settings_remove_model_body">Atlaisvins %1$d MB. Bet kada galėsite jį atsisiųsti vėl.</string>
+    <string name="settings_section_language">Sąsajos kalba</string>
+    <string name="language_note">Tai pačios programos kalba. Ji nekeičia kalbos, kuria diktuojate.</string>
+    <string name="settings_section_about">Privatumas ir apie programą</string>
+    <string name="settings_walkthrough">Pakartoti susipažinimą</string>
+    <string name="settings_privacy_policy">Privatumo politika</string>
+    <string name="settings_licences">Atvirojo kodo licencijos</string>
+    <string name="licences_title">Licencijos</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Viskas vyksta šiame telefone</string>
+    <string name="guide_on_phone_body">OpenRamble atpažįsta kalbą savo varikliu šio telefono procesoriuje, naudodamas modelį %1$s. Vieną kartą atsisiuntus %2$d MB modelį, diktavimas veikia net įjungus lėktuvo režimą.</string>
+    <string name="guide_keyboard_title">Balso klaviatūra bet kurioje programoje</string>
+    <string name="guide_keyboard_body">Įjunkite klaviatūrą OpenRamble Voice Android klaviatūros nustatymuose. Perjunkite į ją, kai norite diktuoti tiesiai į Telegram, WhatsApp, Slack, Gmail ar užrašus.</string>
+    <string name="guide_clean_title">Clean Verbatim ir komandos</string>
+    <string name="guide_clean_body">Kai kalbate angliškai ar rusiškai, žodžiai parazitai ir pakartoti žodžiai pašalinami, bet tekstas neperrašomas. Pasakykite „scratch that“, kad atšauktumėte ankstesnį sakinį, „new paragraph“, kad pradėtumėte pastraipą, arba „bullet point“, kad pradėtumėte sąrašo punktą. Rusiškai sakykite „отмени последнее“, „новый абзац“ arba „новый пункт“. Ilga pauzė po sakinio bet kuria kalba pradeda naują pastraipą.</string>
+    <string name="guide_words_title">Palieskite bet kurį žodį, kad jį išgirstumėte</string>
+    <string name="guide_words_body">Kiekvieno diktavimo garso įrašas lieka šiame telefone, kol jo neištrinsite. Atidarykite diktavimą ir palieskite bet kurį žodį, kad išgirstumėte įrašą nuo tos vietos.</string>
+    <string name="guide_share_title">Balso žinutes paverskite tekstu</string>
+    <string name="guide_share_body">Balso žinutę ar vaizdo įrašą iš Telegram, WhatsApp ar „Failų“ bendrinkite su OpenRamble, ir žodžiai bus užrašyti šiame telefone be interneto.</string>
+    <string name="guide_sync_title">Jūsų žodžiai ir sinchronizavimas su Mac</string>
+    <string name="guide_sync_body">Išmokykite OpenRamble vardų, produktų pavadinimų ir balso trumpinių: „Nustatymai“ → „Jūsų žodžiai“. Importuokite ar eksportuokite tą patį JSON failą arba openramble:// nuorodą, kurią OpenRamble naudoja Mac ir iPhone. Niekas nekeliauja per debesį.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Praleisti</string>
+    <string name="onboarding_next">Toliau</string>
+    <string name="onboarding_start">Pradėti kalbėti</string>
+    <string name="onboarding_speak_title">Kalbėkite be interneto.</string>
+    <string name="onboarding_speak_body">Palieskite raudoną mygtuką ir kalbėkite. Žodžiai atsiranda jums kalbant ir nukopijuojami, kai baigiate.</string>
+    <string name="onboarding_speak_tip">Kalba atpažįstama šiame telefone. Niekas iš jo neišsiunčiama.</string>
+    <string name="onboarding_keyboard_title">Diktuokite bet kurioje programoje.</string>
+    <string name="onboarding_keyboard_body">Įjunkite klaviatūrą OpenRamble Voice Android klaviatūros nustatymuose ir diktuokite tiesiai į WhatsApp, Telegram, Gmail ar užrašus.</string>
+    <string name="onboarding_keyboard_tip">Taip pat galite pridėti išklotinę „Diktuoti“ prie sparčiųjų nustatymų arba valdiklį į pagrindinį ekraną.</string>
+    <string name="onboarding_share_title">Balso žinutes paverskite tekstu.</string>
+    <string name="onboarding_share_body">Bet kokią garso ar vaizdo žinutę iš Telegram, WhatsApp ar „Failų“ bendrinkite su OpenRamble, ir ji taps tekstu, kuriame galėsite ieškoti.</string>
+    <string name="onboarding_share_tip">Palieskite bet kurį diktavimo žodį, kad išgirstumėte įrašą nuo to žodžio.</string>
+    <string name="onboarding_words_title">Išmokykite jį savo žodžių.</string>
+    <string name="onboarding_words_body">Pridėkite vardų, techninių terminų ir balso trumpinių Nustatymuose arba perkelkite Mac žodyną viena nuoroda.</string>
+    <string name="onboarding_words_tip">Kai kalbate angliškai, pasakykite „scratch that“, kad atšauktumėte ankstesnį sakinį. Rusiškai sakykite „отмени последнее“.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Žodžiai (%1$d)</string>
+    <string name="words_tab_snippets">Trumpiniai (%1$d)</string>
+    <string name="words_written_placeholder">Rašyti taip (pvz., OpenRamble)</string>
+    <string name="words_spoken_placeholder">Girdima kaip (neprivaloma)</string>
+    <string name="words_add_word">Pridėti žodį</string>
+    <string name="words_trigger_placeholder">Frazė (pvz., mano kalendorius)</string>
+    <string name="words_expansion_placeholder">Įterpti šį tekstą ar nuorodą</string>
+    <string name="words_add_snippet">Pridėti trumpinį</string>
+    <string name="words_import_json">Importuoti JSON</string>
+    <string name="words_paste_link">Įklijuoti nuorodą</string>
+    <string name="words_export">Eksportuoti</string>
+    <string name="words_copy_link">Kopijuoti nuorodą</string>
+    <string name="words_link_copied">Sinchronizavimo nuoroda nukopijuota.</string>
+    <string name="words_empty_words">Čia pridėti vardai, santrumpos ir projektų terminai lieka šiame telefone ir padeda OpenRamble juos rašyti teisingai.</string>
+    <string name="words_empty_snippets">Balso trumpinys trumpą pasakytą frazę paverčia tikslia nuoroda, adresu ar šablonu.</string>
+    <string name="words_heard_as">Girdima kaip „%1$s“</string>
+    <string name="words_snippet_phrase">„%1$s“</string>
+    <string name="words_remove">Pašalinti: %1$s</string>
+    <string name="words_import_link_title">Importuoti sinchronizavimo nuorodą</string>
+    <string name="words_export_title">Eksportuoti žodyną</string>
+    <string name="dictionary_nothing_new">Nieko naujo. Visos frazės jau yra jūsų žodyne.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Pridėta %1$d frazė.</item>
+        <item quantity="few">Pridėtos %1$d frazės.</item>
+        <item quantity="many">Pridėta %1$d frazės.</item>
+        <item quantity="other">Pridėta %1$d frazių.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Pakeista %1$d frazė.</item>
+        <item quantity="few">Pakeistos %1$d frazės.</item>
+        <item quantity="many">Pakeista %1$d frazės.</item>
+        <item quantity="other">Pakeista %1$d frazių.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Pridėta: %1$d. Pakeista: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Šis failas nėra OpenRamble žodynas.</string>
+    <string name="dictionary_file_needs_newer">Šiam žodyno failui reikia naujesnės OpenRamble versijos (formatas %1$d).</string>
+    <string name="dictionary_not_a_link">Tai nėra OpenRamble žodyno sinchronizavimo nuoroda.</string>
+    <string name="dictionary_link_unreadable">Nepavyko perskaityti žodyno sinchronizavimo nuorodos.</string>
+    <string name="dictionary_link_needs_newer">Šiai žodyno nuorodai reikia naujesnės OpenRamble versijos (formatas %1$d).</string>
+    <string name="dictionary_link_too_large">Žodyno sinchronizavimo nuoroda per ilga.</string>
+    <string name="dictionary_import_failed">Nepavyko importuoti žodyno.</string>
+    <string name="dictionary_export_failed">Nepavyko eksportuoti žodyno.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Trumpiniai</string>
+    <string name="ime_recent">Naujausi</string>
+    <string name="ime_tap_to_speak">Palieskite ir kalbėkite be interneto</string>
+    <string name="ime_tap_download">Palieskite ir atsisiųskite kalbos modelį</string>
+    <string name="ime_tap_allow_mic">Palieskite ir leiskite naudoti mikrofoną</string>
+    <string name="ime_listening">Klausausi · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Kita klaviatūra</string>
+    <string name="ime_undo">Anuliuoti</string>
+    <string name="ime_space">Tarpas</string>
+    <string name="ime_return">Įvesti</string>
+    <string name="ime_backspace">Ištrinti</string>
+    <string name="ime_snippets_hint">Pridėkite balso trumpinių programoje OpenRamble.</string>
+    <string name="ime_recent_hint">Čia atsiras naujausi diktavimai. Palieskite, kad įterptumėte.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Diktuoti</string>
+    <string name="widget_label">OpenRamble: diktuoti</string>
+    <string name="widget_description">Palieskite ir diktuokite privačiai šiame telefone.</string>
+    <string name="notification_channel_recording">Diktavimo įrašymas</string>
+    <string name="notification_recording_title">Klausausi šiame telefone</string>
+    <string name="notification_recording_text">Jūsų balsas lieka šiame telefone.</string>
+</resources>
