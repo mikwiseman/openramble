@@ -224,7 +224,7 @@ impl Tray {
             let tip = app.try_state::<crate::l10n::Words>().map(|words| {
                 let key = crate::adapters::hotkey::Hotkey::default().words();
                 let key = words.say(key, &[]);
-                words.say(tooltip(state, model_ready, missing), &[("key", &key)])
+                words.line(tooltip(state, model_ready, missing), &[("key", &key)])
             });
             memory.picture = Some((state, bar));
             (state, bar, tip)
@@ -287,8 +287,8 @@ pub fn speak(app: &tauri::AppHandle) {
         app.try_state::<TrayMenu>(),
         app.try_state::<crate::l10n::Words>(),
     ) {
-        let _ = menu.settings.set_text(words.say("settings", &[]));
-        let _ = menu.quit.set_text(words.say("tray.quit", &[]));
+        let _ = menu.settings.set_text(words.line("settings", &[]));
+        let _ = menu.quit.set_text(words.line("tray.quit", &[]));
     }
     refresh(app);
 }
@@ -410,7 +410,7 @@ mod tests {
         let language = crate::l10n::named(code).unwrap();
         let key = crate::l10n::say(language, Hotkey::default().words(), &[]);
         let id = tooltip(state, model_ready, microphone_missing);
-        crate::l10n::say(language, id, &[("key", &key)])
+        crate::l10n::line(language, id, &[("key", &key)])
     }
 
     /// The words under the pointer name what needs the person.

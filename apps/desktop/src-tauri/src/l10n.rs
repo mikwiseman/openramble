@@ -159,6 +159,22 @@ pub fn say(language: &Language, id: &str, with: &[(&str, &str)]) -> String {
     fill(template, with)
 }
 
+/// A whole line for the system to draw: the tray's menu and its tooltip.
+///
+/// A page knows which way its language runs. The system that draws the tray
+/// does not, and lays every line out left to right, which puts the pieces of
+/// a Hebrew sentence with a Latin name in it in the wrong order. So a
+/// right-to-left line carries its direction with it, in the two marks Unicode
+/// has for that.
+pub fn line(language: &Language, id: &str, with: &[(&str, &str)]) -> String {
+    let text = say(language, id, with);
+    if language.direction() == "rtl" {
+        format!("\u{202b}{text}\u{202c}")
+    } else {
+        text
+    }
+}
+
 /// `template` with each `{name}` replaced by its value. A brace that names
 /// nothing in `with` stays as written.
 fn fill(template: &str, with: &[(&str, &str)]) -> String {
@@ -299,6 +315,11 @@ impl Words {
     /// The text for `id` in the language in use.
     pub fn say(&self, id: &str, with: &[(&str, &str)]) -> String {
         say(self.language(), id, with)
+    }
+
+    /// The same, as a whole line for the system to draw: see [`line`].
+    pub fn line(&self, id: &str, with: &[(&str, &str)]) -> String {
+        line(self.language(), id, with)
     }
 
     /// What a page is sent, when it loads and whenever the language changes.
@@ -516,6 +537,26 @@ mod tests {
         assert_eq!(
             say(named("mt").unwrap(), "voice.title", &[]),
             "OpenRamble Voice"
+        );
+    }
+
+    /// The system draws the tray's lines left to right unless told otherwise,
+    /// so a Hebrew line says which way it runs and the others say nothing.
+    #[test]
+    fn a_line_for_the_system_carries_its_direction() {
+        let hebrew = named("he").unwrap();
+        assert_eq!(
+            line(hebrew, "tray.quit", &[]),
+            "\u{202b}יציאה מ-OpenRamble\u{202c}"
+        );
+        let key = say(hebrew, "key.rightControl", &[]);
+        let ready = line(hebrew, "tray.ready", &[("key", &key)]);
+        assert!(ready.starts_with("\u{202b}OpenRamble:") && ready.ends_with('\u{202c}'));
+        assert!(ready.contains("Ctrl ימני"));
+        assert_eq!(line(english(), "tray.quit", &[]), "Quit OpenRamble");
+        assert_eq!(
+            line(named("el").unwrap(), "tray.quit", &[]),
+            say(named("el").unwrap(), "tray.quit", &[])
         );
     }
 

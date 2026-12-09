@@ -170,7 +170,7 @@ pub fn run() {
         .setup(move |app| {
             let (open, leave) = {
                 let words = app.state::<l10n::Words>();
-                (words.say("settings", &[]), words.say("tray.quit", &[]))
+                (words.line("settings", &[]), words.line("tray.quit", &[]))
             };
             let settings = MenuItem::with_id(app, "settings", open, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", leave, true, None::<&str>)?;
