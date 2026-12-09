@@ -216,13 +216,22 @@ struct TakeView: View {
 
     @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
+            let facts = continuing ? [String(localized: "continuing")] : details(take)
             VStack(spacing: 0) {
                 Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()).lowercased())
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                Text(continuing ? String(localized: "continuing") : details(take))
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                // Where the line is too long for the bar, as in Greek or
+                // German, the last facts give way whole rather than end in
+                // "…": the writing time first. VoiceOver still reads them all.
+                ViewThatFits(in: .horizontal) {
+                    ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
+                        Text(Array(facts.prefix(count)).dotted)
+                    }
+                }
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityLabel(facts.dotted)
             }
             .lineLimit(1)
             .accessibilityElement(children: .combine)
@@ -593,7 +602,8 @@ struct TakeView: View {
         return String(localized: "Speaker \(number)")
     }
 
-    private func details(_ take: Take) -> String {
+    /// The facts under a take's time, the most telling first.
+    private func details(_ take: Take) -> [String] {
         var parts: [String] = []
         if take.duration >= 0.5 { parts.append(Take.length(take.duration)) }
         if take.hasWords {
@@ -609,7 +619,7 @@ struct TakeView: View {
                 .units(allowed: [.seconds], width: .condensedAbbreviated, fractionalPart: .show(length: 1)))
             parts.append(String(localized: "written in \(took)"))
         }
-        return parts.dotted
+        return parts
     }
 }
 
