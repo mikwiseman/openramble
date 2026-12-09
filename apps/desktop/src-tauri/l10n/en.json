@@ -213,7 +213,7 @@
   "ready.how": "Put the cursor anywhere, hold {key} and talk.",
   "ready.tray": "OpenRamble keeps running in the system tray when you close this window.",
   "ready.signs": "Four signs, four meanings",
-  "ready.replay": "You can replay this tour anytime from Settings.",
+  "ready.replay": "You can replay the welcome anytime in Settings.",
   "sign.listeningText": "It hears you.",
   "sign.writingText": "Your speech is becoming text.",
   "sign.done": "Done",

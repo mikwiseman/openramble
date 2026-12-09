@@ -213,7 +213,7 @@
   "ready.how": "Under ready.title. {key} is a drawn key cap (key.rightControl).",
   "ready.tray": "Beside a picture of the tray. The system tray is the row of small icons by the clock; use your system's word for it.",
   "ready.signs": "Small heading over the four coloured signs.",
-  "ready.replay": "The last line of the first run. Settings is the view named settings; the button there is guide.replay.",
+  "ready.replay": "The last line of the first run. Settings is the view named settings; the button there is guide.replay (Replay the welcome): call the welcome by the same word.",
   "sign.listeningText": "Under Listening (take.listening), beside the red sign.",
   "sign.writingText": "Under Writing (take.writing), beside the blue sign.",
   "sign.done": "Name of the green sign: the words landed. A state, not a button.",
