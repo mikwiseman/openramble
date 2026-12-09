@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -26,13 +27,13 @@ class StringsTest {
             val element = nodes.item(index) as? Element ?: continue
             val name = element.getAttribute("name")
             when (element.tagName) {
-                "string" -> if (element.getAttribute("translatable") != "false") strings[name] = element.textContent
+                "string" -> if (element.getAttribute("translatable") != "false") strings[name] = unescape(element.textContent)
                 "plurals" -> {
                     val forms = LinkedHashMap<String, String>()
                     val items = element.getElementsByTagName("item")
                     for (item in 0 until items.length) {
                         val form = items.item(item) as Element
-                        forms[form.getAttribute("quantity")] = form.textContent
+                        forms[form.getAttribute("quantity")] = unescape(form.textContent)
                     }
                     plurals[name] = forms
                 }
@@ -41,9 +42,13 @@ class StringsTest {
         return Strings(strings, plurals)
     }
 
+    /** The text as Android hands it to the app: `\'`, `\"`, `\\`, `\@`, `\?` and `\n` undone. */
+    private fun unescape(text: String): String =
+        Regex("""\\(.)""").replace(text) { if (it.groupValues[1] == "n") "\n" else it.groupValues[1] }
+
     private val english = read(File(resources, "values/strings.xml"))
 
-    /** Every translation that exists, by its folder name: "values-ru", later "values-de", "values-iw". */
+    /** Every translation, by its folder name: "values-ru", "values-de", "values-iw". */
     private val translations: Map<String, Strings> =
         resources.listFiles { dir -> dir.isDirectory && dir.name.startsWith("values-") }.orEmpty()
             .map { File(it, "strings.xml") }
@@ -54,8 +59,11 @@ class StringsTest {
         Regex("""%(\d+\$)?[sd]""").findAll(text).map { it.value }.sorted().toList()
 
     @Test
-    fun russianIsThere() {
-        assertTrue("values-ru" in translations)
+    fun everyLanguageTheSystemIsToldOfHasItsWords() {
+        val config = File(resources, "xml/locales_config.xml").readText()
+        val declared = Regex("""android:name="([^"]+)"""").findAll(config).map { it.groupValues[1] }.toList()
+        assertEquals(26, declared.size)
+        assertEquals(declared.filter { it != "en" }.map { "values-$it" }.toSet(), translations.keys)
     }
 
     @Test
@@ -89,13 +97,60 @@ class StringsTest {
         }
     }
 
+    /**
+     * A string with blanks goes through String.format, as getString(id, args)
+     * does, so a percent sign that is not a blank must be stored doubled: one
+     * stored single throws when the screen draws it ("45 %" too).
+     */
+    @Test
+    fun everyStringWithBlanksFormatsAsEnglishDoes() {
+        fun format(text: String, like: String): String {
+            val count = blanks(like).maxOfOrNull { it.substringAfter('%').substringBefore('$').toInt() } ?: 0
+            val values = Array<Any>(count) { index -> if ("%${index + 1}\$d" in like) 7 else "x" }
+            return String.format(Locale.ROOT, text, *values)
+        }
+        for ((folder, translated) in translations) {
+            for ((name, text) in english.strings) {
+                if (blanks(text).isEmpty()) continue
+                val shown = format(translated.strings.getValue(name), text)
+                assertEquals("$folder/$name: $shown", format(text, text).count { it == '%' }, shown.count { it == '%' })
+            }
+            for ((name, forms) in english.plurals) {
+                val other = forms.getValue("other")
+                for ((quantity, text) in translated.plurals.getValue(name)) {
+                    val shown = format(text, other)
+                    assertEquals("$folder/$name#$quantity: $shown", format(other, other).count { it == '%' }, shown.count { it == '%' })
+                }
+            }
+        }
+    }
+
     @Test
     fun pluralsHaveTheFormsTheirLanguageNeeds() {
-        for ((name, forms) in english.plurals) {
-            assertEquals(name, setOf("one", "other"), forms.keys)
-        }
-        for ((name, forms) in translations.getValue("values-ru").plurals) {
-            assertEquals(name, setOf("one", "few", "many", "other"), forms.keys)
+        // Unicode's plural rules: the forms Android asks each language for.
+        // A form a language may also have ("many" in French) is allowed; a
+        // form Android asks for and does not find reads as "other".
+        val needed = mapOf(
+            "values" to "one other", "values-ru" to "one few many other",
+            "values-bg" to "one other", "values-da" to "one other", "values-nl" to "one other",
+            "values-et" to "one other", "values-fi" to "one other", "values-de" to "one other",
+            "values-el" to "one other", "values-hu" to "one other", "values-sv" to "one other",
+            "values-fr" to "one other", "values-it" to "one other", "values-pt" to "one other",
+            "values-es" to "one other", "values-hr" to "one few other", "values-ro" to "one few other",
+            "values-cs" to "one few many other", "values-sk" to "one few many other",
+            "values-pl" to "one few many other", "values-uk" to "one few many other",
+            "values-lt" to "one few many other", "values-lv" to "zero one other",
+            "values-sl" to "one two few other", "values-iw" to "one two other",
+            "values-mt" to "one few many other",
+        )
+        val unicode = setOf("zero", "one", "two", "few", "many", "other")
+        assertEquals(needed.keys, translations.keys + "values")
+        for ((folder, strings) in translations + ("values" to english)) {
+            val required = needed.getValue(folder).split(" ").toSet()
+            for ((name, forms) in strings.plurals) {
+                assertTrue("$folder/$name has ${forms.keys}, needs $required", forms.keys.containsAll(required))
+                assertTrue("$folder/$name has ${forms.keys}", unicode.containsAll(forms.keys))
+            }
         }
     }
 
@@ -118,16 +173,38 @@ class StringsTest {
             "guide_clean_body",
             "onboarding_words_tip",
         )
-        val quoted = Regex("""[“„«"‚‘‹]([^“”„«»"‚‘’‹›]+)[”“»"’‘›]""")
         for ((folder, strings) in translations + ("values" to english)) {
             for (name in naming) {
-                val named = quoted.findAll(strings.strings.getValue(name)).map { it.groupValues[1].trim() }.toList()
+                val named = quoted(strings.strings.getValue(name))
                 assertTrue("$folder/$name names no phrase", named.isNotEmpty())
                 for (phrase in named) {
                     assertTrue("$folder/$name names “$phrase”, which does nothing", phrase.lowercase() in real)
                 }
             }
         }
+    }
+
+    /**
+     * What a sentence puts in quotation marks, in each language's own:
+     * “…”, „…“, „…”, «…», »…«, ”…”, ‚…‘, ‹…›, ״…״ (Hebrew) and "…".
+     */
+    private fun quoted(text: String): List<String> {
+        val closing = mapOf(
+            '“' to "”", '„' to "“”", '«' to "»", '»' to "«", '”' to "”", '"' to "\"",
+            '‚' to "‘’", '‘' to "’", '‹' to "›", '›' to "‹", '״' to "״",
+        )
+        val found = mutableListOf<String>()
+        var at = 0
+        while (at < text.length) {
+            val end = closing[text[at]]?.let { text.indexOfAny(it.toCharArray(), at + 1) } ?: -1
+            if (end > at) {
+                found += text.substring(at + 1, end).trim()
+                at = end + 1
+            } else {
+                at++
+            }
+        }
+        return found
     }
 
     private fun phrases(source: File, table: String): Set<String> {
