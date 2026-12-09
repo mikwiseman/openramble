@@ -49,7 +49,8 @@ x11rb = "0.13"
 # nicety.
 clipboard-win = "5"
 winapi = { version = "0.3", features = ["libloaderapi", "winuser"] }
-# Whether the taskbar is light, so the tray picture is drawn in the right ink.
+# Whether the taskbar is light, so the tray picture is drawn in the right ink,
+# and whether Windows lets desktop apps use the microphone.
 winreg = "0.55"
 
 [lints]

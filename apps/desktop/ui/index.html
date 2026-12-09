@@ -83,8 +83,8 @@
 
       /* a quiet button at the start or end of a line stands its word, not
          its slab, on the shared edge */
-      .line > .btn.quiet:first-child, .wizard-footer > .btn.quiet:first-child { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
-      #wizard-skip, #replay-setup, #try-clear { margin-inline-end: calc(0px - var(--size-quiet-padding)); }
+      .line > .btn.quiet:first-child, #wizard-back { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
+      #wizard-skip, #tour-guide { margin-inline: calc(0px - var(--size-quiet-padding)); }
 
       /* limits of this computer: facts, in ink, each with the info tool */
       .limits { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); }
@@ -114,63 +114,175 @@
       .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
       .history .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 2px; margin-top: -4px; }
 
-      /* ---------- welcome ---------- */
-      .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(6 * var(--grid)); }
-      .steps { display: flex; gap: var(--grid); }
-      .steps i { width: 20px; height: 4px; border-radius: var(--r-s); background: var(--soft-3); transition: background-color var(--quick); }
-      .steps i.on { background: var(--ink); }
-      .wizard-step { display: grid; gap: calc(8 * var(--grid)); align-content: start; }
+      /* ---------- the first run: five screens, one idea each ---------- */
+      .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(4 * var(--grid)); }
+      .wizard-step { display: grid; gap: calc(7 * var(--grid)); align-content: start; }
       .hero { display: grid; gap: calc(3 * var(--grid)); justify-items: start; }
+      /* a promise, under the thing it is about: an icon and one plain sentence */
+      .promise { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; max-width: 62ch; }
+      .promise .ic { margin-top: 1px; color: var(--grey); }
 
-      /* the moment: the drawn key goes down when the real one does */
-      .stand { display: flex; align-items: center; gap: calc(5 * var(--grid)); flex-wrap: wrap; padding-top: calc(5 * var(--grid)); }
+      /* pictures are drawn from the page's own blocks, never shot from a screen */
+      .pic { background: var(--soft); border-radius: var(--r-l); }
+      .ic.big { width: 40px; height: 40px; }
+      .ic.big.ic-microphone { --icon: url(icons/ic-microphone.svg); }
+      .ic.big.ic-snippets { --icon: url(icons/ic-snippets.svg); }
+      .ic.big.ic-paste { --icon: url(icons/ic-paste.svg); }
+      .ic.big.ic-copy { --icon: url(icons/ic-copy.svg); }
+      .ic.big.ic-words { --icon: url(icons/ic-words.svg); }
+      .ic.big.ic-key { --icon: url(icons/ic-key.svg); }
+      .ic.big.ic-device { --icon: url(icons/ic-device.svg); }
+      .ic.big.ic-history { --icon: url(icons/ic-history.svg); }
+      .sg.mid { width: 20px; height: 20px; }
+      .sg.big { width: 44px; height: 44px; }
+
+      /* the red skyline while it hears: five columns, rising with the voice */
+      .sky { display: inline-flex; align-items: flex-end; gap: 2px; height: 20px; flex: none; }
+      .sky i { width: 4px; height: 100%; border-radius: var(--r-s); background: var(--red); transform-origin: bottom; scale: 1 var(--level); }
+      .sky i:nth-child(1) { --level: 0.4; } .sky i:nth-child(2) { --level: 0.85; } .sky i:nth-child(3) { --level: 1; }
+      .sky i:nth-child(4) { --level: 0.6; } .sky i:nth-child(5) { --level: 0.3; }
+      .sky.is-live i { animation: sky-rise 560ms var(--ease-colour) infinite alternate; }
+      .sky.is-live i:nth-child(2) { animation-delay: -180ms; } .sky.is-live i:nth-child(3) { animation-delay: -420ms; }
+      .sky.is-live i:nth-child(4) { animation-delay: -90ms; } .sky.is-live i:nth-child(5) { animation-delay: -300ms; }
+      .sky.is-rest i { background: var(--soft-3); --level: 0.2; }
+      @keyframes sky-rise { from { scale: 1 0.2; } to { scale: 1 var(--level); } }
+
+      /* welcome: the gesture, and a dictation that plays by itself */
+      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: calc(4 * var(--grid)) calc(5 * var(--grid)) calc(2 * var(--grid)); background: var(--soft); border-radius: var(--r-l); }
+      .demo-state { display: flex; align-items: center; gap: calc(2 * var(--grid)); height: 24px; color: var(--ink); }
+      .demo-state b { color: var(--ink); }
+      .demo-state b:empty { display: none; }
+      .demo-line { display: grid; gap: var(--grid); padding-block: calc(3 * var(--grid)); }
+      .demo-line + .demo-line { border-top: 1px solid var(--soft-3); }
+      /* each line holds the room of its whole sentence, so nothing moves while words arrive */
+      .demo-text { display: grid; }
+      .demo-text > * { grid-area: 1 / 1; }
+      .demo-text .room { visibility: hidden; }
+      .demo-said { font: var(--t-words-s); color: var(--grey); }
+      .demo-typed { font: var(--t-words); color: var(--ink); }
+      .demo-typed .shown { transition: opacity var(--move) var(--out); }
+      .demo-typed .shown:empty { opacity: 0; }
+      .demo-after { display: grid; gap: calc(5 * var(--grid)); }
+
+      /* setup: what is done, what is now, what comes later; then the one thing asked */
+      .tracker { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: calc(2 * var(--grid)) calc(6 * var(--grid)); }
+      .tracker li { display: flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--grey); }
+      .tracker .dot { width: 10px; height: 10px; margin: 3px; border-radius: var(--r-s); background: var(--soft-3); flex: none; }
+      .tracker .sg { display: none; }
+      .tracker li:is([data-state="now"], [data-state="done"]) { color: var(--ink); }
+      .tracker li[data-state="now"] .dot { background: var(--ink); }
+      .tracker li[data-state="done"] .dot { display: none; }
+      .tracker li[data-state="done"] .sg { display: inline-block; }
+      .task { display: grid; gap: calc(5 * var(--grid)); align-content: start; }
+      #step-setup { gap: calc(6 * var(--grid)); }
+      .wizard-step .lead { max-width: 60ch; }
+      .task-done { gap: calc(3 * var(--grid)); padding-top: calc(4 * var(--grid)); justify-items: start; }
+      .setup-download { display: flex; align-items: center; gap: calc(2 * var(--grid)); }
+
+      /* Windows' microphone switch, turning on */
+      .pic-switch { display: flex; align-items: center; gap: calc(5 * var(--grid)); padding: calc(5 * var(--grid)) calc(6 * var(--grid)); width: 100%; max-width: 420px; }
+      .pic-lines { flex: 1; display: grid; gap: calc(2 * var(--grid)); }
+      .pic-lines i { height: 8px; border-radius: var(--r-s); background: var(--soft-3); }
+      .pic-lines i + i { width: 60%; }
+      .pic-tog { position: relative; width: var(--size-switch-width); height: var(--size-switch-height); border-radius: var(--r); background: var(--soft-3); flex: none; animation: tog-face 3.2s var(--ease-colour) infinite; }
+      .pic-tog::after {
+        content: ""; position: absolute; top: var(--size-switch-inset); inset-inline-start: var(--size-switch-inset);
+        width: calc(var(--size-switch-height) - 2 * var(--size-switch-inset)); height: calc(var(--size-switch-height) - 2 * var(--size-switch-inset));
+        border-radius: var(--r-s); background: var(--grey); animation: tog-knob 3.2s var(--out) infinite;
+      }
+      @keyframes tog-face { 0%, 30% { background: var(--soft-3); } 40%, 100% { background: var(--ink); } }
+      @keyframes tog-knob {
+        0%, 30% { translate: 0 0; background: var(--grey); }
+        40%, 100% { translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; background: var(--on-ink); }
+      }
+      /* no microphone: the microphone, and the sign that something needs you */
+      .pic-mic { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
+      .pic-mic .sg { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; }
+      /* the sign-in screen, and the gear that chooses the session */
+      .key-fix { display: grid; grid-template-columns: 1fr 140px; gap: calc(6 * var(--grid)); align-items: start; }
+      .fix-steps { margin: 0; padding-inline-start: calc(5 * var(--grid)); display: grid; gap: 6px; font: var(--t-words-s); line-height: 1.375; }
+      .fix-steps li::marker { font: var(--t-label); }
+      .pic-signin { position: relative; height: 132px; display: grid; justify-items: center; align-content: center; gap: calc(3 * var(--grid)); }
+      .pic-signin .face { width: 32px; height: 32px; border-radius: 50%; background: var(--soft-3); }
+      .pic-signin .bar { width: 80px; height: 12px; border-radius: var(--r-s); background: var(--page); box-shadow: inset 0 -1px 0 var(--grey); }
+      .pic-signin .gear { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r); background: var(--page); box-shadow: inset 0 0 0 2px var(--ink); }
+
+      /* try it: the key, and a page to write on */
+      .stand { display: flex; align-items: center; gap: calc(5 * var(--grid)); flex-wrap: wrap; }
       .key.hero-key {
-        --rim: 4px; height: 56px; min-width: 168px; padding: 0 calc(6 * var(--grid)) 2px; border-radius: var(--r-l);
+        --rim: 4px; height: 52px; min-width: 156px; padding: 0 calc(6 * var(--grid)) 2px; border-radius: var(--r-l);
         font: var(--t-head); letter-spacing: var(--t-head-tracking);
         box-shadow: inset 0 0 0 1.5px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
       }
       .key.hero-key.is-pressed { box-shadow: inset 0 0 0 1.5px var(--key-edge), 0 0 0 var(--key-edge); }
-      .hint { display: flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-label); letter-spacing: var(--t-label-tracking); color: var(--grey); }
-      .hint.good { color: var(--ink); }
-      .hint .sg { width: 20px; height: 20px; }
-
-      .facts { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(5 * var(--grid)) calc(8 * var(--grid)); }
-      .facts li { display: grid; gap: var(--grid); align-content: start; }
-      .facts .ic { color: var(--ink); margin-bottom: var(--grid); }
-      .privacy { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; max-width: 60ch; }
-
-      /* try it: a page to write on */
-      .prompt-bar { display: flex; align-items: center; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
-      .prompt-bar .btn.quiet { margin-inline-start: auto; }
+      .hint { display: grid; gap: var(--grid); max-width: 44ch; min-height: 40px; align-content: center; }
       .manuscript { position: relative; display: grid; }
-      .manuscript-top { position: absolute; top: calc(3 * var(--grid)); inset-inline: calc(4 * var(--grid)); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+      .manuscript-top { position: absolute; top: calc(2 * var(--grid)); inset-inline: calc(4 * var(--grid)); display: flex; justify-content: space-between; align-items: center; gap: calc(3 * var(--grid)); min-height: var(--size-control); pointer-events: none; }
+      .manuscript-top .btn { pointer-events: auto; margin-inline-end: calc(0px - var(--size-quiet-padding)); }
+      .pad-state { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--ink); }
+      .pad-state:not(.is-rest) .t-cap { color: var(--ink); }
+      .pad-state > :first-child:empty { display: none; }
       .manuscript textarea {
         appearance: none; border: 0; outline: 0; resize: none; margin: 0;
-        min-height: 176px; padding: calc(10 * var(--grid)) calc(4 * var(--grid)) calc(4 * var(--grid));
+        min-height: 148px; padding: calc(11 * var(--grid)) calc(4 * var(--grid)) calc(4 * var(--grid));
         border-radius: var(--r) var(--r) 0 0; background: var(--soft); color: var(--ink);
         box-shadow: inset 0 calc(0px - var(--line-field)) 0 var(--grey);
         font: var(--t-words); caret-color: var(--ink); transition: box-shadow var(--quick);
       }
       .manuscript textarea::placeholder { color: var(--grey); opacity: 1; }
       .manuscript textarea:focus { box-shadow: inset 0 calc(0px - var(--line-field-focus)) 0 var(--ink); }
-      .ok { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); font: var(--t-label); letter-spacing: var(--t-label-tracking); }
+      .try-after { display: grid; gap: calc(3 * var(--grid)); }
+
+      /* the tour: one ability at a time, a picture, a title, a sentence */
+      .tour { display: grid; gap: calc(6 * var(--grid)); }
+      .tour-card { display: grid; grid-template-columns: 112px 1fr; gap: calc(7 * var(--grid)); align-items: center; min-height: 112px; }
+      .tour-card.is-turning { animation: turn var(--move) var(--out); }
+      @keyframes turn { from { opacity: 0; translate: calc(var(--toward) * 6px) 0; } }
+      .tour-pic { width: 112px; height: 112px; display: grid; place-items: center; }
+      .tour-words { display: grid; gap: calc(2 * var(--grid)); align-content: center; }
+      .tour-words p { font: var(--t-words-s); max-width: 46ch; }
+      .tour-rail { display: flex; flex-wrap: wrap; gap: var(--grid); }
+      .tour-rail .ibtn[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+      .tour-rail .ibtn[aria-selected="true"]:hover { background: var(--ink-2); }
+
+      /* ready: where it lives now, and the four signs */
+      .tray-line { display: flex; align-items: center; gap: calc(6 * var(--grid)); }
+      .tray-line p { font: var(--t-words-s); max-width: 44ch; }
+      .pic-tray { display: flex; align-items: center; gap: calc(2 * var(--grid)); width: 184px; height: 44px; padding-inline: calc(3 * var(--grid)); flex: none; }
+      .pic-tray i { width: 14px; height: 14px; border-radius: var(--r-s); background: var(--soft-3); flex: none; }
+      .pic-tray .grow { flex: 1; }
+      .pic-tray .mark { width: 20px; height: 20px; }
+      .pic-tray b { width: 28px; height: 6px; border-radius: var(--r-s); background: var(--grey); flex: none; }
+      .signs { display: grid; gap: calc(3 * var(--grid)); }
+      .legend { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(5 * var(--grid)); }
+      .legend li { display: grid; gap: calc(2 * var(--grid)); align-content: start; justify-items: start; }
+      .legend .face { height: 24px; display: flex; align-items: center; }
 
       /* the way on: always in reach at the foot of the window */
       .wizard-footer {
         position: sticky; bottom: 0; z-index: 2;
-        display: flex; align-items: center; gap: calc(3 * var(--grid));
-        margin-inline: calc(-8 * var(--grid)); padding: calc(4 * var(--grid)) calc(8 * var(--grid)) calc(5 * var(--grid));
+        display: grid; gap: calc(2 * var(--grid));
+        margin-inline: calc(-8 * var(--grid)); padding: calc(4 * var(--grid)) calc(8 * var(--grid)) calc(4 * var(--grid));
         background: var(--page); border-top: 1px solid var(--soft-3);
       }
-      /* a button keeps its whole word; the reason beside it wraps instead */
-      .wizard-footer > .btn { flex: none; }
-      .wizard-footer .reason { margin-inline-start: auto; text-align: end; max-width: 34ch; }
-      .wizard-footer .reason:empty { display: none; }
-      .wizard-footer .grow { margin-inline-start: auto; }
-      .wizard-footer .reason:not(:empty) + .grow { display: none; }
+      .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); }
+      .foot-end { display: flex; justify-content: flex-end; align-items: center; gap: calc(2 * var(--grid)); }
+      .foot-end > .btn { flex: none; }
+      /* a dead button says why, under itself; the line keeps its room */
+      .wizard-footer .reason { text-align: end; min-height: 1.3077em; }
+      .steps { display: flex; }
+      .steps button {
+        appearance: none; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer;
+        width: 26px; height: var(--size-control); display: grid; place-items: center; border-radius: var(--r);
+      }
+      .steps button::before { content: ""; width: 20px; height: 4px; border-radius: var(--r-s); background: var(--soft-3); transition: background-color var(--quick); }
+      .steps button.on::before { background: var(--ink); }
+      .steps button:not(:disabled):hover::before { background: var(--edge); }
+      .steps button.on:not(:disabled):hover::before { background: var(--ink-2); }
+      .steps button:disabled { cursor: default; }
+      .steps button:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: calc(0px - var(--line-focus-ring)); }
 
       /* ---------- the guide ---------- */
-      .guide-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(4 * var(--grid)); justify-self: stretch; }
       .guide { display: grid; grid-template-columns: 200px 1fr; gap: calc(8 * var(--grid)); align-items: start; }
       .rail { display: grid; gap: 2px; position: sticky; top: 0; margin-inline-start: calc(0px - var(--size-row-padding-horizontal)); }
       .row {
@@ -204,25 +316,35 @@
       @media (max-width: 620px) {
         body { padding-inline: calc(5 * var(--grid)); }
         .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
-        .facts { grid-template-columns: 1fr; }
         .guide { grid-template-columns: 1fr; }
         .rail { position: static; }
+        .key-fix { grid-template-columns: 1fr; }
+        .pic-signin { display: none; }
+        .legend { grid-template-columns: 1fr 1fr; }
+        .tray-line { flex-wrap: wrap; }
       }
 
       @media (prefers-contrast: more) {
-        .group > h2, .wizard-footer, .terms td, .example { border-color: var(--edge); }
+        .group > h2, .wizard-footer, .terms td, .example, .demo-line + .demo-line { border-color: var(--edge); }
         .manuscript textarea { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field)) 0 var(--grey); }
         .row[aria-selected="true"] { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset var(--bar) 0 0 var(--ink); }
+        .pic, .demo { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
       }
+      /* Reduce Motion: every picture shows where its loop ends, and holds still */
       @media (prefers-reduced-motion: reduce) {
-        .row, .steps i, .manuscript textarea { transition-duration: 1ms !important; }
+        .row, .steps button::before, .manuscript textarea { transition-duration: 1ms !important; }
         .row:active { translate: none; }
+        .sky.is-live i, .tour-card.is-turning, .pic-tog, .pic-tog::after { animation: none !important; }
+        .pic-tog { background: var(--ink); }
+        .pic-tog::after { translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; background: var(--on-ink); }
       }
       @media (forced-colors: active) {
-        .mark, .steps { forced-color-adjust: none; }
+        .mark, .steps, .sky, .pic, .demo { forced-color-adjust: none; }
         .mark .voice, .mark .bars { fill: CanvasText; }
-        .steps i { background: Canvas; border: 1px solid CanvasText; }
-        .steps i.on { background: CanvasText; }
+        .steps button::before { background: Canvas; border: 1px solid CanvasText; }
+        .steps button.on::before { background: CanvasText; }
+        .sky i { background: CanvasText; }
+        .pic, .demo { border: 1px solid CanvasText; }
         .row[aria-selected="true"] { border-inline-start: 3px solid Highlight; }
         .manuscript textarea { border: 1px solid CanvasText; }
       }
@@ -241,6 +363,16 @@
         <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" fill="var(--sg-fill)" />
         <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" fill="var(--sg-mark)" />
       </symbol>
+      <symbol id="sg-need" viewBox="0 0 24 24">
+        <path d="M10.246 4.203A2 2 0 0 1 13.754 4.203L21.879 19.039A2 2 0 0 1 20.125 22L3.875 22A2 2 0 0 1 2.121 19.039Z" fill="var(--sg-edge)" />
+        <path d="M11.561 4.924A0.5 0.5 0 0 1 12.439 4.924L20.563 19.76A0.5 0.5 0 0 1 20.125 20.5L3.875 20.5A0.5 0.5 0 0 1 3.437 19.76Z" fill="var(--sg-fill)" />
+        <path d="M10.5 9.5A0.5 0.5 0 0 1 11 9L13 9A0.5 0.5 0 0 1 13.5 9.5L13.5 14A0.5 0.5 0 0 1 13 14.5L11 14.5A0.5 0.5 0 0 1 10.5 14ZM10.5 18A1.5 1.5 0 1 0 13.5 18A1.5 1.5 0 1 0 10.5 18Z" fill="var(--sg-mark)" />
+      </symbol>
+      <!-- the mark, as the tray shows it -->
+      <symbol id="brand" viewBox="0 0 28 28">
+        <path d="M13 27.36V0.64A0.55 0.55 0 0 0 12.38 0.09A14 14 0 0 0 12.38 27.91A0.55 0.55 0 0 0 13 27.36Z" fill="var(--red)" />
+        <path d="M15 0.64A0.55 0.55 0 0 1 15.62 0.09A14 14 0 0 1 26.23 7.18A0.55 0.55 0 0 1 25.74 8H15.55A0.55 0.55 0 0 1 15 7.45ZM15 10.55A0.55 0.55 0 0 1 15.55 10H27A0.55 0.55 0 0 1 27.53 10.41A14 14 0 0 1 27.53 17.59A0.55 0.55 0 0 1 27 18H15.55A0.55 0.55 0 0 1 15 17.45ZM15 20.55A0.55 0.55 0 0 1 15.55 20H25.74A0.55 0.55 0 0 1 26.23 20.82A14 14 0 0 1 15.62 27.91A0.55 0.55 0 0 1 15 27.36Z" fill="var(--ink)" />
+      </symbol>
     </svg>
 
     <div class="drag"></div>
@@ -250,7 +382,6 @@
           <path class="voice" d="M13 27.36V0.64A0.55 0.55 0 0 0 12.38 0.09A14 14 0 0 0 12.38 27.91A0.55 0.55 0 0 0 13 27.36Z" />
           <path class="bars" d="M15 0.64A0.55 0.55 0 0 1 15.62 0.09A14 14 0 0 1 26.23 7.18A0.55 0.55 0 0 1 25.74 8H15.55A0.55 0.55 0 0 1 15 7.45ZM15 10.55A0.55 0.55 0 0 1 15.55 10H27A0.55 0.55 0 0 1 27.53 10.41A14 14 0 0 1 27.53 17.59A0.55 0.55 0 0 1 27 18H15.55A0.55 0.55 0 0 1 15 17.45ZM15 20.55A0.55 0.55 0 0 1 15.55 20H25.74A0.55 0.55 0 0 1 26.23 20.82A14 14 0 0 1 15.62 27.91A0.55 0.55 0 0 1 15 27.36Z" />
         </svg>
-        <div class="steps" id="wizard-dots" role="img" hidden><i class="on"></i><i></i><i></i><i></i></div>
         <span class="grow"></span>
         <button type="button" class="btn quiet" id="wizard-skip" data-label="wizard.skip" hidden></button>
         <nav class="seg" id="main-nav" data-say-aria-label="views" hidden>
@@ -259,132 +390,201 @@
         </nav>
       </header>
 
-      <!-- First run: welcome, set up, try it, the guide -->
+      <!-- First run: welcome, setup, try it, the tour, ready. One idea a screen. -->
       <div id="view-onboarding" class="wizard" hidden>
         <div>
-          <!-- 1. welcome -->
+          <!-- 1. welcome: the gesture, and a dictation that plays by itself -->
           <div id="step-welcome" class="wizard-step">
             <div class="hero">
-              <h1 class="t-display" data-label="welcome.title"></h1>
-              <p class="lead" data-say="welcome.lead"></p>
-              <div class="stand">
-                <kbd id="hero-keycap" class="key hero-key" data-key></kbd>
-                <p id="keycap-hint" class="hint" aria-live="polite">
-                  <svg class="sg" id="keycap-done" aria-hidden="true" hidden><use href="#sg-done" /></svg>
-                  <span id="keycap-hint-text"></span>
-                </p>
-              </div>
+              <h1 class="t-display" data-label="welcome.gesture"></h1>
+              <p class="lead" data-say="welcome.instead"></p>
             </div>
-
-            <ul class="facts">
-              <li><span class="ic ic-microphone" aria-hidden="true"></span><b class="t-label" data-label="welcome.anywhere"></b><span class="t-note" data-say="welcome.anywhereText"></span></li>
-              <li><span class="ic ic-snippets" aria-hidden="true"></span><b class="t-label" data-label="cleanVerbatim"></b><span class="t-note" data-say="welcome.cleanupText"></span></li>
-              <li><span class="ic ic-paste" aria-hidden="true"></span><b class="t-label" data-label="welcome.waiting"></b><span class="t-note" data-say="welcome.waitingText"></span></li>
-              <li><span class="ic ic-device" aria-hidden="true"></span><b class="t-label" data-label="welcome.local"></b><span class="t-note" data-say="welcome.localText"></span></li>
-            </ul>
-
-            <p class="privacy t-note" data-say="welcome.privacy"></p>
+            <div class="demo-after">
+              <figure class="demo" id="demo" role="img">
+                <div class="demo-state" aria-hidden="true"><span id="demo-sign"></span><b class="t-cap" id="demo-state"></b></div>
+                <div class="demo-line" aria-hidden="true">
+                  <span class="t-cap" data-label="guide.said"></span>
+                  <p class="demo-text demo-said"><bdi class="room" id="demo-said-room"></bdi><bdi class="shown" id="demo-said"></bdi></p>
+                </div>
+                <div class="demo-line" aria-hidden="true">
+                  <span class="t-cap" data-label="demo.types"></span>
+                  <p class="demo-text demo-typed"><bdi class="room" id="demo-typed-room"></bdi><bdi class="shown" id="demo-typed"></bdi></p>
+                </div>
+              </figure>
+              <p class="t-note" id="demo-note"></p>
+            </div>
+            <p class="promise t-note"><span class="ic ic-device" aria-hidden="true"></span><span data-say="welcome.privacy"></span></p>
           </div>
 
-          <!-- 2. set up -->
+          <!-- 2. setup: one thing at a time, in the order each needs the one before -->
           <div id="step-setup" class="wizard-step" hidden>
-            <div class="hero">
-              <h1 class="t-title" data-label="setup.title"></h1>
-              <p class="lead" data-say="setup.lead"></p>
-            </div>
-            <div class="groups">
-              <section class="group">
-                <h2 class="t-head" data-label="voice.title"></h2>
-                <p class="state" id="setup-model-state">
-                  <svg class="sg" id="setup-model-pill" aria-hidden="true" hidden><use href="#sg-done-16" /></svg>
-                  <svg class="sg" id="setup-model-need" aria-hidden="true" hidden><use href="#sg-need-16" /></svg>
-                  <span id="setup-model-detail"></span>
-                </p>
-                <div class="line" id="setup-model-actions" hidden>
-                  <button type="button" class="btn" id="setup-install"></button>
-                  <span id="setup-size" class="t-meta"></span>
-                </div>
-                <div class="line progress-row" id="setup-progress-row" hidden>
-                  <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                  <span id="setup-progress-text" class="t-meta"></span>
-                  <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-                  <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
-                </div>
-              </section>
+            <ol class="tracker" id="tracker">
+              <li data-task="microphone"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.microphone"></b></li>
+              <li data-task="key"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.key"></b></li>
+              <li data-task="model"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.model"></b></li>
+            </ol>
 
-              <section class="group">
-                <h2 class="t-head" data-label="computer.title"></h2>
-                <p id="setup-limits-clear" class="t-body" data-say="computer.clear"></p>
-                <ul id="setup-limits" class="limits" hidden></ul>
-              </section>
-
-              <section class="group">
-                <h2 class="t-head" data-label="startup.title"></h2>
-                <label class="switch-row">
-                  <span>
-                    <b class="t-label" data-sign-in></b>
-                    <span class="t-note" data-say="startup.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="setup-start-at-login" />
-                </label>
-                <p class="state" data-login-problem hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
-              </section>
+            <!-- Windows keeps desktop apps off the microphone -->
+            <div class="task" id="task-mic-off" hidden>
+              <div class="hero">
+                <h1 class="t-title" data-label="setup.micOffTitle"></h1>
+                <p class="lead" data-say="setup.micOffText"></p>
+              </div>
+              <div class="pic pic-switch" aria-hidden="true">
+                <span class="ic big ic-microphone"></span>
+                <span class="pic-lines"><i></i><i></i></span>
+                <span class="pic-tog"></span>
+              </div>
+              <p class="promise t-note"><span class="ic ic-microphone" aria-hidden="true"></span><span data-say="setup.privacy"></span></p>
             </div>
+
+            <!-- no microphone to open -->
+            <div class="task" id="task-mic-missing" hidden>
+              <div class="hero">
+                <h1 class="t-title" data-label="setup.micMissingTitle"></h1>
+                <p class="lead" data-say="setup.micMissingText"></p>
+              </div>
+              <div class="pic pic-mic" aria-hidden="true">
+                <span class="ic big ic-microphone"></span>
+                <svg class="sg mid"><use href="#sg-need" /></svg>
+              </div>
+              <p class="promise t-note"><span class="ic ic-microphone" aria-hidden="true"></span><span data-say="setup.privacy"></span></p>
+            </div>
+
+            <!-- a session that cannot notice a held key -->
+            <div class="task" id="task-key" hidden>
+              <div class="hero">
+                <h1 class="t-title" data-label="setup.keyTitle"></h1>
+                <p class="lead" data-say="setup.keyText"></p>
+              </div>
+              <div class="key-fix">
+                <ol class="fix-steps">
+                  <li data-say="setup.keyStep1"></li>
+                  <li data-say="setup.keyStep2"></li>
+                  <li data-say="setup.keyStep3"></li>
+                  <li data-say="setup.keyStep4"></li>
+                </ol>
+                <div class="pic pic-signin" aria-hidden="true">
+                  <span class="face"></span>
+                  <span class="bar"></span>
+                  <span class="gear"><span class="ic ic-settings"></span></span>
+                </div>
+              </div>
+              <p class="promise t-note"><span class="ic ic-key" aria-hidden="true"></span><span data-say="setup.keyPrivacy"></span></p>
+            </div>
+
+            <!-- the speech model, last -->
+            <div class="task" id="task-model" hidden>
+              <div class="hero">
+                <h1 class="t-title" data-label="setup.modelTitle"></h1>
+                <p class="lead" id="model-lead"></p>
+              </div>
+              <div class="line progress-row" id="setup-progress-row" hidden>
+                <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span id="setup-progress-text" class="t-meta"></span>
+                <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+                <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
+              </div>
+              <p class="state" id="setup-model-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+            </div>
+
+            <!-- all of it in place -->
+            <div class="task task-done" id="task-done" hidden>
+              <svg class="sg big" id="setup-done-sign" aria-hidden="true"><use href="#sg-done" /></svg>
+              <h1 class="t-title" data-label="setup.doneTitle"></h1>
+              <p class="lead" data-say="setup.doneText"></p>
+            </div>
+
+            <!-- the download keeps going under the questions, and says so -->
+            <p class="setup-download t-note" id="setup-download" hidden>
+              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span data-say="voice.downloading"></span>
+              <span class="t-meta" id="setup-download-figure"></span>
+            </p>
           </div>
 
-          <!-- 3. try it -->
+          <!-- 3. try it: the first real dictation -->
           <div id="step-try" class="wizard-step" hidden>
             <div class="hero">
-              <h1 class="t-title" id="try-title"></h1>
-              <p class="lead" data-say="try.lead"></p>
+              <h1 class="t-title" data-label="try.now"></h1>
+              <p class="lead" id="try-how"></p>
             </div>
-
-            <div class="prompt-bar">
-              <div class="seg" role="group" data-say-aria-label="try.phrases">
-                <button type="button" class="prompt-pill" data-prompt="sentence" aria-pressed="false" data-label="try.sentence"></button>
-                <button type="button" class="prompt-pill" data-prompt="cleanup" aria-pressed="false" data-label="try.cleanup"></button>
-                <button type="button" class="prompt-pill" data-prompt="address" aria-pressed="false" data-label="try.address"></button>
+            <div class="stand">
+              <kbd id="try-keycap" class="key hero-key" data-key></kbd>
+              <div class="hint"><b class="t-label" data-label="try.yourKey"></b><span class="t-note" id="try-hint" aria-live="polite"></span></div>
+            </div>
+            <div class="try-after">
+              <div class="manuscript">
+                <div class="manuscript-top">
+                  <span class="pad-state" id="pad-state" aria-live="polite"><span id="pad-sign"></span><b class="t-cap" id="pad-label"></b></span>
+                  <button type="button" class="btn quiet" id="try-clear" data-label="try.clear" hidden></button>
+                </div>
+                <textarea id="try-input" data-say-aria-label="try.field"></textarea>
               </div>
-              <button type="button" class="btn quiet" id="try-clear" data-label="try.clear" hidden></button>
+              <p id="try-note" class="t-note"></p>
+              <ul id="try-limits" class="limits" hidden></ul>
             </div>
-
-            <div id="try-manuscript" class="manuscript">
-              <div class="manuscript-top">
-                <span class="t-cap" id="try-label" data-label="try.label"></span>
-                <span id="try-status" class="ok" hidden><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><span data-label="try.works"></span></span>
-              </div>
-              <textarea id="try-input" data-say-aria-label="try.field"></textarea>
-            </div>
-
-            <p id="try-note" class="t-note"></p>
           </div>
 
-          <!-- 4. the guide -->
-          <div id="step-guide" class="wizard-step" hidden>
+          <!-- 4. the tour: everything else, once -->
+          <div id="step-tour" class="wizard-step" hidden>
             <div class="hero">
-              <h1 class="t-title" data-label="guide.everything"></h1>
-              <p class="lead" id="guide-again"></p>
+              <h1 class="t-title" data-label="tour.title"></h1>
+              <p class="lead" data-say="tour.lead"></p>
             </div>
-            <div id="wizard-guide-host"></div>
+            <div class="tour" id="tour">
+              <div class="tour-card" id="tour-card" role="tabpanel" aria-live="polite">
+                <div class="pic tour-pic" aria-hidden="true"><span class="ic big" id="tour-icon"></span></div>
+                <div class="tour-words">
+                  <h2 class="t-head" id="tour-title"></h2>
+                  <p id="tour-text"></p>
+                </div>
+              </div>
+              <div class="tour-rail" id="tour-rail" role="tablist" data-say-aria-label="guide.topics"></div>
+            </div>
+            <div><button type="button" class="btn quiet" id="tour-guide" data-label="tour.guide"></button></div>
+          </div>
+
+          <!-- 5. ready: where it lives now, and what its signs mean -->
+          <div id="step-ready" class="wizard-step" hidden>
+            <div class="hero">
+              <h1 class="t-title" data-label="ready.title"></h1>
+              <p class="lead" id="ready-how"></p>
+            </div>
+            <div class="tray-line">
+              <div class="pic pic-tray" aria-hidden="true"><i></i><i></i><i></i><span class="grow"></span><svg class="mark"><use href="#brand" /></svg><b></b></div>
+              <p data-say="ready.tray"></p>
+            </div>
+            <section class="signs">
+              <h2 class="t-cap" data-label="ready.signs"></h2>
+              <ul class="legend">
+                <li><span class="face" aria-hidden="true"><span class="sky is-live"><i></i><i></i><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
+                <li><span class="face" aria-hidden="true"><span class="dots3"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
+                <li><span class="face" aria-hidden="true"><svg class="sg mid"><use href="#sg-done" /></svg></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
+                <li><span class="face" aria-hidden="true"><svg class="sg mid"><use href="#sg-need" /></svg></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
+              </ul>
+            </section>
+            <p class="t-note" data-say="ready.replay"></p>
           </div>
         </div>
 
         <div class="wizard-footer">
-          <button type="button" class="btn quiet" id="wizard-back" data-label="wizard.back" hidden></button>
+          <div class="foot-row">
+            <div><button type="button" class="btn quiet" id="wizard-back" data-label="wizard.back" hidden></button></div>
+            <div class="steps" id="wizard-steps"></div>
+            <div class="foot-end">
+              <button type="button" class="btn quiet" id="wizard-skip-step" data-label="wizard.skipStep" hidden></button>
+              <button type="button" class="btn" id="wizard-next"></button>
+            </div>
+          </div>
           <p id="wizard-reason" class="t-note reason" aria-live="polite"></p>
-          <span class="grow"></span>
-          <button type="button" class="btn quiet" id="wizard-skip-try" data-label="wizard.skipTry" hidden></button>
-          <button type="button" class="btn" id="wizard-next"></button>
         </div>
       </div>
 
       <!-- The guide, on its own -->
       <div id="view-guide" class="groups" hidden>
         <div class="hero">
-          <div class="guide-head">
-            <h1 class="t-title" data-label="guide"></h1>
-            <button type="button" class="btn quiet" id="replay-setup" data-label="guide.replay"></button>
-          </div>
+          <h1 class="t-title" data-label="guide"></h1>
           <p class="lead" data-say="guide.lead"></p>
         </div>
         <div id="standalone-guide-host"></div>
@@ -400,6 +600,7 @@
             <input type="checkbox" class="tog" id="start-at-login" />
           </label>
           <p class="state" data-login-problem hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <div class="line"><button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button></div>
         </section>
 
         <section class="group" id="limits-section" hidden>
@@ -573,6 +774,7 @@
 
     <script type="module">
       import { words } from "./l10n.mjs";
+      import * as first from "./onboarding.mjs";
 
       const invoke = window.__TAURI__.core.invoke;
       const listen = window.__TAURI__.event.listen;
@@ -580,10 +782,25 @@
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
       const linux = document.documentElement.classList.contains("is-linux");
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
       show(el("linux-clipboard-privacy"), linux);
 
+      // The first run is finished, or got past its welcome.
       const ONBOARDING_KEY = "openramble.onboardingDone";
-      const STEPS = ["welcome", "setup", "try", "guide"];
+      const STARTED_KEY = "openramble.onboardingStarted";
+      const remember = (key, on) => {
+        try {
+          if (on) localStorage.setItem(key, "1");
+          else localStorage.removeItem(key);
+        } catch {}
+      };
+      const recalls = (key) => {
+        try {
+          return localStorage.getItem(key) === "1";
+        } catch {
+          return false;
+        }
+      };
 
       // Every word on this page comes from the language tables, by its id
       // (ui/l10n.mjs). The page keeps what it knows as ids and values, never
@@ -599,11 +816,27 @@
       let downloaded = null;
       let loginProblem = null;
       let languageProblem = null;
-      let prompt = null;
-      let currentStep = 0;
-      let trialSucceeded = false;
       let showCleaned = true;
-      let keyTested = false;
+
+      // The first run. What it decides is in ui/onboarding.mjs; the page
+      // keeps the conditions and draws the answers.
+      let step = "welcome";
+      let isReplay = false;
+      let microphone = null;
+      let phase = "idle";
+      let heardTake = false;
+      let wordsLanded = false;
+      let trialSkipped = false;
+      let keyDown = false;
+      let setupWasComplete = false;
+      const conditions = () => ({
+        microphone,
+        keyBlocked: notices.includes("notice.noKey"),
+        model: { ...modelReport, downloading },
+        phase,
+        trialSucceeded: wordsLanded || trialSkipped,
+        isReplay,
+      });
 
       // A sentence the app's own side sent: its id, and what goes into it.
       const line = (sent) => (sent ? say.say(sent.id, sent.with) : "");
@@ -615,7 +848,8 @@
       // The key as it is drawn on its cap: its side in the language in use,
       // then the legend printed on the key, which reads left to right by
       // itself. A cap is a box of its own, so nothing around it reorders it.
-      const keyName = () => (hotkey ? say.say(`key.${hotkey.id}`) : "");
+      // A session that cannot watch a key draws the one it would use.
+      const keyName = () => say.say(`key.${hotkey?.id ?? "rightControl"}`);
       function keyCap() {
         const cap = document.createElement("kbd");
         cap.className = "key";
@@ -629,13 +863,6 @@
       const reads = (text) => (/^[^\p{L}]*\p{Script=Hebrew}/u.test(text) ? "rtl" : "ltr");
       const direct = (field) => (field.dir = field.value ? "auto" : reads(field.placeholder));
 
-      // The practice phrases. A plain sentence works in every language the
-      // model knows; the other two say what they need.
-      const PROMPTS = {
-        sentence: () => ({ phrase: say.say("try.sentencePhrase"), note: "try.sentenceNote" }),
-        cleanup: () => ({ phrase: say.say(`said.cleanup.${speech()}`), note: "try.cleanupNote" }),
-        address: () => ({ phrase: say.say("said.address.en"), note: "try.addressNote" }),
-      };
       const examples = () =>
         speech() === "ru"
           ? [["guide.exampleCorrection", "correction.ru"], ["guide.exampleFillers", "fillers.ru"], ["guide.exampleAddress", "address.en"]]
@@ -689,150 +916,180 @@
         el("view-settings").hidden = mode !== "settings";
         el("view-guide").hidden = mode !== "guide";
         el("main-nav").hidden = mode === "onboarding";
-        el("wizard-dots").hidden = mode !== "onboarding";
         el("wizard-skip").hidden = mode !== "onboarding";
         el("nav-settings").setAttribute("aria-pressed", String(mode === "settings"));
         el("nav-guide").setAttribute("aria-pressed", String(mode === "guide"));
-        if (mode === "settings") {
-          refreshHistory();
-        } else if (mode === "guide") {
-          mountGuide("standalone-guide-host");
-        } else if (mode === "onboarding" && STEPS[currentStep] === "guide") {
-          mountGuide("wizard-guide-host");
-        }
+        if (mode === "settings") refreshHistory();
+        else if (mode === "guide") mountGuide("standalone-guide-host");
+        if (mode !== "onboarding") stopTour();
         scrollTo(0, 0);
       }
 
-      function wizardBlockReason() {
-        const name = STEPS[currentStep];
-        if (name === "setup") {
-          if (downloading && !modelReport.previousReady) return "wizard.waitDownload";
-          if (!modelReport.ready && !modelReport.previousReady) return "wizard.needModel";
+      // ---------- the first run ----------
+      const onboarding = () => !el("view-onboarding").hidden;
+
+      // A sign, drawn: the red skyline while it hears (grey at rest), the
+      // blue dots while it writes, green done, yellow when it needs you.
+      function signNode(kind) {
+        if (kind === "listening" || kind === "rest") {
+          const sky = document.createElement("span");
+          sky.className = kind === "rest" ? "sky is-rest" : "sky is-live";
+          for (let i = 0; i < 5; i++) sky.appendChild(document.createElement("i"));
+          return sky;
         }
-        if (name === "try" && !trialSucceeded) return "wizard.needTry";
-        return "";
+        if (kind === "writing") {
+          const dots = document.createElement("span");
+          dots.className = "dots3";
+          for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
+          return dots;
+        }
+        const sign = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        sign.setAttribute("class", "sg mid is-new");
+        sign.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", kind === "done" ? "#sg-done" : "#sg-need");
+        sign.appendChild(use);
+        return sign;
+      }
+      // A sign drawn again starts its motion again, so one already in place stays.
+      function placeSign(host, kind) {
+        if ((host.dataset.sign ?? "") === (kind ?? "")) return;
+        host.dataset.sign = kind ?? "";
+        host.replaceChildren(...(kind ? [signNode(kind)] : []));
+      }
+
+      // The progress blocks: back to any step behind, on to any that is open.
+      for (const name of first.STEPS) {
+        const block = document.createElement("button");
+        block.type = "button";
+        block.addEventListener("click", () => {
+          if (first.canJump(step, name, conditions())) goTo(name);
+        });
+        el("wizard-steps").appendChild(block);
       }
 
       function renderWizard() {
-        const name = STEPS[currentStep];
-        STEPS.forEach((stepName, index) => {
-          el(`step-${stepName}`).hidden = index !== currentStep;
+        if (!say) return;
+        const c = conditions();
+        const at = first.STEPS.indexOf(step);
+        for (const name of first.STEPS) show(el(`step-${name}`), name === step);
+        [...el("wizard-steps").children].forEach((block, index) => {
+          const name = first.STEPS[index];
+          block.classList.toggle("on", index <= at);
+          block.disabled = !first.canJump(step, name, c);
+          block.setAttribute("aria-label", say.say("wizard.step", { n: index + 1, total: first.STEPS.length }));
+          if (name === step) block.setAttribute("aria-current", "step");
+          else block.removeAttribute("aria-current");
         });
+        el("wizard-back").hidden = at === 0;
+        el("wizard-back").disabled = at > 0 && !first.canJump(step, first.STEPS[at - 1], c);
 
-        const dots = el("wizard-dots").children;
-        for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i <= currentStep);
-        el("wizard-dots").setAttribute("aria-label", say.say("wizard.step", { n: currentStep + 1, total: STEPS.length }));
+        const reason = first.buttonReason(step, c);
+        el("wizard-skip-step").hidden = !first.showsSkip(step, c);
+        el("wizard-skip-step").disabled = reason === "wizard.busy";
+        const { id, size } = first.primary(step, c);
+        el("wizard-next").textContent = say.label(id, size ? { size: say.size(size) } : {});
+        el("wizard-next").disabled = Boolean(reason);
+        const note = first.footnote(step, c);
+        el("wizard-reason").textContent = note ? say.say(note) : "";
 
-        el("wizard-back").hidden = currentStep === 0;
-        el("wizard-skip-try").hidden = name !== "try" || trialSucceeded;
+        if (step === "setup") renderSetup(c);
+        if (step === "try") renderTry();
+        if (step === "tour") renderTour();
+      }
 
-        const nextBtn = el("wizard-next");
-        if (name === "welcome" && !modelReport.ready && !downloading && modelReport.downloadBytes > 0) {
-          nextBtn.textContent = say.label("wizard.continueDownload", { size: say.size(modelReport.downloadBytes) });
-        } else if (name === "guide") {
-          nextBtn.textContent = say.label("wizard.start");
-        } else {
-          nextBtn.textContent = say.label("wizard.continue");
+      // Setup: the tracker, then the one task in hand.
+      function renderSetup(c) {
+        const task = first.currentTask(c);
+        for (const item of el("tracker").children) {
+          const name = item.dataset.task;
+          item.dataset.state = first.isTaskDone(name, c) ? "done" : name === task ? "now" : "later";
         }
+        // While the microphone is being asked, nothing is asked of the person.
+        const panel = task === "microphone" ? ({ off: "mic-off", missing: "mic-missing" }[c.microphone] ?? null) : (task ?? "done");
+        for (const name of ["mic-off", "mic-missing", "key", "model", "done"]) show(el(`task-${name}`), name === panel);
 
-        const reason = wizardBlockReason();
-        nextBtn.disabled = Boolean(reason);
-        el("wizard-reason").textContent = reason ? say.say(reason) : "";
+        el("model-lead").textContent = say.say(downloading ? "setup.modelDownloading" : "setup.modelNeeded");
+        show(el("setup-progress-row"), downloading);
+        const problem = Boolean(modelReport.problem) && !downloading;
+        el("setup-model-problem").querySelector("span").textContent = problem ? line(modelReport.detail) : "";
+        show(el("setup-model-problem"), problem);
+        show(el("setup-download"), downloading && (task === "microphone" || task === "key"));
 
-        if (name === "try") setTimeout(() => el("try-input").focus(), 40);
-        if (name === "guide" && !el("view-onboarding").hidden) mountGuide("wizard-guide-host");
-      }
-
-      function finishOnboarding() {
-        try { localStorage.setItem(ONBOARDING_KEY, "1"); } catch {}
-        showMode("settings");
-      }
-
-      function goTo(step) {
-        currentStep = step;
-        renderWizard();
-        scrollTo(0, 0);
-      }
-
-      el("wizard-back").addEventListener("click", () => {
-        if (currentStep > 0) goTo(currentStep - 1);
-      });
-
-      el("wizard-next").addEventListener("click", () => {
-        const name = STEPS[currentStep];
-        if (name === "welcome" && !modelReport.ready && !downloading) startDownload();
-        if (currentStep < STEPS.length - 1) goTo(currentStep + 1);
-        else finishOnboarding();
-      });
-
-      el("wizard-skip-try").addEventListener("click", () => goTo(STEPS.indexOf("guide")));
-      el("wizard-skip").addEventListener("click", finishOnboarding);
-
-      el("nav-settings").addEventListener("click", () => showMode("settings"));
-      el("nav-guide").addEventListener("click", () => showMode("guide"));
-      el("replay-setup").addEventListener("click", () => {
-        currentStep = 0;
-        showMode("onboarding");
-        renderWizard();
-      });
-
-      // The welcome's key goes down with the real one. The key is known by
-      // its code; its name in any language is only ever shown.
-      const matchesDictationKey = (event) => Boolean(hotkey) && event.code === hotkey.code;
-
-      function paintKeyHint() {
-        el("keycap-hint-text").textContent = say.label(keyTested ? "welcome.keyYours" : "welcome.keyTry");
-        el("keycap-hint").classList.toggle("good", keyTested);
-        show(el("keycap-done"), keyTested);
-      }
-
-      window.addEventListener("keydown", (event) => {
-        if (el("view-onboarding").hidden || STEPS[currentStep] !== "welcome") return;
-        if (!matchesDictationKey(event)) return;
-        el("hero-keycap").classList.add("is-pressed");
-        if (!keyTested) {
-          keyTested = true;
-          paintKeyHint();
-          el("keycap-done").classList.add("is-new");
+        const complete = task === null;
+        if (first.leavesSetupByItself({ step, wasComplete: setupWasComplete, isComplete: complete, isReplay })) {
+          setTimeout(() => {
+            if (onboarding() && step === "setup" && first.currentTask(conditions()) === null) goTo("try");
+          }, 1100);
         }
-      });
-      window.addEventListener("keyup", (event) => {
-        if (matchesDictationKey(event)) el("hero-keycap").classList.remove("is-pressed");
-      });
-      window.addEventListener("blur", () => el("hero-keycap").classList.remove("is-pressed"));
+        setupWasComplete = complete;
+      }
 
-      // Try it: the phrase to say, and the words arriving
-      function paintPrompt() {
-        const { phrase, note } = PROMPTS[prompt]();
-        document.querySelectorAll(".prompt-pill").forEach((pill) => {
-          pill.setAttribute("aria-pressed", String(pill.dataset.prompt === prompt));
-        });
-        el("try-input").placeholder = say.say("quote", { text: phrase });
+      // Can the app hear? Asked when setup needs it, and again when the
+      // person comes back from turning it on. A check that cannot run does
+      // not stand in the way: a take says so if the microphone is missing.
+      let asking = null;
+      function checkMicrophone() {
+        asking ??= invoke("microphone")
+          .then(
+            (answer) => (microphone = answer),
+            () => (microphone = "ready"),
+          )
+          .finally(() => {
+            asking = null;
+            renderWizard();
+          });
+        return asking;
+      }
+      window.addEventListener("focus", () => {
+        if (onboarding() && step === "setup" && microphone !== "ready") checkMicrophone();
+      });
+
+      // Try it: the key goes down with the real one, the pad shows the take
+      // live, and words count only when a take put them there.
+      function renderTry() {
+        const shows = first.trialShows({ phase, succeeded: wordsLanded });
+        placeSign(el("pad-sign"), shows.sign);
+        el("pad-label").textContent = shows.sign === "need" ? say.say(shows.label) : say.label(shows.label);
+        el("pad-state").classList.toggle("is-rest", !shows.sign);
+        const pressed = keyDown || phase === "listening";
+        el("try-keycap").classList.toggle("is-pressed", pressed);
+        el("try-hint").textContent = pressed ? say.say("try.letGo") : wordsLanded ? say.say("try.everyApp") : "";
+        const shown = first.demo(say.language);
+        el("try-input").placeholder = say.say("quote", { text: say.say(shown.suggestion) });
         direct(el("try-input"));
-        el("try-note").textContent = say.say(note);
+        el("try-note").textContent = say.say(shown.note);
+        const limits = first.tryNotices(notices);
+        fillLimits(el("try-limits"), limits);
+        show(el("try-limits"), limits.length > 0);
       }
 
-      document.querySelectorAll(".prompt-pill").forEach((pill) => {
-        pill.addEventListener("click", () => {
-          prompt = pill.dataset.prompt;
-          paintPrompt();
-          el("try-input").focus();
-        });
+      const matchesDictationKey = (event) => Boolean(hotkey) && event.code === hotkey.code;
+      function pressKey(down) {
+        if (keyDown === down) return;
+        keyDown = down;
+        if (onboarding() && step === "try") renderWizard();
+      }
+      window.addEventListener("keydown", (event) => matchesDictationKey(event) && pressKey(true));
+      window.addEventListener("keyup", (event) => matchesDictationKey(event) && pressKey(false));
+      window.addEventListener("blur", () => pressKey(false));
+
+      // Where a take is, from the app's side: never its words.
+      listen("take-phase", ({ payload }) => {
+        phase = payload;
+        if (onboarding() && step === "try" && payload === "listening") heardTake = true;
+        renderWizard();
       });
 
       el("try-input").addEventListener("input", () => {
-        direct(el("try-input"));
-        const hasText = el("try-input").value.trim().length > 0;
-        el("try-clear").hidden = !hasText;
-        if (hasText && !trialSucceeded) {
-          trialSucceeded = true;
-          el("try-status").hidden = false;
-          el("try-status").querySelector(".sg").classList.add("is-new");
-          el("try-label").hidden = true;
+        const field = el("try-input");
+        direct(field);
+        el("try-clear").hidden = field.value.trim().length === 0;
+        if (!wordsLanded && first.trialSucceeded({ heardTake, text: field.value })) {
+          wordsLanded = true;
           renderWizard();
         }
       });
-
       el("try-clear").addEventListener("click", () => {
         el("try-input").value = "";
         direct(el("try-input"));
@@ -840,22 +1097,189 @@
         el("try-input").focus();
       });
 
-      // ---------- the voice model, in settings and in the welcome ----------
+      // The tour walks by itself, once through, every five seconds, until
+      // the person touches it. Not on a replay, and not when motion is
+      // reduced: then it waits to be stepped.
+      let tourAt = 0;
+      let tourTouched = false;
+      let tourTimer = null;
+      const topics = () => first.tour(say.language);
+      function renderTour() {
+        const list = topics();
+        const rail = el("tour-rail");
+        if (rail.children.length !== list.length) {
+          rail.replaceChildren(
+            ...list.map((topic, index) => {
+              const tab = toolButton(topic.icon, "");
+              tab.setAttribute("role", "tab");
+              tab.addEventListener("click", () => turnTour(index));
+              return tab;
+            }),
+          );
+        }
+        [...rail.children].forEach((tab, index) => {
+          tab.title = say.say(list[index].title);
+          tab.setAttribute("aria-label", tab.title);
+          tab.setAttribute("aria-selected", String(index === tourAt));
+        });
+        const topic = list[tourAt];
+        el("tour-icon").className = `ic big ic-${topic.icon}`;
+        el("tour-title").textContent = say.label(topic.title);
+        const values = Object.fromEntries(Object.entries(topic.values ?? {}).map(([name, id]) => [name, say.label(id)]));
+        say.into(el("tour-text"), topic.text, values);
+      }
+      function turnTour(index) {
+        if (index === tourAt) return;
+        tourAt = index;
+        const card = el("tour-card");
+        card.classList.remove("is-turning");
+        void card.offsetWidth;
+        card.classList.add("is-turning");
+        renderTour();
+      }
+      function startTour() {
+        stopTour();
+        if (isReplay || tourTouched || still.matches) return;
+        tourTimer = setInterval(() => {
+          if (tourAt >= topics().length - 1) return stopTour();
+          turnTour(tourAt + 1);
+        }, 5000);
+      }
+      function stopTour() {
+        clearInterval(tourTimer);
+        tourTimer = null;
+      }
+      const touchTour = () => {
+        tourTouched = true;
+        stopTour();
+      };
+      el("tour").addEventListener("pointerdown", touchTour);
+      el("tour").addEventListener("keydown", touchTour);
+      el("tour-guide").addEventListener("click", () => finishOnboarding("guide"));
+
+      // The welcome's dictation plays by itself: rest, listen while the
+      // words arrive, write, land, and again. With motion reduced it shows
+      // where the loop ends.
+      let demoTimer = null;
+      function playDemo() {
+        clearTimeout(demoTimer);
+        demoTimer = null;
+        if (!say) return;
+        const shown = first.demo(say.language);
+        const spoken = say.say(shown.spoken);
+        const typed = say.say(shown.typed);
+        el("demo-said-room").textContent = spoken;
+        el("demo-typed-room").textContent = typed;
+        el("demo-note").textContent = say.say(shown.note);
+        el("demo").setAttribute("aria-label", `${say.say("guide.said")}: ${spoken} ${say.say("demo.types")}: ${typed}`);
+        const spokenWords = spoken.split(" ");
+        const STATES = { listening: "take.listening", writing: "take.writing", done: "take.pasted" };
+        const frame = ([state, heard, landed]) => {
+          placeSign(el("demo-sign"), state);
+          el("demo-state").textContent = STATES[state] ? say.label(STATES[state]) : "";
+          el("demo-said").textContent = spokenWords.slice(0, heard).join(" ");
+          el("demo-typed").textContent = landed ? typed : "";
+        };
+        const last = spokenWords.length;
+        if (still.matches) return frame(["done", last, true]);
+        const beats = [["rest", 0, false, 1100]];
+        spokenWords.forEach((_, index) => beats.push(["listening", index + 1, false, index + 1 === last ? 560 : 260]));
+        beats.push(["writing", last, false, 900], ["done", last, true, 3200]);
+        let at = 0;
+        const tick = () => {
+          if (!onboarding() || step !== "welcome") return (demoTimer = null);
+          frame(beats[at]);
+          demoTimer = setTimeout(tick, beats[at][3]);
+          at = (at + 1) % beats.length;
+        };
+        tick();
+      }
+
+      function goTo(name) {
+        step = name;
+        if (name === "setup") {
+          setupWasComplete = first.currentTask(conditions()) === null;
+          if (microphone !== "ready") checkMicrophone();
+        }
+        if (name === "tour") startTour();
+        else stopTour();
+        renderWizard();
+        if (name === "welcome") playDemo();
+        scrollTo(0, 0);
+        if (name === "try") setTimeout(() => el("try-input").focus(), 40);
+      }
+
+      function finishOnboarding(then = "settings") {
+        remember(ONBOARDING_KEY, true);
+        remember(STARTED_KEY, false);
+        isReplay = false;
+        showMode(then);
+      }
+
+      // The one button: what it does is the step's, and setup's is the task in hand.
+      el("wizard-next").addEventListener("click", () => {
+        const c = conditions();
+        if (first.buttonReason(step, c)) return;
+        if (step === "welcome") {
+          if (first.downloadsOnStart(c)) startDownload();
+          if (!isReplay) remember(STARTED_KEY, true);
+          return goTo("setup");
+        }
+        if (step === "setup") {
+          switch (first.setupAction(c)) {
+            case "openMicrophoneSettings":
+              return void invoke("open_microphone_settings").catch(() => {});
+            case "checkMicrophone":
+              return void checkMicrophone();
+            case "download":
+            case "retry":
+              return void startDownload();
+            case "next":
+              return goTo("try");
+            default:
+              return;
+          }
+        }
+        if (step === "ready") return finishOnboarding();
+        goTo(first.STEPS[first.STEPS.indexOf(step) + 1]);
+      });
+
+      el("wizard-back").addEventListener("click", () => {
+        const back = first.STEPS[first.STEPS.indexOf(step) - 1];
+        if (back && first.canJump(step, back, conditions())) goTo(back);
+      });
+      el("wizard-skip-step").addEventListener("click", () => {
+        trialSkipped = true;
+        goTo("tour");
+      });
+      el("wizard-skip").addEventListener("click", () => finishOnboarding());
+
+      el("nav-settings").addEventListener("click", () => showMode("settings"));
+      el("nav-guide").addEventListener("click", () => showMode("guide"));
+      // A replay is for looking: it starts at the welcome, every step is
+      // open, and nothing moves on by itself.
+      el("replay-setup").addEventListener("click", () => {
+        isReplay = true;
+        tourAt = 0;
+        tourTouched = false;
+        showMode("onboarding");
+        goTo("welcome");
+      });
+
+      // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {
         const detailText = modelReport.ready ? say.say("voice.ready") : line(modelReport.detail);
         const sizeText =
           modelReport.ready || !modelReport.downloadBytes ? "" : say.say("voice.size", { size: say.size(modelReport.downloadBytes) });
         const action = modelReport.problem ? "voice.retry" : modelReport.previousReady ? "voice.downloadNew" : "voice.download";
 
-        for (const [prefix, done, need] of [["", "model-done", "model-need"], ["setup-", "setup-model-pill", "setup-model-need"]]) {
-          el(`${prefix}model-detail`).textContent = detailText;
-          show(el(done), Boolean(modelReport.ready));
-          show(el(need), Boolean(modelReport.problem) && !modelReport.ready);
-          el(`${prefix}model-actions`).hidden = Boolean(modelReport.ready) || downloading;
-          el(`${prefix}size`).textContent = sizeText;
-          el(`${prefix}install`).textContent = say.label(action);
-          el(`${prefix}progress-row`).hidden = !downloading;
-        }
+        el("model-detail").textContent = detailText;
+        show(el("model-done"), Boolean(modelReport.ready));
+        show(el("model-need"), Boolean(modelReport.problem) && !modelReport.ready);
+        el("model-actions").hidden = Boolean(modelReport.ready) || downloading;
+        el("size").textContent = sizeText;
+        el("install").textContent = say.label(action);
+        el("progress-row").hidden = !downloading;
         renderWizard();
       }
 
@@ -892,6 +1316,7 @@
           el(`${prefix}progress-text`).textContent = progress;
           if (progress) bar.setAttribute("aria-valuetext", stalled ? say.say("voice.stalledProgress", { progress }) : progress);
         }
+        el("setup-download-figure").textContent = progress;
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
       setInterval(() => say && paintStalled(), 1000);
@@ -915,7 +1340,6 @@
       }
 
       el("install").addEventListener("click", startDownload);
-      el("setup-install").addEventListener("click", startDownload);
       el("cancel").addEventListener("click", () => invoke("cancel_install"));
       el("setup-cancel").addEventListener("click", () => invoke("cancel_install"));
 
@@ -936,8 +1360,8 @@
         }
       });
 
-      // Start at sign-in, the same switch in the welcome and in settings. If
-      // the system refuses, the switch goes back and says why, under itself.
+      // Start at sign-in. If the system refuses, the switch goes back and
+      // says why, under itself.
       function paintLoginProblem() {
         document.querySelectorAll("[data-login-problem]").forEach((node) => {
           node.querySelector("span").textContent = line(loginProblem);
@@ -949,18 +1373,15 @@
         try {
           await invoke("set_start_at_login", { enabled: checked });
           el("start-at-login").checked = checked;
-          el("setup-start-at-login").checked = checked;
           loginProblem = null;
         } catch (error) {
           const actual = await invoke("start_at_login");
           el("start-at-login").checked = actual;
-          el("setup-start-at-login").checked = actual;
           loginProblem = error;
         }
         paintLoginProblem();
       }
       el("start-at-login").addEventListener("change", handleStartAtLogin);
-      el("setup-start-at-login").addEventListener("change", handleStartAtLogin);
 
       // ---------- the language ----------
       // The list as the app's own side orders it: the system's languages
@@ -1135,10 +1556,9 @@
       });
 
       // ---------- what this computer limits ----------
-      function paintNotices() {
-        for (const list of [el("limits"), el("setup-limits")]) {
-          list.replaceChildren();
-          for (const notice of notices) {
+      function fillLimits(list, ids) {
+        list.replaceChildren(
+          ...ids.map((notice) => {
             const item = document.createElement("li");
             const glyph = document.createElement("span");
             glyph.className = "ic ic-info";
@@ -1146,12 +1566,13 @@
             const text = document.createElement("span");
             text.textContent = say.say(notice);
             item.append(glyph, text);
-            list.appendChild(item);
-          }
-        }
+            return item;
+          }),
+        );
+      }
+      function paintNotices() {
+        fillLimits(el("limits"), notices);
         el("limits-section").hidden = notices.length === 0;
-        el("setup-limits").hidden = notices.length === 0;
-        el("setup-limits-clear").hidden = notices.length > 0;
       }
 
       // ---------- every word, in the language in use ----------
@@ -1170,9 +1591,9 @@
         el("dictating-heading").textContent = say.label(hotkey ? "dictating.title" : "startup.title");
 
         // Sentences with something drawn or named inside them.
-        say.into(el("try-title"), "try.title", { key: keyCap() }, true);
+        say.into(el("try-how"), "try.how", { key: keyCap() });
+        say.into(el("ready-how"), "ready.how", { key: keyCap() });
         say.into(el("dictating-instructions"), "dictating.how", { key: keyCap() });
-        say.into(el("guide-again"), "guide.again", { guide: say.label("guide") });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -1186,16 +1607,13 @@
         say.into(el("guide-tray"), "guide.trayText", { switch: startLabel() });
         say.into(el("guide-limits"), "guide.limitsText", { computer: say.label("computer.title") });
 
-        // The first phrase offered is one this language can show off.
-        prompt ??= ["en", "ru"].includes(say.language) ? "cleanup" : "sentence";
-        paintPrompt();
-        paintKeyHint();
         paintNotices();
         paintLanguages();
         paintLoginProblem();
         paintStalled();
         renderExamples();
         syncModelUI();
+        playDemo();
         refreshTerms();
         if (!el("view-settings").hidden) refreshHistory();
       }
@@ -1216,16 +1634,17 @@
         paint(page);
 
         show(el("dictating-instructions"), Boolean(hotkey));
-        show(el("replay-setup"), Boolean(hotkey));
         el("start-at-login").checked = Boolean(autostart);
-        el("setup-start-at-login").checked = Boolean(autostart);
 
-        let doneBefore = false;
-        try { doneBefore = localStorage.getItem(ONBOARDING_KEY) === "1"; } catch {}
-        if (hotkey && (!doneBefore || !modelReport.ready) && !modelReport.previousReady) {
-          currentStep = 0;
+        // The first run plays once, on any computer that can dictate or be
+        // told how; and again, at setup, while the speech model is missing.
+        const doneBefore = recalls(ONBOARDING_KEY);
+        const keyBlocked = notices.includes("notice.noKey");
+        const firstRun = !doneBefore && !modelReport.previousReady && Boolean(hotkey || keyBlocked);
+        const modelMissing = doneBefore && Boolean(hotkey) && !modelReport.ready && !modelReport.previousReady;
+        if (firstRun || modelMissing) {
           showMode("onboarding");
-          renderWizard();
+          goTo(first.openingStep({ started: recalls(STARTED_KEY) || modelMissing }));
         } else {
           showMode("settings");
         }

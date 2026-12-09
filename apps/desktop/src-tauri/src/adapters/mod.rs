@@ -11,6 +11,7 @@ pub mod inject;
 #[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 pub mod linux_x11;
+pub mod microphone;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod windows_keyboard;

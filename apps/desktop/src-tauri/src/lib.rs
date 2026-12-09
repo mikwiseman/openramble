@@ -25,7 +25,7 @@ use std::time::Instant;
 use take::TakeBlock;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Listen for the dictation key and run a take for each gesture.
 ///
@@ -152,6 +152,8 @@ pub fn run() {
             commands::model_report,
             commands::dictation_hotkey,
             commands::session_notices,
+            commands::microphone,
+            commands::open_microphone_settings,
             commands::dictation_history,
             commands::copy_history_text,
             commands::delete_history_entry,
@@ -198,6 +200,8 @@ pub fn run() {
             let block = TakeBlock::new(move |block| {
                 block_window::draw(&for_block, block);
                 for_block.state::<tray::Tray>().show(&for_block, block);
+                // The first run's try-out shows the take live: its state, never its words.
+                let _ = for_block.emit_to("main", "take-phase", take::Phase::of(block));
             });
             let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
             app.manage(Arc::clone(&runner));
