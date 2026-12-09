@@ -150,9 +150,19 @@ export function words(page) {
       return say("voice.progress", { received: part, total: size(total) });
     },
 
-    /** A date and a time, from seconds since 1970. */
-    when: (seconds) =>
-      new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(seconds * 1000)),
+    /**
+     * A date and a time, from seconds since 1970. Where the browser has no
+     * dates for the language (Chrome has no Maltese), numbers: Intl would
+     * fall back to English month names.
+     */
+    when: (seconds) => {
+      const date = new Date(seconds * 1000);
+      if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length) {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
+      }
+      const two = (part) => String(part).padStart(2, "0");
+      return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+    },
 
     /**
      * Put a string into `node` where some values are elements: a key cap in

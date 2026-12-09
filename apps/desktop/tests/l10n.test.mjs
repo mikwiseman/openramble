@@ -133,6 +133,18 @@ test("a date is written the way the chosen language and the system's region writ
   assert.match(year("en", { locale: "not a tag" }), /Dec 9, 2026/);
 });
 
+test("a language the browser has no dates for gets numbers, never another language's month names", () => {
+  // Chrome, and so WebView2, carries no Maltese dates: Intl writes "Dec 9, 2026".
+  const supported = Intl.DateTimeFormat.supportedLocalesOf;
+  Intl.DateTimeFormat.supportedLocalesOf = (tags) => [tags].flat().filter((tag) => !tag.startsWith("mt"));
+  try {
+    assert.match(words(page("mt", {})).when(1796817600), /^2026-12-09 \d\d:\d\d$/);
+    assert.match(words(page("ru", {})).when(1796817600), /9 дек\. 2026/);
+  } finally {
+    Intl.DateTimeFormat.supportedLocalesOf = supported;
+  }
+});
+
 // ---------- the pages and the tables name the same strings ----------
 
 const ui = (ending) =>
