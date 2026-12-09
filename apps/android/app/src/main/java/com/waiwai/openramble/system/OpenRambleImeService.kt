@@ -192,7 +192,11 @@ class OpenRambleImeService : InputMethodService() {
             setTextColor(cGrey())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = textFont
-            maxLines = 2
+            // Three lines fit beside the red block; "tap and speak without the
+            // internet" takes all three in Hungarian and Lithuanian. Anything
+            // longer ends in an ellipsis rather than losing its last word.
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         }
         statusView = status
