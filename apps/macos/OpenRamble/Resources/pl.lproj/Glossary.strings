@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Brak mikrofonu";
+"Writing" = "Zapisuję";
+"Hold, speak, let go" = "Przytrzymaj, mów, puść";
+"Ready. Hold %@ and speak." = "Gotowe. Przytrzymaj %@ i mów.";
+"Listening. Press %@ to finish." = "Słucham. Naciśnij %@, aby zakończyć.";
+"only your microphone" = "tylko Twój mikrofon";
+"not your microphone" = "bez Twojego mikrofonu";
+"nothing arriving" = "nie dociera dźwięk";
+"Pasted" = "Wklejono";
+"Dictation works" = "Dyktowanie działa";
+"Press Escape to cancel" = "Naciśnij Escape, aby anulować";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Pobierz model · %@ MB";
+"Redownload Model · %@ MB" = "Pobierz model ponownie · %@ MB";
+"Download · %@ MB" = "Pobierz · %@ MB";
+"Download Again · %@ MB" = "Pobierz ponownie · %@ MB";
+"Retry · %@ MB" = "Ponów · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Historia i nagrania";
+"Search history & recordings" = "Szukaj w Historii i nagraniach";
+"Filter words or heard-as…" = "Filtruj słowa i warianty…";
+"No matching words" = "Brak pasujących słów";
+"Clear filter" = "Wyczyść filtr";
+"The file is copied into your history. Nothing leaves this Mac." = "Plik jest kopiowany do Historii. Nic nie opuszcza tego Maca.";
+"Couldn't add “%@” to history." = "Nie udało się dodać „%@” do Historii.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Twoje dyktowania trafiają do Historii, obok nagrań. Zachowane zostają nawet po przekroczeniu limitu.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Jeśli kursor nie jest w polu tekstowym, OpenRamble kopiuje dyktowanie prosto do schowka tego Maca i pokazuje dyskretny podgląd. Wystarczy kliknąć dowolne pole i nacisnąć ⌘V albo znaleźć dyktowanie później w Historii.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Dołączony model mówców (14 MB) rozróżnia głosy offline. Kliknij dowolny podpis mówcy w Historii, aby zmienić nazwę tej osoby i, jeśli chcesz, zapamiętać jej głos lokalnie na potrzeby przyszłych nagrań.";
+"Screen recording, history, and file imports" = "Nagrywanie ekranu, Historia i import plików";
+"History, audio files, and Spotlight" = "Historia, pliki audio i Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otwórz Historię, aby przeszukać wszystkie dyktowania i nagrania za pomocą %@, kliknąć dowolne słowo i odtworzyć nagranie od tego miejsca, zachować wybrane dyktowania albo upuścić pliki M4A, MP3, WAV, MP4 i MOV do transkrypcji offline. Opcjonalne lokalne wyszukiwanie w Spotlight możesz włączyć w Ustawieniach.";

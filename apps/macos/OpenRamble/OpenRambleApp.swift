@@ -272,12 +272,14 @@ struct OpenRambleApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
-        // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
-        // infinite recursion before any window or accessibility client attaches.
-        AccessibilityLabelRecursionGuard.install()
         // Before anything is drawn: the first window already speaks the Mac's
         // language, without asking on the Welcome screen.
         L10n.shared.followTheMacUntilChosen()
+        // Before AppKit starts: it decides once which way window frames run.
+        InterfaceDirection.applyAtLaunch(language: L10n.shared.language)
+        // Guard against macOS 27 SwiftUI AccessibilityNode.accessibilityLabel()
+        // infinite recursion before any window or accessibility client attaches.
+        AccessibilityLabelRecursionGuard.install()
     }
 
     var body: some Scene {
@@ -295,7 +297,7 @@ struct OpenRambleApp: App {
                 state: state,
                 showOnboarding: { onboardingCompleted = false }
             )
-            .environment(\.locale, L10n.shared.language.locale)
+            .followingInterfaceLanguage()
         } label: {
             // The brand mark is permanent. A small dot over its corner carries
             // the temporary states: red while recording, blue while working on
@@ -322,7 +324,7 @@ struct OpenRambleApp: App {
         // again, exactly like "Finish Setting Up…" in the menu bar.
         Window(L10n.tr("Welcome"), id: "onboarding") {
             OnboardingView(state: state) { onboardingCompleted = true }
-                .environment(\.locale, L10n.shared.language.locale)
+                .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)
         // No title bar strip: the first-run wizard has neither a document nor
@@ -343,28 +345,28 @@ struct OpenRambleApp: App {
         // transcript to look at, not the window.
         Window(L10n.mac("History & Recordings"), id: RecordingsWindow.windowID) {
             RecordingsWindow(state: state)
-                .environment(\.locale, L10n.shared.language.locale)
+                .followingInterfaceLanguage()
         }
         .defaultSize(width: 1080, height: 720)
         .windowResizability(.contentMinSize)
 
         Window(L10n.tr("Settings"), id: Self.settingsWindowID) {
             SettingsView(state: state)
-                .environment(\.locale, L10n.shared.language.locale)
+                .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 780, height: 580)
 
         Window(L10n.tr("Feature Guide"), id: FeatureGuideWindowView.windowID) {
             FeatureGuideWindowView(state: state)
-                .environment(\.locale, L10n.shared.language.locale)
+                .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
 
         Window(L10n.tr("OpenRamble Voice"), id: VoiceUpgradeView.windowID) {
             VoiceUpgradeView(state: state)
-                .environment(\.locale, L10n.shared.language.locale)
+                .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)

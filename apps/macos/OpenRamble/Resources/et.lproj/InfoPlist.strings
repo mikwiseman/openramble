@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble kasutab mikrofoni, et muuta teie kõne tekstiks. Teie hääl jääb sellesse Maci ja seda ei saadeta kunagi kuhugi.";
+"NSAudioCaptureUsageDescription" = "OpenRamble salvestab heli, mida teie Mac esitab, et koosoleku teised osalejad jõuaksid ärakirja. Salvestis jääb sellesse Maci ja seda ei saadeta kunagi kuhugi.";
+"NSCameraUsageDescription" = "OpenRamble kasutab kaamerat ainult siis, kui lülitate ekraanisalvestuse jaoks sisse kaameramulli. Video jääb sellesse Maci.";
+"NSScreenCaptureUsageDescription" = "OpenRamble salvestab ekraani, mille valite ekraanisalvestust alustades. Video jääb sellesse Maci.";

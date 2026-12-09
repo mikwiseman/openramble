@@ -3,7 +3,7 @@ name: OpenRamble
 options:
   bundleIdPrefix: is.waiwai
   developmentLanguage: en
-  knownRegions: [en, ru]
+  knownRegions: [en, ru, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, sk, sl, es, sv, uk]
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.53.6"
-    CURRENT_PROJECT_VERSION: "110"
+    MARKETING_VERSION: "0.54.0"
+    CURRENT_PROJECT_VERSION: "111"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -166,8 +166,8 @@ targets:
         NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
-          OpenRamble needs the microphone to record your speech. The
-          recording is processed on this Mac and is never sent anywhere.
+          OpenRamble uses the microphone to turn your speech into text.
+          Your voice stays on this Mac and is never sent anywhere.
         # The other side of a call. Asked the first time a recording of it
         # starts, never at launch.
         NSAudioCaptureUsageDescription: >-

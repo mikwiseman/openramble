@@ -12,7 +12,7 @@ import XCTest
 /// say a few words" and a footer that says "try dictation first". Both
 /// sentences are false for as long as the compile lasts.
 ///
-/// This is not a deadlock — the compile ends by itself, and "Skip the try-out"
+/// This is not a deadlock — the compile ends by itself, and "Skip"
 /// is right there — so the fix is not another gate. It is the second half of the
 /// bar: a screen held by work in motion has to say truthfully what that work is.
 /// The words already exist, in the sentence the key press itself produces, so
@@ -74,7 +74,7 @@ final class TryOutStepTests: XCTestCase {
                     trialSucceeded: false
                 )
             ),
-            "Try dictation first, or press “Skip the try-out”."
+            "Say a few words first, or press “Skip”."
         )
     }
 
@@ -181,7 +181,7 @@ final class TryOutStepTests: XCTestCase {
         await recognizer.finishLoading()
         try await waitUntil("the engine finishes loading") { state.isEngineReady }
 
-        XCTAssertEqual(screen.footer, "Try dictation first, or press “Skip the try-out”.")
+        XCTAssertEqual(screen.footer, "Say a few words first, or press “Skip”.")
         XCTAssertNil(screen.statusLine, "a loaded engine is nothing to narrate")
         XCTAssertTrue(state.isDictationReady)
     }

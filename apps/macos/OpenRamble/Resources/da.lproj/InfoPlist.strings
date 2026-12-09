@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble bruger mikrofonen til at gøre din tale til tekst. Din stemme bliver på denne Mac og sendes aldrig nogen steder hen.";
+"NSAudioCaptureUsageDescription" = "OpenRamble optager den lyd, din Mac afspiller, så de andre i et møde kommer med i transskriptionen. Optagelsen bliver på denne Mac og sendes aldrig nogen steder hen.";
+"NSCameraUsageDescription" = "OpenRamble bruger kun kameraet, når du slår kameraboblen til i en skærmoptagelse. Videoen bliver på denne Mac.";
+"NSScreenCaptureUsageDescription" = "OpenRamble optager den skærm, du vælger, når du starter en skærmoptagelse. Videoen bliver på denne Mac.";

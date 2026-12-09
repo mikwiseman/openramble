@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "L-ebda mikrofonu";
+"Writing" = "Qed nikteb";
+"Hold, speak, let go" = "Żomm, tkellem, erħi";
+"Ready. Hold %@ and speak." = "Lest. Żomm %@ u tkellem.";
+"Listening. Press %@ to finish." = "Qed nisma'. Agħfas %@ biex tispiċċa.";
+"only your microphone" = "il-mikrofonu tiegħek biss";
+"not your microphone" = "mingħajr il-mikrofonu tiegħek";
+"nothing arriving" = "ma qed jasal xejn";
+"Pasted" = "Imwaħħal";
+"Dictation works" = "Id-dettatura taħdem";
+"Press Escape to cancel" = "Agħfas Escape biex tikkanċella";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Niżżel il-mudell · %@ MB";
+"Redownload Model · %@ MB" = "Erġa' niżżel il-mudell · %@ MB";
+"Download · %@ MB" = "Niżżel · %@ MB";
+"Download Again · %@ MB" = "Erġa' niżżel · %@ MB";
+"Retry · %@ MB" = "Erġa' pprova · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Storja u reġistrazzjonijiet";
+"Search history & recordings" = "Fittex fl-istorja u fir-reġistrazzjonijiet";
+"Filter words or heard-as…" = "Iffiltra kliem jew varjanti…";
+"No matching words" = "L-ebda kelma ma taqbel";
+"Clear filter" = "Neħħi l-filtru";
+"The file is copied into your history. Nothing leaves this Mac." = "Il-fajl jiġi kkupjat fl-istorja tiegħek. Xejn ma joħroġ minn dan il-Mac.";
+"Couldn't add “%@” to history." = "“%@” ma setax jiżdied mal-istorja.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Id-dettaturi tiegħek jinsabu fl-istorja, maġenb ir-reġistrazzjonijiet tiegħek. Dawk li żżomm jibqgħu anki wara l-limitu.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Jekk il-kursur ma jkunx f'qasam tat-test, OpenRamble jikkopja d-dettatura dritt fil-clipboard ta' dan il-Mac u juri preview diskret. Ikklikkja fuq kwalunkwe qasam u agħfas ⌘V, jew sibha aktar tard fl-istorja.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Il-mudell tal-kelliema ta' 14 MB li jiġi mal-app jifred diversi vuċijiet offline. Ikklikkja fuq isem ta' kelliem fl-istorja biex tibdel isem dik il-persuna u, jekk trid, tiftakar il-vuċi tagħha lokalment għar-reġistrazzjonijiet li ġejjin.";
+"Screen recording, history, and file imports" = "Reġistrazzjoni tal-iskrin, storja u importazzjoni ta' fajls";
+"History, audio files, and Spotlight" = "Storja, fajls tal-awdjo u Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Iftaħ l-istorja u agħfas %@ biex tfittex fid-dettaturi u r-reġistrazzjonijiet kollha, ikklikkja fuq kwalunkwe kelma biex id-daqq jaqbeż għaliha, żomm id-dettaturi li trid, jew itfa' fajls M4A, MP3, WAV, MP4 u MOV biex jiġu traskritti offline. It-tfittxija lokali fi Spotlight hija opzjonali: tista' tixgħelha fl-Issettjar.";

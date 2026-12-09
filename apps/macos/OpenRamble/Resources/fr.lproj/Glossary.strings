@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Pas de micro";
+"Writing" = "Transcription";
+"Hold, speak, let go" = "Maintenez, parlez, relâchez";
+"Ready. Hold %@ and speak." = "Prêt. Maintenez %@ et parlez.";
+"Listening. Press %@ to finish." = "À l’écoute. Appuyez sur %@ pour terminer.";
+"only your microphone" = "votre micro uniquement";
+"not your microphone" = "sans votre micro";
+"nothing arriving" = "aucun son n’arrive";
+"Pasted" = "Collé";
+"Dictation works" = "La dictée fonctionne";
+"Press Escape to cancel" = "Appuyez sur Escape pour annuler";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Télécharger le modèle · %@ Mo";
+"Redownload Model · %@ MB" = "Retélécharger le modèle · %@ Mo";
+"Download · %@ MB" = "Télécharger · %@ Mo";
+"Download Again · %@ MB" = "Retélécharger · %@ Mo";
+"Retry · %@ MB" = "Réessayer · %@ Mo";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Historique et enregistrements";
+"Search history & recordings" = "Rechercher dans l’historique";
+"Filter words or heard-as…" = "Filtrer les mots ou les variantes…";
+"No matching words" = "Aucun mot ne correspond";
+"Clear filter" = "Effacer le filtre";
+"The file is copied into your history. Nothing leaves this Mac." = "Le fichier est copié dans votre historique. Rien ne quitte ce Mac.";
+"Couldn't add “%@” to history." = "Impossible d’ajouter « %@ » à l’historique.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Vos dictées se trouvent dans l’historique, à côté de vos enregistrements. Les dictées conservées restent au-delà de la limite.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Si le curseur n’est pas dans un champ de texte, OpenRamble copie votre dictée directement dans le presse-papiers de ce Mac et affiche un aperçu discret. Cliquez dans un champ et appuyez sur ⌘V, ou retrouvez-la plus tard dans l’historique.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Le modèle intégré d’identification des intervenants (14 Mo) distingue plusieurs voix hors ligne. Dans l’historique, cliquez sur le nom d’un intervenant pour renommer cette personne et, si vous le souhaitez, mémoriser sa voix sur ce Mac pour les prochains enregistrements.";
+"Screen recording, history, and file imports" = "Enregistrement de l’écran, historique et import de fichiers";
+"History, audio files, and Spotlight" = "Historique, fichiers audio et Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Ouvrez l’historique pour rechercher dans toutes les dictées et tous les enregistrements avec %@, cliquer sur un mot pour lancer la lecture à cet endroit, conserver les dictées de votre choix ou déposer des fichiers M4A, MP3, WAV, MP4 et MOV pour les transcrire hors ligne. La recherche locale dans Spotlight, facultative, s’active dans Réglages.";

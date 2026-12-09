@@ -523,6 +523,10 @@ public final class AppState: ObservableObject {
     /// switch on for a stale entry that does not match this build.
     @Published public private(set) var accessibilityReturnedWithoutGrant = false
     @Published public private(set) var microphoneGranted = false
+    /// macOS has answered "no" to the microphone question. From then on the
+    /// system shows no question at all: only System Settings can change the
+    /// answer, and setup says so instead of offering a button that asks again.
+    @Published public private(set) var microphoneRefused = false
     @Published public private(set) var lastNotice: DictationNotice? {
         didSet {
             if lastNotice?.kind == .failure {
@@ -5090,9 +5094,13 @@ public final class AppState: ObservableObject {
     // MARK: - Permissions
 
     public func refreshPermissions() {
+        let microphone = permissions.microphoneGranted
         applyPermissionSnapshot(
             accessibility: permissions.accessibilityGranted,
-            microphone: permissions.microphoneGranted
+            microphone: microphone,
+            // Asked only while the microphone is off, so a working app adds
+            // no second permission read to every poll.
+            microphoneRefused: !microphone && permissions.microphoneRefused
         )
     }
 
@@ -5123,16 +5131,18 @@ public final class AppState: ObservableObject {
         Self.permissionQueue.async { [weak self] in
             let accessibility = reader.accessibilityGranted
             let microphone = reader.microphoneGranted
+            let refused = !microphone && reader.microphoneRefused
             Task { @MainActor in
                 self?.applyPermissionSnapshot(
                     accessibility: accessibility,
-                    microphone: microphone
+                    microphone: microphone,
+                    microphoneRefused: refused
                 )
             }
         }
     }
 
-    private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool) {
+    private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
 
@@ -5140,6 +5150,10 @@ public final class AppState: ObservableObject {
         // come both on a timer and with each opening of the settings.
         if accessibility != accessibilityGranted { accessibilityGranted = accessibility }
         if microphone != microphoneGranted { microphoneGranted = microphone }
+        if microphone, microphoneRefused { microphoneRefused = false }
+        // Refused before this run, or in System Settings: macOS will not ask
+        // again, so setup shows the switch instead of promising a question.
+        if refused, !microphoneRefused { microphoneRefused = true }
 
         if accessibility {
             // The person turned it on in the System Settings window we opened.
@@ -5309,6 +5323,7 @@ public final class AppState: ObservableObject {
     public func requestMicrophone() {
         Task {
             let granted = await requestMicrophoneAccess()
+            if microphoneRefused == granted { microphoneRefused = !granted }
             if granted {
                 // The TCC prompt can restore focus to whichever app was active before
                 // this menu-bar app. Bring the Welcome window back after a successful

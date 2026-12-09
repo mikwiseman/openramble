@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble utilise le micro pour transformer vos paroles en texte. Votre voix reste sur ce Mac et n’est jamais envoyée nulle part.";
+"NSAudioCaptureUsageDescription" = "OpenRamble enregistre le son lu par votre Mac pour que vos interlocuteurs en réunion apparaissent dans la transcription. L’enregistrement reste sur ce Mac et n’est jamais envoyé nulle part.";
+"NSCameraUsageDescription" = "OpenRamble utilise la caméra uniquement quand vous activez la bulle de caméra pour un enregistrement de l’écran. La vidéo reste sur ce Mac.";
+"NSScreenCaptureUsageDescription" = "OpenRamble enregistre l’écran que vous choisissez quand vous lancez un enregistrement de l’écran. La vidéo reste sur ce Mac.";

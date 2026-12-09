@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble izmanto mikrofonu, lai pārvērstu jūsu runu tekstā. Jūsu balss paliek šajā Mac un nekad nekur netiek sūtīta.";
+"NSAudioCaptureUsageDescription" = "OpenRamble ieraksta skaņu, ko atskaņo jūsu Mac, lai atšifrējumā būtu arī pārējie sapulces dalībnieki. Ieraksts paliek šajā Mac un nekad nekur netiek sūtīts.";
+"NSCameraUsageDescription" = "OpenRamble izmanto kameru tikai tad, kad ekrāna ierakstam ieslēdzat kameras apli. Video paliek šajā Mac.";
+"NSScreenCaptureUsageDescription" = "OpenRamble ieraksta jūsu izvēlēto displeju, kad sākat ekrāna ierakstu. Video paliek šajā Mac.";

@@ -353,7 +353,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// panel and clipped on both sides. With these three the hosting view
     /// states its content's size as constraints, and the window follows them.
     static func makeContentView(model: OverlayModel) -> NSView {
-        let hosting = NSHostingView(rootView: OverlayView(model: model))
+        let hosting = NSHostingView(rootView: OverlayView(model: model).followingInterfaceLanguage())
         hosting.sizingOptions = [.minSize, .intrinsicContentSize, .maxSize]
         return hosting
     }

@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Niciun microfon";
+"Writing" = "Scriu";
+"Hold, speak, let go" = "Țineți apăsat, vorbiți, eliberați";
+"Ready. Hold %@ and speak." = "Gata. Țineți apăsat %@ și vorbiți.";
+"Listening. Press %@ to finish." = "Ascult. Apăsați %@ pentru a încheia.";
+"only your microphone" = "doar microfonul dvs.";
+"not your microphone" = "fără microfonul dvs.";
+"nothing arriving" = "nu sosește niciun sunet";
+"Pasted" = "Lipit";
+"Dictation works" = "Dictarea funcționează";
+"Press Escape to cancel" = "Apăsați Escape pentru a anula";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Descărcați modelul · %@ MB";
+"Redownload Model · %@ MB" = "Descărcați din nou modelul · %@ MB";
+"Download · %@ MB" = "Descărcați · %@ MB";
+"Download Again · %@ MB" = "Descărcați din nou · %@ MB";
+"Retry · %@ MB" = "Reîncercați · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Istoric și înregistrări";
+"Search history & recordings" = "Căutați în istoric și înregistrări";
+"Filter words or heard-as…" = "Filtrați cuvinte sau variante…";
+"No matching words" = "Niciun cuvânt găsit";
+"Clear filter" = "Ștergeți filtrul";
+"The file is copied into your history. Nothing leaves this Mac." = "Fișierul este copiat în istoric. Nimic nu părăsește acest Mac.";
+"Couldn't add “%@” to history." = "Fișierul „%@” nu a putut fi adăugat în istoric.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Dictările dvs. se află în istoric, alături de înregistrări. Cele păstrate rămân și după atingerea limitei.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Dacă nu aveți cursorul într-un câmp de text, OpenRamble copiază dictarea direct în clipboardul acestui Mac și afișează o previzualizare discretă. Faceți clic în orice câmp și apăsați ⌘V sau găsiți-o mai târziu în istoric.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Modelul inclus pentru vorbitori (14 MB) separă offline mai multe voci. Faceți clic pe eticheta oricărui vorbitor din istoric ca să redenumiți persoana și, dacă doriți, să-i memorați vocea local, pentru înregistrările viitoare.";
+"Screen recording, history, and file imports" = "Înregistrare ecran, istoric și import de fișiere";
+"History, audio files, and Spotlight" = "Istoric, fișiere audio și Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Deschideți istoricul ca să căutați în toate dictările și înregistrările cu %@, să faceți clic pe orice cuvânt pentru a sări la acel moment, să păstrați dictările dorite sau să trageți fișiere M4A, MP3, WAV, MP4 și MOV pentru a le transcrie offline. Căutarea locală în Spotlight este opțională și se activează din Configurări.";

@@ -339,6 +339,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 1)
         XCTAssertEqual(harness.microphonePermissionFlow.openSettingsCount, 0)
         XCTAssertTrue(state.microphoneGranted)
+        XCTAssertFalse(state.microphoneRefused)
     }
 
     func testDeniedMicrophoneRequestKeepsSystemSettingsInFront() async throws {
@@ -356,6 +357,58 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.microphonePermissionFlow.openSettingsCount, 1)
         XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 0)
         XCTAssertFalse(state.microphoneGranted)
+        XCTAssertTrue(state.microphoneRefused, "setup now points at System Settings instead of asking again")
+    }
+
+    /// The refusal is not a verdict: once the switch is flipped in System
+    /// Settings, setup stops talking about it.
+    func testTurningTheMicrophoneOnInSystemSettingsClearsTheRefusal() async throws {
+        permissions.microphoneGranted = false
+        harness.microphonePermissionFlow.requestResult = false
+        let state = makeState()
+        state.requestMicrophone()
+        for _ in 0..<200 where !state.microphoneRefused {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(state.microphoneRefused)
+
+        permissions.microphoneGranted = true
+        state.refreshPermissions()
+
+        XCTAssertTrue(state.microphoneGranted)
+        XCTAssertFalse(state.microphoneRefused)
+    }
+
+    /// "Don't Allow" was chosen in an earlier run, or the switch was turned
+    /// off in System Settings. macOS will not ask again, so setup must show
+    /// the switch from the start instead of promising a question.
+    func testAMicrophoneRefusedBeforeThisRunIsKnownWithoutAsking() {
+        permissions.microphoneGranted = false
+        permissions.microphoneRefused = true
+        let state = makeState()
+
+        state.refreshPermissions()
+
+        XCTAssertTrue(state.microphoneRefused)
+        XCTAssertEqual(harness.microphonePermissionFlow.requestCount, 0)
+
+        permissions.microphoneGranted = true
+        permissions.microphoneRefused = false
+        state.refreshPermissions()
+
+        XCTAssertFalse(state.microphoneRefused)
+    }
+
+    /// Never asked: the question is still to come, and setup says so.
+    func testAMicrophoneNeverAskedAboutIsNotARefusal() {
+        permissions.microphoneGranted = false
+        permissions.microphoneRefused = false
+        let state = makeState()
+
+        state.refreshPermissions()
+
+        XCTAssertFalse(state.microphoneRefused)
     }
 
     func testScenario009() async {

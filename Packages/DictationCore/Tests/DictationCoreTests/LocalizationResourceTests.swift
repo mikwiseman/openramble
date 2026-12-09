@@ -3,18 +3,60 @@ import XCTest
 @testable import DictationCore
 
 final class LocalizationResourceTests: XCTestCase {
-    func testCatalogsHaveMatchingKeysAndFormatArguments() throws {
-        func catalog(_ language: String) throws -> [String: String] {
-            let path = try XCTUnwrap(Bundle.module.path(forResource: language, ofType: "lproj"))
-            let data = try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("Localizable.strings"))
-            return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
+    /// Every language carries every string, and every string can be formatted:
+    /// a missing `%@` shows a person a sentence with a hole in it, and a stray
+    /// percent sign crashes the app when the sentence is filled in.
+    func testEveryLanguageHasEveryStringWithItsArguments() throws {
+        let english = try catalog(.english)
+        XCTAssertGreaterThan(english.count, 1_000)
+        for language in AppLanguage.allCases where language != .english {
+            let translated = try catalog(language)
+            XCTAssertEqual(
+                Set(english.keys).symmetricDifference(translated.keys).sorted(), [],
+                "\(language): keys differ from English"
+            )
+            for key in english.keys {
+                guard let value = translated[key] else { continue }
+                XCTAssertFalse(value.isEmpty, "\(language): \(key)")
+                let wanted = arguments(in: key), found = arguments(in: value)
+                XCTAssertEqual(found.count, wanted.count, "\(language): \(key)")
+                let numbered = found.filter { $0.contains("$") }
+                if !numbered.isEmpty {
+                    XCTAssertEqual(
+                        numbered.sorted(), (1...found.count).map { "%\($0)$@" },
+                        "\(language): numbered arguments must number all of them: \(key)"
+                    )
+                }
+                if !wanted.isEmpty {
+                    XCTAssertNil(
+                        value.replacingOccurrences(of: "%%", with: "")
+                            .range(of: #"%(?!(\d+\$)?@)"#, options: .regularExpression),
+                        "\(language): a percent sign that is not an argument: \(key)"
+                    )
+                }
+            }
         }
-        let english = try catalog("en"), russian = try catalog("ru")
-        XCTAssertEqual(Set(english.keys), Set(russian.keys))
-        for (key, value) in english {
-            XCTAssertFalse(try XCTUnwrap(russian[key]).isEmpty, key)
-            XCTAssertEqual(value.components(separatedBy: "%@").count,
-                           russian[key]?.components(separatedBy: "%@").count, key)
+    }
+
+    /// A catalog that is only a copy of the English one would pass the test
+    /// above. One everyday word settles that each language is really there.
+    func testEveryLanguageIsItsOwn() {
+        for language in AppLanguage.allCases where language != .english {
+            XCTAssertNotEqual(L10n.tr("Settings", language: language), "Settings", "\(language)")
         }
+    }
+
+    private func catalog(_ language: AppLanguage) throws -> [String: String] {
+        let path = try XCTUnwrap(
+            Bundle.module.path(forResource: language.rawValue, ofType: "lproj"), "\(language) has no catalog"
+        )
+        let data = try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("Localizable.strings"))
+        return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
+    }
+
+    private func arguments(in text: String) -> [String] {
+        let pattern = try! NSRegularExpression(pattern: #"%(\d+\$)?@"#)
+        return pattern.matches(in: text, range: NSRange(text.startIndex..., in: text))
+            .compactMap { Range($0.range, in: text).map { String(text[$0]) } }
     }
 }

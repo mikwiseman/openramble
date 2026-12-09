@@ -177,6 +177,10 @@ struct BrandMarkShape: Shape {
     /// Screen pixels to a point.
     var pixels: CGFloat = 2
 
+    /// A mark is not text: it is the same in Hebrew as on the Dock, voice on
+    /// the left and words on the right. Shapes mirror unless they say so.
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
     func path(in rect: CGRect) -> Path {
         // Everything below is in pixels, from the disc's top left corner.
         let across = max(3, (min(rect.width, rect.height) * pixels).rounded())

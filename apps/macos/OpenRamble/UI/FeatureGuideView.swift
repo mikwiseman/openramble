@@ -61,6 +61,41 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What the guide shows being cleaned: what is said, and what is typed.
+///
+/// A test puts every pair through the shipping text pipeline, in English and
+/// in Russian, so the page cannot show a result the app does not produce.
+struct CleanUpExample {
+    let tag: String
+    let raw: String
+    let cleaned: String
+
+    static func all(language: AppLanguage? = nil) -> [CleanUpExample] {
+        [
+            CleanUpExample(
+                tag: L10n.tr("Correction", language: language),
+                raw: L10n.tr("Um, so the deploy failed, uh, scratch that, the deploy passed.", language: language),
+                cleaned: L10n.tr("The deploy passed.", language: language)
+            ),
+            CleanUpExample(
+                tag: L10n.tr("Fillers and hedges", language: language),
+                raw: L10n.tr("So, I think we, we should, like, roll back the release.", language: language),
+                cleaned: L10n.tr("I think we should roll back the release.", language: language)
+            ),
+            CleanUpExample(
+                tag: L10n.tr("Email and links", language: language),
+                raw: L10n.tr("Send it to john dot smith at example dot com.", language: language),
+                cleaned: L10n.tr("Send it to john.smith@example.com.", language: language)
+            ),
+            CleanUpExample(
+                tag: L10n.tr("Russian fillers", language: language),
+                raw: "Мы, э, думаем, что, ээ, надо подождать.",
+                cleaned: "Мы думаем, что надо подождать."
+            ),
+        ]
+    }
+}
+
 /// Interactive two-column feature guide showing live shortcuts and concrete examples.
 struct FeatureGuideView: View {
     @ObservedObject var state: AppState
@@ -202,6 +237,16 @@ struct FeatureGuideView: View {
 
     private var cleanVerbatimTopic: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // The rules below are written for English and Russian speech. In
+            // any other language the page says so before it shows them.
+            if !OnboardingDemo.cleansUp() {
+                Text(L10n.tr("Clean-up and spoken commands work when you speak English or Russian."))
+                    .font(.detail)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -224,26 +269,9 @@ struct FeatureGuideView: View {
                 }
 
                 VStack(spacing: 8) {
-                    cleanExampleRow(
-                        tag: L10n.tr("Correction"),
-                        raw: L10n.tr("Um, so the deploy failed, uh, scratch that, the deploy passed."),
-                        cleaned: L10n.tr("The deploy passed.")
-                    )
-                    cleanExampleRow(
-                        tag: L10n.tr("Fillers and hedges"),
-                        raw: L10n.tr("So, I think we, we should, like, roll back the release."),
-                        cleaned: L10n.tr("I think we should roll back the release.")
-                    )
-                    cleanExampleRow(
-                        tag: L10n.tr("Email and links"),
-                        raw: L10n.tr("Send it to john dot smith at example dot com."),
-                        cleaned: L10n.tr("Send it to john.smith@example.com.")
-                    )
-                    cleanExampleRow(
-                        tag: L10n.tr("Russian fillers"),
-                        raw: "Мы, э, думаем, что, ээ, надо подождать.",
-                        cleaned: "Мы думаем, что надо подождать."
-                    )
+                    ForEach(CleanUpExample.all(), id: \.raw) { example in
+                        cleanExampleRow(tag: example.tag, raw: example.raw, cleaned: example.cleaned)
+                    }
                 }
             }
             .padding(16)
@@ -251,27 +279,27 @@ struct FeatureGuideView: View {
 
             GuideCard(title: L10n.tr("Spoken commands")) {
                 commandRow(
-                    spoken: L10n.tr("\"Scratch that\" or \"отмена\" / \"зачеркни\""),
+                    spoken: L10n.tr("“Scratch that”"),
                     effect: L10n.tr("Removes the sentence or phrase you just said in any app.")
                 )
                 BlockDivider(inset: 16)
                 commandRow(
-                    spoken: L10n.tr("\"New line\" or \"новая строка\""),
+                    spoken: L10n.tr("“New line”"),
                     effect: L10n.tr("Ends the take with a line break in any app.")
                 )
                 BlockDivider(inset: 16)
                 commandRow(
-                    spoken: L10n.tr("\"New paragraph\" or \"новый абзац\""),
+                    spoken: L10n.tr("“New paragraph”"),
                     effect: L10n.tr("Starts a new paragraph in Mail, Notes, Slack, browsers, and document editors.")
                 )
                 BlockDivider(inset: 16)
                 commandRow(
-                    spoken: L10n.tr("\"Bullet point\" or \"пункт списка\""),
+                    spoken: L10n.tr("“Bullet point”"),
                     effect: L10n.tr("Formats spoken items as a bulleted list in writing apps.")
                 )
                 BlockDivider(inset: 16)
                 commandRow(
-                    spoken: L10n.tr("\"Send it\" or \"отправь\""),
+                    spoken: L10n.tr("“Send it”"),
                     effect: L10n.tr("Presses Return after pasting in terminal apps only, never in writing apps.")
                 )
             }

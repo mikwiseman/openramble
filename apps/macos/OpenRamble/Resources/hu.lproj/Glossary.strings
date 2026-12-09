@@ -1,0 +1,36 @@
+/* Words only the Mac app says, read before the shared Localizable table.
+   English is the key itself. */
+
+"No microphone" = "Nincs mikrofon";
+"Writing" = "Leírom";
+"Hold, speak, let go" = "Tartsa nyomva, beszéljen, engedje el";
+"Ready. Hold %@ and speak." = "Kész. Tartsa nyomva ezt: %@, és beszéljen.";
+"Listening. Press %@ to finish." = "Hallgatom. A befejezéshez nyomja meg ezt: %@.";
+"only your microphone" = "csak a mikrofonja";
+"not your microphone" = "a mikrofonja nem rögzül";
+"nothing arriving" = "nem érkezik hang";
+"Pasted" = "Beillesztve";
+"Dictation works" = "A diktálás működik";
+"Press Escape to cancel" = "Megszakítás: Escape";
+
+/* A push names its size after a middle dot, never a dash. */
+"Download Model · %@ MB" = "Modell letöltése · %@ MB";
+"Redownload Model · %@ MB" = "Modell újbóli letöltése · %@ MB";
+"Download · %@ MB" = "Letöltés · %@ MB";
+"Download Again · %@ MB" = "Újbóli letöltés · %@ MB";
+"Retry · %@ MB" = "Újra · %@ MB";
+
+/* The list of dictations and recordings is "History & Recordings", never "Library". */
+"History & Recordings" = "Előzmények és felvételek";
+"Search history & recordings" = "Keresés az előzményekben és felvételekben";
+"Filter words or heard-as…" = "Szűrés szóra vagy hallott alakra…";
+"No matching words" = "Nincs egyező szó";
+"Clear filter" = "Szűrő törlése";
+"The file is copied into your history. Nothing leaves this Mac." = "A fájl másolata az Előzményekbe kerül. Semmi sem hagyja el ezt a Macet.";
+"Couldn't add “%@” to history." = "Nem sikerült hozzáadni az Előzményekhez: „%@”.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "A diktálásai az Előzményekben vannak, a felvételek mellett. A megtartottak a beállított korláton túl is megmaradnak.";
+"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Ha a kurzor nem szövegmezőben áll, az OpenRamble a diktálást egyenesen a Mac vágólapjára másolja, és diszkrét előnézetet mutat. Kattintson bármelyik mezőbe, és illessze be (⌘V), vagy keresse meg később az Előzményekben.";
+"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "A beépített, 14 MB-os beszélőmodell offline választja szét a különböző hangokat. Az Előzményekben kattintson bármelyik beszélőcímkére: átnevezheti az illetőt, és ha szeretné, az OpenRamble a hangját is megjegyzi ezen a Macen a későbbi felvételekhez.";
+"Screen recording, history, and file imports" = "Képernyőfelvétel, előzmények és fájlimportálás";
+"History, audio files, and Spotlight" = "Előzmények, hangfájlok és Spotlight";
+"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Nyissa meg az Előzményeket, ahol kereshet az összes diktálásban és felvételben (%@), bármelyik szóra kattintva odaugorhat a lejátszásban, megtarthatja a fontos diktálásokat, vagy M4A-, MP3-, WAV-, MP4- és MOV-fájlokat húzhat be, hogy offline átírja őket. A helyi Spotlight-keresést a Beállításokban kapcsolhatja be, ha szeretné.";

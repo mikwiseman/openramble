@@ -33,7 +33,7 @@ final class ScreenRecordingHUD {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: ScreenRecordingHUDView(state: state!))
+        panel.contentView = NSHostingView(rootView: ScreenRecordingHUDView(state: state!).followingInterfaceLanguage())
         return panel
     }
 

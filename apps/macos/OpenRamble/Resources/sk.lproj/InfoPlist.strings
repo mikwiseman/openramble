@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble používa mikrofón, aby sa vaša reč zmenila na text. Váš hlas zostáva na tomto Macu a nikam sa neodosiela.";
+"NSAudioCaptureUsageDescription" = "OpenRamble nahráva zvuk, ktorý Mac prehráva, aby sa v prepise objavili aj ostatní účastníci stretnutia. Nahrávka zostáva na tomto Macu a nikam sa neodosiela.";
+"NSCameraUsageDescription" = "OpenRamble používa kameru, len keď pri nahrávaní obrazovky zapnete okienko kamery. Video zostáva na tomto Macu.";
+"NSScreenCaptureUsageDescription" = "OpenRamble nahráva obrazovku, ktorú si vyberiete, keď spustíte nahrávanie. Video zostáva na tomto Macu.";

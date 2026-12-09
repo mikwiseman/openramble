@@ -4,14 +4,16 @@ import XCTest
 
 final class LocalizationTests: XCTestCase {
     /// Nothing chosen yet: the app speaks the first language in the Mac's own
-    /// list that it has. The Welcome screen no longer asks — a picker before
-    /// the first word is a question most people have already answered in
-    /// System Settings. The choice stays in Settings ▸ General.
+    /// list that it has. The welcome screen offers the choice without asking
+    /// it, because most people have already answered in System Settings.
     func testAFreshInstallFollowsTheMacsLanguages() {
         XCTAssertEqual(AppLanguage.preferred(by: ["ru-RU", "en-US"]), .russian)
-        XCTAssertEqual(AppLanguage.preferred(by: ["uk-UA", "ru-RU"]), .russian, "the first one the app has")
+        XCTAssertEqual(AppLanguage.preferred(by: ["uk-UA", "ru-RU"]), .ukrainian)
+        XCTAssertEqual(AppLanguage.preferred(by: ["ja-JP", "el-GR"]), .greek, "the first one the app has")
         XCTAssertEqual(AppLanguage.preferred(by: ["en-GB", "ru-RU"]), .english)
-        XCTAssertEqual(AppLanguage.preferred(by: ["de-DE"]), .english, "nothing supported: English")
+        XCTAssertEqual(AppLanguage.preferred(by: ["pt-BR"]), .portuguese)
+        XCTAssertEqual(AppLanguage.preferred(by: ["he-IL"]), .hebrew)
+        XCTAssertEqual(AppLanguage.preferred(by: ["ja-JP"]), .english, "nothing supported: English")
         XCTAssertEqual(AppLanguage.preferred(by: []), .english)
     }
 
@@ -79,13 +81,47 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(L10n.tr("Settings", language: .russian), "Настройки")
         XCTAssertEqual(L10n.tr("Recordings", language: .russian), "Записи")
         XCTAssertEqual(L10n.tr("Microphone", language: .russian), "Микрофон")
-        let path = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "ru", ofType: "lproj"))
-        let russian = try XCTUnwrap(Bundle(path: path))
-        XCTAssertTrue(russian.localizedString(forKey: "NSMicrophoneUsageDescription", value: nil, table: "InfoPlist")
-            .contains("нужен микрофон"))
     }
 
-    /// A push names its size after a middle dot, never a dash, in both languages.
+    /// Each language brings three things into the app: the shared catalog,
+    /// the Mac's own words, and the sentences macOS prints inside its
+    /// permission questions. A language missing the last would ask for the
+    /// microphone in English in the middle of a screen written in Greek.
+    func testEveryLanguageShipsInTheApplication() throws {
+        let questions = [
+            "NSMicrophoneUsageDescription", "NSAudioCaptureUsageDescription",
+            "NSCameraUsageDescription", "NSScreenCaptureUsageDescription",
+        ]
+        let english = try strings("InfoPlist", in: .english)
+        for language in AppLanguage.allCases {
+            let own = try strings("InfoPlist", in: language)
+            for question in questions {
+                let text = try XCTUnwrap(own[question], "\(language): \(question)")
+                XCTAssertTrue(text.contains("OpenRamble"), "\(language): \(question)")
+                if language != .english {
+                    XCTAssertNotEqual(text, english[question], "\(language): \(question) is still English")
+                }
+            }
+            guard language != .english else { continue }
+            XCTAssertNotEqual(L10n.tr("Settings", language: language), "Settings", "\(language)")
+            let glossary = try strings("Glossary", in: language)
+            XCTAssertEqual(
+                Set(glossary.keys), Set(try strings("Glossary", in: .russian).keys),
+                "\(language): the Mac's own words"
+            )
+        }
+    }
+
+    private func strings(_ table: String, in language: AppLanguage) throws -> [String: String] {
+        let folder = try XCTUnwrap(
+            Bundle(for: Self.self).path(forResource: language.rawValue, ofType: "lproj"), "\(language) is not in the app"
+        )
+        let url = URL(fileURLWithPath: folder).appendingPathComponent("\(table).strings")
+        let data = try Data(contentsOf: url)
+        return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
+    }
+
+    /// A push names its size after a middle dot, never a dash.
     func testDownloadPushesNameTheirSizeAfterADot() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }

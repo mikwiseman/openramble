@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "OpenRamble juża l-mikrofonu biex jibdel dak li tgħid f'test. Leħnek jibqa' fuq dan il-Mac u qatt ma jintbagħat imkien.";
+"NSAudioCaptureUsageDescription" = "OpenRamble jirreġistra l-awdjo li jdoqq il-Mac tiegħek biex il-persuni l-oħra f'laqgħa jidhru fit-traskrizzjoni. Ir-reġistrazzjoni tibqa' fuq dan il-Mac u qatt ma tintbagħat imkien.";
+"NSCameraUsageDescription" = "OpenRamble juża l-kamera biss meta tixgħel il-bużżieqa tal-kamera għal reġistrazzjoni tal-iskrin. Il-vidjo jibqa' fuq dan il-Mac.";
+"NSScreenCaptureUsageDescription" = "OpenRamble jirreġistra l-iskrin li tagħżel meta tibda reġistrazzjoni tal-iskrin. Il-vidjo jibqa' fuq dan il-Mac.";
