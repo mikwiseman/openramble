@@ -7,5 +7,5 @@
   "websiteUrl": "https://waiwai.is/ramble",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "OpenRamble 1.0.1:\n• Live pause-based recognition while you speak cuts wait time when you stop recording\n• Safer long-form audio splitting at quiet pauses instead of fixed 28 second cuts\n• Faster speech engine decoding and Modern Greek final sigma support\n• 100% on-device recognition with zero cloud servers"
+  "releaseNotesEnUs": "OpenRamble 1.1.0:\n• The app speaks 26 languages, and Hebrew reads from the right. Choose one in Settings, or let it follow your phone\n• Recognition runs in your pauses while you speak, so you wait less when you stop\n• Long recordings are cut at quiet pauses instead of every 28 seconds\n• Faster speech engine, and Greek words end with the right sigma\n• Everything stays on your phone"
 }
