@@ -1,11 +1,376 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenRamble</string>
-    <string name="ime_name">OpenRamble Voice</string>
+    <!-- ===== Names: the same in every language ===== -->
+    <!-- The app's name. -->
+    <string name="app_name" translatable="false">OpenRamble</string>
+    <!-- The voice keyboard's name in Android's list of keyboards. -->
+    <string name="ime_name" translatable="false">OpenRamble Voice</string>
+
+    <!-- ===== Actions ===== -->
+    <!-- Read by TalkBack: the back button. -->
+    <string name="action_back">Back</string>
+    <!-- Read by TalkBack: closes a page. -->
+    <string name="action_close">Close</string>
+    <!-- Button. -->
+    <string name="action_cancel">Cancel</string>
+    <!-- Button: finishes editing a take. -->
+    <string name="action_done">Done</string>
+    <!-- Button: deletes a take. -->
+    <string name="action_delete">Delete</string>
+    <!-- Button: removes the downloaded speech model. -->
+    <string name="action_remove">Remove</string>
+    <!-- Button: imports a dictionary from a pasted link. -->
+    <string name="action_import">Import</string>
+    <!-- Button. -->
+    <string name="action_try_again">Try again</string>
+    <!-- Read by TalkBack: copies a take's words. -->
+    <string name="action_copy">Copy</string>
+    <!-- Shown for a moment after copying; also read by TalkBack. -->
+    <string name="action_copied">Copied</string>
+    <!-- Read by TalkBack: shares a take's words. -->
+    <string name="action_share">Share</string>
+    <!-- Read by TalkBack: edits a take's words. -->
+    <string name="action_edit">Edit</string>
+    <!-- Read by TalkBack: opens the search field. -->
+    <string name="action_search">Search</string>
+    <!-- Read by TalkBack: opens the menu. -->
+    <string name="action_more">More</string>
+    <!-- Read by TalkBack: plays a take's recording. -->
+    <string name="action_play">Play</string>
+    <!-- Read by TalkBack: pauses the recording. -->
+    <string name="action_pause">Pause</string>
+    <!-- Quick Settings tile and notification button: stops listening. -->
+    <string name="action_stop">Stop</string>
+    <!-- Shown next to “Microphone is off”: opens the app's permissions. -->
+    <string name="action_allow">Allow</string>
+    <!-- Button on the keyboard and, read by TalkBack, in the app: throws away what is being recorded. -->
+    <string name="action_discard">Discard</string>
+    <!-- Read by TalkBack: the red block. -->
+    <string name="record_start">Start recording</string>
+    <!-- Read by TalkBack: the red block while it listens. -->
+    <string name="record_stop">Stop recording</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <!-- The big headline on the first screen. -->
+    <string name="home_empty_title">Say anything.</string>
+    <!-- Under the headline. -->
+    <string name="home_empty_note">Tap the red block to dictate privately on this phone.</string>
+    <!-- Placeholder in the search field. A take is one finished dictation or one opened file. -->
+    <string name="home_search_placeholder">Search takes</string>
+    <!-- Read by TalkBack. -->
+    <string name="home_close_search">Close search</string>
+    <!-- Shown when the search finds nothing. -->
+    <string name="home_no_matches">No matching takes.</string>
+    <!-- Menu item: picks an audio or video file to write down. -->
+    <string name="home_menu_open_file">Open audio file</string>
+    <!-- Menu item, button and page title. -->
+    <string name="guide_title">How it works</string>
+    <!-- Menu item and page title. -->
+    <string name="settings_title">Settings</string>
+    <!-- Heading over today's takes. -->
+    <string name="day_today">Today</string>
+    <!-- Heading over yesterday's takes. -->
+    <string name="day_yesterday">Yesterday</string>
+    <!-- Heading over takes from the last seven days. -->
+    <string name="day_this_week">This week</string>
+
+    <!-- ===== States of a take ===== -->
+    <!-- Shown while the microphone hears you. -->
+    <string name="state_listening">Listening…</string>
+    <!-- Shown while speech is being turned into words. -->
+    <string name="state_writing">Writing</string>
+    <!-- %1$d is how much of a long recording is written, in percent. -->
+    <string name="state_writing_progress">Writing · %1$d%%</string>
+    <!-- The same state, on the take's page and on the keyboard. -->
+    <string name="state_writing_now">Writing…</string>
+    <!-- Shown beside a take right after it is written, and for a moment at the bottom of the screen. It is the take that is kept. -->
+    <string name="state_kept">Kept</string>
+    <!-- Beside a take that had no speech in it. -->
+    <string name="state_nothing_heard">Nothing heard</string>
+    <!-- Beside a take whose words could not be written. -->
+    <string name="state_not_written">Not written</string>
+    <!-- Why a take has no words. -->
+    <string name="failure_not_written">The words could not be written.</string>
+    <!-- Why a take has no words: the app was closed or busy. -->
+    <string name="failure_interrupted">Writing was interrupted.</string>
+    <!-- Why a take has no words: its audio file is gone. -->
+    <string name="failure_recording_missing">The recording is missing.</string>
+    <!-- Why an opened file gave no words. -->
+    <string name="failure_file_no_sound">This file has no sound in it.</string>
+    <!-- Why an opened file gave no words. -->
+    <string name="failure_file_not_on_phone">Only files stored on this phone can be opened.</string>
+    <!-- Why an opened file gave no words. -->
+    <string name="failure_file_unreadable">This file could not be opened in OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <!-- The app has no permission to use the microphone. -->
+    <string name="notice_microphone_off">Microphone is off</string>
+    <string name="notice_model_getting_ready">The speech model is still getting ready.</string>
+    <!-- The recording lasted a fraction of a second. -->
+    <string name="notice_too_short">Too short to hear anything.</string>
+    <string name="notice_model_needed_for_files">Download the speech model first, then open the file.</string>
+    <string name="notice_model_not_opened">The speech model could not be opened.</string>
+    <string name="notice_microphone_failed">The microphone could not be started.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">The speech model is downloaded once and stays on this phone.</string>
+    <!-- Button. %1$d is the size of the speech model in megabytes. -->
+    <string name="setup_download">Download · %1$d MB</string>
+    <!-- Megabytes downloaded so far, of the whole size. -->
+    <string name="setup_progress">%1$d of %2$d MB</string>
+    <!-- Shown when the download stands still. -->
+    <string name="setup_waiting_network">Waiting for the network</string>
+    <string name="setup_less_than_minute">Less than a minute left</string>
+    <!-- %1$d is whole minutes until the download is done. -->
+    <plurals name="setup_minutes_left">
+        <item quantity="one">About %1$d min left</item>
+        <item quantity="other">About %1$d min left</item>
+    </plurals>
+    <!-- Shown while the downloaded file is verified. -->
+    <string name="setup_checking">Checking the model</string>
+    <string name="setup_failed_stopped">The download stopped. Check the connection and try again.</string>
+    <string name="setup_failed_damaged">The speech model is damaged. Download it again.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <!-- Shown in place of a take that no longer exists. It is the take that is deleted. -->
+    <string name="take_deleted">Deleted</string>
+    <string name="take_tap_word_hint">Tap any word to hear it.</string>
+    <!-- On the page of a take that had no speech in it. -->
+    <string name="take_nothing_heard">Nothing heard.</string>
+    <!-- Button: turns the recording into words once more. -->
+    <string name="take_write_again">Write again</string>
+    <!-- Button, and the title of Android's share sheet for a take's recording. -->
+    <string name="take_share_audio">Share audio</string>
+    <!-- Title of Android's share sheet for a take's words. -->
+    <string name="take_share_text">Share text</string>
+    <!-- Title of a confirmation. -->
+    <string name="take_delete_title">Delete this take?</string>
+    <string name="take_delete_body">The words and the recording will be removed from this phone.</string>
+
+    <!-- ===== Settings ===== -->
+    <!-- Section heading. -->
+    <string name="settings_section_keyboard">Voice keyboard</string>
+    <!-- Row title. OpenRamble Voice is the keyboard's name: keep it. -->
+    <string name="settings_keyboard_name">OpenRamble Voice keyboard</string>
+    <string name="settings_keyboard_on">Turned on. Switch keyboards in any app to dictate offline.</string>
+    <string name="settings_keyboard_off">Turn it on in Android keyboard settings to dictate in any app.</string>
+    <!-- Button: opens Android's keyboard chooser. -->
+    <string name="settings_switch_keyboard">Switch keyboard</string>
+    <!-- Section heading in Settings and the title of the dictionary page. -->
+    <string name="words_title">Your words</string>
+    <!-- Row that opens the dictionary page. -->
+    <string name="settings_words_row">Dictionary and voice snippets</string>
+    <!-- Section heading. -->
+    <string name="settings_section_dictation">Dictation</string>
+    <!-- Switch. -->
+    <string name="settings_auto_copy">Auto-copy after stopping</string>
+    <string name="settings_auto_copy_note">Copies each take privately so you can paste it anywhere.</string>
+    <!-- Switch. -->
+    <string name="settings_paragraphs">Paragraphs and spoken lists</string>
+    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
+    <string name="settings_paragraphs_note">A long pause after a sentence starts a new paragraph. In English or Russian you can also say “new paragraph” or “bullet point” (in Russian, «новый абзац» or «новый пункт»).</string>
+    <!-- Switch: saying a phrase takes back the sentence before it. -->
+    <string name="settings_corrections">Spoken corrections</string>
+    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep them exactly as written and add no others; use your language's quotation marks around them. -->
+    <string name="settings_corrections_note">Say “scratch that” to take back the sentence before it. In Russian, say «отмени последнее». Works for English and Russian speech.</string>
+    <!-- Switch. -->
+    <string name="settings_starter">Developer starter dictionary</string>
+    <string name="settings_starter_note">For Russian speech: writes developer words such as pull request and deploy the way they are spelled in English.</string>
+    <!-- Section heading. -->
+    <string name="settings_section_model">Speech model</string>
+    <!-- %1$s is the speech model's name (OpenRamble Voice v3), %2$d its size in megabytes. -->
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <!-- %1$s is a short technical name in Latin letters, or the next string. -->
+    <string name="settings_engine_line">Engine: %1$s · works without the internet</string>
+    <!-- Stands in for %1$s in the line above. -->
+    <string name="settings_engine_default">this phone’s processor</string>
+    <!-- Button. -->
+    <string name="settings_remove_model">Remove model</string>
+    <!-- Section heading. -->
+    <string name="settings_section_history">History</string>
+    <!-- %1$d is the number of takes. -->
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d take saved on this phone</item>
+        <item quantity="other">%1$d takes saved on this phone</item>
+    </plurals>
+    <string name="settings_backup_note">Takes are never included in cloud backups.</string>
+    <!-- Button. -->
+    <string name="settings_clear_all">Clear all</string>
+    <!-- Title of a confirmation. -->
+    <string name="settings_clear_title">Clear all takes?</string>
+    <string name="settings_clear_body">All saved words and recordings will be permanently deleted from this phone.</string>
+    <!-- Title of a confirmation. -->
+    <string name="settings_remove_model_title">Remove the speech model?</string>
+    <!-- %1$d is the size of the speech model in megabytes. -->
+    <string name="settings_remove_model_body">Frees %1$d MB. You can download it again at any time.</string>
+    <!-- Section heading in Settings and the title of the page with the list of languages. -->
+    <string name="settings_section_language">Interface language</string>
+    <!-- Above the list of languages. -->
+    <string name="language_note">This is the language of the app itself. It does not change the language you dictate in.</string>
+    <!-- Section heading. -->
+    <string name="settings_section_about">Privacy and about</string>
+    <!-- Row: replays the first-run pages. -->
+    <string name="settings_walkthrough">Show the walkthrough again</string>
+    <!-- Row: opens a web page. -->
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <!-- Row. -->
+    <string name="settings_licences">Open-source licences</string>
+    <!-- Page title. -->
+    <string name="licences_title">Licences</string>
+
+    <!-- ===== How it works ===== -->
+    <!-- Card title. -->
+    <string name="guide_on_phone_title">Everything happens on this phone</string>
+    <!-- %1$s is the speech model's name (OpenRamble Voice v3), %2$d its size in megabytes. -->
+    <string name="guide_on_phone_body">OpenRamble recognizes speech with its own engine on this phone’s processor, using %1$s. After the one-time %2$d MB model download, dictation works in airplane mode.</string>
+    <!-- Card title. -->
+    <string name="guide_keyboard_title">Voice keyboard in any app</string>
+    <string name="guide_keyboard_body">Turn on OpenRamble Voice in Android keyboard settings. Switch to it whenever you want to dictate straight into Telegram, WhatsApp, Slack, Gmail or Notes.</string>
+    <!-- Card title. Clean Verbatim is a feature name: keep it in English. -->
+    <string name="guide_clean_title">Clean Verbatim and commands</string>
+    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
+    <string name="guide_clean_body">When you speak English or Russian, filler words and words said twice are removed, and nothing is reworded. Say “scratch that” to take back the sentence before it, “new paragraph” to start a paragraph, or “bullet point” to start a list item. In Russian, say «отмени последнее», «новый абзац» or «новый пункт». A long pause after a sentence starts a new paragraph in any language.</string>
+    <!-- Card title. -->
+    <string name="guide_words_title">Tap any word to hear it</string>
+    <string name="guide_words_body">Every take keeps its recording on this phone until you delete it. Open a take and tap any word to hear the recording from that moment.</string>
+    <!-- Card title. -->
+    <string name="guide_share_title">Share voice messages</string>
+    <string name="guide_share_body">Share a voice message or a video from Telegram, WhatsApp or Files with OpenRamble, and its words are written down on this phone, without the internet.</string>
+    <!-- Card title. -->
+    <string name="guide_sync_title">Your words and Mac sync</string>
+    <!-- “Settings” and “Your words” are the names of the page and its section: use the same words as in those strings. Keep openramble:// as it is. -->
+    <string name="guide_sync_body">Teach OpenRamble names, product terms and voice snippets in Settings → Your words. Import or export the same JSON file or openramble:// link that OpenRamble uses on Mac and iPhone. Nothing goes through a cloud.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <!-- Button. -->
+    <string name="onboarding_skip">Skip</string>
+    <!-- Button. -->
+    <string name="onboarding_next">Next</string>
+    <!-- Button on the last page. -->
+    <string name="onboarding_start">Start speaking</string>
+    <!-- Page title. -->
+    <string name="onboarding_speak_title">Speak offline.</string>
+    <string name="onboarding_speak_body">Tap the red block and talk. Your words appear while you speak and are copied when you stop.</string>
+    <string name="onboarding_speak_tip">Speech is recognized on this phone. Nothing leaves it.</string>
+    <!-- Page title. -->
+    <string name="onboarding_keyboard_title">Dictate in any app.</string>
+    <string name="onboarding_keyboard_body">Turn on OpenRamble Voice in Android keyboard settings to dictate straight into WhatsApp, Telegram, Gmail or Notes.</string>
+    <!-- “Dictate” is the tile's name: use the same word as in the string tile_label. -->
+    <string name="onboarding_keyboard_tip">You can also add the Dictate tile to Quick Settings, or the widget to your home screen.</string>
+    <!-- Page title. -->
+    <string name="onboarding_share_title">Share voice messages.</string>
+    <string name="onboarding_share_body">Share any audio or video message from Telegram, WhatsApp or Files with OpenRamble to turn it into text you can search.</string>
+    <string name="onboarding_share_tip">Tap any word in a take to hear the recording from that word.</string>
+    <!-- Page title. “It” is OpenRamble. -->
+    <string name="onboarding_words_title">Teach it your words.</string>
+    <string name="onboarding_words_body">Add names, technical terms and voice snippets in Settings, or bring your Mac dictionary over with one link.</string>
+    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep them exactly as written and add no others; use your language's quotation marks around them. -->
+    <string name="onboarding_words_tip">When you speak English, say “scratch that” to take back the sentence before it. In Russian, say «отмени последнее».</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <!-- Tab. %1$d is how many there are. -->
+    <string name="words_tab_words">Words (%1$d)</string>
+    <!-- Tab. %1$d is how many there are. -->
+    <string name="words_tab_snippets">Snippets (%1$d)</string>
+    <!-- Placeholder: how a word should be spelled. Must fit on one line: about 30 characters. -->
+    <string name="words_written_placeholder">Write it this way (e.g. OpenRamble)</string>
+    <!-- Placeholder: how the word sounds. Must fit on one line: about 30 characters. Keep “optional”; give the example in your own letters, or leave it out if it does not fit. -->
+    <string name="words_spoken_placeholder">Heard as (optional, e.g. open ramble)</string>
+    <!-- Button. -->
+    <string name="words_add_word">Add word</string>
+    <!-- Placeholder: the spoken phrase of a voice snippet. Must fit on one line: about 30 characters. -->
+    <string name="words_trigger_placeholder">Say this phrase (e.g. my calendar)</string>
+    <!-- Placeholder: what the spoken phrase turns into. Must fit on one line: about 30 characters. -->
+    <string name="words_expansion_placeholder">Insert this exact text or link</string>
+    <!-- Button. -->
+    <string name="words_add_snippet">Add snippet</string>
+    <!-- Button: picks a dictionary file. -->
+    <string name="words_import_json">Import JSON</string>
+    <!-- Button: opens a field for a sync link. -->
+    <string name="words_paste_link">Paste link</string>
+    <!-- Button. -->
+    <string name="words_export">Export</string>
+    <!-- Button, next to “Paste link”: copies a link that carries the whole dictionary to another device. Keep it short. -->
+    <string name="words_copy_link">Copy sync link</string>
+    <string name="words_link_copied">Sync link copied.</string>
+    <string name="words_empty_words">Names, acronyms and project terms you add here stay on this phone and help OpenRamble spell them right.</string>
+    <string name="words_empty_snippets">A voice snippet turns a short spoken phrase into an exact link, address or template.</string>
+    <!-- %1$s is how the person says a word. -->
+    <string name="words_heard_as">Heard as “%1$s”</string>
+    <!-- A voice snippet's spoken phrase in your language's quotation marks. -->
+    <string name="words_snippet_phrase">“%1$s”</string>
+    <!-- Read by TalkBack. %1$s is a word or phrase from the dictionary. -->
+    <string name="words_remove">Remove %1$s</string>
+    <!-- Title of the field for a pasted link. -->
+    <string name="words_import_link_title">Import a sync link</string>
+    <!-- Title of Android's share sheet for the dictionary file. -->
+    <string name="words_export_title">Export dictionary</string>
+    <!-- After an import that changed nothing. -->
+    <string name="dictionary_nothing_new">Nothing new. Every phrase is already in your dictionary.</string>
+    <!-- After an import. %1$d is how many words and snippets were added. -->
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d phrase added.</item>
+        <item quantity="other">%1$d phrases added.</item>
+    </plurals>
+    <!-- After an import. %1$d is how many words and snippets were changed. -->
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d phrase changed.</item>
+        <item quantity="other">%1$d phrases changed.</item>
+    </plurals>
+    <!-- After an import. Both are counts of words and snippets; word it so it is right for any numbers. -->
+    <string name="dictionary_added_and_changed">Added: %1$d. Changed: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">This file is not an OpenRamble dictionary.</string>
+    <!-- %1$d is a format number. -->
+    <string name="dictionary_file_needs_newer">This dictionary file needs a newer version of OpenRamble (format %1$d).</string>
+    <string name="dictionary_not_a_link">This is not an OpenRamble dictionary sync link.</string>
+    <string name="dictionary_link_unreadable">The dictionary sync link could not be read.</string>
+    <!-- %1$d is a format number. -->
+    <string name="dictionary_link_needs_newer">This dictionary link needs a newer version of OpenRamble (format %1$d).</string>
+    <string name="dictionary_link_too_large">The dictionary sync link is too large.</string>
+    <string name="dictionary_import_failed">The dictionary could not be imported.</string>
+    <string name="dictionary_export_failed">The dictionary could not be exported.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <!-- Key: shows the voice snippets in the strip above. -->
+    <string name="ime_snippets">Snippets</string>
+    <!-- Key: shows recent takes in the strip above. -->
+    <string name="ime_recent">Recent</string>
+    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <string name="ime_tap_to_speak">Tap to speak offline</string>
+    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <string name="ime_tap_download">Tap to download the speech model</string>
+    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <string name="ime_tap_allow_mic">Tap to allow the microphone</string>
+    <!-- %1$s is the time spoken so far, like 0:05. -->
+    <string name="ime_listening">Listening · %1$s</string>
+    <!-- Key that switches to the next keyboard. Write the first letters of your alphabet, lowercase. -->
+    <string name="ime_abc">abc</string>
+    <!-- Read by TalkBack: the key above. -->
+    <string name="ime_next_keyboard">Next keyboard</string>
+    <!-- Key: takes back the text the keyboard just inserted. One short word. -->
+    <string name="ime_undo">Undo</string>
+    <!-- The space key. -->
+    <string name="ime_space">Space</string>
+    <!-- Read by TalkBack: the Return (Enter) key. -->
+    <string name="ime_return">Return</string>
+    <!-- Read by TalkBack: the key that deletes one character. -->
+    <string name="ime_backspace">Delete</string>
+    <!-- Shown in the strip when there are no snippets. -->
+    <string name="ime_snippets_hint">Add voice snippets in OpenRamble.</string>
+    <!-- Shown in the strip when there are no takes. -->
+    <string name="ime_recent_hint">Recent takes appear here. Tap one to insert it.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <!-- Name of the Quick Settings tile, the word on the widget, and what TalkBack reads for the keyboard's red block. -->
     <string name="tile_label">Dictate</string>
+    <!-- Name of the home screen widget in Android's list of widgets. -->
     <string name="widget_label">OpenRamble Dictate</string>
+    <!-- Description of the widget in Android's list of widgets. -->
     <string name="widget_description">Tap to dictate privately on this phone.</string>
+    <!-- Name of the notification category in Android's settings. -->
     <string name="notification_channel_recording">Dictation recording</string>
+    <!-- Title of the notification shown while the microphone is on. -->
     <string name="notification_recording_title">Listening on this phone</string>
-    <string name="notification_stop_action">Stop</string>
+    <!-- Text of that notification. -->
+    <string name="notification_recording_text">Your voice stays on this phone.</string>
 </resources>

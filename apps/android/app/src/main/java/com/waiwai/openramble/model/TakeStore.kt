@@ -96,7 +96,7 @@ class TakeStore(
         // Any take left mid-writing when the app was killed can be retried cleanly.
         val recovered = parsed.map { take ->
             if (take.state == TakeState.WRITING) {
-                take.copy(state = TakeState.FAILED, errorDetail = "Writing was interrupted.")
+                take.copy(state = TakeState.FAILED, failure = TakeFailure.INTERRUPTED)
             } else {
                 take
             }

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Înapoi</string>
+    <string name="action_close">Închideți</string>
+    <string name="action_cancel">Anulați</string>
+    <string name="action_done">Gata</string>
+    <string name="action_delete">Ștergeți</string>
+    <string name="action_remove">Eliminați</string>
+    <string name="action_import">Importați</string>
+    <string name="action_try_again">Încercați din nou</string>
+    <string name="action_copy">Copiați</string>
+    <string name="action_copied">Copiat</string>
+    <string name="action_share">Distribuiți</string>
+    <string name="action_edit">Editați</string>
+    <string name="action_search">Căutați</string>
+    <string name="action_more">Mai multe</string>
+    <string name="action_play">Redați</string>
+    <string name="action_pause">Întrerupeți</string>
+    <string name="action_stop">Opriți</string>
+    <string name="action_allow">Permiteți</string>
+    <string name="action_discard">Renunțați</string>
+    <string name="record_start">Începeți înregistrarea</string>
+    <string name="record_stop">Opriți înregistrarea</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Spuneți orice.</string>
+    <string name="home_empty_note">Atingeți blocul roșu ca să dictați în privat, pe acest telefon.</string>
+    <string name="home_search_placeholder">Căutați în dictări</string>
+    <string name="home_close_search">Închideți căutarea</string>
+    <string name="home_no_matches">Nicio dictare găsită.</string>
+    <string name="home_menu_open_file">Deschideți un fișier audio</string>
+    <string name="guide_title">Cum funcționează</string>
+    <string name="settings_title">Setări</string>
+    <string name="day_today">Astăzi</string>
+    <string name="day_yesterday">Ieri</string>
+    <string name="day_this_week">Săptămâna aceasta</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Ascult…</string>
+    <string name="state_writing">Scriu</string>
+    <string name="state_writing_progress">Scriu · %1$d%%</string>
+    <string name="state_writing_now">Scriu…</string>
+    <string name="state_kept">Păstrată</string>
+    <string name="state_nothing_heard">Nu s-a auzit nimic</string>
+    <string name="state_not_written">Netranscrisă</string>
+    <string name="failure_not_written">Cuvintele nu au putut fi transcrise.</string>
+    <string name="failure_interrupted">Transcrierea a fost întreruptă.</string>
+    <string name="failure_recording_missing">Înregistrarea lipsește.</string>
+    <string name="failure_file_no_sound">Acest fișier nu conține sunet.</string>
+    <string name="failure_file_not_on_phone">Se pot deschide doar fișierele stocate pe acest telefon.</string>
+    <string name="failure_file_unreadable">Acest fișier nu a putut fi deschis în OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Microfonul este dezactivat</string>
+    <string name="notice_model_getting_ready">Modelul de vorbire încă se pregătește.</string>
+    <string name="notice_too_short">Prea scurt ca să se audă ceva.</string>
+    <string name="notice_model_needed_for_files">Mai întâi descărcați modelul de vorbire, apoi deschideți fișierul.</string>
+    <string name="notice_model_not_opened">Modelul de vorbire nu a putut fi deschis.</string>
+    <string name="notice_microphone_failed">Microfonul nu a putut fi pornit.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Modelul de vorbire se descarcă o singură dată și rămâne pe acest telefon.</string>
+    <string name="setup_download">Descărcați · %1$d MB</string>
+    <string name="setup_progress">%1$d din %2$d MB</string>
+    <string name="setup_waiting_network">Se așteaptă rețeaua</string>
+    <string name="setup_less_than_minute">Timp rămas: sub un minut</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Timp rămas: circa %1$d min</item>
+        <item quantity="few">Timp rămas: circa %1$d min</item>
+        <item quantity="other">Timp rămas: circa %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Se verifică modelul</string>
+    <string name="setup_failed_stopped">Descărcarea s-a oprit. Verificați conexiunea și încercați din nou.</string>
+    <string name="setup_failed_damaged">Modelul de vorbire este deteriorat. Descărcați-l din nou.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Ștearsă</string>
+    <string name="take_tap_word_hint">Atingeți orice cuvânt ca să-l auziți.</string>
+    <string name="take_nothing_heard">Nu s-a auzit nimic.</string>
+    <string name="take_write_again">Transcrieți din nou</string>
+    <string name="take_share_audio">Distribuiți sunetul</string>
+    <string name="take_share_text">Distribuiți textul</string>
+    <string name="take_delete_title">Ștergeți această dictare?</string>
+    <string name="take_delete_body">Cuvintele și înregistrarea vor fi eliminate de pe acest telefon.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Tastatură vocală</string>
+    <string name="settings_keyboard_name">Tastatura OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Activată. Schimbați tastatura în orice aplicație ca să dictați fără internet.</string>
+    <string name="settings_keyboard_off">Activați-o în setările de tastatură Android ca să dictați în orice aplicație.</string>
+    <string name="settings_switch_keyboard">Schimbați tastatura</string>
+    <string name="words_title">Cuvintele dvs.</string>
+    <string name="settings_words_row">Dicționar și fragmente vocale</string>
+    <string name="settings_section_dictation">Dictare</string>
+    <string name="settings_auto_copy">Copiere automată după oprire</string>
+    <string name="settings_auto_copy_note">Copiază fiecare dictare în mod privat, ca s-o puteți insera oriunde.</string>
+    <string name="settings_paragraphs">Paragrafe și liste dictate</string>
+    <string name="settings_paragraphs_note">O pauză lungă după o propoziție începe un paragraf nou. În engleză sau în rusă puteți spune și „new paragraph” sau „bullet point” (în rusă, „новый абзац” sau „новый пункт”).</string>
+    <string name="settings_corrections">Corecturi rostite</string>
+    <string name="settings_corrections_note">Spuneți „scratch that” ca să anulați propoziția dinainte. În rusă, spuneți „отмени последнее”. Funcționează pentru vorbirea în engleză și în rusă.</string>
+    <string name="settings_starter">Dicționar de bază pentru programatori</string>
+    <string name="settings_starter_note">Pentru vorbirea în rusă: scrie termeni de programare precum pull request și deploy așa cum se scriu în engleză.</string>
+    <string name="settings_section_model">Model de vorbire</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Motor: %1$s · funcționează fără internet</string>
+    <string name="settings_engine_default">procesorul acestui telefon</string>
+    <string name="settings_remove_model">Eliminați modelul</string>
+    <string name="settings_section_history">Istoric</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d dictare salvată pe acest telefon</item>
+        <item quantity="few">%1$d dictări salvate pe acest telefon</item>
+        <item quantity="other">%1$d de dictări salvate pe acest telefon</item>
+    </plurals>
+    <string name="settings_backup_note">Dictările nu sunt incluse niciodată în backupurile din cloud.</string>
+    <string name="settings_clear_all">Ștergeți tot</string>
+    <string name="settings_clear_title">Ștergeți toate dictările?</string>
+    <string name="settings_clear_body">Toate cuvintele și înregistrările salvate vor fi șterse definitiv de pe acest telefon.</string>
+    <string name="settings_remove_model_title">Eliminați modelul de vorbire?</string>
+    <string name="settings_remove_model_body">Eliberează %1$d MB. Îl puteți descărca din nou oricând.</string>
+    <string name="settings_section_language">Limba interfeței</string>
+    <string name="language_note">Aceasta este limba aplicației. Nu schimbă limba în care dictați.</string>
+    <string name="settings_section_about">Confidențialitate și despre aplicație</string>
+    <string name="settings_walkthrough">Reluați prezentarea inițială</string>
+    <string name="settings_privacy_policy">Politica de confidențialitate</string>
+    <string name="settings_licences">Licențe open source</string>
+    <string name="licences_title">Licențe</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Totul se întâmplă pe acest telefon</string>
+    <string name="guide_on_phone_body">OpenRamble recunoaște vorbirea cu propriul motor, pe procesorul acestui telefon, folosind %1$s. După descărcarea unică a modelului de %2$d MB, dictarea funcționează și în modul Avion.</string>
+    <string name="guide_keyboard_title">Tastatură vocală în orice aplicație</string>
+    <string name="guide_keyboard_body">Activați OpenRamble Voice în setările de tastatură Android. Comutați la ea oricând vreți să dictați direct în Telegram, WhatsApp, Slack, Gmail sau în notițe.</string>
+    <string name="guide_clean_title">Clean Verbatim și comenzi</string>
+    <string name="guide_clean_body">Când vorbiți în engleză sau în rusă, cuvintele de umplutură și cele spuse de două ori sunt eliminate, fără ca ceva să fie reformulat. Spuneți „scratch that” ca să anulați propoziția dinainte, „new paragraph” ca să începeți un paragraf sau „bullet point” ca să începeți un element de listă. În rusă, spuneți „отмени последнее”, „новый абзац” sau „новый пункт”. În orice limbă, o pauză lungă după o propoziție începe un paragraf nou.</string>
+    <string name="guide_words_title">Atingeți orice cuvânt ca să-l auziți</string>
+    <string name="guide_words_body">Fiecare dictare își păstrează înregistrarea pe acest telefon până când o ștergeți. Deschideți o dictare și atingeți orice cuvânt ca să auziți înregistrarea din acel moment.</string>
+    <string name="guide_share_title">Distribuiți mesaje vocale</string>
+    <string name="guide_share_body">Distribuiți un mesaj vocal sau un videoclip din Telegram, WhatsApp sau Files către OpenRamble, iar cuvintele lui sunt transcrise pe acest telefon, fără internet.</string>
+    <string name="guide_sync_title">Cuvintele dvs. și sincronizarea cu Mac</string>
+    <string name="guide_sync_body">Învățați-l pe OpenRamble nume, termeni de produs și fragmente vocale în Setări → Cuvintele dvs. Importați sau exportați același fișier JSON sau link openramble:// pe care OpenRamble îl folosește pe Mac și pe iPhone. Nimic nu trece prin cloud.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Omiteți</string>
+    <string name="onboarding_next">Înainte</string>
+    <string name="onboarding_start">Începeți să vorbiți</string>
+    <string name="onboarding_speak_title">Vorbiți fără internet.</string>
+    <string name="onboarding_speak_body">Atingeți blocul roșu și vorbiți. Cuvintele apar în timp ce vorbiți și sunt copiate când vă opriți.</string>
+    <string name="onboarding_speak_tip">Vorbirea este recunoscută pe acest telefon. Nimic nu pleacă de pe el.</string>
+    <string name="onboarding_keyboard_title">Dictați în orice aplicație.</string>
+    <string name="onboarding_keyboard_body">Activați OpenRamble Voice în setările de tastatură Android ca să dictați direct în WhatsApp, Telegram, Gmail sau în notițe.</string>
+    <string name="onboarding_keyboard_tip">Puteți adăuga și cardul „Dictați” în Setări rapide sau widgetul pe ecranul de pornire.</string>
+    <string name="onboarding_share_title">Distribuiți mesaje vocale.</string>
+    <string name="onboarding_share_body">Distribuiți orice mesaj audio sau video din Telegram, WhatsApp sau Files către OpenRamble, ca să devină text în care puteți căuta.</string>
+    <string name="onboarding_share_tip">Atingeți orice cuvânt dintr-o dictare ca să auziți înregistrarea de la acel cuvânt.</string>
+    <string name="onboarding_words_title">Învățați-l cuvintele dvs.</string>
+    <string name="onboarding_words_body">Adăugați nume, termeni tehnici și fragmente vocale în Setări sau aduceți dicționarul de pe Mac cu un singur link.</string>
+    <string name="onboarding_words_tip">Când vorbiți în engleză, spuneți „scratch that” ca să anulați propoziția dinainte. În rusă, spuneți „отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Cuvinte (%1$d)</string>
+    <string name="words_tab_snippets">Fragmente (%1$d)</string>
+    <string name="words_written_placeholder">Scris ca (ex. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Auzit ca (opțional)</string>
+    <string name="words_add_word">Adăugați cuvântul</string>
+    <string name="words_trigger_placeholder">Fraza (ex. calendarul meu)</string>
+    <string name="words_expansion_placeholder">Text sau link de inserat exact</string>
+    <string name="words_add_snippet">Adăugați fragmentul</string>
+    <string name="words_import_json">Importați JSON</string>
+    <string name="words_paste_link">Inserați linkul</string>
+    <string name="words_export">Exportați</string>
+    <string name="words_copy_link">Copiați linkul</string>
+    <string name="words_link_copied">Linkul de sincronizare a fost copiat.</string>
+    <string name="words_empty_words">Numele, acronimele și termenii de proiect pe care îi adăugați aici rămân pe acest telefon și ajută OpenRamble să-i scrie corect.</string>
+    <string name="words_empty_snippets">Un fragment vocal transformă o frază scurtă rostită într-un link, o adresă sau un șablon exact.</string>
+    <string name="words_heard_as">Auzit ca „%1$s”</string>
+    <string name="words_snippet_phrase">„%1$s”</string>
+    <string name="words_remove">Eliminați %1$s</string>
+    <string name="words_import_link_title">Importați un link de sincronizare</string>
+    <string name="words_export_title">Exportați dicționarul</string>
+    <string name="dictionary_nothing_new">Nimic nou. Fiecare frază este deja în dicționar.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d frază adăugată.</item>
+        <item quantity="few">%1$d fraze adăugate.</item>
+        <item quantity="other">%1$d de fraze adăugate.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d frază modificată.</item>
+        <item quantity="few">%1$d fraze modificate.</item>
+        <item quantity="other">%1$d de fraze modificate.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Adăugate: %1$d. Modificate: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Acest fișier nu este un dicționar OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">Acest fișier de dicționar necesită o versiune mai nouă de OpenRamble (formatul %1$d).</string>
+    <string name="dictionary_not_a_link">Acesta nu este un link de sincronizare a dicționarului OpenRamble.</string>
+    <string name="dictionary_link_unreadable">Linkul de sincronizare a dicționarului nu a putut fi citit.</string>
+    <string name="dictionary_link_needs_newer">Acest link de dicționar necesită o versiune mai nouă de OpenRamble (formatul %1$d).</string>
+    <string name="dictionary_link_too_large">Linkul de sincronizare a dicționarului este prea mare.</string>
+    <string name="dictionary_import_failed">Dicționarul nu a putut fi importat.</string>
+    <string name="dictionary_export_failed">Dicționarul nu a putut fi exportat.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Fragmente</string>
+    <string name="ime_recent">Recente</string>
+    <string name="ime_tap_to_speak">Atingeți și vorbiți fără internet</string>
+    <string name="ime_tap_download">Atingeți ca să descărcați modelul</string>
+    <string name="ime_tap_allow_mic">Atingeți pentru acces la microfon</string>
+    <string name="ime_listening">Ascult · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Tastatura următoare</string>
+    <string name="ime_undo">Anulați</string>
+    <string name="ime_space">Spațiu</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Ștergeți</string>
+    <string name="ime_snippets_hint">Adăugați fragmente vocale în OpenRamble.</string>
+    <string name="ime_recent_hint">Aici apar dictările recente. Atingeți una ca s-o inserați.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Dictați</string>
+    <string name="widget_label">Dictare OpenRamble</string>
+    <string name="widget_description">Atingeți ca să dictați în privat, pe acest telefon.</string>
+    <string name="notification_channel_recording">Înregistrarea dictării</string>
+    <string name="notification_recording_title">Ascult pe acest telefon</string>
+    <string name="notification_recording_text">Vocea dvs. rămâne pe acest telefon.</string>
+</resources>

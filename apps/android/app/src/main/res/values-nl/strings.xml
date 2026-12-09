@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Terug</string>
+    <string name="action_close">Sluiten</string>
+    <string name="action_cancel">Annuleren</string>
+    <string name="action_done">Klaar</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="action_remove">Verwijderen</string>
+    <string name="action_import">Importeren</string>
+    <string name="action_try_again">Opnieuw proberen</string>
+    <string name="action_copy">Kopiëren</string>
+    <string name="action_copied">Gekopieerd</string>
+    <string name="action_share">Delen</string>
+    <string name="action_edit">Bewerken</string>
+    <string name="action_search">Zoeken</string>
+    <string name="action_more">Meer</string>
+    <string name="action_play">Afspelen</string>
+    <string name="action_pause">Pauzeren</string>
+    <string name="action_stop">Stoppen</string>
+    <string name="action_allow">Toestaan</string>
+    <string name="action_discard">Weggooien</string>
+    <string name="record_start">Opname starten</string>
+    <string name="record_stop">Opname stoppen</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Zeg maar iets.</string>
+    <string name="home_empty_note">Tik op het rode blok en dicteer. Alles blijft op deze telefoon.</string>
+    <string name="home_search_placeholder">Zoeken in dictaten</string>
+    <string name="home_close_search">Zoeken sluiten</string>
+    <string name="home_no_matches">Geen dictaten gevonden.</string>
+    <string name="home_menu_open_file">Audiobestand openen</string>
+    <string name="guide_title">Zo werkt het</string>
+    <string name="settings_title">Instellingen</string>
+    <string name="day_today">Vandaag</string>
+    <string name="day_yesterday">Gisteren</string>
+    <string name="day_this_week">Deze week</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Luistert…</string>
+    <string name="state_writing">Schrijft op</string>
+    <string name="state_writing_progress">Schrijft op · %1$d%%</string>
+    <string name="state_writing_now">Schrijft op…</string>
+    <string name="state_kept">Bewaard</string>
+    <string name="state_nothing_heard">Niets gehoord</string>
+    <string name="state_not_written">Niet gelukt</string>
+    <string name="failure_not_written">De woorden konden niet worden opgeschreven.</string>
+    <string name="failure_interrupted">Het opschrijven is onderbroken.</string>
+    <string name="failure_recording_missing">De opname ontbreekt.</string>
+    <string name="failure_file_no_sound">Er zit geen geluid in dit bestand.</string>
+    <string name="failure_file_not_on_phone">Alleen bestanden die op deze telefoon staan, kunnen worden geopend.</string>
+    <string name="failure_file_unreadable">Dit bestand kon niet worden geopend in OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Microfoon staat uit</string>
+    <string name="notice_model_getting_ready">Het spraakmodel wordt nog klaargemaakt.</string>
+    <string name="notice_too_short">Te kort om iets te horen.</string>
+    <string name="notice_model_needed_for_files">Download eerst het spraakmodel en open daarna het bestand.</string>
+    <string name="notice_model_not_opened">Het spraakmodel kon niet worden geopend.</string>
+    <string name="notice_microphone_failed">De microfoon kon niet worden gestart.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Het spraakmodel wordt één keer gedownload en blijft op deze telefoon.</string>
+    <string name="setup_download">Downloaden · %1$d MB</string>
+    <string name="setup_progress">%1$d van %2$d MB</string>
+    <string name="setup_waiting_network">Wachten op het netwerk</string>
+    <string name="setup_less_than_minute">Nog minder dan een minuut</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Nog ongeveer %1$d min</item>
+        <item quantity="other">Nog ongeveer %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Model controleren</string>
+    <string name="setup_failed_stopped">De download is gestopt. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="setup_failed_damaged">Het spraakmodel is beschadigd. Download het opnieuw.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Verwijderd</string>
+    <string name="take_tap_word_hint">Tik op een woord om het te horen.</string>
+    <string name="take_nothing_heard">Niets gehoord.</string>
+    <string name="take_write_again">Opnieuw opschrijven</string>
+    <string name="take_share_audio">Audio delen</string>
+    <string name="take_share_text">Tekst delen</string>
+    <string name="take_delete_title">Dit dictaat verwijderen?</string>
+    <string name="take_delete_body">De tekst en de opname worden van deze telefoon verwijderd.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Spraaktoetsenbord</string>
+    <string name="settings_keyboard_name">OpenRamble Voice-toetsenbord</string>
+    <string name="settings_keyboard_on">Ingeschakeld. Wissel in een app van toetsenbord om offline te dicteren.</string>
+    <string name="settings_keyboard_off">Schakel het in bij de toetsenbordinstellingen van Android om in elke app te dicteren.</string>
+    <string name="settings_switch_keyboard">Toetsenbord wisselen</string>
+    <string name="words_title">Je woorden</string>
+    <string name="settings_words_row">Woordenboek en tekstfragmenten</string>
+    <string name="settings_section_dictation">Dicteren</string>
+    <string name="settings_auto_copy">Automatisch kopiëren na stoppen</string>
+    <string name="settings_auto_copy_note">Kopieert elk dictaat privé, zodat je het overal kunt plakken.</string>
+    <string name="settings_paragraphs">Alinea’s en gesproken lijsten</string>
+    <string name="settings_paragraphs_note">Een lange pauze na een zin begint een nieuwe alinea. In het Engels of Russisch kun je ook “new paragraph” of “bullet point” zeggen (in het Russisch “новый абзац” of “новый пункт”).</string>
+    <string name="settings_corrections">Uitgesproken correcties</string>
+    <string name="settings_corrections_note">Zeg “scratch that” om de zin ervoor terug te nemen. In het Russisch zeg je “отмени последнее”. Werkt voor Engelse en Russische spraak.</string>
+    <string name="settings_starter">Startwoordenboek voor ontwikkelaars</string>
+    <string name="settings_starter_note">Voor Russische spraak: schrijft ontwikkelaarswoorden zoals pull request en deploy zoals ze in het Engels worden gespeld.</string>
+    <string name="settings_section_model">Spraakmodel</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Engine: %1$s · werkt zonder internet</string>
+    <string name="settings_engine_default">processor van deze telefoon</string>
+    <string name="settings_remove_model">Model verwijderen</string>
+    <string name="settings_section_history">Geschiedenis</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d dictaat bewaard op deze telefoon</item>
+        <item quantity="other">%1$d dictaten bewaard op deze telefoon</item>
+    </plurals>
+    <string name="settings_backup_note">Dictaten worden nooit meegenomen in back-ups in de cloud.</string>
+    <string name="settings_clear_all">Alles wissen</string>
+    <string name="settings_clear_title">Alle dictaten wissen?</string>
+    <string name="settings_clear_body">Alle bewaarde tekst en opnamen worden definitief van deze telefoon verwijderd.</string>
+    <string name="settings_remove_model_title">Spraakmodel verwijderen?</string>
+    <string name="settings_remove_model_body">Maakt %1$d MB vrij. Je kunt het altijd opnieuw downloaden.</string>
+    <string name="settings_section_language">Taal van de app</string>
+    <string name="language_note">Dit is de taal van de app zelf. Het verandert niets aan de taal waarin je dicteert.</string>
+    <string name="settings_section_about">Privacy en info</string>
+    <string name="settings_walkthrough">Rondleiding herhalen</string>
+    <string name="settings_privacy_policy">Privacybeleid</string>
+    <string name="settings_licences">Opensourcelicenties</string>
+    <string name="licences_title">Licenties</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Alles gebeurt op deze telefoon</string>
+    <string name="guide_on_phone_body">OpenRamble herkent spraak met een eigen engine op de processor van deze telefoon, met %1$s. Na de eenmalige download van het model (%2$d MB) werkt dicteren ook in vliegtuigmodus.</string>
+    <string name="guide_keyboard_title">Spraaktoetsenbord in elke app</string>
+    <string name="guide_keyboard_body">Zet OpenRamble Voice aan in de toetsenbordinstellingen van Android. Schakel ernaar over als je rechtstreeks in Telegram, WhatsApp, Slack, Gmail of je notities wilt dicteren.</string>
+    <string name="guide_clean_title">Clean Verbatim en spraakopdrachten</string>
+    <string name="guide_clean_body">Als je Engels of Russisch spreekt, verdwijnen stopwoorden en dubbel gezegde woorden, en wordt er niets herschreven. Zeg “scratch that” om de zin ervoor terug te nemen, “new paragraph” om een alinea te beginnen of “bullet point” voor een nieuw punt in een lijst. In het Russisch zeg je “отмени последнее”, “новый абзац” of “новый пункт”. Een lange pauze na een zin begint in elke taal een nieuwe alinea.</string>
+    <string name="guide_words_title">Tik op een woord om het te horen</string>
+    <string name="guide_words_body">Elk dictaat houdt zijn opname op deze telefoon tot je het verwijdert. Open een dictaat en tik op een woord om de opname vanaf dat moment te horen.</string>
+    <string name="guide_share_title">Spraakberichten delen</string>
+    <string name="guide_share_body">Deel een spraakbericht of video vanuit Telegram, WhatsApp of Bestanden met OpenRamble, en de woorden worden op deze telefoon opgeschreven, zonder internet.</string>
+    <string name="guide_sync_title">Je woorden en synchronisatie met Mac</string>
+    <string name="guide_sync_body">Leer OpenRamble namen, producttermen en tekstfragmenten via Instellingen → Je woorden. Importeer of exporteer hetzelfde JSON-bestand of dezelfde openramble://-link die OpenRamble op Mac en iPhone gebruikt. Er gaat niets via een cloud.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Overslaan</string>
+    <string name="onboarding_next">Volgende</string>
+    <string name="onboarding_start">Beginnen met praten</string>
+    <string name="onboarding_speak_title">Praat offline.</string>
+    <string name="onboarding_speak_body">Tik op het rode blok en praat. Je woorden verschijnen terwijl je praat en worden gekopieerd als je stopt.</string>
+    <string name="onboarding_speak_tip">Spraak wordt op deze telefoon herkend. Er gaat niets de deur uit.</string>
+    <string name="onboarding_keyboard_title">Dicteer in elke app.</string>
+    <string name="onboarding_keyboard_body">Schakel OpenRamble Voice in bij de toetsenbordinstellingen van Android om rechtstreeks in WhatsApp, Telegram, Gmail of je notities te dicteren.</string>
+    <string name="onboarding_keyboard_tip">Je kunt ook de tegel “Dicteren” toevoegen aan Snelle instellingen, of de widget aan je startscherm.</string>
+    <string name="onboarding_share_title">Deel spraakberichten.</string>
+    <string name="onboarding_share_body">Deel een audio- of videobericht vanuit Telegram, WhatsApp of Bestanden met OpenRamble, en het wordt tekst waarin je kunt zoeken.</string>
+    <string name="onboarding_share_tip">Tik op een woord in een dictaat om de opname vanaf dat woord te horen.</string>
+    <string name="onboarding_words_title">Leer de app je woorden.</string>
+    <string name="onboarding_words_body">Voeg namen, vaktermen en tekstfragmenten toe in Instellingen, of haal je woordenboek met één link over van je Mac.</string>
+    <string name="onboarding_words_tip">Spreek je Engels, zeg dan “scratch that” om de zin ervoor terug te nemen. In het Russisch zeg je “отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Woorden (%1$d)</string>
+    <string name="words_tab_snippets">Teksten (%1$d)</string>
+    <string name="words_written_placeholder">Schrijf als (bijv. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Gehoord als (optioneel)</string>
+    <string name="words_add_word">Woord toevoegen</string>
+    <string name="words_trigger_placeholder">Zeg dit (bijv. mijn agenda)</string>
+    <string name="words_expansion_placeholder">Exacte tekst of link invoegen</string>
+    <string name="words_add_snippet">Tekstfragment toevoegen</string>
+    <string name="words_import_json">JSON importeren</string>
+    <string name="words_paste_link">Link plakken</string>
+    <string name="words_export">Exporteren</string>
+    <string name="words_copy_link">Link kopiëren</string>
+    <string name="words_link_copied">Synchronisatielink gekopieerd.</string>
+    <string name="words_empty_words">Namen, afkortingen en projecttermen die je hier toevoegt, blijven op deze telefoon en helpen OpenRamble ze goed te spellen.</string>
+    <string name="words_empty_snippets">Een tekstfragment maakt van een korte gesproken zin een exacte link, een adres of een sjabloon.</string>
+    <string name="words_heard_as">Gehoord als “%1$s”</string>
+    <string name="words_snippet_phrase">“%1$s”</string>
+    <string name="words_remove">%1$s verwijderen</string>
+    <string name="words_import_link_title">Synchronisatielink importeren</string>
+    <string name="words_export_title">Woordenboek exporteren</string>
+    <string name="dictionary_nothing_new">Niets nieuws. Alles staat al in je woordenboek.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d woord toegevoegd.</item>
+        <item quantity="other">%1$d woorden toegevoegd.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d woord gewijzigd.</item>
+        <item quantity="other">%1$d woorden gewijzigd.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Toegevoegd: %1$d. Gewijzigd: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Dit bestand is geen OpenRamble-woordenboek.</string>
+    <string name="dictionary_file_needs_newer">Voor dit woordenboekbestand is een nieuwere versie van OpenRamble nodig (formaat %1$d).</string>
+    <string name="dictionary_not_a_link">Dit is geen synchronisatielink voor een OpenRamble-woordenboek.</string>
+    <string name="dictionary_link_unreadable">De synchronisatielink van het woordenboek kan niet worden gelezen.</string>
+    <string name="dictionary_link_needs_newer">Voor deze woordenboeklink is een nieuwere versie van OpenRamble nodig (formaat %1$d).</string>
+    <string name="dictionary_link_too_large">De synchronisatielink van het woordenboek is te groot.</string>
+    <string name="dictionary_import_failed">Het woordenboek kan niet worden geïmporteerd.</string>
+    <string name="dictionary_export_failed">Het woordenboek kan niet worden geëxporteerd.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Teksten</string>
+    <string name="ime_recent">Recent</string>
+    <string name="ime_tap_to_speak">Tik om offline te praten</string>
+    <string name="ime_tap_download">Tik om het spraakmodel te downloaden</string>
+    <string name="ime_tap_allow_mic">Tik om de microfoon toe te staan</string>
+    <string name="ime_listening">Luistert · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Volgend toetsenbord</string>
+    <string name="ime_undo">Herstel</string>
+    <string name="ime_space">Spatie</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Verwijderen</string>
+    <string name="ime_snippets_hint">Voeg tekstfragmenten toe in OpenRamble.</string>
+    <string name="ime_recent_hint">Recente dictaten verschijnen hier. Tik op een dictaat om het in te voegen.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Dicteren</string>
+    <string name="widget_label">Dicteren met OpenRamble</string>
+    <string name="widget_description">Tik om te dicteren. Alles blijft op deze telefoon.</string>
+    <string name="notification_channel_recording">Opname tijdens dicteren</string>
+    <string name="notification_recording_title">Luistert op deze telefoon</string>
+    <string name="notification_recording_text">Je stem blijft op deze telefoon.</string>
+</resources>

@@ -22,8 +22,8 @@ android {
         applicationId = "is.waiwai.dictation"
         minSdk = 29
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 2
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.0.1"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 3
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -82,6 +82,23 @@ android {
         compose = true
         buildConfig = true
     }
+    androidResources {
+        // Only the app's own languages are packaged (Hebrew under its resource
+        // code "iw"), so a device whose first language the app lacks falls
+        // through to its next one, not to a library's stray translation.
+        localeFilters += listOf(
+            "en", "ru", "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "de", "el", "iw",
+            "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "uk",
+        )
+    }
+    bundle {
+        // From an App Bundle, Play installs only the device's own languages.
+        // The app has its own language choice (on Android 10 to 12 a file Play
+        // never sees), so every language travels in the base APK.
+        language {
+            enableSplit = false
+        }
+    }
     packaging {
         jniLibs {
             // Uncompressed 16 KB page-aligned native libs for Android 15+ / Google Play.
@@ -94,6 +111,18 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+// StringsTest and LanguageTest read the app's words, its list of languages and
+// the text pipeline's phrase lists from the files themselves, so a change to
+// any of them runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res")
+    inputs.file("build.gradle.kts")
+    inputs.files(
+        "../../../core/ramble-text/src/clean.rs",
+        "../../../core/ramble-text/src/lists.rs",
+    )
 }
 
 dependencies {

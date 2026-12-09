@@ -15,6 +15,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
+/** The whole download arrived and is not the pinned model: wrong size or wrong checksum. */
+class ModelDamagedException(message: String) : IOException(message)
+
 /**
  * The ONE file in OpenRamble for Android permitted to access the network.
  * Enforced by `scripts/check-network-surface.sh`.
@@ -74,11 +77,11 @@ object ModelDownload {
         onVerifying()
         if (partFile.length() != spec.byteCount) {
             partFile.delete()
-            throw IOException("Downloaded model size did not match (${partFile.length()} of ${spec.byteCount} bytes).")
+            throw ModelDamagedException("Downloaded model size did not match (${partFile.length()} of ${spec.byteCount} bytes).")
         }
         if (!verifySha256(partFile, spec.sha256)) {
             partFile.delete()
-            throw IOException("The downloaded voice model failed integrity verification.")
+            throw ModelDamagedException("The downloaded voice model failed integrity verification.")
         }
 
         finalFile.parentFile?.mkdirs()

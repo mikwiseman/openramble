@@ -19,6 +19,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.OpenRamble"
@@ -97,13 +98,15 @@
             </intent-filter>
         </service>
 
-        <!-- Home screen widget -->
+        <!-- Home screen widget. LOCALE_CHANGED arrives when the device's language
+             or the app's own language changes, so the widget's word follows it. -->
         <receiver
             android:name=".system.DictationWidgetProvider"
             android:exported="true"
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

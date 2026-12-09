@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Назад</string>
+    <string name="action_close">Затваряне</string>
+    <string name="action_cancel">Отказ</string>
+    <string name="action_done">Готово</string>
+    <string name="action_delete">Изтриване</string>
+    <string name="action_remove">Премахване</string>
+    <string name="action_import">Импортиране</string>
+    <string name="action_try_again">Нов опит</string>
+    <string name="action_copy">Копиране</string>
+    <string name="action_copied">Копирано</string>
+    <string name="action_share">Споделяне</string>
+    <string name="action_edit">Редактиране</string>
+    <string name="action_search">Търсене</string>
+    <string name="action_more">Още</string>
+    <string name="action_play">Пускане</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_stop">Спиране</string>
+    <string name="action_allow">Разрешаване</string>
+    <string name="action_discard">Отхвърляне</string>
+    <string name="record_start">Започване на записа</string>
+    <string name="record_stop">Спиране на записа</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Кажете нещо.</string>
+    <string name="home_empty_note">Докоснете червения блок, за да диктувате. Всичко остава на този телефон.</string>
+    <string name="home_search_placeholder">Търсене в диктовките</string>
+    <string name="home_close_search">Затваряне на търсенето</string>
+    <string name="home_no_matches">Няма намерени диктовки.</string>
+    <string name="home_menu_open_file">Отваряне на аудиофайл</string>
+    <string name="guide_title">Как работи</string>
+    <string name="settings_title">Настройки</string>
+    <string name="day_today">Днес</string>
+    <string name="day_yesterday">Вчера</string>
+    <string name="day_this_week">Тази седмица</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Слушам…</string>
+    <string name="state_writing">Пиша</string>
+    <string name="state_writing_progress">Пиша · %1$d%%</string>
+    <string name="state_writing_now">Пиша…</string>
+    <string name="state_kept">Запазено</string>
+    <string name="state_nothing_heard">Нищо не се чу</string>
+    <string name="state_not_written">Не е написано</string>
+    <string name="failure_not_written">Думите не можаха да се напишат.</string>
+    <string name="failure_interrupted">Писането на думите беше прекъснато.</string>
+    <string name="failure_recording_missing">Записът липсва.</string>
+    <string name="failure_file_no_sound">В този файл няма звук.</string>
+    <string name="failure_file_not_on_phone">Могат да се отварят само файлове, които се съхраняват на този телефон.</string>
+    <string name="failure_file_unreadable">Този файл не можа да се отвори в OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Микрофонът е изключен</string>
+    <string name="notice_model_getting_ready">Моделът за реч още се подготвя.</string>
+    <string name="notice_too_short">Твърде кратко, за да се чуе нещо.</string>
+    <string name="notice_model_needed_for_files">Първо изтеглете модела за реч, а после отворете файла.</string>
+    <string name="notice_model_not_opened">Моделът за реч не можа да се отвори.</string>
+    <string name="notice_microphone_failed">Микрофонът не можа да се включи.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Моделът за реч се изтегля веднъж и остава на този телефон.</string>
+    <string name="setup_download">Изтегляне · %1$d МБ</string>
+    <string name="setup_progress">%1$d от %2$d МБ</string>
+    <string name="setup_waiting_network">Изчакване на мрежата</string>
+    <string name="setup_less_than_minute">Остава по-малко от минута</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Остава около %1$d мин</item>
+        <item quantity="other">Остават около %1$d мин</item>
+    </plurals>
+    <string name="setup_checking">Проверка на модела</string>
+    <string name="setup_failed_stopped">Изтеглянето спря. Проверете връзката и опитайте отново.</string>
+    <string name="setup_failed_damaged">Моделът за реч е повреден. Изтеглете го отново.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Изтрито</string>
+    <string name="take_tap_word_hint">Докоснете дума, за да я чуете.</string>
+    <string name="take_nothing_heard">Нищо не се чу.</string>
+    <string name="take_write_again">Повторно написване</string>
+    <string name="take_share_audio">Споделяне на звука</string>
+    <string name="take_share_text">Споделяне на текста</string>
+    <string name="take_delete_title">Да се изтрие ли тази диктовка?</string>
+    <string name="take_delete_body">Думите и записът ще бъдат премахнати от този телефон.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Гласова клавиатура</string>
+    <string name="settings_keyboard_name">Клавиатура OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Включена. Сменете клавиатурата в което и да е приложение, за да диктувате без интернет.</string>
+    <string name="settings_keyboard_off">Включете я в настройките на клавиатурата на Android, за да диктувате във всяко приложение.</string>
+    <string name="settings_switch_keyboard">Смяна на клавиатурата</string>
+    <string name="words_title">Вашите думи</string>
+    <string name="settings_words_row">Речник и гласови фрагменти</string>
+    <string name="settings_section_dictation">Диктовка</string>
+    <string name="settings_auto_copy">Автоматично копиране след спиране</string>
+    <string name="settings_auto_copy_note">Копира всяка диктовка поверително, за да можете да я поставите навсякъде.</string>
+    <string name="settings_paragraphs">Абзаци и списъци на глас</string>
+    <string name="settings_paragraphs_note">Дълга пауза след изречение започва нов абзац. На английски или руски можете също да кажете „new paragraph“ или „bullet point“ (на руски „новый абзац“ или „новый пункт“).</string>
+    <string name="settings_corrections">Изговорени поправки</string>
+    <string name="settings_corrections_note">Кажете „scratch that“, за да махнете изречението преди това. На руски кажете „отмени последнее“. Работи за реч на английски и руски.</string>
+    <string name="settings_starter">Начален речник за разработчици</string>
+    <string name="settings_starter_note">За реч на руски: изписва думи от програмирането като pull request и deploy така, както се пишат на английски.</string>
+    <string name="settings_section_model">Модел за реч</string>
+    <string name="model_name_and_size">%1$s · %2$d МБ</string>
+    <string name="settings_engine_line">Механизъм: %1$s · работи без интернет</string>
+    <string name="settings_engine_default">процесорът на този телефон</string>
+    <string name="settings_remove_model">Премахване на модела</string>
+    <string name="settings_section_history">История</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">%1$d диктовка е запазена на този телефон</item>
+        <item quantity="other">%1$d диктовки са запазени на този телефон</item>
+    </plurals>
+    <string name="settings_backup_note">Диктовките никога не влизат в резервните копия в облака.</string>
+    <string name="settings_clear_all">Изтриване на всичко</string>
+    <string name="settings_clear_title">Да се изтрият ли всички диктовки?</string>
+    <string name="settings_clear_body">Всички запазени думи и записи ще бъдат изтрити завинаги от този телефон.</string>
+    <string name="settings_remove_model_title">Да се премахне ли моделът за реч?</string>
+    <string name="settings_remove_model_body">Ще се освободят %1$d МБ. Можете да го изтеглите отново по всяко време.</string>
+    <string name="settings_section_language">Език на интерфейса</string>
+    <string name="language_note">Това е езикът на самото приложение. Той не променя езика, на който диктувате.</string>
+    <string name="settings_section_about">Поверителност и информация</string>
+    <string name="settings_walkthrough">Повторение на въведението</string>
+    <string name="settings_privacy_policy">Политика за поверителност</string>
+    <string name="settings_licences">Лицензи за отворен код</string>
+    <string name="licences_title">Лицензи</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Всичко става на този телефон</string>
+    <string name="guide_on_phone_body">OpenRamble разпознава речта със собствен механизъм на процесора на този телефон, с модела %1$s. След еднократното изтегляне на модела от %2$d МБ диктовката работи и в самолетен режим.</string>
+    <string name="guide_keyboard_title">Гласова клавиатура във всяко приложение</string>
+    <string name="guide_keyboard_body">Включете OpenRamble Voice в настройките на клавиатурата на Android. Превключвайте към нея винаги когато искате да диктувате направо в Telegram, WhatsApp, Slack, Gmail или бележките си.</string>
+    <string name="guide_clean_title">Clean Verbatim и команди</string>
+    <string name="guide_clean_body">Когато говорите на английски или руски, паразитните думи и думите, казани два пъти, се махат, без нищо да се преформулира. Кажете „scratch that“, за да махнете изречението преди това, „new paragraph“, за да започнете абзац, или „bullet point“, за да започнете точка от списък. На руски кажете „отмени последнее“, „новый абзац“ или „новый пункт“. Дълга пауза след изречение започва нов абзац на всеки език.</string>
+    <string name="guide_words_title">Докоснете дума, за да я чуете</string>
+    <string name="guide_words_body">Всяка диктовка пази записа си на този телефон, докато не я изтриете. Отворете диктовка и докоснете дума, за да чуете записа от този момент.</string>
+    <string name="guide_share_title">Споделяйте гласови съобщения</string>
+    <string name="guide_share_body">Споделете гласово съобщение или видео от Telegram, WhatsApp или файловия мениджър с OpenRamble и думите в него ще се изпишат на този телефон, без интернет.</string>
+    <string name="guide_sync_title">Вашите думи и синхронизиране с Mac</string>
+    <string name="guide_sync_body">Научете OpenRamble на имена, термини за продукти и гласови фрагменти в „Настройки“ → „Вашите думи“. Импортирайте или експортирайте същия файл JSON или връзка openramble://, които OpenRamble използва на Mac и iPhone. Нищо не минава през облак.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Пропускане</string>
+    <string name="onboarding_next">Напред</string>
+    <string name="onboarding_start">Започнете да говорите</string>
+    <string name="onboarding_speak_title">Говорете без интернет.</string>
+    <string name="onboarding_speak_body">Докоснете червения блок и говорете. Думите се появяват, докато говорите, и се копират, когато спрете.</string>
+    <string name="onboarding_speak_tip">Речта се разпознава на този телефон. Нищо не излиза от него.</string>
+    <string name="onboarding_keyboard_title">Диктувайте във всяко приложение.</string>
+    <string name="onboarding_keyboard_body">Включете OpenRamble Voice в настройките на клавиатурата на Android, за да диктувате направо в WhatsApp, Telegram, Gmail или бележките си.</string>
+    <string name="onboarding_keyboard_tip">Можете също да добавите панела „Диктуване“ в бързите настройки или приспособлението на началния екран.</string>
+    <string name="onboarding_share_title">Споделяйте гласови съобщения.</string>
+    <string name="onboarding_share_body">Споделете което и да е аудио- или видеосъобщение от Telegram, WhatsApp или файловия мениджър с OpenRamble и то ще стане текст, в който можете да търсите.</string>
+    <string name="onboarding_share_tip">Докоснете дума в диктовка, за да чуете записа от тази дума нататък.</string>
+    <string name="onboarding_words_title">Научете го на своите думи.</string>
+    <string name="onboarding_words_body">Добавете имена, технически термини и гласови фрагменти в настройките или пренесете речника си от Mac с една връзка.</string>
+    <string name="onboarding_words_tip">Когато говорите на английски, кажете „scratch that“, за да махнете изречението преди това. На руски кажете „отмени последнее“.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Думи (%1$d)</string>
+    <string name="words_tab_snippets">Фрагменти (%1$d)</string>
+    <string name="words_written_placeholder">Как се пише (напр. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Чува се като (по желание)</string>
+    <string name="words_add_word">Добавяне на дума</string>
+    <string name="words_trigger_placeholder">Фраза (напр. моят календар)</string>
+    <string name="words_expansion_placeholder">Текст или връзка за вмъкване</string>
+    <string name="words_add_snippet">Добавяне на фрагмент</string>
+    <string name="words_import_json">Импортиране на JSON</string>
+    <string name="words_paste_link">Поставяне на връзка</string>
+    <string name="words_export">Експортиране</string>
+    <string name="words_copy_link">Копиране на връзката</string>
+    <string name="words_link_copied">Връзката за синхронизиране е копирана.</string>
+    <string name="words_empty_words">Имената, съкращенията и термините от проектите, които добавите тук, остават на този телефон и помагат на OpenRamble да ги изписва правилно.</string>
+    <string name="words_empty_snippets">Гласовият фрагмент превръща кратка изговорена фраза в точна връзка, адрес или шаблон.</string>
+    <string name="words_heard_as">Чува се като „%1$s“</string>
+    <string name="words_snippet_phrase">„%1$s“</string>
+    <string name="words_remove">Премахване на %1$s</string>
+    <string name="words_import_link_title">Импортиране от връзка</string>
+    <string name="words_export_title">Експортиране на речника</string>
+    <string name="dictionary_nothing_new">Няма нищо ново. Всички фрази вече са в речника ви.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Добавена е %1$d фраза.</item>
+        <item quantity="other">Добавени са %1$d фрази.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Променена е %1$d фраза.</item>
+        <item quantity="other">Променени са %1$d фрази.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Добавени: %1$d. Променени: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Този файл не е речник на OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">За този файл с речник е нужна по-нова версия на OpenRamble (формат %1$d).</string>
+    <string name="dictionary_not_a_link">Това не е връзка за синхронизиране на речника на OpenRamble.</string>
+    <string name="dictionary_link_unreadable">Връзката за синхронизиране на речника не можа да се прочете.</string>
+    <string name="dictionary_link_needs_newer">За тази връзка към речника е нужна по-нова версия на OpenRamble (формат %1$d).</string>
+    <string name="dictionary_link_too_large">Връзката за синхронизиране на речника е твърде голяма.</string>
+    <string name="dictionary_import_failed">Речникът не можа да се импортира.</string>
+    <string name="dictionary_export_failed">Речникът не можа да се експортира.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Фрагменти</string>
+    <string name="ime_recent">Скорошни</string>
+    <string name="ime_tap_to_speak">Докоснете и говорете без интернет</string>
+    <string name="ime_tap_download">Докоснете, за да изтеглите модела</string>
+    <string name="ime_tap_allow_mic">Докоснете и разрешете микрофона</string>
+    <string name="ime_listening">Слушам · %1$s</string>
+    <string name="ime_abc">абв</string>
+    <string name="ime_next_keyboard">Следваща клавиатура</string>
+    <string name="ime_undo">Отмяна</string>
+    <string name="ime_space">Интервал</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Изтриване</string>
+    <string name="ime_snippets_hint">Добавете гласови фрагменти в OpenRamble.</string>
+    <string name="ime_recent_hint">Тук се появяват скорошните диктовки. Докоснете някоя, за да я вмъкнете.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Диктуване</string>
+    <string name="widget_label">OpenRamble: диктуване</string>
+    <string name="widget_description">Докоснете, за да диктувате. Всичко остава на този телефон.</string>
+    <string name="notification_channel_recording">Записване на диктовка</string>
+    <string name="notification_recording_title">Слушам на този телефон</string>
+    <string name="notification_recording_text">Гласът ви остава на този телефон.</string>
+</resources>

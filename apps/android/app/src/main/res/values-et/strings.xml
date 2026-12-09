@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Tagasi</string>
+    <string name="action_close">Sulge</string>
+    <string name="action_cancel">Tühista</string>
+    <string name="action_done">Valmis</string>
+    <string name="action_delete">Kustuta</string>
+    <string name="action_remove">Eemalda</string>
+    <string name="action_import">Impordi</string>
+    <string name="action_try_again">Proovi uuesti</string>
+    <string name="action_copy">Kopeeri</string>
+    <string name="action_copied">Kopeeritud</string>
+    <string name="action_share">Jaga</string>
+    <string name="action_edit">Muuda</string>
+    <string name="action_search">Otsi</string>
+    <string name="action_more">Veel</string>
+    <string name="action_play">Esita</string>
+    <string name="action_pause">Paus</string>
+    <string name="action_stop">Lõpeta</string>
+    <string name="action_allow">Luba</string>
+    <string name="action_discard">Viska ära</string>
+    <string name="record_start">Alusta salvestamist</string>
+    <string name="record_stop">Lõpeta salvestamine</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Ütle ükskõik mida.</string>
+    <string name="home_empty_note">Puudutage punast plokki, et selles telefonis privaatselt dikteerida.</string>
+    <string name="home_search_placeholder">Otsi dikteerimistest</string>
+    <string name="home_close_search">Sulge otsing</string>
+    <string name="home_no_matches">Sobivaid dikteerimisi pole.</string>
+    <string name="home_menu_open_file">Ava helifail</string>
+    <string name="guide_title">Kuidas see töötab</string>
+    <string name="settings_title">Seaded</string>
+    <string name="day_today">Täna</string>
+    <string name="day_yesterday">Eile</string>
+    <string name="day_this_week">Sel nädalal</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Kuulan…</string>
+    <string name="state_writing">Kirjutan</string>
+    <string name="state_writing_progress">Kirjutan · %1$d%%</string>
+    <string name="state_writing_now">Kirjutan…</string>
+    <string name="state_kept">Säilitatud</string>
+    <string name="state_nothing_heard">Midagi ei kuuldud</string>
+    <string name="state_not_written">Kirjutamata</string>
+    <string name="failure_not_written">Sõnu ei õnnestunud kirjutada.</string>
+    <string name="failure_interrupted">Kirjutamine katkes.</string>
+    <string name="failure_recording_missing">Heli on kadunud.</string>
+    <string name="failure_file_no_sound">Selles failis pole heli.</string>
+    <string name="failure_file_not_on_phone">Avada saab ainult selles telefonis olevaid faile.</string>
+    <string name="failure_file_unreadable">Seda faili ei õnnestunud OpenRamble\'is avada.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Mikrofon on välja lülitatud</string>
+    <string name="notice_model_getting_ready">Kõnemudel alles valmistub.</string>
+    <string name="notice_too_short">Liiga lühike, et midagi kuulda.</string>
+    <string name="notice_model_needed_for_files">Laadige esmalt alla kõnemudel, seejärel avage fail.</string>
+    <string name="notice_model_not_opened">Kõnemudelit ei õnnestunud avada.</string>
+    <string name="notice_microphone_failed">Mikrofoni ei õnnestunud käivitada.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Kõnemudel laaditakse alla üks kord ja see jääb sellesse telefoni.</string>
+    <string name="setup_download">Laadi alla · %1$d MB</string>
+    <string name="setup_progress">%1$d / %2$d MB</string>
+    <string name="setup_waiting_network">Ootan võrguühendust</string>
+    <string name="setup_less_than_minute">Jäänud alla minuti</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Jäänud umbes %1$d min</item>
+        <item quantity="other">Jäänud umbes %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Kontrollin mudelit</string>
+    <string name="setup_failed_stopped">Allalaadimine katkes. Kontrollige ühendust ja proovige uuesti.</string>
+    <string name="setup_failed_damaged">Kõnemudel on kahjustatud. Laadige see uuesti alla.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Kustutatud</string>
+    <string name="take_tap_word_hint">Puudutage mis tahes sõna, et seda kuulda.</string>
+    <string name="take_nothing_heard">Midagi ei kuuldud.</string>
+    <string name="take_write_again">Kirjuta uuesti</string>
+    <string name="take_share_audio">Jaga heli</string>
+    <string name="take_share_text">Jaga teksti</string>
+    <string name="take_delete_title">Kas kustutada see dikteerimine?</string>
+    <string name="take_delete_body">Sõnad ja heli eemaldatakse sellest telefonist.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Häälklaviatuur</string>
+    <string name="settings_keyboard_name">Klaviatuur OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Sisse lülitatud. Ilma internetita dikteerimiseks vahetage mis tahes rakenduses klaviatuuri.</string>
+    <string name="settings_keyboard_off">Lülitage see sisse Androidi klaviatuuriseadetes, et dikteerida igas rakenduses.</string>
+    <string name="settings_switch_keyboard">Vaheta klaviatuuri</string>
+    <string name="words_title">Teie sõnad</string>
+    <string name="settings_words_row">Sõnastik ja kiirtekstid</string>
+    <string name="settings_section_dictation">Dikteerimine</string>
+    <string name="settings_auto_copy">Kopeeri pärast lõpetamist</string>
+    <string name="settings_auto_copy_note">Kopeerib iga dikteerimise privaatselt, et saaksite selle kõikjale kleepida.</string>
+    <string name="settings_paragraphs">Lõigud ja öeldud loendid</string>
+    <string name="settings_paragraphs_note">Pikk paus pärast lauset alustab uut lõiku. Inglise keeles võite öelda ka „new paragraph“ või „bullet point“, vene keeles „новый абзац“ või „новый пункт“.</string>
+    <string name="settings_corrections">Suulised parandused</string>
+    <string name="settings_corrections_note">Eelmise lause tagasivõtmiseks öelge „scratch that“. Vene keeles öelge „отмени последнее“. Töötab inglise ja vene kõne puhul.</string>
+    <string name="settings_starter">Arendaja algsõnastik</string>
+    <string name="settings_starter_note">Vene kõne jaoks: kirjutab arendajate sõnad, näiteks pull request ja deploy, nii nagu neid inglise keeles kirjutatakse.</string>
+    <string name="settings_section_model">Kõnemudel</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Mootor: %1$s · töötab ilma internetita</string>
+    <string name="settings_engine_default">selle telefoni protsessor</string>
+    <string name="settings_remove_model">Eemalda mudel</string>
+    <string name="settings_section_history">Ajalugu</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">Selles telefonis on salvestatud %1$d dikteerimine</item>
+        <item quantity="other">Selles telefonis on salvestatud %1$d dikteerimist</item>
+    </plurals>
+    <string name="settings_backup_note">Dikteerimised ei jõua kunagi pilvevarukoopiatesse.</string>
+    <string name="settings_clear_all">Kustuta kõik</string>
+    <string name="settings_clear_title">Kas kustutada kõik dikteerimised?</string>
+    <string name="settings_clear_body">Kõik salvestatud sõnad ja heli kustutatakse sellest telefonist jäädavalt.</string>
+    <string name="settings_remove_model_title">Kas eemaldada kõnemudel?</string>
+    <string name="settings_remove_model_body">Vabastab %1$d MB. Saate selle igal ajal uuesti alla laadida.</string>
+    <string name="settings_section_language">Liidese keel</string>
+    <string name="language_note">See on rakenduse enda keel. See ei muuda keelt, milles dikteerite.</string>
+    <string name="settings_section_about">Privaatsus ja teave</string>
+    <string name="settings_walkthrough">Vaata tutvustust uuesti</string>
+    <string name="settings_privacy_policy">Privaatsuspoliitika</string>
+    <string name="settings_licences">Avatud lähtekoodi litsentsid</string>
+    <string name="licences_title">Litsentsid</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Kõik toimub selles telefonis</string>
+    <string name="guide_on_phone_body">OpenRamble tuvastab kõnet oma mootoriga selle telefoni protsessoril, kasutades mudelit %1$s. Pärast %2$d MB mudeli ühekordset allalaadimist töötab dikteerimine ka lennukirežiimis.</string>
+    <string name="guide_keyboard_title">Häälklaviatuur igas rakenduses</string>
+    <string name="guide_keyboard_body">Lülitage OpenRamble Voice sisse Androidi klaviatuuriseadetes. Valige see klaviatuur alati, kui soovite dikteerida otse Telegrami, WhatsAppi, Slacki, Gmaili või märkmetesse.</string>
+    <string name="guide_clean_title">Clean Verbatim ja käsklused</string>
+    <string name="guide_clean_body">Kui räägite inglise või vene keeles, eemaldatakse täitesõnad ja kaks korda öeldud sõnad ning midagi ei sõnastata ümber. Eelmise lause tagasivõtmiseks öelge „scratch that“, lõigu alustamiseks „new paragraph“ ja loendipunkti alustamiseks „bullet point“. Vene keeles öelge „отмени последнее“, „новый абзац“ või „новый пункт“. Pikk paus pärast lauset alustab uut lõiku igas keeles.</string>
+    <string name="guide_words_title">Puudutage mis tahes sõna, et seda kuulda</string>
+    <string name="guide_words_body">Iga dikteerimise heli jääb sellesse telefoni, kuni selle kustutate. Avage dikteerimine ja puudutage mis tahes sõna, et kuulata heli sellest kohast.</string>
+    <string name="guide_share_title">Jagage häälsõnumeid</string>
+    <string name="guide_share_body">Jagage häälsõnumit või videot Telegramist, WhatsAppist või rakendusest Failid OpenRamble\'iga ja selle sõnad kirjutatakse selles telefonis üles, ilma internetita.</string>
+    <string name="guide_sync_title">Teie sõnad ja sünkroonimine Maciga</string>
+    <string name="guide_sync_body">Õpetage OpenRamble\'ile nimed, tooteterminid ja kiirtekstid selgeks jaotises „Seaded“ → „Teie sõnad“. Importige või eksportige sama JSON-faili või linki openramble://, mida OpenRamble kasutab Macis ja iPhone\'is. Miski ei liigu läbi pilve.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Jäta vahele</string>
+    <string name="onboarding_next">Järgmine</string>
+    <string name="onboarding_start">Hakka rääkima</string>
+    <string name="onboarding_speak_title">Räägi ilma internetita.</string>
+    <string name="onboarding_speak_body">Puudutage punast plokki ja rääkige. Sõnad ilmuvad rääkimise ajal ja kopeeritakse, kui lõpetate.</string>
+    <string name="onboarding_speak_tip">Kõne tuvastatakse selles telefonis. Miski ei lahku sellest.</string>
+    <string name="onboarding_keyboard_title">Dikteeri igas rakenduses.</string>
+    <string name="onboarding_keyboard_body">Lülitage OpenRamble Voice sisse Androidi klaviatuuriseadetes, et dikteerida otse WhatsAppi, Telegrami, Gmaili või märkmetesse.</string>
+    <string name="onboarding_keyboard_tip">Kiirseadetesse saate lisada ka paani „Dikteeri“ või avakuvale vidina.</string>
+    <string name="onboarding_share_title">Jaga häälsõnumeid.</string>
+    <string name="onboarding_share_body">Jagage mis tahes heli- või videosõnumit Telegramist, WhatsAppist või rakendusest Failid OpenRamble\'iga, et muuta see tekstiks, milles saate otsida.</string>
+    <string name="onboarding_share_tip">Puudutage dikteerimises mis tahes sõna, et kuulata heli alates sellest sõnast.</string>
+    <string name="onboarding_words_title">Õpeta oma sõnad selgeks.</string>
+    <string name="onboarding_words_body">Lisage seadetes nimed, tehnilised terminid ja kiirtekstid või tooge oma Maci sõnastik üle ühe lingiga.</string>
+    <string name="onboarding_words_tip">Kui räägite inglise keeles, öelge eelmise lause tagasivõtmiseks „scratch that“. Vene keeles öelge „отмени последнее“.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Sõnad (%1$d)</string>
+    <string name="words_tab_snippets">Kiirtekstid (%1$d)</string>
+    <string name="words_written_placeholder">Kirjapilt (nt OpenRamble)</string>
+    <string name="words_spoken_placeholder">Kõlab nagu (valikuline)</string>
+    <string name="words_add_word">Lisa sõna</string>
+    <string name="words_trigger_placeholder">Öeldav fraas (nt minu kalender)</string>
+    <string name="words_expansion_placeholder">Sisesta täpne tekst või link</string>
+    <string name="words_add_snippet">Lisa kiirtekst</string>
+    <string name="words_import_json">Impordi JSON</string>
+    <string name="words_paste_link">Kleebi link</string>
+    <string name="words_export">Ekspordi</string>
+    <string name="words_copy_link">Kopeeri link</string>
+    <string name="words_link_copied">Sünkroonimislink on kopeeritud.</string>
+    <string name="words_empty_words">Siia lisatud nimed, lühendid ja projektiterminid jäävad sellesse telefoni ning aitavad OpenRamble\'il neid õigesti kirjutada.</string>
+    <string name="words_empty_snippets">Kiirtekst muudab lühikese öeldud fraasi täpseks lingiks, aadressiks või malliks.</string>
+    <string name="words_heard_as">Kõlab nagu „%1$s“</string>
+    <string name="words_snippet_phrase">„%1$s“</string>
+    <string name="words_remove">Eemalda %1$s</string>
+    <string name="words_import_link_title">Impordi sünkroonimislink</string>
+    <string name="words_export_title">Ekspordi sõnastik</string>
+    <string name="dictionary_nothing_new">Midagi uut pole. Iga fraas on juba teie sõnastikus.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Lisati %1$d fraas.</item>
+        <item quantity="other">Lisati %1$d fraasi.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Muudeti %1$d fraas.</item>
+        <item quantity="other">Muudeti %1$d fraasi.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Lisatud: %1$d. Muudetud: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">See fail pole OpenRamble\'i sõnastik.</string>
+    <string name="dictionary_file_needs_newer">Selle sõnastikufaili jaoks on vaja OpenRamble\'i uuemat versiooni (vorming %1$d).</string>
+    <string name="dictionary_not_a_link">See pole OpenRamble\'i sõnastiku sünkroonimislink.</string>
+    <string name="dictionary_link_unreadable">Sõnastiku sünkroonimislinki ei õnnestunud lugeda.</string>
+    <string name="dictionary_link_needs_newer">Selle sõnastikulingi jaoks on vaja OpenRamble\'i uuemat versiooni (vorming %1$d).</string>
+    <string name="dictionary_link_too_large">Sõnastiku sünkroonimislink on liiga suur.</string>
+    <string name="dictionary_import_failed">Sõnastikku ei õnnestunud importida.</string>
+    <string name="dictionary_export_failed">Sõnastikku ei õnnestunud eksportida.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Kiirtekstid</string>
+    <string name="ime_recent">Viimased</string>
+    <string name="ime_tap_to_speak">Puudutage ja rääkige võrguta</string>
+    <string name="ime_tap_download">Puudutage, et kõnemudel saada</string>
+    <string name="ime_tap_allow_mic">Puudutage, et mikrofon lubada</string>
+    <string name="ime_listening">Kuulan · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Järgmine klaviatuur</string>
+    <string name="ime_undo">Tühista</string>
+    <string name="ime_space">Tühik</string>
+    <string name="ime_return">Sisestusklahv</string>
+    <string name="ime_backspace">Kustuta</string>
+    <string name="ime_snippets_hint">Lisage kiirtekste OpenRamble\'is.</string>
+    <string name="ime_recent_hint">Siia ilmuvad viimased dikteerimised. Sisestamiseks puudutage ühte neist.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Dikteeri</string>
+    <string name="widget_label">Dikteeri OpenRamble\'iga</string>
+    <string name="widget_description">Puudutage, et selles telefonis privaatselt dikteerida.</string>
+    <string name="notification_channel_recording">Dikteerimise salvestamine</string>
+    <string name="notification_recording_title">Kuulan selles telefonis</string>
+    <string name="notification_recording_text">Teie hääl jääb sellesse telefoni.</string>
+</resources>

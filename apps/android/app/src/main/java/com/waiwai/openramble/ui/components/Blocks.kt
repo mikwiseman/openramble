@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,8 +51,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.waiwai.openramble.R
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 
 private val BlockShape = RoundedCornerShape(Bauspiel.Radius.block)
@@ -101,7 +104,7 @@ fun InkButton(
             .padding(horizontal = if (wide) 24.dp else Bauspiel.Size.buttonPadding),
     ) {
         Text(
-            text = text,
+            text = labelCase(text),
             style = Bauspiel.Typography.label.textStyle(),
             color = if (enabled) palette.onInk else palette.grey,
             maxLines = 2,
@@ -155,7 +158,7 @@ fun SoftButton(
             .padding(horizontal = if (wide) 24.dp else Bauspiel.Size.buttonPadding),
     ) {
         Text(
-            text = text,
+            text = labelCase(text),
             style = Bauspiel.Typography.label.textStyle(),
             color = if (enabled) palette.ink else palette.grey,
             maxLines = 2,
@@ -203,7 +206,7 @@ fun QuietButton(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = text,
+                text = labelCase(text),
                 style = Bauspiel.Typography.label.textStyle(),
                 color = if (enabled) palette.ink else palette.grey,
                 maxLines = 1,
@@ -317,8 +320,11 @@ fun RecordBlock(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentDesc: String? = null,
 ) {
     val palette = BauspielPaletteCurrent
+    val description = contentDesc
+        ?: stringResource(if (recording) R.string.record_stop else R.string.record_start)
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -363,9 +369,7 @@ fun RecordBlock(
                     onClick()
                 },
             )
-            .semantics {
-                contentDescription = if (recording) "Stop recording" else "Start recording"
-            },
+            .semantics { contentDescription = description },
     ) {
         // 3D rim below face
         Box(
@@ -416,7 +420,7 @@ fun FieldBlock(
             onValueChange = onValueChange,
             singleLine = singleLine,
             maxLines = maxLines,
-            textStyle = Bauspiel.Typography.body.textStyle().copy(color = palette.ink),
+            textStyle = Bauspiel.Typography.body.contentStyle().copy(color = palette.ink),
             cursorBrush = SolidColor(palette.ink),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
@@ -526,7 +530,7 @@ fun BauspielSegment(
                     .padding(horizontal = Bauspiel.Size.segmentPadding),
             ) {
                 Text(
-                    text = label,
+                    text = labelCase(label),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = if (selected) palette.ink else palette.grey,
                     maxLines = 1,

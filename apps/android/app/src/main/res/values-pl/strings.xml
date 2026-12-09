@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Wstecz</string>
+    <string name="action_close">Zamknij</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_done">Gotowe</string>
+    <string name="action_delete">Usuń</string>
+    <string name="action_remove">Usuń</string>
+    <string name="action_import">Importuj</string>
+    <string name="action_try_again">Spróbuj ponownie</string>
+    <string name="action_copy">Kopiuj</string>
+    <string name="action_copied">Skopiowano</string>
+    <string name="action_share">Udostępnij</string>
+    <string name="action_edit">Edytuj</string>
+    <string name="action_search">Szukaj</string>
+    <string name="action_more">Więcej</string>
+    <string name="action_play">Odtwórz</string>
+    <string name="action_pause">Wstrzymaj</string>
+    <string name="action_stop">Zatrzymaj</string>
+    <string name="action_allow">Zezwól</string>
+    <string name="action_discard">Odrzuć</string>
+    <string name="record_start">Rozpocznij nagrywanie</string>
+    <string name="record_stop">Zatrzymaj nagrywanie</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Powiedz cokolwiek.</string>
+    <string name="home_empty_note">Kliknij czerwony przycisk, aby dyktować prywatnie na tym telefonie.</string>
+    <string name="home_search_placeholder">Szukaj w dyktowaniach</string>
+    <string name="home_close_search">Zamknij wyszukiwanie</string>
+    <string name="home_no_matches">Brak pasujących dyktowań.</string>
+    <string name="home_menu_open_file">Otwórz plik audio</string>
+    <string name="guide_title">Jak to działa</string>
+    <string name="settings_title">Ustawienia</string>
+    <string name="day_today">Dzisiaj</string>
+    <string name="day_yesterday">Wczoraj</string>
+    <string name="day_this_week">W tym tygodniu</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Słucham…</string>
+    <string name="state_writing">Zapisuję</string>
+    <string name="state_writing_progress">Zapisuję · %1$d%%</string>
+    <string name="state_writing_now">Zapisuję…</string>
+    <string name="state_kept">Zachowane</string>
+    <string name="state_nothing_heard">Nic nie usłyszano</string>
+    <string name="state_not_written">Nie zapisano</string>
+    <string name="failure_not_written">Nie udało się zapisać słów.</string>
+    <string name="failure_interrupted">Zapisywanie słów zostało przerwane.</string>
+    <string name="failure_recording_missing">Brakuje nagrania.</string>
+    <string name="failure_file_no_sound">W tym pliku nie ma dźwięku.</string>
+    <string name="failure_file_not_on_phone">Można otwierać tylko pliki zapisane na tym telefonie.</string>
+    <string name="failure_file_unreadable">Nie udało się otworzyć tego pliku w OpenRamble.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">Brak dostępu do mikrofonu</string>
+    <string name="notice_model_getting_ready">Model mowy jeszcze się przygotowuje.</string>
+    <string name="notice_too_short">Za krótko, by cokolwiek usłyszeć.</string>
+    <string name="notice_model_needed_for_files">Najpierw pobierz model mowy, a potem otwórz plik.</string>
+    <string name="notice_model_not_opened">Nie udało się otworzyć modelu mowy.</string>
+    <string name="notice_microphone_failed">Nie udało się włączyć mikrofonu.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">Model mowy jest pobierany jeden raz i zostaje na tym telefonie.</string>
+    <string name="setup_download">Pobierz · %1$d MB</string>
+    <string name="setup_progress">%1$d z %2$d MB</string>
+    <string name="setup_waiting_network">Czekam na sieć</string>
+    <string name="setup_less_than_minute">Została niecała minuta</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Zostało około %1$d min</item>
+        <item quantity="few">Zostało około %1$d min</item>
+        <item quantity="many">Zostało około %1$d min</item>
+        <item quantity="other">Zostało około %1$d min</item>
+    </plurals>
+    <string name="setup_checking">Sprawdzanie modelu</string>
+    <string name="setup_failed_stopped">Pobieranie zostało przerwane. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="setup_failed_damaged">Model mowy jest uszkodzony. Pobierz go ponownie.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Usunięte</string>
+    <string name="take_tap_word_hint">Kliknij dowolne słowo, aby je usłyszeć.</string>
+    <string name="take_nothing_heard">Nic nie usłyszano.</string>
+    <string name="take_write_again">Rozpoznaj ponownie</string>
+    <string name="take_share_audio">Udostępnij nagranie</string>
+    <string name="take_share_text">Udostępnij tekst</string>
+    <string name="take_delete_title">Usunąć to dyktowanie?</string>
+    <string name="take_delete_body">Słowa i nagranie zostaną usunięte z tego telefonu.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Klawiatura głosowa</string>
+    <string name="settings_keyboard_name">Klawiatura OpenRamble Voice</string>
+    <string name="settings_keyboard_on">Włączona. Przełącz klawiaturę w dowolnej aplikacji, aby dyktować bez internetu.</string>
+    <string name="settings_keyboard_off">Włącz ją w ustawieniach klawiatury Androida, aby dyktować w dowolnej aplikacji.</string>
+    <string name="settings_switch_keyboard">Zmień klawiaturę</string>
+    <string name="words_title">Twoje słowa</string>
+    <string name="settings_words_row">Słownik i wstawki głosowe</string>
+    <string name="settings_section_dictation">Dyktowanie</string>
+    <string name="settings_auto_copy">Kopiuj po zatrzymaniu</string>
+    <string name="settings_auto_copy_note">Prywatnie kopiuje każde dyktowanie, aby można było wkleić je w dowolnym miejscu.</string>
+    <string name="settings_paragraphs">Akapity i listy głosem</string>
+    <string name="settings_paragraphs_note">Dłuższa pauza po zdaniu zaczyna nowy akapit. Po angielsku lub rosyjsku możesz też powiedzieć „new paragraph” lub „bullet point” (po rosyjsku „новый абзац” lub „новый пункт”).</string>
+    <string name="settings_corrections">Poprawki w mowie</string>
+    <string name="settings_corrections_note">Powiedz „scratch that”, aby cofnąć poprzednie zdanie. Po rosyjsku powiedz „отмени последнее”. Działa, gdy mówisz po angielsku lub rosyjsku.</string>
+    <string name="settings_starter">Słownik startowy dla programistów</string>
+    <string name="settings_starter_note">Dla mowy po rosyjsku: słowa programistów, takie jak pull request i deploy, są zapisywane tak, jak pisze się je po angielsku.</string>
+    <string name="settings_section_model">Model mowy</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Silnik: %1$s · działa bez internetu</string>
+    <string name="settings_engine_default">procesor tego telefonu</string>
+    <string name="settings_remove_model">Usuń model</string>
+    <string name="settings_section_history">Historia</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">Na tym telefonie zapisano %1$d dyktowanie</item>
+        <item quantity="few">Na tym telefonie zapisano %1$d dyktowania</item>
+        <item quantity="many">Na tym telefonie zapisano %1$d dyktowań</item>
+        <item quantity="other">Na tym telefonie zapisano %1$d dyktowania</item>
+    </plurals>
+    <string name="settings_backup_note">Dyktowania nigdy nie trafiają do kopii zapasowych w chmurze.</string>
+    <string name="settings_clear_all">Usuń wszystko</string>
+    <string name="settings_clear_title">Usunąć wszystkie dyktowania?</string>
+    <string name="settings_clear_body">Wszystkie zapisane słowa i nagrania zostaną trwale usunięte z tego telefonu.</string>
+    <string name="settings_remove_model_title">Usunąć model mowy?</string>
+    <string name="settings_remove_model_body">Zwolni się %1$d MB. Możesz pobrać model ponownie w dowolnej chwili.</string>
+    <string name="settings_section_language">Język interfejsu</string>
+    <string name="language_note">To język samej aplikacji. Nie zmienia języka, w którym dyktujesz.</string>
+    <string name="settings_section_about">Prywatność i informacje</string>
+    <string name="settings_walkthrough">Pokaż wprowadzenie jeszcze raz</string>
+    <string name="settings_privacy_policy">Polityka prywatności</string>
+    <string name="settings_licences">Licencje open source</string>
+    <string name="licences_title">Licencje</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Wszystko dzieje się na tym telefonie</string>
+    <string name="guide_on_phone_body">OpenRamble rozpoznaje mowę własnym silnikiem na procesorze tego telefonu, korzystając z modelu %1$s. Po jednorazowym pobraniu modelu (%2$d MB) dyktowanie działa nawet w trybie samolotowym.</string>
+    <string name="guide_keyboard_title">Klawiatura głosowa w każdej aplikacji</string>
+    <string name="guide_keyboard_body">Włącz OpenRamble Voice w ustawieniach klawiatury Androida. Przełączaj się na nią, gdy chcesz dyktować prosto w aplikacjach Telegram, WhatsApp, Slack, Gmail lub Notatki.</string>
+    <string name="guide_clean_title">Clean Verbatim i polecenia</string>
+    <string name="guide_clean_body">Gdy mówisz po angielsku lub rosyjsku, wypełniacze i powtórzone słowa znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć poprzednie zdanie, „new paragraph”, aby zacząć akapit, lub „bullet point”, aby zacząć punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”. Dłuższa pauza po zdaniu zaczyna nowy akapit w każdym języku.</string>
+    <string name="guide_words_title">Kliknij dowolne słowo, aby je usłyszeć</string>
+    <string name="guide_words_body">Nagranie każdego dyktowania zostaje na tym telefonie, dopóki go nie usuniesz. Otwórz dyktowanie i kliknij dowolne słowo, aby odsłuchać nagranie od tego miejsca.</string>
+    <string name="guide_share_title">Udostępniaj wiadomości głosowe</string>
+    <string name="guide_share_body">Udostępnij do OpenRamble wiadomość głosową lub wideo z aplikacji Telegram, WhatsApp lub Pliki, a słowa zostaną zapisane na tym telefonie, bez internetu.</string>
+    <string name="guide_sync_title">Twoje słowa i synchronizacja z Makiem</string>
+    <string name="guide_sync_body">Naucz OpenRamble imion, nazw produktów i wstawek głosowych: Ustawienia → Twoje słowa. Importuj lub eksportuj ten sam plik JSON albo link openramble://, których OpenRamble używa na Macu i iPhonie. Nic nie przechodzi przez chmurę.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Pomiń</string>
+    <string name="onboarding_next">Dalej</string>
+    <string name="onboarding_start">Zacznij mówić</string>
+    <string name="onboarding_speak_title">Mów bez internetu.</string>
+    <string name="onboarding_speak_body">Kliknij czerwony przycisk i mów. Słowa pojawiają się, gdy mówisz, i są kopiowane, kiedy skończysz.</string>
+    <string name="onboarding_speak_tip">Mowa jest rozpoznawana na tym telefonie. Nic go nie opuszcza.</string>
+    <string name="onboarding_keyboard_title">Dyktuj w każdej aplikacji.</string>
+    <string name="onboarding_keyboard_body">Włącz OpenRamble Voice w ustawieniach klawiatury Androida, aby dyktować prosto w aplikacjach WhatsApp, Telegram, Gmail lub Notatki.</string>
+    <string name="onboarding_keyboard_tip">Możesz też dodać kafelek „Dyktuj” do Szybkich ustawień albo widżet do ekranu głównego.</string>
+    <string name="onboarding_share_title">Udostępniaj wiadomości głosowe.</string>
+    <string name="onboarding_share_body">Udostępnij do OpenRamble dowolną wiadomość audio lub wideo z aplikacji Telegram, WhatsApp lub Pliki, aby zamienić ją w tekst, który można przeszukiwać.</string>
+    <string name="onboarding_share_tip">Kliknij dowolne słowo w dyktowaniu, aby odsłuchać nagranie od tego słowa.</string>
+    <string name="onboarding_words_title">Naucz OpenRamble swoich słów.</string>
+    <string name="onboarding_words_body">Dodaj imiona, terminy techniczne i wstawki głosowe w Ustawieniach albo przenieś słownik z Maca jednym linkiem.</string>
+    <string name="onboarding_words_tip">Gdy mówisz po angielsku, powiedz „scratch that”, aby cofnąć poprzednie zdanie. Po rosyjsku powiedz „отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Słowa (%1$d)</string>
+    <string name="words_tab_snippets">Wstawki (%1$d)</string>
+    <string name="words_written_placeholder">Pisz jako (np. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Słyszane jako (opcjonalnie)</string>
+    <string name="words_add_word">Dodaj słowo</string>
+    <string name="words_trigger_placeholder">Fraza (np. mój kalendarz)</string>
+    <string name="words_expansion_placeholder">Tekst lub link do wstawienia</string>
+    <string name="words_add_snippet">Dodaj wstawkę</string>
+    <string name="words_import_json">Importuj JSON</string>
+    <string name="words_paste_link">Wklej link</string>
+    <string name="words_export">Eksportuj</string>
+    <string name="words_copy_link">Kopiuj link</string>
+    <string name="words_link_copied">Skopiowano link synchronizacji.</string>
+    <string name="words_empty_words">Imiona, skróty i nazwy projektów, które tu dodasz, zostają na tym telefonie i pomagają OpenRamble pisać je poprawnie.</string>
+    <string name="words_empty_snippets">Wstawka głosowa zamienia krótką wypowiedzianą frazę w dokładny link, adres lub szablon.</string>
+    <string name="words_heard_as">Słyszane jako „%1$s”</string>
+    <string name="words_snippet_phrase">„%1$s”</string>
+    <string name="words_remove">Usuń %1$s</string>
+    <string name="words_import_link_title">Importuj link synchronizacji</string>
+    <string name="words_export_title">Eksportuj słownik</string>
+    <string name="dictionary_nothing_new">Nic nowego. Wszystkie frazy są już w Twoim słowniku.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">Dodano %1$d frazę.</item>
+        <item quantity="few">Dodano %1$d frazy.</item>
+        <item quantity="many">Dodano %1$d fraz.</item>
+        <item quantity="other">Dodano %1$d frazy.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">Zmieniono %1$d frazę.</item>
+        <item quantity="few">Zmieniono %1$d frazy.</item>
+        <item quantity="many">Zmieniono %1$d fraz.</item>
+        <item quantity="other">Zmieniono %1$d frazy.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Dodano: %1$d. Zmieniono: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Ten plik nie jest słownikiem OpenRamble.</string>
+    <string name="dictionary_file_needs_newer">Ten plik słownika wymaga nowszej wersji OpenRamble (format %1$d).</string>
+    <string name="dictionary_not_a_link">To nie jest link synchronizacji słownika OpenRamble.</string>
+    <string name="dictionary_link_unreadable">Nie udało się odczytać linku synchronizacji słownika.</string>
+    <string name="dictionary_link_needs_newer">Ten link słownika wymaga nowszej wersji OpenRamble (format %1$d).</string>
+    <string name="dictionary_link_too_large">Link synchronizacji słownika jest za duży.</string>
+    <string name="dictionary_import_failed">Nie udało się zaimportować słownika.</string>
+    <string name="dictionary_export_failed">Nie udało się wyeksportować słownika.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Wstawki</string>
+    <string name="ime_recent">Ostatnie</string>
+    <string name="ime_tap_to_speak">Kliknij i mów bez internetu</string>
+    <string name="ime_tap_download">Kliknij, aby pobrać model mowy</string>
+    <string name="ime_tap_allow_mic">Kliknij, aby zezwolić na mikrofon</string>
+    <string name="ime_listening">Słucham · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Następna klawiatura</string>
+    <string name="ime_undo">Cofnij</string>
+    <string name="ime_space">Spacja</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Usuń</string>
+    <string name="ime_snippets_hint">Dodaj wstawki głosowe w OpenRamble.</string>
+    <string name="ime_recent_hint">Tu pojawią się ostatnie dyktowania. Kliknij jedno, aby je wstawić.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Dyktuj</string>
+    <string name="widget_label">Dyktowanie OpenRamble</string>
+    <string name="widget_description">Kliknij, aby dyktować prywatnie na tym telefonie.</string>
+    <string name="notification_channel_recording">Nagrywanie dyktowania</string>
+    <string name="notification_recording_title">Słucham na tym telefonie</string>
+    <string name="notification_recording_text">Twój głos zostaje na tym telefonie.</string>
+</resources>

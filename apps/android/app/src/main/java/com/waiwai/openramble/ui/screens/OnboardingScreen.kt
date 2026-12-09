@@ -1,5 +1,6 @@
 package com.waiwai.openramble.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,47 +25,50 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.waiwai.openramble.R
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
 
 private data class WalkthroughPage(
     val sign: BauspielSign,
-    val title: String,
-    val body: String,
-    val tip: String,
+    @StringRes val title: Int,
+    @StringRes val body: Int,
+    @StringRes val tip: Int,
 )
 
 private val PAGES = listOf(
     WalkthroughPage(
         sign = BauspielSign.RECORD,
-        title = "speak offline.",
-        body = "Tap the red block and talk. Your words appear while you speak, cleaned up and copied when you stop.",
-        tip = "Speech recognition runs on this phone. Nothing leaves it.",
+        title = R.string.onboarding_speak_title,
+        body = R.string.onboarding_speak_body,
+        tip = R.string.onboarding_speak_tip,
     ),
     WalkthroughPage(
         sign = BauspielSign.SKYLINE,
-        title = "dictate in any app.",
-        body = "Turn on OpenRamble Voice in Android keyboard settings to dictate directly into WhatsApp, Telegram, Gmail, or Notes.",
-        tip = "You can also add the Dictate Quick Settings tile or home screen widget.",
+        title = R.string.onboarding_keyboard_title,
+        body = R.string.onboarding_keyboard_body,
+        tip = R.string.onboarding_keyboard_tip,
     ),
     WalkthroughPage(
         sign = BauspielSign.DOTS,
-        title = "share voice messages.",
-        body = "Share any audio or video message from Telegram, WhatsApp, or Files to OpenRamble to turn it into searchable text.",
-        tip = "Tap any word in a take to hear the recording from that exact word.",
+        title = R.string.onboarding_share_title,
+        body = R.string.onboarding_share_body,
+        tip = R.string.onboarding_share_tip,
     ),
     WalkthroughPage(
         sign = BauspielSign.DONE,
-        title = "teach it your words.",
-        body = "Add names, technical terms, and voice snippets in Settings, or import your Mac dictionary with a single link.",
-        tip = "Say \"scratch that\" to remove the last sentence.",
+        title = R.string.onboarding_words_title,
+        body = R.string.onboarding_words_body,
+        tip = R.string.onboarding_words_tip,
     ),
 )
 
@@ -89,7 +93,7 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            QuietButton(text = "skip", onClick = onFinish)
+            QuietButton(text = stringResource(R.string.onboarding_skip), onClick = onFinish)
         }
 
         Spacer(Modifier.weight(1f))
@@ -101,19 +105,19 @@ fun OnboardingScreen(
         ) {
             SignView(current.sign, size = 36.dp)
             Text(
-                text = current.title,
+                text = labelResource(current.title),
                 style = Bauspiel.Typography.title.textStyle(),
                 color = palette.ink,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = current.body,
+                text = stringResource(current.body),
                 style = Bauspiel.Typography.body.textStyle(),
                 color = palette.ink,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = current.tip,
+                text = stringResource(current.tip),
                 style = Bauspiel.Typography.note.textStyle(),
                 color = palette.grey,
                 textAlign = TextAlign.Center,
@@ -138,7 +142,9 @@ fun OnboardingScreen(
         }
 
         InkButton(
-            text = if (page < PAGES.lastIndex) "next" else "start speaking",
+            text = stringResource(
+                if (page < PAGES.lastIndex) R.string.onboarding_next else R.string.onboarding_start,
+            ),
             wide = true,
             onClick = {
                 if (page < PAGES.lastIndex) {

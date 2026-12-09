@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.BuildConfig
 import com.waiwai.openramble.R
@@ -41,6 +44,7 @@ import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.ModelSetup
+import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.IconBlock
@@ -48,6 +52,8 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.isolated
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
@@ -58,6 +64,7 @@ fun SettingsScreen(
     modelSetup: ModelSetup,
     dictation: DictationController,
     onOpenWords: () -> Unit,
+    onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
@@ -73,6 +80,7 @@ fun SettingsScreen(
 
     var confirmClearTakes by remember { mutableStateOf(false) }
     var confirmRemoveModel by remember { mutableStateOf(false) }
+    val megabytes = DownloadPace.megabytes(modelSetup.byteCount)
 
     val imm = remember { context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }
     val imeEnabled = remember(imm) {
@@ -94,11 +102,11 @@ fun SettingsScreen(
         ) {
             IconBlock(
                 iconRes = R.drawable.bs_ic_back,
-                contentDesc = "Back",
+                contentDesc = stringResource(R.string.action_back),
                 onClick = onBack,
             )
             Text(
-                text = "settings",
+                text = labelResource(R.string.settings_title),
                 style = Bauspiel.Typography.title.textStyle(),
                 color = palette.ink,
                 modifier = Modifier
@@ -113,7 +121,7 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
         ) {
-            SectionHeader("voice keyboard")
+            SectionHeader(R.string.settings_section_keyboard)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -134,16 +142,14 @@ fun SettingsScreen(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "OpenRamble Voice Keyboard",
+                        text = stringResource(R.string.settings_keyboard_name),
                         style = Bauspiel.Typography.body.textStyle(),
                         color = palette.ink,
                     )
                     Text(
-                        text = if (imeEnabled) {
-                            "Enabled. Switch keyboards in any app to dictate offline."
-                        } else {
-                            "Turn on in Android keyboard settings to dictate in any app."
-                        },
+                        text = stringResource(
+                            if (imeEnabled) R.string.settings_keyboard_on else R.string.settings_keyboard_off,
+                        ),
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
                     )
@@ -161,70 +167,83 @@ fun SettingsScreen(
             }
             if (imeEnabled) {
                 SoftButton(
-                    text = "switch keyboard",
+                    text = stringResource(R.string.settings_switch_keyboard),
                     onClick = { imm?.showInputMethodPicker() },
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
-            SectionHeader("your words")
+            SectionHeader(R.string.words_title)
             NavRow(
-                title = "Dictionary & voice snippets",
+                title = stringResource(R.string.settings_words_row),
                 trailing = "${words.size + snippets.size}",
                 onClick = onOpenWords,
             )
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
-            SectionHeader("dictation")
+            SectionHeader(R.string.settings_section_dictation)
             ToggleRow(
-                title = "Auto-copy after stopping",
-                note = "Copies each take privately so you can paste anywhere.",
+                title = stringResource(R.string.settings_auto_copy),
+                note = stringResource(R.string.settings_auto_copy_note),
                 checked = state.autoCopy,
                 onCheckedChange = { settings.setAutoCopy(it) },
             )
             ToggleRow(
-                title = "Paragraphs & spoken lists",
-                note = "Adds paragraph breaks on long pauses and formats spoken bullets.",
+                title = stringResource(R.string.settings_paragraphs),
+                note = stringResource(R.string.settings_paragraphs_note),
                 checked = state.proseMode,
                 onCheckedChange = { settings.setProseMode(it) },
             )
             ToggleRow(
-                title = "Spoken corrections",
-                note = "Say \"scratch that\" or \"отмена\" to remove the previous sentence.",
+                title = stringResource(R.string.settings_corrections),
+                note = stringResource(R.string.settings_corrections_note),
                 checked = state.spokenCorrections,
                 onCheckedChange = { settings.setSpokenCorrections(it) },
             )
             ToggleRow(
-                title = "Developer starter dictionary",
-                note = "Recognizes common engineering terms alongside Russian and English.",
+                title = stringResource(R.string.settings_starter),
+                note = stringResource(R.string.settings_starter_note),
                 checked = state.includeStarterDictionary,
                 onCheckedChange = { settings.setIncludeStarterDictionary(it) },
             )
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
-            SectionHeader("voice model")
+            SectionHeader(R.string.settings_section_model)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(vertical = 10.dp),
             ) {
                 Text(
-                    text = "${modelSetup.modelName} · ${DownloadPace.size(modelSetup.byteCount)}",
+                    text = stringResource(
+                        R.string.model_name_and_size,
+                        isolated(modelSetup.modelName),
+                        megabytes,
+                    ),
                     style = Bauspiel.Typography.body.textStyle(),
                     color = palette.ink,
                 )
-                val kernelLabel = ui.kernels.ifEmpty { "on-device cpu" }
                 Text(
-                    text = "Engine kernels: $kernelLabel · 100% offline",
+                    text = stringResource(
+                        R.string.settings_engine_line,
+                        if (ui.kernels.isEmpty()) {
+                            stringResource(R.string.settings_engine_default)
+                        } else {
+                            isolated(ui.kernels)
+                        },
+                    ),
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
                 Spacer(Modifier.height(4.dp))
-                QuietButton(text = "remove model", onClick = { confirmRemoveModel = true })
+                QuietButton(
+                    text = stringResource(R.string.settings_remove_model),
+                    onClick = { confirmRemoveModel = true },
+                )
             }
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
-            SectionHeader("history")
+            SectionHeader(R.string.settings_section_history)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -233,37 +252,44 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${takes.size} takes saved on this phone",
+                        text = pluralStringResource(R.plurals.settings_takes_saved, takes.size, takes.size),
                         style = Bauspiel.Typography.body.textStyle(),
                         color = palette.ink,
                     )
                     Text(
-                        text = "Recordings are excluded from cloud backup.",
+                        text = stringResource(R.string.settings_backup_note),
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
                     )
                 }
                 if (takes.isNotEmpty()) {
-                    QuietButton(text = "clear all", onClick = { confirmClearTakes = true })
+                    QuietButton(
+                        text = stringResource(R.string.settings_clear_all),
+                        onClick = { confirmClearTakes = true },
+                    )
                 }
             }
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
-            SectionHeader("privacy & about")
-            NavRow(title = "How It Works", onClick = onOpenGuide)
-            NavRow(title = "Show walkthrough again", onClick = onReplayWalkthrough)
+            SectionHeader(R.string.settings_section_language)
+            NavRow(title = AppLanguage.name(AppLanguage.current(context)), onClick = onOpenLanguage)
+
+            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            SectionHeader(R.string.settings_section_about)
+            NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
+            NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
             NavRow(
-                title = "Privacy policy",
+                title = stringResource(R.string.settings_privacy_policy),
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
                     runCatching { context.startActivity(intent) }
                 },
             )
-            NavRow(title = "Open-source licences", onClick = onOpenLicenses)
+            NavRow(title = stringResource(R.string.settings_licences), onClick = onOpenLicenses)
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "OpenRamble ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                text = isolated("OpenRamble ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = palette.grey,
                 modifier = Modifier.padding(bottom = 32.dp),
@@ -275,24 +301,32 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmClearTakes = false },
             containerColor = palette.page,
-            title = { Text("clear all takes?", style = Bauspiel.Typography.heading.textStyle(), color = palette.ink) },
+            title = {
+                Text(
+                    labelResource(R.string.settings_clear_title),
+                    style = Bauspiel.Typography.heading.textStyle(),
+                    color = palette.ink,
+                )
+            },
             text = {
                 Text(
-                    "All saved transcripts and audio recordings will be permanently deleted from this phone.",
+                    stringResource(R.string.settings_clear_body),
                     style = Bauspiel.Typography.note.textStyle(),
                     color = palette.grey,
                 )
             },
             confirmButton = {
                 InkButton(
-                    text = "clear all",
+                    text = stringResource(R.string.settings_clear_all),
                     onClick = {
                         confirmClearTakes = false
                         dictation.store.clearAll()
                     },
                 )
             },
-            dismissButton = { QuietButton(text = "cancel", onClick = { confirmClearTakes = false }) },
+            dismissButton = {
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmClearTakes = false })
+            },
         )
     }
 
@@ -300,17 +334,23 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmRemoveModel = false },
             containerColor = palette.page,
-            title = { Text("remove voice model?", style = Bauspiel.Typography.heading.textStyle(), color = palette.ink) },
+            title = {
+                Text(
+                    labelResource(R.string.settings_remove_model_title),
+                    style = Bauspiel.Typography.heading.textStyle(),
+                    color = palette.ink,
+                )
+            },
             text = {
                 Text(
-                    "Frees ${DownloadPace.size(modelSetup.byteCount)}. You can download it again anytime.",
+                    stringResource(R.string.settings_remove_model_body, megabytes),
                     style = Bauspiel.Typography.note.textStyle(),
                     color = palette.grey,
                 )
             },
             confirmButton = {
                 InkButton(
-                    text = "remove",
+                    text = stringResource(R.string.action_remove),
                     onClick = {
                         confirmRemoveModel = false
                         modelSetup.removeModel()
@@ -318,16 +358,18 @@ fun SettingsScreen(
                     },
                 )
             },
-            dismissButton = { QuietButton(text = "cancel", onClick = { confirmRemoveModel = false }) },
+            dismissButton = {
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmRemoveModel = false })
+            },
         )
     }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SectionHeader(@StringRes title: Int) {
     val palette = BauspielPaletteCurrent
     Text(
-        text = title,
+        text = labelResource(title),
         style = Bauspiel.Typography.smallLabel.textStyle(),
         color = palette.grey,
         modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),

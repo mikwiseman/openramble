@@ -1,5 +1,6 @@
 package com.waiwai.openramble.model
 
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -109,7 +110,8 @@ class DownloadPace(
         return nowMs - last >= stallAfterMs
     }
 
-    fun left(total: Long, nowMs: Long): String? {
+    /** Whole minutes until the download is done, 0 for under a minute, null while the pace is unknown. */
+    fun minutesLeft(total: Long, nowMs: Long): Int? {
         if (samples.size < 2) return null
         val first = samples.first()
         val last = samples.last()
@@ -118,16 +120,16 @@ class DownloadPace(
         val rate = (last.bytes - first.bytes).toDouble() / elapsedSec
         if (rate <= 0.0) return null
         val remainingSec = max(0L, total - last.bytes).toDouble() / rate
-        if (remainingSec < 60.0) return "less than a minute left"
-        return "about ${(remainingSec / 60.0).roundToInt()} min left"
+        if (remainingSec < 60.0) return 0
+        return (remainingSec / 60.0).roundToInt()
     }
 
     companion object {
-        fun sizes(received: Long, total: Long): String =
-            "${received / 1_000_000L} of ${size(total)}"
+        /** A size in whole megabytes, as it is shown. */
+        fun megabytes(bytes: Long): Int = (bytes.toDouble() / 1_000_000.0).roundToInt()
 
-        fun size(bytes: Long): String =
-            "${(bytes.toDouble() / 1_000_000.0).roundToInt()} MB"
+        /** Megabytes received so far, rounded down so the count never runs ahead of the download. */
+        fun megabytesReceived(received: Long): Int = (received / 1_000_000L).toInt()
     }
 }
 
@@ -138,9 +140,28 @@ object TimeFormatting {
         val m = (total % 3600) / 60
         val s = total % 60
         return if (h > 0) {
-            "%d:%02d:%02d".format(h, m, s)
+            String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
         } else {
-            "%d:%02d".format(m, s)
+            String.format(Locale.ROOT, "%d:%02d", m, s)
         }
+    }
+}
+
+/** Which way a piece of the person's own text runs. */
+object TextFlow {
+    /** True when the first letter of [text] belongs to a right-to-left script (Hebrew, Arabic). */
+    fun isRightToLeft(text: String): Boolean {
+        var index = 0
+        while (index < text.length) {
+            val point = text.codePointAt(index)
+            when (Character.getDirectionality(point)) {
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC,
+                -> return true
+            }
+            index += Character.charCount(point)
+        }
+        return false
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,14 +44,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.TakeState
+import com.waiwai.openramble.model.TextFlow
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.CopyBlock
@@ -59,8 +66,10 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
@@ -95,7 +104,11 @@ fun TakeScreen(
                 .fillMaxSize()
                 .background(palette.page),
         ) {
-            Text("deleted", style = Bauspiel.Typography.title.textStyle(), color = palette.grey)
+            Text(
+                labelResource(R.string.take_deleted),
+                style = Bauspiel.Typography.title.textStyle(),
+                color = palette.grey,
+            )
         }
         return
     }
@@ -129,7 +142,7 @@ fun TakeScreen(
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, draftText)
         }
-        context.startActivity(Intent.createChooser(intent, "Share Text"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.take_share_text)))
     }
 
     fun shareAudio() {
@@ -140,7 +153,7 @@ fun TakeScreen(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Share Audio"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.take_share_audio)))
     }
 
     Column(
@@ -159,7 +172,7 @@ fun TakeScreen(
         ) {
             IconBlock(
                 iconRes = R.drawable.bs_ic_back,
-                contentDesc = "Back",
+                contentDesc = stringResource(R.string.action_back),
                 onClick = {
                     if (editing && draftText != take.text) {
                         dictation.store.update(take.id) { it.copy(text = draftText) }
@@ -173,7 +186,7 @@ fun TakeScreen(
                     .padding(horizontal = 8.dp),
             ) {
                 Text(
-                    text = take.metaLabel(),
+                    text = Wording.takeMeta(context, take),
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
@@ -181,7 +194,7 @@ fun TakeScreen(
             if (take.hasWords) {
                 if (editing) {
                     InkButton(
-                        text = "done",
+                        text = stringResource(R.string.action_done),
                         onClick = {
                             dictation.store.update(take.id) { it.copy(text = draftText) }
                             editing = false
@@ -190,13 +203,13 @@ fun TakeScreen(
                 } else {
                     IconBlock(
                         iconRes = R.drawable.bs_ic_edit,
-                        contentDesc = "Edit",
+                        contentDesc = stringResource(R.string.action_edit),
                         onClick = { editing = true },
                     )
                     CopyBlock(onCopy = { dictation.copyTake(take) })
                     IconBlock(
                         iconRes = R.drawable.bs_ic_share,
-                        contentDesc = "Share",
+                        contentDesc = stringResource(R.string.action_share),
                         onClick = { shareText() },
                     )
                 }
@@ -219,7 +232,7 @@ fun TakeScreen(
                     ) {
                         WritingDots(dotSize = 6.dp)
                         Text(
-                            text = "writing…",
+                            text = labelResource(R.string.state_writing_now),
                             style = Bauspiel.Typography.smallLabel.textStyle(),
                             color = palette.ink,
                         )
@@ -229,7 +242,7 @@ fun TakeScreen(
                     BasicTextField(
                         value = draftText,
                         onValueChange = { draftText = it },
-                        textStyle = wordRole.textStyle().copy(color = palette.ink),
+                        textStyle = wordRole.contentStyle().copy(color = palette.ink),
                         cursorBrush = SolidColor(palette.ink),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -237,31 +250,37 @@ fun TakeScreen(
                 take.state == TakeState.WRITTEN && take.words.isNotEmpty() && audioFile != null -> {
                     // Word-synced view: tap any word to jump audio right to it; spoken words turn ink.
                     val isActivePlayback = playback.isPlaying || playback.positionSec > 0.0
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        take.words.forEach { w ->
-                            val spoken = !isActivePlayback || playback.positionSec >= w.startSec
-                            val isCurrent = isActivePlayback &&
-                                playback.positionSec >= w.startSec &&
-                                playback.positionSec <= w.endSec + 0.15
-                            Text(
-                                text = w.text,
-                                style = wordRole.textStyle(),
-                                color = if (spoken) palette.ink else palette.grey,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(Bauspiel.Radius.block))
-                                    .background(if (isCurrent) palette.soft else androidx.compose.ui.graphics.Color.Transparent)
-                                    .clickable { player.playFrom(audioFile, w.startSec) }
-                                    .padding(horizontal = 2.dp),
-                            )
+                    // The words run the way the take was spoken, whatever language the app is in.
+                    val wordsDirection = remember(take.text) {
+                        if (TextFlow.isRightToLeft(take.text)) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides wordsDirection) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            take.words.forEach { w ->
+                                val spoken = !isActivePlayback || playback.positionSec >= w.startSec
+                                val isCurrent = isActivePlayback &&
+                                    playback.positionSec >= w.startSec &&
+                                    playback.positionSec <= w.endSec + 0.15
+                                Text(
+                                    text = w.text,
+                                    style = wordRole.contentStyle(),
+                                    color = if (spoken) palette.ink else palette.grey,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(Bauspiel.Radius.block))
+                                        .background(if (isCurrent) palette.soft else Color.Transparent)
+                                        .clickable { player.playFrom(audioFile, w.startSec) }
+                                        .padding(horizontal = 2.dp),
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Tap any word to hear it.",
+                        text = stringResource(R.string.take_tap_word_hint),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -269,25 +288,29 @@ fun TakeScreen(
                 take.state == TakeState.WRITTEN -> {
                     Text(
                         text = take.text,
-                        style = wordRole.textStyle(),
+                        style = wordRole.contentStyle(),
                         color = palette.ink,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 take.state == TakeState.SILENT -> {
                     Text(
-                        text = "nothing heard.",
+                        text = labelResource(R.string.take_nothing_heard),
                         style = Bauspiel.Typography.heading.textStyle(),
                         color = palette.grey,
                     )
                 }
                 take.state == TakeState.FAILED -> {
                     Text(
-                        text = take.errorDetail ?: "The words could not be written.",
+                        text = stringResource(Wording.failure(take.failure)),
                         style = Bauspiel.Typography.body.textStyle(),
                         color = palette.ink,
                     )
                     Spacer(Modifier.height(12.dp))
-                    SoftButton(text = "try again", onClick = { dictation.rewriteTake(take.id) })
+                    SoftButton(
+                        text = stringResource(R.string.action_try_again),
+                        onClick = { dictation.rewriteTake(take.id) },
+                    )
                 }
             }
         }
@@ -304,28 +327,33 @@ fun TakeScreen(
                 if (audioFile != null) {
                     val total = (if (playback.durationSec > 0.0) playback.durationSec else take.durationSec)
                         .coerceAtLeast(0.1)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        IconBlock(
-                            iconRes = if (playback.isPlaying) R.drawable.bs_ic_pause else R.drawable.bs_ic_play,
-                            contentDesc = if (playback.isPlaying) "Pause" else "Play",
-                            onClick = { player.toggle(audioFile) },
-                        )
-                        BauspielScrubber(
-                            fraction = (playback.positionSec / total).toFloat().coerceIn(0f, 1f),
-                            onSeek = { frac -> player.seekTo(audioFile, frac * total) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = TimeFormatting.duration(
-                                if (playback.isPlaying || playback.positionSec > 0.0) playback.positionSec else total,
-                            ),
-                            style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
-                        )
+                    // Playback runs left to right in every language, as on any player.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            IconBlock(
+                                iconRes = if (playback.isPlaying) R.drawable.bs_ic_pause else R.drawable.bs_ic_play,
+                                contentDesc = stringResource(
+                                    if (playback.isPlaying) R.string.action_pause else R.string.action_play,
+                                ),
+                                onClick = { player.toggle(audioFile) },
+                            )
+                            BauspielScrubber(
+                                fraction = (playback.positionSec / total).toFloat().coerceIn(0f, 1f),
+                                onSeek = { frac -> player.seekTo(audioFile, frac * total) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = TimeFormatting.duration(
+                                    if (playback.isPlaying || playback.positionSec > 0.0) playback.positionSec else total,
+                                ),
+                                style = Bauspiel.Typography.meta.textStyle(),
+                                color = palette.grey,
+                            )
+                        }
                     }
                 }
 
@@ -334,13 +362,23 @@ fun TakeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // The two wrap under each other in a longer language, so Delete always stays on screen.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
                         if (audioFile != null) {
-                            QuietButton(text = "write again", onClick = { dictation.rewriteTake(take.id) })
-                            QuietButton(text = "share audio", onClick = { shareAudio() })
+                            QuietButton(
+                                text = stringResource(R.string.take_write_again),
+                                onClick = { dictation.rewriteTake(take.id) },
+                            )
+                            QuietButton(
+                                text = stringResource(R.string.take_share_audio),
+                                onClick = { shareAudio() },
+                            )
                         }
                     }
-                    QuietButton(text = "delete", onClick = { confirmDelete = true })
+                    QuietButton(text = stringResource(R.string.action_delete), onClick = { confirmDelete = true })
                 }
             }
         }
@@ -352,21 +390,21 @@ fun TakeScreen(
             containerColor = palette.page,
             title = {
                 Text(
-                    "delete take?",
+                    labelResource(R.string.take_delete_title),
                     style = Bauspiel.Typography.heading.textStyle(),
                     color = palette.ink,
                 )
             },
             text = {
                 Text(
-                    "The words and recording will be removed from this phone.",
+                    stringResource(R.string.take_delete_body),
                     style = Bauspiel.Typography.note.textStyle(),
                     color = palette.grey,
                 )
             },
             confirmButton = {
                 InkButton(
-                    text = "delete",
+                    text = stringResource(R.string.action_delete),
                     onClick = {
                         confirmDelete = false
                         player.stop()
@@ -376,7 +414,7 @@ fun TakeScreen(
                 )
             },
             dismissButton = {
-                QuietButton(text = "cancel", onClick = { confirmDelete = false })
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmDelete = false })
             },
         )
     }

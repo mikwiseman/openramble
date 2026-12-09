@@ -31,8 +31,9 @@ class RecordingService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
-                ensureChannel()
-                val notification = buildNotification()
+                val strings = AppLanguage.localized(this)
+                ensureChannel(strings)
+                val notification = buildNotification(strings)
                 val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 } else {
@@ -44,21 +45,20 @@ class RecordingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun ensureChannel() {
+    /** Made again on every start: that is how the channel's name follows the app's language. */
+    private fun ensureChannel(strings: Context) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.notification_channel_recording),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                setShowBadge(false)
-            }
-            nm.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            strings.getString(R.string.notification_channel_recording),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setShowBadge(false)
         }
+        nm.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(): Notification {
+    private fun buildNotification(strings: Context): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             1,
@@ -73,12 +73,12 @@ class RecordingService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_openramble)
-            .setContentTitle(getString(R.string.notification_recording_title))
-            .setContentText("Your voice stays on this device.")
+            .setContentTitle(strings.getString(R.string.notification_recording_title))
+            .setContentText(strings.getString(R.string.notification_recording_text))
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openIntent)
-            .addAction(0, getString(R.string.notification_stop_action), stopIntent)
+            .addAction(0, strings.getString(R.string.action_stop), stopIntent)
             .build()
     }
 

@@ -1,8 +1,10 @@
 package com.waiwai.openramble
 
+import com.waiwai.openramble.model.DayLabel
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.Take
+import com.waiwai.openramble.model.TakeFailure
 import com.waiwai.openramble.model.TakeGrouping
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TakeStore
@@ -12,6 +14,7 @@ import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.WavFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,11 +50,13 @@ class PresentationAndStoreTest {
         val pace = DownloadPace(stallAfterMs = 10_000L)
         pace.note(0L, 0L)
         pace.note(20_000_000L, 4_000L) // 5 MB/s
-        assertEquals("less than a minute left", pace.left(total = 100_000_000L, nowMs = 4_000L))
-        assertEquals("about 2 min left", pace.left(total = 620_000_000L, nowMs = 4_000L))
+        assertEquals(0, pace.minutesLeft(total = 100_000_000L, nowMs = 4_000L))
+        assertEquals(2, pace.minutesLeft(total = 620_000_000L, nowMs = 4_000L))
+        assertNull(DownloadPace().minutesLeft(total = 620_000_000L, nowMs = 4_000L))
         assertFalse(pace.isStalled(nowMs = 13_000L))
         assertTrue(pace.isStalled(nowMs = 14_500L))
-        assertEquals("213 of 486 MB", DownloadPace.sizes(213_000_000L, 486_280_032L))
+        assertEquals(213, DownloadPace.megabytesReceived(213_900_000L))
+        assertEquals(486, DownloadPace.megabytes(486_280_032L))
     }
 
     @Test
@@ -59,8 +64,10 @@ class PresentationAndStoreTest {
         assertEquals(WordsSize.LARGE, WordsSize.forText("Short take."))
         assertEquals(WordsSize.MEDIUM, WordsSize.forText("a".repeat(200)))
         assertEquals(WordsSize.SMALL, WordsSize.forText("a".repeat(700)))
-        assertEquals("writing", WritingLine.label(null))
-        assertEquals("writing · 42%", WritingLine.label(0.42f))
+        assertNull(WritingLine.percent(null))
+        assertNull(WritingLine.percent(0f))
+        assertEquals(42, WritingLine.percent(0.42f))
+        assertEquals(99, WritingLine.percent(1f))
         assertEquals("0:05", TimeFormatting.duration(5.2))
         assertEquals("1:02:03", TimeFormatting.duration(3723.0))
     }
@@ -79,8 +86,32 @@ class PresentationAndStoreTest {
             text = "Ship Android app",
             state = TakeState.WRITTEN,
         )
-        val groups = TakeGrouping.groupByDay(listOf(tToday, tYesterday), today = today, zone = zone)
-        assertEquals(listOf("today", "yesterday"), groups.map { it.title })
+        fun takeOn(date: LocalDate) = Take(
+            createdAtMs = date.atTime(10, 0).toInstant(zone).toEpochMilli(),
+            text = "Earlier",
+            state = TakeState.WRITTEN,
+        )
+        val takes = listOf(
+            tToday,
+            tYesterday,
+            takeOn(today.minusDays(3)),
+            takeOn(today.minusDays(6)),
+            takeOn(LocalDate.of(2026, 11, 2)),
+            takeOn(LocalDate.of(2025, 12, 31)),
+        )
+        // The headings are kinds and dates; their words come from the app's language when drawn.
+        val groups = TakeGrouping.groupByDay(takes, today = today, zone = zone)
+        assertEquals(
+            listOf(
+                DayLabel.Today,
+                DayLabel.Yesterday,
+                DayLabel.ThisWeek,
+                DayLabel.OnDate(LocalDate.of(2026, 11, 2), withYear = false),
+                DayLabel.OnDate(LocalDate.of(2025, 12, 31), withYear = true),
+            ),
+            groups.map { it.label },
+        )
+        assertEquals(2, groups[2].takes.size)
         assertEquals(1, TakeGrouping.filter(listOf(tToday, tYesterday), "android ship").size)
     }
 
@@ -94,10 +125,22 @@ class PresentationAndStoreTest {
 
         val reopened = TakeStore(dir)
         assertEquals(TakeState.FAILED, reopened.take("t1")?.state)
+        assertEquals(TakeFailure.INTERRUPTED, reopened.take("t1")?.failure)
 
         reopened.delete("t1")
         assertFalse(wav.exists())
         assertEquals(0, reopened.takes.value.size)
+    }
+
+    @Test
+    fun aTakeFailedBeforeFailuresHadKindsStillOpens() {
+        val dir = File(tmp.root, "old").apply { mkdirs() }
+        File(dir, "takes.json").writeText(
+            """[{"id": "old", "state": "FAILED", "errorDetail": "Writing was interrupted."}]""",
+        )
+        val take = TakeStore(dir).take("old")
+        assertEquals(TakeState.FAILED, take?.state)
+        assertNull(take?.failure)
     }
 
     @Test

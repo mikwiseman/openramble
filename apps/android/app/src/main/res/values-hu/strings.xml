@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== Actions ===== -->
+    <string name="action_back">Vissza</string>
+    <string name="action_close">Bezárás</string>
+    <string name="action_cancel">Mégse</string>
+    <string name="action_done">Kész</string>
+    <string name="action_delete">Törlés</string>
+    <string name="action_remove">Eltávolítás</string>
+    <string name="action_import">Importálás</string>
+    <string name="action_try_again">Újra</string>
+    <string name="action_copy">Másolás</string>
+    <string name="action_copied">Kimásolva</string>
+    <string name="action_share">Megosztás</string>
+    <string name="action_edit">Szerkesztés</string>
+    <string name="action_search">Keresés</string>
+    <string name="action_more">Továbbiak</string>
+    <string name="action_play">Lejátszás</string>
+    <string name="action_pause">Szünet</string>
+    <string name="action_stop">Leállítás</string>
+    <string name="action_allow">Engedélyezés</string>
+    <string name="action_discard">Elvetés</string>
+    <string name="record_start">Felvétel indítása</string>
+    <string name="record_stop">Felvétel leállítása</string>
+
+    <!-- ===== First screen and the list of takes ===== -->
+    <string name="home_empty_title">Mondjon bármit.</string>
+    <string name="home_empty_note">Koppintson a piros gombra, és diktáljon. Minden ezen a telefonon marad.</string>
+    <string name="home_search_placeholder">Keresés a diktálásokban</string>
+    <string name="home_close_search">Keresés bezárása</string>
+    <string name="home_no_matches">Nincs egyező diktálás.</string>
+    <string name="home_menu_open_file">Hangfájl megnyitása</string>
+    <string name="guide_title">Így működik</string>
+    <string name="settings_title">Beállítások</string>
+    <string name="day_today">Ma</string>
+    <string name="day_yesterday">Tegnap</string>
+    <string name="day_this_week">Ezen a héten</string>
+
+    <!-- ===== States of a take ===== -->
+    <string name="state_listening">Hallgatom…</string>
+    <string name="state_writing">Leírom</string>
+    <string name="state_writing_progress">Leírom · %1$d%%</string>
+    <string name="state_writing_now">Leírom…</string>
+    <string name="state_kept">Megőrizve</string>
+    <string name="state_nothing_heard">Nem hallható beszéd</string>
+    <string name="state_not_written">Nincs leírva</string>
+    <string name="failure_not_written">Nem sikerült leírni a szavakat.</string>
+    <string name="failure_interrupted">A leírás megszakadt.</string>
+    <string name="failure_recording_missing">A hangfelvétel nem található.</string>
+    <string name="failure_file_no_sound">Ebben a fájlban nincs hang.</string>
+    <string name="failure_file_not_on_phone">Csak a telefonon tárolt fájlok nyithatók meg.</string>
+    <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni az OpenRamble-ben.</string>
+
+    <!-- ===== Short messages at the bottom of the first screen ===== -->
+    <string name="notice_microphone_off">A mikrofon nincs engedélyezve</string>
+    <string name="notice_model_getting_ready">A beszédmodell még nem áll készen.</string>
+    <string name="notice_too_short">Túl rövid volt, nem hallottam semmit.</string>
+    <string name="notice_model_needed_for_files">Előbb töltse le a beszédmodellt, aztán nyissa meg a fájlt.</string>
+    <string name="notice_model_not_opened">Nem sikerült megnyitni a beszédmodellt.</string>
+    <string name="notice_microphone_failed">Nem sikerült elindítani a mikrofont.</string>
+
+    <!-- ===== Downloading the speech model ===== -->
+    <string name="setup_note">A beszédmodellt csak egyszer kell letölteni, utána ezen a telefonon marad.</string>
+    <string name="setup_download">Letöltés · %1$d MB</string>
+    <string name="setup_progress">%1$d / %2$d MB</string>
+    <string name="setup_waiting_network">Várakozás a hálózatra</string>
+    <string name="setup_less_than_minute">Egy percen belül kész</string>
+    <plurals name="setup_minutes_left">
+        <item quantity="one">Még kb. %1$d perc</item>
+        <item quantity="other">Még kb. %1$d perc</item>
+    </plurals>
+    <string name="setup_checking">A modell ellenőrzése</string>
+    <string name="setup_failed_stopped">A letöltés leállt. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
+    <string name="setup_failed_damaged">A beszédmodell megsérült. Töltse le újra.</string>
+
+    <!-- ===== One take on its own page ===== -->
+    <string name="take_deleted">Törölve</string>
+    <string name="take_tap_word_hint">Koppintson bármelyik szóra, és meghallgathatja.</string>
+    <string name="take_nothing_heard">Nem hallható beszéd.</string>
+    <string name="take_write_again">Újbóli felismerés</string>
+    <string name="take_share_audio">Hang megosztása</string>
+    <string name="take_share_text">Szöveg megosztása</string>
+    <string name="take_delete_title">Törli ezt a diktálást?</string>
+    <string name="take_delete_body">A szöveg és a hangfelvétel törlődik erről a telefonról.</string>
+
+    <!-- ===== Settings ===== -->
+    <string name="settings_section_keyboard">Hangbillentyűzet</string>
+    <string name="settings_keyboard_name">OpenRamble Voice billentyűzet</string>
+    <string name="settings_keyboard_on">Bekapcsolva. Bármely alkalmazásban átválthat rá, és internet nélkül diktálhat.</string>
+    <string name="settings_keyboard_off">Kapcsolja be az Android billentyűzetbeállításaiban, és bármely alkalmazásban diktálhat.</string>
+    <string name="settings_switch_keyboard">Billentyűzetváltás</string>
+    <string name="words_title">Saját szavak</string>
+    <string name="settings_words_row">Szótár és szövegrészletek</string>
+    <string name="settings_section_dictation">Diktálás</string>
+    <string name="settings_auto_copy">Másolás leállítás után</string>
+    <string name="settings_auto_copy_note">Minden diktálást bizalmasan kimásol, így bárhová beillesztheti.</string>
+    <string name="settings_paragraphs">Bekezdések és kimondott felsorolások</string>
+    <string name="settings_paragraphs_note">Ha egy mondat után hosszabb szünetet tart, új bekezdés kezdődik. Ha angolul vagy oroszul beszél, azt is mondhatja: „new paragraph” vagy „bullet point” (oroszul „новый абзац” vagy „новый пункт”).</string>
+    <string name="settings_corrections">Kimondott javítások</string>
+    <string name="settings_corrections_note">Mondja ki: „scratch that”, és az előző mondat törlődik. Oroszul: „отмени последнее”. Angol és orosz beszéd esetén működik.</string>
+    <string name="settings_starter">Fejlesztői kezdőszótár</string>
+    <string name="settings_starter_note">Orosz beszédhez: a fejlesztői szavakat, például a pull request és a deploy szót, angol írásmóddal írja le.</string>
+    <string name="settings_section_model">Beszédmodell</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="settings_engine_line">Motor: %1$s · internet nélkül működik</string>
+    <string name="settings_engine_default">a telefon processzora</string>
+    <string name="settings_remove_model">Modell eltávolítása</string>
+    <string name="settings_section_history">Előzmények</string>
+    <plurals name="settings_takes_saved">
+        <item quantity="one">Ezen a telefonon %1$d diktálás van mentve</item>
+        <item quantity="other">Ezen a telefonon %1$d diktálás van mentve</item>
+    </plurals>
+    <string name="settings_backup_note">A diktálások sosem kerülnek a felhőalapú biztonsági mentésbe.</string>
+    <string name="settings_clear_all">Az összes törlése</string>
+    <string name="settings_clear_title">Törli az összes diktálást?</string>
+    <string name="settings_clear_body">Minden mentett szöveg és hangfelvétel végleg törlődik erről a telefonról.</string>
+    <string name="settings_remove_model_title">Eltávolítja a beszédmodellt?</string>
+    <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
+    <string name="settings_section_language">A felület nyelve</string>
+    <string name="language_note">Ez az alkalmazás saját nyelve. Arra nincs hatással, hogy milyen nyelven diktál.</string>
+    <string name="settings_section_about">Adatvédelem és névjegy</string>
+    <string name="settings_walkthrough">A bemutató újbóli megtekintése</string>
+    <string name="settings_privacy_policy">Adatvédelmi irányelvek</string>
+    <string name="settings_licences">Nyílt forráskódú licencek</string>
+    <string name="licences_title">Licencek</string>
+
+    <!-- ===== How it works ===== -->
+    <string name="guide_on_phone_title">Minden ezen a telefonon történik</string>
+    <string name="guide_on_phone_body">Az OpenRamble a saját motorjával ismeri fel a beszédet a telefon processzorán, ezzel a modellel: %1$s. A modellt (%2$d MB) csak egyszer kell letölteni, utána a diktálás repülős üzemmódban is működik.</string>
+    <string name="guide_keyboard_title">Hangbillentyűzet bármely alkalmazásban</string>
+    <string name="guide_keyboard_body">Kapcsolja be az OpenRamble Voice-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
+    <string name="guide_clean_title">Clean Verbatim és parancsok</string>
+    <string name="guide_clean_body">Ha angolul vagy oroszul beszél, a töltelékszavak és a kétszer kimondott szavak kimaradnak, a megfogalmazás pedig nem változik. Mondja ki: „scratch that”, és az előző mondat törlődik, „new paragraph”, és új bekezdés kezdődik, vagy „bullet point”, és új listaelem kezdődik. Oroszul: „отмени последнее”, „новый абзац” vagy „новый пункт”. Ha egy mondat után hosszabb szünetet tart, bármely nyelven új bekezdés kezdődik.</string>
+    <string name="guide_words_title">Koppintson bármelyik szóra, és meghallgathatja</string>
+    <string name="guide_words_body">Minden diktálás hangja a telefonon marad, amíg nem törli. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a hangfelvétel attól a pillanattól szólal meg.</string>
+    <string name="guide_share_title">Hangüzenetek megosztása</string>
+    <string name="guide_share_body">Ossza meg az OpenRamble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
+    <string name="guide_sync_title">Saját szavak és Mac-szinkronizálás</string>
+    <string name="guide_sync_body">Tanítsa meg az OpenRamble-nek a neveket, szakszavakat és szövegrészleteket itt: Beállítások → Saját szavak. Ugyanazt a JSON-fájlt vagy openramble:// linket importálhatja és exportálhatja, amelyet az OpenRamble a Macen és az iPhone-on használ. Semmi sem megy át felhőn.</string>
+
+    <!-- ===== The walkthrough on first run ===== -->
+    <string name="onboarding_skip">Kihagyás</string>
+    <string name="onboarding_next">Tovább</string>
+    <string name="onboarding_start">Kezdjen beszélni</string>
+    <string name="onboarding_speak_title">Beszéljen internet nélkül.</string>
+    <string name="onboarding_speak_body">Koppintson a piros gombra, és beszéljen. A szavai beszéd közben megjelennek, és amikor leállítja, kimásolódnak.</string>
+    <string name="onboarding_speak_tip">A beszédfelismerés ezen a telefonon történik. Semmi sem hagyja el.</string>
+    <string name="onboarding_keyboard_title">Diktáljon bármely alkalmazásban.</string>
+    <string name="onboarding_keyboard_body">Kapcsolja be az OpenRamble Voice-t az Android billentyűzetbeállításaiban, és közvetlenül a WhatsAppba, a Telegramba, a Gmailbe vagy a jegyzeteibe diktálhat.</string>
+    <string name="onboarding_keyboard_tip">A Gyorsbeállításokhoz a „Diktálás” csempét, a kezdőképernyőhöz pedig a modult is hozzáadhatja.</string>
+    <string name="onboarding_share_title">Hangüzenetek megosztása.</string>
+    <string name="onboarding_share_body">Ossza meg az OpenRamble-lel bármely hang- vagy videoüzenetet a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és kereshető szöveg lesz belőle.</string>
+    <string name="onboarding_share_tip">Koppintson egy diktálás bármelyik szavára, és onnan hallgathatja meg a hangfelvételt.</string>
+    <string name="onboarding_words_title">Tanítsa meg a szavaira.</string>
+    <string name="onboarding_words_body">Adjon hozzá neveket, szakszavakat és szövegrészleteket a Beállításokban, vagy hozza át a Mac szótárát egyetlen linkkel.</string>
+    <string name="onboarding_words_tip">Ha angolul beszél, mondja ki: „scratch that”, és az előző mondat törlődik. Oroszul: „отмени последнее”.</string>
+
+    <!-- ===== Your words: the dictionary and voice snippets ===== -->
+    <string name="words_tab_words">Szavak (%1$d)</string>
+    <string name="words_tab_snippets">Részletek (%1$d)</string>
+    <string name="words_written_placeholder">Írott alak (pl. OpenRamble)</string>
+    <string name="words_spoken_placeholder">Hallott alak (nem kötelező)</string>
+    <string name="words_add_word">Hozzáadás</string>
+    <string name="words_trigger_placeholder">Kulcskifejezés (pl. naptáram)</string>
+    <string name="words_expansion_placeholder">Pontos szöveg vagy link</string>
+    <string name="words_add_snippet">Hozzáadás</string>
+    <string name="words_import_json">JSON importálása</string>
+    <string name="words_paste_link">Link beillesztése</string>
+    <string name="words_export">Exportálás</string>
+    <string name="words_copy_link">Link másolása</string>
+    <string name="words_link_copied">Szinkronizálási link kimásolva.</string>
+    <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek az OpenRamble-nek helyesen leírni őket.</string>
+    <string name="words_empty_snippets">A szövegrészlet egy rövid kimondott kifejezést pontos linkké, címmé vagy sablonná alakít.</string>
+    <string name="words_heard_as">Hallott alak: „%1$s”</string>
+    <string name="words_snippet_phrase">„%1$s”</string>
+    <string name="words_remove">Eltávolítás: %1$s</string>
+    <string name="words_import_link_title">Importálás szinkronizálási linkből</string>
+    <string name="words_export_title">Szótár exportálása</string>
+    <string name="dictionary_nothing_new">Nincs semmi új. Minden kifejezés szerepel már a szótárban.</string>
+    <plurals name="dictionary_added">
+        <item quantity="one">%1$d kifejezés hozzáadva.</item>
+        <item quantity="other">%1$d kifejezés hozzáadva.</item>
+    </plurals>
+    <plurals name="dictionary_changed">
+        <item quantity="one">%1$d kifejezés módosítva.</item>
+        <item quantity="other">%1$d kifejezés módosítva.</item>
+    </plurals>
+    <string name="dictionary_added_and_changed">Hozzáadva: %1$d. Módosítva: %2$d.</string>
+    <string name="dictionary_not_a_dictionary">Ez a fájl nem OpenRamble-szótár.</string>
+    <string name="dictionary_file_needs_newer">Ehhez a szótárfájlhoz az OpenRamble újabb verziója kell (formátum: %1$d).</string>
+    <string name="dictionary_not_a_link">Ez a link nem OpenRamble-szótár szinkronizálására szolgál.</string>
+    <string name="dictionary_link_unreadable">Nem sikerült beolvasni a szótár szinkronizálási linkjét.</string>
+    <string name="dictionary_link_needs_newer">Ehhez a szótárlinkhez az OpenRamble újabb verziója kell (formátum: %1$d).</string>
+    <string name="dictionary_link_too_large">A szótár szinkronizálási linkje túl nagy.</string>
+    <string name="dictionary_import_failed">Nem sikerült importálni a szótárt.</string>
+    <string name="dictionary_export_failed">Nem sikerült exportálni a szótárt.</string>
+
+    <!-- ===== The voice keyboard ===== -->
+    <string name="ime_snippets">Részletek</string>
+    <string name="ime_recent">Legutóbbiak</string>
+    <string name="ime_tap_to_speak">Koppintson, és beszéljen internet nélkül</string>
+    <string name="ime_tap_download">Koppintson a modell letöltéséhez</string>
+    <string name="ime_tap_allow_mic">Koppintson a mikrofon engedélyezéséhez</string>
+    <string name="ime_listening">Hallgatom · %1$s</string>
+    <string name="ime_abc">abc</string>
+    <string name="ime_next_keyboard">Következő billentyűzet</string>
+    <string name="ime_undo">Visszavonás</string>
+    <string name="ime_space">Szóköz</string>
+    <string name="ime_return">Enter</string>
+    <string name="ime_backspace">Törlés</string>
+    <string name="ime_snippets_hint">Szövegrészleteket az OpenRamble-ben adhat hozzá.</string>
+    <string name="ime_recent_hint">Itt jelennek meg a legutóbbi diktálások. Koppintson egyre a beillesztéshez.</string>
+
+    <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
+    <string name="tile_label">Diktálás</string>
+    <string name="widget_label">OpenRamble: diktálás</string>
+    <string name="widget_description">Koppintson, és diktáljon. Minden ezen a telefonon marad.</string>
+    <string name="notification_channel_recording">Diktálás rögzítése</string>
+    <string name="notification_recording_title">Hallgatom, ezen a telefonon</string>
+    <string name="notification_recording_text">A hangja ezen a telefonon marad.</string>
+</resources>

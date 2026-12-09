@@ -576,7 +576,11 @@ def write_catalog(catalog, icons):
                                    "template-rendering-intent": "original" if coloured else "template"}}
         (out / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
 
-def android_vector(ops, W, H, size, colours):
+# The tools that point along the line of reading. Android draws them the other
+# way round by itself where the language runs right to left.
+ANDROID_MIRRORED = {"ic-back", "ic-back-16", "ic-forward", "ic-forward-16"}
+
+def android_vector(ops, W, H, size, colours, mirrored=False):
     """Android VectorDrawable XML with exact opposite-wound clip-paths."""
     body_parts = []
     cuts = []
@@ -604,12 +608,13 @@ def android_vector(ops, W, H, size, colours):
         acc = wrap_cuts(acc)
 
     w = num(W * size / H)
+    flip = '\n    android:autoMirrored="true"' if mirrored else ""
     return (
         f'<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         f'    android:width="{w}dp"\n'
         f'    android:height="{size}dp"\n'
         f'    android:viewportWidth="{W}"\n'
-        f'    android:viewportHeight="{H}">\n'
+        f'    android:viewportHeight="{H}"{flip}>\n'
         f'    {acc}\n'
         f'</vector>\n'
     )
@@ -629,7 +634,8 @@ def write_android(icons):
             (light_dir / res_name).write_text(android_vector(ops, W, H, size, light_cols))
             (dark_dir / res_name).write_text(android_vector(ops, W, H, size, dark_cols))
         else:
-            (light_dir / res_name).write_text(android_vector(ops, W, H, size, mono_cols))
+            (light_dir / res_name).write_text(
+                android_vector(ops, W, H, size, mono_cols, mirrored=name in ANDROID_MIRRORED))
 
 
 def main():

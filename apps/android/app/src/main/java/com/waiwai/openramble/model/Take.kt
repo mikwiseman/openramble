@@ -4,7 +4,6 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
@@ -23,6 +22,20 @@ enum class TakeState {
     FAILED,
 }
 
+/**
+ * Why a take has no words. The reason is kept as a kind, not as a sentence, so
+ * it is told in whatever language the app is in when the person looks.
+ */
+@Serializable
+enum class TakeFailure {
+    NOT_WRITTEN,
+    INTERRUPTED,
+    RECORDING_MISSING,
+    FILE_NO_SOUND,
+    FILE_NOT_ON_PHONE,
+    FILE_UNREADABLE,
+}
+
 @Serializable
 data class Take(
     val id: String = UUID.randomUUID().toString(),
@@ -32,23 +45,10 @@ data class Take(
     val text: String = "",
     val words: List<TimedWord> = emptyList(),
     val state: TakeState = TakeState.WRITING,
-    val errorDetail: String? = null,
+    val failure: TakeFailure? = null,
 ) {
     val hasWords: Boolean
         get() = state == TakeState.WRITTEN && text.isNotBlank()
-
-    fun metaLabel(zone: ZoneId = ZoneId.systemDefault()): String {
-        val time = TIME_FORMAT.format(Instant.ofEpochMilli(createdAtMs).atZone(zone))
-        return if (durationSec >= 0.5) {
-            "$time · ${TimeFormatting.duration(durationSec)}"
-        } else {
-            time
-        }
-    }
-
-    companion object {
-        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
-    }
 }
 
 enum class WordsSize {
@@ -66,22 +66,27 @@ enum class WordsSize {
 }
 
 object WritingLine {
-    fun label(progress: Float?): String {
-        if (progress == null || progress <= 0f) return "writing"
-        val pct = (progress * 100f).toInt().coerceIn(1, 99)
-        return "writing · $pct%"
+    /** How far a long take has been written, 1 to 99, or null while there is nothing to show. */
+    fun percent(progress: Float?): Int? {
+        if (progress == null || progress <= 0f) return null
+        return (progress * 100f).toInt().coerceIn(1, 99)
     }
 }
 
+/** The heading a day's takes stand under. Its words and date come from the app's language when drawn. */
+sealed interface DayLabel {
+    data object Today : DayLabel
+    data object Yesterday : DayLabel
+    data object ThisWeek : DayLabel
+    data class OnDate(val date: LocalDate, val withYear: Boolean) : DayLabel
+}
+
 data class DayGroup(
-    val title: String,
+    val label: DayLabel,
     val takes: List<Take>,
 )
 
 object TakeGrouping {
-    private val MONTH_DAY = DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault())
-    private val MONTH_DAY_YEAR = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
-
     fun groupByDay(
         takes: List<Take>,
         today: LocalDate = LocalDate.now(),
@@ -89,19 +94,18 @@ object TakeGrouping {
     ): List<DayGroup> {
         if (takes.isEmpty()) return emptyList()
         val sorted = takes.sortedByDescending { it.createdAtMs }
-        val grouped = LinkedHashMap<String, MutableList<Take>>()
+        val grouped = LinkedHashMap<DayLabel, MutableList<Take>>()
         for (take in sorted) {
             val date = Instant.ofEpochMilli(take.createdAtMs).atZone(zone).toLocalDate()
             val label = when {
-                date == today -> "today"
-                date == today.minusDays(1) -> "yesterday"
-                date.isAfter(today.minusDays(7)) -> "this week"
-                date.year == today.year -> MONTH_DAY.format(date).lowercase(Locale.getDefault())
-                else -> MONTH_DAY_YEAR.format(date).lowercase(Locale.getDefault())
+                date == today -> DayLabel.Today
+                date == today.minusDays(1) -> DayLabel.Yesterday
+                date.isAfter(today.minusDays(7)) -> DayLabel.ThisWeek
+                else -> DayLabel.OnDate(date, withYear = date.year != today.year)
             }
             grouped.getOrPut(label) { mutableListOf() }.add(take)
         }
-        return grouped.map { (title, items) -> DayGroup(title, items) }
+        return grouped.map { (label, items) -> DayGroup(label, items) }
     }
 
     fun filter(takes: List<Take>, query: String): List<Take> {

@@ -5,6 +5,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import com.waiwai.openramble.model.TakeFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -13,6 +14,15 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+
+/** A file that cannot become a take, with the reason as a kind and not as a sentence. */
+class AudioImportException(val failure: TakeFailure) : IOException(failure.name) {
+    companion object {
+        /** The reason behind any failure of an import; one the decoder did not name is an unreadable file. */
+        fun failureOf(error: Throwable): TakeFailure =
+            (error as? AudioImportException)?.failure ?: TakeFailure.FILE_UNREADABLE
+    }
+}
 
 /**
  * Decodes any local audio or video URI (OGG/Opus voice messages from Telegram or
@@ -26,7 +36,7 @@ object AudioDecoder {
     ): Double = withContext(Dispatchers.IO) {
         val scheme = uri.scheme?.lowercase()
         if (scheme != "content" && scheme != "file") {
-            throw IOException("Only local audio and video files can be opened.")
+            throw AudioImportException(TakeFailure.FILE_NOT_ON_PHONE)
         }
 
         // Fast path: if it is already a standard WAV file, decode directly via WavFile.
@@ -34,7 +44,7 @@ object AudioDecoder {
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(tempCopy).use { output -> input.copyTo(output) }
-            } ?: throw IOException("That file could not be opened in OpenRamble.")
+            } ?: throw AudioImportException(TakeFailure.FILE_UNREADABLE)
 
             val wavFloats = WavFile.readAsFloats(tempCopy)
             if (wavFloats.isNotEmpty()) {
@@ -44,7 +54,7 @@ object AudioDecoder {
 
             val samples = decodeWithMediaCodec(tempCopy)
             if (samples.isEmpty()) {
-                throw IOException("This file has no sound in it.")
+                throw AudioImportException(TakeFailure.FILE_NO_SOUND)
             }
             WavFile.writeFloats(destinationWav, samples)
             samples.size.toDouble() / WavFile.SAMPLE_RATE.toDouble()
@@ -69,7 +79,7 @@ object AudioDecoder {
                 }
             }
             if (audioTrack < 0 || format == null) {
-                throw IOException("This file has no sound in it.")
+                throw AudioImportException(TakeFailure.FILE_NO_SOUND)
             }
 
             extractor.selectTrack(audioTrack)
