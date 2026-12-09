@@ -640,10 +640,12 @@ private struct WordsScene: View {
                     .frame(width: 16, height: 16)
                     .foregroundStyle(Palette.grey)
                     .flipsForRightToLeftLayoutDirection(true)
+                // A name or an address never breaks; the spoken words wrap instead.
                 Text(written)
                     .typeset(Bauspiel.Typography.label)
                     .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize()
+                    .layoutPriority(1)
                 Spacer(minLength: 0)
             }
         }
