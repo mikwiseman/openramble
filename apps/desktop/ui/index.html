@@ -162,6 +162,8 @@
         margin-inline: calc(-8 * var(--grid)); padding: calc(4 * var(--grid)) calc(8 * var(--grid)) calc(5 * var(--grid));
         background: var(--page); border-top: 1px solid var(--soft-3);
       }
+      /* a button keeps its whole word; the reason beside it wraps instead */
+      .wizard-footer > .btn { flex: none; }
       .wizard-footer .reason { margin-inline-start: auto; text-align: end; max-width: 34ch; }
       .wizard-footer .reason:empty { display: none; }
       .wizard-footer .grow { margin-inline-start: auto; }
