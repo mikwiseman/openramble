@@ -15,9 +15,9 @@ Spoken commands:
 |---|---|---|
 | "new line", "новая строка", or "с новой строки" at the end of a take | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Writing apps |
-| "bullet point", "next bullet", "пункт списка", or "следующий пункт" | Formats spoken items as a bulleted list | Writing apps |
+| "bullet point", "new bullet", "новый пункт", or "буллет" | Formats spoken items as a bulleted list | Writing apps |
 | "Send it.", "Press enter.", "Отправь.", or "Энтер." as the last sentence | Presses Return after pasting | Terminals only |
-| "Scratch that", "отмена", "зачеркни", or "сотри" | Removes the sentence or phrase just before it | Any app (English and Russian) |
+| "Scratch that", "отмени последнее", "удали последнее", "сотри последнее", or "забудь это" | Removes the sentence or phrase just before it | Any app (English and Russian) |
 
 Clean Verbatim also formats spoken email addresses and URLs (such as `john dot smith at example dot com`) without touching ordinary uses of "at" or code tokens.
 

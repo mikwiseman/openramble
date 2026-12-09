@@ -384,6 +384,34 @@ mod tests {
         );
     }
 
+    /// The page says an ending with the string named `take.` and the ending's
+    /// own name. An ending with no string would show its id.
+    #[test]
+    fn every_ending_has_its_words() {
+        for ending in [
+            Ending::Pasted,
+            Ending::Copied,
+            Ending::Kept,
+            Ending::NoMicrophone,
+            Ending::MicrophonePermission,
+        ] {
+            // Listed by hand above, so a new ending has to be added here too.
+            match ending {
+                Ending::Pasted
+                | Ending::Copied
+                | Ending::Kept
+                | Ending::NoMicrophone
+                | Ending::MicrophonePermission => {}
+            }
+            let name = serde_json::to_value(ending).unwrap();
+            let id = format!("take.{}", name.as_str().unwrap());
+            for code in ["en", "ru"] {
+                let language = crate::l10n::named(code).unwrap();
+                assert_ne!(crate::l10n::say(language, &id, &[]), id, "{code}");
+            }
+        }
+    }
+
     /// The design's done sign holds a second and a half, then the block
     /// leaves. A paste the person watched land needs less.
     #[test]

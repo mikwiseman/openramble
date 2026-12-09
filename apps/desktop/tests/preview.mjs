@@ -1,0 +1,261 @@
+// The app's pages in a browser, without the app.
+//
+//   node apps/desktop/tests/preview.mjs [port]      (8377 unless given)
+//
+// Serves ui/ on localhost, under the same content policy the app sends, with a
+// stand-in for the app's own side: the real language tables, and made-up
+// answers for everything else. It is for looking at a page in every language
+// and state; it ships with nothing and records nothing.
+//
+// What a page shows is chosen in its address:
+//
+//   /index.html?language=ru          the person's choice (none: the system's)
+//             &system=he-IL,en-US    the system's languages, first first
+//             &model=ready           missing (default), ready, previous, damaged
+//             &first=1               a first run: the welcome
+//             &notices=notice.clipboardOnly,notice.slowProcessor
+//             &nokey=1               a session that cannot watch a key
+//             &stall=1               a download that stops arriving halfway
+//             &refuse=1              a system that refuses start at sign-in
+//             &empty=1               no history yet
+//             &key=rightAlt          the dictation key: rightControl (default),
+//                                    rightAlt, rightShift, leftControl
+//   /take.html?block=recording       starting, recording, closed, working,
+//                                    pasted, copied, kept, noMicrophone,
+//                                    microphonePermission, waiting,
+//                                    waitingCopied, waitingUnkept
+//
+// In the page, `__preview.emit(event, payload)` sends what the app would.
+
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const ui = join(here, "../ui");
+const tauri = join(here, "../src-tauri");
+const port = Number(process.argv[2]) || 8377;
+
+// The languages, in the order and under the names the app lists them.
+const languages = [...readFileSync(join(tauri, "src/l10n.rs"), "utf8").matchAll(/language!\("([a-z]+)", "([^"]+)"\)/g)].map(
+  ([, code, name]) => ({ code, name }),
+);
+const tables = Object.fromEntries(
+  readdirSync(join(tauri, "l10n"))
+    .filter((name) => name.endsWith(".json") && name !== "notes.json")
+    .map((name) => [name.slice(0, -5), JSON.parse(readFileSync(join(tauri, "l10n", name), "utf8"))]),
+);
+const policy = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8")).app.security.csp;
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".png": "image/png",
+};
+
+// Runs in the page, before the page's own script.
+function standIn(languages, tables) {
+  const asked = new URLSearchParams(location.search);
+  const system = (asked.get("system") || "en-US").split(",");
+  const spoken = (tag) => {
+    const primary = tag.split(/[-_.@]/)[0].toLowerCase();
+    return languages.find((language) => language.code === (primary === "iw" ? "he" : primary));
+  };
+  let chosen = asked.get("language");
+  const page = () => {
+    const language = languages.find((one) => one.code === chosen) ?? system.map(spoken).find(Boolean) ?? spoken("en");
+    const own = system.map(spoken).filter(Boolean);
+    const listed = [...new Set([...own, ...languages])];
+    return {
+      language: language.code,
+      locale: system.find((tag) => spoken(tag) === language) ?? language.code,
+      direction: language.code === "he" ? "rtl" : "ltr",
+      strings: { ...tables.en, ...tables[language.code] },
+      languages: listed,
+    };
+  };
+
+  const heard = {};
+  const emit = (event, payload) => (heard[event] ?? []).forEach((handler) => handler({ event, payload }));
+
+  const sizes = { missing: 639_000_000, ready: 0, previous: 639_000_000, damaged: 639_000_000 };
+  let model = asked.get("model") || "missing";
+  const report = () => ({
+    ready: model === "ready",
+    previousReady: model === "previous",
+    detail:
+      model === "ready"
+        ? null
+        : { id: model === "previous" ? "voice.previousReady" : model === "damaged" ? "voice.damaged" : "voice.missing", with: { reason: "model.onnx is 0 bytes" } },
+    problem: model === "damaged",
+    downloadBytes: sizes[model] ?? 0,
+  });
+
+  let terms = [
+    { spoken: "century", written: "Sentry" },
+    { spoken: "сентри", written: "Sentry" },
+    { spoken: "אופן רמבל", written: "OpenRamble" },
+  ];
+  let history = [
+    { id: 3, at: 1796817600, text: "Let’s meet on Wednesday at ten, and bring the printed contract." },
+    { id: 2, at: 1796731200, text: "Поезд уходит в шесть. Встретимся у третьего вагона." },
+    { id: 1, at: 1796644800, text: "נפגש ביום רביעי בעשר, ליד Sentry." },
+  ];
+  if (asked.has("empty")) history = [];
+
+  // The dictation key: its code in the app, and what a key event calls it.
+  const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
+  const key = asked.get("key") in KEYS ? asked.get("key") : "rightControl";
+
+  const waiting = (more) => ({
+    kind: "waiting",
+    words: "Let’s meet on Wednesday at ten, and bring the printed contract.",
+    copied: false,
+    job: "paste",
+    keptNowhereElse: false,
+    key,
+    keyDown: false,
+    ...more,
+  });
+  const blocks = {
+    starting: { kind: "take", mark: "starting", elapsedMs: 0 },
+    recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
+    closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
+    working: { kind: "take", mark: "working", elapsedMs: 7250 },
+    waiting: waiting(),
+    waitingCopied: waiting({ copied: true, job: "copy" }),
+    waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
+  };
+  const block = () => {
+    const name = asked.get("block") || "recording";
+    return blocks[name] ?? { kind: "ending", ending: name };
+  };
+
+  let atLogin = false;
+  let download;
+  const answers = {
+    l10n: page,
+    set_language: ({ code }) => {
+      if (!languages.some((language) => language.code === code)) throw { id: "refused", with: { detail: `no language "${code}"` } };
+      chosen = code;
+      emit("language", page());
+    },
+    dictation_hotkey: () => (asked.has("nokey") ? null : { id: key, code: KEYS[key] }),
+    start_at_login: () => atLogin,
+    set_start_at_login: ({ enabled }) => {
+      if (asked.has("refuse")) throw { id: "refused", with: { detail: "Access is denied. (os error 5)" } };
+      atLogin = enabled;
+    },
+    session_notices: () => (asked.get("notices") || "").split(",").filter(Boolean),
+    model_report: report,
+    install_model: () => {
+      const total = 639_000_000;
+      let received = 0;
+      download = setInterval(() => {
+        // A network that goes quiet: past the middle, no more bytes arrive.
+        if (asked.has("stall") && received > total / 2) return;
+        received = Math.min(total, received + 21_300_000);
+        emit("model-progress", { received, total });
+        if (received < total) return;
+        clearInterval(download);
+        model = "ready";
+        emit("model-finished", null);
+      }, 120);
+    },
+    cancel_install: () => {
+      clearInterval(download);
+      emit("model-finished", null);
+    },
+    dictionary: () => terms.map((row) => ({ ...row })),
+    set_dictionary: ({ rows }) => void (terms = rows),
+    dictation_history: () => history,
+    copy_history_text: () => {},
+    delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),
+    clear_history: () => void (history = []),
+    take_block: block,
+    take_block_fits: (size) => void (window.__preview.fits = size),
+    take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
+    take_block_later: () => emit("take-block", { kind: "hidden" }),
+  };
+
+  try {
+    if (asked.has("first")) localStorage.removeItem("openramble.onboardingDone");
+    else localStorage.setItem("openramble.onboardingDone", "1");
+  } catch {}
+
+  window.__preview = { emit, fits: null };
+  window.__TAURI__ = {
+    core: {
+      invoke: async (command, values = {}) => {
+        if (!(command in answers)) throw new Error(`the stand-in has no answer for ${command}`);
+        return answers[command](values);
+      },
+    },
+    event: {
+      listen: async (event, handler) => {
+        (heard[event] ??= []).push(handler);
+        return () => (heard[event] = heard[event].filter((one) => one !== handler));
+      },
+    },
+  };
+}
+
+const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)});\n`;
+
+// The policy as the app completes it: every script and style sheet written
+// into a page is let in by name (here by its hash), and nothing else that is
+// inline may run or apply.
+function policyFor(html) {
+  const hashes = (tag) =>
+    [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\ssrc=)[^>]*>([\\s\\S]*?)</${tag}>`, "g"))]
+      .filter(([, body]) => body.trim())
+      .map(([, body]) => `'sha256-${createHash("sha256").update(body.replaceAll("\r\n", "\n")).digest("base64")}'`)
+      .join(" ");
+  const directives = policy.split(";").map((directive) => directive.trim());
+  const styles = directives.findIndex((directive) => directive.startsWith("style-src"));
+  directives[styles] += ` ${hashes("style")}`;
+  directives.push(`script-src 'self' ${hashes("script")}`);
+  return directives.join("; ");
+}
+
+createServer((request, response) => {
+  const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  if (path === "/__preview.js") {
+    response.writeHead(200, { "content-type": TYPES[".js"], "cache-control": "no-store" });
+    response.end(script);
+    return;
+  }
+  // A browser asks for this by itself; the app's own window never does.
+  if (path === "/favicon.ico") {
+    response.writeHead(204).end();
+    return;
+  }
+  const file = join(ui, normalize(path === "/" ? "/index.html" : path));
+  if (!file.startsWith(ui)) {
+    response.writeHead(403).end();
+    return;
+  }
+  let body;
+  try {
+    body = readFileSync(file);
+  } catch {
+    response.writeHead(404).end();
+    return;
+  }
+  const headers = { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" };
+  if (extname(file) === ".html") {
+    const html = body.toString("utf8");
+    headers["content-security-policy"] = policyFor(html);
+    body = html.replace("</head>", '  <script src="/__preview.js"></script>\n  </head>');
+  }
+  response.writeHead(200, headers);
+  response.end(body);
+}).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/index.html`));

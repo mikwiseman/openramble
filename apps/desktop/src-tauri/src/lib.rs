@@ -7,6 +7,7 @@
 pub mod adapters;
 pub mod commands;
 pub mod dictation;
+pub mod l10n;
 pub mod runner;
 pub mod session;
 pub mod stream;
@@ -87,11 +88,13 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     adapters::linux_x11::init_threads();
 
-    let Some(dictation) = Dictation::new() else {
+    let (Some(dictation), Some(root)) = (Dictation::new(), dictation::support_root()) else {
         eprintln!("OpenRamble could not find a place to keep its files.");
         return;
     };
     let dictation = Arc::new(dictation);
+    // The language the app speaks: the person's choice, or the system's.
+    let words = l10n::Words::open(&root);
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
@@ -142,7 +145,10 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&dictation))
+        .manage(words)
         .invoke_handler(tauri::generate_handler![
+            commands::l10n,
+            commands::set_language,
             commands::model_report,
             commands::dictation_hotkey,
             commands::session_notices,
@@ -162,9 +168,15 @@ pub fn run() {
             commands::take_block_later,
         ])
         .setup(move |app| {
-            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit OpenRamble", true, None::<&str>)?;
+            let (open, leave) = {
+                let words = app.state::<l10n::Words>();
+                (words.line("settings", &[]), words.line("tray.quit", &[]))
+            };
+            let settings = MenuItem::with_id(app, "settings", open, true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", leave, true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&settings, &quit])?;
+            // Kept, so a change of language can rename them.
+            app.manage(tray::TrayMenu { settings, quit });
 
             // The desktop's light or dark style, read once here and then
             // followed through `ThemeChanged`.

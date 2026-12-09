@@ -53,12 +53,26 @@ impl Hotkey {
         }
     }
 
-    pub fn title(self) -> &'static str {
+    /// The key's name in the language tables.
+    ///
+    /// The key is known everywhere by its code (`rightControl`), never by a
+    /// name in some language: a name is looked up here only to be shown.
+    pub fn words(self) -> &'static str {
         match self {
-            Hotkey::RightControl => "Right Ctrl",
-            Hotkey::RightAlt => "Right Alt",
-            Hotkey::RightShift => "Right Shift",
-            Hotkey::LeftControl => "Left Ctrl",
+            Hotkey::RightControl => "key.rightControl",
+            Hotkey::RightAlt => "key.rightAlt",
+            Hotkey::RightShift => "key.rightShift",
+            Hotkey::LeftControl => "key.leftControl",
+        }
+    }
+
+    /// What a page's keyboard event calls this key: `KeyboardEvent.code`.
+    pub fn page_code(self) -> &'static str {
+        match self {
+            Hotkey::RightControl => "ControlRight",
+            Hotkey::RightAlt => "AltRight",
+            Hotkey::RightShift => "ShiftRight",
+            Hotkey::LeftControl => "ControlLeft",
         }
     }
 }
@@ -258,18 +272,72 @@ mod tests {
         assert_eq!(tracker.key_up(Key::ControlRight, at(100)), Action::None);
     }
 
+    const OFFERED: [Hotkey; 4] = [
+        Hotkey::RightControl,
+        Hotkey::RightAlt,
+        Hotkey::RightShift,
+        Hotkey::LeftControl,
+    ];
+
     #[test]
     fn every_offered_hotkey_is_a_modifier() {
         // A non-modifier would steal a keystroke from the application beneath.
-        for hotkey in [
-            Hotkey::RightControl,
-            Hotkey::RightAlt,
-            Hotkey::RightShift,
-            Hotkey::LeftControl,
-        ] {
+        for hotkey in OFFERED {
             assert!(is_modifier(hotkey.key()), "{hotkey:?}");
-            assert!(!hotkey.title().is_empty());
         }
+    }
+
+    /// A key travels as its code and comes back as the same key, and the
+    /// code is what its name in every language is filed under.
+    #[test]
+    fn a_hotkey_is_known_by_its_code_not_by_a_name() {
+        let mut codes = HashSet::new();
+        for hotkey in OFFERED {
+            let sent = serde_json::to_value(hotkey).unwrap();
+            let code = sent.as_str().unwrap().to_string();
+            assert_eq!(serde_json::from_value::<Hotkey>(sent).unwrap(), hotkey);
+            assert_eq!(hotkey.words(), format!("key.{code}"));
+            assert!(codes.insert(code), "{hotkey:?} shares a code");
+        }
+        assert_eq!(
+            serde_json::to_value(Hotkey::RightControl).unwrap(),
+            serde_json::json!("rightControl")
+        );
+        assert!(serde_json::from_str::<Hotkey>("\"Right Ctrl\"").is_err());
+    }
+
+    /// Each key has a name to show, in English and in every finished table,
+    /// and the name is a side and the key's own legend.
+    #[test]
+    fn every_hotkey_has_a_name_to_show() {
+        for hotkey in OFFERED {
+            for (code, side) in [("en", ["right", "left"]), ("ru", ["правый", "левый"])]
+            {
+                let language = crate::l10n::named(code).unwrap();
+                let name = crate::l10n::say(language, hotkey.words(), &[]);
+                assert_ne!(name, hotkey.words(), "{code}: no name for {hotkey:?}");
+                assert!(
+                    side.iter().any(|side| name.starts_with(side)),
+                    "{code}: {name}"
+                );
+                assert!(
+                    ["Ctrl", "Alt", "Shift"]
+                        .iter()
+                        .any(|legend| name.ends_with(legend)),
+                    "{code}: {name}"
+                );
+            }
+        }
+    }
+
+    /// The welcome's drawn key goes down with the real one: the page is told
+    /// which of its own key codes that is.
+    #[test]
+    fn the_page_is_told_which_of_its_keys_this_is() {
+        assert_eq!(Hotkey::RightControl.page_code(), "ControlRight");
+        assert_eq!(Hotkey::RightAlt.page_code(), "AltRight");
+        assert_eq!(Hotkey::RightShift.page_code(), "ShiftRight");
+        assert_eq!(Hotkey::LeftControl.page_code(), "ControlLeft");
     }
 
     #[test]

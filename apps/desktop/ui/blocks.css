@@ -1,12 +1,19 @@
 /* The Bauspiel parts both pages draw with: buttons, the key cap, the switch,
- * the switcher, fields, progress, the signs and the tools. Every value comes
- * from tokens.css; sizes are Windows' and a root with `is-linux` takes Linux's.
+ * the switcher, the chooser, fields, progress, the signs and the tools. Every
+ * value comes from tokens.css; sizes are Windows' and a root with `is-linux`
+ * takes Linux's.
  *
  * One rule runs through all of them: shape first, colour second. Red, blue,
  * green and yellow only ever fill a sign, and nothing is printed on them. The
  * one main action is ink. A block goes down 1 px when pressed; only the key
  * cap, the thing you push to speak, has a rim.
+ *
+ * A part that travels or points goes from start to end: left to right, or
+ * right to left on a root with dir="rtl". `--toward` is 1 or -1 for what
+ * moves, and `--toward-angle` is the way a bar fills.
  */
+:root { --toward: 1; --toward-angle: 90deg; }
+:root[dir="rtl"] { --toward: -1; --toward-angle: 270deg; }
 
 /* ---------- the two faces ---------- */
 .t-display { font: var(--t-display); letter-spacing: var(--t-display-tracking); }
@@ -21,7 +28,7 @@
 .t-meta { font: var(--t-meta); color: var(--grey); font-variant-numeric: tabular-nums; }
 
 /* ---------- focus: one ring everywhere, ink, never a meaning colour ---------- */
-:is(.btn, .ibtn, .tog, .seg button, .row, a):focus-visible {
+:is(.btn, .ibtn, .tog, .seg button, .row, .pick select, a):focus-visible {
   outline: var(--line-focus-ring) solid var(--ink);
   outline-offset: var(--line-focus-gap);
 }
@@ -92,6 +99,8 @@
 .ic-device { --icon: url(icons/ic-device-16.svg); }
 .ic-microphone { --icon: url(icons/ic-microphone-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
+/* an arrow points the way the text runs */
+:root[dir="rtl"] :is(.ic-back, .ic-forward) { scale: -1 1; }
 
 /* ---------- the signs: shape first, colour second ---------- */
 .sg { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: middle;
@@ -123,7 +132,7 @@
   transition: background-color var(--slide);
 }
 .tog::after {
-  content: ""; position: absolute; left: var(--in); top: var(--in);
+  content: ""; position: absolute; inset-inline-start: var(--in); top: var(--in);
   width: calc(var(--h) - 2 * var(--in)); height: calc(var(--h) - 2 * var(--in));
   border-radius: var(--r-s); background: var(--grey);
   transition: translate var(--slide) var(--out), background-color var(--slide), width var(--press) var(--press-in);
@@ -132,8 +141,8 @@
 .tog:active::after { width: calc(var(--h) * 1.25 - 2 * var(--in)); }
 .tog:checked { background: var(--ink); }
 .tog:checked:hover { background: var(--ink-2); }
-.tog:checked::after { translate: calc(var(--w) - var(--h)) 0; background: var(--on-ink); }
-.tog:checked:active::after { translate: calc(var(--w) - var(--h) * 1.25) 0; }
+.tog:checked::after { translate: calc(var(--toward) * (var(--w) - var(--h))) 0; background: var(--on-ink); }
+.tog:checked:active::after { translate: calc(var(--toward) * (var(--w) - var(--h) * 1.25)) 0; }
 
 /* ---------- switcher: one soft tray, the chosen segment a page block with an edge ---------- */
 .seg { display: inline-flex; padding: var(--size-tray-inset); border-radius: var(--r); background: var(--soft); flex: none; }
@@ -147,6 +156,22 @@
 .seg button:active { background: var(--soft-3); }
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] {
   background: var(--page); box-shadow: inset 0 0 0 var(--line-segment-edge) var(--edge); cursor: default;
+}
+
+/* ---------- chooser: a soft block that opens the system's own list. a block triangle says it opens ---------- */
+.pick { position: relative; display: inline-flex; flex: none; }
+.pick select {
+  appearance: none; border: 0; margin: 0; cursor: pointer;
+  height: var(--size-control); min-width: calc(50 * var(--grid));
+  padding-block: 0 1px; padding-inline: var(--size-field-padding) calc(2 * var(--size-field-padding) + 8px);
+  border-radius: var(--r); background: var(--soft); color: var(--ink);
+  font: var(--t-body); transition: background-color var(--quick);
+}
+.pick select:hover { background: var(--soft-2); }
+.pick select:active { background: var(--soft-3); }
+.pick::after {
+  content: ""; position: absolute; inset-inline-end: var(--size-field-padding); top: 50%; translate: 0 -25%;
+  border: 4px solid transparent; border-top-color: var(--ink); pointer-events: none;
 }
 
 /* ---------- field: a soft block with a writing line along its lower edge. in it, the line is 3 px of ink ---------- */
@@ -165,7 +190,7 @@
 .prog { --fill: var(--blue); display: inline-flex; gap: var(--size-progress-gap); flex: none; }
 .prog i { width: var(--size-progress-block); height: var(--size-progress-block); border-radius: var(--r-s); background: var(--soft-3); }
 .prog i.on { background: var(--fill); }
-.prog i.part { background: linear-gradient(90deg, var(--fill) calc(var(--p, 0) * 100%), var(--soft-3) 0); }
+.prog i.part { background: linear-gradient(var(--toward-angle), var(--fill) calc(var(--p, 0) * 100%), var(--soft-3) 0); }
 /* stalled: nothing for ten seconds, so nothing is working: the filled blocks turn grey */
 .prog.is-stalled { --fill: var(--grey); }
 
@@ -180,7 +205,7 @@
 
 /* ---------- Increase Contrast: every soft block gains an edge ---------- */
 @media (prefers-contrast: more) {
-  .btn.soft:not(:disabled), .ibtn:not(:disabled), .seg, .tog:not(:checked) {
+  .btn.soft:not(:disabled), .ibtn:not(:disabled), .seg, .tog:not(:checked), .pick select {
     box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge);
   }
   .field { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field)) 0 var(--grey); }
@@ -189,7 +214,7 @@
 
 /* ---------- Reduce Motion: nothing travels, a press swaps the face, dots pulse in place ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn, .ibtn, .seg button, .tog, .tog::after, .key, .field { transition-duration: 1ms !important; }
+  .btn, .ibtn, .seg button, .tog, .tog::after, .key, .field, .pick select { transition-duration: 1ms !important; }
   .btn:active, .ibtn:active, .key.is-pressed, .key[data-down] { translate: none !important; }
   .key.is-pressed, .key[data-down] {
     background: var(--key-edge); color: var(--on-key-edge);
@@ -215,9 +240,11 @@
   .tog:checked { background: Highlight; }
   .tog:checked::after { background: HighlightText; }
   .field { border-bottom: 2px solid CanvasText; }
+  .pick select { border: 1px solid ButtonText; }
+  .pick::after { border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
-  .prog i.part { background: linear-gradient(90deg, CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
+  .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
   .dots3 i { background: CanvasText; }
   .key { background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 1px CanvasText, 0 var(--rim) 0 CanvasText; }
 }

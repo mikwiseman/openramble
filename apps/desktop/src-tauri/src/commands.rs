@@ -2,11 +2,16 @@
 //!
 //! Kept small on purpose. Every command here is a question a person asked by
 //! clicking something; nothing polls, and nothing runs on its own.
+//!
+//! No command answers with a sentence. What a person is to be told is a
+//! [`Line`]: the sentence's id in the language tables and what goes into it.
+//! The page says it in the language in use, and says it again in the next one.
 
 use crate::adapters::block_window;
 use crate::adapters::download;
 use crate::adapters::hotkey::Hotkey;
 use crate::dictation::Dictation;
+use crate::l10n::{Line, Page, Words};
 use crate::runner::Runner;
 use crate::take::Block;
 use ramble_model::ModelState;
@@ -22,7 +27,7 @@ pub struct ModelReport {
     pub ready: bool,
     pub previous_ready: bool,
     /// A sentence a person can act on, or nothing when all is well.
-    pub detail: Option<String>,
+    pub detail: Option<Line>,
     /// Is something actually wrong?
     ///
     /// Distinct from `!ready`, because on a first run nothing is wrong: no model
@@ -56,15 +61,13 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
         problem: matches!(state, ModelState::NeedsRepair(_)),
         detail: match &state {
             ModelState::Ready => None,
-            ModelState::NotInstalled if previous_ready => {
-                Some("Voice v2 is ready. You can dictate while Voice v3 downloads.".into())
-            }
-            ModelState::NotInstalled => Some("OpenRamble Voice is not installed yet.".into()),
+            ModelState::NotInstalled if previous_ready => Some(Line::new("voice.previousReady")),
+            ModelState::NotInstalled => Some(Line::new("voice.missing")),
             // Said plainly, including why, because "needs repair" alone tells a
             // person nothing about what to do next.
-            ModelState::NeedsRepair(reason) => Some(format!(
-                "The installed voice model is not usable ({reason}). Downloading it again will fix this."
-            )),
+            ModelState::NeedsRepair(reason) => {
+                Some(Line::new("voice.damaged").with("reason", reason.as_str()))
+            }
         },
         download_bytes: dictation.download_byte_count(),
     }
@@ -80,19 +83,21 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
 ///
 /// A processor too old for the recognizer's fast kernels is not refused: it
 /// recognizes, more slowly, and that sentence is listed here.
+///
+/// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
-pub fn session_notices() -> Vec<String> {
+pub fn session_notices() -> Vec<&'static str> {
     // Windows and macOS place no restrictions comparable to a Linux
     // session's on a tool that has been granted its permissions.
     #[cfg(target_os = "linux")]
-    let mut notices: Vec<String> = crate::adapters::linux_session::detect()
-        .notices()
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let mut notices = crate::adapters::linux_session::detect().notices();
     #[cfg(not(target_os = "linux"))]
     let mut notices = Vec::new();
-    notices.extend(ramble_engine::processor_notice());
+    // The engine words this for the command line, in English. The window
+    // says the same thing from its own table.
+    if ramble_engine::processor_notice().is_some() {
+        notices.push("notice.slowProcessor");
+    }
     notices
 }
 
@@ -205,7 +210,7 @@ pub fn start_at_login(app: tauri::AppHandle) -> bool {
 /// Off until asked for. A dictation tool that puts itself into startup
 /// uninvited is the kind of thing people uninstall rather than configure.
 #[tauri::command]
-pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), Line> {
     use tauri_plugin_autostart::ManagerExt;
     let manager = app.autolaunch();
     let result = if enabled {
@@ -213,11 +218,26 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), St
     } else {
         manager.disable()
     };
-    result.map_err(|error| error.to_string())
+    result.map_err(|error| refused(&error))
+}
+
+/// The system would not make a change. Its own words for why go in as they
+/// came; the sentence around them is ours.
+fn refused(error: &dyn std::fmt::Display) -> Line {
+    Line::new("refused").with("detail", error.to_string())
+}
+
+/// The dictation key, as a page needs it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DictationKey {
+    /// The key's code. Its name to show is `key.<id>` in the language tables.
+    pub id: Hotkey,
+    /// What the page's own keyboard events call it.
+    pub code: &'static str,
 }
 
 #[tauri::command]
-pub fn dictation_hotkey() -> Option<&'static str> {
+pub fn dictation_hotkey() -> Option<DictationKey> {
     #[cfg(target_os = "linux")]
     {
         use crate::adapters::linux_session::{detect, HotkeyCapability};
@@ -225,7 +245,31 @@ pub fn dictation_hotkey() -> Option<&'static str> {
             return None;
         }
     }
-    Some(Hotkey::default().title())
+    let key = Hotkey::default();
+    Some(DictationKey {
+        id: key,
+        code: key.page_code(),
+    })
+}
+
+/// The words for a page, in the language in use.
+#[tauri::command]
+pub fn l10n(words: State<'_, Words>) -> Page {
+    words.page()
+}
+
+/// Change the language: in every open window and in the tray at once, and
+/// at every start from now on.
+#[tauri::command]
+pub fn set_language(
+    app: tauri::AppHandle,
+    words: State<'_, Words>,
+    code: String,
+) -> Result<(), Line> {
+    words.choose(&code).map_err(|error| refused(&error))?;
+    let _ = app.emit("language", words.page());
+    crate::tray::speak(&app);
+    Ok(())
 }
 
 /// Download and install the model.
@@ -236,9 +280,9 @@ pub fn dictation_hotkey() -> Option<&'static str> {
 pub fn install_model(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
-) -> Result<(), String> {
+) -> Result<(), Line> {
     if DOWNLOADING.swap(true, Ordering::SeqCst) {
-        return Err("A download is already running.".into());
+        return Err(Line::new("download.running"));
     }
     CANCEL.store(false, Ordering::SeqCst);
 
@@ -253,14 +297,11 @@ pub fn install_model(
             &|| CANCEL.load(Ordering::SeqCst),
         );
         let message = match result {
-            // Cancelling is not a failure: the window goes back to offering
-            // the download, with nothing to fix.
             Ok(()) => {
                 dictation.retire_previous_model();
                 None
             }
-            Err(download::DownloadError::Cancelled) => None,
-            Err(error) => Some(error.to_string()),
+            Err(error) => failure(error),
         };
         DOWNLOADING.store(false, Ordering::SeqCst);
         // Success and failure both reported: a download that stops saying
@@ -269,6 +310,24 @@ pub fn install_model(
         crate::tray::refresh(&app);
     });
     Ok(())
+}
+
+/// What a download that did not finish tells the person.
+///
+/// Cancelling is not a failure: the window goes back to offering the
+/// download, with nothing to fix. The reason inside a sentence is the
+/// technical one, as it came.
+fn failure(error: download::DownloadError) -> Option<Line> {
+    use download::DownloadError::{
+        AllSourcesFailed, Cancelled, Corrupt, UnapprovedRedirect, Write,
+    };
+    match error {
+        Cancelled => None,
+        AllSourcesFailed(detail) => Some(Line::new("download.failed").with("detail", detail)),
+        UnapprovedRedirect(host) => Some(Line::new("download.redirected").with("host", host)),
+        Write(detail) => Some(Line::new("download.unsaved").with("detail", detail)),
+        Corrupt(detail) => Some(Line::new("download.mismatch").with("detail", detail)),
+    }
 }
 
 #[tauri::command]
@@ -338,6 +397,70 @@ mod tests {
             "the second must be refused"
         );
         DOWNLOADING.store(false, Ordering::SeqCst);
+    }
+
+    /// Every sentence a command can send exists, and takes the values the
+    /// command gives it.
+    #[test]
+    fn every_line_a_command_sends_is_a_sentence_in_the_tables() {
+        use download::DownloadError;
+        let english = crate::l10n::named("en").unwrap();
+        let lines = [
+            Line::new("voice.previousReady"),
+            Line::new("voice.missing"),
+            Line::new("voice.damaged").with("reason", "missing: model.gguf"),
+            Line::new("download.running"),
+            failure(DownloadError::AllSourcesFailed("timed out".into())).unwrap(),
+            failure(DownloadError::UnapprovedRedirect("example.org".into())).unwrap(),
+            failure(DownloadError::Write("disk full".into())).unwrap(),
+            failure(DownloadError::Corrupt("checksum".into())).unwrap(),
+            refused(&"access denied"),
+            Line::new("notice.slowProcessor"),
+        ];
+        for line in lines {
+            let with: Vec<(&str, &str)> = line
+                .with
+                .iter()
+                .map(|(name, value)| (*name, value.as_str()))
+                .collect();
+            let said = crate::l10n::say(english, line.id, &with);
+            assert_ne!(said, line.id, "no sentence for {}", line.id);
+            assert!(!said.contains('{'), "{}: {said}", line.id);
+            for (_, value) in with {
+                assert!(said.contains(value), "{}: {said}", line.id);
+            }
+        }
+    }
+
+    /// Cancelling a download is not a failure, so nothing is said.
+    #[test]
+    fn a_cancelled_download_says_nothing() {
+        assert_eq!(failure(download::DownloadError::Cancelled), None);
+        assert_eq!(
+            failure(download::DownloadError::Write("disk full".into())),
+            Some(Line::new("download.unsaved").with("detail", "disk full"))
+        );
+    }
+
+    /// What the page receives: the id, and the values only when there are any.
+    #[test]
+    fn a_line_travels_as_its_id_and_values() {
+        assert_eq!(
+            serde_json::to_value(Line::new("voice.missing")).unwrap(),
+            serde_json::json!({ "id": "voice.missing" })
+        );
+        assert_eq!(
+            serde_json::to_value(refused(&"access denied")).unwrap(),
+            serde_json::json!({ "id": "refused", "with": { "detail": "access denied" } })
+        );
+        assert_eq!(
+            serde_json::to_value(DictationKey {
+                id: Hotkey::RightControl,
+                code: Hotkey::RightControl.page_code(),
+            })
+            .unwrap(),
+            serde_json::json!({ "id": "rightControl", "code": "ControlRight" })
+        );
     }
 
     #[test]
