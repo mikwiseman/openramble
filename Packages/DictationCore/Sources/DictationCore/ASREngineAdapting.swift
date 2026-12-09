@@ -88,6 +88,11 @@ public struct ASRResult: Sendable, Equatable {
     public let decodingDuration: TimeInterval
     /// Benchmark-only phase measurements. Production engines leave this `nil`.
     public let phaseTimings: ASRPhaseTimings?
+    /// Engine-internal stage times reported by ORE (`ore_last_timings`): mel
+    /// spectrogram, conformer encoder (Metal or CPU), and TDT decoder (CPU).
+    public let melDuration: TimeInterval?
+    public let encodeDuration: TimeInterval?
+    public let decodeDuration: TimeInterval?
 
     public init(
         text: String,
@@ -97,7 +102,10 @@ public struct ASRResult: Sendable, Equatable {
         engineDispatchDuration: TimeInterval = 0,
         queueingDuration: TimeInterval = 0,
         decodingDuration: TimeInterval = 0,
-        phaseTimings: ASRPhaseTimings? = nil
+        phaseTimings: ASRPhaseTimings? = nil,
+        melDuration: TimeInterval? = nil,
+        encodeDuration: TimeInterval? = nil,
+        decodeDuration: TimeInterval? = nil
     ) {
         self.text = text
         self.words = words
@@ -107,6 +115,9 @@ public struct ASRResult: Sendable, Equatable {
         self.queueingDuration = queueingDuration
         self.decodingDuration = decodingDuration
         self.phaseTimings = phaseTimings
+        self.melDuration = melDuration
+        self.encodeDuration = encodeDuration
+        self.decodeDuration = decodeDuration
     }
 }
 

@@ -7,6 +7,7 @@
 // rounding). The half-precision conversions, exp, the thread pool, the model
 // file reader and the mel front end are checked against definitions written
 // out here. Exits nonzero on the first failure.
+#include "../include/ore.h"
 #include "../src/ore_gguf.h"
 #include "../src/ore_internal.h"
 #include "../src/ore_kernels.h"
@@ -166,6 +167,8 @@ static void test_kernels(const ore_kernels * k) {
     float * x  = (float *) ore_alloc(sizeof(float) * N * 12);
     float * r  = (float *) ore_alloc(sizeof(float) * N * 5);
     float * o  = (float *) ore_alloc(sizeof(float) * N * 5);
+    memset(r, 0, sizeof(float) * N * 5);
+    memset(o, 0, sizeof(float) * N * 5);
     float * gm = x + N * 9, *bt = x + N * 10, *sc = x + N * 11;
     for (int i = 0; i < N * 12; ++i) x[i] = rnd_f() * 3.0f;
     x[5] = 200.0f;  // exp's overflow and underflow branches
@@ -193,7 +196,9 @@ static void test_kernels(const ore_kernels * k) {
             float  xd[NIN / 32];
             for (int b = 0; b < NIN / 32; ++b) {
                 xd[b] = 0.01f * (float) (b + 1);
-                for (int j = 0; j < 32; ++j) xq[b * 32 + j] = (int8_t) (((b * 7 + j * 13) & 255) - 128);
+                // quantize_vec_q80 clamps activations to [-127, 127] so x86
+                // _mm256_sign_epi8(x, w) never negates INT8_MIN (-128).
+                for (int j = 0; j < 32; ++j) xq[b * 32 + j] = (int8_t) (((b * 7 + j * 13) % 255) - 127);
             }
             kk->gemv_q80(q8, NOUT, NIN, xq, xd, out + 4 * N + 80);
         }
@@ -513,10 +518,201 @@ static void test_short_clip_rescan(void) {
     free(zero_ob);
 }
 
+static void test_greek_final_sigma(void) {
+    struct {
+        const char * in;
+        const char * want;
+    } cases[] = {
+        { "ο κόσμοσ, το σπίτι και ο λόγοσ.", "ο κόσμος, το σπίτι και ο λόγος." },
+        { "σ' αγαπώ", "σ' αγαπώ" },
+        { "Μάρτιοσ-Απρίλιοσ· τέλοσ!", "Μάρτιος-Απρίλιος· τέλος!" },
+        { "σπίτι αστέρι κόσμοσ", "σπίτι αστέρι κόσμος" },
+        { "hello world, привет мир, 123", "hello world, привет мир, 123" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        char buf[256];
+        snprintf(buf, sizeof(buf), "%s", cases[i].in);
+        ore_fix_greek_final_sigma(buf, strlen(buf));
+        CHECK(strcmp(buf, cases[i].want) == 0, "greek final sigma case %zu: got '%s', want '%s'", i, buf, cases[i].want);
+    }
+}
+
+static void test_decoder_lstm_and_prewarm(void) {
+    // NULL prewarm must be a safe no-op.
+    ore_session_prewarm_gpu(NULL);
+
+    // Non-zero LSTM weights across 2 layers with 4*H = 1024 rows so the
+    // multi-threaded fused gemv_mat_pair path (wx + wh in one dispatch) is
+    // genuinely exercised and verified against a scalar float reference.
+    enum { H = 256, L = 2, JH = 16, NT = 4, ND = 5 };
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden  = H;
+    m.pred_layers  = L;
+    m.joint_hidden = JH;
+    m.n_token_cls  = NT;
+    m.blank_id     = NT - 1;
+    m.n_dur        = ND;
+    m.joint_n      = NT + ND;
+    m.max_symbols  = 10;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    float * embed = (float *) calloc((size_t) NT * H, sizeof(float));
+    float * wx0   = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * wh0   = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * wx1   = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * wh1   = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * lb    = (float *) calloc((size_t) L * 4 * H, sizeof(float));
+    float * pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+    float * pb    = (float *) calloc((size_t) JH, sizeof(float));
+    float * ow    = (float *) calloc((size_t) JH * JH, sizeof(float));
+    float * ob    = (float *) calloc((size_t) JH, sizeof(float));
+    for (int i = 0; i < NT * H; ++i) embed[i] = rnd_f() * 0.25f;
+    for (int i = 0; i < 4 * H * H; ++i) {
+        wx0[i] = rnd_f() * 0.15f;
+        wh0[i] = rnd_f() * 0.15f;
+        wx1[i] = rnd_f() * 0.15f;
+        wh1[i] = rnd_f() * 0.15f;
+    }
+    for (int i = 0; i < L * 4 * H; ++i) lb[i] = rnd_f() * 0.05f;
+    for (int i = 0; i < JH * H; ++i) pw[i] = rnd_f() * 0.03f;
+    for (int i = 0; i < JH; ++i) ow[i * JH + i] = 1.0f;
+
+    m.embed.f32      = embed;
+    m.lstm_wx[0].f32 = wx0;
+    m.lstm_wh[0].f32 = wh0;
+    m.lstm_wx[1].f32 = wx1;
+    m.lstm_wh[1].f32 = wh1;
+    m.lstm_b         = lb;
+    m.pred_w.f32     = pw;
+    m.pred_b         = pb;
+    m.out_w.f32      = ow;
+    m.out_b          = ob;
+
+    // 3 frames: emit token 0, then token 1 (with non-zero h,c!), then blank.
+    // Token 2 has a very negative logit (-30.0) to exercise the -20.0 tail skip.
+    float proj[3 * JH];
+    memset(proj, 0, sizeof proj);
+    // Frame 0: token 0 strongly favored (dur 1)
+    proj[0 * JH + 0] = 9.0f;
+    proj[0 * JH + 1] = 2.0f;
+    proj[0 * JH + 2] = -25.0f;
+    proj[0 * JH + 3] = 1.0f;
+    proj[0 * JH + NT + 1] = 10.0f;
+    // Frame 1: token 1 strongly favored (dur 1)
+    proj[1 * JH + 0] = 1.0f;
+    proj[1 * JH + 1] = 8.5f;
+    proj[1 * JH + 2] = -25.0f;
+    proj[1 * JH + 3] = 2.0f;
+    proj[1 * JH + NT + 1] = 10.0f;
+    // Frame 2: blank (dur 1)
+    proj[2 * JH + 3] = 10.0f;
+    proj[2 * JH + NT + 1] = 10.0f;
+
+    struct ore_session s1, s2;
+    memset(&s1, 0, sizeof s1);
+    memset(&s2, 0, sizeof s2);
+    s1.m = s2.m = &m;
+    s1.k = s2.k = ore_kernels_pick();
+    s1.n_threads = 1;
+    s1.beam_width = 1;
+    s2.n_threads = 2;
+    s2.pool = ore_pool_new(2);
+    s2.beam_width = 1;
+    CHECK(s2.pool != NULL, "decoder lstm: pool_new(2) failed");
+
+    s1.dec.ext_enc_proj = proj;
+    s2.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s1, NULL, 3), "decoder lstm: 1-thread decode failed");
+    CHECK(ore_decode(&s2, NULL, 3), "decoder lstm: 2-thread decode failed");
+    CHECK(s1.dec.n_raw == 2 && s2.dec.n_raw == 2,
+          "decoder lstm: expected 2 tokens, got %d / %d", s1.dec.n_raw, s2.dec.n_raw);
+    for (int i = 0; i < 2 && i < s1.dec.n_raw && i < s2.dec.n_raw; ++i) {
+        CHECK(s1.dec.raw[i].id == s2.dec.raw[i].id, "decoder lstm: token %d mismatch", i);
+        CHECK(fabsf(s1.dec.raw[i].p - s2.dec.raw[i].p) < 1e-5f,
+              "decoder lstm: confidence mismatch %.6f vs %.6f", s1.dec.raw[i].p, s2.dec.raw[i].p);
+    }
+
+    // Scalar reference LSTM check for the final hidden/cell state after initial
+    // SOS (-1) and emitted tokens [0, 1].
+    float ref_h[L][H], ref_c[L][H];
+    memset(ref_h, 0, sizeof ref_h);
+    memset(ref_c, 0, sizeof ref_c);
+    const int seq[3] = { -1, 0, 1 };
+    for (int step = 0; step < 3; ++step) {
+        float x[H];
+        if (seq[step] < 0) memset(x, 0, sizeof x);
+        else memcpy(x, embed + seq[step] * H, sizeof x);
+        for (int l = 0; l < L; ++l) {
+            const float * wx = l == 0 ? wx0 : wx1;
+            const float * wh = l == 0 ? wh0 : wh1;
+            const float * b  = lb + l * 4 * H;
+            float g[4 * H];
+            for (int r = 0; r < 4 * H; ++r) {
+                float acc = b[r];
+                for (int c = 0; c < H; ++c) acc += wx[r * H + c] * x[c] + wh[r * H + c] * ref_h[l][c];
+                g[r] = acc;
+            }
+            for (int i = 0; i < H; ++i) {
+                float gi = 1.0f / (1.0f + expf(-g[i]));
+                float gf = 1.0f / (1.0f + expf(-g[H + i]));
+                float gg = tanhf(g[2 * H + i]);
+                float go = 1.0f / (1.0f + expf(-g[3 * H + i]));
+                ref_c[l][i] = gf * ref_c[l][i] + gi * gg;
+                ref_h[l][i] = go * tanhf(ref_c[l][i]);
+                x[i] = ref_h[l][i];
+            }
+        }
+    }
+    // Ping-pong state buffer: after emitting 2 tokens then blank on frame 2,
+    // `st + 2*L*H` holds the state after seq=[-1, 0, 1] (written by predictor_step
+    // for token 1) and must match both the scalar reference and the 1-thread run.
+    const float * got_st1 = (const float *) s1.dec.state.p + (size_t) 2 * L * H;
+    const float * got_st2 = (const float *) s2.dec.state.p + (size_t) 2 * L * H;
+    float max_err = 0.0f, max_par_err = 0.0f;
+    for (int l = 0; l < L; ++l) {
+        for (int i = 0; i < H; ++i) {
+            float eh = fabsf(got_st2[l * 2 * H + i] - ref_h[l][i]);
+            float ec = fabsf(got_st2[l * 2 * H + H + i] - ref_c[l][i]);
+            float ph = fabsf(got_st2[l * 2 * H + i] - got_st1[l * 2 * H + i]);
+            float pc = fabsf(got_st2[l * 2 * H + H + i] - got_st1[l * 2 * H + H + i]);
+            if (eh > max_err) max_err = eh;
+            if (ec > max_err) max_err = ec;
+            if (ph > max_par_err) max_par_err = ph;
+            if (pc > max_par_err) max_par_err = pc;
+        }
+    }
+    CHECK(max_err < 1e-5f, "decoder lstm: fused gemv_mat_pair state err %.2e", max_err);
+    CHECK(max_par_err < 1e-5f, "decoder lstm: 1t vs 2t state err %.2e", max_par_err);
+
+    ore_pool_free(s2.pool);
+    ore_buf * db1[] = { &s1.dec.enc_proj, &s1.dec.pred_proj, &s1.dec.state, &s1.dec.logits, &s1.dec.probs,
+                        &s1.dec.boosted,  &s1.dec.gates,     &s1.dec.recur, &s1.dec.act,    &s1.dec.x };
+    ore_buf * db2[] = { &s2.dec.enc_proj, &s2.dec.pred_proj, &s2.dec.state, &s2.dec.logits, &s2.dec.probs,
+                        &s2.dec.boosted,  &s2.dec.gates,     &s2.dec.recur, &s2.dec.act,    &s2.dec.x };
+    for (size_t i = 0; i < sizeof(db1) / sizeof(db1[0]); ++i) {
+        ore_free(db1[i]->p);
+        ore_free(db2[i]->p);
+    }
+    free(s1.dec.raw);
+    free(s2.dec.raw);
+    free(embed);
+    free(wx0);
+    free(wh0);
+    free(wx1);
+    free(wh1);
+    free(lb);
+    free(pw);
+    free(pb);
+    free(ow);
+    free(ob);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
     test_exp();
+    test_greek_final_sigma();
     const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
     printf("kernel tables:");
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
@@ -530,6 +726,7 @@ int main(int argc, char ** argv) {
     test_gguf(scratch);
     test_mel();
     test_short_clip_rescan();
+    test_decoder_lstm_and_prewarm();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

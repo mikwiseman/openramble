@@ -67,6 +67,12 @@ void ore_session_set_abort(ore_session * session, int (*callback)(void * user), 
 // work and fall back to CPU. Ignored when Metal is unavailable.
 void ore_session_set_gpu_enabled(ore_session * session, int enabled);
 
+// Submits a tiny non-blocking Metal wake-up on the session's command queue so
+// macOS IOGPU power-domain and buffer setup overlap with microphone stop/drain
+// before ore_run() begins. Thread-safe no-op when Metal is unavailable,
+// disabled, or a recognition is already in flight.
+void ore_session_prewarm_gpu(ore_session * session);
+
 // Caps the number of CPU threads (including the caller) that subsequent CPU
 // stages may use, clamped to the session's pool size; 0 restores the pool's
 // full size. Call between runs (for example, to step down under iOS Low Power

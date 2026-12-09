@@ -7,6 +7,7 @@
 use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError};
 use crate::session::{Outcome, Refusal};
+use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_engine::Engine;
@@ -14,7 +15,7 @@ use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// The model the Mac ships, Parakeet Ultra in Q4_K_M.
 const MAC_MANIFEST: &str =
@@ -195,12 +196,13 @@ fn session_types_for_you() -> bool {
 pub struct Dictation {
     machine: Mutex<SessionMachine>,
     capture: Mutex<Option<Capture>>,
+    stream: Mutex<Option<StreamedTake>>,
     /// Loaded on the first dictation and kept.
     ///
     /// Kept, emphatically. Unloading between takes is what made the Mac slow and
     /// unpredictable: the next take pays a cold load, and a person cannot tell a
     /// cold load from a broken app.
-    engine: Mutex<Option<(PathBuf, Engine)>>,
+    engine: Arc<Mutex<Option<(PathBuf, Engine)>>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
     equivalent_store: Option<ModelStore>,
@@ -237,7 +239,8 @@ impl Dictation {
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
-            engine: Mutex::new(None),
+            stream: Mutex::new(None),
+            engine: Arc::new(Mutex::new(None)),
             // The supplied terms are on from the start, as they are on the
             // Mac. Someone dictating Russian with English terms should not have
             // to discover a dictionary before the product works for them.
@@ -267,7 +270,8 @@ impl Dictation {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
-            engine: Mutex::new(None),
+            stream: Mutex::new(None),
+            engine: Arc::new(Mutex::new(None)),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
@@ -484,8 +488,24 @@ impl Dictation {
         }
         accepted();
 
-        match Capture::start() {
+        let engine_dir = self.active_engine_directory();
+        let engine_ref = Arc::clone(&self.engine);
+        let mut started_stream: Option<StreamedTake> = None;
+
+        match Capture::start_streaming(|sample_rate| {
+            let (stream, sink) = StreamedTake::start(move |segment| {
+                let resampled =
+                    ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
+                Self::transcribe_slot(&engine_ref, &engine_dir, &resampled)
+            });
+            started_stream = Some(stream);
+            sink
+        }) {
             Ok(capture) => {
+                *self
+                    .stream
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = started_stream;
                 *self
                     .capture
                     .lock()
@@ -494,6 +514,9 @@ impl Dictation {
                 Ok(())
             }
             Err(error) => {
+                if let Some(mut stream) = started_stream {
+                    stream.cancel();
+                }
                 self.advance(Event::CaptureFailed);
                 Err(match error {
                     CaptureError::PermissionDenied => {
@@ -523,37 +546,67 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        let active_stream = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
         let Some(capture) = taken else {
+            if let Some(mut stream) = active_stream {
+                stream.cancel();
+            }
             self.advance(Event::CancelRequested);
             return Outcome::DroppedSilently;
         };
 
         let rate = capture.sample_rate();
-        let (samples, truncated) = capture.finish();
+        let (raw_samples, truncated) = capture.finish();
 
         // How much audio there actually is, not how long the key was down. Those
         // differ in exactly the case the silent-input rule exists for: a muted or
         // occupied microphone returns nothing while the clock keeps running.
-        let recorded = recorded_duration(samples.len(), rate);
+        let recorded = recorded_duration(raw_samples.len(), rate);
         let effects = self.advance(Event::CaptureFinished {
             recorded,
             truncated,
         });
 
         if effects.contains(&Effect::FinishSilently) {
+            if let Some(mut stream) = active_stream {
+                stream.cancel();
+            }
             return Outcome::DroppedSilently;
         }
         if effects.contains(&Effect::ReportSilentInput) {
+            if let Some(mut stream) = active_stream {
+                stream.cancel();
+            }
             return Outcome::SilentInput;
         }
 
-        let samples = match ramble_audio::resample(&samples, rate) {
+        // Try streamed pause-bounded segments first (only decoding the tail at
+        // key-up). Any failure or unstreamed short take falls back cleanly to
+        // whole-take recognition so words are never lost.
+        let streamed_text = active_stream.and_then(|stream| {
+            let outcome = stream.finish();
+            finish_streamed(outcome, &raw_samples, rate, |tail| {
+                let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
+                self.transcribe(&resampled)
+            })
+            .ok()
+            .flatten()
+        });
+
+        let samples = match ramble_audio::resample(&raw_samples, rate) {
             Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string()),
         };
-        let text = match self.transcribe(&samples) {
-            Ok(text) => text,
-            Err(error) => return self.failed(error),
+        let text = match streamed_text {
+            Some(text) => text,
+            None => match self.transcribe(&samples) {
+                Ok(text) => text,
+                Err(error) => return self.failed(error),
+            },
         };
 
         let output = self
@@ -698,6 +751,14 @@ impl Dictation {
 
     /// Abandon the take without inserting anything.
     pub fn cancel(&self) {
+        if let Some(mut stream) = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        {
+            stream.cancel();
+        }
         *self
             .capture
             .lock()
@@ -737,11 +798,7 @@ impl Dictation {
         kept.map(|_| ())
     }
 
-    fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
-        let mut slot = self
-            .engine
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+    fn active_engine_directory(&self) -> PathBuf {
         let store = if self.store.state() == ModelState::Ready {
             &self.store
         } else if let Some(equivalent) = self
@@ -759,22 +816,37 @@ impl Dictation {
         } else {
             &self.store
         };
-        let directory = store.engine_directory();
+        store.engine_directory()
+    }
+
+    fn transcribe_slot(
+        engine: &Mutex<Option<(PathBuf, Engine)>>,
+        directory: &Path,
+        samples: &[f32],
+    ) -> Result<String, String> {
+        let mut slot = engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if slot
             .as_ref()
-            .is_none_or(|(current, _)| *current != directory)
+            .is_none_or(|(current, _)| current.as_path() != directory)
         {
-            let engine = Engine::load(&directory).map_err(|error| error.to_string())?;
-            if let Some(notice) = engine.report().notice() {
+            let loaded = Engine::load(directory).map_err(|error| error.to_string())?;
+            if let Some(notice) = loaded.report().notice() {
                 eprintln!("{notice}");
             }
-            *slot = Some((directory, engine));
+            *slot = Some((directory.to_path_buf(), loaded));
         }
         slot.as_ref()
             .expect("just loaded")
             .1
             .transcribe(samples)
             .map_err(|error| error.to_string())
+    }
+
+    fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
+        let directory = self.active_engine_directory();
+        Self::transcribe_slot(&self.engine, &directory, samples)
     }
 
     /// Drop the model and stop the engine's threads before the process exits.
@@ -947,7 +1019,8 @@ mod tests {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
-            engine: Mutex::new(None),
+            stream: Mutex::new(None),
+            engine: Arc::new(Mutex::new(None)),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),

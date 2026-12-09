@@ -155,6 +155,7 @@ struct ore_session {
     void * abort_user;
     int    beam_width;         // 1 = greedy (default), 2..8 = TDT beam search
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
+    ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
     double t_mel, t_encode, t_decode;
     // debugging
@@ -212,5 +213,6 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
 int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 
 double ore_now_ms(void);
+void   ore_fix_greek_final_sigma(char * s, size_t n);
 
 #endif  // ORE_INTERNAL_H

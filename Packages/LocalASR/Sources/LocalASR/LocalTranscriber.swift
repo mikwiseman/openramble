@@ -247,7 +247,10 @@ public actor LocalTranscriber {
                     engineDispatchDuration: result.engineDispatchDuration,
                     queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                         - result.processingDuration - result.engineDispatchDuration),
-                    decodingDuration: decoded, phaseTimings: result.phaseTimings)
+                    decodingDuration: decoded, phaseTimings: result.phaseTimings,
+                    melDuration: result.melDuration,
+                    encodeDuration: result.encodeDuration,
+                    decodeDuration: result.decodeDuration)
             }
         } catch let failure as AudioFileReader.Failure {
             throw ASREngineError.unsupportedAudioFormat(String(describing: failure))
@@ -326,7 +329,10 @@ public actor LocalTranscriber {
             engineDispatchDuration: result.engineDispatchDuration,
             queueingDuration: Double(queued.components.seconds)
                 + Double(queued.components.attoseconds) / 1e18,
-            phaseTimings: result.phaseTimings
+            phaseTimings: result.phaseTimings,
+            melDuration: result.melDuration,
+            encodeDuration: result.encodeDuration,
+            decodeDuration: result.decodeDuration
         )
     }
 
@@ -360,7 +366,10 @@ public actor LocalTranscriber {
             engineDispatchDuration: heard.engineDispatchDuration,
             queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                 - heard.processingDuration - heard.engineDispatchDuration),
-            phaseTimings: heard.phaseTimings
+            phaseTimings: heard.phaseTimings,
+            melDuration: heard.melDuration,
+            encodeDuration: heard.encodeDuration,
+            decodeDuration: heard.decodeDuration
         )
     }
 
@@ -398,7 +407,10 @@ public actor LocalTranscriber {
             engineDispatchDuration: heard.engineDispatchDuration,
             queueingDuration: max(0, Self.seconds(arrived.duration(to: .now))
                 - heard.processingDuration - heard.engineDispatchDuration),
-            phaseTimings: heard.phaseTimings
+            phaseTimings: heard.phaseTimings,
+            melDuration: heard.melDuration,
+            encodeDuration: heard.encodeDuration,
+            decodeDuration: heard.decodeDuration
         )
     }
 
@@ -458,6 +470,14 @@ public actor LocalTranscriber {
         } else {
             let engine = engine
             Task { await engine.setGPUEnabled(enabled) }
+        }
+    }
+
+    /// Fires a non-blocking Metal queue wakeup at key-up so IOGPU wakeup runs
+    /// concurrently with microphone capture freeze.
+    public nonisolated func prewarmGPUImmediately() {
+        if let ore = engine as? OreAdapter {
+            ore.prewarmGPUImmediately()
         }
     }
 

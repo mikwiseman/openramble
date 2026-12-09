@@ -15,6 +15,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni = "0.21"
+ramble-core = { path = "../../../core/ramble-core" }
 ramble-text = { path = "../../../core/ramble-text" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

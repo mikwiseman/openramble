@@ -102,6 +102,8 @@ typedef struct {
     id<MTLComputePipelineState> attn_generic;
     id<MTLComputePipelineState> glu_f16;
     id<MTLComputePipelineState> dwconv_bn_silu;
+    id<MTLComputePipelineState> prewarm;
+    id<MTLBuffer>               prewarm_buf;
 
     pthread_mutex_t pos_mu;
     id<MTLBuffer>   pos_proj;
@@ -370,6 +372,8 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         mm->attn_generic   = make_pipeline(dev, mm->library, "rel_pos_attn_generic");
         mm->glu_f16        = make_pipeline(dev, mm->library, "glu_f16");
         mm->dwconv_bn_silu = make_pipeline(dev, mm->library, "dwconv_bn_silu_f16");
+        mm->prewarm        = make_pipeline(dev, mm->library, "ore_prewarm");
+        mm->prewarm_buf    = [dev newBufferWithLength:4096 options:MTLResourceStorageModePrivate];
         if (!mm->pre_conv0 || !mm->pre_dw || !mm->ln_f32_to_f16 || !mm->ln_chain || !mm->ln_final ||
             !mm->attn_hd128 || !mm->attn_generic || !mm->glu_f16 || !mm->dwconv_bn_silu) {
             return NULL;
@@ -475,6 +479,27 @@ void ore_metal_session_trim(ore_metal_session * ms_handle, int trim_model_cache)
             mm->pos_cap  = 0;
             pthread_mutex_unlock(&mm->pos_mu);
         }
+    }
+}
+
+void ore_metal_session_prewarm(ore_metal_session * ms_handle) {
+    if (!ms_handle) return;
+    @autoreleasepool {
+        OreMetalSession * ms = (__bridge OreMetalSession *) ms_handle;
+        OreMetalModel * mm = ms->mm;
+        if (!mm || !mm->queue || !mm->prewarm || !mm->prewarm_buf || mm->n_wins <= 0 || !mm->weight_bufs[0]) return;
+        id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
+        if (!cmd) return;
+        id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
+        if (!enc) return;
+        [enc setComputePipelineState:mm->prewarm];
+        [enc setBuffer:mm->weight_bufs[0] offset:0 atIndex:0];
+        [enc setBuffer:mm->prewarm_buf offset:0 atIndex:1];
+        for (int k = 0; k < 24; ++k) {
+            [enc dispatchThreadgroups:MTLSizeMake(128, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+        }
+        [enc endEncoding];
+        [cmd commit];
     }
 }
 

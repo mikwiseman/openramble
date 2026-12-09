@@ -426,7 +426,10 @@ public struct AppEnvironment {
                             + Double(prepared.components.seconds)
                             + Double(prepared.components.attoseconds) / 1e18,
                         decodingDuration: result.decodingDuration,
-                        phaseTimings: result.phaseTimings
+                        phaseTimings: result.phaseTimings,
+                        melDuration: result.melDuration,
+                        encodeDuration: result.encodeDuration,
+                        decodeDuration: result.decodeDuration
                     )
                 }
             },
@@ -479,17 +482,35 @@ public struct AppEnvironment {
 /// system edges and what the interface sees.
 @MainActor
 public final class AppState: ObservableObject {
+    /// Keeps macOS from putting the LSUIElement app into App Nap or background
+    /// E-core throttling while a take is active (key-down through paste). Held
+    /// only outside `.idle` so idle energy stays untouched.
+    private var dictationActivity: NSObjectProtocol?
+
     // Shown in the interface.
     @Published public private(set) var dictationState: DictationState = .idle {
         didSet {
             guard oldValue != dictationState else { return }
+            if dictationState == .idle {
+                if let activity = dictationActivity {
+                    ProcessInfo.processInfo.endActivity(activity)
+                    dictationActivity = nil
+                }
+            } else if dictationActivity == nil {
+                dictationActivity = ProcessInfo.processInfo.beginActivity(
+                    options: [.userInitiated, .latencyCritical],
+                    reason: "Active voice dictation"
+                )
+            }
             switch dictationState {
             case .idle:
                 diagnostics.record(.dictationIdle)
                 evaluateVoiceUpgradeOffer()
             case .preparing: diagnostics.record(.dictationPreparing)
             case .listening: diagnostics.record(.dictationListening)
-            case .transcribing: diagnostics.record(.dictationTranscribing)
+            case .transcribing:
+                transcriber?.prewarmGPUImmediately()
+                diagnostics.record(.dictationTranscribing)
             case .inserting:
                 diagnostics.record(.dictationInserting)
                 // The paste's target reads the text from our main thread. The
@@ -1837,7 +1858,10 @@ public final class AppState: ObservableObject {
                                 - result.engineDispatchDuration
                         ),
                         decodingDuration: result.decodingDuration,
-                        phaseTimings: result.phaseTimings
+                        phaseTimings: result.phaseTimings,
+                        melDuration: result.melDuration,
+                        encodeDuration: result.encodeDuration,
+                        decodeDuration: result.decodeDuration
                     )
                 }
             } else {

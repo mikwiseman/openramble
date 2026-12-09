@@ -161,6 +161,11 @@ static int encode_term(const struct ore_model * m, const piece_map * pm, const c
             const size_t              ll    = strlen(lig[cp - 0xFB00]);
             memcpy(ws + w, lig[cp - 0xFB00], ll);
             w += ll;
+        } else if (cp == 0x03C2u && piece_map_find(m, pm, "\xCF\x82", 2) < 0) {
+            // Vocabularies without final sigma (ς) write medial sigma (σ); fold
+            // Greek boost terms so they encode instead of being silently dropped.
+            ws[w++] = (char) 0xCF;
+            ws[w++] = (char) 0x83;
         } else {
             memcpy(ws + w, term + i, l);
             w += l;
@@ -474,14 +479,22 @@ static float confidence(const float * logits, int n, float * probs) {
     for (int i = 1; i < n; ++i) {
         if (logits[i] > mx) mx = logits[i];
     }
-    double sum = 0.0;
+    // Logits more than 20 below the maximum contribute < 2e-9 to the partition
+    // function and < 4e-8 to entropy; skipping them avoids ~8,000 scalar log()
+    // calls per emitted token while preserving confidence to 6 decimal places.
+    double sum   = 0.0;
+    int    n_act = 0;
     for (int i = 0; i < n; ++i) {
-        probs[i] = ore_expf(logits[i] - mx);
-        sum += (double) probs[i];
+        const float d = logits[i] - mx;
+        if (d > -20.0f) {
+            const float e  = ore_expf(d);
+            probs[n_act++] = e;
+            sum += (double) e;
+        }
     }
     const float inv     = (float) (1.0 / sum);
     double      entropy = 0.0;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n_act; ++i) {
         const float p = probs[i] * inv;
         entropy -= (double) p * log((double) p + 1e-10);
     }
@@ -605,6 +618,94 @@ static void embed_row(const ore_dec_mat * embed, int token, int H, float * dst) 
     }
 }
 
+typedef struct {
+    const ore_kernels * k;
+    const ore_dec_mat * w0;
+    const ore_dec_mat * w1;
+    const float *       x0;
+    const float *       x1;
+    const int8_t *      xq0;
+    const float *       xd0;
+    const int8_t *      xq1;
+    const float *       xd1;
+    float *             y0;
+    float *             y1;
+    int                 rows;
+    int                 cols;
+} gemv_pair_ctx;
+
+static void job_gemv_pair(void * v, int b, int e, int thread) {
+    gemv_pair_ctx * c = (gemv_pair_ctx *) v;
+    (void) thread;
+    const int rows = c->rows;
+    if (b < rows) {
+        const int e0 = e < rows ? e : rows;
+        if (c->w0->q80) {
+            const size_t rstride = (size_t) (c->cols / ORE_Q80_BLOCK) * ORE_Q80_BYTES;
+            c->k->gemv_q80(c->w0->q80 + (size_t) b * rstride, e0 - b, c->cols, c->xq0, c->xd0, c->y0 + b);
+        } else {
+            c->k->gemv_f32(c->w0->f32 + (size_t) b * c->cols, e0 - b, c->cols, c->x0, c->y0 + b);
+        }
+    }
+    if (e > rows) {
+        const int b1 = (b > rows ? b : rows) - rows;
+        const int e1 = e - rows;
+        if (c->w1->q80) {
+            const size_t rstride = (size_t) (c->cols / ORE_Q80_BLOCK) * ORE_Q80_BYTES;
+            c->k->gemv_q80(c->w1->q80 + (size_t) b1 * rstride, e1 - b1, c->cols, c->xq1, c->xd1, c->y1 + b1);
+        } else {
+            c->k->gemv_f32(c->w1->f32 + (size_t) b1 * c->cols, e1 - b1, c->cols, c->x1, c->y1 + b1);
+        }
+    }
+}
+
+// Computes y0 = w0 * x0 and y1 = w1 * x1 (each [rows x cols]) in one parallel
+// dispatch, halving thread-pool barriers across the two LSTM gate matrices.
+static void gemv_mat_pair(struct ore_session * s, const ore_dec_mat * w0, const float * x0, float * y0,
+                          const ore_dec_mat * w1, const float * x1, float * y1, int rows, int cols) {
+    if (rows < 1024 || s->n_threads <= 1) {
+        gemv_mat(s, w0, rows, cols, x0, y0);
+        gemv_mat(s, w1, rows, cols, x1, y1);
+        return;
+    }
+    int8_t   stack_xq0[2048], stack_xq1[2048];
+    float    stack_xd0[64], stack_xd1[64];
+    int8_t * xq0 = NULL, *xq1 = NULL;
+    float *  xd0 = NULL, *xd1 = NULL;
+    if (w0->q80) {
+        xq0 = cols <= 2048 ? stack_xq0 : (int8_t *) malloc((size_t) cols);
+        xd0 = cols <= 2048 ? stack_xd0 : (float *) malloc((size_t) (cols / 32) * sizeof(float));
+        if (!xq0 || !xd0) {
+            if (xq0 != stack_xq0) free(xq0);
+            if (xd0 != stack_xd0) free(xd0);
+            gemv_mat(s, w0, rows, cols, x0, y0);
+            gemv_mat(s, w1, rows, cols, x1, y1);
+            return;
+        }
+        quantize_vec_q80(x0, cols, xq0, xd0);
+    }
+    if (w1->q80) {
+        xq1 = cols <= 2048 ? stack_xq1 : (int8_t *) malloc((size_t) cols);
+        xd1 = cols <= 2048 ? stack_xd1 : (float *) malloc((size_t) (cols / 32) * sizeof(float));
+        if (!xq1 || !xd1) {
+            if (xq0 && xq0 != stack_xq0) free(xq0);
+            if (xd0 && xd0 != stack_xd0) free(xd0);
+            if (xq1 != stack_xq1) free(xq1);
+            if (xd1 != stack_xd1) free(xd1);
+            gemv_mat(s, w0, rows, cols, x0, y0);
+            gemv_mat(s, w1, rows, cols, x1, y1);
+            return;
+        }
+        quantize_vec_q80(x1, cols, xq1, xd1);
+    }
+    gemv_pair_ctx c = { s->k, w0, w1, x0, x1, xq0, xd0, xq1, xd1, y0, y1, rows, cols };
+    ore_parallel_for(s->pool, 2 * rows, 512, job_gemv_pair, &c);
+    if (xq0 && xq0 != stack_xq0) free(xq0);
+    if (xd0 && xd0 != stack_xd0) free(xd0);
+    if (xq1 && xq1 != stack_xq1) free(xq1);
+    if (xd1 && xd1 != stack_xd1) free(xd1);
+}
+
 static void predictor_step(struct ore_session * s, const float * prev_hc, int token, float * next_hc, float * pred_p,
                            float * xin, float * ga, float * re) {
     const struct ore_model * m = s->m;
@@ -621,8 +722,7 @@ static void predictor_step(struct ore_session * s, const float * prev_hc, int to
         float *       hn = next_hc + (size_t) (2 * l) * H;
         float *       cn = next_hc + (size_t) (2 * l + 1) * H;
         const float * b  = m->lstm_b + (size_t) l * 4 * H;
-        gemv_mat(s, &m->lstm_wx[l], 4 * H, H, in, ga);
-        gemv_mat(s, &m->lstm_wh[l], 4 * H, H, hp, re);
+        gemv_mat_pair(s, &m->lstm_wx[l], in, ga, &m->lstm_wh[l], hp, re, 4 * H, H);
         for (int i = 0; i < 4 * H; ++i) ga[i] = (ga[i] + re[i]) + b[i];
         // exp is the engine's own and tanh is double-precision rounded once,
         // so the result does not depend on C library single-precision rounding.

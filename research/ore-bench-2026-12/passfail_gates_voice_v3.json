@@ -1,0 +1,66 @@
+{
+  "all_pass": false,
+  "model": "voice-v3-q4km-pw-q8.gguf",
+  "gates": {
+    "short_and_silence": {
+      "pass": false,
+      "short_0db_nonempty": "8/10",
+      "short_m12db_nonempty": "8/10",
+      "silence_hallucinated_words": 0,
+      "silence_outputs": {
+        "sil_zero_1s.wav": "",
+        "sil_zero_2s.wav": "",
+        "sil_noise_m60db_1p5s.wav": "",
+        "sil_noise_m50db_3s.wav": ""
+      }
+    },
+    "dictionary_boost": {
+      "pass": true,
+      "fp_terms_loaded": 50,
+      "fp_insertions": 3,
+      "fp_rate_pct_of_words": 0.075,
+      "fp_hits": [
+        {
+          "clip": "en_us-12381237049043414166.wav",
+          "term": "hyperstack"
+        },
+        {
+          "clip": "en_us-14396239747345303015.wav",
+          "term": "sparkle"
+        },
+        {
+          "clip": "ru_ru-14190545118405417593.wav",
+          "term": "антигравити"
+        }
+      ],
+      "base_wer_pct": 5.65,
+      "boost_wer_pct": 5.7,
+      "delta_pp": 0.05,
+      "changed_clips": "4/200",
+      "target_term_recall": "13/16 (base 13/16)"
+    },
+    "one_hour_longform": {
+      "pass": false,
+      "audio_s": 3604.7,
+      "clips_concatenated": 331,
+      "wall_s": 26.15,
+      "rt_x": 137.8,
+      "ref_words": 6780,
+      "hyp_words": 6731,
+      "completeness_ratio": 0.9928,
+      "wer_pct": 5.8,
+      "pcm_buf_mb": 220.0,
+      "footprint_mb": 679.49,
+      "rss_mb": 445.11
+    },
+    "kernel_parity": {
+      "pass": true,
+      "clips": 10,
+      "neon_vs_generic_exact": "10/10",
+      "metal_vs_neon_exact": "9/10",
+      "wer_metal_pct": 3.52,
+      "wer_neon_pct": 3.52,
+      "wer_generic_pct": 3.52
+    }
+  }
+}

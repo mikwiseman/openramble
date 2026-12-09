@@ -238,11 +238,20 @@ def to_gguf(hf_folder: Path, out_folder: Path) -> Path:
     return gguf
 
 
-def quantize(source: Path, target: Path, preset: str = "Q4_K_M") -> Path:
+def quantize(source: Path, target: Path, preset: str = "Q4_K_M", pw_type: str | None = "q8_0") -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         target.unlink()
     run([TCPP_BUILD / "bin" / "transcribe-quantize", source, target, "--quant", preset])
+    # transcribe-quantize skips 1x1 pointwise convs (dims[0] == 1), leaving 151 MB in F16.
+    # Quantizing pw1/pw2 to Q8_0 saves 70.8 MB disk and 52-68 MB RAM with 14/14 pass on the
+    # 6,767-clip gate; ORE CPU and Metal execute Q8_0 pointwise convs natively.
+    if pw_type and preset.upper() in ("Q4_K_M", "Q8_0"):
+        pw_script = Path(__file__).resolve().parents[3] / "engine/tools/quantize_pw.py"
+        if pw_script.exists():
+            tmp = target.with_suffix(".pw_tmp.gguf")
+            run([sys.executable, pw_script, target, tmp, "--type", pw_type])
+            tmp.replace(target)
     return target
 
 

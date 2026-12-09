@@ -1,0 +1,96 @@
+{
+  "machine": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "cpu": "Model name:                              Intel Xeon Processor (SapphireRapids)\nBIOS Model name:                         pc-q35-9.0  CPU @ 2.0GHz",
+  "configs": {
+    "ore-cpu-base": {
+      "label": "ORE x86_64 CPU 4t (Q8_0, pw=F16)",
+      "p50_ms": 840.5,
+      "p95_ms": 1553.0,
+      "p99_ms": 2093.3,
+      "x_realtime": 11.2,
+      "wer_en": 5.57,
+      "wer_ru": 6.06,
+      "wer_pooled": 5.8,
+      "lost_words": 0,
+      "max_rss_mb": 838.0,
+      "disk_mb": 740.0,
+      "load_s": 0.01
+    },
+    "ore-cpu-pwq8": {
+      "label": "ORE x86_64 CPU 4t (Q8_0, pw=Q8_0)",
+      "p50_ms": 817.7,
+      "p95_ms": 1426.7,
+      "p99_ms": 1951.3,
+      "x_realtime": 11.5,
+      "wer_en": 5.57,
+      "wer_ru": 6.0,
+      "wer_pooled": 5.77,
+      "lost_words": 0,
+      "max_rss_mb": 770.0,
+      "disk_mb": 669.0,
+      "load_s": 0.01,
+      "wer_delta_pp": [
+        -0.02,
+        -0.13,
+        0.08
+      ]
+    },
+    "ore-cpu-pwq4k": {
+      "label": "ORE x86_64 CPU 4t (Q8_0, pw=Q4_K)",
+      "p50_ms": 833.0,
+      "p95_ms": 1537.1,
+      "p99_ms": 2214.2,
+      "x_realtime": 11.5,
+      "wer_en": 5.61,
+      "wer_ru": 6.06,
+      "wer_pooled": 5.82,
+      "lost_words": 0,
+      "max_rss_mb": 735.0,
+      "disk_mb": 631.0,
+      "load_s": 0.01,
+      "wer_delta_pp": [
+        0.02,
+        -0.21,
+        0.26
+      ]
+    },
+    "tcpp-cpu-q8": {
+      "label": "transcribe.cpp x86_64 CPU 4t (Q8_0)",
+      "p50_ms": 1161.7,
+      "p95_ms": 2192.7,
+      "p99_ms": 2923.7,
+      "x_realtime": 8.1,
+      "wer_en": 5.52,
+      "wer_ru": 6.06,
+      "wer_pooled": 5.77,
+      "lost_words": 0,
+      "max_rss_mb": 1316.0,
+      "disk_mb": 740.0,
+      "load_s": 0.47,
+      "wer_delta_pp": [
+        -0.02,
+        -0.13,
+        0.08
+      ]
+    },
+    "sherpa-cpu-int8": {
+      "label": "sherpa-onnx x86_64 CPU 4t (int8)",
+      "p50_ms": 928.4,
+      "p95_ms": 1675.5,
+      "p99_ms": 2457.7,
+      "x_realtime": 10.2,
+      "wer_en": 7.62,
+      "wer_ru": 8.45,
+      "wer_pooled": 8.01,
+      "lost_words": 13,
+      "max_rss_mb": 1097.0,
+      "disk_mb": 670.0,
+      "load_s": 3.54,
+      "wer_delta_pp": [
+        2.21,
+        1.3,
+        3.13
+      ]
+    }
+  }
+}
