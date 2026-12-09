@@ -232,7 +232,7 @@
     <string name="first_run_tour_languages_detail">Говорите на любом из них. OpenRamble сам слышит, какой это язык.</string>
 
     <string name="first_run_ready_title">Всё готово</string>
-    <string name="first_run_ready_body">Нажмите на красный блок и говорите, здесь или на клавиатуре OpenRamble в любом приложении.</string>
+    <string name="first_run_ready_body">Нажмите на красный блок и говорите, здесь или на клавиатуре OpenRamble Voice в любом приложении.</string>
     <string name="first_run_signs">Четыре знака, четыре значения</string>
     <string name="first_run_sign_listening">Слушаю</string>
     <string name="first_run_sign_listening_meaning">Слышит вас.</string>
@@ -240,7 +240,7 @@
     <string name="first_run_sign_done_meaning">Слова на месте.</string>
     <string name="first_run_sign_needs_you">Нужны вы</string>
     <string name="first_run_sign_needs_you_meaning">Что-то ждёт вашего ответа.</string>
-    <string name="first_run_replay_note">Этот обзор можно открыть снова в Настройках.</string>
+    <string name="first_run_replay_note">Знакомство можно показать ещё раз в настройках.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Слова (%1$d)</string>

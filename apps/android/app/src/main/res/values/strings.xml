@@ -399,7 +399,7 @@
 
     <!-- Title of the last screen. -->
     <string name="first_run_ready_title">You’re all set</string>
-    <string name="first_run_ready_body">Tap the red block and talk, here or on the OpenRamble keyboard in any app.</string>
+    <string name="first_run_ready_body">Tap the red block and talk, here or on the OpenRamble Voice keyboard in any app.</string>
     <!-- Small heading over the four coloured signs. -->
     <string name="first_run_signs">Four signs, four meanings</string>
     <!-- Beside the red sign: a short label. -->
@@ -412,7 +412,7 @@
     <!-- Beside the yellow sign: a short label. -->
     <string name="first_run_sign_needs_you">Needs you</string>
     <string name="first_run_sign_needs_you_meaning">Something is waiting for you.</string>
-    <string name="first_run_replay_note">You can replay this tour anytime from Settings.</string>
+    <string name="first_run_replay_note">You can see this walkthrough again anytime in Settings.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <!-- Tab. %1$d is how many there are. -->
