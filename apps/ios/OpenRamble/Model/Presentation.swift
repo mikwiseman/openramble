@@ -1,31 +1,66 @@
+import DictationCore
 import Foundation
 
 // Pure rules the screens read. Nothing here draws, reads a clock or touches
 // the disk: times and amounts go in, words and sizes come out.
 
 extension Take {
-    /// "12:51 · 6 s": the time first, then how long the take is.
+    /// "12:51 · 6 sec": the time first, then how long the take is.
     var meta: String {
         let time = recordedAt.formatted(date: .omitted, time: .shortened)
         let length = Self.length(duration)
-        return length.isEmpty ? time : "\(time) · \(length)"
+        return length.isEmpty ? time : [time, length].dotted
     }
 
     var wordCount: Int {
         text.split(whereSeparator: \.isWhitespace).count
     }
 
-    /// "6 s", "1 min 12 s", "1 h 2 min". Empty under half a second.
-    static func length(_ seconds: TimeInterval) -> String {
+    /// "6 sec", "1 min 12 sec", "1 hr 2 min" in English: the system writes
+    /// it, so every language gets its own units. Empty under half a second.
+    static func length(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
         guard seconds >= 0.5 else { return "" }
         let total = Int(seconds.rounded())
-        if total < 60 { return "\(total) s" }
-        if total < 3600 {
-            let minutes = total / 60, rest = total % 60
-            return rest == 0 ? "\(minutes) min" : "\(minutes) min \(rest) s"
+        // Seconds count under an hour; past it, whole minutes are enough.
+        let units: Set<Duration.UnitsFormatStyle.Unit> = total < 3600 ? [.minutes, .seconds] : [.hours, .minutes]
+        let shown = total < 3600 ? total : total / 60 * 60
+        return Duration.seconds(shown).formatted(
+            .units(allowed: units, width: .condensedAbbreviated, zeroValueUnits: .hide).locale(locale))
+    }
+}
+
+extension String {
+    /// Whether these words run from the right, by their first letter that has
+    /// a direction (Unicode's own rule). A paragraph is aligned by its
+    /// language, not by the interface's, so English stays at the left in
+    /// Hebrew and Hebrew at the right in English.
+    var runsRightToLeft: Bool {
+        for scalar in unicodeScalars {
+            switch scalar.value {
+            case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF:
+                if scalar.properties.isAlphabetic { return true }
+            default:
+                if scalar.properties.isAlphabetic { return false }
+            }
         }
-        let hours = total / 3600, minutes = total / 60 % 60
-        return minutes == 0 ? "\(hours) h" : "\(hours) h \(minutes) min"
+        return false
+    }
+}
+
+extension [String] {
+    /// Small facts on one line, "13 sec · 22 words", in the interface's
+    /// direction.
+    var dotted: String {
+        dotted(rightToLeft: AppLanguage.preferred(by: Bundle.main.preferredLocalizations).isRightToLeft)
+    }
+
+    /// Each fact is isolated, so "462 kB" stays whole. A line of isolated
+    /// facts has no direction of its own, so in Hebrew a right-to-left mark
+    /// starts it at the right.
+    func dotted(rightToLeft: Bool) -> String {
+        guard !isEmpty else { return "" }
+        let line = map { "\u{2068}\($0)\u{2069}" }.joined(separator: " · ")
+        return rightToLeft ? "\u{200F}" + line : line
     }
 }
 
@@ -87,22 +122,27 @@ struct DownloadPace: Equatable {
     }
 
     /// "about 5 min left", or nil until there is a pace to go by.
-    func left(total: Int64, at now: TimeInterval) -> String? {
+    func left(total: Int64, at now: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String? {
         guard let first = samples.first, let last = samples.last, last.time - first.time >= 3 else { return nil }
         let rate = Double(last.bytes - first.bytes) / (last.time - first.time)
         guard rate > 0 else { return nil }
         let seconds = Double(max(0, total - last.bytes)) / rate
-        if seconds < 60 { return "less than a minute left" }
-        return "about \(Int((seconds / 60).rounded())) min left"
+        if seconds < 60 { return String(localized: "less than a minute left") }
+        let minutes = Duration.seconds(Int((seconds / 60).rounded()) * 60).formatted(
+            .units(allowed: [.minutes], width: .condensedAbbreviated).locale(locale))
+        return String(localized: "about \(minutes) left")
     }
 
-    /// "213 of 486 MB"
-    static func sizes(received: Int64, total: Int64) -> String {
-        "\(received / 1_000_000) of \(size(total))"
+    /// "213 of 486 MB", in whole megabytes.
+    static func sizes(received: Int64, total: Int64, locale: Locale = .autoupdatingCurrent) -> String {
+        let arrived = (received / 1_000_000).formatted(.number.locale(locale))
+        let whole = Int64((Double(total) / 1_000_000).rounded()).formatted(.number.locale(locale))
+        return String(localized: "\(arrived) of \(whole) MB")
     }
 
-    /// "486 MB"
-    static func size(_ bytes: Int64) -> String {
-        "\(Int((Double(bytes) / 1_000_000).rounded())) MB"
+    /// "486 MB", in whole megabytes, in the system's own units.
+    static func size(_ bytes: Int64, locale: Locale = .autoupdatingCurrent) -> String {
+        let whole = Int64((Double(bytes) / 1_000_000).rounded()) * 1_000_000
+        return whole.formatted(.byteCount(style: .file).locale(locale))
     }
 }

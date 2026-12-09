@@ -30,9 +30,9 @@ struct RecordControls: View {
             record
             beside(alone) {
                 MoreMenu(items: [
-                    .init(title: "Open Audio File", image: "ic-file", action: openFile),
-                    .init(title: "How It Works", image: "ic-info", action: guide),
-                    .init(title: "Settings", image: "ic-settings", action: settings),
+                    .init(title: String(localized: "Open Audio File"), image: "ic-file", action: openFile),
+                    .init(title: String(localized: "How It Works"), image: "ic-info", action: guide),
+                    .init(title: String(localized: "Settings"), image: "ic-settings", action: settings),
                 ])
             }
         }
@@ -74,7 +74,7 @@ struct RecordControls: View {
 /// a take being continued.
 struct ListeningControls: View {
     @Environment(Dictation.self) private var dictation
-    var discardHint = "Stops listening and throws this take away."
+    var discardHint: LocalizedStringKey = "Stops listening and throws this take away."
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -120,7 +120,7 @@ struct MoreMenu: UIViewRepresentable {
         configuration.contentInsets = .zero
         let button = UIButton(configuration: configuration)
         button.showsMenuAsPrimaryAction = true
-        button.accessibilityLabel = "More"
+        button.accessibilityLabel = String(localized: "More")
         return button
     }
 

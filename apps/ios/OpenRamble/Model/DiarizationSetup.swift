@@ -117,7 +117,7 @@ final class DiarizationSetup {
         case let .ready(dir):
             return .ready(directory ?? dir)
         case let .failed(error):
-            return error == .cancelled ? .absent : .failed("The speaker model could not be downloaded.")
+            return error == .cancelled ? .absent : .failed(String(localized: "The speaker model could not be downloaded."))
         case .deleting:
             return .removing
         }

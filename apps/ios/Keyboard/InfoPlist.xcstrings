@@ -1,0 +1,167 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиатурата OpenRamble слуша, докато говорите, и изписва думите ви на този iPhone. Записът никога не се изпраща никъде."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klávesnice OpenRamble poslouchá, když mluvíte, a zapisuje vaše slova na tomto iPhonu. Nahrávka se nikam neodesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-tastaturet lytter, mens du taler, og skriver dine ord ned på denne iPhone. Optagelsen sendes aldrig nogen steder hen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tastatur von OpenRamble hört zu, während du sprichst, und schreibt deinen Text auf diesem iPhone auf. Die Aufnahme wird nirgendwohin gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το πληκτρολόγιο OpenRamble ακούει όσο μιλάτε και γράφει τις λέξεις σας σε αυτό το iPhone. Η εγγραφή δεν στέλνεται ποτέ πουθενά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The OpenRamble keyboard listens while you speak and writes your words on this iPhone. The recording is never sent anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teclado de OpenRamble escucha mientras hablas y escribe tus palabras en este iPhone. El audio nunca se envía a ninguna parte."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble'i klaviatuur kuulab teid rääkimise ajal ja kirjutab teie sõnad selles iPhone'is. Heli ei saadeta kunagi kuhugi."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-näppäimistö kuuntelee, kun puhut, ja kirjoittaa sanasi tällä iPhonella. Äänitallennetta ei lähetetä minnekään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le clavier OpenRamble écoute pendant que vous parlez et transcrit vos paroles sur cet iPhone. L’audio n’est jamais envoyé nulle part."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המקלדת של OpenRamble מקשיבה בזמן הדיבור וכותבת את המילים שלך ב-iPhone זה. ההקלטה לא נשלחת לשום מקום."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipkovnica OpenRamble sluša dok govorite i zapisuje vaše riječi na ovom iPhoneu. Snimka se nikad nikamo ne šalje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az OpenRamble billentyűzet beszéd közben hallgatja Önt, és ezen az iPhone-on írja le a szavait. A hangfelvétel soha nem kerül máshová."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tastiera OpenRamble ascolta mentre parli e scrive le tue parole su questo iPhone. L'audio non viene mai inviato altrove."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble klaviatūra klausosi, kol kalbate, ir šiame iPhone užrašo jūsų žodžius. Garso įrašas niekur nesiunčiamas."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble tastatūra klausās, kamēr runājat, un šajā iPhone pieraksta jūsu vārdus. Ieraksts nekad netiek nekur sūtīts."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It-tastiera ta' OpenRamble tisma' waqt li titkellem u tikteb kliemek fuq dan l-iPhone. Ir-reġistrazzjoni qatt ma tintbagħat x'imkien."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het OpenRamble-toetsenbord luistert terwijl je praat en schrijft je woorden op deze iPhone op. De opname wordt nooit ergens heen gestuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klawiatura OpenRamble słucha, gdy mówisz, i zapisuje Twoje słowa na tym iPhonie. Nagranie nigdy nie jest nigdzie wysyłane."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teclado OpenRamble ouve enquanto você fala e escreve suas palavras neste iPhone. A gravação nunca é enviada para lugar nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastatura OpenRamble ascultă în timp ce vorbiți și scrie cuvintele pe acest iPhone. Înregistrarea nu este trimisă nicăieri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиатура OpenRamble слушает, пока вы говорите, и пишет текст на этом iPhone. Звук никуда не отправляется."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klávesnica OpenRamble počúva, kým hovoríte, a vaše slová zapisuje v tomto iPhone. Záznam sa nikam neodosiela."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipkovnica OpenRamble posluša, medtem ko govorite, in vaše besede zapiše na tem iPhonu. Posnetek se nikoli nikamor ne pošlje."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-tangentbordet lyssnar medan du pratar och skriver ner dina ord på den här iPhonen. Inspelningen skickas aldrig någonstans."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавіатура OpenRamble слухає, поки ви говорите, і записує ваші слова на цьому iPhone. Запис нікуди не надсилається."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

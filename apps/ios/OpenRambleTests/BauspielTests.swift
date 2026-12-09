@@ -7,23 +7,53 @@ import XCTest
 /// download says while it runs.
 final class TakeFactsTests: XCTestCase {
     func testALengthReadsInSecondsThenMinutesThenHours() {
-        XCTAssertEqual(Take.length(0), "")
-        XCTAssertEqual(Take.length(0.4), "", "under half a second is not a length worth saying")
-        XCTAssertEqual(Take.length(3), "3 s")
-        XCTAssertEqual(Take.length(6.4), "6 s")
-        XCTAssertEqual(Take.length(59.6), "1 min")
-        XCTAssertEqual(Take.length(72), "1 min 12 s")
-        XCTAssertEqual(Take.length(600), "10 min")
-        XCTAssertEqual(Take.length(3_723), "1 h 2 min")
-        XCTAssertEqual(Take.length(7_200), "2 h")
+        let english = Locale(identifier: "en_US")
+        XCTAssertEqual(Take.length(0, locale: english), "")
+        XCTAssertEqual(Take.length(0.4, locale: english), "", "under half a second is not a length worth saying")
+        XCTAssertEqual(Take.length(3, locale: english), "3 sec")
+        XCTAssertEqual(Take.length(6.4, locale: english), "6 sec")
+        XCTAssertEqual(Take.length(59.6, locale: english), "1 min")
+        XCTAssertEqual(Take.length(72, locale: english), "1 min 12 sec")
+        XCTAssertEqual(Take.length(600, locale: english), "10 min")
+        XCTAssertEqual(Take.length(3_723, locale: english), "1 hr 2 min")
+        XCTAssertEqual(Take.length(7_200, locale: english), "2 hr")
+    }
+
+    /// The system writes the units, so every language has its own.
+    func testALengthIsWrittenInTheLanguageOfTheScreen() {
+        XCTAssertEqual(Take.length(72, locale: Locale(identifier: "ru_RU")), "1 мин 12 с")
+        XCTAssertEqual(Take.length(7_200, locale: Locale(identifier: "de_DE")), "2 Std.")
     }
 
     func testTheTimeComesFirstThenTheLength() {
         let take = Take(duration: 6)
         let time = take.recordedAt.formatted(date: .omitted, time: .shortened)
-        XCTAssertEqual(take.meta, "\(time) · 6 s")
+        XCTAssertEqual(take.meta, [time, Take.length(6)].dotted)
         XCTAssertEqual(Take(duration: 0).meta, Take(duration: 0).recordedAt.formatted(date: .omitted, time: .shortened),
                        "a take still being recorded has only its time")
+    }
+
+    /// A person's own words are aligned by their language, not by the
+    /// interface's: English stays at the left in Hebrew, Hebrew at the right
+    /// in English. The first letter that has a direction decides, as in
+    /// Unicode's own rule.
+    func testWordsRunInTheDirectionOfTheirOwnLanguage() {
+        XCTAssertFalse("Plan for tomorrow.".runsRightToLeft)
+        XCTAssertFalse("План на завтра.".runsRightToLeft)
+        XCTAssertTrue("תוכנית למחר.".runsRightToLeft)
+        XCTAssertTrue("مرحبا بالعالم".runsRightToLeft)
+        XCTAssertTrue("“12, שלום”".runsRightToLeft, "quotes, digits and commas have no direction")
+        XCTAssertFalse("OpenRamble היא".runsRightToLeft, "the first letter decides")
+        XCTAssertFalse("".runsRightToLeft)
+        XCTAssertFalse("12:30".runsRightToLeft)
+    }
+
+    /// "14 שנ׳ · 462 kB" read from the right showed "kB 462": each fact on a
+    /// dotted line is isolated, so it stays whole in either direction.
+    func testDottedFactsStayWholeInEitherDirection() {
+        XCTAssertEqual(["14 שנ׳", "462 kB"].dotted, "\u{2068}14 שנ׳\u{2069} · \u{2068}462 kB\u{2069}")
+        XCTAssertEqual(["22 words"].dotted, "\u{2068}22 words\u{2069}")
+        XCTAssertEqual([String]().dotted, "")
     }
 
     func testWordsTakeTheSizeTheirLengthAllows() {
@@ -73,8 +103,10 @@ final class SkylineTests: XCTestCase {
 
 final class DownloadPaceTests: XCTestCase {
     func testSizesReadInWholeMegabytes() {
-        XCTAssertEqual(DownloadPace.sizes(received: 213_400_000, total: 486_280_032), "213 of 486 MB")
-        XCTAssertEqual(DownloadPace.size(486_280_032), "486 MB")
+        let english = Locale(identifier: "en_US")
+        XCTAssertEqual(DownloadPace.sizes(received: 213_400_000, total: 486_280_032, locale: english), "213 of 486 MB")
+        XCTAssertEqual(DownloadPace.size(486_280_032, locale: english), "486 MB")
+        XCTAssertEqual(DownloadPace.size(486_280_032, locale: Locale(identifier: "ru_RU")), "486 МБ")
     }
 
     func testNoBytesForTenSecondsIsWaitingForTheNetwork() {
@@ -92,7 +124,7 @@ final class DownloadPaceTests: XCTestCase {
         pace.note(received: 100_000_000, at: 0)
         pace.note(received: 110_000_000, at: 10)
         // 1 MB a second with 290 MB to go.
-        XCTAssertEqual(pace.left(total: 400_000_000, at: 10), "about 5 min left")
+        XCTAssertEqual(pace.left(total: 400_000_000, at: 10, locale: Locale(identifier: "en_US")), "about 5 min left")
         pace.note(received: 395_000_000, at: 20)
         XCTAssertEqual(pace.left(total: 400_000_000, at: 20), "less than a minute left")
     }

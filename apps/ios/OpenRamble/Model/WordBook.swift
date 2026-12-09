@@ -117,7 +117,7 @@ final class WordBook {
             try exported().write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             failure = nil
         } catch {
-            failure = "Your words could not be saved: \(error.localizedDescription)"
+            failure = String(localized: "Your words could not be saved: \(error.localizedDescription)")
         }
         onChange?(replacements, updatedSnippets)
     }
@@ -133,7 +133,7 @@ final class WordBook {
             let aside = fileURL.deletingLastPathComponent()
                 .appending(path: "words-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: fileURL, to: aside)
-            failure = "Your words could not be read and were set aside."
+            failure = String(localized: "Your words could not be read and were set aside.")
         }
     }
 }

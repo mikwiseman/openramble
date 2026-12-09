@@ -76,10 +76,12 @@ final class TakeShareTests: XCTestCase {
     }
 
     func testByteSizeFormattingReadsCleanly() {
-        XCTAssertEqual(TakeShare.byteSizeText(0), "0 B")
-        XCTAssertEqual(TakeShare.byteSizeText(840), "840 B")
-        XCTAssertEqual(TakeShare.byteSizeText(9_200), "9 KB")
-        XCTAssertEqual(TakeShare.byteSizeText(1_460_000), "1.5 MB")
+        let english = Locale(identifier: "en_US")
+        XCTAssertEqual(TakeShare.byteSizeText(0, locale: english), "0 bytes")
+        XCTAssertEqual(TakeShare.byteSizeText(840, locale: english), "840 bytes")
+        XCTAssertEqual(TakeShare.byteSizeText(9_200, locale: english), "9 kB")
+        XCTAssertEqual(TakeShare.byteSizeText(1_460_000, locale: english), "1.5 MB")
+        XCTAssertEqual(TakeShare.byteSizeText(1_460_000, locale: Locale(identifier: "ru_RU")), "1,5 МБ")
     }
 
     func testStagingTextFileWritesCleanUTF8Document() throws {

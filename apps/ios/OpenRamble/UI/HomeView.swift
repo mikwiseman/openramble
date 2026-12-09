@@ -249,8 +249,8 @@ struct TakeList: View {
 
     /// "today", "yesterday", "monday, 30 november": a label, so lowercase.
     nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
-        if calendar.isDateInToday(day) { return "today" }
-        if calendar.isDateInYesterday(day) { return "yesterday" }
+        if calendar.isDateInToday(day) { return String(localized: "today") }
+        if calendar.isDateInYesterday(day) { return String(localized: "yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
         return day.formatted(sameYear
             ? .dateTime.weekday(.wide).day().month(.wide)
@@ -268,7 +268,8 @@ private struct LiveRow: View {
 
     private var caption: String {
         if let base = continuingTake {
-            return "\(base.recordedAt.formatted(date: .omitted, time: .shortened)) · continuing"
+            let time = base.recordedAt.formatted(date: .omitted, time: .shortened)
+            return String(localized: "\(time) · continuing")
         }
         return since.formatted(date: .omitted, time: .shortened)
     }
@@ -285,13 +286,13 @@ private struct LiveRow: View {
                 Text(existingPreview)
                     .typeset(Bauspiel.Typography.wordsSmall)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inItsOwnDirection(existingPreview)
                     .padding(.top, 4)
             }
             if hasLive {
                 Text(LivePage.words(settled: settled, tentative: tentative))
                     .typeset(Bauspiel.Typography.wordsSmall)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inItsOwnDirection(settled + tentative)
                     .padding(.top, existingPreview.isEmpty ? 4 : 12)
             } else if continuingTake != nil {
                 HStack(spacing: 8) {
@@ -351,6 +352,7 @@ struct SearchResults: View {
                                     .foregroundStyle(Bauspiel.Palette.ink)
                                     .lineLimit(5)
                                     .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
+                                    .inItsOwnDirection(hit.snippet)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 8)
@@ -371,7 +373,7 @@ struct SearchResults: View {
     /// "monday · 9:41 · 12 s": a found take is not under its day's heading.
     static func caption(_ take: Take) -> String {
         let day = TakeList.title(for: Calendar.current.startOfDay(for: take.recordedAt))
-        return "\(day) · \(take.meta)"
+        return [day, take.meta].dotted
     }
 
     /// The found words stay regular, so the line never reflows while you
@@ -551,7 +553,7 @@ struct TakeRow: View {
     @ViewBuilder private var state: some View {
         if dictation.isWritingContinuation(of: take.id) {
             WritingDots(dot: sign / 4)
-            stateWord(WritingLine.label(for: dictation.progress[take.id]))
+            stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
         } else if take.pendingContinuation != nil {
             SignView(sign: .needsYou, size: sign)
             stateWord("new part kept")
@@ -563,7 +565,7 @@ struct TakeRow: View {
                 stateWord("kept")
             case .writing:
                 WritingDots(dot: sign / 4)
-                stateWord(WritingLine.label(for: dictation.progress[take.id]))
+                stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
             case .silent:
                 stateWord("nothing heard", grey: true)
             case .failed:
@@ -575,8 +577,12 @@ struct TakeRow: View {
         }
     }
 
-    private func stateWord(_ word: String, grey: Bool = false) -> some View {
-        Text(word)
+    private func stateWord(_ word: LocalizedStringKey, grey: Bool = false) -> some View {
+        stateWord(Text(word), grey: grey)
+    }
+
+    private func stateWord(_ word: Text, grey: Bool = false) -> some View {
+        word
             .typeset(Bauspiel.Typography.smallLabel)
             .foregroundStyle(grey ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
             .lineLimit(1)
@@ -590,6 +596,7 @@ struct TakeRow: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(8)
                 .multilineTextAlignment(.leading)
+                .inItsOwnDirection(take.text)
         case .writing:
             // What the page showed when the take stopped, or arriving words
             // from a long file, in grey until the final words settle it.
@@ -599,6 +606,7 @@ struct TakeRow: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .lineLimit(8)
                     .multilineTextAlignment(.leading)
+                    .inItsOwnDirection(draft)
             }
         case .silent:
             EmptyView()
@@ -672,9 +680,10 @@ struct CopyBlock: View {
 
 /// The writing state's word, and how far a long file has come.
 enum WritingLine {
-    static func label(for progress: Double?) -> String {
-        guard let progress, progress > 0 else { return "writing" }
+    static func label(for progress: Double?, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let progress, progress > 0 else { return String(localized: "writing") }
         let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
-        return "writing · \(percent)%"
+        let done = (Double(percent) / 100).formatted(.percent.locale(locale))
+        return String(localized: "writing · \(done)")
     }
 }

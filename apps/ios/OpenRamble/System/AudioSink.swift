@@ -29,7 +29,7 @@ final class AudioSink: @unchecked Sendable {
         guard let format = AVAudioFormat(
             commonFormat: .pcmFormatFloat32, sampleRate: Double(WaveFileWriter.sampleRate), channels: 1, interleaved: false
         ) else {
-            throw RecordingError.couldNotStart("the audio format could not be made")
+            throw RecordingError.couldNotStart(String(localized: "the audio format could not be made"))
         }
         self.format = format
         writer = try WaveFileWriter(url: url)
@@ -56,7 +56,7 @@ final class AudioSink: @unchecked Sendable {
     /// Gets ready for sound in `format`: the microphone's own.
     func expect(_ format: AVAudioFormat) throws {
         guard let converter = AVAudioConverter(from: format, to: self.format) else {
-            throw RecordingError.couldNotStart("the microphone’s audio could not be converted")
+            throw RecordingError.couldNotStart(String(localized: "the microphone’s audio could not be converted"))
         }
         // The default takes the first channel; a stereo microphone is mixed.
         converter.downmix = true
@@ -71,7 +71,7 @@ final class AudioSink: @unchecked Sendable {
             commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false
         ), let buffer = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(samples.count)),
            let channel = buffer.floatChannelData?[0] else {
-            throw RecordingError.couldNotStart("the microphone’s audio could not be converted")
+            throw RecordingError.couldNotStart(String(localized: "the microphone’s audio could not be converted"))
         }
         // The rate changes when headphones are put on or taken off.
         if expected != rate { try expect(source) }

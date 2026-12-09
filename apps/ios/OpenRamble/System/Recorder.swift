@@ -90,7 +90,7 @@ final class MicrophoneRecorder: VoiceRecording {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            throw RecordingError.couldNotStart("the microphone is not available")
+            throw RecordingError.couldNotStart(String(localized: "the microphone is not available"))
         }
         try sink.attach(to: input, format: format)
         engine.prepare()

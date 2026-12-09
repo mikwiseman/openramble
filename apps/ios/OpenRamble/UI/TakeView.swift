@@ -130,7 +130,7 @@ struct TakeView: View {
                 Text("Your earlier take and its recording stay untouched.")
             }
             .userActivity(KeyboardBridge.handoffActivityType, isActive: take.hasWords) { activity in
-                activity.title = "OpenRamble Take"
+                activity.title = String(localized: "OpenRamble Take")
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
@@ -216,13 +216,22 @@ struct TakeView: View {
 
     @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
+            let facts = continuing ? [String(localized: "continuing")] : details(take)
             VStack(spacing: 0) {
                 Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()).lowercased())
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                Text(continuing ? "continuing" : details(take))
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                // Where the line is too long for the bar, as in Greek or
+                // German, the last facts give way whole rather than end in
+                // "…": the writing time first. VoiceOver still reads them all.
+                ViewThatFits(in: .horizontal) {
+                    ForEach((1...max(facts.count, 1)).reversed(), id: \.self) { count in
+                        Text(Array(facts.prefix(count)).dotted)
+                    }
+                }
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityLabel(facts.dotted)
             }
             .lineLimit(1)
             .accessibilityElement(children: .combine)
@@ -564,14 +573,14 @@ struct TakeView: View {
                     let label = SpeakerClustering.speaker(for: word.start..<max(word.start, word.end), in: result.segments)
                         ?? activeSpeaker ?? "Speaker 1"
                     if let prev = activeSpeaker, prev != label, !buffer.isEmpty {
-                        lines.append("\(prev): \(buffer.joined(separator: " "))")
+                        lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
                         buffer = []
                     }
                     activeSpeaker = label
                     buffer.append(word.text)
                 }
                 if let prev = activeSpeaker, !buffer.isEmpty {
-                    lines.append("\(prev): \(buffer.joined(separator: " "))")
+                    lines.append("\(Self.speakerName(prev)): \(buffer.joined(separator: " "))")
                 }
                 if !lines.isEmpty {
                     previousBeforeRewrite = text
@@ -586,22 +595,31 @@ struct TakeView: View {
         }
     }
 
-    private func details(_ take: Take) -> String {
+    /// "Speaker 2" in the language of the screen. The clustering names its
+    /// voices "Speaker 1", "Speaker 2"; anything else is kept as it is.
+    static func speakerName(_ id: String) -> String {
+        guard id.hasPrefix("Speaker "), let number = Int(id.dropFirst("Speaker ".count)) else { return id }
+        return String(localized: "Speaker \(number)")
+    }
+
+    /// The facts under a take's time, the most telling first.
+    private func details(_ take: Take) -> [String] {
         var parts: [String] = []
         if take.duration >= 0.5 { parts.append(Take.length(take.duration)) }
         if take.hasWords {
-            let count = take.wordCount
-            parts.append(count == 1 ? "1 word" : "\(count) words")
+            parts.append(String(localized: "\(take.wordCount) words"))
         }
         let speakerCount = Set((take.speakerSegments ?? []).map(\.speakerID)).count
         if speakerCount > 1 {
-            parts.append("\(speakerCount) speakers")
+            parts.append(String(localized: "\(speakerCount) speakers"))
         }
-        if take.source == .file { parts.append("from a file") }
+        if take.source == .file { parts.append(String(localized: "from a file")) }
         if let seconds = take.writtenIn, take.state == .written {
-            parts.append("written in \(seconds.formatted(.number.precision(.fractionLength(1)))) s")
+            let took = Duration.milliseconds(Int((seconds * 1000).rounded())).formatted(
+                .units(allowed: [.seconds], width: .condensedAbbreviated, fractionalPart: .show(length: 1)))
+            parts.append(String(localized: "written in \(took)"))
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 }
 
@@ -629,12 +647,12 @@ private struct ContinuationReader: View {
                         Text(existing)
                             .typeset(role)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(existing)
                     }
                     if hasLive {
                         Text(LivePage.words(settled: settled, tentative: tentative))
                             .typeset(role)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(settled + tentative)
                     } else {
                         HStack(spacing: 8) {
                             SignView(sign: .listening, size: 16)
@@ -681,7 +699,7 @@ private struct ContinuationWritingReader: View {
                     Text(existing)
                         .typeset(role)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .inItsOwnDirection(existing)
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
@@ -695,7 +713,7 @@ private struct ContinuationWritingReader: View {
                         Text(draft)
                             .typeset(role)
                             .foregroundStyle(Bauspiel.Palette.grey)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .inItsOwnDirection(draft)
                     }
                 }
             }
@@ -736,7 +754,7 @@ private struct Reader: View {
                     }
                 }
                 .typeset(role)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
                 .padding(.horizontal, TakeView.margin)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
@@ -965,6 +983,7 @@ private struct TakeSummarySheet: View {
                                 .typeset(Bauspiel.Typography.words)
                                 .foregroundStyle(Bauspiel.Palette.ink)
                                 .textSelection(.enabled)
+                                .inItsOwnDirection(summary.overview)
                         }
                     }
                     bulletSection("decisions", items: summary.decisions)
@@ -1020,7 +1039,7 @@ private struct TakeSummarySheet: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func heading(_ title: String) -> some View {
+    private func heading(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .typeset(Bauspiel.Typography.smallLabel)
             .foregroundStyle(Bauspiel.Palette.grey)
@@ -1028,7 +1047,7 @@ private struct TakeSummarySheet: View {
     }
 
     @ViewBuilder
-    private func bulletSection(_ title: String, items: [String]) -> some View {
+    private func bulletSection(_ title: LocalizedStringKey, items: [String]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 heading(title)
@@ -1044,6 +1063,7 @@ private struct TakeSummarySheet: View {
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .textSelection(.enabled)
                     }
+                    .inItsOwnDirection(item)
                 }
             }
         }

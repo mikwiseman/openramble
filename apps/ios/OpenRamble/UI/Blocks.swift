@@ -149,7 +149,7 @@ struct ToolImage: View {
 struct GlassCircle: View {
     let tool: String
     var diameter: CGFloat = 52
-    let label: String
+    let label: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {
@@ -166,7 +166,8 @@ struct GlassCircle: View {
 }
 
 /// Ten blocks; the one in progress fills in proportion. Blue while bytes
-/// arrive, grey while the network is quiet.
+/// arrive, grey while the network is quiet. Like the system's progress bars,
+/// they fill from the right in Hebrew.
 struct ProgressBlocks: View {
     let fraction: Double
     var stalled = false
@@ -186,10 +187,9 @@ struct ProgressBlocks: View {
                 .clipShape(block)
             }
         }
-        .environment(\.layoutDirection, .leftToRight)
         .accessibilityElement()
         .accessibilityLabel("Voice model")
-        .accessibilityValue("\(Int(fraction * 100)) percent")
+        .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
     }
 }
 
@@ -225,7 +225,7 @@ struct FieldBlock<Content: View>: View {
 struct Switcher<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
-    var label: String
+    var label: LocalizedStringKey
     @Namespace private var chosen
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -311,5 +311,13 @@ extension View {
                 Color.black
             }
         }
+    }
+
+    /// A person's own words, across the width and aligned by their language
+    /// rather than the interface's: an English take stays at the left when
+    /// the app is in Hebrew.
+    func inItsOwnDirection(_ words: String) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
     }
 }

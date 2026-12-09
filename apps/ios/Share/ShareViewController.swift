@@ -59,7 +59,7 @@ final class ShareViewController: UIViewController {
         }
 
         guard stagedCount > 0 else {
-            showFailure(lastError.map(Self.describe) ?? "No audio or video file found.")
+            showFailure(lastError.map(Self.describe) ?? String(localized: "No audio or video file found."))
             return
         }
 
@@ -185,9 +185,9 @@ final class ShareViewController: UIViewController {
         let ns = error as NSError
         if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
             || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC)) {
-            return "There isn’t enough free space on this phone."
+            return String(localized: "There isn’t enough free space on this phone.")
         }
-        return "That file could not be opened in OpenRamble."
+        return String(localized: "That file could not be opened in OpenRamble.")
     }
 }
 

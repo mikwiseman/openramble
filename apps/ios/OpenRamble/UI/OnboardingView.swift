@@ -15,11 +15,12 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
 
     /// A label on a block, so lowercase and short.
     var primaryButtonTitle: String {
-        isLast ? "start" : "continue"
+        isLast ? String(localized: "start") : String(localized: "continue")
     }
 
     var progressAccessibilityLabel: String {
-        "Step \(rawValue + 1) of \(Self.allCases.count)"
+        let number = (rawValue + 1).formatted(), count = Self.allCases.count.formatted()
+        return String(localized: "Step \(number) of \(count)")
     }
 }
 
@@ -42,26 +43,27 @@ enum IOSTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .cleanUp: return "clean up"
-        case .bulletList: return "bullet list"
+        case .cleanUp: return String(localized: "clean up")
+        case .bulletList: return String(localized: "bullet list")
         }
     }
 
+    /// What to say: in the language whose spoken commands it shows.
     var phrase: String {
         switch self {
         case .cleanUp:
-            return "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”"
+            return String(localized: "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”")
         case .bulletList:
-            return "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
+            return String(localized: "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”")
         }
     }
 
     var note: String {
         switch self {
         case .cleanUp:
-            return "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing."
+            return String(localized: "When you speak English or Russian, Clean Verbatim removes filler words and anything you cancel with “scratch that”, without rewriting your phrasing.")
         case .bulletList:
-            return "Say “bullet point” or “next bullet” to format spoken items as a list automatically."
+            return String(localized: "Say “bullet point” or “new bullet” to format spoken items as a list automatically.")
         }
     }
 }
@@ -78,11 +80,11 @@ enum IOSFeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .dictation: return "dictation"
-        case .everywhere: return "any app"
-        case .playbackAndNotes: return "voice notes"
-        case .rewriteAndMac: return "rewrite and Mac"
-        case .privacy: return "privacy"
+        case .dictation: return String(localized: "dictation")
+        case .everywhere: return String(localized: "any app")
+        case .playbackAndNotes: return String(localized: "voice notes")
+        case .rewriteAndMac: return String(localized: "rewrite and Mac")
+        case .privacy: return String(localized: "privacy")
         }
     }
 }
@@ -255,7 +257,7 @@ struct IOSOnboardingFlowView: View {
                 stateWord("listening")
             } else if let take = activeTrialTake, take.state == .writing {
                 WritingDots(dot: 4)
-                stateWord(WritingLine.label(for: dictation.progress[take.id]))
+                stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
             } else if let take = activeTrialTake, take.hasWords {
                 SignView(sign: .done, size: 16)
                 stateWord("kept")
@@ -267,8 +269,12 @@ struct IOSOnboardingFlowView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func stateWord(_ word: String, grey: Bool = false) -> some View {
-        Text(word)
+    private func stateWord(_ word: LocalizedStringKey, grey: Bool = false) -> some View {
+        stateWord(Text(word), grey: grey)
+    }
+
+    private func stateWord(_ word: Text, grey: Bool = false) -> some View {
+        word
             .typeset(Bauspiel.Typography.smallLabel)
             .foregroundStyle(grey ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
     }
@@ -279,23 +285,26 @@ struct IOSOnboardingFlowView: View {
         if dictation.isRecording, !settled.isEmpty || !tentative.isEmpty {
             Text(LivePage.words(settled: settled, tentative: tentative))
                 .typeset(Bauspiel.Typography.words)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .inItsOwnDirection(settled + tentative)
         } else if !dictation.isRecording, let take = activeTrialTake, take.hasWords {
             Text(take.text)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(take.text)
         } else if !dictation.isRecording, let take = activeTrialTake, take.state == .writing,
                   let draft = dictation.drafts[take.id], !draft.isEmpty {
             Text(draft)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(draft)
         } else {
             Text(selectedPrompt.phrase)
                 .typeset(Bauspiel.Typography.words)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(selectedPrompt.phrase)
         }
     }
 
@@ -363,8 +372,8 @@ struct IOSOnboardingFlowView: View {
 
 /// A walkthrough page's title in the label face, and one line under it.
 private struct GuideTitle: View {
-    let title: String
-    let note: String
+    let title: LocalizedStringKey
+    let note: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -474,13 +483,13 @@ struct IOSFeatureGuideContent: View {
             }
 
             IOSGuideCard(title: "Clean Verbatim") {
-                Text("Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
+                Text("When you speak English or Russian, rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Switcher(
-                    options: [(false, "said"), (true, "written")],
+                    options: [(false, String(localized: "said")), (true, String(localized: "written"))],
                     selection: $showCleaned,
                     label: "Comparison"
                 )
@@ -488,14 +497,15 @@ struct IOSFeatureGuideContent: View {
                 VStack(alignment: .leading, spacing: 4) {
                     iosExampleBox(
                         label: "correction",
-                        raw: "Um, let's meet Tuesday, scratch that, let's meet Wednesday.",
-                        cleaned: "Let's meet Wednesday."
+                        raw: String(localized: "Um, let's meet Tuesday, scratch that, let's meet Wednesday."),
+                        cleaned: String(localized: "Let's meet Wednesday.")
                     )
                     iosExampleBox(
                         label: "email address",
-                        raw: "Send it to john dot smith at example dot com.",
-                        cleaned: "Send it to john.smith@example.com."
+                        raw: String(localized: "Send it to john dot smith at example dot com."),
+                        cleaned: String(localized: "Send it to john.smith@example.com.")
                     )
+                    // Russian in every language: it shows Russian being cleaned.
                     iosExampleBox(
                         label: "Russian fillers",
                         raw: "Мы, э, думаем, что, ээ, надо подождать.",
@@ -506,7 +516,7 @@ struct IOSFeatureGuideContent: View {
 
             IOSGuideCard(title: "spoken commands") {
                 IOSGuideRow(
-                    title: "“Scratch that” or “отмена”",
+                    title: "“Scratch that” or “отмени последнее”",
                     detail: "Removes the phrase or sentence you said right before it."
                 )
                 IOSGuideRow(
@@ -514,22 +524,26 @@ struct IOSFeatureGuideContent: View {
                     detail: "Starts a new paragraph or adds a line break. Also works in Russian as “новый абзац” and “новая строка”."
                 )
                 IOSGuideRow(
-                    title: "“Bullet point” or “пункт списка”",
+                    title: "“Bullet point” or “новый пункт”",
                     detail: "Formats spoken items into a clean bulleted list."
                 )
             }
         }
     }
 
-    private func iosExampleBox(label: String, raw: String, cleaned: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    /// The label belongs to the interface; the example is something said, so
+    /// it reads in its own language's direction.
+    private func iosExampleBox(label: LocalizedStringKey, raw: String, cleaned: String) -> some View {
+        let words = showCleaned ? cleaned : raw
+        return VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .typeset(Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.grey)
-            Text(showCleaned ? cleaned : raw)
+            Text(words)
                 .typeset(Bauspiel.Typography.body)
                 .foregroundStyle(showCleaned ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(words)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -660,9 +674,9 @@ private struct IOSKeyboardSetupCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func numberedStep(_ number: Int, _ text: String) -> some View {
+    private func numberedStep(_ number: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(number)")
+            Text(number, format: .number)
                 .typeset(Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .frame(width: 24, height: 24)
@@ -703,7 +717,7 @@ private struct IOSQuickTriggersCard: View {
 /// A group of the guide: a short label as its heading, then its rows with
 /// air between them. No card, no dividers.
 private struct IOSGuideCard<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -720,8 +734,8 @@ private struct IOSGuideCard<Content: View>: View {
 }
 
 private struct IOSGuideRow: View {
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

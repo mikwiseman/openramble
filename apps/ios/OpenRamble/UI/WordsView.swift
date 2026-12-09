@@ -25,8 +25,8 @@ struct WordsView: View {
         var id: Self { self }
         var title: String {
             switch self {
-            case .words: "words"
-            case .snippets: "snippets"
+            case .words: String(localized: "words")
+            case .snippets: String(localized: "snippets")
             }
         }
     }
@@ -111,7 +111,7 @@ struct WordsView: View {
             DictionarySyncLink.handoffActivityType,
             isActive: !book.entries.isEmpty || !book.snippets.isEmpty
         ) { activity in
-            activity.title = "OpenRamble Dictionary"
+            activity.title = String(localized: "OpenRamble Dictionary")
             activity.isEligibleForHandoff = true
             if let payload = try? DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets) {
                 activity.userInfo = ["bundle": payload]
@@ -185,7 +185,9 @@ struct WordsView: View {
                             .typeset(Bauspiel.Typography.words)
                             .foregroundStyle(Bauspiel.Palette.ink)
                         if !group.variants.isEmpty {
-                            Text("heard as " + group.variants.map { "“\($0.spoken)”" }.joined(separator: ", "))
+                            let heard = group.variants.map { String(localized: "“\($0.spoken)”") }
+                                .joined(separator: ", ")
+                            Text("heard as \(heard)")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -245,17 +247,17 @@ struct WordsView: View {
 
     static func summary(added: Int, updated: Int) -> String {
         switch (added, updated) {
-        case (0, 0): "Every entry in that file is already here."
-        case (_, 0): added == 1 ? "1 entry added." : "\(added) entries added."
-        case (0, _): updated == 1 ? "1 entry changed." : "\(updated) entries changed."
-        default: "\(added) added, \(updated) changed."
+        case (0, 0): String(localized: "Every entry in that file is already here.")
+        case (_, 0): String(localized: "\(added) entries added.")
+        case (0, _): String(localized: "\(updated) entries changed.")
+        default: String(localized: "\(added) added, \(updated) changed.")
         }
     }
 }
 
 /// One entry: its words, and a grey cross that removes it.
 private struct ListRow<Content: View>: View {
-    let remove: String
+    let remove: LocalizedStringKey
     let action: () -> Void
     @ViewBuilder let content: Content
 

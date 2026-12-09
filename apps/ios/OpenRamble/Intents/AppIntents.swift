@@ -21,7 +21,7 @@ enum IntentBridge {
         guard await app.waitUntilReady() else { throw IntentFailure.modelMissing }
         guard app.dictation.canRecordUnasked else { throw IntentFailure.microphone }
         await app.dictation.start()
-        guard app.dictation.isRecording else { throw IntentFailure.failed("The microphone did not start.") }
+        guard app.dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
     }
 }
 
@@ -61,7 +61,7 @@ struct TranscribeAudioIntent: AppIntent {
         case let .failed(reason):
             throw IntentFailure.failed(reason)
         case .writing:
-            throw IntentFailure.failed("The words were not written.")
+            throw IntentFailure.failed(String(localized: "The words were not written."))
         }
     }
 }
@@ -85,6 +85,7 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
     case microphone
     case unreadable
     case noTakes
+    /// A sentence already in the person's language.
     case failed(String)
 
     var localizedStringResource: LocalizedStringResource {
@@ -93,7 +94,9 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
         case .microphone: "Open OpenRamble once to allow the microphone."
         case .unreadable: "That audio could not be read."
         case .noTakes: "There are no takes yet."
-        case let .failed(reason): "\(reason)"
+        // Said as it is: a key that is the sentence itself finds no other
+        // translation, and none is needed.
+        case let .failed(reason): LocalizedStringResource(stringLiteral: reason)
         }
     }
 }

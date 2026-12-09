@@ -1,0 +1,671 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Dictate with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "bg" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Диктувай с ${applicationName}",
+              "Пусни ${applicationName}"
+            ]
+          }
+        },
+        "cs" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktovat v ${applicationName}",
+              "Spusť ${applicationName}"
+            ]
+          }
+        },
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dikter med ${applicationName}",
+              "Start ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mit ${applicationName} diktieren",
+              "${applicationName} starten"
+            ]
+          }
+        },
+        "el" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Υπαγόρευση με ${applicationName}",
+              "Ξεκίνα το ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Dictate with ${applicationName}",
+              "Start ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dictar con ${applicationName}",
+              "Inicia ${applicationName}"
+            ]
+          }
+        },
+        "et" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dikteeri rakendusega ${applicationName}",
+              "Käivita ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sanele ${applicationName}-apissa",
+              "Käynnistä ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dicter avec ${applicationName}",
+              "Démarrer ${applicationName}"
+            ]
+          }
+        },
+        "he" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "הכתבה עם ${applicationName}",
+              "הפעלת ${applicationName}"
+            ]
+          }
+        },
+        "hr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktiraj u aplikaciji ${applicationName}",
+              "Pokreni ${applicationName}"
+            ]
+          }
+        },
+        "hu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktálás ${applicationName} segítségével",
+              "${applicationName} indítása"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Detta con ${applicationName}",
+              "Avvia ${applicationName}"
+            ]
+          }
+        },
+        "lt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktuoti su ${applicationName}",
+              "Paleisti ${applicationName}"
+            ]
+          }
+        },
+        "lv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktēt ar ${applicationName}",
+              "Sākt ${applicationName}"
+            ]
+          }
+        },
+        "mt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Iddetta b'${applicationName}",
+              "Ibda ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dicteer met ${applicationName}",
+              "Start ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dyktuj w ${applicationName}",
+              "Uruchom ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ditar com ${applicationName}",
+              "Iniciar ${applicationName}"
+            ]
+          }
+        },
+        "ro" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dictează cu ${applicationName}",
+              "Pornește ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Диктовать в ${applicationName}",
+              "Запусти ${applicationName}"
+            ]
+          }
+        },
+        "sk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktovať v ${applicationName}",
+              "Spustiť ${applicationName}"
+            ]
+          }
+        },
+        "sl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Narekuj z ${applicationName}",
+              "Zaženi ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Diktera med ${applicationName}",
+              "Starta ${applicationName}"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Диктувати в ${applicationName}",
+              "Запусти ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Get my latest ${applicationName} take" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "bg" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Последната ми диктовка в ${applicationName}"
+            ]
+          }
+        },
+        "cs" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Poslední diktování v ${applicationName}"
+            ]
+          }
+        },
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hent min seneste diktering fra ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mein letztes Diktat aus ${applicationName} abrufen"
+            ]
+          }
+        },
+        "el" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Η τελευταία μου υπαγόρευση στο ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Get my latest ${applicationName} take"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mi último dictado de ${applicationName}"
+            ]
+          }
+        },
+        "et" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hangi minu viimane dikteerimine rakendusest ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hae viimeisin ${applicationName}-saneluni"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ma dernière dictée ${applicationName}"
+            ]
+          }
+        },
+        "he" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "ההכתבה האחרונה של ${applicationName}"
+            ]
+          }
+        },
+        "hr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dohvati moj zadnji diktat u aplikaciji ${applicationName}"
+            ]
+          }
+        },
+        "hu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Legutóbbi ${applicationName}-diktálásom"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dammi l'ultima dettatura di ${applicationName}"
+            ]
+          }
+        },
+        "lt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mano naujausias ${applicationName} diktavimas"
+            ]
+          }
+        },
+        "lv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mans pēdējais ${applicationName} diktāts"
+            ]
+          }
+        },
+        "mt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ġib l-aħħar dettatura tiegħi ta' ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Haal mijn laatste dictaat uit ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pobierz ostatnie dyktowanie z ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Obter meu último ditado do ${applicationName}"
+            ]
+          }
+        },
+        "ro" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dă-mi ultima dictare din ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Последняя запись ${applicationName}"
+            ]
+          }
+        },
+        "sk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Môj posledný diktát v ${applicationName}"
+            ]
+          }
+        },
+        "sl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pridobi moj zadnji narek v ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hämta min senaste diktering i ${applicationName}"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Моє останнє диктування в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Write audio as text with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "bg" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Аудио в текст с ${applicationName}"
+            ]
+          }
+        },
+        "cs" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zapsat zvuk jako text v ${applicationName}"
+            ]
+          }
+        },
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lyd til tekst med ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Audio mit ${applicationName} in Text umwandeln"
+            ]
+          }
+        },
+        "el" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ήχος σε κείμενο με ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Write audio as text with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pasar audio a texto con ${applicationName}"
+            ]
+          }
+        },
+        "et" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kirjuta heli tekstiks rakendusega ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Muuta ääni tekstiksi ${applicationName}-apissa"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Transcrire l’audio avec ${applicationName}"
+            ]
+          }
+        },
+        "he" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "המרת שמע לטקסט עם ${applicationName}"
+            ]
+          }
+        },
+        "hr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zapiši zvuk kao tekst u aplikaciji ${applicationName}"
+            ]
+          }
+        },
+        "hu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hangból szöveg ${applicationName} segítségével"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Trascrivi audio con ${applicationName}"
+            ]
+          }
+        },
+        "lt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Garsą paversti tekstu su ${applicationName}"
+            ]
+          }
+        },
+        "lv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pārvērst audio tekstā ar ${applicationName}"
+            ]
+          }
+        },
+        "mt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ikteb l-awdjo bħala test b'${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zet audio om in tekst met ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zapisz audio jako tekst w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Transformar áudio em texto com ${applicationName}"
+            ]
+          }
+        },
+        "ro" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Transcrie audio în text cu ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Аудио в текст в ${applicationName}"
+            ]
+          }
+        },
+        "sk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zapísať zvuk ako text v ${applicationName}"
+            ]
+          }
+        },
+        "sl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zapiši zvok kot besedilo z ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Gör ljud till text med ${applicationName}"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Аудіо в текст у ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
