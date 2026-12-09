@@ -40,7 +40,7 @@
   "setup.lead": "Egyszer töltse le az OpenRamble Voice modellt. Utána a diktálás internet nélkül működik.",
 
   "voice.download": "Letöltés",
-  "voice.downloadNew": "Voice v3 letöltése",
+  "voice.downloadNew": "v3 letöltése",
   "voice.retry": "Próbálja újra",
   "voice.size": "Letöltendő: {size}",
   "voice.progressLabel": "Beszédmodell",
