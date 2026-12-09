@@ -91,6 +91,14 @@ android {
             "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "uk",
         )
     }
+    bundle {
+        // From an App Bundle, Play installs only the device's own languages.
+        // The app has its own language choice (on Android 10 to 12 a file Play
+        // never sees), so every language travels in the base APK.
+        language {
+            enableSplit = false
+        }
+    }
     packaging {
         jniLibs {
             // Uncompressed 16 KB page-aligned native libs for Android 15+ / Google Play.
