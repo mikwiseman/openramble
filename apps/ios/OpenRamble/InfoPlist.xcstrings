@@ -4,10 +4,130 @@
     "Audio and Video" : {
       "extractionState" : "manual",
       "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио и видео"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk a video"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyd og video"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio und Video"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ήχος και βίντεο"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio and Video"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio y vídeo"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heli ja video"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääni ja video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio et vidéo"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שמע ווידאו"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk i video"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hang és videó"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio e video"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garsas ir vaizdas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio un video"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Awdjo u vidjo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio en video"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio i wideo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áudio e Vídeo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio și video"
           }
         },
         "ru" : {
@@ -15,16 +135,160 @@
             "state" : "translated",
             "value" : "Аудио и видео"
           }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk a video"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvok in video"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljud och video"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудіо та відео"
+          }
         }
       }
     },
     "NSMicrophoneUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble слуша, докато записвате, и превръща речта ви в текст на този iPhone. Записът никога не се изпраща никъде."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble poslouchá, když nahráváte, a na tomto iPhonu převádí vaši řeč na text. Nahrávka se nikam neodesílá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble lytter, mens du optager, og gør din tale til tekst på denne iPhone. Optagelsen sendes aldrig nogen steder hen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble hört während der Aufnahme zu und macht auf diesem iPhone Text aus deiner Sprache. Die Aufnahme wird nirgendwohin gesendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το OpenRamble ακούει όσο κάνετε εγγραφή και μετατρέπει την ομιλία σας σε κείμενο σε αυτό το iPhone. Η εγγραφή δεν στέλνεται ποτέ πουθενά."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRamble listens while you record and turns your speech into text on this iPhone. The recording is never sent anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble escucha mientras grabas y convierte tu voz en texto en este iPhone. El audio nunca se envía a ninguna parte."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble kuulab salvestamise ajal ja muudab teie kõne selles iPhone'is tekstiks. Heli ei saadeta kunagi kuhugi."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble kuuntelee tallennuksen aikana ja muuttaa puheesi tekstiksi tällä iPhonella. Äänitallennetta ei lähetetä minnekään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble écoute pendant l’enregistrement et transforme vos paroles en texte sur cet iPhone. L’audio n’est jamais envoyé nulle part."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בזמן ההקלטה, OpenRamble מקשיב והופך את הדיבור לטקסט ב-iPhone זה. ההקלטה לא נשלחת לשום מקום."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble sluša dok snimate i pretvara vaš govor u tekst na ovom iPhoneu. Snimka se nikad nikamo ne šalje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az OpenRamble felvétel közben hallgatja Önt, és ezen az iPhone-on alakítja szöveggé a beszédét. A hangfelvétel soha nem kerül máshová."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble ascolta mentre registri e trasforma il parlato in testo su questo iPhone. L'audio non viene mai inviato altrove."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble klausosi, kol įrašote, ir šiame iPhone paverčia jūsų kalbą tekstu. Garso įrašas niekur nesiunčiamas."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble klausās ierakstīšanas laikā un šajā iPhone pārvērš jūsu runu tekstā. Ieraksts nekad netiek nekur sūtīts."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble jisma' waqt li tirreġistra u jibdel id-diskors tiegħek f'test fuq dan l-iPhone. Ir-reġistrazzjoni qatt ma tintbagħat x'imkien."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble luistert terwijl je opneemt en zet je spraak om in tekst op deze iPhone. De opname wordt nooit ergens heen gestuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble słucha podczas nagrywania i zamienia mowę w tekst na tym iPhonie. Nagranie nigdy nie jest nigdzie wysyłane."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O OpenRamble ouve enquanto você grava e transforma sua fala em texto neste iPhone. A gravação nunca é enviada para lugar nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble ascultă în timp ce înregistrați și transformă vorbirea în text pe acest iPhone. Înregistrarea nu este trimisă nicăieri."
           }
         },
         "ru" : {
@@ -32,22 +296,190 @@
             "state" : "translated",
             "value" : "OpenRamble слушает во время записи и превращает речь в текст на этом iPhone. Звук никуда не отправляется."
           }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble počúva, keď nahrávate, a v tomto iPhone mení vašu reč na text. Záznam sa nikam neodosiela."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble posluša, medtem ko snemate, in vaš govor na tem iPhonu spremeni v besedilo. Posnetek se nikoli nikamor ne pošlje."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble lyssnar medan du spelar in och gör ditt tal till text på den här iPhonen. Inspelningen skickas aldrig någonstans."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble слухає під час запису й перетворює ваше мовлення на текст на цьому iPhone. Запис нікуди не надсилається."
+          }
         }
       }
     },
     "OpenRamble Dictionary" : {
       "extractionState" : "manual",
       "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речник на OpenRamble"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slovník OpenRamble"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-ordbog"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-Wörterbuch"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Λεξικό OpenRamble"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRamble Dictionary"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diccionario de OpenRamble"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble'i sõnastik"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-sanasto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictionnaire OpenRamble"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מילון OpenRamble"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rječnik OpenRamble"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-szótár"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dizionario OpenRamble"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble žodynas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble vārdnīca"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dizzjunarju ta' OpenRamble"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-woordenboek"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słownik OpenRamble"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicionário do OpenRamble"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicționar OpenRamble"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Словарь OpenRamble"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slovník OpenRamble"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slovar OpenRamble"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble-ordlista"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Словник OpenRamble"
           }
         }
       }

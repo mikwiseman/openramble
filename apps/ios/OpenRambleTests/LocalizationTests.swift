@@ -10,13 +10,9 @@ import XCTest
 /// bundles, the tables iOS itself reads, so a translation the build left out
 /// fails here as well.
 final class LocalizationTests: XCTestCase {
-    /// Languages whose translations have not arrived yet. Their strings show in
-    /// English meanwhile, and Hebrew is still laid out from the right. Phase B
-    /// of the translation empties this list; nothing else may excuse a language.
-    static let awaitingTranslation: Set<String> = [
-        "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "de", "el", "he", "hu",
-        "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "uk",
-    ]
+    /// Languages whose translations have not arrived yet. None: every language
+    /// has every string, and nothing else may excuse a language.
+    static let awaitingTranslation: Set<String> = []
 
     /// Each target's folder in `apps/ios`, and the bundle it builds.
     private static let targets = [
