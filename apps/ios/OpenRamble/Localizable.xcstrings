@@ -4210,6 +4210,26 @@
         }
       }
     },
+    "25 languages" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "25 языков"
+          }
+        }
+      }
+    },
+    "A quick look at the rest. All of it runs on this iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коротко об остальном. Всё это работает на этом iPhone."
+          }
+        }
+      }
+    },
     "A word, written your way" : {
       "localizations" : {
         "bg" : {
@@ -4672,6 +4692,16 @@
         }
       }
     },
+    "Add names and terms so they are spelled right, and short phrases that turn into longer text. They are in Settings, under Your Words." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте имена и термины, чтобы они писались правильно, и короткие фразы, которые превращаются в длинный текст. Они в настройках, в разделе «Ваши слова»."
+          }
+        }
+      }
+    },
     "Add the OpenRamble control to Control Center or your Lock Screen to start and stop takes without unlocking." : {
       "localizations" : {
         "bg" : {
@@ -4826,6 +4856,36 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить"
+          }
+        }
+      }
+    },
+    "Allow Full Access" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить полный доступ"
+          }
+        }
+      }
+    },
+    "Allow “%@” to access your microphone?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить приложению «%@» доступ к микрофону?"
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "bg" : {
@@ -4976,6 +5036,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Аудіо"
+          }
+        }
+      }
+    },
+    "Can we meet on Wednesday at three?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встретимся в среду в три?"
           }
         }
       }
@@ -8984,6 +9054,16 @@
         }
       }
     },
+    "Don’t Allow" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не разрешать"
+          }
+        }
+      }
+    },
     "Download speaker identification, %@" : {
       "localizations" : {
         "bg" : {
@@ -9288,6 +9368,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Викачати, %@"
+          }
+        }
+      }
+    },
+    "Downloads the voice model once, so OpenRamble understands you without the internet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голосовая модель скачивается один раз, чтобы OpenRamble понимал вас без интернета."
           }
         }
       }
@@ -10062,6 +10152,16 @@
         }
       }
     },
+    "Every take keeps its sound. Tap any word to hear that moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждая запись хранит свой звук. Нажмите на любое слово, чтобы услышать этот момент."
+          }
+        }
+      }
+    },
     "Every word you type has to be in the take, in any order." : {
       "localizations" : {
         "bg" : {
@@ -10828,6 +10928,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оформлює сказане в охайний маркований список."
+          }
+        }
+      }
+    },
+    "Full Access lets the keyboard hear you. It has no network code, so nothing you type or say leaves this iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полный доступ нужен, чтобы клавиатура слышала вас. В ней нет сетевого кода, поэтому ничего из напечатанного или сказанного не покидает этот iPhone."
           }
         }
       }
@@ -11756,6 +11866,36 @@
         }
       }
     },
+    "In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках откройте «Клавиатуры» и включите OpenRamble и «Разрешить полный доступ»."
+          }
+        }
+      }
+    },
+    "In Settings, turn on Microphone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках включите «Микрофон»."
+          }
+        }
+      }
+    },
+    "In any app, touch and hold 🌐 and choose OpenRamble. Then tap its red block and talk." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В любом приложении коснитесь 🌐 и удерживайте, затем выберите OpenRamble. Нажмите красный блок и говорите."
+          }
+        }
+      }
+    },
     "Insert exact text or link" : {
       "localizations" : {
         "bg" : {
@@ -11910,6 +12050,16 @@
         }
       }
     },
+    "It hears you." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слышит вас."
+          }
+        }
+      }
+    },
     "Its words and its recording are removed from this iPhone." : {
       "localizations" : {
         "bg" : {
@@ -12060,6 +12210,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Його слова й запис буде видалено з цього iPhone."
+          }
+        }
+      }
+    },
+    "Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просто говорите. Знаки препинания и заглавные буквы появляются сами, а слова остаются вашими."
           }
         }
       }
@@ -12834,6 +12994,16 @@
         }
       }
     },
+    "Let’s meet Wednesday." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встретимся в среду."
+          }
+        }
+      }
+    },
     "Listening" : {
       "localizations" : {
         "bg" : {
@@ -13296,6 +13466,26 @@
         }
       }
     },
+    "Lock the screen or switch apps while you talk. The take carries on, and your words never show on the Lock Screen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно заблокировать экран или перейти в другое приложение: запись продолжится, а ваши слова не появятся на экране блокировки."
+          }
+        }
+      }
+    },
+    "Microphone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "bg" : {
@@ -13600,6 +13790,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новий запис збережено."
+          }
+        }
+      }
+    },
+    "Next: your first take." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше: ваша первая запись."
           }
         }
       }
@@ -15298,6 +15498,16 @@
         }
       }
     },
+    "Open a take on your Mac with Handoff, and bring the words you taught your Mac over with a QR code." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте запись на Mac через Handoff, а слова, которым вы научили Mac, перенесите по QR-коду."
+          }
+        }
+      }
+    },
     "Open iOS Settings, tap Action Button, choose Controls, and pick Dictate to start recording with one press." : {
       "localizations" : {
         "bg" : {
@@ -15760,6 +15970,16 @@
         }
       }
     },
+    "OpenRamble listens only while you record." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRamble слушает, только пока идёт запись."
+          }
+        }
+      }
+    },
     "OpenRamble listens to the recording once more. The new words replace these, with any changes you made." : {
       "localizations" : {
         "bg" : {
@@ -15910,6 +16130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRamble ще раз прослухає запис. Нові слова замінять поточні разом з усіма вашими правками."
+          }
+        }
+      }
+    },
+    "OpenRamble needs its voice model to understand you. It downloads once and then works without the internet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы понимать вас, OpenRamble нужна речевая модель. Она скачивается один раз, а дальше всё работает без интернета."
           }
         }
       }
@@ -16988,6 +17218,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Політика конфіденційності"
+          }
+        }
+      }
+    },
+    "Punctuation and capital letters arrive by themselves." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знаки препинания и заглавные буквы появляются сами."
           }
         }
       }
@@ -19764,6 +20004,16 @@
         }
       }
     },
+    "Say a few words first, or tap “skip”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала скажите несколько слов или нажмите «пропустить»."
+          }
+        }
+      }
+    },
     "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template." : {
       "localizations" : {
         "bg" : {
@@ -19918,160 +20168,6 @@
         }
       }
     },
-    "Say “bullet point” or “new bullet” to format spoken items as a list automatically." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кажете „bullet point“ или „new bullet“ и изброеното само ще се подреди в списък."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Řekněte „bullet point“ nebo „new bullet“ a vyslovené položky se samy zformátují jako seznam."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sig »bullet point« eller »new bullet«, så bliver det, du siger, automatisk sat op som en liste."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sag „bullet point“ oder „new bullet“, und Gesagtes wird automatisch zur Liste."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Πείτε «bullet point» ή «new bullet» και όσα λέτε γίνονται αυτόματα λίστα."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di «bullet point» o «new bullet» para convertir lo que dices en una lista automáticamente."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öelge inglise keeles „bullet point“ või „new bullet“ ja öeldud punktid vormindatakse automaatselt loendiks."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kun puhut englantia, sano ”bullet point” tai ”new bullet”, niin sanotut kohdat muotoillaan automaattisesti luetteloksi."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En anglais, dites « bullet point » ou « new bullet » pour mettre automatiquement vos éléments en liste."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אומרים ״bullet point״ או ״new bullet״, והפריטים שנאמרו הופכים לרשימה לבד."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recite „bullet point” ili „new bullet” i izgovorene stavke automatski će se oblikovati kao popis."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mondja ki: „bullet point” vagy „new bullet”, és a kimondott tételek maguktól felsorolásba rendeződnek."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di' “bullet point” o “new bullet” e ciò che detti diventa da solo un elenco."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasakykite „bullet point“ arba „new bullet“, ir išvardyti dalykai automatiškai taps sąrašu."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sakiet angliski „bullet point” vai „new bullet”, un teiktais pats kļūs par sarakstu."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Għid “bullet point” jew “new bullet” u dak li tgħid isir lista waħdu."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeg “bullet point” of “new bullet” en wat je opsomt, wordt vanzelf een lijst."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Powiedz „bullet point” lub „new bullet”, a wypowiedziane punkty same ułożą się w listę."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diga “bullet point” ou “new bullet” para transformar automaticamente os itens falados em uma lista."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "În engleză, spuneți „bullet point” sau „new bullet”, iar elementele rostite devin automat o listă."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скажите «новый пункт» или «буллет», и сказанное само станет списком."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Povedzte „bullet point“ alebo „new bullet“ a vyslovené položky sa samy zoradia do zoznamu."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recite „bullet point“ ali „new bullet“ in izgovorjene točke se samodejno oblikujejo v seznam."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Säg ”bullet point” eller ”new bullet” så blir det du räknar upp automatiskt en lista."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скажіть «bullet point» або «new bullet», і сказане саме стане списком."
-          }
-        }
-      }
-    },
     "Search" : {
       "localizations" : {
         "bg" : {
@@ -20222,6 +20318,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пошук"
+          }
+        }
+      }
+    },
+    "Search every take for a word you said. Your takes can show up in Spotlight too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдите любое сказанное слово во всех записях. Записи можно находить и через Spotlight."
           }
         }
       }
@@ -21150,6 +21256,16 @@
         }
       }
     },
+    "Share a voice message or a video from Telegram, WhatsApp or Files to OpenRamble. It writes down who said what." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделитесь с OpenRamble голосовым сообщением или видео из Telegram, WhatsApp или «Файлов». Он запишет, кто что сказал."
+          }
+        }
+      }
+    },
     "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File." : {
       "localizations" : {
         "bg" : {
@@ -21920,6 +22036,16 @@
         }
       }
     },
+    "Something is waiting for you." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что-то ждёт вашего ответа."
+          }
+        }
+      }
+    },
     "Source on GitHub" : {
       "localizations" : {
         "bg" : {
@@ -22224,6 +22350,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Говоріть українською, англійською, російською, німецькою, французькою, іспанською, італійською, польською чи ще 17 мовами, по одній мові в кожному диктуванні, нічого не перемикаючи."
+          }
+        }
+      }
+    },
+    "Speak any of them. OpenRamble hears which one it is by itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Говорите на любом из них. OpenRamble сам определяет язык."
           }
         }
       }
@@ -22536,6 +22672,16 @@
         }
       }
     },
+    "Speech is recognized on this iPhone. OpenRamble goes online only to download the voice model." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речь распознаётся на этом iPhone. OpenRamble выходит в интернет, только чтобы скачать речевую модель."
+          }
+        }
+      }
+    },
     "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry." : {
       "localizations" : {
         "bg" : {
@@ -22686,6 +22832,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розпізнавання мовлення, підписи мовців, заготовки й переписування працюють на цьому iPhone. Немає ні облікового запису, ні аналітики, ні телеметрії."
+          }
+        }
+      }
+    },
+    "Start a take with the Action button, from Control Center or the Lock Screen, or ask Siri." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начните запись кнопкой действия, из Пункта управления, с экрана блокировки или попросите Siri."
           }
         }
       }
@@ -24393,6 +24549,16 @@
         }
       }
     },
+    "Talk instead of typing, in any app on your iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Говорите вместо того, чтобы печатать, в любом приложении на iPhone."
+          }
+        }
+      }
+    },
     "Tap Add New Keyboard and pick OpenRamble." : {
       "localizations" : {
         "bg" : {
@@ -24701,6 +24867,16 @@
         }
       }
     },
+    "Tap Keyboards." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Клавиатуры»."
+          }
+        }
+      }
+    },
     "Tap any word to hear it" : {
       "localizations" : {
         "bg" : {
@@ -24851,6 +25027,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисніть слово, щоб його почути"
+          }
+        }
+      }
+    },
+    "Tap here, then touch and hold 🌐 and choose OpenRamble." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь здесь, затем коснитесь 🌐 и удерживайте, выберите OpenRamble."
+          }
+        }
+      }
+    },
+    "Tap the red block and talk, here or on the OpenRamble keyboard in any app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите красный блок и говорите, здесь или на клавиатуре OpenRamble в любом приложении."
+          }
+        }
+      }
+    },
+    "Tap the red block to finish the take first." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала закончите запись: нажмите красный блок."
+          }
+        }
+      }
+    },
+    "Tap the red block, talk, then tap it again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите красный блок, говорите, затем нажмите его снова."
+          }
+        }
+      }
+    },
+    "Tap “open settings” below." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «открыть настройки» ниже."
           }
         }
       }
@@ -25625,6 +25851,16 @@
         }
       }
     },
+    "The OpenRamble keyboard writes your words wherever you type: Messages, Mail, Notes and every other app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиатура OpenRamble пишет ваши слова везде, где вы печатаете: в «Сообщениях», «Почте», «Заметках» и любом другом приложении."
+          }
+        }
+      }
+    },
     "The app’s model description is missing." : {
       "localizations" : {
         "bg" : {
@@ -25929,6 +26165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Викачаний файл пошкоджений, тому його видалено. Спробуйте ще раз."
+          }
+        }
+      }
+    },
+    "The download is being checked." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка проверяется."
           }
         }
       }
@@ -28243,6 +28489,16 @@
         }
       }
     },
+    "The voice model is finishing its download. This happens once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель докачивается. Это нужно один раз."
+          }
+        }
+      }
+    },
     "The voice model is not open yet." : {
       "localizations" : {
         "bg" : {
@@ -28547,6 +28803,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Модель мовлення не відкрита."
+          }
+        }
+      }
+    },
+    "The voice model is still downloading." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речевая модель ещё скачивается."
+          }
+        }
+      }
+    },
+    "The words are in place." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова на месте."
           }
         }
       }
@@ -30251,156 +30527,12 @@
         }
       }
     },
-    "Try" : {
+    "Turn a take into a summary, a list, an email or another language with Apple Intelligence. Your original words are one tap away." : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Опитайте"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vyzkoušet"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prøv"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausprobieren"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δοκιμάστε"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probar"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proovi"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kokeile"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Essayer"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ניסיון"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Isprobajte"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próba"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prova"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Išbandyti"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Izmēģināt"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ipprova"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probeer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wypróbuj"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimente"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Încercați"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попробовать"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vyskúšať"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poskusite"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prova"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спробувати"
+            "value" : "Apple Intelligence превратит запись в краткое изложение, список, письмо или перевод. Исходные слова вернутся одним нажатием."
           }
         }
       }
@@ -30559,156 +30691,12 @@
         }
       }
     },
-    "Turn on the dictation keyboard, or start a take from your Lock Screen and the Action button." : {
+    "Turn on OpenRamble, then Allow Full Access." : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включете клавиатурата за диктовка или започвайте диктовка от заключения екран и с Action Button."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapněte klávesnici pro diktování, nebo spouštějte diktování ze zamknuté obrazovky a akčním tlačítkem."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slå dikteringstastaturet til, eller start en diktering fra låseskærmen og med handlingsknappen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere die Diktiertastatur oder starte ein Diktat über den Sperrbildschirm und die Aktionstaste."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ενεργοποιήστε το πληκτρολόγιο υπαγόρευσης ή ξεκινήστε μια υπαγόρευση από την οθόνη κλειδώματος και το Κουμπί ενέργειας."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa el teclado de dictado o empieza un dictado desde la pantalla de bloqueo o con el botón de acción."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lülitage sisse dikteerimisklaviatuur või alustage dikteerimist lukustuskuvalt ja toimingunupuga."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laita sanelunäppäimistö päälle tai aloita sanelu lukitulta näytöltä ja toimintopainikkeella."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez le clavier de dictée, ou lancez une dictée depuis l’écran verrouillé et le bouton Action."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מפעילים את מקלדת ההכתבה, או מתחילים הכתבה ממסך הנעילה ומכפתור הפעולה."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uključite tipkovnicu za diktiranje ili pokrenite diktat sa zaključanog zaslona i tipkom postupka."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapcsolja be a diktálóbillentyűzetet, vagy indítson diktálást a Zárolási képernyőről és a Művelet gombbal."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva la tastiera per dettare, oppure avvia una dettatura dalla schermata di blocco o con il tasto Azione."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Įjunkite diktavimo klaviatūrą arba pradėkite diktavimą iš užrakinimo ekrano ar veiksmo mygtuku."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ieslēdziet diktēšanas tastatūru vai sāciet diktātu no bloķēšanas ekrāna vai ar Action Button."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ixgħel it-tastiera tad-dettatura, jew ibda dettatura mill-Lock Screen u bl-Action Button."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zet het dicteertoetsenbord aan, of begin een dictaat vanaf je toegangsscherm en met de actieknop."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Włącz klawiaturę do dyktowania albo zaczynaj dyktowanie na ekranie blokady lub przyciskiem czynności."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative o teclado de ditado ou comece um ditado na Tela Bloqueada ou com o botão de Ação."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activați tastatura de dictare sau începeți o dictare de pe ecranul de blocare și cu butonul Acțiune."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите клавиатуру для диктовки или начинайте запись с экрана блокировки и кнопкой действия."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapnite klávesnicu na diktovanie alebo spúšťajte diktát zo zamknutej obrazovky a akčným tlačidlom."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vklopite tipkovnico za narekovanje ali pa začnite narek z zaklenjenega zaslona ali z akcijskim gumbom."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slå på dikteringstangentbordet, eller starta en diktering från låsskärmen och med åtgärdsknappen."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть клавіатуру для диктування або починайте диктування із замкненого екрана чи кнопкою дії."
+            "value" : "Включите OpenRamble, затем «Разрешить полный доступ»."
           }
         }
       }
@@ -30863,6 +30851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+          }
+        }
+      }
+    },
+    "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ээ, встретимся во вторник. Отмени последнее. Встретимся в среду."
           }
         }
       }
@@ -31483,160 +31481,6 @@
         }
       }
     },
-    "When you speak English or Russian, Clean Verbatim removes filler words and anything you cancel with “scratch that”, without rewriting your phrasing." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когато говорите на английски или руски, Clean Verbatim маха паразитните думи и всичко, което отмените със „scratch that“, без да преформулира думите ви."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když mluvíte anglicky nebo rusky, Clean Verbatim odstraní výplňová slova i vše, co zrušíte slovy „scratch that“, a vaše formulace přitom nemění."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når du taler engelsk eller russisk, fjerner Clean Verbatim fyldord og alt, hvad du annullerer med »scratch that«, uden at ændre dine formuleringer."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du Englisch oder Russisch sprichst, entfernt Clean Verbatim Füllwörter und alles, was du mit „scratch that“ zurücknimmst, ohne deine Formulierungen umzuschreiben."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Όταν μιλάτε αγγλικά ή ρωσικά, το Clean Verbatim αφαιρεί τις λέξεις-γεμίσματα και ό,τι ακυρώνετε με το «scratch that», χωρίς να αλλάζει τη διατύπωσή σας."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando hablas en inglés o en ruso, Clean Verbatim elimina las muletillas y todo lo que anulas con «scratch that», sin cambiar tu forma de decirlo."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean Verbatim eemaldab inglise ja vene kõnest täitesõnad ja kõik, mille tühistate fraasiga „scratch that“, ilma teie sõnastust ümber kirjutamata."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kun puhut englantia tai venäjää, Clean Verbatim poistaa täytesanat ja kaiken, minkä perut sanomalla ”scratch that”, muuttamatta sanamuotojasi."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous parlez anglais ou russe, Clean Verbatim supprime les hésitations et tout ce que vous annulez avec « scratch that », sans reformuler vos propos."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כשמדברים אנגלית או רוסית, Clean Verbatim מוחק מילות מילוי וכל מה שמבטלים באמירת ״scratch that״, בלי לנסח מחדש את הדברים שלך."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kad govorite engleski ili ruski, Clean Verbatim uklanja poštapalice i sve što poništite naredbom „scratch that”, a da ne mijenja vaše riječi."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ha angolul vagy oroszul beszél, a Clean Verbatim eltávolítja a töltelékszavakat és mindazt, amit a „scratch that” paranccsal visszavon, de nem fogalmazza át, amit mond."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando parli in inglese o in russo, Clean Verbatim elimina gli intercalari e tutto ciò che annulli con “scratch that”, senza riformulare le tue frasi."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kai kalbate angliškai ar rusiškai, Clean Verbatim pašalina žodžius parazitus ir viską, ką atšaukiate žodžiais „scratch that“, neperrašydamas jūsų formuluočių."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kad runājat angliski vai krieviski, Clean Verbatim izņem liekvārdus un visu, ko atsaucat ar „scratch that”, nepārfrāzējot jūsu teikto."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meta titkellem bl-Ingliż jew bir-Russu, Clean Verbatim ineħħi l-kliem żejjed u kull ma tirtira billi tgħid “scratch that”, mingħajr ma jbiddel kliemek."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spreek je Engels of Russisch, dan haalt Clean Verbatim stopwoorden weg en alles wat je terugneemt met “scratch that”, zonder je zinnen te herschrijven."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gdy mówisz po angielsku lub rosyjsku, Clean Verbatim usuwa wypełniacze i wszystko, co cofniesz poleceniem „scratch that”, nie zmieniając Twoich sformułowań."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando você fala inglês ou russo, o Clean Verbatim remove as muletas de linguagem e tudo o que você cancela com “scratch that”, sem reescrever suas frases."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Când vorbiți în engleză sau în rusă, Clean Verbatim elimină cuvintele de umplutură și tot ce anulați (în engleză, cu „scratch that”), fără să vă reformuleze."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда вы говорите по-английски или по-русски, Clean Verbatim убирает слова-паразиты и всё, что вы отменили словами «отмени последнее», не меняя ваших формулировок."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keď hovoríte po anglicky alebo po rusky, Clean Verbatim odstráni výplňové slová aj všetko, čo zrušíte frázou „scratch that“, a vaše formulácie nemení."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ko govorite angleško ali rusko, Clean Verbatim odstrani mašila in vse, kar prekličete z „scratch that“, vaših besed pa ne preoblikuje."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "När du pratar engelska eller ryska tar Clean Verbatim bort utfyllnadsord och allt du tar tillbaka med ”scratch that”, utan att formulera om dig."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коли ви говорите англійською чи російською, Clean Verbatim прибирає слова-паразити й усе, що ви скасували словами «scratch that», не змінюючи ваших формулювань."
-          }
-        }
-      }
-    },
     "When you speak English or Russian, rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording." : {
       "localizations" : {
         "bg" : {
@@ -32095,160 +31939,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Слова й голосові заготовки"
-          }
-        }
-      }
-    },
-    "Words appear on this iPhone as you talk, and are copied when you stop." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Думите се появяват на този iPhone, докато говорите, и се копират, когато спрете."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slova se na tomto iPhonu objevují, zatímco mluvíte, a po skončení se zkopírují."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordene dukker op på denne iPhone, mens du taler, og kopieres, når du stopper."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Worte erscheinen auf diesem iPhone, während du sprichst, und werden kopiert, wenn du aufhörst."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Οι λέξεις εμφανίζονται σε αυτό το iPhone καθώς μιλάτε και αντιγράφονται όταν σταματήσετε."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las palabras aparecen en este iPhone mientras hablas y se copian cuando paras."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sõnad ilmuvad selles iPhone'is rääkimise ajal ja kopeeritakse, kui lõpetate."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sanat ilmestyvät puhuessasi tällä iPhonella, ja ne kopioidaan, kun lopetat."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos mots s’affichent sur cet iPhone pendant que vous parlez, et sont copiés quand vous vous arrêtez."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המילים מופיעות ב-iPhone זה תוך כדי דיבור, ומועתקות כשמסיימים."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riječi se pojavljuju na ovom iPhoneu dok govorite, a kopiraju se kad stanete."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beszéd közben megjelennek a szavai ezen az iPhone-on, és amikor befejezi, kimásolódnak."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le parole compaiono su questo iPhone mentre parli e vengono copiate quando ti fermi."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Žodžiai atsiranda šiame iPhone jums kalbant ir nukopijuojami, kai baigiate."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vārdi parādās šajā iPhone, kamēr runājat, un tiek nokopēti, kad beidzat."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il-kliem jidher fuq dan l-iPhone waqt li titkellem, u jiġi kkupjat meta tieqaf."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Woorden verschijnen op deze iPhone terwijl je praat, en worden gekopieerd als je stopt."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Słowa pojawiają się na tym iPhonie, gdy mówisz, i są kopiowane, kiedy skończysz."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As palavras aparecem neste iPhone enquanto você fala e são copiadas quando você para."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuvintele apar pe acest iPhone în timp ce vorbiți și sunt copiate când vă opriți."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слова появляются на этом iPhone, пока вы говорите, и копируются, когда вы закончите."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kým hovoríte, slová sa objavujú priamo v tomto iPhone. Keď skončíte, skopírujú sa."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Besede se na tem iPhonu pojavljajo, medtem ko govorite, in se kopirajo, ko končate."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orden visas på den här iPhonen medan du pratar och kopieras när du slutar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слова з’являються на цьому iPhone, поки ви говорите, і копіюються, коли ви зупиняєтеся."
           }
         }
       }
@@ -33331,156 +33021,12 @@
         }
       }
     },
-    "You can open this again from the more button, under How It Works." : {
+    "You can replay this walkthrough anytime from Settings." : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Можете да отворите това отново от бутона „Още“, в „Как работи“."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento přehled znovu otevřete tlačítkem „Další“ a volbou „Jak to funguje“."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kan åbne det igen med knappen Mere under Sådan virker det."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst das jederzeit wieder öffnen: über „Mehr“ und dann „So funktioniert’s“."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Μπορείτε να το ανοίξετε ξανά από το κουμπί «Περισσότερα», στο «Πώς λειτουργεί»."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes volver a abrir esto desde el botón Más, en «Cómo funciona»."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selle leiate hiljem nupu „Veel“ alt: „Kuidas see töötab“."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voit avata tämän uudelleen Lisää-painikkeesta kohdasta Näin se toimii."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pourrez rouvrir cette page avec le bouton Plus, sous « Comment ça marche »."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אפשר לפתוח את זה שוב מכפתור ״עוד״, תחת ״איך זה עובד״."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ovo možete ponovno otvoriti gumbom „Više”, u stavci „Kako radi”."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezt később is megnyithatja a Továbbiak gombbal, az „Így működik” pontban."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puoi riaprire questa pagina dal pulsante Altro, in “Come funziona”."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tai vėl rasite paspaudę „Daugiau“ ir pasirinkę „Kaip tai veikia“."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šo var atvērt vēlreiz ar pogu „Vairāk”, izvēloties „Kā tas darbojas”."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tista' terġa' tiftaħ dan mill-buttuna “Aktar”, taħt “Kif jaħdem”."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je kunt dit later weer openen via de knop “Meer”, bij “Zo werkt het”."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Możesz to otworzyć ponownie przyciskiem „Więcej”, wybierając „Jak to działa”."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você pode abrir isto de novo pelo botão Mais, em “Como Funciona”."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puteți reveni aici din butonul „Mai multe”, la „Cum funcționează”."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Это можно открыть снова через кнопку «Ещё», пункт «Как это работает»."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Znova to otvoríte tlačidlom „Viac“ v položke „Ako to funguje“."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To lahko znova odprete z gumbom „Več“, pod „Kako deluje“."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kan öppna det här igen via knappen ”Mer”, under ”Så fungerar det”."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Це можна відкрити знову через кнопку «Ще», пункт «Як це працює»."
+            "value" : "Знакомство можно пройти заново в настройках."
           }
         }
       }
@@ -33789,6 +33335,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Попереднє диктування та його запис лишаться без змін."
+          }
+        }
+      }
+    },
+    "Your speech is becoming text." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Речь превращается в текст."
           }
         }
       }
@@ -34251,6 +33807,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ваші диктування, записи, слова й моделі не потрапляють до резервної копії iCloud і вилучаються, коли ви видаляєте їх або програму."
+          }
+        }
+      }
+    },
+    "Your voice becomes text on this iPhone. It is never sent anywhere." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос превращается в текст на этом iPhone. Он никуда не отправляется."
+          }
+        }
+      }
+    },
+    "Your words are copied too, so you can paste them anywhere." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова уже скопированы, их можно вставить куда угодно."
           }
         }
       }
@@ -35025,6 +34601,26 @@
         }
       }
     },
+    "almost there" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "почти готово"
+          }
+        }
+      }
+    },
+    "and there’s more" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "и это ещё не всё"
+          }
+        }
+      }
+    },
     "any app" : {
       "localizations" : {
         "bg" : {
@@ -35487,156 +35083,12 @@
         }
       }
     },
-    "bullet list" : {
+    "can we meet on wednesday at three" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "списък"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "odrážky"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "punktliste"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aufzählung"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "λίστα"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "viñetas"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "täpploend"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "luettelo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "liste"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "תבליטים"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "natuknice"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "felsorolás"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "elenco"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sąrašas"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "saraksts"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lista"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "opsomming"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lista"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lista"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "listă"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "список"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zoznam"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "seznam"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "punktlista"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "список"
+            "value" : "встретимся в среду в три"
           }
         }
       }
@@ -35791,160 +35243,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "скасувати"
-          }
-        }
-      }
-    },
-    "clean up" : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "почистване"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "úklid textu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "oprydning"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bereinigen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "καθαρισμός"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limpieza"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "puhastus"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "siistiminen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nettoyage"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ניקוי"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "čišćenje"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tisztítás"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pulizia"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "valymas"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tīrīšana"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tindif"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "opschonen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "porządki"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limpeza"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "curățare"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "чистка"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "čistenie"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "čiščenje"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rensning"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "очищення"
           }
         }
       }
@@ -37181,6 +36479,16 @@
         }
       }
     },
+    "done" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "готово"
+          }
+        }
+      }
+    },
     "download\n%@" : {
       "localizations" : {
         "bg" : {
@@ -37643,6 +36951,46 @@
         }
       }
     },
+    "everything is set" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "всё настроено"
+          }
+        }
+      }
+    },
+    "find what you said" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "найдите сказанное"
+          }
+        }
+      }
+    },
+    "first, your microphone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сначала микрофон"
+          }
+        }
+      }
+    },
+    "four signs, four meanings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "четыре знака, четыре значения"
+          }
+        }
+      }
+    },
     "from a file" : {
       "localizations" : {
         "bg" : {
@@ -37947,6 +37295,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "звідусіль"
+          }
+        }
+      }
+    },
+    "get started" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "начать"
+          }
+        }
+      }
+    },
+    "get started · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "начать · %@"
           }
         }
       }
@@ -38875,6 +38243,16 @@
         }
       }
     },
+    "iOS has the microphone turned off for OpenRamble. Turn it on in Settings, then come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В iOS микрофон для OpenRamble выключен. Включите его в настройках и вернитесь."
+          }
+        }
+      }
+    },
     "iOS requires Allow Full Access so the keyboard can hand off audio to the OpenRamble app on this iPhone. The keyboard has no network code." : {
       "localizations" : {
         "bg" : {
@@ -39029,156 +38407,42 @@
         }
       }
     },
-    "in any app." : {
+    "iOS will ask once. Choose “%@”." : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "във всяко приложение."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "v jakékoli aplikaci."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "i alle apps."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in jeder app."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "σε κάθε εφαρμογή."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en cualquier app."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "igas rakenduses."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "missä tahansa apissa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dans toutes vos apps."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בכל יישום."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "u bilo kojoj aplikaciji."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bármely alkalmazásban."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in ogni app."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bet kurioje programoje."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "jebkurā lietotnē."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "f'kull app."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in elke app."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "w każdej aplikacji."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "em qualquer app."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "în orice aplicație."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "в любом приложении."
+            "value" : "iOS спросит один раз. Выберите «%@»."
           }
-        },
-        "sk" : {
+        }
+      }
+    },
+    "it types" : {
+      "localizations" : {
+        "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "v každej aplikácii."
+            "value" : "в тексте"
           }
-        },
-        "sl" : {
+        }
+      }
+    },
+    "it works" : {
+      "localizations" : {
+        "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "v kateri koli aplikaciji."
+            "value" : "работает"
           }
-        },
-        "sv" : {
+        }
+      }
+    },
+    "keeps listening when locked" : {
+      "localizations" : {
+        "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "i alla appar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "у будь-якій програмі."
+            "value" : "слушает и при блокировке"
           }
         }
       }
@@ -39799,6 +39063,36 @@
         }
       }
     },
+    "microphone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "микрофон"
+          }
+        }
+      }
+    },
+    "my email" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "моя почта"
+          }
+        }
+      }
+    },
+    "needs you" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нужны вы"
+          }
+        }
+      }
+    },
     "new part kept" : {
       "localizations" : {
         "bg" : {
@@ -40415,6 +39709,26 @@
         }
       }
     },
+    "now say something" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "теперь скажите что-нибудь"
+          }
+        }
+      }
+    },
+    "now, in any app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "теперь в любом приложении"
+          }
+        }
+      }
+    },
     "open questions" : {
       "localizations" : {
         "bg" : {
@@ -40719,6 +40033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "відкрити параметри"
+          }
+        }
+      }
+    },
+    "open the full guide" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "открыть полное руководство"
           }
         }
       }
@@ -41339,160 +40663,6 @@
         }
       }
     },
-    "press and speak." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "натиснете и говорете."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "klepněte a mluvte."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tryk, og tal."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tippe und sprich."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "πατήστε και μιλήστε."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pulsa y habla."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "vajuta ja räägi."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "paina ja puhu."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "appuyez et parlez."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לוחצים ומדברים."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pritisnite i govorite."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nyomja meg, és beszéljen."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "premi e parla."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "paspauskite ir kalbėkite."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nospiediet un runājiet."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "agħfas u tkellem."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "druk en praat."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "naciśnij i mów."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "toque e fale."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "apăsați și vorbiți."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "нажмите и говорите."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "stlačte a hovorte."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tapnite in govorite."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tryck och prata."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "натисніть і говоріть."
-          }
-        }
-      }
-    },
     "privacy" : {
       "localizations" : {
         "bg" : {
@@ -41647,6 +40817,16 @@
         }
       }
     },
+    "punctuation by itself" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знаки препинания сами"
+          }
+        }
+      }
+    },
     "rewrite" : {
       "localizations" : {
         "bg" : {
@@ -41797,6 +40977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "переписати"
+          }
+        }
+      }
+    },
+    "rewrite a take" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переписать запись"
           }
         }
       }
@@ -42259,6 +41449,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "скажіть будь-що."
+          }
+        }
+      }
+    },
+    "say it messy" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "говорите как получается"
           }
         }
       }
@@ -43341,156 +42541,12 @@
         }
       }
     },
-    "start" : {
+    "start from anywhere" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "да започнем"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "začít"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "start"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "los geht’s"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "έναρξη"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "empezar"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "alusta"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aloita"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "commencer"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מתחילים"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "započni"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kezdés"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "inizia"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pradėti"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sākt"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ibda"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "begin"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zaczynamy"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "começar"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "începeți"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "начать"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "začať"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "začni"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "börja"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "почати"
+            "value" : "запуск откуда угодно"
           }
         }
       }
@@ -43645,6 +42701,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "підсумок"
+          }
+        }
+      }
+    },
+    "tap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нажмите"
+          }
+        }
+      }
+    },
+    "tap a word to hear it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нажмите на слово, чтобы услышать"
+          }
+        }
+      }
+    },
+    "tap, speak, tap again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нажмите, говорите, нажмите снова"
+          }
+        }
+      }
+    },
+    "teach it your words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "научите своим словам"
           }
         }
       }
@@ -44419,6 +43515,16 @@
         }
       }
     },
+    "the keyboard is ready" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "клавиатура готова"
+          }
+        }
+      }
+    },
     "the microphone is not available" : {
       "localizations" : {
         "bg" : {
@@ -45189,6 +44295,16 @@
         }
       }
     },
+    "turn the microphone on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "включите микрофон"
+          }
+        }
+      }
+    },
     "voice" : {
       "localizations" : {
         "bg" : {
@@ -45493,6 +44609,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "голосові повідомлення"
+          }
+        }
+      }
+    },
+    "voice messages into text" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "голосовые в текст"
+          }
+        }
+      }
+    },
+    "voice model" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "речевая модель"
+          }
+        }
+      }
+    },
+    "voice model · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "речевая модель · %@"
           }
         }
       }
@@ -45959,156 +45105,12 @@
         }
       }
     },
-    "what it does." : {
+    "with your Mac" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "какво умее."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "co umí."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hvad den kan."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "was es kann."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "τι κάνει."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "lo que hace."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mida see oskab."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mitä se osaa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ce qu’il sait faire."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה הוא יודע לעשות."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "što sve može."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mit tud."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cosa sa fare."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ką jis moka."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ko tas prot."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "x'jaf jagħmel."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "wat het kan."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "co potrafi."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "o que ele faz."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ce poate face."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "что он умеет."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "čo dokáže."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kaj zna."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "det här kan den."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "що вміє програма."
+            "value" : "вместе с Mac"
           }
         }
       }
@@ -47345,6 +46347,16 @@
         }
       }
     },
+    "you say" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вы говорите"
+          }
+        }
+      }
+    },
     "your words" : {
       "localizations" : {
         "bg" : {
@@ -47495,6 +46507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ваші слова"
+          }
+        }
+      }
+    },
+    "you’re all set" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "всё готово"
           }
         }
       }
@@ -47961,6 +46983,16 @@
         }
       }
     },
+    "“Can we meet on Wednesday at three?”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Встретимся в среду в три?»"
+          }
+        }
+      }
+    },
     "“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”" : {
       "localizations" : {
         "bg" : {
@@ -48269,160 +47301,6 @@
         }
       }
     },
-    "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”" : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«План на завтра. Новый пункт позвонить Алексу. Новый пункт отправить слайды.»"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Plan for tomorrow. Bullet point call Alex. Bullet point send the slides.”"
-          }
-        }
-      }
-    },
     "“Scratch that” or “отмени последнее”" : {
       "localizations" : {
         "bg" : {
@@ -48573,6 +47451,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Scratch that” або “отмени последнее”"
+          }
+        }
+      }
+    },
+    "“Um” and “scratch that” disappear by themselves. Your wording stays." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Ээ» и «отмени последнее» исчезают сами. Ваши слова остаются как есть."
+          }
+        }
+      }
+    },
+    "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Ээ», повторы и «отмени последнее» исчезают сами. Остальное остаётся слово в слово."
           }
         }
       }

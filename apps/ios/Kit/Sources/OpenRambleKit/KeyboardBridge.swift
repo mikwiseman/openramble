@@ -13,6 +13,7 @@ public enum KeyboardBridge {
     private static let snapshotFileName = "snapshot.json"
     private static let pendingFileName = "pending.json"
     private static let wordsFileName = "words.json"
+    private static let arrivedFileName = "keyboard-arrived"
 
     public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
         public let id: UUID
@@ -141,5 +142,21 @@ public enum KeyboardBridge {
         guard let pending = try? decoder.decode(PendingInsertion.self, from: data) else { return nil }
         guard now.timeIntervalSince(pending.createdAt) <= maxAge else { return nil }
         return pending.text
+    }
+
+    /// The keyboard leaves this behind the first time it opens with Full
+    /// Access, the only way it can reach this folder at all. The app's first
+    /// run reads it to tell the person that the keyboard works. It holds
+    /// nothing: no words, no time.
+    public static func noteKeyboardArrived(container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        let url = folder.appending(path: arrivedFileName)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        try? Data().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    public static func hasKeyboardArrived(container: URL? = nil) -> Bool {
+        guard let folder = bridgeDirectory(container: container) else { return false }
+        return FileManager.default.fileExists(atPath: folder.appending(path: arrivedFileName).path)
     }
 }
