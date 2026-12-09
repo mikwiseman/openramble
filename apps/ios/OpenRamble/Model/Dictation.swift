@@ -279,7 +279,7 @@ final class Dictation {
             return
         } catch {
             phase = .idle
-            show(.message(String(localized: "The microphone did not start. \(Self.describe(error))")))
+            show(.message(String(localized: "The microphone did not start: \(Self.describe(error))")))
             return
         }
         var take = draft
@@ -320,7 +320,7 @@ final class Dictation {
             return
         } catch {
             phase = .idle
-            show(.message(String(localized: "The microphone did not start. \(Self.describe(error))")))
+            show(.message(String(localized: "The microphone did not start: \(Self.describe(error))")))
             return
         }
         var updated = existing

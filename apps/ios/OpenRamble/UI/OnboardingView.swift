@@ -61,7 +61,7 @@ enum IOSTryOutPrompt: String, CaseIterable, Identifiable, Sendable {
     var note: String {
         switch self {
         case .cleanUp:
-            return String(localized: "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing.")
+            return String(localized: "When you speak English or Russian, Clean Verbatim removes filler words and anything you cancel with “scratch that”, without rewriting your phrasing.")
         case .bulletList:
             return String(localized: "Say “bullet point” or “new bullet” to format spoken items as a list automatically.")
         }
@@ -483,7 +483,7 @@ struct IOSFeatureGuideContent: View {
             }
 
             IOSGuideCard(title: "Clean Verbatim") {
-                Text("Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
+                Text("When you speak English or Russian, rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)

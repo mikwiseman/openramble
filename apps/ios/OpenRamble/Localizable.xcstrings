@@ -418,16 +418,6 @@
         }
       }
     },
-    "Clean Verbatim removes filler words and anything you cancel with “scratch that” without rewriting your phrasing." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean Verbatim убирает слова-паразиты и всё, что вы отменили словами «отмени последнее», не меняя ваших формулировок."
-          }
-        }
-      }
-    },
     "Clear" : {
       "localizations" : {
         "ru" : {
@@ -1358,16 +1348,6 @@
         }
       }
     },
-    "Rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чистка по правилам убирает запинки, повторы и устные поправки, сохраняя ваши слова."
-          }
-        }
-      }
-    },
     "Runs on this iPhone for offline speech recognition and speaker identification." : {
       "localizations" : {
         "ru" : {
@@ -1837,12 +1817,12 @@
         }
       }
     },
-    "The microphone did not start. %@" : {
+    "The microphone did not start: %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Микрофон не включился. %@"
+            "value" : "Микрофон не включился: %@"
           }
         }
       }
@@ -2159,6 +2139,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фраза, например «мой календарь»"
+          }
+        }
+      }
+    },
+    "When you speak English or Russian, Clean Verbatim removes filler words and anything you cancel with “scratch that”, without rewriting your phrasing." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы говорите по-английски или по-русски, Clean Verbatim убирает слова-паразиты и всё, что вы отменили словами «отмени последнее», не меняя ваших формулировок."
+          }
+        }
+      }
+    },
+    "When you speak English or Russian, rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы говорите по-английски или по-русски, чистка по правилам убирает запинки, повторы и устные поправки, сохраняя ваши слова."
           }
         }
       }
