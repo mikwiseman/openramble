@@ -10,6 +10,7 @@
 use crate::adapters::block_window;
 use crate::adapters::download;
 use crate::adapters::hotkey::Hotkey;
+use crate::adapters::microphone;
 use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
 use crate::runner::Runner;
@@ -99,6 +100,19 @@ pub fn session_notices() -> Vec<&'static str> {
         notices.push("notice.slowProcessor");
     }
     notices
+}
+
+/// Can the app hear? The first run asks when it reaches the microphone, and
+/// again when the person comes back from fixing it.
+#[tauri::command]
+pub fn microphone() -> microphone::Microphone {
+    microphone::check()
+}
+
+/// Open Windows Settings at its microphone switches.
+#[tauri::command]
+pub fn open_microphone_settings() -> Result<(), Line> {
+    microphone::open_settings().map_err(|error| refused(&error))
 }
 
 /// A finished dictation, as the window shows it.

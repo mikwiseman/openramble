@@ -13,8 +13,12 @@
 //             &system=he-IL,en-US    the system's languages, first first
 //             &model=ready           missing (default), ready, previous, damaged
 //             &first=1               a first run: the welcome
+//             &started=1             a first run that got past its welcome
+//             &microphone=off        ready (default), off (Windows' switch),
+//                                    missing; Open Settings turns it on
 //             &notices=notice.clipboardOnly,notice.slowProcessor
 //             &nokey=1               a session that cannot watch a key
+//                                    (Wayland: notice.noKey comes with it)
 //             &stall=1               a download that stops arriving halfway
 //             &refuse=1              a system that refuses start at sign-in
 //             &empty=1               no history yet
@@ -25,7 +29,8 @@
 //                                    microphonePermission, waiting,
 //                                    waitingCopied, waitingUnkept
 //
-// In the page, `__preview.emit(event, payload)` sends what the app would.
+// In the page, `__preview.emit(event, payload)` sends what the app would, as
+// in `__preview.emit("take-phase", "listening")`.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -140,6 +145,7 @@ function standIn(languages, tables) {
   };
 
   let atLogin = false;
+  let microphone = asked.get("microphone") || "ready";
   let download;
   const answers = {
     l10n: page,
@@ -154,7 +160,10 @@ function standIn(languages, tables) {
       if (asked.has("refuse")) throw { id: "refused", with: { detail: "Access is denied. (os error 5)" } };
       atLogin = enabled;
     },
-    session_notices: () => (asked.get("notices") || "").split(",").filter(Boolean),
+    session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+    microphone: () => microphone,
+    // Turning the switch on in Settings, which the page notices on coming back.
+    open_microphone_settings: () => void (microphone = "ready"),
     model_report: report,
     install_model: () => {
       const total = 639_000_000;
@@ -189,6 +198,8 @@ function standIn(languages, tables) {
   try {
     if (asked.has("first")) localStorage.removeItem("openramble.onboardingDone");
     else localStorage.setItem("openramble.onboardingDone", "1");
+    if (asked.has("started")) localStorage.setItem("openramble.onboardingStarted", "1");
+    else localStorage.removeItem("openramble.onboardingStarted");
   } catch {}
 
   window.__preview = { emit, fits: null };

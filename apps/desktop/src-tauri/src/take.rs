@@ -262,6 +262,47 @@ impl Block {
     }
 }
 
+/// Where a take is, as the settings window's try-out shows it.
+///
+/// Only the state: what was said reaches the try-out by being pasted into
+/// it, like anywhere else, and never through this.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Idle,
+    Listening,
+    Writing,
+    NoMicrophone,
+    MicrophonePermission,
+    /// The words could not land and wait on the block.
+    Waiting,
+}
+
+impl Phase {
+    pub fn of(block: &Block) -> Self {
+        match block {
+            // The key is down and the microphone is not live yet: nothing
+            // to show, because silence is never red.
+            Block::Hidden
+            | Block::Take {
+                mark: Mark::Starting,
+                ..
+            } => Phase::Idle,
+            Block::Take {
+                mark: Mark::Recording,
+                ..
+            } => Phase::Listening,
+            Block::Take { .. } => Phase::Writing,
+            Block::Waiting { .. } => Phase::Waiting,
+            Block::Ending { ending } => match ending {
+                Ending::NoMicrophone => Phase::NoMicrophone,
+                Ending::MicrophonePermission => Phase::MicrophonePermission,
+                Ending::Pasted | Ending::Copied | Ending::Kept => Phase::Idle,
+            },
+        }
+    }
+}
+
 /// The block on the screen: what it shows now, and what it turns into.
 ///
 /// Whoever draws it is handed in, so the rules about what replaces what can
@@ -340,6 +381,38 @@ mod tests {
             job: KeyJob::Paste,
             kept_nowhere_else: false,
         }
+    }
+
+    /// The first run's try-out shows the take live, and learns nothing of
+    /// what was said: words that wait reach it as a state, never as words.
+    #[test]
+    fn the_try_out_sees_where_a_take_is_and_never_its_words() {
+        let at = |mark| Phase::of(&Block::take(mark, Duration::from_secs(1)));
+        // Silence is never red: the microphone is not open yet.
+        assert_eq!(at(Mark::Starting), Phase::Idle);
+        assert_eq!(at(Mark::Recording), Phase::Listening);
+        assert_eq!(at(Mark::Closed), Phase::Writing);
+        assert_eq!(at(Mark::Working), Phase::Writing);
+        assert_eq!(Phase::of(&Block::Hidden), Phase::Idle);
+        let ending = |ending| Phase::of(&Block::Ending { ending });
+        assert_eq!(ending(Ending::NoMicrophone), Phase::NoMicrophone);
+        assert_eq!(
+            ending(Ending::MicrophonePermission),
+            Phase::MicrophonePermission
+        );
+        for landed in [Ending::Pasted, Ending::Copied, Ending::Kept] {
+            assert_eq!(ending(landed), Phase::Idle);
+        }
+        let waiting = Phase::of(&waiting_block(false));
+        assert_eq!(waiting, Phase::Waiting);
+        assert_eq!(
+            serde_json::to_value(waiting).unwrap(),
+            serde_json::json!("waiting")
+        );
+        assert_eq!(
+            serde_json::to_value(Phase::MicrophonePermission).unwrap(),
+            serde_json::json!("microphonePermission")
+        );
     }
 
     fn waiting_block(copied: bool) -> Block {

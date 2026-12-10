@@ -651,7 +651,7 @@ mod tests {
                 pairs += 1;
             }
         }
-        assert_eq!(pairs, 5);
+        assert_eq!(pairs, 7);
 
         // The two practice sentences that take something back.
         assert_eq!(typed(&english["said.cleanup.en"]), "Let's meet Wednesday.");

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop-events",
-  "description": "Settings receives model download events, the take block receives display events, and both receive a change of language.",
+  "description": "Settings receives model download events and where a take is, the take block receives display events, and both receive a change of language.",
   "windows": ["main", "take"],
   "permissions": ["core:event:allow-listen"]
 }
