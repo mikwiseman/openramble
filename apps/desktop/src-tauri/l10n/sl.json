@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktivno · shranjeno samo v tem računalniku.",
   "voiceLock.learning": "Učenje vašega glasu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokalni model govorca še ni nameščen. Narekovanje ostane odprto, dokler ni pripravljen.",
-  "voiceLock.reset": "Ponastavi glasovni profil"
+  "voiceLock.reset": "Ponastavi glasovni profil",
+
+  "meetings.title": "Sestanki",
+  "meetings.note": "Snema mikrofon in sistemski zvok lokalno v tem računalniku. Nič se ne pošilja.",
+  "meetings.start": "Snemaj sestanek",
+  "meetings.stop": "Ustavi",
+  "meetings.recording": "Snemanje",
+  "meetings.transcribing": "Prepisi",
+  "meetings.empty": "Posneti sestanki se prikažejo tukaj z zvokom in prepisom.",
+  "meetings.you": "Vi",
+  "meetings.them": "Drugi",
+  "meetings.waitingForModel": "Čaka na govorni model",
+  "meetings.partial": "Delni prepis",
+  "meetings.recovered": "Obnovljeno",
+  "meetings.noTranscript": "V tem posnetku ni bilo zaznanega govora.",
+  "meetings.copy": "Kopiraj prepis",
+  "meetings.delete": "Izbriši sestanek"
 }

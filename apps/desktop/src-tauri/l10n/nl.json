@@ -221,5 +221,21 @@
   "voiceLock.active": "Actief · alleen op deze computer opgeslagen.",
   "voiceLock.learning": "Je stem leren: {learned} / 12 s",
   "voiceLock.modelMissing": "Het lokale sprekermodel is nog niet geïnstalleerd. Dicteren blijft open totdat het klaar is.",
-  "voiceLock.reset": "Stemprofiel wissen"
+  "voiceLock.reset": "Stemprofiel wissen",
+
+  "meetings.title": "Vergaderingen",
+  "meetings.note": "Neemt je microfoon en systeemaudio lokaal op deze computer op. Niets wordt geüpload.",
+  "meetings.start": "Vergadering opnemen",
+  "meetings.stop": "Stoppen",
+  "meetings.recording": "Opname bezig",
+  "meetings.transcribing": "Transcriberen",
+  "meetings.empty": "Opgenomen vergaderingen verschijnen hier met audio en transcript.",
+  "meetings.you": "Jij",
+  "meetings.them": "Anderen",
+  "meetings.waitingForModel": "Wacht op spraakmodel",
+  "meetings.partial": "Gedeeltelijk transcript",
+  "meetings.recovered": "Hersteld",
+  "meetings.noTranscript": "Geen spraak gevonden in deze opname.",
+  "meetings.copy": "Transcript kopiëren",
+  "meetings.delete": "Vergadering verwijderen"
 }

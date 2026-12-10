@@ -221,5 +221,21 @@
   "voiceLock.active": "Käytössä · tallennettu vain tälle tietokoneelle.",
   "voiceLock.learning": "Opitaan ääntäsi: {learned} / 12 s",
   "voiceLock.modelMissing": "Paikallista puhujamallia ei ole vielä asennettu. Sanelu pysyy avoinna, kunnes se on valmis.",
-  "voiceLock.reset": "Nollaa ääniprofiili"
+  "voiceLock.reset": "Nollaa ääniprofiili",
+
+  "meetings.title": "Kokoukset",
+  "meetings.note": "Tallentaa mikrofonin ja järjestelmän äänen paikallisesti tälle tietokoneelle. Mitään ei lähetetä.",
+  "meetings.start": "Tallenna kokous",
+  "meetings.stop": "Pysäytä",
+  "meetings.recording": "Tallentaa",
+  "meetings.transcribing": "Literoi",
+  "meetings.empty": "Tallennetut kokoukset näkyvät täällä äänen ja tekstin kanssa.",
+  "meetings.you": "Sinä",
+  "meetings.them": "Muut",
+  "meetings.waitingForModel": "Odottaa puhemallia",
+  "meetings.partial": "Osittainen litterointi",
+  "meetings.recovered": "Palautettu",
+  "meetings.noTranscript": "Tässä tallenteessa ei havaittu puhetta.",
+  "meetings.copy": "Kopioi litterointi",
+  "meetings.delete": "Poista kokous"
 }

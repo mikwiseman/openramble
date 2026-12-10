@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktiv · lagras bara på den här datorn.",
   "voiceLock.learning": "Lär sig din röst: {learned} / 12 s",
   "voiceLock.modelMissing": "Den lokala talarmodellen är inte installerad ännu. Diktering förblir öppen tills den är klar.",
-  "voiceLock.reset": "Återställ röstprofil"
+  "voiceLock.reset": "Återställ röstprofil",
+
+  "meetings.title": "Möten",
+  "meetings.note": "Spelar in mikrofon och systemljud lokalt på den här datorn. Inget laddas upp.",
+  "meetings.start": "Spela in möte",
+  "meetings.stop": "Stoppa",
+  "meetings.recording": "Spelar in",
+  "meetings.transcribing": "Transkriberar",
+  "meetings.empty": "Inspelade möten visas här med ljud och transkription.",
+  "meetings.you": "Du",
+  "meetings.them": "Andra",
+  "meetings.waitingForModel": "Väntar på talmodell",
+  "meetings.partial": "Delvis transkription",
+  "meetings.recovered": "Återställt",
+  "meetings.noTranscript": "Inget tal upptäcktes i den här inspelningen.",
+  "meetings.copy": "Kopiera transkription",
+  "meetings.delete": "Ta bort möte"
 }

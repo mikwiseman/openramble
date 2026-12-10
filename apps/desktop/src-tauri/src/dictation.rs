@@ -961,6 +961,20 @@ impl Dictation {
             .and_then(|(_, loaded)| loaded.score_span(text, t0, t1))
     }
 
+    /// Transcribe one 16 kHz mono meeting segment using the shared offline engine.
+    pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
+        self.transcribe(samples)
+    }
+
+    /// Build a Clean Verbatim text pipeline configured for meeting transcripts
+    /// (removes fillers/stutters, keeps `"scratch that"` and short replies,
+    /// includes starter developer terms and the user's personal dictionary).
+    pub(crate) fn meeting_text_pipeline(&self) -> TextPipeline {
+        let mut replacements = ramble_text::starter::developer();
+        replacements.extend(self.personal_terms());
+        crate::meetings::transcribe::meeting_pipeline(replacements)
+    }
+
     /// Drop the model and stop the engine's threads before the process exits.
     pub fn shutdown(&self) {
         if let Some((_, engine)) = self

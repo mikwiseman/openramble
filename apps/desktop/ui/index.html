@@ -114,6 +114,32 @@
       .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
       .history .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 2px; margin-top: -4px; }
 
+      /* ---------- meetings: dual-track local recordings ---------- */
+      .meeting-live { display: inline-flex; align-items: center; gap: calc(3 * var(--grid)); }
+      .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: calc(0px - var(--size-row-padding-horizontal)); }
+      .meetings > li {
+        display: grid; grid-template-columns: 1fr auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
+        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+      }
+      .meetings > li:hover, .meetings > li.is-open { background: var(--soft); }
+      .meetings > li:is(:hover, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
+      .meeting-head {
+        appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
+        text-align: start; display: grid; gap: 2px; min-width: 0;
+      }
+      .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
+      .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .meetings .acts { grid-column: 2; display: flex; gap: 2px; margin-top: -4px; }
+      .meeting-transcript {
+        grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
+        padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--soft-3);
+      }
+      .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
+      .utterances li { display: grid; gap: 2px; }
+      .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
+      .utterance-speaker.is-you { color: var(--ink); }
+      .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+
       /* ---------- the first run: five screens, one idea each ---------- */
       .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(4 * var(--grid)); }
       .wizard-step { display: grid; gap: calc(7 * var(--grid)); align-content: start; }
@@ -666,6 +692,27 @@
           </div>
         </section>
 
+        <section class="group" id="meetings-section">
+          <h2 class="t-head" data-label="meetings.title"></h2>
+          <p class="t-note" data-say="meetings.note"></p>
+          <div class="line">
+            <button type="button" class="btn" id="meeting-start"><span class="ic ic-meeting" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
+            <div class="meeting-live" id="meeting-live" hidden>
+              <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <b class="t-label" data-label="meetings.recording"></b>
+              <span class="t-meta" id="meeting-timer">00:00</span>
+              <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
+            </div>
+            <div class="meeting-live" id="meeting-working" hidden>
+              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
+              <b class="t-label" data-label="meetings.transcribing"></b>
+            </div>
+          </div>
+          <p class="state" id="meeting-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <p id="meetings-empty" class="t-note" data-say="meetings.empty"></p>
+          <ul id="meetings-list" class="meetings"></ul>
+        </section>
+
         <section class="group">
           <h2 class="t-head" data-label="history.title"></h2>
           <p id="history-empty" class="t-note" data-say="history.empty"></p>
@@ -836,6 +883,11 @@
         requiredSeconds: 12,
       };
       let voiceLockProblem = null;
+      let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+      let meetingStartedAtMs = 0;
+      let meetingProblem = null;
+      let openMeetingId = null;
+      let openMeetingTranscript = null;
       let showCleaned = true;
 
       // The first run. What it decides is in ui/onboarding.mjs; the page
@@ -942,6 +994,7 @@
         if (mode === "settings") {
           refreshHistory();
           refreshVoiceLock();
+          refreshMeetings();
         }
         else if (mode === "guide") mountGuide("standalone-guide-host");
         if (mode !== "onboarding") stopTour();
@@ -1553,6 +1606,249 @@
         el(id).addEventListener("keydown", (event) => { if (event.key === "Enter" && termReady()) el("add-term").click(); });
       }
 
+      // ---------- meetings ----------
+      function formatDuration(seconds) {
+        const total = Math.max(0, Math.round(seconds || 0));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const two = (n) => String(n).padStart(2, "0");
+        return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
+      }
+
+      function paintMeetingControls() {
+        if (!say) return;
+        const recording = meetingStatus.state === "recording";
+        const working = !recording && meetingStatus.transcribingCount > 0;
+        show(el("meeting-start"), !recording);
+        show(el("meeting-live"), recording);
+        show(el("meeting-working"), working);
+        if (recording) {
+          const liveSecs = meetingStartedAtMs > 0 ? (performance.now() - meetingStartedAtMs) / 1000 : meetingStatus.elapsedSeconds;
+          el("meeting-timer").textContent = formatDuration(liveSecs);
+        }
+        el("meeting-problem").querySelector("span").textContent = line(meetingProblem);
+        show(el("meeting-problem"), Boolean(meetingProblem));
+      }
+
+      setInterval(() => {
+        if (say && meetingStatus.state === "recording") paintMeetingControls();
+      }, 1000);
+
+      async function refreshMeetingStatus() {
+        try {
+          meetingStatus = await invoke("meeting_status");
+          meetingStartedAtMs =
+            meetingStatus.state === "recording" ? performance.now() - (meetingStatus.elapsedSeconds || 0) * 1000 : 0;
+          paintMeetingControls();
+        } catch {}
+      }
+
+      function meetingStateNote(row) {
+        if (row.transcriptionState === "live") return say.label("meetings.transcribing");
+        if (row.transcriptionState === "waitingForModel") return say.say("meetings.waitingForModel");
+        if (row.transcriptionState === "partial") return say.say("meetings.partial");
+        if (row.endReason === "crashRecovered") return say.say("meetings.recovered");
+        return "";
+      }
+
+      function formatMeetingCopyText(view) {
+        if (!view || !view.utterances) return "";
+        const you = say.say("meetings.you");
+        const them = say.say("meetings.them");
+        return view.utterances
+          .filter((u) => (u.text || "").trim().length > 0)
+          .map((u) => `[${formatDuration(u.start)}] ${u.channel === "system" ? them : you}: ${u.text.trim()}`)
+          .join("\n");
+      }
+
+      async function refreshMeetings() {
+        if (!say) return;
+        await refreshMeetingStatus();
+        let rows = [];
+        try {
+          rows = await invoke("list_meetings");
+        } catch {
+          return;
+        }
+        if (openMeetingId && !rows.some((r) => r.id === openMeetingId)) {
+          openMeetingId = null;
+          openMeetingTranscript = null;
+        }
+        if (openMeetingId) {
+          try {
+            openMeetingTranscript = await invoke("get_meeting_transcript", { id: openMeetingId });
+          } catch {
+            openMeetingTranscript = null;
+          }
+        }
+        show(el("meetings-empty"), rows.length === 0);
+        const list = el("meetings-list");
+        list.replaceChildren();
+        for (const row of rows) {
+          const item = document.createElement("li");
+          const isOpen = openMeetingId === row.id;
+          item.classList.toggle("is-open", isOpen);
+
+          const head = document.createElement("button");
+          head.type = "button";
+          head.className = "meeting-head";
+          head.setAttribute("aria-expanded", String(isOpen));
+          head.addEventListener("click", async () => {
+            if (openMeetingId === row.id) {
+              openMeetingId = null;
+              openMeetingTranscript = null;
+            } else {
+              openMeetingId = row.id;
+              try {
+                openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
+              } catch (error) {
+                meetingProblem = error;
+                openMeetingTranscript = null;
+              }
+            }
+            refreshMeetings();
+          });
+
+          const title = document.createElement("span");
+          title.className = "t-words-s";
+          title.dir = "auto";
+          title.textContent = row.title || say.when(row.startedAtUnix);
+
+          const meta = document.createElement("span");
+          meta.className = "meeting-meta t-meta";
+          const note = meetingStateNote(row);
+          meta.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+          head.append(title, meta);
+
+          if (!isOpen && row.preview) {
+            const preview = document.createElement("span");
+            preview.className = "meeting-preview";
+            preview.dir = "auto";
+            preview.textContent = row.preview;
+            head.appendChild(preview);
+          }
+
+          const copy = toolButton("copy", say.say("meetings.copy"));
+          const done = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          done.setAttribute("class", "sg");
+          done.setAttribute("aria-hidden", "true");
+          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+          use.setAttribute("href", "#sg-done-16");
+          done.appendChild(use);
+          copy.appendChild(done);
+          copy.addEventListener("click", async () => {
+            try {
+              const view =
+                openMeetingId === row.id && openMeetingTranscript
+                  ? openMeetingTranscript
+                  : await invoke("get_meeting_transcript", { id: row.id });
+              const text = formatMeetingCopyText(view);
+              if (!text) return;
+              await invoke("copy_history_text", { text });
+            } catch {
+              return;
+            }
+            copy.classList.add("is-done");
+            copy.setAttribute("aria-label", say.say("history.copied"));
+            setTimeout(() => {
+              copy.classList.remove("is-done");
+              copy.setAttribute("aria-label", say.say("meetings.copy"));
+            }, copiedHold());
+          });
+
+          const remove = toolButton("delete", say.say("meetings.delete"));
+          remove.addEventListener("click", async () => {
+            try {
+              await invoke("delete_meeting", { id: row.id });
+              meetingProblem = null;
+              if (openMeetingId === row.id) {
+                openMeetingId = null;
+                openMeetingTranscript = null;
+              }
+            } catch (error) {
+              meetingProblem = error;
+            }
+            refreshMeetings();
+          });
+
+          const actions = document.createElement("span");
+          actions.className = "acts";
+          actions.append(copy, remove);
+          item.append(head, actions);
+
+          if (isOpen && openMeetingTranscript) {
+            const panel = document.createElement("div");
+            panel.className = "meeting-transcript";
+            const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
+            if (utterances.length === 0) {
+              const empty = document.createElement("p");
+              empty.className = "t-note";
+              empty.textContent =
+                row.transcriptionState === "live"
+                  ? say.label("meetings.transcribing")
+                  : row.transcriptionState === "waitingForModel"
+                    ? say.say("meetings.waitingForModel")
+                    : say.say("meetings.noTranscript");
+              panel.appendChild(empty);
+            } else {
+              const ul = document.createElement("ul");
+              ul.className = "utterances";
+              for (const utt of utterances) {
+                const li = document.createElement("li");
+                const uhead = document.createElement("div");
+                uhead.className = "utterance-head";
+                const speaker = document.createElement("span");
+                const isYou = utt.channel !== "system";
+                speaker.className = "t-cap utterance-speaker" + (isYou ? " is-you" : "");
+                speaker.textContent = say.say(isYou ? "meetings.you" : "meetings.them");
+                const ts = document.createElement("span");
+                ts.className = "t-meta";
+                ts.textContent = formatDuration(utt.start);
+                uhead.append(speaker, ts);
+                const text = document.createElement("p");
+                text.className = "utterance-text";
+                text.dir = "auto";
+                text.textContent = utt.text;
+                li.append(uhead, text);
+                ul.appendChild(li);
+              }
+              panel.appendChild(ul);
+            }
+            item.appendChild(panel);
+          }
+
+          list.appendChild(item);
+        }
+      }
+
+      el("meeting-start").addEventListener("click", async () => {
+        try {
+          meetingStatus = await invoke("start_meeting", { captureSystem: true });
+          meetingStartedAtMs = performance.now();
+          meetingProblem = null;
+        } catch (error) {
+          meetingProblem = error;
+        }
+        paintMeetingControls();
+      });
+
+      el("meeting-stop").addEventListener("click", async () => {
+        try {
+          const stopped = await invoke("stop_meeting");
+          meetingProblem = null;
+          openMeetingId = stopped.id;
+        } catch (error) {
+          meetingProblem = error;
+        }
+        refreshMeetings();
+      });
+
+      listen("meetings-changed", () => {
+        if (say && !el("view-settings").hidden) refreshMeetings();
+        else if (say) refreshMeetingStatus();
+      });
+
       // ---------- history ----------
       const copiedHold = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--copied-hold")) || 1000;
 
@@ -1682,12 +1978,16 @@
         paintLanguages();
         paintLoginProblem();
         paintVoiceLock();
+        paintMeetingControls();
         paintStalled();
         renderExamples();
         syncModelUI();
         playDemo();
         refreshTerms();
-        if (!el("view-settings").hidden) refreshHistory();
+        if (!el("view-settings").hidden) {
+          refreshHistory();
+          refreshMeetings();
+        }
       }
 
       listen("language", ({ payload }) => paint(payload));

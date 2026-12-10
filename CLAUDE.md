@@ -81,11 +81,16 @@ the public privacy description in `README.md` if this boundary ever changes.
   `./scripts/test-android.sh` builds and tests it;
   `./scripts/build-android-release.sh` produces the signed `.aab` for Google
   Play, and `scripts/play-publish.py` uploads via the Play Developer API.
-- The recorder (`MeetingCapture`, `MeetingStore`, the Recordings window) is
-  macOS-only and deliberately absent from `core/`. It rests on Core Audio
-  process taps, which have no Windows or Linux counterpart, so there is nothing
-  for the Rust port to conform to and no fixture to record. Do not create a
-  `ramble-meetings` crate.
+- Meeting recording lives at the application layer and stays out of `core/`:
+  macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
+  Recordings window), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
+  PipeWire/PulseAudio monitor capture inside
+  `apps/desktop/src-tauri/src/meetings/` with offline post-recording echo
+  cancellation and the same `MeetingSegmentPolicy`. Both platforms share the
+  exact same on-disk `Recordings/<UUID>/` format (`audio.wav`, `meta.json`,
+  `transcript.json`, `peaks.bin`, `.incomplete/<UUID>/` atomic publish, and
+  startup crash recovery) with zero added network surface. Do not create a
+  `ramble-meetings` crate in `core/`.
 
 Screen recordings stay in this same macOS layer. ScreenCaptureKit supplies the
 selected display, the existing aligned audio pipeline supplies WAV and AAC,

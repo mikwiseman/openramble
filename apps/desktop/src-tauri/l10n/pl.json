@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktywne · zapisane tylko na tym komputerze.",
   "voiceLock.learning": "Uczenie się twojego głosu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokalny model mówcy nie jest jeszcze zainstalowany. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy.",
-  "voiceLock.reset": "Zresetuj profil głosu"
+  "voiceLock.reset": "Zresetuj profil głosu",
+
+  "meetings.title": "Spotkania",
+  "meetings.note": "Nagrywa mikrofon i dźwięk systemu lokalnie na tym komputerze. Nic nie jest wysyłane.",
+  "meetings.start": "Nagraj spotkanie",
+  "meetings.stop": "Zatrzymaj",
+  "meetings.recording": "Nagrywanie",
+  "meetings.transcribing": "Transkrypcja",
+  "meetings.empty": "Nagrane spotkania pojawiają się tutaj wraz z dźwiękiem i transkrypcją.",
+  "meetings.you": "Ty",
+  "meetings.them": "Inni",
+  "meetings.waitingForModel": "Oczekiwanie na model mowy",
+  "meetings.partial": "Częściowa transkrypcja",
+  "meetings.recovered": "Odzyskano",
+  "meetings.noTranscript": "Nie wykryto mowy w tym nagraniu.",
+  "meetings.copy": "Kopiuj transkrypcję",
+  "meetings.delete": "Usuń spotkanie"
 }

@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktiv · nur auf diesem Computer gespeichert.",
   "voiceLock.learning": "Lernt deine Stimme: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokales Sprechermodell noch nicht installiert. Das Diktieren bleibt offen, bis es bereit ist.",
-  "voiceLock.reset": "Stimmprofil zurücksetzen"
+  "voiceLock.reset": "Stimmprofil zurücksetzen",
+
+  "meetings.title": "Besprechungen",
+  "meetings.note": "Nimmt Mikrofon und Systemton lokal auf diesem Computer auf. Nichts wird hochgeladen.",
+  "meetings.start": "Besprechung aufnehmen",
+  "meetings.stop": "Stopp",
+  "meetings.recording": "Aufnahme",
+  "meetings.transcribing": "Transkribiert",
+  "meetings.empty": "Aufgenommene Besprechungen erscheinen hier mit Ton und Transkript.",
+  "meetings.you": "Du",
+  "meetings.them": "Andere",
+  "meetings.waitingForModel": "Wartet auf Sprachmodell",
+  "meetings.partial": "Teilweises Transkript",
+  "meetings.recovered": "Wiederhergestellt",
+  "meetings.noTranscript": "In dieser Aufnahme wurde keine Sprache erkannt.",
+  "meetings.copy": "Transkript kopieren",
+  "meetings.delete": "Besprechung löschen"
 }

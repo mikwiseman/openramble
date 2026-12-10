@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktīvs · glabāts tikai šajā datorā.",
   "voiceLock.learning": "Apgūst jūsu balsi: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokālais runātāja modelis vēl nav instalēts. Diktēšana paliek atvērta, līdz tas būs gatavs.",
-  "voiceLock.reset": "Atiestatīt balss profilu"
+  "voiceLock.reset": "Atiestatīt balss profilu",
+
+  "meetings.title": "Sapulces",
+  "meetings.note": "Ieraksta mikrofonu un sistēmas skaņu lokāli šajā datorā. Nekas netiek augšupielādēts.",
+  "meetings.start": "Ierakstīt sapulci",
+  "meetings.stop": "Apturēt",
+  "meetings.recording": "Ieraksta",
+  "meetings.transcribing": "Transkribē",
+  "meetings.empty": "Ierakstītās sapulces parādās šeit ar skaņu un transkripciju.",
+  "meetings.you": "Jūs",
+  "meetings.them": "Citi",
+  "meetings.waitingForModel": "Gaida runas modeli",
+  "meetings.partial": "Daļēja transkripcija",
+  "meetings.recovered": "Atgūts",
+  "meetings.noTranscript": "Šajā ierakstā runa netika konstatēta.",
+  "meetings.copy": "Kopēt transkripciju",
+  "meetings.delete": "Dzēst sapulci"
 }

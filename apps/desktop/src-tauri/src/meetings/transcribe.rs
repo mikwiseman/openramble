@@ -1,0 +1,253 @@
+//! Offline post-recording meeting transcription.
+//!
+//! Runs after a meeting stops (or on a crash-recovered recording):
+//! 1. Reads the stereo 16 kHz `audio.wav` (`L = microphone`, `R = system`).
+//! 2. Runs offline acoustic echo cancellation (`echo::remove_echo`) on the
+//!    microphone track using the aligned system track — never mutating `audio.wav`.
+//! 3. Plans segments for each channel with `MeetingSegmentPolicy` (`speechPeak`
+//!    `0.02` mic / `0.005` system, `minimumSegment = 10 s`, `hardCap = 20 s`).
+//! 4. Decodes every segment chronologically through `ramble-engine` (`ore`) and
+//!    `ramble-text` Clean Verbatim meeting mode (`spoken_corrections = false`,
+//!    preserving `"scratch that"` and one-word replies while removing fillers).
+//! 5. Assembles readable speaker paragraphs (`MeetingUtteranceAssembler`) and
+//!    writes `transcript.json` + updates `meta.json` atomically.
+
+use super::echo::{remove_echo, EchoRemovalReport};
+use super::format::{
+    MeetingChannel, MeetingSegmentRef, MeetingTranscript, MeetingTranscriptionState,
+};
+use super::planner::{plan_channel_segments, DecodedSegment, MeetingUtteranceAssembler};
+use super::store::MeetingStore;
+use super::writer::read_stereo_wav;
+use ramble_text::pipeline::TextPipeline;
+
+/// Outcome of transcribing one stored meeting recording.
+#[derive(Debug, Clone)]
+pub struct TranscriptionOutcome {
+    pub transcript: MeetingTranscript,
+    pub state: MeetingTranscriptionState,
+    pub echo_report: EchoRemovalReport,
+}
+
+/// Transcribe a published recording at `id` using any segment decoder closure
+/// (`decode_segment`) and a meeting-mode `TextPipeline`.
+///
+/// Split from `Dictation` so unit tests can exercise the full stereo WAV ->
+/// echo cancellation -> segment planning -> Clean Verbatim meeting pipeline ->
+/// chronological utterance assembly -> `transcript.json` write path with a
+/// deterministic decoder.
+pub fn transcribe_recording_with<F>(
+    store: &MeetingStore,
+    id: &str,
+    pipeline: &TextPipeline,
+    mut decode_segment: F,
+) -> Result<TranscriptionOutcome, String>
+where
+    F: FnMut(MeetingChannel, &[f32]) -> Result<String, String>,
+{
+    let audio_path = store
+        .audio_path(id)
+        .ok_or_else(|| "recording audio.wav is missing".to_string())?;
+    let (mic_raw, sys_raw, sample_rate) =
+        read_stereo_wav(&audio_path).map_err(|e| e.to_string())?;
+
+    let (mic_clean, echo_report) = remove_echo(&mic_raw, &sys_raw);
+
+    let mut segments: Vec<MeetingSegmentRef> = Vec::new();
+    segments.extend(plan_channel_segments(
+        MeetingChannel::Microphone,
+        &mic_clean,
+        sample_rate,
+    ));
+    segments.extend(plan_channel_segments(
+        MeetingChannel::System,
+        &sys_raw,
+        sample_rate,
+    ));
+
+    // Chronological order across both sides; on ties, microphone first.
+    segments.sort_by_key(|seg| (seg.start_frame, seg.channel));
+
+    let mut transcript = MeetingTranscript::default();
+    let mut assembler = MeetingUtteranceAssembler::default();
+    let mut any_failed = false;
+
+    for seg in segments {
+        let source = match seg.channel {
+            MeetingChannel::Microphone => &mic_clean,
+            MeetingChannel::System => &sys_raw,
+        };
+        let end = seg.end_frame().min(source.len());
+        if seg.start_frame >= end {
+            continue;
+        }
+        let slice = &source[seg.start_frame..end];
+        let start_secs = seg.start_frame as f64 / f64::from(sample_rate);
+        let end_secs = end as f64 / f64::from(sample_rate);
+
+        let decoded = match decode_segment(seg.channel, slice) {
+            Ok(raw_text) => {
+                let cleaned = pipeline.process(&raw_text).text;
+                DecodedSegment {
+                    channel: seg.channel,
+                    start: start_secs,
+                    end: end_secs,
+                    text: cleaned,
+                    is_failed: false,
+                }
+            }
+            Err(_) => {
+                any_failed = true;
+                DecodedSegment {
+                    channel: seg.channel,
+                    start: start_secs,
+                    end: end_secs,
+                    text: String::new(),
+                    is_failed: true,
+                }
+            }
+        };
+
+        let prev = transcript
+            .decoded_frames
+            .get(&seg.channel)
+            .copied()
+            .unwrap_or(0);
+        transcript.decoded_frames.insert(seg.channel, prev.max(end));
+        transcript.utterances.extend(assembler.append(decoded));
+    }
+    transcript.utterances.extend(assembler.flush());
+
+    // Record full frame coverage on channels that had only silence.
+    transcript
+        .decoded_frames
+        .entry(MeetingChannel::Microphone)
+        .or_insert(mic_raw.len());
+    transcript
+        .decoded_frames
+        .entry(MeetingChannel::System)
+        .or_insert(sys_raw.len());
+
+    let state = if any_failed {
+        MeetingTranscriptionState::Partial
+    } else {
+        MeetingTranscriptionState::Complete
+    };
+
+    store
+        .write_transcript(id, &transcript, false)
+        .map_err(|e| e.to_string())?;
+    if let Some(mut meta) = store.metadata(id) {
+        meta.transcription_state = state;
+        let _ = store.write_metadata(&meta, false);
+    }
+    if state == MeetingTranscriptionState::Complete {
+        store.mark_completed(id);
+    }
+
+    Ok(TranscriptionOutcome {
+        transcript,
+        state,
+        echo_report,
+    })
+}
+
+/// Build the Clean Verbatim pipeline configured for meetings: removes filler
+/// words and stutters while keeping `"scratch that"` and short interjections.
+pub fn meeting_pipeline(
+    replacements: Vec<ramble_text::dictionary::DictionaryReplacement>,
+) -> TextPipeline {
+    let mut pipeline = TextPipeline::with_replacements(replacements);
+    pipeline.spoken_corrections = false;
+    pipeline.allow_press_return_command = false;
+    pipeline.context.use_built_in_pack = true;
+    pipeline
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::meetings::format::{
+        new_uuid_v4, system_time_from_unix_secs, MeetingRecordingMetadata, SystemAudioSummary,
+    };
+    use crate::meetings::writer::MeetingWriter;
+
+    #[test]
+    fn meeting_transcription_runs_echo_removal_and_clean_verbatim_meeting_mode() {
+        let dir = std::env::temp_dir().join(format!(
+            "openramble-meeting-transcribe-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = MeetingStore::new(dir.clone());
+
+        let id = new_uuid_v4();
+        let meta = MeetingRecordingMetadata::new(
+            id.clone(),
+            system_time_from_unix_secs(1_756_900_000),
+            SystemAudioSummary {
+                was_requested: true,
+                ever_delivered_buffers: true,
+                ever_delivered_audio: true,
+                output_transport: Some("wasapi-loopback".into()),
+            },
+        );
+        store.write_metadata(&meta, true).unwrap();
+
+        // 0..2s: user speaks ("microphone"), 2.5..4.5s: remote speaks ("system").
+        let total = 80_000; // 5 s at 16 kHz
+        let mut mic = vec![0.0_f32; total];
+        let mut sys = vec![0.0_f32; total];
+        for (i, sample) in mic.iter_mut().enumerate().take(32_000) {
+            *sample = (i as f32 * 0.09).sin() * 0.35;
+        }
+        for (i, sample) in sys.iter_mut().enumerate().take(72_000).skip(40_000) {
+            *sample = (i as f32 * 0.13).cos() * 0.25;
+        }
+
+        let mut writer = MeetingWriter::new(&store.incomplete_directory(&id));
+        writer.open().unwrap();
+        writer.append(&mic, &sys).unwrap();
+        writer.finish().unwrap();
+        store.publish(&id).unwrap();
+
+        let pipeline = meeting_pipeline(ramble_text::starter::developer());
+        let outcome =
+            transcribe_recording_with(&store, &id, &pipeline, |channel, _| match channel {
+                MeetingChannel::Microphone => {
+                    Ok("Um, the deploy failed. Scratch that. It passed.".into())
+                }
+                MeetingChannel::System => Ok("Uh, yeah.".into()),
+            })
+            .unwrap();
+
+        assert_eq!(outcome.state, MeetingTranscriptionState::Complete);
+        assert_eq!(outcome.transcript.utterances.len(), 2);
+
+        // Meeting mode removes fillers ("Um,") while preserving "Scratch that."!
+        assert_eq!(
+            outcome.transcript.utterances[0].channel,
+            MeetingChannel::Microphone
+        );
+        assert_eq!(
+            outcome.transcript.utterances[0].text,
+            "The deploy failed. Scratch that. It passed."
+        );
+        assert_eq!(
+            outcome.transcript.utterances[1].channel,
+            MeetingChannel::System
+        );
+        assert_eq!(outcome.transcript.utterances[1].text, "Yeah.");
+
+        let saved_meta = store.metadata(&id).unwrap();
+        assert_eq!(
+            saved_meta.transcription_state,
+            MeetingTranscriptionState::Complete
+        );
+        let saved_tx = store.transcript(&id).unwrap();
+        assert_eq!(saved_tx.utterances.len(), 2);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

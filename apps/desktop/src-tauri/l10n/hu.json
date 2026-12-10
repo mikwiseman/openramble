@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktív · csak ezen a számítógépen tárolva.",
   "voiceLock.learning": "Hangod tanulása: {learned} / 12 mp",
   "voiceLock.modelMissing": "A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.",
-  "voiceLock.reset": "Hangprofil törlése"
+  "voiceLock.reset": "Hangprofil törlése",
+
+  "meetings.title": "Megbeszélések",
+  "meetings.note": "Helyben rögzíti a mikrofont és a rendszerhangot ezen a számítógépen. Semmi nem kerül feltöltésre.",
+  "meetings.start": "Megbeszélés rögzítése",
+  "meetings.stop": "Leállítás",
+  "meetings.recording": "Felvétel",
+  "meetings.transcribing": "Átírás",
+  "meetings.empty": "A rögzített megbeszélések itt jelennek meg hanggal és átirattal.",
+  "meetings.you": "Te",
+  "meetings.them": "Mások",
+  "meetings.waitingForModel": "Várakozás a beszédmodellre",
+  "meetings.partial": "Részleges átirat",
+  "meetings.recovered": "Helyreállítva",
+  "meetings.noTranscript": "Nem észlelhető beszéd ebben a felvételben.",
+  "meetings.copy": "Átirat másolása",
+  "meetings.delete": "Megbeszélés törlése"
 }
