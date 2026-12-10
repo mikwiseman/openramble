@@ -1,3 +1,4 @@
+import DictationCore
 import XCTest
 
 /// The revert arrow and the value the app starts with must be the same value.
@@ -22,6 +23,35 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertEqual(state.soundsEnabled, SettingsDefaults.soundsEnabled)
         XCTAssertEqual(state.appendsTrailingSpace, SettingsDefaults.appendsTrailingSpace)
         XCTAssertEqual(state.overlayPlacement, SettingsDefaults.overlayPlacement)
+        XCTAssertEqual(state.voiceLockEnabled, SettingsDefaults.voiceLockEnabled)
+        XCTAssertFalse(state.voiceLockEnabled)
+    }
+
+    func testVoiceLockDefaultsOffPersistsAndResetClearsProfile() throws {
+        let state = harness.makeState()
+        XCTAssertFalse(state.voiceLockEnabled)
+        XCTAssertNil(state.voiceLockProfile)
+
+        state.voiceLockEnabled = true
+        XCTAssertTrue(harness.defaults.bool(forKey: "voiceLockEnabled"))
+
+        let supportDir = try AppPaths(root: harness.root).support()
+        let store = VoiceLockProfileStore(fileURL: supportDir.appending(path: "voice-lock-profile.json"))
+        let vector = [Float](repeating: 1.0 / sqrt(256.0), count: VoiceLockGate.embeddingDimension)
+        try store.save(VoiceLockProfile(
+            embedding: vector,
+            enrolledSeconds: 12.0,
+            sampleCount: 3,
+            enrolledDeviceUID: "BuiltInMicrophoneDevice"
+        ))
+
+        let reloaded = harness.makeState()
+        XCTAssertTrue(reloaded.voiceLockEnabled)
+        XCTAssertEqual(reloaded.voiceLockProfile?.isReady, true)
+
+        reloaded.resetVoiceLockProfile()
+        XCTAssertNil(reloaded.voiceLockProfile)
+        XCTAssertNil(store.load())
     }
 
     func testExistingDiagnosticsOptOutIsRespectedAtLaunch() {

@@ -283,6 +283,10 @@ public final class DictationController {
     /// (used by on-device Edit Mode to rewrite selected text by spoken command).
     /// Cleared automatically when consumed or when the session ends.
     public var transformBeforeInsert: (@MainActor (_ recognizedText: String, _ target: TargetApplication?) async throws -> String)?
+    /// Optional on-device pause-only Voice Lock gate evaluated after raw PCM
+    /// has already been recognized and before text is inserted. When `nil` or
+    /// disabled, dictation runs untouched with zero overhead.
+    public var evaluateVoiceLock: (@MainActor (_ samples: @Sendable () async -> [Float]?) async -> VoiceLockDecision)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -1901,6 +1905,42 @@ public final class DictationController {
             await report(notice, session: session)
             await cleanup(session: session)
             return
+        }
+
+        if let evaluateVoiceLock {
+            let capturedSamples = bufferedSamples
+            let readSamples = self.readSamples
+            let readableDeadline = recordingReadableDeadline
+            let decision = await evaluateVoiceLock {
+                if let capturedSamples, !capturedSamples.isEmpty {
+                    return capturedSamples
+                }
+                guard let readSamples,
+                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                          try await recording.readableURL()
+                      }) else {
+                    return nil
+                }
+                return try? await withTranscriptionDeadline(readableDeadline) {
+                    try await readSamples(file)
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            if case .suppressStranger = decision {
+                _ = onTakeFinished?(processed.text, recording.url, insertionTarget)
+                await discard(recording.url, session: session)
+                let notice = DictationNotice(
+                    kind: .info,
+                    message: L10n.tr("Ignored another voice (Voice Lock)."),
+                    wordsDidNotLand: false
+                )
+                await end(session, saying: notice)
+                return
+            }
         }
 
         var finalOutput = processed

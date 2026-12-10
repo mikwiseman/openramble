@@ -89,6 +89,10 @@ public struct AppEnvironment {
     /// that microphone is not connected. A system edge, so a test can plug
     /// and unplug one.
     public var inputDevice: @Sendable (String) -> AudioDeviceID?
+    /// Resolves the active recording microphone's stable UID (either the
+    /// explicit chosen device or the current system default). Injectable so
+    /// tests never touch CoreAudio hardware.
+    public var activeInputDeviceUID: @Sendable (AudioDeviceID?) -> String?
     /// How to recognize. Same system edge as microphone and insert: in
     /// in the application this is a model on disk, in the test this is a previously known answer. Without
     /// this seam, the entire dictation path in the application could not be checked
@@ -316,6 +320,7 @@ public struct AppEnvironment {
         copiedHoverResumeDelay: Duration = .milliseconds(1800),
         keyboardLanguages: @escaping @MainActor () -> KeyboardLanguages = { KeyboardLanguages.system() },
         keyboardNotifications: NotificationCenter = DistributedNotificationCenter.default(),
+        activeInputDeviceUID: @escaping @Sendable (AudioDeviceID?) -> String? = AudioInputDevices.recordingUID(of:)
     ) {
         self.defaults = defaults
         self.paths = paths
@@ -333,6 +338,7 @@ public struct AppEnvironment {
         self.makeSounds = makeSounds
         self.makeCapture = makeCapture
         self.inputDevice = inputDevice
+        self.activeInputDeviceUID = activeInputDeviceUID
         self.transcribe = transcribe
         self.recoveryInsertionDeadline = recoveryInsertionDeadline
         self.engineWarmupRetryDelay = engineWarmupRetryDelay
@@ -632,6 +638,9 @@ public final class AppState: ObservableObject {
     @Published public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
     @Published public private(set) var voiceprints: [Voiceprint] = []
+    /// Locally auto-learned Voice Lock voiceprint for the Mac's owner (~1 KB,
+    /// excluded from cloud backups, removable in one click).
+    @Published public private(set) var voiceLockProfile: VoiceLockProfile?
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
@@ -1002,6 +1011,19 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Opt-in pause-only Voice Lock: learns the user's voice locally from 12 s
+    /// of clean solo takes and ignores other voices speaking during pauses.
+    /// Raw PCM always reaches ORE untouched; off by default.
+    @Published public var voiceLockEnabled: Bool {
+        didSet {
+            guard oldValue != voiceLockEnabled else { return }
+            defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
+            if voiceLockEnabled {
+                warmVoiceLockModelIfNeeded()
+            }
+        }
+    }
+
     /// Tracks the quiet. Reset per take, never shared between them.
     private var silence = SilencePolicy()
 
@@ -1254,6 +1276,7 @@ public final class AppState: ObservableObject {
         static let showsLivePreview = "showsLivePreview"
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
+        static let voiceLockEnabled = "voiceLockEnabled"
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1288,6 +1311,7 @@ public final class AppState: ObservableObject {
         @escaping @Sendable () -> AudioDeviceID?
     ) -> any AudioCapturing
     private let inputDevice: @Sendable (String) -> AudioDeviceID?
+    private let activeInputDeviceUID: @Sendable (AudioDeviceID?) -> String?
     private let transcribe: (@escaping @Sendable () -> URL) -> @Sendable (URL) async throws -> ASRResult
     private let recoveryInsertionDeadline: Duration
     private let engineWarmupRetryDelayOverride: Duration?
@@ -1351,6 +1375,10 @@ public final class AppState: ObservableObject {
     private var installCancelRequested = false
     private var isDiarizationStoreBusy = false
     private var voiceprintStore: VoiceprintStore?
+    private var voiceLockStore: VoiceLockProfileStore?
+    private let voiceLockGate = VoiceLockGate()
+    private var voiceLockEnrollmentTask: Task<Void, Never>?
+    private var voiceLockResetGeneration: UInt64 = 0
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
@@ -1520,6 +1548,7 @@ public final class AppState: ObservableObject {
         makeSounds = environment.makeSounds
         makeCapture = environment.makeCapture
         inputDevice = environment.inputDevice
+        activeInputDeviceUID = environment.activeInputDeviceUID
         transcribe = environment.transcribe
         recoveryInsertionDeadline = environment.recoveryInsertionDeadline
         engineWarmupRetryDelayOverride = environment.engineWarmupRetryDelay
@@ -1615,6 +1644,8 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.detectCalls
         spotlightIndexingEnabled = environment.defaults.object(forKey: Keys.spotlightIndexingEnabled) as? Bool
             ?? SettingsDefaults.spotlightIndexingEnabled
+        voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
+            ?? SettingsDefaults.voiceLockEnabled
         if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
             var parsed: [String: PromptMode] = [:]
             for (bundleID, modeRaw) in rawOverrides {
@@ -1659,6 +1690,7 @@ public final class AppState: ObservableObject {
         idleUnloadTask?.cancel()
         recordingRecoveryMaintenanceTask?.cancel()
         engineReadinessTask?.cancel()
+        voiceLockEnrollmentTask?.cancel()
         copiedDismissal?.cancel()
         for observer in systemObservers {
             observer.center.removeObserver(observer.token)
@@ -1800,6 +1832,11 @@ public final class AppState: ObservableObject {
             )
             voiceprintStore = vpStore
             voiceprints = vpStore.load()
+            let vlStore = VoiceLockProfileStore(
+                fileURL: try paths.support().appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+            )
+            voiceLockStore = vlStore
+            voiceLockProfile = vlStore.load()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
 
@@ -2068,6 +2105,10 @@ public final class AppState: ObservableObject {
                     insertedText: provenance.finalText,
                     provenance: provenance
                 )
+            }
+            controller.evaluateVoiceLock = { [weak self] samplesProvider in
+                guard let self else { return .keep(.profileNotReady) }
+                return await self.evaluateVoiceLockForCurrentTake(samplesProvider: samplesProvider)
             }
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
@@ -5910,6 +5951,9 @@ public final class AppState: ObservableObject {
     private func refreshDiarizationModel() async {
         guard let diarizationStore, !isDiarizationStoreBusy else { return }
         diarizationModelState = await diarizationStore.refreshState()
+        if voiceLockEnabled {
+            warmVoiceLockModelIfNeeded()
+        }
     }
 
     public func installDiarizationModel() {
@@ -5931,6 +5975,9 @@ public final class AppState: ObservableObject {
             }
             diarizationModelState = await diarizationStore.currentState()
             isDiarizationStoreBusy = false
+            if voiceLockEnabled {
+                warmVoiceLockModelIfNeeded()
+            }
         }
     }
 
@@ -6059,6 +6106,120 @@ public final class AppState: ObservableObject {
         guard let vpStore = voiceprintStore,
               let updated = try? vpStore.delete(id: id) else { return }
         voiceprints = updated
+    }
+
+    /// Removes the locally learned Voice Lock voiceprint in one click.
+    public func resetVoiceLockProfile() {
+        voiceLockResetGeneration &+= 1
+        voiceLockEnrollmentTask?.cancel()
+        voiceLockEnrollmentTask = nil
+        try? voiceLockStore?.clear()
+        voiceLockProfile = nil
+    }
+
+    private func warmVoiceLockModelIfNeeded() {
+        guard voiceLockEnabled,
+              diarizationModelState.isReady,
+              let modelDir = diarizationModelDirectory else { return }
+        let diarizer = speakerDiarizer
+        Task.detached(priority: .utility) {
+            await diarizer.warmEmbeddingModel(modelDirectory: modelDir)
+        }
+    }
+
+    private func evaluateVoiceLockForCurrentTake(
+        samplesProvider: @Sendable () async -> [Float]?
+    ) async -> VoiceLockDecision {
+        // Opt-in only: zero overhead when disabled.
+        guard voiceLockEnabled else { return .keep(.profileNotReady) }
+        // Fail-open when optional 14 MB speaker model is not installed yet.
+        guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
+            return .keep(.similarityUnavailable)
+        }
+        guard let audio = await samplesProvider(), !audio.isEmpty else {
+            return .keep(.similarityUnavailable)
+        }
+
+        let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
+        let currentProfile = voiceLockProfile
+        let gate = voiceLockGate
+        let diarizer = speakerDiarizer
+
+        let stats = await Task.detached(priority: .userInitiated) {
+            VoiceLockGate.analyzeAudio(samples: audio)
+        }.value
+
+        if let failOpenReason = gate.precheckFailOpen(
+            stats: stats,
+            activeDeviceUID: deviceUID,
+            profile: currentProfile
+        ) {
+            // Silently learn clean solo takes in background until 12 s (or
+            // re-adapt cleanly after a microphone switch) with zero added paste latency.
+            if (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
+               gate.isCleanEnrollmentCandidate(stats: stats) {
+                scheduleBackgroundVoiceLockEnrollment(
+                    audio: audio,
+                    stats: stats,
+                    deviceUID: deviceUID,
+                    modelDirectory: modelDir
+                )
+            }
+            return .keep(failOpenReason)
+        }
+
+        guard let enrolledEmbedding = currentProfile?.embedding else {
+            return .keep(.profileNotReady)
+        }
+        let similarity = await diarizer.voiceSimilarity(
+            samples: audio,
+            against: enrolledEmbedding,
+            modelDirectory: modelDir
+        )
+        return gate.evaluate(
+            stats: stats,
+            wholeSimilarity: similarity?.whole,
+            maxSubWindowSimilarity: similarity?.maxSubWindow,
+            activeDeviceUID: deviceUID,
+            profile: currentProfile
+        )
+    }
+
+    private func scheduleBackgroundVoiceLockEnrollment(
+        audio: [Float],
+        stats: VoiceLockAudioStats,
+        deviceUID: String?,
+        modelDirectory: URL
+    ) {
+        let generation = voiceLockResetGeneration
+        let previousTask = voiceLockEnrollmentTask
+        let diarizer = speakerDiarizer
+        let gate = voiceLockGate
+
+        voiceLockEnrollmentTask = Task { [weak self] in
+            await previousTask?.value
+            guard !Task.isCancelled else { return }
+            let embedding = await diarizer.voiceEmbedding(
+                samples: audio,
+                modelDirectory: modelDirectory
+            )
+            guard !Task.isCancelled, let embedding else { return }
+            await MainActor.run { [weak self] in
+                guard let self,
+                      self.voiceLockEnabled,
+                      self.voiceLockResetGeneration == generation,
+                      let store = self.voiceLockStore else { return }
+                guard let updated = gate.enroll(
+                    profile: self.voiceLockProfile,
+                    embedding: embedding,
+                    stats: stats,
+                    activeDeviceUID: deviceUID
+                ) else { return }
+                if (try? store.save(updated)) != nil {
+                    self.voiceLockProfile = updated
+                }
+            }
+        }
     }
 
     public func deleteModel() {
@@ -6518,7 +6679,7 @@ public final class AppState: ObservableObject {
         // remains the specification the conformance fixtures record, and
         // `SharedCorePipelineTests` compares the two on every case in that
         // corpus.
-        TrailingSpacePipeline(
+        return TrailingSpacePipeline(
             wrapped: SharedCorePipeline(
                 replacements: StarterDictionary.missing(from: replacements) + replacements,
                 snippets: snippets,

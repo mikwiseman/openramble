@@ -1,0 +1,403 @@
+import Foundation
+import XCTest
+@testable import DictationCore
+
+final class VoiceLockTests: XCTestCase {
+    private func unitVector(dominant index: Int, dim: Int = VoiceLockGate.embeddingDimension, jitter: Float = 0) -> [Float] {
+        var vector = [Float](repeating: jitter, count: dim)
+        vector[index] = 1.0
+        return SpeakerClustering.l2Normalize(vector)!
+    }
+
+    private func voicedSpeechSignal(
+        durationSeconds: Double,
+        sampleRate: Int = 16_000,
+        amplitude: Float = 0.20,
+        fundamentalHz: Double = 160.0
+    ) -> [Float] {
+        let count = Int(durationSeconds * Double(sampleRate))
+        var samples = [Float](repeating: 0, count: count)
+        let twoPi = 2.0 * Double.pi
+        for i in 0..<count {
+            let t = Double(i) / Double(sampleRate)
+            // Strong voiced fundamental + 2nd harmonic in 80-450 Hz, minimal high-frequency energy.
+            let s = 0.75 * sin(twoPi * fundamentalHz * t)
+                + 0.25 * sin(twoPi * (fundamentalHz * 2.0) * t)
+            samples[i] = amplitude * Float(s)
+        }
+        return samples
+    }
+
+    private func whisperLikeNoiseSignal(
+        durationSeconds: Double,
+        sampleRate: Int = 16_000,
+        amplitude: Float = 0.08
+    ) -> [Float] {
+        // Deterministic high-passed pseudo-random noise (flat spectrum > 1.5 kHz, almost no 80-450 Hz voicing).
+        let count = Int(durationSeconds * Double(sampleRate))
+        var samples = [Float](repeating: 0, count: count)
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var prev: Float = 0
+        for i in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let raw = Float(Int32(bitPattern: UInt32(truncatingIfNeeded: state >> 32))) / Float(Int32.max)
+            // First-order differentiator strongly attenuates 80-450 Hz while preserving flat 1.5-6 kHz energy.
+            let highPassed = raw - 0.95 * prev
+            prev = raw
+            samples[i] = amplitude * highPassed
+        }
+        return samples
+    }
+
+    // MARK: - Signal Analysis
+
+    func testAnalyzeAudioDistinguishesVoicedSpeechFromWhisperAndSilence() {
+        let voiced = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.20)
+        let voicedStats = VoiceLockGate.analyzeAudio(samples: voiced, sampleRate: 16_000)
+        XCTAssertGreaterThan(voicedStats.voicedSeconds, 1.5)
+        XCTAssertGreaterThan(voicedStats.rmsDBFS, -30.0)
+        XCTAssertGreaterThan(voicedStats.voicingRatio, 10.0)
+        XCTAssertLessThan(voicedStats.spectralFlatness, 0.20)
+
+        let whisper = whisperLikeNoiseSignal(durationSeconds: 2.0, amplitude: 0.08)
+        let whisperStats = VoiceLockGate.analyzeAudio(samples: whisper, sampleRate: 16_000)
+        XCTAssertGreaterThan(whisperStats.voicedSeconds, 1.5)
+        XCTAssertLessThan(whisperStats.voicingRatio, VoiceLockGate.defaultWhisperVoicingCeiling)
+        XCTAssertGreaterThan(whisperStats.spectralFlatness, VoiceLockGate.defaultWhisperFlatnessFloor)
+
+        let silence = [Float](repeating: 0, count: 16_000 * 2)
+        let silenceStats = VoiceLockGate.analyzeAudio(samples: silence, sampleRate: 16_000)
+        XCTAssertEqual(silenceStats.voicedSeconds, 0.0, accuracy: 0.001)
+        XCTAssertLessThan(silenceStats.rmsDBFS, VoiceLockGate.defaultQuietFloorDBFS)
+    }
+
+    // MARK: - Silent Auto-Enrollment
+
+    func testAutoEnrollmentAccumulatesTwelveSecondsAndRejectsUncleanTakes() {
+        let gate = VoiceLockGate()
+        let deviceUID = "BuiltInMicrophoneDevice"
+        let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+
+        let shortStats = VoiceLockAudioStats(rmsDBFS: -22.0, voicingRatio: 12.0, spectralFlatness: 0.05, voicedSeconds: 1.2)
+        let quietStats = VoiceLockAudioStats(rmsDBFS: -52.0, voicingRatio: 12.0, spectralFlatness: 0.05, voicedSeconds: 3.0)
+        let whisperStats = VoiceLockAudioStats(rmsDBFS: -25.0, voicingRatio: 0.4, spectralFlatness: 0.45, voicedSeconds: 3.0)
+        let noisyStats = VoiceLockAudioStats(rmsDBFS: -24.0, voicingRatio: 3.2, spectralFlatness: 0.18, voicedSeconds: 3.0)
+        let cleanStats = VoiceLockAudioStats(rmsDBFS: -22.0, voicingRatio: 11.5, spectralFlatness: 0.06, voicedSeconds: 4.0)
+
+        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: shortStats))
+        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: quietStats))
+        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: whisperStats))
+        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: noisyStats))
+        XCTAssertTrue(gate.isCleanEnrollmentCandidate(stats: cleanStats))
+
+        // Unclean takes never start or mutate a profile.
+        XCTAssertNil(gate.enroll(profile: nil, embedding: unitVector(dominant: 0), stats: shortStats, activeDeviceUID: deviceUID, now: baseDate))
+        XCTAssertNil(gate.enroll(profile: nil, embedding: unitVector(dominant: 0), stats: whisperStats, activeDeviceUID: deviceUID, now: baseDate))
+
+        // Malformed embedding dimensions are ignored.
+        XCTAssertNil(gate.enroll(profile: nil, embedding: [1, 0, 0], stats: cleanStats, activeDeviceUID: deviceUID, now: baseDate))
+
+        // Three 4.0s clean takes reach 12.0s and produce a unit-norm 256-dim vector.
+        var profile: VoiceLockProfile?
+        for i in 0..<3 {
+            let emb = unitVector(dominant: 0, jitter: Float(i) * 0.01)
+            profile = gate.enroll(
+                profile: profile,
+                embedding: emb,
+                stats: cleanStats,
+                activeDeviceUID: deviceUID,
+                now: baseDate.addingTimeInterval(Double(i) * 10)
+            )
+            XCTAssertNotNil(profile)
+            if i < 2 {
+                XCTAssertFalse(profile!.isReady, "Must remain not ready below 12.0s")
+            }
+        }
+
+        guard let enrolled = profile else {
+            XCTFail("Expected completed enrollment profile")
+            return
+        }
+        XCTAssertTrue(enrolled.isReady)
+        XCTAssertEqual(enrolled.enrolledSeconds, 12.0, accuracy: 0.001)
+        XCTAssertEqual(enrolled.sampleCount, 3)
+        XCTAssertEqual(enrolled.enrolledDeviceUID, deviceUID)
+        XCTAssertEqual(enrolled.embedding.count, VoiceLockGate.embeddingDimension)
+
+        let norm = sqrt(enrolled.embedding.reduce(Float(0)) { $0 + $1 * $1 })
+        XCTAssertEqual(norm, 1.0, accuracy: 1e-4)
+
+        // Once ready on the same microphone, further takes do not drift the profile.
+        let afterReady = gate.enroll(
+            profile: enrolled,
+            embedding: unitVector(dominant: 5),
+            stats: cleanStats,
+            activeDeviceUID: deviceUID,
+            now: baseDate.addingTimeInterval(100)
+        )
+        XCTAssertEqual(afterReady, enrolled)
+    }
+
+    // MARK: - Theta = 0.20 Stranger Rejection vs User Acceptance
+
+    func testGateRejectsStrangerAndKeepsUserAndOverlapAtThetaZeroPointTwoZero() {
+        let gate = VoiceLockGate()
+        XCTAssertEqual(gate.theta, 0.20, accuracy: 1e-6)
+
+        let deviceUID = "BuiltInMicrophoneDevice"
+        let readyProfile = VoiceLockProfile(
+            embedding: unitVector(dominant: 0),
+            enrolledSeconds: 12.5,
+            sampleCount: 4,
+            enrolledDeviceUID: deviceUID,
+            updatedAt: Date()
+        )
+        let normalStats = VoiceLockAudioStats(rmsDBFS: -26.0, voicingRatio: 9.0, spectralFlatness: 0.08, voicedSeconds: 2.5)
+
+        // Stranger speaking while user is paused (sim = 0.09 < 0.20) -> suppress!
+        let strangerDecision = gate.evaluate(
+            stats: normalStats,
+            wholeSimilarity: 0.09,
+            maxSubWindowSimilarity: 0.09,
+            activeDeviceUID: deviceUID,
+            profile: readyProfile
+        )
+        XCTAssertEqual(strangerDecision, .suppressStranger(score: 0.09))
+        XCTAssertFalse(strangerDecision.shouldKeep)
+
+        // User speaking normally (sim = 0.78 >= 0.20) -> keep!
+        let userDecision = gate.evaluate(
+            stats: normalStats,
+            wholeSimilarity: 0.78,
+            maxSubWindowSimilarity: 0.78,
+            activeDeviceUID: deviceUID,
+            profile: readyProfile
+        )
+        XCTAssertEqual(userDecision, .keep(.speakerMatched))
+        XCTAssertTrue(userDecision.shouldKeep)
+
+        // Overlap take (whole clip dragged down by stranger to 0.12, but one 2s sub-window matches user at 0.36) -> keep!
+        let overlapDecision = gate.evaluate(
+            stats: normalStats,
+            wholeSimilarity: 0.12,
+            maxSubWindowSimilarity: 0.36,
+            activeDeviceUID: deviceUID,
+            profile: readyProfile
+        )
+        XCTAssertEqual(overlapDecision, .keep(.speakerMatched))
+        XCTAssertTrue(overlapDecision.shouldKeep)
+
+        // Exact boundary theta = 0.20 -> keep!
+        let boundaryDecision = gate.evaluate(
+            stats: normalStats,
+            wholeSimilarity: 0.20,
+            maxSubWindowSimilarity: 0.15,
+            activeDeviceUID: deviceUID,
+            profile: readyProfile
+        )
+        XCTAssertEqual(boundaryDecision, .keep(.speakerMatched))
+    }
+
+    // MARK: - Fail-Open Safety Gates
+
+    func testAllFailOpenSafetyGatesKeepSpeechEvenWithLowSimilarity() {
+        let gate = VoiceLockGate()
+        let macMic = "BuiltInMicrophoneDevice"
+        let airPods = "AA-BB-CC-DD-EE-FF:input"
+        let readyProfile = VoiceLockProfile(
+            embedding: unitVector(dominant: 0),
+            enrolledSeconds: 14.0,
+            sampleCount: 5,
+            enrolledDeviceUID: macMic,
+            updatedAt: Date()
+        )
+        let normalStats = VoiceLockAudioStats(rmsDBFS: -25.0, voicingRatio: 10.0, spectralFlatness: 0.07, voicedSeconds: 2.0)
+
+        // 1. Incomplete enrollment (< 12s) -> fail-open
+        let partialProfile = VoiceLockProfile(
+            embedding: unitVector(dominant: 0),
+            enrolledSeconds: 11.9,
+            sampleCount: 3,
+            enrolledDeviceUID: macMic,
+            updatedAt: Date()
+        )
+        XCTAssertEqual(
+            gate.evaluate(stats: normalStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: macMic, profile: partialProfile),
+            .keep(.profileNotReady)
+        )
+        XCTAssertEqual(
+            gate.evaluate(stats: normalStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: macMic, profile: nil),
+            .keep(.profileNotReady)
+        )
+
+        // 2. Very short utterance (< 0.45s voiced) -> fail-open
+        let shortStats = VoiceLockAudioStats(rmsDBFS: -25.0, voicingRatio: 10.0, spectralFlatness: 0.07, voicedSeconds: 0.44)
+        XCTAssertEqual(
+            gate.evaluate(stats: shortStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: macMic, profile: readyProfile),
+            .keep(.tooShort)
+        )
+
+        // 3. Near-digital-zero audio (< -78.0 dBFS) -> fail-open
+        let ultraQuietStats = VoiceLockAudioStats(rmsDBFS: -78.5, voicingRatio: 10.0, spectralFlatness: 0.07, voicedSeconds: 2.0)
+        XCTAssertEqual(
+            gate.evaluate(stats: ultraQuietStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: macMic, profile: readyProfile),
+            .keep(.tooQuiet)
+        )
+
+        // 4. Whisper spectral profile (voicingRatio < 0.85 && flatness > 0.22) -> fail-open
+        let whisperStats = VoiceLockAudioStats(rmsDBFS: -38.0, voicingRatio: 0.60, spectralFlatness: 0.31, voicedSeconds: 2.2)
+        XCTAssertEqual(
+            gate.evaluate(stats: whisperStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: macMic, profile: readyProfile),
+            .keep(.whisperProfile)
+        )
+
+        // 5. Microphone UID change (MacBook -> AirPods) -> fail-open + allows clean re-adaptation
+        XCTAssertEqual(
+            gate.evaluate(stats: normalStats, wholeSimilarity: 0.01, maxSubWindowSimilarity: 0.01, activeDeviceUID: airPods, profile: readyProfile),
+            .keep(.microphoneChanged)
+        )
+        let readapting = gate.enroll(
+            profile: readyProfile,
+            embedding: unitVector(dominant: 2),
+            stats: VoiceLockAudioStats(rmsDBFS: -22.0, voicingRatio: 8.0, spectralFlatness: 0.06, voicedSeconds: 3.5),
+            activeDeviceUID: airPods
+        )
+        XCTAssertEqual(readapting?.enrolledDeviceUID, airPods)
+        XCTAssertEqual(readapting?.enrolledSeconds ?? 0, 3.5, accuracy: 0.001)
+        XCTAssertEqual(readapting?.sampleCount, 1)
+        XCTAssertFalse(readapting?.isReady ?? true)
+
+        // 6. Missing similarity (e.g. speaker model not downloaded) -> fail-open
+        XCTAssertEqual(
+            gate.evaluate(stats: normalStats, wholeSimilarity: nil, maxSubWindowSimilarity: nil, activeDeviceUID: macMic, profile: readyProfile),
+            .keep(.similarityUnavailable)
+        )
+    }
+
+    // MARK: - Profile Store Persistence & Clear
+
+    func testProfileStorePersistsAndClearsWithOneClick() throws {
+        let dir = URL.temporaryDirectory.appending(path: "voicelock-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+        let store = VoiceLockProfileStore(fileURL: fileURL)
+
+        XCTAssertNil(store.load())
+
+        let savedDate = Date(timeIntervalSince1970: 1_700_001_234)
+        let profile = VoiceLockProfile(
+            embedding: unitVector(dominant: 7),
+            enrolledSeconds: 13.5,
+            sampleCount: 4,
+            enrolledDeviceUID: "BuiltInMicrophoneDevice",
+            updatedAt: savedDate
+        )
+        try store.save(profile)
+
+        let loaded = store.load()
+        XCTAssertEqual(loaded, profile)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+
+        let resourceValues = try fileURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(resourceValues.isExcludedFromBackup, true)
+
+        // 1-click clear removes the stored voiceprint and is idempotent.
+        try store.clear()
+        XCTAssertNil(store.load())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertNoThrow(try store.clear())
+    }
+
+    // MARK: - DictationController Hook Integration
+
+    @MainActor
+    func testControllerSuppressesStrangerWithoutInsertingAndArchivesToHistory() async {
+        let capture = FakeCapture()
+        let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)
+        await capture.setBufferedSamples(rawAudio)
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        let sounds = FakeSounds()
+        let receivedByASR = MeasurementBox<[Float]>()
+
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "Can I get a latte?", audioDuration: 2.0, processingDuration: 0.05) },
+            transcribeSamples: { samples in
+                receivedByASR.set(samples)
+                return ASRResult(text: "Can I get a latte?", audioDuration: 2.0, processingDuration: 0.05)
+            },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds
+        )
+
+        var archivedTexts: [String] = []
+        var notices: [DictationNotice] = []
+        controller.onTakeFinished = { text, _, _ in
+            archivedTexts.append(text)
+            return true
+        }
+        controller.onNotice = { notices.append($0) }
+        controller.evaluateVoiceLock = { sampleProvider in
+            let audio = await sampleProvider()
+            XCTAssertEqual(audio, rawAudio)
+            return .suppressStranger(score: 0.08)
+        }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        // Raw PCM went untouched to the recognizer first.
+        XCTAssertEqual(receivedByASR.get(), rawAudio)
+        // Stranger words were NOT inserted into the user's app.
+        let inserted = await inserter.insertedTexts
+        XCTAssertTrue(inserted.isEmpty)
+        // Take was still archived to History so nothing is silently lost.
+        XCTAssertEqual(archivedTexts, ["Can I get a latte?"])
+        // Quiet info notice (no alarm sound).
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertEqual(notices.first?.kind, .info)
+        XCTAssertEqual(notices.first?.wordsDidNotLand, false)
+        let soundCount = await sounds.attentionPlays
+        XCTAssertEqual(soundCount, 0)
+    }
+
+    @MainActor
+    func testControllerKeepsMatchedTakeAndInsertsNormally() async {
+        let capture = FakeCapture()
+        let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)
+        await capture.setBufferedSamples(rawAudio)
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        let sounds = FakeSounds()
+
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "Ship the release.", audioDuration: 2.0, processingDuration: 0.05) },
+            transcribeSamples: { _ in ASRResult(text: "Ship the release.", audioDuration: 2.0, processingDuration: 0.05) },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds
+        )
+        controller.evaluateVoiceLock = { _ in .keep(.speakerMatched) }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship the release."])
+    }
+}

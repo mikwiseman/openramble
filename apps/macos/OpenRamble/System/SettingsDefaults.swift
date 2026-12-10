@@ -23,6 +23,7 @@ public enum SettingsDefaults {
     public static let showsLivePreview = true
     public static let detectCalls = false
     public static let spotlightIndexingEnabled = false
+    public static let voiceLockEnabled = false
 }
 
 /// Where the app lives on screen.
