@@ -15,6 +15,11 @@ use std::time::Duration;
 /// Default peak amplitude threshold above which a frame counts as speech.
 pub const DEFAULT_SPEECH_PEAK: f32 = 0.02;
 
+/// Post-cut peak below this (-54 dBFS) is digital/room floor and needs no
+/// neural VAD re-check at key-up. Between this floor and `speech_peak`, the
+/// neural speech head decides whether a whispered trailing word arrived.
+pub const DEFAULT_NEURAL_VAD_FLOOR: f32 = 0.002;
+
 /// Tuning parameters for [`SpeechSegmenter`], matching the measured macOS defaults.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegmenterParameters {
@@ -30,6 +35,13 @@ pub struct SegmenterParameters {
     pub relaxed_pause: Duration,
     /// A frame at or above this peak counts as speech (default: 0.02).
     pub speech_peak: f32,
+    /// Silence at least this long after speech triggers a speculative decode
+    /// while the key is still held (any take >= `minimum_submission`, default: 350 ms).
+    /// Zero disables speculative finish.
+    pub speculative_pause: Duration,
+    /// Trailing recorded audio kept past the last speech frame in a speculative
+    /// decode so soft final words and decays are never clipped (default: 400 ms).
+    pub speculative_trailing_pad: Duration,
 }
 
 impl Default for SegmenterParameters {
@@ -41,11 +53,31 @@ impl Default for SegmenterParameters {
             relax_after: Duration::from_secs(30),
             relaxed_pause: Duration::from_millis(350),
             speech_peak: DEFAULT_SPEECH_PEAK,
+            speculative_pause: Duration::from_millis(350),
+            speculative_trailing_pad: Duration::from_millis(400),
         }
     }
 }
 
-/// Incremental pause detector that decides safe segment cut offsets during recording.
+/// What a frame of audio tells the caller to do with the pending segment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SegmenterEvent {
+    /// Keep accumulating; nothing to start, cancel, or commit.
+    None,
+    /// Speech paused long enough to start a speculative decode of
+    /// `pending[..end_offset]` while the key is still held. The pending
+    /// segment is not committed yet; if speech resumes, cancel this decode.
+    StartSpeculative { end_offset: usize },
+    /// Speech resumed while a speculative decode was active. Immediately abort
+    /// any in-flight speculative work and discard its result.
+    CancelSpeculative,
+    /// Silence qualified for a permanent segment cut at `cut_offset` within
+    /// the pending segment.
+    Commit { cut_offset: usize },
+}
+
+/// Incremental pause detector that decides safe segment cut offsets and
+/// speculative end-of-speech triggers during recording.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpeechSegmenter {
     parameters: SegmenterParameters,
@@ -53,6 +85,7 @@ pub struct SpeechSegmenter {
     pending_samples: usize,
     quiet_samples: Option<usize>,
     heard_speech: bool,
+    speculative_end: Option<usize>,
 }
 
 impl SpeechSegmenter {
@@ -69,6 +102,7 @@ impl SpeechSegmenter {
             pending_samples: 0,
             quiet_samples: None,
             heard_speech: false,
+            speculative_end: None,
         }
     }
 
@@ -93,6 +127,58 @@ impl SpeechSegmenter {
         }
     }
 
+    /// Feed one frame of committed audio and return the full segmenter event
+    /// (speculative start, speculative cancel, permanent commit, or none).
+    pub fn observe_event(&mut self, peak: f32, count: usize) -> SegmenterEvent {
+        self.pending_samples += count;
+
+        if peak >= self.parameters.speech_peak {
+            self.heard_speech = true;
+            self.quiet_samples = None;
+            if self.speculative_end.take().is_some() {
+                return SegmenterEvent::CancelSpeculative;
+            }
+            return SegmenterEvent::None;
+        }
+
+        // Silence before the first word is not a pause between words.
+        if !self.heard_speech {
+            return SegmenterEvent::None;
+        }
+
+        let quiet = self.quiet_samples.unwrap_or(0) + count;
+        self.quiet_samples = Some(quiet);
+
+        if quiet >= self.required_pause_samples()
+            && self.pending_samples >= self.samples(self.parameters.minimum_segment)
+        {
+            let cut = self.pending_samples - quiet / 2;
+
+            // Never ship less than the engine can be trusted with.
+            if cut >= self.samples(self.parameters.minimum_submission) {
+                self.pending_samples -= cut;
+                self.quiet_samples = Some(quiet - quiet / 2);
+                self.heard_speech = false;
+                self.speculative_end = None;
+                return SegmenterEvent::Commit { cut_offset: cut };
+            }
+        }
+
+        let spec_pause = self.samples(self.parameters.speculative_pause);
+        if self.speculative_end.is_none() && spec_pause > 0 && quiet >= spec_pause {
+            let last_speech = self.pending_samples - quiet;
+            let pad =
+                quiet.min(spec_pause.max(self.samples(self.parameters.speculative_trailing_pad)));
+            let end_offset = self.pending_samples.min(last_speech + pad);
+            if end_offset >= self.samples(self.parameters.minimum_submission) {
+                self.speculative_end = Some(end_offset);
+                return SegmenterEvent::StartSpeculative { end_offset };
+            }
+        }
+
+        SegmenterEvent::None
+    }
+
     /// Feed one frame of committed audio.
     ///
     /// `peak` is the frame's maximum absolute sample magnitude and `count` its
@@ -102,40 +188,10 @@ impl SpeechSegmenter {
     /// The cut lands at the midpoint of the silence that earned it, leaving
     /// quiet on both sides of the seam.
     pub fn observe(&mut self, peak: f32, count: usize) -> Option<usize> {
-        self.pending_samples += count;
-
-        if peak >= self.parameters.speech_peak {
-            self.heard_speech = true;
-            self.quiet_samples = None;
-            return None;
+        match self.observe_event(peak, count) {
+            SegmenterEvent::Commit { cut_offset } => Some(cut_offset),
+            _ => None,
         }
-
-        // Silence before the first word is not a pause between words.
-        if !self.heard_speech {
-            return None;
-        }
-
-        let quiet = self.quiet_samples.unwrap_or(0) + count;
-        self.quiet_samples = Some(quiet);
-
-        if quiet < self.required_pause_samples() {
-            return None;
-        }
-        if self.pending_samples < self.samples(self.parameters.minimum_segment) {
-            return None;
-        }
-
-        let cut = self.pending_samples - quiet / 2;
-
-        // Never ship less than the engine can be trusted with.
-        if cut < self.samples(self.parameters.minimum_submission) {
-            return None;
-        }
-
-        self.pending_samples -= cut;
-        self.quiet_samples = Some(quiet - quiet / 2);
-        self.heard_speech = false;
-        Some(cut)
     }
 
     /// Forget the pending segment, ready for a new take.
@@ -143,6 +199,17 @@ impl SpeechSegmenter {
         self.pending_samples = 0;
         self.quiet_samples = None;
         self.heard_speech = false;
+        self.speculative_end = None;
+    }
+
+    /// Whether a speculative end-of-speech decode is currently active.
+    pub fn is_speculative_active(&self) -> bool {
+        self.speculative_end.is_some()
+    }
+
+    /// Pending-relative end offset of the active speculative decode, if any.
+    pub fn speculative_end_offset(&self) -> Option<usize> {
+        self.speculative_end
     }
 
     /// Whether the pending audio is long enough to hand to the engine on its own.
@@ -161,6 +228,49 @@ pub fn peak_magnitude(samples: &[f32]) -> f32 {
     samples
         .iter()
         .fold(0.0_f32, |peak, &sample| peak.max(sample.abs()))
+}
+
+/// Peak absolute magnitude in `samples[cut..]`, or `0.0` when no samples follow `cut`.
+pub fn post_cut_peak(samples: &[f32], cut: usize) -> f32 {
+    samples.get(cut..).map_or(0.0, peak_magnitude)
+}
+
+/// Whether a speculative decode covering
+/// `samples[speculative_base_offset .. speculative_base_offset + speculative_sample_count]`
+/// is safe to reuse on the fast peak check at key-up (before optional neural VAD
+/// verification for sub-threshold whispers).
+pub fn can_reuse_speculative(
+    samples: &[f32],
+    consumed_samples: usize,
+    speculative_base_offset: usize,
+    speculative_sample_count: usize,
+    minimum_submission_samples: usize,
+    speech_peak: f32,
+) -> bool {
+    if speculative_base_offset != consumed_samples
+        || speculative_sample_count < minimum_submission_samples
+        || speculative_sample_count == 0
+    {
+        return false;
+    }
+    let Some(speculative_end) = speculative_base_offset.checked_add(speculative_sample_count)
+    else {
+        return false;
+    };
+    if speculative_end > samples.len() {
+        return false;
+    }
+    post_cut_peak(samples, speculative_end) < speech_peak
+}
+
+/// Whether the remaining audio after `consumed_samples` (following at least one
+/// committed segment cut) is silent on the fast peak check and can be skipped
+/// at key-up instead of discarding and re-decoding the last committed segment.
+pub fn can_skip_silent_tail(samples: &[f32], consumed_samples: usize, speech_peak: f32) -> bool {
+    if consumed_samples == 0 || consumed_samples > samples.len() {
+        return false;
+    }
+    post_cut_peak(samples, consumed_samples) < speech_peak
 }
 
 /// Decide how many already-recognized segments to keep and where the final tail
@@ -336,6 +446,7 @@ mod tests {
                 relax_after: Duration::from_secs(20),
                 relaxed_pause: Duration::from_millis(350),
                 speech_peak: DEFAULT_SPEECH_PEAK,
+                ..SegmenterParameters::default()
             },
             RATE,
         );
@@ -412,5 +523,157 @@ mod tests {
         let cut = cut.expect("18 s speech + 1 s silence must cut at 48 kHz");
         // Midpoint of 700 ms silence after 18 s -> ~18.35 s = ~880,800 samples.
         assert!(cut.abs_diff(880_800) <= frame);
+    }
+
+    fn feed_events(
+        segmenter: &mut SpeechSegmenter,
+        level: f32,
+        seconds: f64,
+    ) -> Vec<SegmenterEvent> {
+        let mut events = Vec::new();
+        let mut remaining = samples(seconds);
+        while remaining > 0 {
+            let count = FRAME.min(remaining);
+            let event = segmenter.observe_event(level, count);
+            if event != SegmenterEvent::None {
+                events.push(event);
+            }
+            remaining -= count;
+        }
+        events
+    }
+
+    #[test]
+    fn speculative_finish_triggers_on_five_second_take_without_committing() {
+        let mut segmenter = SpeechSegmenter::new(RATE);
+        assert!(feed_events(&mut segmenter, SPEECH, 4.5).is_empty());
+        assert!(!segmenter.is_speculative_active());
+
+        let events = feed_events(&mut segmenter, QUIET, 0.6);
+        assert_eq!(events.len(), 1);
+        let SegmenterEvent::StartSpeculative { end_offset } = events[0] else {
+            panic!("expected StartSpeculative, got {:?}", events[0]);
+        };
+        assert!(end_offset >= samples(4.5) + samples(0.35));
+        assert!(end_offset <= samples(4.5) + samples(0.4) + FRAME);
+        assert!(segmenter.is_speculative_active());
+        assert_eq!(segmenter.speculative_end_offset(), Some(end_offset));
+        assert_eq!(segmenter.pending_sample_count(), samples(5.1));
+    }
+
+    #[test]
+    fn resumed_speech_cancels_speculative_and_retriggers_with_full_pending_audio() {
+        let mut segmenter = SpeechSegmenter::new(RATE);
+        feed_events(&mut segmenter, SPEECH, 3.0);
+        let first = feed_events(&mut segmenter, QUIET, 0.5);
+        assert!(matches!(
+            first.as_slice(),
+            [SegmenterEvent::StartSpeculative { .. }]
+        ));
+
+        let resumed = feed_events(&mut segmenter, SPEECH, 2.0);
+        assert_eq!(resumed, vec![SegmenterEvent::CancelSpeculative]);
+        assert!(!segmenter.is_speculative_active());
+        assert_eq!(segmenter.speculative_end_offset(), None);
+
+        let second = feed_events(&mut segmenter, QUIET, 0.5);
+        assert_eq!(second.len(), 1);
+        let SegmenterEvent::StartSpeculative { end_offset } = second[0] else {
+            panic!("expected second StartSpeculative, got {:?}", second[0]);
+        };
+        assert!(end_offset >= samples(5.5) + samples(0.35));
+        assert_eq!(segmenter.pending_sample_count(), samples(6.0));
+    }
+
+    #[test]
+    fn quiet_trailing_word_at_minus_24_dbfs_is_never_clipped() {
+        let mut segmenter = SpeechSegmenter::new(RATE);
+        let minus_24_dbfs: f32 = 0.063;
+        feed_events(&mut segmenter, SPEECH, 3.0);
+        let first = feed_events(&mut segmenter, QUIET, 0.45);
+        let SegmenterEvent::StartSpeculative {
+            end_offset: first_end,
+        } = first[0]
+        else {
+            panic!("expected StartSpeculative");
+        };
+
+        let quiet_word = feed_events(&mut segmenter, minus_24_dbfs, 0.6);
+        assert_eq!(quiet_word, vec![SegmenterEvent::CancelSpeculative]);
+
+        let final_pause = feed_events(&mut segmenter, QUIET, 0.5);
+        let SegmenterEvent::StartSpeculative {
+            end_offset: final_end,
+        } = final_pause[0]
+        else {
+            panic!("expected StartSpeculative after quiet trailing word");
+        };
+        assert!(final_end > first_end + samples(0.6));
+    }
+
+    #[test]
+    fn speculative_respects_floor_and_promotes_to_commit_on_long_pause() {
+        let mut short = SpeechSegmenter::new(RATE);
+        feed_events(&mut short, SPEECH, 1.0);
+        assert!(feed_events(&mut short, QUIET, 0.8).is_empty());
+
+        let mut long = SpeechSegmenter::new(RATE);
+        feed_events(&mut long, SPEECH, 16.0);
+        let events = feed_events(&mut long, QUIET, 1.0);
+        assert_eq!(events.len(), 2);
+        assert!(matches!(events[0], SegmenterEvent::StartSpeculative { .. }));
+        assert!(matches!(events[1], SegmenterEvent::Commit { .. }));
+        assert!(!long.is_speculative_active());
+    }
+
+    #[test]
+    fn can_reuse_speculative_rejects_post_cut_quiet_speech() {
+        let mut audio = vec![0.3_f32; samples(4.5)];
+        audio.extend(vec![0.0_f32; samples(0.6)]);
+        assert!(can_reuse_speculative(
+            &audio,
+            0,
+            0,
+            samples(4.85),
+            samples(2.0),
+            DEFAULT_SPEECH_PEAK,
+        ));
+        for s in &mut audio[samples(4.9)..samples(5.05)] {
+            *s = 0.063; // -24 dBFS
+        }
+        assert!(!can_reuse_speculative(
+            &audio,
+            0,
+            0,
+            samples(4.85),
+            samples(2.0),
+            DEFAULT_SPEECH_PEAK,
+        ));
+    }
+
+    #[test]
+    fn silent_tail_after_committed_cut_can_be_skipped() {
+        let mut silent = vec![0.35_f32; samples(16.0)];
+        silent.extend(vec![0.0_f32; samples(0.85)]);
+        assert!(can_skip_silent_tail(
+            &silent,
+            samples(16.35),
+            DEFAULT_SPEECH_PEAK,
+        ));
+
+        let mut speech_tail = vec![0.35_f32; samples(16.85)];
+        assert!(!can_skip_silent_tail(
+            &speech_tail,
+            samples(16.35),
+            DEFAULT_SPEECH_PEAK,
+        ));
+        // Quiet -24 dBFS trailing word in tail must NOT be skipped.
+        silent[samples(16.5)..samples(16.8)].fill(0.063);
+        assert!(!can_skip_silent_tail(
+            &silent,
+            samples(16.35),
+            DEFAULT_SPEECH_PEAK,
+        ));
+        speech_tail.clear();
     }
 }
