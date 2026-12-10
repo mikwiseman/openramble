@@ -955,10 +955,13 @@ def cmd_install_plugin(args: argparse.Namespace) -> int:
         bridge_bin = agy_dest / "scripts" / "openramble-bridge.py"
         if bridge_bin.is_file():
             os.chmod(bridge_bin, 0o755)
+        mcp_bin = agy_dest / "scripts" / "openramble-mcp.py"
+        if mcp_bin.is_file():
+            os.chmod(mcp_bin, 0o755)
         installed["antigravity"].append(str(agy_dest))
 
-    # Install a stable CLI launcher at ~/.local/bin/openramble-bridge so every
-    # skill in Claude Code, Codex, and Antigravity finds it immediately.
+    # Install stable CLI launchers at ~/.local/bin/openramble-bridge and
+    # ~/.local/bin/openramble-mcp so every skill and MCP host finds them immediately.
     local_bin = Path("~/.local/bin").expanduser()
     local_bin.mkdir(parents=True, exist_ok=True)
     launcher = local_bin / "openramble-bridge"
@@ -969,6 +972,17 @@ def cmd_install_plugin(args: argparse.Namespace) -> int:
         launcher.unlink()
     launcher.symlink_to(target_script)
     installed["bridgeCli"] = [str(launcher)]
+
+    installed_mcp = Path("~/.gemini/config/plugins/openramble/scripts/openramble-mcp.py").expanduser()
+    local_mcp = Path(__file__).resolve().parent / "openramble-mcp.py"
+    target_mcp = installed_mcp if installed_mcp.is_file() else (local_mcp if local_mcp.is_file() else None)
+    if target_mcp is not None:
+        os.chmod(target_mcp, 0o755)
+        mcp_launcher = local_bin / "openramble-mcp"
+        if mcp_launcher.is_symlink() or mcp_launcher.exists():
+            mcp_launcher.unlink()
+        mcp_launcher.symlink_to(target_mcp)
+        installed["mcpCli"] = [str(mcp_launcher)]
 
     if do_all or args.claude:
         claude_skills = Path("~/.claude/skills").expanduser()
