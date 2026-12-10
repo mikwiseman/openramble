@@ -1135,6 +1135,53 @@ static void test_clip_acoustics_and_valley_cut(void) {
     CHECK(in_pause1 || in_pause2,
           "acoustics: 3-phrase valley cut=%d (expected in [14400..17600] or [30400..33600])", cut3);
 
+    // 6. Short steady noise preceded by a Mac-style hardware warmup hole
+    //    (40 ms decaying transient + 140 ms exact zeros + 1.02 s steady noise):
+    //    dead-zero warmup frames must not collapse floor to 1e-5 and fake DR >= 22 dB.
+    const int n_short = (int) (1.2 * sr);  // 60 frames; nf/10 = 6 falls inside the 7 exact-zero warmup frames
+    for (int i = 0; i < 640; ++i) x[i] = rnd_f() * 0.008f * (1.0f - (float) i / 640.0f);
+    for (int i = 640; i < 2880; ++i) x[i] = 0.0f;
+    for (int i = 2880; i < n_short; ++i) x[i] = rnd_f() * 0.025f;
+    ore_clip_analyze(x, n_short, sr, env, &st);
+    CHECK(st.dr_db < 12.0f,
+          "acoustics: steady noise with 140ms zero warmup got dr=%.1f dB (expected < 12)", st.dr_db);
+
+    // 7. Leading foreground speech detection:
+    //    - Mac startup transient + 120 ms zero hole + quiet room before speech -> 0
+    //    - Distant background talker (-10 dB) before foreground speech -> 0
+    //    - Close-mic foreground speech in [160..400 ms) matching speaker level -> 1
+    {
+        float lenv[100];
+        for (int f = 0; f < 100; ++f) lenv[f] = 0.002f;
+        for (int f = 20; f < 95; ++f) lenv[f] = 0.050f;
+        // 7a. Startup transient (0..40ms) + dead-zero hole (40..160ms) + quiet room (160..400ms)
+        lenv[0] = 0.030f; lenv[1] = 0.015f;
+        for (int f = 2; f < 8; ++f) lenv[f] = 0.0f;
+        CHECK(ore_has_leading_foreground_speech(lenv, 100, 20, 0.002f, 0.050f) == 0,
+              "acoustics: startup transient + quiet room wrongly triggered leading speech");
+        // 7b. Background talker at -10 dB (~0.31 * rec_rms) before foreground speech
+        for (int f = 0; f < 20; ++f) lenv[f] = 0.015f;
+        CHECK(ore_has_leading_foreground_speech(lenv, 100, 20, 0.002f, 0.050f) == 0,
+              "acoustics: -10 dB background talker wrongly triggered leading speech");
+        // 7c. Dropped foreground word after Mac warmup hole matching speaker loudness
+        lenv[0] = 0.015f; lenv[1] = 0.008f;
+        for (int f = 2; f < 8; ++f) lenv[f] = 0.0f;
+        for (int f = 8; f < 20; ++f) lenv[f] = 0.036f;
+        CHECK(ore_has_leading_foreground_speech(lenv, 100, 20, 0.002f, 0.050f) == 1,
+              "acoustics: dropped leading foreground word was not detected");
+    }
+
+    // 8. Uncovered foreground edge check distinguishes full-span intact rescue
+    //    from half-span rescue on a repeated 2-phrase clip.
+    for (int i = 0; i < n; ++i) x[i] = rnd_f() * 0.001f;
+    for (int i = 1600; i < 22400; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    for (int i = 25600; i < 46400; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    ore_clip_analyze(x, n, sr, env, &st);
+    CHECK(ore_has_uncovered_foreground_edge(n, sr, env, 150, &st, 1600, 46400, (int) (1.2 * sr)) == 0,
+          "acoustics: full-span coverage wrongly flagged uncovered edge");
+    CHECK(ore_has_uncovered_foreground_edge(n, sr, env, 150, &st, 1600, 22400, (int) (1.2 * sr)) == 1,
+          "acoustics: uncovered second phrase (1.4s foreground) was missed");
+
     free(x);
 }
 

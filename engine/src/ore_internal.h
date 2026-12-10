@@ -203,6 +203,18 @@ void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out,
 // Sample index of the quietest 3-frame (60 ms) valley in [lo_frac, hi_frac] of `env`.
 int ore_find_valley_cut(const float * env, int n_frames, int frame_samples, float lo_frac, float hi_frac);
 
+// Returns 1 when `env[0 .. first_env_frame)` contains foreground speech matching
+// `rec_rms` (skipping leading dead-zero hardware warmup holes and any transient
+// before them).
+int ore_has_leading_foreground_speech(const float * env, int n_frames, int first_env_frame, float floor_rms,
+                                      float rec_rms);
+
+// Returns 1 when an intact decode covering [cov_s0, cov_s1) leaves at least
+// `min_edge_samples` of foreground speech matching the speaker's level before
+// `cov_s0` or after `cov_s1`.
+int ore_has_uncovered_foreground_edge(int n_samples, int sr, const float * env, int nf,
+                                      const ore_clip_stats * full_st, int cov_s0, int cov_s1, int min_edge_samples);
+
 // Builds the automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
