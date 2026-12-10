@@ -264,23 +264,24 @@ final class OreAdapterTests: XCTestCase {
         try await adapter.loadModels(from: directory)
         defer { Task { await adapter.unload() } }
 
-        // Speech (3 s) + 1.0 s trailing silence -> cut at 3.4 s must report NO speech after cut.
+        // Speech + 1.0 s trailing silence -> cut 400 ms after speech must report NO speech after cut.
+        let cutSample = speech.count + 6_400
         let silentTail = speech + [Float](repeating: 0, count: 16_000)
         guard let probs = try await adapter.speechProbabilities(samples: silentTail) else {
             throw XCTSkip("loaded model has no neural VAD head")
         }
-        XCTAssertGreaterThan(probs.probabilities.count, 30)
+        XCTAssertGreaterThan(probs.probabilities.count, 10)
         XCTAssertEqual(probs.frameSamples, 1280)
-        let speechInSilence = try await adapter.hasSpeechAfter(cutSample: Int(3.4 * 16_000), in: silentTail)
+        let speechInSilence = try await adapter.hasSpeechAfter(cutSample: cutSample, in: silentTail)
         XCTAssertEqual(speechInSilence, false, "trailing silence after 400 ms pad must not trigger VAD")
 
-        // Speech (3 s) + 0.5 s pause + 1.0 s quiet (-24 dBFS) trailing word + 0.5 s silence
-        // -> cut at 3.4 s MUST detect the quiet trailing word!
+        // Speech + 0.5 s pause + quiet (-24 dBFS) trailing speech + 0.5 s silence
+        // -> cut 400 ms after speech (100 ms before quietWord) MUST detect the quiet trailing speech.
         let quietTail = speech
             + [Float](repeating: 0, count: 8_000)
             + quietWord
             + [Float](repeating: 0, count: 8_000)
-        let speechInQuiet = try await adapter.hasSpeechAfter(cutSample: Int(3.4 * 16_000), in: quietTail)
+        let speechInQuiet = try await adapter.hasSpeechAfter(cutSample: cutSample, in: quietTail)
         XCTAssertEqual(speechInQuiet, true, "-24 dBFS trailing word after cut must be detected by neural VAD")
     }
 
