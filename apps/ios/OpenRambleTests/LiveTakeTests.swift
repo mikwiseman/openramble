@@ -122,4 +122,43 @@ final class LiveTakeTests: XCTestCase {
         XCTAssertEqual(feed(&rule, speech: 5, looks: false), [])
         XCTAssertEqual(feed(&rule, speech: 0.1), [.look(samples: 81_600)], "the first chance after")
     }
+
+    // MARK: - A quiet microphone
+
+    // The app's microphone puts a room near 0.01 and a voice near 0.2. The
+    // keyboard hears through a web page, whose sound arrives about 25 dB
+    // quieter: the room near 0.0007, the same voice near 0.009, under the
+    // 0.02 the pause rule calls speech.
+
+    func testUnraisedTheKeyboardsQuietVoiceIsNeverHeard() {
+        var rule = LiveTake()
+        _ = feed(&rule, peak: 0.0007, seconds: 0.4, looks: true)
+        _ = feed(&rule, peak: 0.009, seconds: 3, looks: true)
+        XCTAssertEqual(
+            feed(&rule, peak: 0.0007, seconds: 0.3, looks: true), [],
+            "no speech is heard, so nothing appears until the take ends"
+        )
+    }
+
+    func testRaisedTheKeyboardsQuietVoiceIsHeardAsSpeech() {
+        var rule = LiveTake(parameters: .keyboard)
+        XCTAssertEqual(feed(&rule, peak: 0.0007, seconds: 0.4, looks: true), [], "the room, before the first word")
+        XCTAssertEqual(feed(&rule, peak: 0.009, seconds: 3, looks: true), [])
+        XCTAssertEqual(
+            feed(&rule, peak: 0.0007, seconds: 0.3, looks: true), [.look(samples: 59_200)],
+            "a breath, and the words heard so far appear"
+        )
+    }
+
+    func testRaisedTheKeyboardsQuietRoomIsStillAPause() {
+        var rule = LiveTake(parameters: .keyboard)
+        _ = feed(&rule, peak: 0.0007, seconds: 0.4, looks: true)
+        _ = feed(&rule, peak: 0.009, seconds: 16, looks: true)
+        let steps = feed(&rule, peak: 0.0007, seconds: 1, looks: true)
+        XCTAssertTrue(steps.contains { if case .keep = $0 { true } else { false } }, "a pause in the quiet room is a pause")
+    }
+
+    func testTheAppsMicrophoneIsHeardAsItWasMeasured() {
+        XCTAssertEqual(LiveTake.Parameters().lift, 1)
+    }
 }

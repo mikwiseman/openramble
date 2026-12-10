@@ -100,6 +100,12 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(AudioSink.normalized(decibels: -160), 0)
         XCTAssertEqual(AudioSink.normalized(decibels: 0), 1)
         XCTAssertEqual(AudioSink.normalized(decibels: -25), 0.5, accuracy: 0.001)
+        // A quiet microphone's voice, raised as the pause rule raises it,
+        // builds the same skyline as the app's.
+        XCTAssertEqual(AudioSink.lifted(0.1, by: 10), 0.5, accuracy: 0.001, "ten times is twenty decibels")
+        XCTAssertEqual(AudioSink.lifted(0.9, by: 10), 1)
+        XCTAssertEqual(AudioSink.lifted(0.3, by: 1), 0.3)
+        XCTAssertEqual(AudioSink.lifted(0, by: 10), 0, "nothing heard stays nothing")
         XCTAssertEqual(AudioSink.normalized(decibels: -.infinity), 0)
     }
 

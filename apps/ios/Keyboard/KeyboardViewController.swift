@@ -2,15 +2,17 @@ import OpenRambleKit
 import SwiftUI
 import UIKit
 
-/// The dictation keyboard: the red record block and the word "speak", recent
-/// takes and snippets above, soft keys below, on the page colour.
+/// The dictation keyboard: the red block in the middle, return on its left and
+/// delete on its right, recent takes and snippets above, on the page colour.
 ///
 /// The block listens where the person is typing. Hold it and speak, and the
 /// words land at the cursor when it is let go; or press it once, speak, and
-/// press it again. While it listens the words stand beside it as they are
-/// heard (`InPlaceDictation`). Where the keyboard cannot listen, the block
-/// opens OpenRamble to listen there, and the words are put in when the person
-/// comes back. Recent takes and voice snippets go in with one press.
+/// press it again. The words stand in the field as they are heard, marked as
+/// the system marks words still being written (`setMarkedText`), and become
+/// ordinary text when the take ends (`InPlaceDictation`). Right after a take,
+/// delete takes the whole take back. Where the keyboard cannot listen, the
+/// block opens OpenRamble to listen there, and the words are put in when the
+/// person comes back.
 @MainActor
 @objc(KeyboardViewController)
 final class KeyboardViewController: UIInputViewController {
@@ -22,6 +24,8 @@ final class KeyboardViewController: UIInputViewController {
     private var visit = 0
     /// Where the cursor is: this showing of the keyboard, in this field.
     private var place: Place { Place(visit: visit, field: textDocumentProxy.documentIdentifier) }
+    /// The take whose words stand in the field while they are heard.
+    private var composing: Composing?
     private var hostingController: UIHostingController<KeyboardBarView>?
     private var backspaceTimer: Timer?
 
@@ -34,11 +38,10 @@ final class KeyboardViewController: UIInputViewController {
             dictation: dictation,
             onBlockPress: { [weak self] down in self?.blockPressed(down) },
             onBlockActivate: { [weak self] in self?.blockActivated() },
+            onWords: { [weak self] words in self?.show(words) },
             onInsert: { [weak self] text in self?.insert(text) },
-            onUndo: { [weak self] in self?.undoLastInsertion() },
-            onSpace: { [weak self] in self?.type(" ") },
             onReturn: { [weak self] in self?.type("\n") },
-            onBackspaceTap: { [weak self] in self?.deleteBackward() },
+            onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
             onNextKeyboard: { [weak self] in self?.advanceToNextInputMode() }
         )
@@ -51,7 +54,7 @@ final class KeyboardViewController: UIInputViewController {
         view.addSubview(host.view)
         host.didMove(toParent: self)
 
-        let heightConstraint = host.view.heightAnchor.constraint(equalToConstant: 214)
+        let heightConstraint = host.view.heightAnchor.constraint(equalToConstant: KeyboardBarView.height)
         heightConstraint.priority = .defaultHigh
 
         NSLayoutConstraint.activate([
@@ -74,6 +77,9 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         setBackspaceRepeating(false)
+        // Words still being heard are taken out of the field; the take is
+        // kept and offered above the block next time.
+        clearMarkedWords()
         visit += 1
         press = PressRule()
         state.inserted = nil
@@ -89,6 +95,7 @@ final class KeyboardViewController: UIInputViewController {
         state.showsGlobe = needsInputModeSwitchKey
         state.hasFullAccess = hasFullAccess
         guard hasFullAccess else { return }
+        state.hasVoice = InPlaceDictation.hasVoice
         KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
         if let pending = KeyboardBridge.consumePendingInsertion() {
@@ -146,10 +153,21 @@ final class KeyboardViewController: UIInputViewController {
             openMainAppForDictation()
             return
         }
+        // Without the voice model the keyboard has nothing to listen with:
+        // the note above says so, and the block opens OpenRamble at its
+        // download.
+        state.hasVoice = InPlaceDictation.hasVoice
+        guard state.hasVoice else {
+            openMainAppForDictation()
+            return
+        }
         state.statusBanner = nil
+        state.inserted = nil
+        composing = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
         Task { [weak self] in
             guard let self else { return }
             if await dictation.start() { return }
+            composing = nil
             openMainAppForDictation()
         }
     }
@@ -161,39 +179,79 @@ final class KeyboardViewController: UIInputViewController {
             switch await dictation.finish() {
             case let .words(text):
                 if place == self.place {
-                    insert(text)
+                    land(text)
                 } else if place.visit == visit {
+                    clearMarkedWords()
                     say(String(localized: "The field changed. Your words are above."))
                 }
             case let .nothing(sentence):
+                clearMarkedWords()
                 if let sentence { say(sentence) }
             }
+            composing = nil
             refreshTakes()
         }
     }
 
-    private func insert(_ text: String) {
+    /// The words of the take being heard, as they stand so far.
+    private func show(_ words: String) {
+        guard !words.isEmpty, var composing, composing.place == place else { return }
+        let text = Spacing.joined(after: composing.before, words: words)
+        textDocumentProxy.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
+        composing.marked = true
+        self.composing = composing
+    }
+
+    /// The take's last words, for keeps.
+    private func land(_ words: String) {
+        let text = Spacing.joined(after: composing?.before ?? textDocumentProxy.documentContextBeforeInput, words: words)
         guard !text.isEmpty else { return }
-        let prefix: String
-        if let before = textDocumentProxy.documentContextBeforeInput,
-           let last = before.last,
-           !last.isWhitespace,
-           !text.hasPrefix(" "),
-           !text.hasPrefix("\n") {
-            prefix = " "
+        if composing?.marked == true {
+            textDocumentProxy.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
+            textDocumentProxy.unmarkText()
         } else {
-            prefix = ""
+            textDocumentProxy.insertText(text)
         }
-        let payload = prefix + text
+        composing = nil
+        state.inserted = Insertion(text: text, field: textDocumentProxy.documentIdentifier)
+    }
+
+    /// Takes the words still being heard out of the field.
+    private func clearMarkedWords() {
+        guard composing?.marked == true else { return }
+        textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
+        textDocumentProxy.unmarkText()
+        composing = nil
+    }
+
+    /// A recent take or a snippet, or words brought back from the app.
+    private func insert(_ text: String) {
+        let payload = Spacing.joined(after: textDocumentProxy.documentContextBeforeInput, words: text)
+        guard !payload.isEmpty else { return }
         textDocumentProxy.insertText(payload)
         state.inserted = Insertion(text: payload, field: textDocumentProxy.documentIdentifier)
     }
 
     /// A key of the keyboard's own. After it, the last words are no longer
-    /// the last thing put in, and the undo key goes.
+    /// the last thing put in, and delete is delete again.
     private func type(_ text: String) {
         state.inserted = nil
         textDocumentProxy.insertText(text)
+    }
+
+    /// Right after a take, delete takes the whole take back; otherwise, and
+    /// once anything else was typed or the cursor moved, one character.
+    private func backspace() {
+        if let inserted = state.inserted,
+           inserted.stands(in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput) {
+            state.inserted = nil
+            state.statusBanner = nil
+            for _ in 0..<inserted.text.count {
+                textDocumentProxy.deleteBackward()
+            }
+            return
+        }
+        deleteBackward()
     }
 
     private func deleteBackward() {
@@ -201,7 +259,7 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.deleteBackward()
     }
 
-    /// Says one sentence beside the block, for a moment.
+    /// Says one sentence above the block, for a moment.
     private func say(_ sentence: String) {
         state.statusBanner = sentence
         Task { @MainActor [weak self] in
@@ -209,18 +267,6 @@ final class KeyboardViewController: UIInputViewController {
             if self?.state.statusBanner == sentence {
                 self?.state.statusBanner = nil
             }
-        }
-    }
-
-    private func undoLastInsertion() {
-        guard let inserted = state.inserted else { return }
-        state.inserted = nil
-        state.statusBanner = nil
-        guard inserted.stands(
-            in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput
-        ) else { return }
-        for _ in 0..<inserted.text.count {
-            textDocumentProxy.deleteBackward()
         }
     }
 
@@ -235,7 +281,8 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Listens in OpenRamble itself, where the keyboard cannot.
+    /// Listens in OpenRamble itself, where the keyboard cannot; without the
+    /// voice model, OpenRamble opens at its download.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
             state.statusBanner = String(localized: "Turn on Allow Full Access in Settings, Keyboards.")
@@ -255,6 +302,15 @@ final class KeyboardViewController: UIInputViewController {
         let visit: Int
         let field: UUID
     }
+
+    /// A take whose words go into the field as they are heard.
+    private struct Composing {
+        /// What stood before the cursor when the take began.
+        let before: String?
+        let place: Place
+        /// Whether its words stand in the field yet.
+        var marked = false
+    }
 }
 
 @MainActor
@@ -269,6 +325,7 @@ private final class KeyboardState {
     var recentTakes: [KeyboardBridge.RecentTake] = []
     var snippets: [KeyboardBridge.Snippet] = []
     var hasFullAccess = false
+    var hasVoice = true
     var showsGlobe = true
     var inserted: Insertion?
     var statusBanner: String?
@@ -279,62 +336,65 @@ private struct KeyboardBarView: View {
     let dictation: InPlaceDictation
     let onBlockPress: (Bool) -> Void
     let onBlockActivate: () -> Void
+    let onWords: (String) -> Void
     let onInsert: (String) -> Void
-    let onUndo: () -> Void
-    let onSpace: () -> Void
     let onReturn: () -> Void
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
     let onNextKeyboard: () -> Void
 
-    /// The block's own width and the room beside it: the one measure the
-    /// strip above the block shares with it, so the signs stand over the block.
-    private static let beside: CGFloat = 200
     /// The red block with its rim, and the space between it and its sign.
     private static let block = Bauspiel.Size.record + Bauspiel.Size.recordRim
     private static let gap: CGFloat = 8
+    private static let padding: CGFloat = 8
+    /// The keyboard: the strip, the block under it, and air at the foot.
+    static let height = padding + Bauspiel.Size.target + gap + block + 2 * padding
 
     var body: some View {
         let phase = dictation.phase
-        VStack(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 16) {
-                VStack(spacing: Self.gap) {
-                    sign
-                        .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.target)
-                    RecordBlock(recording: phase == .listening, action: {}, onPress: onBlockPress)
-                        .accessibilityLabel(phase == .listening ? "Stop" : "Speak with OpenRamble")
-                        .accessibilityHint(
-                            phase == .listening
-                                ? "Stops listening and writes your words here."
-                                : "Hold to speak and let go, or press once to start and again to stop."
-                        )
-                        .accessibilityAction { onBlockActivate() }
-                }
-                beside
-                    .frame(maxWidth: Self.beside, alignment: .leading)
-            }
-            .frame(maxWidth: .infinity)
-            // The chips rest over the block and give their place to the
-            // skyline and the words while a take is heard.
-            .overlay(alignment: .top) {
+        VStack(spacing: 0) {
+            // The chips, or a sentence, rest over the block and give their
+            // place to the skyline while a take is heard.
+            ZStack {
+                sign
+                    .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.target)
                 if phase == .idle {
-                    topStrip
-                        .frame(height: Bauspiel.Size.target)
+                    strip
                         .transition(.opacity)
                 }
             }
+            .frame(height: Bauspiel.Size.target)
+            .padding(.bottom, Self.gap)
 
-            utilityRow
+            HStack(spacing: 0) {
+                side(HStack(spacing: 8) {
+                    // iPhones whose system draws no globe under the keyboard
+                    // need one here.
+                    if state.showsGlobe { globeKey }
+                    returnKey
+                })
+                RecordBlock(recording: phase == .listening, action: {}, onPress: onBlockPress)
+                    .accessibilityLabel(phase == .listening ? "Stop" : "Speak with OpenRamble")
+                    .accessibilityHint(
+                        phase == .listening
+                            ? "Stops listening and writes your words here."
+                            : "Hold to speak and let go, or press once to start and again to stop."
+                    )
+                    .accessibilityAction { onBlockActivate() }
+                side(deleteKey)
+            }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 4)
-        .padding(.bottom, 4)
+        .padding(.horizontal, Self.padding)
+        .padding(.top, Self.padding)
+        .padding(.bottom, 2 * Self.padding)
         .background(Bauspiel.Palette.page)
         .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
         }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
+        // The words go into the field as they are heard.
+        .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
     }
 
     /// What stands over the block while it works: the skyline the voice
@@ -355,22 +415,17 @@ private struct KeyboardBarView: View {
         }
     }
 
-    /// Beside the block: what it does, a sentence when there is one to say,
-    /// and the words of the take while it is heard, which have the height of
-    /// the block and of the sign over it.
-    @ViewBuilder private var beside: some View {
+    /// Over the block: one sentence when there is one to say, otherwise the
+    /// recent takes and snippets.
+    @ViewBuilder private var strip: some View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
             note(String(localized: "Allow Full Access in Settings, Keyboards, to speak here."), in: Bauspiel.Palette.grey)
-        } else if dictation.phase == .idle {
-            Text("speak")
-                .typeset(Bauspiel.Typography.heading)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .accessibilityHidden(true)
-                .frame(height: Self.block)
+        } else if !state.hasVoice {
+            note(String(localized: "Download the voice model in OpenRamble to speak here."), in: Bauspiel.Palette.grey)
         } else {
-            LiveWords(live: dictation.live, room: Bauspiel.Size.target + Self.gap + Self.block)
+            chips
         }
     }
 
@@ -378,11 +433,15 @@ private struct KeyboardBarView: View {
         Text(sentence)
             .typeset(Bauspiel.Typography.note)
             .foregroundStyle(color)
-            .lineLimit(3)
-            .frame(height: Self.block)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 8)
+            .background(Bauspiel.Palette.page)
     }
 
-    private var topStrip: some View {
+    private var chips: some View {
         HStack(spacing: 4) {
             if !state.snippets.isEmpty {
                 Button {
@@ -426,6 +485,7 @@ private struct KeyboardBarView: View {
             // which here is the chips themselves.
             .scrollEdgeEffectHidden()
         }
+        .background(Bauspiel.Palette.page)
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
@@ -443,58 +503,52 @@ private struct KeyboardBarView: View {
         .buttonStyle(.plain)
     }
 
-    private var utilityRow: some View {
-        HStack(spacing: 6) {
-            if state.showsGlobe {
-                key(width: 46, label: "Next keyboard", action: onNextKeyboard) {
-                    Image(systemName: "globe")
-                }
-            }
-            if state.inserted != nil {
-                key(label: "Undo", action: onUndo) {
-                    Text("undo")
-                        .typeset(Bauspiel.Typography.labelCompact)
-                        .padding(.horizontal, 12)
-                }
-            }
-            key(width: nil, label: "Space", action: onSpace) {
-                Text("space")
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .frame(maxWidth: .infinity)
-            }
-            key(width: 54, label: "Return", action: onReturn) {
-                Image(systemName: "return")
-            }
-            Button(action: onBackspaceTap) {
-                keyFace(width: 48) { Image(systemName: "delete.left") }
-            }
-            .buttonStyle(.plain)
-            .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
-                onBackspacePressChanged(pressing)
-            }, perform: {})
-            .accessibilityLabel("Delete")
-        }
+    /// A key beside the block, in the middle of its half, quiet while a take is heard.
+    private func side(_ key: some View) -> some View {
+        key
+            .disabled(dictation.phase != .idle)
+            .opacity(dictation.phase == .idle ? 1 : 0.35)
+            .frame(maxWidth: .infinity)
     }
 
-    private func key(
-        width: CGFloat? = nil, label: LocalizedStringKey, action: @escaping () -> Void,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        Button(action: action) {
-            keyFace(width: width, content: content)
+    private var globeKey: some View {
+        Button(action: onNextKeyboard) {
+            keyFace { Image(systemName: "globe") }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel("Next keyboard")
     }
 
-    /// A soft key: no glass, no shadow, the word in ink.
-    private func keyFace(width: CGFloat?, @ViewBuilder content: () -> some View) -> some View {
+    private var returnKey: some View {
+        Button(action: onReturn) {
+            keyFace { Image(systemName: "return") }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Return")
+    }
+
+    /// Delete, which right after a take shows that it takes the take back.
+    private var deleteKey: some View {
+        let undoes = state.inserted != nil
+        return Button(action: onBackspaceTap) {
+            keyFace {
+                Image(systemName: undoes ? "arrow.uturn.backward" : "delete.left")
+                    .contentTransition(.symbolEffect(.replace))
+            }
+        }
+        .buttonStyle(.plain)
+        .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
+            onBackspacePressChanged(pressing)
+        }, perform: {})
+        .accessibilityLabel(undoes ? "Undo" : "Delete")
+    }
+
+    /// A soft key: no glass, no shadow, the sign in ink.
+    private func keyFace(@ViewBuilder content: () -> some View) -> some View {
         content()
-            .font(.system(size: 17, weight: .medium))
+            .font(.system(size: 19, weight: .medium))
             .foregroundStyle(Bauspiel.Palette.ink)
-            .frame(width: width)
-            .frame(maxWidth: width == nil ? .infinity : nil)
-            .frame(height: Bauspiel.Size.control)
+            .frame(width: Bauspiel.Size.controlWide + 12, height: Bauspiel.Size.controlWide)
             .background(Bauspiel.Palette.soft, in: block)
             .contentShape(block)
     }
@@ -507,37 +561,5 @@ private struct KeyboardBarView: View {
         let single = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard single.count > 34 else { return single }
         return String(single.prefix(33)) + "…"
-    }
-}
-
-/// The take's words beside the block, as they are heard: settled in ink, the
-/// ones still being heard in grey. They are read from the top, as a page is.
-/// Once they fill their room the newest stay in view and the oldest lines
-/// leave at the top.
-private struct LiveWords: View {
-    let live: LiveWriting?
-    /// The height the words have.
-    let room: CGFloat
-    @State private var height: CGFloat = 0
-
-    var body: some View {
-        let overflows = height > room
-        Text(LivePage.words(settled: live?.settled ?? "", tentative: live?.tentative ?? ""))
-            .typeset(Bauspiel.Typography.wordsSmall)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .frame(height: room, alignment: overflows ? .bottom : .top)
-            .clipped()
-            .mask {
-                // Lines on their way out fade; a text that fits is left whole.
-                LinearGradient(
-                    stops: [
-                        .init(color: overflows ? .clear : .black, location: 0),
-                        .init(color: .black, location: 0.25),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
     }
 }

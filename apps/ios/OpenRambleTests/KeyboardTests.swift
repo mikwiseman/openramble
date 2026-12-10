@@ -59,6 +59,30 @@ final class InsertionTests: XCTestCase {
     }
 }
 
+/// The words of a take stand in the field as they are heard, with the space
+/// a person would have typed before them.
+final class SpacingTests: XCTestCase {
+    func testWordsAfterAWordAreSpacedFromIt() {
+        XCTAssertEqual(Spacing.joined(after: "See you", words: "on Friday."), " on Friday.")
+    }
+
+    func testWordsAfterASpaceALineOrNothingStandAsTheyAre() {
+        XCTAssertEqual(Spacing.joined(after: "See you ", words: "on Friday."), "on Friday.")
+        XCTAssertEqual(Spacing.joined(after: "Dear Anna,\n", words: "thank you."), "thank you.")
+        XCTAssertEqual(Spacing.joined(after: "", words: "Hello."), "Hello.")
+        XCTAssertEqual(Spacing.joined(after: nil, words: "Hello."), "Hello.", "a field that says nothing before the cursor")
+    }
+
+    func testWordsThatBringTheirOwnSpaceGetNoOther() {
+        XCTAssertEqual(Spacing.joined(after: "Hi", words: "\nThanks"), "\nThanks")
+        XCTAssertEqual(Spacing.joined(after: "Hi", words: " there"), " there")
+    }
+
+    func testNoWordsAreNothing() {
+        XCTAssertEqual(Spacing.joined(after: "Hi", words: ""), "", "no space is left behind for words that never came")
+    }
+}
+
 final class KeyboardMemoryTests: XCTestCase {
     func testTheEngineIsOpenedOnlyWithRoomForItsFullestMoment() {
         XCTAssertEqual(KeyboardMemory.needed, 92 * 1_048_576, "76 MB measured at twenty seconds, and 16 MB kept back")
