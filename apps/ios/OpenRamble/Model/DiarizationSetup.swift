@@ -106,6 +106,29 @@ final class DiarizationSetup {
         return try await diarizer.diarize(fileURL: fileURL, modelDirectory: dir)
     }
 
+    /// Pre-loads `wespeaker_v2.mlmodelc` in the background for main-app Voice Lock.
+    func warmVoiceLockModel() {
+        guard case let .ready(dir) = phase else { return }
+        let diarizer = diarizer
+        Task.detached(priority: .utility) {
+            await diarizer.warmEmbeddingModel(modelDirectory: dir)
+        }
+    }
+
+    /// Extracts one L2-normalized 256-dim WeSpeaker embedding from 16 kHz mono PCM.
+    /// Fails open (`nil`) if `wespeaker_v2.mlmodelc` is not installed yet.
+    func voiceEmbedding(samples: [Float]) async -> [Float]? {
+        guard case let .ready(dir) = phase else { return nil }
+        return await diarizer.voiceEmbedding(samples: samples, modelDirectory: dir)
+    }
+
+    /// Computes whole-clip and max 2.0 s sub-window cosine similarity against the
+    /// locally enrolled voiceprint using `wespeaker_v2.mlmodelc`.
+    func voiceSimilarity(samples: [Float], against voiceprint: [Float]) async -> (whole: Float, maxSubWindow: Float)? {
+        guard case let .ready(dir) = phase else { return nil }
+        return await diarizer.voiceSimilarity(samples: samples, against: voiceprint, modelDirectory: dir)
+    }
+
     private static func phase(for state: ModelState, directory: URL?) -> Phase {
         switch state {
         case .notInstalled, .repairRequired:

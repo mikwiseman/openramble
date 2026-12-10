@@ -214,5 +214,12 @@
   "take.paste": "Einfügen",
   "take.copy": "Kopieren",
   "take.later": "Später",
-  "take.laterKeeps": "Speichert den Text im Verlauf"
+  "take.laterKeeps": "Speichert den Text im Verlauf",
+
+  "voiceLock.toggle": "Voice Lock — nur meine Stimme hören",
+  "voiceLock.note": "Lernt deine Stimme lokal nach 12 Sekunden normalem Diktieren und ignoriert andere Stimmen in Pausen.",
+  "voiceLock.active": "Aktiv · nur auf diesem Computer gespeichert.",
+  "voiceLock.learning": "Lernt deine Stimme: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokales Sprechermodell noch nicht installiert. Das Diktieren bleibt offen, bis es bereit ist.",
+  "voiceLock.reset": "Stimmprofil zurücksetzen"
 }

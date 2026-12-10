@@ -1,0 +1,295 @@
+package com.waiwai.openramble
+
+import com.waiwai.openramble.model.LocalWeSpeakerEmbedder
+import com.waiwai.openramble.model.VoiceEmbedder
+import com.waiwai.openramble.model.VoiceLockAudioStats
+import com.waiwai.openramble.model.VoiceLockController
+import com.waiwai.openramble.model.VoiceLockDecision
+import com.waiwai.openramble.model.VoiceLockGate
+import com.waiwai.openramble.model.VoiceLockKeepReason
+import com.waiwai.openramble.model.VoiceLockMath
+import com.waiwai.openramble.model.VoiceLockProfile
+import com.waiwai.openramble.model.VoiceLockProfileStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+class VoiceLockTest {
+    private fun unitVector(dominant: Int, jitter: Float = 0f): FloatArray {
+        val v = FloatArray(VoiceLockGate.EMBEDDING_DIMENSION) { jitter }
+        v[dominant] = 1f
+        return VoiceLockMath.l2Normalize(v)!!
+    }
+
+    private fun voicedSpeechSignal(
+        durationSeconds: Double,
+        amplitude: Float = 0.20f,
+        fundamentalHz: Double = 160.0,
+    ): FloatArray {
+        val count = (durationSeconds * VoiceLockGate.SAMPLE_RATE).toInt()
+        val twoPi = 2.0 * PI
+        return FloatArray(count) { i ->
+            val t = i.toDouble() / VoiceLockGate.SAMPLE_RATE.toDouble()
+            val s = 0.75 * sin(twoPi * fundamentalHz * t) + 0.25 * sin(twoPi * fundamentalHz * 2.0 * t)
+            amplitude * s.toFloat()
+        }
+    }
+
+    private fun whisperLikeNoiseSignal(durationSeconds: Double, amplitude: Float = 0.08f): FloatArray {
+        // Exact same deterministic LCG seed & filter as macOS VoiceLockTests.swift.
+        val count = (durationSeconds * VoiceLockGate.SAMPLE_RATE).toInt()
+        var state: Long = 0x1234_5678_9ABC_DEF0L
+        var prev = 0f
+        return FloatArray(count) {
+            state = state * 6_364_136_223_846_793_005L + 1_442_695_040_888_963_407L
+            val raw = (state ushr 32).toInt().toFloat() / Int.MAX_VALUE.toFloat()
+            val highPassed = raw - 0.95f * prev
+            prev = raw
+            amplitude * highPassed
+        }
+    }
+
+    private class PitchEmbedder : VoiceEmbedder {
+        override val isAvailable: Boolean = true
+
+        override fun embed(samples: FloatArray): FloatArray? {
+            if (samples.size < 1_600) return null
+            var crossings = 0
+            for (i in 1 until samples.size) {
+                if ((samples[i - 1] >= 0f) != (samples[i] >= 0f)) crossings++
+            }
+            val estHz = (crossings.toDouble() / 2.0) / (samples.size.toDouble() / VoiceLockGate.SAMPLE_RATE.toDouble())
+            val v = FloatArray(VoiceLockGate.EMBEDDING_DIMENSION)
+            v[if (estHz < 220.0) 0 else 1] = 1f
+            return v
+        }
+    }
+
+    @Test
+    fun analyzeAudioDistinguishesVoicedSpeechFromWhisperAndSilence() {
+        val voiced = voicedSpeechSignal(2.0, amplitude = 0.20f)
+        val voicedStats = VoiceLockGate.analyzeAudio(voiced)
+        assertTrue(voicedStats.voicedSeconds > 1.5)
+        assertTrue(voicedStats.rmsDBFS > -30.0)
+        assertTrue(voicedStats.voicingRatio > 10.0)
+        assertTrue(voicedStats.spectralFlatness < 0.20)
+
+        val whisper = whisperLikeNoiseSignal(2.0, amplitude = 0.08f)
+        val whisperStats = VoiceLockGate.analyzeAudio(whisper)
+        assertTrue(whisperStats.voicedSeconds > 1.5)
+        assertTrue(whisperStats.voicingRatio < VoiceLockGate.DEFAULT_WHISPER_VOICING_CEILING)
+        assertTrue(whisperStats.spectralFlatness > VoiceLockGate.DEFAULT_WHISPER_FLATNESS_FLOOR)
+
+        val silence = FloatArray(VoiceLockGate.SAMPLE_RATE * 2)
+        val silenceStats = VoiceLockGate.analyzeAudio(silence)
+        assertEquals(0.0, silenceStats.voicedSeconds, 0.001)
+        assertTrue(silenceStats.rmsDBFS < VoiceLockGate.DEFAULT_QUIET_FLOOR_DBFS)
+    }
+
+    @Test
+    fun autoEnrollmentAccumulatesTwelveSecondsAndRejectsUncleanTakes() {
+        val gate = VoiceLockGate()
+        val deviceUID = "builtin:1:"
+
+        val shortStats = VoiceLockAudioStats(-22.0, 12.0, 0.05, 1.2)
+        val quietStats = VoiceLockAudioStats(-52.0, 12.0, 0.05, 3.0)
+        val whisperStats = VoiceLockAudioStats(-25.0, 0.4, 0.45, 3.0)
+        val noisyStats = VoiceLockAudioStats(-24.0, 3.2, 0.18, 3.0)
+        val cleanStats = VoiceLockAudioStats(-22.0, 11.5, 0.06, 4.0)
+
+        assertFalse(gate.isCleanEnrollmentCandidate(shortStats))
+        assertFalse(gate.isCleanEnrollmentCandidate(quietStats))
+        assertFalse(gate.isCleanEnrollmentCandidate(whisperStats))
+        assertFalse(gate.isCleanEnrollmentCandidate(noisyStats))
+        assertTrue(gate.isCleanEnrollmentCandidate(cleanStats))
+
+        assertNull(gate.enroll(null, unitVector(0), shortStats, deviceUID))
+        assertNull(gate.enroll(null, unitVector(0), whisperStats, deviceUID))
+        assertNull(gate.enroll(null, floatArrayOf(1f, 0f, 0f), cleanStats, deviceUID))
+
+        var profile: VoiceLockProfile? = null
+        for (i in 0 until 3) {
+            profile = gate.enroll(profile, unitVector(0, i * 0.01f), cleanStats, deviceUID, "2026-12-10T00:00:0${i}Z")
+            assertNotNull(profile)
+            if (i < 2) assertFalse(profile!!.isReady)
+        }
+
+        val enrolled = profile!!
+        assertTrue(enrolled.isReady)
+        assertEquals(12.0, enrolled.enrolledSeconds, 0.001)
+        assertEquals(3, enrolled.sampleCount)
+        assertEquals(deviceUID, enrolled.enrolledDeviceUID)
+        assertEquals(VoiceLockGate.EMBEDDING_DIMENSION, enrolled.embedding.size)
+
+        val norm = sqrt(enrolled.embedding.fold(0f) { acc, v -> acc + v * v })
+        assertEquals(1.0f, norm, 1e-4f)
+
+        // Once ready on the same microphone, further takes do not drift the profile.
+        val afterReady = gate.enroll(enrolled, unitVector(5), cleanStats, deviceUID, "2026-12-10T00:01:00Z")
+        assertEquals(enrolled, afterReady)
+    }
+
+    @Test
+    fun gateRejectsStrangerAndKeepsUserAndOverlapAtThetaZeroPointTwoZero() {
+        val gate = VoiceLockGate()
+        assertEquals(0.20f, gate.theta, 1e-6f)
+
+        val deviceUID = "builtin:1:"
+        val ready = VoiceLockProfile(
+            embedding = unitVector(0).toList(),
+            enrolledSeconds = 12.5,
+            sampleCount = 4,
+            enrolledDeviceUID = deviceUID,
+            updatedAt = "2026-12-10T00:00:00Z",
+        )
+        val normal = VoiceLockAudioStats(-26.0, 9.0, 0.08, 2.5)
+
+        val stranger = gate.evaluate(normal, 0.09f, 0.09f, deviceUID, ready)
+        assertEquals(VoiceLockDecision.SuppressStranger(0.09f), stranger)
+        assertFalse(stranger.shouldKeep)
+
+        // Same-speaker clips >= 0.20 pass with 0% drops.
+        for (sim in floatArrayOf(0.20f, 0.35f, 0.62f, 0.78f, 0.95f)) {
+            val keep = gate.evaluate(normal, sim, sim, deviceUID, ready)
+            assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED), keep)
+            assertTrue(keep.shouldKeep)
+        }
+
+        // Overlap take (whole < 0.20, active 2s sub-window >= 0.20) passes.
+        val overlap = gate.evaluate(normal, 0.12f, 0.36f, deviceUID, ready)
+        assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED), overlap)
+    }
+
+    @Test
+    fun allFailOpenSafetyGatesKeepSpeechEvenWithLowSimilarity() {
+        val gate = VoiceLockGate()
+        val phoneMic = "builtin:1:"
+        val bluetoothMic = "bt-sco:7:AA:BB:CC"
+        val ready = VoiceLockProfile(
+            embedding = unitVector(0).toList(),
+            enrolledSeconds = 14.0,
+            sampleCount = 5,
+            enrolledDeviceUID = phoneMic,
+            updatedAt = "2026-12-10T00:00:00Z",
+        )
+        val normal = VoiceLockAudioStats(-25.0, 10.0, 0.07, 2.0)
+
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY),
+            gate.evaluate(normal, 0.01f, 0.01f, phoneMic, ready.copy(enrolledSeconds = 11.9)),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY),
+            gate.evaluate(normal, 0.01f, 0.01f, phoneMic, null),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.TOO_SHORT),
+            gate.evaluate(normal.copy(voicedSeconds = 0.44), 0.01f, 0.01f, phoneMic, ready),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.TOO_QUIET),
+            gate.evaluate(normal.copy(rmsDBFS = -78.5), 0.01f, 0.01f, phoneMic, ready),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.WHISPER_PROFILE),
+            gate.evaluate(VoiceLockAudioStats(-38.0, 0.60, 0.31, 2.2), 0.01f, 0.01f, phoneMic, ready),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED),
+            gate.evaluate(normal, 0.01f, 0.01f, bluetoothMic, ready),
+        )
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE),
+            gate.evaluate(normal, null, null, phoneMic, ready),
+        )
+    }
+
+    @Test
+    fun controllerPersistsEnrollsGatesQuietAndMicChangeAndResetsInOneClick() {
+        val tempDir = Files.createTempDirectory("voicelock-android-test").toFile()
+        try {
+            val profileFile = File(tempDir, "voice-lock-profile.json")
+            val store = VoiceLockProfileStore(profileFile)
+            val controller = VoiceLockController(store = store, embedder = PitchEmbedder())
+
+            val userClip = voicedSpeechSignal(4.2, amplitude = 0.20f, fundamentalHz = 150.0)
+            val quietUserClip = voicedSpeechSignal(2.5, amplitude = 0.008f, fundamentalHz = 150.0)
+            val strangerClip = voicedSpeechSignal(2.5, amplitude = 0.20f, fundamentalHz = 290.0)
+
+            // Silent auto-enrollment over first 12s.
+            repeat(3) {
+                val decision = controller.evaluateAndMaybeEnroll(true, userClip, "builtin:1:")
+                assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY), decision)
+            }
+            assertTrue(controller.profile.value?.isReady == true)
+            assertTrue(profileFile.exists())
+            assertTrue(profileFile.readText().contains("\"enrolledDeviceUID\""))
+
+            // Same speaker (normal and amplitude-invariant quiet speech) passes.
+            assertEquals(
+                VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED),
+                controller.evaluateAndMaybeEnroll(true, userClip, "builtin:1:"),
+            )
+            assertEquals(
+                VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED),
+                controller.evaluateAndMaybeEnroll(true, quietUserClip, "builtin:1:"),
+            )
+
+            // Stranger pause clip (< 0.20) is dropped.
+            val stranger = controller.evaluateAndMaybeEnroll(true, strangerClip, "builtin:1:")
+            assertTrue(stranger is VoiceLockDecision.SuppressStranger && stranger.score < 0.20f)
+
+            // Microphone change fails open and starts clean re-adaptation.
+            assertEquals(
+                VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED),
+                controller.evaluateAndMaybeEnroll(true, strangerClip, "bt:2:"),
+            )
+            assertEquals("bt:2:", controller.profile.value?.enrolledDeviceUID)
+            assertFalse(controller.profile.value?.isReady ?: true)
+
+            // 1-click Reset wipes persisted voiceprint completely.
+            controller.reset()
+            assertNull(controller.profile.value)
+            assertFalse(profileFile.exists())
+
+            // Reloading after reset finds nothing.
+            assertNull(store.load())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun localWeSpeakerEmbedderDiscoversOnnxAndFailsOpenWhenMissing() {
+        val tempDir = Files.createTempDirectory("voicelock-onnx-test").toFile()
+        try {
+            val missingEmbedder = LocalWeSpeakerEmbedder(tempDir)
+            assertFalse(missingEmbedder.isAvailable)
+            assertNull(missingEmbedder.embed(voicedSpeechSignal(2.0)))
+
+            val speakerDir = File(tempDir, "speaker").apply { mkdirs() }
+            File(speakerDir, "wespeaker_v2_int8.onnx").writeBytes(byteArrayOf(1, 2, 3, 4))
+
+            val withRuntime = LocalWeSpeakerEmbedder(tempDir) { file, _ ->
+                assertEquals("wespeaker_v2_int8.onnx", file.name)
+                unitVector(7)
+            }
+            assertTrue(withRuntime.isAvailable)
+            val emb = withRuntime.embed(voicedSpeechSignal(2.0))
+            assertNotNull(emb)
+            assertEquals(VoiceLockGate.EMBEDDING_DIMENSION, emb!!.size)
+            assertTrue(abs(emb[7] - 1f) < 1e-5f)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+}

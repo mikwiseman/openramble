@@ -214,5 +214,12 @@
   "take.paste": "Wklej",
   "take.copy": "Kopiuj",
   "take.later": "Później",
-  "take.laterKeeps": "Zachowuje słowa w Historii"
+  "take.laterKeeps": "Zachowuje słowa w Historii",
+
+  "voiceLock.toggle": "Voice Lock — słysz tylko mój głos",
+  "voiceLock.note": "Lokalnie uczy się twojego głosu po 12 sekundach zwykłego dyktowania i ignoruje inne głosy podczas pauz.",
+  "voiceLock.active": "Aktywne · zapisane tylko na tym komputerze.",
+  "voiceLock.learning": "Uczenie się twojego głosu: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokalny model mówcy nie jest jeszcze zainstalowany. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy.",
+  "voiceLock.reset": "Zresetuj profil głosu"
 }

@@ -12,3 +12,4 @@
 pub mod hotkey;
 pub mod segmenter;
 pub mod session;
+pub mod voice_lock;

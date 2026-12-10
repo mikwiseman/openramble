@@ -308,4 +308,12 @@
     <string name="notification_channel_recording">Reġistrazzjoni tad-dettatura</string>
     <string name="notification_recording_title">Qed nisma\' fuq dan it-telefon</string>
     <string name="notification_recording_text">Leħnek jibqa\' fuq dan it-telefon.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock injora kelliem ieħor.</string>
+    <string name="settings_voice_lock">Voice Lock — isma’ leħni biss</string>
+    <string name="settings_voice_lock_note">Jitgħallem leħnek lokalment wara 12-il sekonda ta’ dittatura normali u jinjora ilħna oħra waqt il-waqfiet.</string>
+    <string name="settings_voice_lock_active">Attiv · maħżun fuq dan it-telefon biss.</string>
+    <string name="settings_voice_lock_learning">Qed jitgħallem leħnek: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Il-mudell lokali tal-kelliem għadu mhux installat. Id-dittatura tibqa’ miftuħa sakemm ikun lest.</string>
+    <string name="settings_voice_lock_reset">Irrisettja l-profil tal-vuċi</string>
 </resources>

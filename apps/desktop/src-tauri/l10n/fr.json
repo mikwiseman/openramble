@@ -214,5 +214,12 @@
   "take.paste": "Coller",
   "take.copy": "Copier",
   "take.later": "Plus tard",
-  "take.laterKeeps": "Conserve les mots dans l’historique"
+  "take.laterKeeps": "Conserve les mots dans l’historique",
+
+  "voiceLock.toggle": "Voice Lock — n’écouter que ma voix",
+  "voiceLock.note": "Apprend votre voix localement après 12 secondes de dictée normale et ignore les autres voix pendant les pauses.",
+  "voiceLock.active": "Actif · enregistré uniquement sur cet ordinateur.",
+  "voiceLock.learning": "Apprentissage de votre voix : {learned} / 12 s",
+  "voiceLock.modelMissing": "Le modèle local de locuteur n’est pas encore installé. La dictée reste ouverte jusqu’à ce qu’il soit prêt.",
+  "voiceLock.reset": "Réinitialiser l’empreinte vocale"
 }

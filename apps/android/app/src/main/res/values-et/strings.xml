@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Dikteerimise salvestamine</string>
     <string name="notification_recording_title">Kuulan selles telefonis</string>
     <string name="notification_recording_text">Teie hääl jääb sellesse telefoni.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock eiras teist kõnelejat.</string>
+    <string name="settings_voice_lock">Voice Lock — kuula ainult minu häält</string>
+    <string name="settings_voice_lock_note">Õpib su hääle kohapeal selgeks 12 sekundi tavalise dikteerimisega ja eirab pauside ajal teisi hääli.</string>
+    <string name="settings_voice_lock_active">Aktiivne · salvestatud ainult selles telefonis.</string>
+    <string name="settings_voice_lock_learning">Hääle õppimine: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Kohalik kõnelejamudel pole veel paigaldatud. Dikteerimine jääb avatuks, kuni see on valmis.</string>
+    <string name="settings_voice_lock_reset">Lähtesta hääleprofiil</string>
 </resources>

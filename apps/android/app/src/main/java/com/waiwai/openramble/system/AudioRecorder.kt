@@ -182,6 +182,10 @@ class AudioRecorder {
     @Volatile
     private var totalSamplesWritten: Long = 0L
 
+    @Volatile
+    var activeInputDeviceUid: String? = null
+        private set
+
     private val ringLock = Any()
     private val previewRing = FloatArray(WavFile.SAMPLE_RATE * 25) // last 25 seconds for live preview
     private var ringWritePos = 0
@@ -229,14 +233,22 @@ class AudioRecorder {
         }
         totalSamplesWritten = 0L
         currentLevel = 0f
+        activeInputDeviceUid = null
         outputFile = destination
         audioRecord = record
         recording.set(true)
 
         record.startRecording()
+        activeInputDeviceUid = formatRoutedDevice(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
             captureLoop(record, destination, onFrame)
         }
+    }
+
+    private fun formatRoutedDevice(record: AudioRecord): String? {
+        val device = runCatching { record.routedDevice }.getOrNull() ?: return null
+        val address = runCatching { device.address }.getOrNull().orEmpty()
+        return "${device.type}:${device.id}:$address"
     }
 
     @SuppressLint("MissingPermission")
@@ -274,6 +286,9 @@ class AudioRecorder {
                 while (recording.get()) {
                     val read = record.read(shortBuf, 0, shortBuf.size)
                     if (read <= 0) continue
+                    if (activeInputDeviceUid == null) {
+                        activeInputDeviceUid = formatRoutedDevice(record)
+                    }
 
                     byteBuf.clear()
                     var sumSq = 0.0

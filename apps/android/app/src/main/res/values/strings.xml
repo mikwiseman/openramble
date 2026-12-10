@@ -522,4 +522,12 @@
     <string name="notification_recording_title">Listening on this phone</string>
     <!-- Text of that notification. -->
     <string name="notification_recording_text">Your voice stays on this phone.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignored another speaker.</string>
+    <string name="settings_voice_lock">Voice Lock — Only hear my voice</string>
+    <string name="settings_voice_lock_note">Learns your voice locally after 12 seconds of normal dictation and ignores other voices during pauses.</string>
+    <string name="settings_voice_lock_active">Active · stored only on this phone.</string>
+    <string name="settings_voice_lock_learning">Learning your voice: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Local speaker model not installed yet. Dictation stays open until it is ready.</string>
+    <string name="settings_voice_lock_reset">Reset voiceprint</string>
 </resources>

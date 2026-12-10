@@ -21,6 +21,9 @@ pub enum Outcome {
     /// its own). Nothing was inserted, and the take is in History with what was
     /// heard. Worth saying, but not as a failure.
     TakenBack,
+    /// Pause-only Voice Lock suppressed another speaker's voice. Nothing was
+    /// inserted; the take is archived in History so nothing is silently lost.
+    VoiceLocked,
     /// The key was held but the microphone gave nothing. Worth saying — the
     /// input is muted, dead, or held by another application.
     SilentInput,
@@ -73,6 +76,7 @@ mod tests {
         assert_ne!(Outcome::Inserted, Outcome::Truncated);
         assert_ne!(Outcome::DroppedSilently, Outcome::SilentInput);
         assert_ne!(Outcome::DroppedSilently, Outcome::TakenBack);
+        assert_ne!(Outcome::TakenBack, Outcome::VoiceLocked);
         assert_ne!(Outcome::Inserted, Outcome::WordsWait);
         assert_ne!(Outcome::Failed("a".into()), Outcome::Failed("b".into()));
     }

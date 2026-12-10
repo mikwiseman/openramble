@@ -304,4 +304,12 @@
     <string name="notification_channel_recording">Diktavimo įrašymas</string>
     <string name="notification_recording_title">Klausausi šiame telefone</string>
     <string name="notification_recording_text">Jūsų balsas lieka šiame telefone.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignoravo kitą kalbėtoją.</string>
+    <string name="settings_voice_lock">Voice Lock — girdėti tik mano balsą</string>
+    <string name="settings_voice_lock_note">Lokaliai išmoksta jūsų balsą po 12 sekundžių įprasto diktavimo ir per pauzes ignoruoja kitus balsus.</string>
+    <string name="settings_voice_lock_active">Aktyvu · saugoma tik šiame telefone.</string>
+    <string name="settings_voice_lock_learning">Mokosi jūsų balso: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Vietinis kalbėtojo modelis dar neįdiegtas. Diktavimas lieka atviras, kol jis bus paruoštas.</string>
+    <string name="settings_voice_lock_reset">Atkurti balso profilį</string>
 </resources>

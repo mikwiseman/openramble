@@ -214,5 +214,12 @@
   "take.paste": "Ielīmēt",
   "take.copy": "Kopēt",
   "take.later": "Vēlāk",
-  "take.laterKeeps": "Saglabā vārdus vēsturē"
+  "take.laterKeeps": "Saglabā vārdus vēsturē",
+
+  "voiceLock.toggle": "Voice Lock — dzirdēt tikai manu balsi",
+  "voiceLock.note": "Lokāli apgūst jūsu balsi pēc 12 sekundēm parastas diktēšanas un pauzēs ignorē citas balsis.",
+  "voiceLock.active": "Aktīvs · glabāts tikai šajā datorā.",
+  "voiceLock.learning": "Apgūst jūsu balsi: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokālais runātāja modelis vēl nav instalēts. Diktēšana paliek atvērta, līdz tas būs gatavs.",
+  "voiceLock.reset": "Atiestatīt balss profilu"
 }

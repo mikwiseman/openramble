@@ -214,5 +214,12 @@
   "take.paste": "Incolla",
   "take.copy": "Copia",
   "take.later": "Più tardi",
-  "take.laterKeeps": "Tiene le parole nella cronologia"
+  "take.laterKeeps": "Tiene le parole nella cronologia",
+
+  "voiceLock.toggle": "Voice Lock — ascolta solo la mia voce",
+  "voiceLock.note": "Impara la tua voce localmente dopo 12 secondi di dettatura normale e ignora altre voci durante le pause.",
+  "voiceLock.active": "Attivo · salvato solo su questo computer.",
+  "voiceLock.learning": "Apprendimento della voce: {learned} / 12 s",
+  "voiceLock.modelMissing": "Il modello vocale locale non è ancora installato. La dettatura resta aperta finché non è pronto.",
+  "voiceLock.reset": "Reimposta impronta vocale"
 }

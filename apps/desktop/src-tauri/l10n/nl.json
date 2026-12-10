@@ -214,5 +214,12 @@
   "take.paste": "Plakken",
   "take.copy": "Kopiëren",
   "take.later": "Later",
-  "take.laterKeeps": "Bewaart de woorden in de geschiedenis"
+  "take.laterKeeps": "Bewaart de woorden in de geschiedenis",
+
+  "voiceLock.toggle": "Voice Lock — hoor alleen mijn stem",
+  "voiceLock.note": "Leert je stem lokaal na 12 seconden normaal dicteren en negeert andere stemmen tijdens pauzes.",
+  "voiceLock.active": "Actief · alleen op deze computer opgeslagen.",
+  "voiceLock.learning": "Je stem leren: {learned} / 12 s",
+  "voiceLock.modelMissing": "Het lokale sprekermodel is nog niet geïnstalleerd. Dicteren blijft open totdat het klaar is.",
+  "voiceLock.reset": "Stemprofiel wissen"
 }

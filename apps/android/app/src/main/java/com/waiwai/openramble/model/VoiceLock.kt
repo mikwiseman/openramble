@@ -1,0 +1,714 @@
+package com.waiwai.openramble.model
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Locally learned on-device voiceprint for pause-only Voice Lock.
+ *
+ * Holds a single 256-float L2-normalized embedding (~1 KB) plus enrollment
+ * progress and the microphone identifier it was learned on. Stored only in
+ * app-private storage (`allowBackup="false"`), never synced, and removable in
+ * one tap. Uses the exact JSON schema as macOS/iOS/desktop.
+ */
+@Serializable
+data class VoiceLockProfile(
+    val embedding: List<Float>,
+    val enrolledSeconds: Double,
+    val sampleCount: Int,
+    @SerialName("enrolledDeviceUID")
+    val enrolledDeviceUID: String? = null,
+    val updatedAt: String = Instant.now().toString(),
+) {
+    val isReady: Boolean
+        get() = isReady(VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS)
+
+    fun isReady(requiredSeconds: Double): Boolean =
+        enrolledSeconds.isFinite() &&
+            enrolledSeconds >= requiredSeconds &&
+            embedding.size == VoiceLockGate.EMBEDDING_DIMENSION &&
+            embedding.all { it.isFinite() }
+}
+
+/**
+ * Active-frame acoustic measurements used by Voice Lock's enrollment filter
+ * and fail-open safety checks.
+ */
+data class VoiceLockAudioStats(
+    val rmsDBFS: Double,
+    val voicingRatio: Double,
+    val spectralFlatness: Double,
+    val voicedSeconds: Double,
+)
+
+/** Why Voice Lock kept a take. */
+enum class VoiceLockKeepReason {
+    PROFILE_NOT_READY,
+    MICROPHONE_CHANGED,
+    TOO_SHORT,
+    TOO_QUIET,
+    WHISPER_PROFILE,
+    SIMILARITY_UNAVAILABLE,
+    SPEAKER_MATCHED,
+}
+
+/** Pure gating verdict for one recognized dictation take. */
+sealed interface VoiceLockDecision {
+    val shouldKeep: Boolean
+
+    data class Keep(val reason: VoiceLockKeepReason) : VoiceLockDecision {
+        override val shouldKeep: Boolean = true
+    }
+
+    data class SuppressStranger(val score: Float) : VoiceLockDecision {
+        override val shouldKeep: Boolean = false
+    }
+}
+
+/** Whole-clip and best active 2.0 s sub-window cosine similarity. */
+data class VoiceSimilarity(
+    val whole: Float,
+    val maxSubWindow: Float,
+)
+
+/**
+ * Pluggable local 256-dim speaker embedder (WeSpeaker ResNet34 interface).
+ * Strictly offline; returning null always fails open cleanly.
+ */
+interface VoiceEmbedder {
+    val isAvailable: Boolean
+
+    fun embed(samples: FloatArray): FloatArray?
+
+    fun similarity(samples: FloatArray, voiceprint: FloatArray): VoiceSimilarity? {
+        if (!isAvailable ||
+            samples.size < VoiceLockGate.MINIMUM_VOICE_EMBEDDING_SAMPLES ||
+            voiceprint.size != VoiceLockGate.EMBEDDING_DIMENSION
+        ) {
+            return null
+        }
+        val target = VoiceLockMath.l2Normalize(voiceprint) ?: return null
+        val wholeRaw = embed(samples) ?: return null
+        val wholeEmb = VoiceLockMath.l2Normalize(wholeRaw) ?: return null
+        if (wholeEmb.size != VoiceLockGate.EMBEDDING_DIMENSION) return null
+
+        val wholeSim = VoiceLockMath.cosineSimilarity(wholeEmb, target)
+        var maxSub = wholeSim
+
+        for (range in VoiceLockMath.activeSubWindowRanges(samples, VoiceLockGate.SAMPLE_RATE)) {
+            val slice = samples.copyOfRange(range.first, range.last + 1)
+            val subRaw = embed(slice) ?: continue
+            val subEmb = VoiceLockMath.l2Normalize(subRaw) ?: continue
+            if (subEmb.size == VoiceLockGate.EMBEDDING_DIMENSION) {
+                val sim = VoiceLockMath.cosineSimilarity(subEmb, target)
+                if (sim > maxSub) maxSub = sim
+            }
+        }
+        return VoiceSimilarity(whole = wholeSim, maxSubWindow = maxSub)
+    }
+}
+
+/** Pluggable local inference backend for a discovered WeSpeaker ONNX file. */
+fun interface WeSpeakerRuntime {
+    fun embed(modelFile: File, samples16k: FloatArray): FloatArray?
+}
+
+/**
+ * Discovers a local WeSpeaker ONNX model under `modelsRoot/speaker/` without
+ * touching the network. Fails open cleanly when the model file or inference
+ * runtime is absent.
+ */
+class LocalWeSpeakerEmbedder(
+    private val modelsRoot: File,
+    private val runtime: WeSpeakerRuntime? = null,
+) : VoiceEmbedder {
+    fun modelFile(): File? {
+        val dir = File(modelsRoot, "speaker")
+        for (name in CANDIDATE_NAMES) {
+            val file = File(dir, name)
+            if (file.isFile && file.length() > 0L) return file
+        }
+        return null
+    }
+
+    override val isAvailable: Boolean
+        get() = runtime != null && modelFile() != null
+
+    override fun embed(samples: FloatArray): FloatArray? {
+        val rt = runtime ?: return null
+        val model = modelFile() ?: return null
+        val raw = rt.embed(model, samples) ?: return null
+        if (raw.size != VoiceLockGate.EMBEDDING_DIMENSION) return null
+        return VoiceLockMath.l2Normalize(raw)
+    }
+
+    companion object {
+        val CANDIDATE_NAMES = listOf("wespeaker_v2_int8.onnx", "wespeaker_v2.onnx")
+    }
+}
+
+object VoiceLockMath {
+    fun l2Normalize(vector: FloatArray): FloatArray? {
+        if (vector.isEmpty()) return null
+        var sumSq = 0.0f
+        for (value in vector) {
+            if (!value.isFinite()) return null
+            sumSq += value * value
+        }
+        val norm = sqrt(sumSq)
+        if (norm <= 1e-6f) return null
+        val inv = 1.0f / norm
+        return FloatArray(vector.size) { i -> vector[i] * inv }
+    }
+
+    fun cosineSimilarity(a: FloatArray, b: FloatArray): Float {
+        if (a.size != b.size || a.isEmpty()) return 0f
+        var dot = 0f
+        var normA = 0f
+        var normB = 0f
+        for (i in a.indices) {
+            dot += a[i] * b[i]
+            normA += a[i] * a[i]
+            normB += b[i] * b[i]
+        }
+        val denom = sqrt(normA) * sqrt(normB)
+        if (denom <= 1e-6f) return 0f
+        return (dot / denom).coerceIn(-1f, 1f)
+    }
+
+    /**
+     * Up to 5 evenly-spaced active 2.0 s sub-windows for clips longer than 2.6 s.
+     * Matches macOS `CoreMLSpeakerDiarizer.activeSubWindowRanges`.
+     */
+    fun activeSubWindowRanges(samples: FloatArray, sampleRate: Int = VoiceLockGate.SAMPLE_RATE): List<IntRange> {
+        if (sampleRate <= 0) return emptyList()
+        val windowSamples = 2 * sampleRate
+        val shortClipThreshold = (2.6 * sampleRate.toDouble()).toInt()
+        if (samples.size <= shortClipThreshold || samples.size < windowSamples) return emptyList()
+
+        val maxStart = samples.size - windowSamples
+        val windowCount = (samples.size.toDouble() / (1.8 * sampleRate.toDouble())).toInt().coerceIn(2, 5)
+        val ranges = ArrayList<IntRange>(windowCount)
+        for (i in 0 until windowCount) {
+            val start = if (windowCount == 1) {
+                0
+            } else {
+                floor((i.toDouble() * maxStart.toDouble()) / (windowCount - 1).toDouble()).toInt()
+            }
+            val endExclusive = min(samples.size, start + windowSamples)
+            if (sliceRms(samples, start, endExclusive) >= 0.002f) {
+                ranges.add(start until endExclusive)
+            }
+        }
+        return ranges
+    }
+
+    private fun sliceRms(samples: FloatArray, start: Int, endExclusive: Int): Float {
+        val count = endExclusive - start
+        if (count <= 0) return 0f
+        var sumSq = 0f
+        for (i in start until endExclusive) {
+            val s = samples[i]
+            sumSq += s * s
+        }
+        return sqrt(sumSq / count.toFloat())
+    }
+}
+
+/**
+ * Pure, deterministic policy for auto-learned pause-only Voice Lock.
+ *
+ * Exact parity with macOS `VoiceLock.swift` and Rust `ramble_core::voice_lock`:
+ * - Raw audio reaches ORE untouched (`+0.00 pp` speech regression).
+ * - Silent auto-enrollment learns 12 s of clean solo speech on the active mic.
+ * - Cosine threshold `theta = 0.20` gates stranger pause bleed while preserving
+ *   amplitude-invariant quiet speech, whispered speech, short utterances,
+ *   digital silence (`< -78 dBFS`), mic switches, and missing speaker runtimes.
+ */
+data class VoiceLockGate(
+    val theta: Float = DEFAULT_THETA,
+    val requiredEnrolledSeconds: Double = DEFAULT_REQUIRED_ENROLLED_SECONDS,
+    val minVoicedSeconds: Double = DEFAULT_MIN_VOICED_SECONDS,
+    val quietFloorDBFS: Double = DEFAULT_QUIET_FLOOR_DBFS,
+    val whisperVoicingCeiling: Double = DEFAULT_WHISPER_VOICING_CEILING,
+    val whisperFlatnessFloor: Double = DEFAULT_WHISPER_FLATNESS_FLOOR,
+    val minEnrollmentVoicedSeconds: Double = DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS,
+    val minEnrollmentRMSDBFS: Double = DEFAULT_MIN_ENROLLMENT_RMS_DBFS,
+    val minEnrollmentVoicingRatio: Double = DEFAULT_MIN_ENROLLMENT_VOICING_RATIO,
+) {
+    fun isCleanEnrollmentCandidate(stats: VoiceLockAudioStats): Boolean =
+        stats.voicedSeconds.isFinite() &&
+            stats.rmsDBFS.isFinite() &&
+            stats.voicingRatio.isFinite() &&
+            stats.voicedSeconds >= minEnrollmentVoicedSeconds &&
+            stats.rmsDBFS >= minEnrollmentRMSDBFS &&
+            stats.voicingRatio >= minEnrollmentVoicingRatio
+
+    fun enroll(
+        profile: VoiceLockProfile?,
+        embedding: FloatArray,
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        nowIso8601: String = Instant.now().toString(),
+    ): VoiceLockProfile? {
+        if (!isCleanEnrollmentCandidate(stats) || embedding.size != EMBEDDING_DIMENSION) {
+            return null
+        }
+        val normalized = VoiceLockMath.l2Normalize(embedding) ?: return null
+
+        if (profile != null &&
+            profile.embedding.size == EMBEDDING_DIMENSION &&
+            profile.embedding.all { it.isFinite() } &&
+            profile.enrolledDeviceUID == activeDeviceUID
+        ) {
+            if (profile.isReady(requiredEnrolledSeconds)) {
+                return profile
+            }
+            val prevWeight = max(0.1, profile.enrolledSeconds).toFloat()
+            val newWeight = max(0.1, stats.voicedSeconds).toFloat()
+            val totalWeight = prevWeight + newWeight
+            val blended = FloatArray(EMBEDDING_DIMENSION) { i ->
+                (profile.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
+            }
+            val updated = VoiceLockMath.l2Normalize(blended) ?: return null
+            return VoiceLockProfile(
+                embedding = updated.toList(),
+                enrolledSeconds = profile.enrolledSeconds + stats.voicedSeconds,
+                sampleCount = profile.sampleCount + 1,
+                enrolledDeviceUID = activeDeviceUID,
+                updatedAt = nowIso8601,
+            )
+        }
+
+        return VoiceLockProfile(
+            embedding = normalized.toList(),
+            enrolledSeconds = stats.voicedSeconds,
+            sampleCount = 1,
+            enrolledDeviceUID = activeDeviceUID,
+            updatedAt = nowIso8601,
+        )
+    }
+
+    fun precheckFailOpen(
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        profile: VoiceLockProfile?,
+    ): VoiceLockKeepReason? {
+        if (profile == null || !profile.isReady(requiredEnrolledSeconds)) {
+            return VoiceLockKeepReason.PROFILE_NOT_READY
+        }
+        if (activeDeviceUID != profile.enrolledDeviceUID) {
+            return VoiceLockKeepReason.MICROPHONE_CHANGED
+        }
+        if (!stats.voicedSeconds.isFinite() || stats.voicedSeconds < minVoicedSeconds) {
+            return VoiceLockKeepReason.TOO_SHORT
+        }
+        if (!stats.rmsDBFS.isFinite() || stats.rmsDBFS < quietFloorDBFS) {
+            return VoiceLockKeepReason.TOO_QUIET
+        }
+        if (stats.voicingRatio.isFinite() &&
+            stats.spectralFlatness.isFinite() &&
+            stats.voicingRatio < whisperVoicingCeiling &&
+            stats.spectralFlatness > whisperFlatnessFloor
+        ) {
+            return VoiceLockKeepReason.WHISPER_PROFILE
+        }
+        return null
+    }
+
+    fun evaluate(
+        stats: VoiceLockAudioStats,
+        wholeSimilarity: Float?,
+        maxSubWindowSimilarity: Float?,
+        activeDeviceUID: String?,
+        profile: VoiceLockProfile?,
+    ): VoiceLockDecision {
+        precheckFailOpen(stats, activeDeviceUID, profile)?.let { reason ->
+            return VoiceLockDecision.Keep(reason)
+        }
+
+        val candidates = listOfNotNull(wholeSimilarity, maxSubWindowSimilarity).filter { it.isFinite() }
+        val score = candidates.maxOrNull()
+            ?: return VoiceLockDecision.Keep(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+
+        return if (score >= theta) {
+            VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED)
+        } else {
+            VoiceLockDecision.SuppressStranger(score)
+        }
+    }
+
+    companion object {
+        const val EMBEDDING_DIMENSION = 256
+        const val DEFAULT_THETA = 0.20f
+        const val DEFAULT_REQUIRED_ENROLLED_SECONDS = 12.0
+        const val DEFAULT_MIN_VOICED_SECONDS = 0.45
+        const val DEFAULT_QUIET_FLOOR_DBFS = -78.0
+        const val DEFAULT_WHISPER_VOICING_CEILING = 0.85
+        const val DEFAULT_WHISPER_FLATNESS_FLOOR = 0.22
+        const val DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS = 1.5
+        const val DEFAULT_MIN_ENROLLMENT_RMS_DBFS = -48.0
+        const val DEFAULT_MIN_ENROLLMENT_VOICING_RATIO = 4.0
+        const val SAMPLE_RATE = 16_000
+        const val MINIMUM_VOICE_EMBEDDING_SAMPLES = 5_600
+
+        /**
+         * Pure Kotlin active-frame audio analyzer matching macOS `VoiceLockGate.analyzeAudio`:
+         * 25 ms frames, 10 ms hop, 95th-percentile active-frame gate, 512-point Hann FFT
+         * voicing ratio (80–450 Hz / 1500–6000 Hz) and spectral flatness (300–6000 Hz).
+         */
+        fun analyzeAudio(samples: FloatArray, sampleRate: Int = SAMPLE_RATE): VoiceLockAudioStats {
+            val silent = VoiceLockAudioStats(
+                rmsDBFS = -90.0,
+                voicingRatio = 0.0,
+                spectralFlatness = 1.0,
+                voicedSeconds = 0.0,
+            )
+            if (sampleRate <= 0) return silent
+            val sr = sampleRate.toDouble()
+            val frameLength = (0.025 * sr).toInt()
+            val hopLength = max(1, (0.010 * sr).toInt())
+            if (frameLength <= 0 || samples.size < frameLength) return silent
+
+            val frameCount = 1 + (samples.size - frameLength) / hopLength
+            val frameMeanSq = DoubleArray(frameCount)
+            val frameRMS = DoubleArray(frameCount)
+            val invFrameLen = 1.0 / frameLength.toDouble()
+
+            for (f in 0 until frameCount) {
+                val start = f * hopLength
+                var sumSq = 0.0
+                for (i in 0 until frameLength) {
+                    val s = samples[start + i].toDouble()
+                    sumSq += s * s
+                }
+                val meanSq = sumSq * invFrameLen
+                frameMeanSq[f] = meanSq
+                frameRMS[f] = sqrt(meanSq + 1e-12)
+            }
+
+            val peakRMS = percentile95(frameRMS)
+            val activeThreshold = max(peakRMS * 0.20, 1e-4)
+
+            val activeIndices = ArrayList<Int>(frameCount)
+            for (f in 0 until frameCount) {
+                if (frameRMS[f] >= activeThreshold) activeIndices.add(f)
+            }
+
+            val voicedSeconds = (activeIndices.size.toDouble() * hopLength.toDouble()) / sr
+            val analyzedIndices = if (activeIndices.size >= 3) {
+                activeIndices
+            } else {
+                List(frameCount) { it }
+            }
+
+            var activeSumMeanSq = 0.0
+            for (idx in analyzedIndices) activeSumMeanSq += frameMeanSq[idx]
+            val activeRMS = sqrt(activeSumMeanSq / analyzedIndices.size.toDouble() + 1e-12)
+            val rmsDBFS = 20.0 * log10(max(activeRMS, 1e-6))
+
+            val maxFFTFrames = 400
+            val fftIndices = if (analyzedIndices.size <= maxFFTFrames) {
+                analyzedIndices
+            } else {
+                val last = (analyzedIndices.size - 1).toDouble()
+                List(maxFFTFrames) { i ->
+                    val pos = ((i.toDouble() * last) / (maxFFTFrames - 1).toDouble()).roundToInt()
+                    analyzedIndices[pos]
+                }
+            }
+
+            var fftSize = 512
+            while (fftSize < frameLength) fftSize = fftSize shl 1
+            val halfBins = fftSize / 2
+            val freqStep = sr / fftSize.toDouble()
+
+            val lowBins = ArrayList<Int>()
+            val highBins = ArrayList<Int>()
+            val flatnessBins = ArrayList<Int>()
+            for (k in 0..halfBins) {
+                val freq = k.toDouble() * freqStep
+                if (freq in 80.0..450.0) lowBins.add(k)
+                if (freq in 1500.0..6000.0) highBins.add(k)
+                if (freq in 300.0..6000.0) flatnessBins.add(k)
+            }
+
+            val denom = max(1, frameLength - 1).toDouble()
+            val window = DoubleArray(frameLength) { n ->
+                0.5 - 0.5 * cos(2.0 * PI * n.toDouble() / denom)
+            }
+
+            val plan = Radix2FFT(fftSize)
+            val re = DoubleArray(fftSize)
+            val im = DoubleArray(fftSize)
+
+            var lowEnergySum = 0.0
+            var highEnergySum = 0.0
+            var flatnessSum = 0.0
+
+            for (frameIndex in fftIndices) {
+                val start = frameIndex * hopLength
+                for (n in 0 until frameLength) {
+                    re[n] = samples[start + n].toDouble() * window[n]
+                    im[n] = 0.0
+                }
+                for (n in frameLength until fftSize) {
+                    re[n] = 0.0
+                    im[n] = 0.0
+                }
+                plan.forward(re, im)
+
+                for (k in lowBins) {
+                    lowEnergySum += re[k] * re[k] + im[k] * im[k] + 1e-12
+                }
+                for (k in highBins) {
+                    highEnergySum += re[k] * re[k] + im[k] * im[k] + 1e-12
+                }
+                if (flatnessBins.isNotEmpty()) {
+                    var logSum = 0.0
+                    var arithSum = 0.0
+                    for (k in flatnessBins) {
+                        val p = re[k] * re[k] + im[k] * im[k] + 1e-12
+                        logSum += ln(p)
+                        arithSum += p
+                    }
+                    val invBand = 1.0 / flatnessBins.size.toDouble()
+                    val geomMean = exp(logSum * invBand)
+                    val arithMean = arithSum * invBand
+                    if (arithMean > 0.0) {
+                        flatnessSum += geomMean / arithMean
+                    }
+                }
+            }
+
+            val analyzedCount = fftIndices.size.toDouble()
+            val lowMean = if (lowBins.isEmpty()) 0.0 else lowEnergySum / (analyzedCount * lowBins.size.toDouble())
+            val highMean = if (highBins.isEmpty()) 1e-12 else highEnergySum / (analyzedCount * highBins.size.toDouble())
+            val voicingRatio = lowMean / max(highMean, 1e-12)
+            val spectralFlatness = if (flatnessBins.isEmpty()) 1.0 else flatnessSum / analyzedCount
+
+            return VoiceLockAudioStats(
+                rmsDBFS = rmsDBFS,
+                voicingRatio = voicingRatio,
+                spectralFlatness = spectralFlatness,
+                voicedSeconds = voicedSeconds,
+            )
+        }
+
+        private fun percentile95(values: DoubleArray): Double {
+            if (values.isEmpty()) return 0.0
+            val sorted = values.copyOf()
+            sorted.sort()
+            val position = 0.95 * (sorted.size - 1).toDouble()
+            val lower = floor(position).toInt()
+            val upper = min(sorted.size - 1, lower + 1)
+            val fraction = position - lower.toDouble()
+            return sorted[lower] + fraction * (sorted[upper] - sorted[lower])
+        }
+    }
+}
+
+private class Radix2FFT(private val size: Int) {
+    private val bitReverse = IntArray(size)
+    private val cosTable = DoubleArray(size / 2)
+    private val sinTable = DoubleArray(size / 2)
+
+    init {
+        val bits = Integer.numberOfTrailingZeros(size)
+        for (i in 0 until size) {
+            var x = i
+            var r = 0
+            for (b in 0 until bits) {
+                r = (r shl 1) or (x and 1)
+                x = x ushr 1
+            }
+            bitReverse[i] = r
+        }
+        val half = size / 2
+        for (k in 0 until half) {
+            val angle = -2.0 * PI * k.toDouble() / size.toDouble()
+            cosTable[k] = cos(angle)
+            sinTable[k] = sin(angle)
+        }
+    }
+
+    fun forward(re: DoubleArray, im: DoubleArray) {
+        for (i in 0 until size) {
+            val j = bitReverse[i]
+            if (i < j) {
+                val tr = re[i]
+                re[i] = re[j]
+                re[j] = tr
+                val ti = im[i]
+                im[i] = im[j]
+                im[j] = ti
+            }
+        }
+        var len = 2
+        while (len <= size) {
+            val half = len ushr 1
+            val step = size / len
+            var i = 0
+            while (i < size) {
+                var tableIdx = 0
+                for (j in 0 until half) {
+                    val wr = cosTable[tableIdx]
+                    val wi = sinTable[tableIdx]
+                    tableIdx += step
+                    val u = i + j
+                    val v = u + half
+                    val tr = wr * re[v] - wi * im[v]
+                    val ti = wr * im[v] + wi * re[v]
+                    re[v] = re[u] - tr
+                    im[v] = im[u] - ti
+                    re[u] += tr
+                    im[u] += ti
+                }
+                i += len
+            }
+            len = len shl 1
+        }
+    }
+}
+
+/**
+ * Strictly on-device private JSON store for `voice-lock-profile.json`.
+ * Never backed up (`allowBackup="false"`) and removable in one tap.
+ */
+class VoiceLockProfileStore(val file: File) {
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+    }
+
+    fun load(): VoiceLockProfile? {
+        if (!file.isFile) return null
+        val parsed = runCatching { json.decodeFromString<VoiceLockProfile>(file.readText()) }.getOrNull()
+            ?: return null
+        if (parsed.embedding.size != VoiceLockGate.EMBEDDING_DIMENSION ||
+            !parsed.embedding.all { it.isFinite() } ||
+            !parsed.enrolledSeconds.isFinite()
+        ) {
+            return null
+        }
+        return parsed
+    }
+
+    fun save(profile: VoiceLockProfile) {
+        file.parentFile?.mkdirs()
+        val temp = File(file.parentFile, "${file.name}.tmp.${System.nanoTime()}")
+        temp.writeText(json.encodeToString(profile))
+        if (!temp.renameTo(file)) {
+            file.writeText(temp.readText())
+            temp.delete()
+        }
+    }
+
+    fun clear() {
+        if (file.exists()) {
+            file.delete()
+        }
+    }
+}
+
+/**
+ * Coordinates Pause-Only Voice Lock enrollment, gating, and 1-click reset on Android.
+ */
+class VoiceLockController(
+    private val store: VoiceLockProfileStore,
+    private val embedder: VoiceEmbedder,
+    private val gate: VoiceLockGate = VoiceLockGate(),
+) {
+    private val lock = Any()
+    private var resetGeneration: Long = 0L
+
+    private val _profile = MutableStateFlow(store.load())
+    val profile: StateFlow<VoiceLockProfile?> = _profile.asStateFlow()
+
+    val isModelReady: Boolean
+        get() = embedder.isAvailable
+
+    fun reset() {
+        synchronized(lock) {
+            resetGeneration++
+            store.clear()
+            _profile.value = null
+        }
+    }
+
+    /**
+     * Evaluates one recognized take at 16 kHz mono PCM without altering audio.
+     * Enrolls clean solo speech when below 12 s (or re-adapts cleanly after a
+     * microphone switch). Safe to invoke on a background dispatcher.
+     */
+    fun evaluateAndMaybeEnroll(
+        enabled: Boolean,
+        samples16k: FloatArray,
+        activeDeviceUID: String?,
+    ): VoiceLockDecision {
+        if (!enabled) {
+            return VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY)
+        }
+        if (!embedder.isAvailable || samples16k.isEmpty()) {
+            return VoiceLockDecision.Keep(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+        }
+
+        val (currentProfile, generation) = synchronized(lock) { _profile.value to resetGeneration }
+        val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
+
+        val failOpenReason = gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
+        if (failOpenReason != null) {
+            if ((failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
+                    failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
+                gate.isCleanEnrollmentCandidate(stats)
+            ) {
+                val embedding = embedder.embed(samples16k)
+                if (embedding != null) {
+                    synchronized(lock) {
+                        if (resetGeneration == generation) {
+                            val updated = gate.enroll(
+                                profile = _profile.value,
+                                embedding = embedding,
+                                stats = stats,
+                                activeDeviceUID = activeDeviceUID,
+                            )
+                            if (updated != null) {
+                                runCatching { store.save(updated) }
+                                    .onSuccess { _profile.value = updated }
+                            }
+                        }
+                    }
+                }
+            }
+            return VoiceLockDecision.Keep(failOpenReason)
+        }
+
+        val enrolled = currentProfile ?: return VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY)
+        val similarity = embedder.similarity(samples16k, enrolled.embedding.toFloatArray())
+        return gate.evaluate(
+            stats = stats,
+            wholeSimilarity = similarity?.whole,
+            maxSubWindowSimilarity = similarity?.maxSubWindow,
+            activeDeviceUID = activeDeviceUID,
+            profile = enrolled,
+        )
+    }
+}

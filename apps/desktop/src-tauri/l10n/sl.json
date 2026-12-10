@@ -214,5 +214,12 @@
   "take.paste": "Prilepi",
   "take.copy": "Kopiraj",
   "take.later": "Pozneje",
-  "take.laterKeeps": "Obdrži besede v zgodovini"
+  "take.laterKeeps": "Obdrži besede v zgodovini",
+
+  "voiceLock.toggle": "Voice Lock — poslušaj samo moj glas",
+  "voiceLock.note": "Lokalno se nauči vašega glasu po 12 sekundah običajnega narekovanja in med premori prezre druge glasove.",
+  "voiceLock.active": "Aktivno · shranjeno samo v tem računalniku.",
+  "voiceLock.learning": "Učenje vašega glasu: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokalni model govorca še ni nameščen. Narekovanje ostane odprto, dokler ni pripravljen.",
+  "voiceLock.reset": "Ponastavi glasovni profil"
 }

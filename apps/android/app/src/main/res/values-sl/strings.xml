@@ -304,4 +304,12 @@
     <string name="notification_channel_recording">Snemanje nareka</string>
     <string name="notification_recording_title">Poslušam na tem telefonu</string>
     <string name="notification_recording_text">Vaš glas ostane na tem telefonu.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock je prezrl drugega govorca.</string>
+    <string name="settings_voice_lock">Voice Lock — poslušaj samo moj glas</string>
+    <string name="settings_voice_lock_note">Lokalno se nauči vašega glasu po 12 sekundah običajnega narekovanja in med premori prezre druge glasove.</string>
+    <string name="settings_voice_lock_active">Aktivno · shranjeno samo v tem telefonu.</string>
+    <string name="settings_voice_lock_learning">Učenje vašega glasu: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokalni model govorca še ni nameščen. Narekovanje ostane odprto, dokler ni pripravljen.</string>
+    <string name="settings_voice_lock_reset">Ponastavi glasovni profil</string>
 </resources>

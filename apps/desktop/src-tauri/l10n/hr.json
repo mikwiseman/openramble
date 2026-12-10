@@ -214,5 +214,12 @@
   "take.paste": "Zalijepi",
   "take.copy": "Kopiraj",
   "take.later": "Kasnije",
-  "take.laterKeeps": "Čuva riječi u Povijesti"
+  "take.laterKeeps": "Čuva riječi u Povijesti",
+
+  "voiceLock.toggle": "Voice Lock — slušaj samo moj glas",
+  "voiceLock.note": "Lokalno uči vaš glas nakon 12 sekundi uobičajenog diktiranja i zanemaruje druge glasove tijekom stanki.",
+  "voiceLock.active": "Aktivno · pohranjeno samo na ovom računalu.",
+  "voiceLock.learning": "Učenje vašeg glasa: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokalni model govornika još nije instaliran. Diktiranje ostaje otvoreno dok ne bude spreman.",
+  "voiceLock.reset": "Poništi glasovni profil"
 }

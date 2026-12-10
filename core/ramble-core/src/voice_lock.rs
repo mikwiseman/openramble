@@ -1,0 +1,1073 @@
+//! Pure, deterministic pause-only Voice Lock policy shared across platforms.
+//!
+//! Mirrors `Packages/DictationCore/Sources/DictationCore/VoiceLock.swift` so
+//! macOS, iPhone, Windows, Linux, and Android enforce the exact same thresholds,
+//! silent auto-enrollment filter, and fail-open safety gates.
+//!
+//! Raw microphone audio is never modified before speech recognition (`+0.00 pp`
+//! speech regression). Once 12 seconds of clean solo speech have been learned on
+//! the active microphone, emitted takes are suppressed only when speaker
+//! similarity falls below `theta` (`0.20`) and none of the fail-open safety
+//! gates apply (incomplete enrollment, microphone switch, short utterance,
+//! digital silence below `-78 dBFS`, whispered speech, or unavailable speaker
+//! embeddings).
+//!
+//! Performs zero I/O: no files, no devices, no network, and no wall clock.
+
+use serde::{Deserialize, Serialize};
+use std::ops::Range;
+
+/// WeSpeaker ResNet34 embedding dimensionality.
+pub const EMBEDDING_DIMENSION: usize = 256;
+/// Default cosine similarity threshold separating the enrolled speaker from strangers.
+pub const DEFAULT_THETA: f32 = 0.20;
+/// Seconds of clean solo speech required before Voice Lock starts gating.
+pub const DEFAULT_REQUIRED_ENROLLED_SECONDS: f64 = 12.0;
+/// Minimum active voiced duration (seconds) eligible for stranger suppression.
+pub const DEFAULT_MIN_VOICED_SECONDS: f64 = 0.45;
+/// Digital silence floor (dBFS); audio quieter than this fails open.
+pub const DEFAULT_QUIET_FLOOR_DBFS: f64 = -78.0;
+/// Maximum low/high voicing ratio classified as whispered speech.
+pub const DEFAULT_WHISPER_VOICING_CEILING: f64 = 0.85;
+/// Minimum 300–6000 Hz spectral flatness classified as whispered speech.
+pub const DEFAULT_WHISPER_FLATNESS_FLOOR: f64 = 0.22;
+/// Minimum active voiced duration (seconds) required to enroll a clean take.
+pub const DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS: f64 = 1.5;
+/// Minimum active RMS level (dBFS) required to enroll a clean take.
+pub const DEFAULT_MIN_ENROLLMENT_RMS_DBFS: f64 = -48.0;
+/// Minimum voicing ratio required to enroll a clean take.
+pub const DEFAULT_MIN_ENROLLMENT_VOICING_RATIO: f64 = 4.0;
+/// Canonical 16 kHz mono sample rate used by speaker embeddings.
+pub const SAMPLE_RATE: u32 = 16_000;
+/// Minimum audio length (0.35 s at 16 kHz) for a stable speaker embedding.
+pub const MINIMUM_VOICE_EMBEDDING_SAMPLES: usize = 5_600;
+
+/// Locally learned on-device voiceprint for pause-only Voice Lock.
+///
+/// Holds a single 256-float L2-normalized embedding (~1 KB) plus enrollment
+/// progress and the microphone identifier it was learned on. Uses the exact
+/// JSON schema as macOS/iOS (`voice-lock-profile.json`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceLockProfile {
+    pub embedding: Vec<f32>,
+    pub enrolled_seconds: f64,
+    pub sample_count: usize,
+    #[serde(rename = "enrolledDeviceUID")]
+    pub enrolled_device_uid: Option<String>,
+    pub updated_at: String,
+}
+
+impl VoiceLockProfile {
+    pub fn is_ready(&self) -> bool {
+        self.is_ready_with(DEFAULT_REQUIRED_ENROLLED_SECONDS)
+    }
+
+    pub fn is_ready_with(&self, required_seconds: f64) -> bool {
+        self.enrolled_seconds.is_finite()
+            && self.enrolled_seconds >= required_seconds
+            && self.embedding.len() == EMBEDDING_DIMENSION
+            && self.embedding.iter().all(|v| v.is_finite())
+    }
+}
+
+/// Active-frame acoustic measurements used by Voice Lock's enrollment filter
+/// and fail-open safety checks.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VoiceLockAudioStats {
+    pub rms_dbfs: f64,
+    pub voicing_ratio: f64,
+    pub spectral_flatness: f64,
+    pub voiced_seconds: f64,
+}
+
+/// Why Voice Lock kept a take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockKeepReason {
+    ProfileNotReady,
+    MicrophoneChanged,
+    TooShort,
+    TooQuiet,
+    WhisperProfile,
+    SimilarityUnavailable,
+    SpeakerMatched,
+}
+
+/// Pure gating verdict for one recognized dictation take.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum VoiceLockDecision {
+    Keep(VoiceLockKeepReason),
+    SuppressStranger { score: f32 },
+}
+
+impl VoiceLockDecision {
+    pub fn should_keep(self) -> bool {
+        matches!(self, Self::Keep(_))
+    }
+}
+
+/// Whole-clip and best active 2.0 s sub-window cosine similarity against the
+/// enrolled voiceprint.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VoiceSimilarity {
+    pub whole: f32,
+    pub max_sub_window: f32,
+}
+
+/// Pluggable on-device 256-dim speaker embedder (e.g. local WeSpeaker INT8 ONNX
+/// on Windows/Linux). Always strictly offline; returning `None` fails open.
+pub trait VoiceEmbedder: Send + Sync {
+    /// True when the local speaker model and inference runtime are ready.
+    fn is_available(&self) -> bool;
+
+    /// Extracts one L2-normalized 256-dim speaker embedding from 16 kHz mono
+    /// PCM samples (`[-1, 1]`) without altering input audio.
+    fn embed(&self, samples: &[f32]) -> Option<Vec<f32>>;
+
+    /// Computes whole-clip and max active 2.0 s sub-window cosine similarity
+    /// against `voiceprint`. Matches `CoreMLSpeakerDiarizer.voiceSimilarity`.
+    fn similarity(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSimilarity> {
+        if !self.is_available()
+            || samples.len() < MINIMUM_VOICE_EMBEDDING_SAMPLES
+            || voiceprint.len() != EMBEDDING_DIMENSION
+        {
+            return None;
+        }
+        let target = l2_normalize(voiceprint)?;
+        let whole_emb = self.embed(samples).and_then(|v| l2_normalize(&v))?;
+        if whole_emb.len() != EMBEDDING_DIMENSION {
+            return None;
+        }
+        let whole_sim = cosine_similarity(&whole_emb, &target);
+        let mut max_sub = whole_sim;
+
+        for range in active_sub_window_ranges(samples, SAMPLE_RATE as usize) {
+            if let Some(sub_emb) = self.embed(&samples[range]).and_then(|v| l2_normalize(&v)) {
+                if sub_emb.len() == EMBEDDING_DIMENSION {
+                    max_sub = max_sub.max(cosine_similarity(&sub_emb, &target));
+                }
+            }
+        }
+
+        Some(VoiceSimilarity {
+            whole: whole_sim,
+            max_sub_window: max_sub,
+        })
+    }
+}
+
+/// Fail-open embedder used when no local speaker model/runtime is installed.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct UnavailableEmbedder;
+
+impl VoiceEmbedder for UnavailableEmbedder {
+    fn is_available(&self) -> bool {
+        false
+    }
+
+    fn embed(&self, _samples: &[f32]) -> Option<Vec<f32>> {
+        None
+    }
+}
+
+/// L2-normalizes a vector; returns `None` for empty, near-zero, or non-finite input.
+pub fn l2_normalize(vector: &[f32]) -> Option<Vec<f32>> {
+    if vector.is_empty() {
+        return None;
+    }
+    let mut sum_sq = 0.0_f32;
+    for &value in vector {
+        if !value.is_finite() {
+            return None;
+        }
+        sum_sq += value * value;
+    }
+    let norm = sum_sq.sqrt();
+    if norm <= 1e-6 {
+        return None;
+    }
+    let inv = 1.0 / norm;
+    Some(vector.iter().map(|&v| v * inv).collect())
+}
+
+/// Cosine similarity between two equal-length vectors, clamped to `[-1, 1]`.
+pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
+    if a.len() != b.len() || a.is_empty() {
+        return 0.0;
+    }
+    let mut dot = 0.0_f32;
+    let mut norm_a = 0.0_f32;
+    let mut norm_b = 0.0_f32;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        dot += x * y;
+        norm_a += x * x;
+        norm_b += y * y;
+    }
+    let denom = norm_a.sqrt() * norm_b.sqrt();
+    if denom <= 1e-6 {
+        return 0.0;
+    }
+    (dot / denom).clamp(-1.0, 1.0)
+}
+
+/// Up to 5 evenly-spaced active 2.0 s sub-windows inside clips longer than 2.6 s.
+/// Mirrors `CoreMLSpeakerDiarizer.activeSubWindowRanges` so user+stranger overlap
+/// takes stay preserved when any 2.0 s window matches the enrolled speaker.
+pub fn active_sub_window_ranges(samples: &[f32], sample_rate: usize) -> Vec<Range<usize>> {
+    if sample_rate == 0 {
+        return Vec::new();
+    }
+    let window_samples = 2 * sample_rate;
+    let short_clip_threshold = (2.6 * sample_rate as f64) as usize;
+    if samples.len() <= short_clip_threshold || samples.len() < window_samples {
+        return Vec::new();
+    }
+    let max_start = samples.len() - window_samples;
+    let window_count = ((samples.len() as f64 / (1.8 * sample_rate as f64)) as usize).clamp(2, 5);
+    let mut ranges = Vec::with_capacity(window_count);
+    for i in 0..window_count {
+        let start = if window_count == 1 {
+            0
+        } else {
+            ((i as f64 * max_start as f64) / (window_count - 1) as f64).floor() as usize
+        };
+        let end = (start + window_samples).min(samples.len());
+        if slice_rms(&samples[start..end]) >= 0.002 {
+            ranges.push(start..end);
+        }
+    }
+    ranges
+}
+
+fn slice_rms(slice: &[f32]) -> f32 {
+    if slice.is_empty() {
+        return 0.0;
+    }
+    let sum_sq: f32 = slice.iter().map(|&s| s * s).sum();
+    (sum_sq / slice.len() as f32).sqrt()
+}
+
+/// Pure, deterministic policy for auto-learned pause-only Voice Lock.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceLockGate {
+    pub theta: f32,
+    pub required_enrolled_seconds: f64,
+    pub min_voiced_seconds: f64,
+    pub quiet_floor_dbfs: f64,
+    pub whisper_voicing_ceiling: f64,
+    pub whisper_flatness_floor: f64,
+    pub min_enrollment_voiced_seconds: f64,
+    pub min_enrollment_rms_dbfs: f64,
+    pub min_enrollment_voicing_ratio: f64,
+}
+
+impl Default for VoiceLockGate {
+    fn default() -> Self {
+        Self {
+            theta: DEFAULT_THETA,
+            required_enrolled_seconds: DEFAULT_REQUIRED_ENROLLED_SECONDS,
+            min_voiced_seconds: DEFAULT_MIN_VOICED_SECONDS,
+            quiet_floor_dbfs: DEFAULT_QUIET_FLOOR_DBFS,
+            whisper_voicing_ceiling: DEFAULT_WHISPER_VOICING_CEILING,
+            whisper_flatness_floor: DEFAULT_WHISPER_FLATNESS_FLOOR,
+            min_enrollment_voiced_seconds: DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS,
+            min_enrollment_rms_dbfs: DEFAULT_MIN_ENROLLMENT_RMS_DBFS,
+            min_enrollment_voicing_ratio: DEFAULT_MIN_ENROLLMENT_VOICING_RATIO,
+        }
+    }
+}
+
+impl VoiceLockGate {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// True when a take is clean, voiced, and long enough to update the rolling
+    /// voiceprint without an explicit enrollment wizard.
+    pub fn is_clean_enrollment_candidate(&self, stats: &VoiceLockAudioStats) -> bool {
+        stats.voiced_seconds.is_finite()
+            && stats.rms_dbfs.is_finite()
+            && stats.voicing_ratio.is_finite()
+            && stats.voiced_seconds >= self.min_enrollment_voiced_seconds
+            && stats.rms_dbfs >= self.min_enrollment_rms_dbfs
+            && stats.voicing_ratio >= self.min_enrollment_voicing_ratio
+    }
+
+    /// Updates or starts the rolling L2-normalized voiceprint from a clean solo
+    /// take. Returns `None` when the take is unsuitable or the embedding is
+    /// malformed. Switching microphones starts clean re-adaptation on the new
+    /// device while keeping gating fail-open until `required_enrolled_seconds`.
+    pub fn enroll(
+        &self,
+        profile: Option<&VoiceLockProfile>,
+        embedding: &[f32],
+        stats: &VoiceLockAudioStats,
+        active_device_uid: Option<&str>,
+        updated_at: impl Into<String>,
+    ) -> Option<VoiceLockProfile> {
+        if !self.is_clean_enrollment_candidate(stats) || embedding.len() != EMBEDDING_DIMENSION {
+            return None;
+        }
+        let normalized = l2_normalize(embedding)?;
+        let updated_at = updated_at.into();
+
+        if let Some(existing) = profile {
+            if existing.embedding.len() == EMBEDDING_DIMENSION
+                && existing.embedding.iter().all(|v| v.is_finite())
+                && existing.enrolled_device_uid.as_deref() == active_device_uid
+            {
+                if existing.is_ready_with(self.required_enrolled_seconds) {
+                    return Some(existing.clone());
+                }
+                let prev_weight = existing.enrolled_seconds.max(0.1) as f32;
+                let new_weight = stats.voiced_seconds.max(0.1) as f32;
+                let total_weight = prev_weight + new_weight;
+                let mut blended = vec![0.0_f32; EMBEDDING_DIMENSION];
+                for i in 0..EMBEDDING_DIMENSION {
+                    blended[i] = (existing.embedding[i] * prev_weight + normalized[i] * new_weight)
+                        / total_weight;
+                }
+                let updated_embedding = l2_normalize(&blended)?;
+                return Some(VoiceLockProfile {
+                    embedding: updated_embedding,
+                    enrolled_seconds: existing.enrolled_seconds + stats.voiced_seconds,
+                    sample_count: existing.sample_count + 1,
+                    enrolled_device_uid: active_device_uid.map(str::to_string),
+                    updated_at,
+                });
+            }
+        }
+
+        Some(VoiceLockProfile {
+            embedding: normalized,
+            enrolled_seconds: stats.voiced_seconds,
+            sample_count: 1,
+            enrolled_device_uid: active_device_uid.map(str::to_string),
+            updated_at,
+        })
+    }
+
+    /// Fast pre-check for fail-open safety conditions that can be decided
+    /// before invoking speaker inference.
+    pub fn precheck_fail_open(
+        &self,
+        stats: &VoiceLockAudioStats,
+        active_device_uid: Option<&str>,
+        profile: Option<&VoiceLockProfile>,
+    ) -> Option<VoiceLockKeepReason> {
+        let Some(profile) = profile else {
+            return Some(VoiceLockKeepReason::ProfileNotReady);
+        };
+        if !profile.is_ready_with(self.required_enrolled_seconds) {
+            return Some(VoiceLockKeepReason::ProfileNotReady);
+        }
+        if active_device_uid != profile.enrolled_device_uid.as_deref() {
+            return Some(VoiceLockKeepReason::MicrophoneChanged);
+        }
+        if !stats.voiced_seconds.is_finite() || stats.voiced_seconds < self.min_voiced_seconds {
+            return Some(VoiceLockKeepReason::TooShort);
+        }
+        if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < self.quiet_floor_dbfs {
+            return Some(VoiceLockKeepReason::TooQuiet);
+        }
+        if stats.voicing_ratio.is_finite()
+            && stats.spectral_flatness.is_finite()
+            && stats.voicing_ratio < self.whisper_voicing_ceiling
+            && stats.spectral_flatness > self.whisper_flatness_floor
+        {
+            return Some(VoiceLockKeepReason::WhisperProfile);
+        }
+        None
+    }
+
+    /// Evaluates whether an emitted dictation take belongs to the enrolled user
+    /// or should be suppressed as stranger bleed during a pause.
+    pub fn evaluate(
+        &self,
+        stats: &VoiceLockAudioStats,
+        whole_similarity: Option<f32>,
+        max_sub_window_similarity: Option<f32>,
+        active_device_uid: Option<&str>,
+        profile: Option<&VoiceLockProfile>,
+    ) -> VoiceLockDecision {
+        if let Some(reason) = self.precheck_fail_open(stats, active_device_uid, profile) {
+            return VoiceLockDecision::Keep(reason);
+        }
+
+        let best = [whole_similarity, max_sub_window_similarity]
+            .into_iter()
+            .flatten()
+            .filter(|v| v.is_finite())
+            .reduce(f32::max);
+
+        let Some(score) = best else {
+            return VoiceLockDecision::Keep(VoiceLockKeepReason::SimilarityUnavailable);
+        };
+        if score >= self.theta {
+            VoiceLockDecision::Keep(VoiceLockKeepReason::SpeakerMatched)
+        } else {
+            VoiceLockDecision::SuppressStranger { score }
+        }
+    }
+
+    /// Pure Rust active-frame audio analyzer matching `VoiceLockGate.analyzeAudio`:
+    /// 25 ms frames, 10 ms hop, 95th-percentile active-frame gate, 512-point Hann
+    /// FFT voicing ratio (80–450 Hz / 1500–6000 Hz) and spectral flatness
+    /// (300–6000 Hz).
+    pub fn analyze_audio(samples: &[f32], sample_rate: u32) -> VoiceLockAudioStats {
+        let silent = VoiceLockAudioStats {
+            rms_dbfs: -90.0,
+            voicing_ratio: 0.0,
+            spectral_flatness: 1.0,
+            voiced_seconds: 0.0,
+        };
+        if sample_rate == 0 {
+            return silent;
+        }
+        let sr = f64::from(sample_rate);
+        let frame_length = (0.025 * sr) as usize;
+        let hop_length = ((0.010 * sr) as usize).max(1);
+        if frame_length == 0 || samples.len() < frame_length {
+            return silent;
+        }
+
+        let frame_count = 1 + (samples.len() - frame_length) / hop_length;
+        let mut frame_mean_sq = vec![0.0_f64; frame_count];
+        let mut frame_rms = vec![0.0_f64; frame_count];
+        let inv_frame_len = 1.0 / frame_length as f64;
+
+        for f in 0..frame_count {
+            let start = f * hop_length;
+            let mut sum_sq = 0.0_f64;
+            for &sample in &samples[start..start + frame_length] {
+                let s = f64::from(sample);
+                sum_sq += s * s;
+            }
+            let mean_sq = sum_sq * inv_frame_len;
+            frame_mean_sq[f] = mean_sq;
+            frame_rms[f] = (mean_sq + 1e-12).sqrt();
+        }
+
+        let peak_rms = percentile95(&frame_rms);
+        let active_threshold = (peak_rms * 0.20).max(1e-4);
+
+        let mut active_indices = Vec::with_capacity(frame_count);
+        for (f, &rms) in frame_rms.iter().enumerate() {
+            if rms >= active_threshold {
+                active_indices.push(f);
+            }
+        }
+
+        let voiced_seconds = (active_indices.len() * hop_length) as f64 / sr;
+        let analyzed_indices: Vec<usize> = if active_indices.len() >= 3 {
+            active_indices
+        } else {
+            (0..frame_count).collect()
+        };
+
+        let active_sum_mean_sq: f64 = analyzed_indices.iter().map(|&idx| frame_mean_sq[idx]).sum();
+        let active_rms = (active_sum_mean_sq / analyzed_indices.len() as f64 + 1e-12).sqrt();
+        let rms_dbfs = 20.0 * active_rms.max(1e-6).log10();
+
+        let max_fft_frames = 400_usize;
+        let fft_indices: Vec<usize> = if analyzed_indices.len() <= max_fft_frames {
+            analyzed_indices
+        } else {
+            let last = (analyzed_indices.len() - 1) as f64;
+            (0..max_fft_frames)
+                .map(|i| {
+                    let pos = ((i as f64) * last / (max_fft_frames - 1) as f64).round() as usize;
+                    analyzed_indices[pos]
+                })
+                .collect()
+        };
+
+        let mut fft_size = 512_usize;
+        while fft_size < frame_length {
+            fft_size <<= 1;
+        }
+        let half_bins = fft_size / 2;
+        let freq_step = sr / fft_size as f64;
+
+        let mut low_bins = Vec::new();
+        let mut high_bins = Vec::new();
+        let mut flatness_bins = Vec::new();
+        for k in 0..=half_bins {
+            let freq = k as f64 * freq_step;
+            if (80.0..=450.0).contains(&freq) {
+                low_bins.push(k);
+            }
+            if (1500.0..=6000.0).contains(&freq) {
+                high_bins.push(k);
+            }
+            if (300.0..=6000.0).contains(&freq) {
+                flatness_bins.push(k);
+            }
+        }
+
+        let denom = (frame_length.saturating_sub(1)).max(1) as f64;
+        let window: Vec<f64> = (0..frame_length)
+            .map(|n| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * n as f64 / denom).cos())
+            .collect();
+
+        let plan = Radix2Fft::new(fft_size);
+        let mut re = vec![0.0_f64; fft_size];
+        let mut im = vec![0.0_f64; fft_size];
+
+        let mut low_energy_sum = 0.0_f64;
+        let mut high_energy_sum = 0.0_f64;
+        let mut flatness_sum = 0.0_f64;
+
+        for &frame_index in &fft_indices {
+            let start = frame_index * hop_length;
+            for n in 0..frame_length {
+                re[n] = f64::from(samples[start + n]) * window[n];
+                im[n] = 0.0;
+            }
+            for n in frame_length..fft_size {
+                re[n] = 0.0;
+                im[n] = 0.0;
+            }
+            plan.forward(&mut re, &mut im);
+
+            for &k in &low_bins {
+                low_energy_sum += re[k] * re[k] + im[k] * im[k] + 1e-12;
+            }
+            for &k in &high_bins {
+                high_energy_sum += re[k] * re[k] + im[k] * im[k] + 1e-12;
+            }
+            if !flatness_bins.is_empty() {
+                let mut log_sum = 0.0_f64;
+                let mut arith_sum = 0.0_f64;
+                for &k in &flatness_bins {
+                    let p = re[k] * re[k] + im[k] * im[k] + 1e-12;
+                    log_sum += p.ln();
+                    arith_sum += p;
+                }
+                let inv_band = 1.0 / flatness_bins.len() as f64;
+                let geom_mean = (log_sum * inv_band).exp();
+                let arith_mean = arith_sum * inv_band;
+                if arith_mean > 0.0 {
+                    flatness_sum += geom_mean / arith_mean;
+                }
+            }
+        }
+
+        let analyzed_count = fft_indices.len() as f64;
+        let low_mean = if low_bins.is_empty() {
+            0.0
+        } else {
+            low_energy_sum / (analyzed_count * low_bins.len() as f64)
+        };
+        let high_mean = if high_bins.is_empty() {
+            1e-12
+        } else {
+            high_energy_sum / (analyzed_count * high_bins.len() as f64)
+        };
+        let voicing_ratio = low_mean / high_mean.max(1e-12);
+        let spectral_flatness = if flatness_bins.is_empty() {
+            1.0
+        } else {
+            flatness_sum / analyzed_count
+        };
+
+        VoiceLockAudioStats {
+            rms_dbfs,
+            voicing_ratio,
+            spectral_flatness,
+            voiced_seconds,
+        }
+    }
+}
+
+fn percentile95(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.total_cmp(b));
+    let position = 0.95 * (sorted.len() - 1) as f64;
+    let lower = position.floor() as usize;
+    let upper = (lower + 1).min(sorted.len() - 1);
+    let fraction = position - lower as f64;
+    sorted[lower] + fraction * (sorted[upper] - sorted[lower])
+}
+
+/// Minimal in-place iterative radix-2 Cooley-Tukey FFT with precomputed tables.
+struct Radix2Fft {
+    size: usize,
+    bit_reverse: Vec<usize>,
+    cos_table: Vec<f64>,
+    sin_table: Vec<f64>,
+}
+
+impl Radix2Fft {
+    fn new(size: usize) -> Self {
+        let bits = size.trailing_zeros() as usize;
+        let mut bit_reverse = vec![0_usize; size];
+        for (i, slot) in bit_reverse.iter_mut().enumerate() {
+            let mut x = i;
+            let mut r = 0_usize;
+            for _ in 0..bits {
+                r = (r << 1) | (x & 1);
+                x >>= 1;
+            }
+            *slot = r;
+        }
+
+        let half = size / 2;
+        let mut cos_table = vec![0.0_f64; half];
+        let mut sin_table = vec![0.0_f64; half];
+        for k in 0..half {
+            let angle = -2.0 * std::f64::consts::PI * k as f64 / size as f64;
+            cos_table[k] = angle.cos();
+            sin_table[k] = angle.sin();
+        }
+        Self {
+            size,
+            bit_reverse,
+            cos_table,
+            sin_table,
+        }
+    }
+
+    fn forward(&self, re: &mut [f64], im: &mut [f64]) {
+        for i in 0..self.size {
+            let j = self.bit_reverse[i];
+            if i < j {
+                re.swap(i, j);
+                im.swap(i, j);
+            }
+        }
+        let mut len = 2_usize;
+        while len <= self.size {
+            let half = len >> 1;
+            let step = self.size / len;
+            let mut i = 0_usize;
+            while i < self.size {
+                let mut table_idx = 0_usize;
+                for j in 0..half {
+                    let wr = self.cos_table[table_idx];
+                    let wi = self.sin_table[table_idx];
+                    table_idx += step;
+                    let u = i + j;
+                    let v = u + half;
+                    let tr = wr * re[v] - wi * im[v];
+                    let ti = wr * im[v] + wi * re[v];
+                    re[v] = re[u] - tr;
+                    im[v] = im[u] - ti;
+                    re[u] += tr;
+                    im[u] += ti;
+                }
+                i += len;
+            }
+            len <<= 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unit_vector(dominant: usize, jitter: f32) -> Vec<f32> {
+        let mut v = vec![jitter; EMBEDDING_DIMENSION];
+        v[dominant] = 1.0;
+        l2_normalize(&v).expect("non-zero vector normalizes")
+    }
+
+    /// Matches `VoiceLockTests.voicedSpeechSignal` in Swift.
+    fn voiced_speech_signal(
+        duration_seconds: f64,
+        amplitude: f32,
+        fundamental_hz: f64,
+    ) -> Vec<f32> {
+        let count = (duration_seconds * f64::from(SAMPLE_RATE)) as usize;
+        let two_pi = 2.0 * std::f64::consts::PI;
+        (0..count)
+            .map(|i| {
+                let t = i as f64 / f64::from(SAMPLE_RATE);
+                let s = 0.75 * (two_pi * fundamental_hz * t).sin()
+                    + 0.25 * (two_pi * (fundamental_hz * 2.0) * t).sin();
+                amplitude * s as f32
+            })
+            .collect()
+    }
+
+    /// Matches `VoiceLockTests.whisperLikeNoiseSignal` in Swift (same LCG seed).
+    fn whisper_like_noise_signal(duration_seconds: f64, amplitude: f32) -> Vec<f32> {
+        let count = (duration_seconds * f64::from(SAMPLE_RATE)) as usize;
+        let mut state: u64 = 0x1234_5678_9ABC_DEF0;
+        let mut prev = 0.0_f32;
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let raw = ((state >> 32) as u32 as i32) as f32 / i32::MAX as f32;
+            let high_passed = raw - 0.95 * prev;
+            prev = raw;
+            out.push(amplitude * high_passed);
+        }
+        out
+    }
+
+    struct StubEmbedder<F>(F);
+
+    impl<F> VoiceEmbedder for StubEmbedder<F>
+    where
+        F: Fn(&[f32]) -> Option<Vec<f32>> + Send + Sync,
+    {
+        fn is_available(&self) -> bool {
+            true
+        }
+
+        fn embed(&self, samples: &[f32]) -> Option<Vec<f32>> {
+            (self.0)(samples)
+        }
+    }
+
+    #[test]
+    fn analyze_audio_distinguishes_voiced_speech_from_whisper_and_silence() {
+        let voiced = voiced_speech_signal(2.0, 0.20, 160.0);
+        let voiced_stats = VoiceLockGate::analyze_audio(&voiced, SAMPLE_RATE);
+        assert!(voiced_stats.voiced_seconds > 1.5);
+        assert!(voiced_stats.rms_dbfs > -30.0);
+        assert!(voiced_stats.voicing_ratio > 10.0);
+        assert!(voiced_stats.spectral_flatness < 0.20);
+
+        let whisper = whisper_like_noise_signal(2.0, 0.08);
+        let whisper_stats = VoiceLockGate::analyze_audio(&whisper, SAMPLE_RATE);
+        assert!(whisper_stats.voiced_seconds > 1.5);
+        assert!(whisper_stats.voicing_ratio < DEFAULT_WHISPER_VOICING_CEILING);
+        assert!(whisper_stats.spectral_flatness > DEFAULT_WHISPER_FLATNESS_FLOOR);
+
+        let silence = vec![0.0_f32; SAMPLE_RATE as usize * 2];
+        let silence_stats = VoiceLockGate::analyze_audio(&silence, SAMPLE_RATE);
+        assert!(silence_stats.voiced_seconds.abs() < 0.001);
+        assert!(silence_stats.rms_dbfs < DEFAULT_QUIET_FLOOR_DBFS);
+    }
+
+    #[test]
+    fn auto_enrollment_accumulates_twelve_seconds_and_rejects_unclean_takes() {
+        let gate = VoiceLockGate::new();
+        let device_uid = Some("BuiltInMicrophoneDevice");
+
+        let short = VoiceLockAudioStats {
+            rms_dbfs: -22.0,
+            voicing_ratio: 12.0,
+            spectral_flatness: 0.05,
+            voiced_seconds: 1.2,
+        };
+        let quiet = VoiceLockAudioStats {
+            rms_dbfs: -52.0,
+            voicing_ratio: 12.0,
+            spectral_flatness: 0.05,
+            voiced_seconds: 3.0,
+        };
+        let whisper = VoiceLockAudioStats {
+            rms_dbfs: -25.0,
+            voicing_ratio: 0.4,
+            spectral_flatness: 0.45,
+            voiced_seconds: 3.0,
+        };
+        let noisy = VoiceLockAudioStats {
+            rms_dbfs: -24.0,
+            voicing_ratio: 3.2,
+            spectral_flatness: 0.18,
+            voiced_seconds: 3.0,
+        };
+        let clean = VoiceLockAudioStats {
+            rms_dbfs: -22.0,
+            voicing_ratio: 11.5,
+            spectral_flatness: 0.06,
+            voiced_seconds: 4.0,
+        };
+
+        assert!(!gate.is_clean_enrollment_candidate(&short));
+        assert!(!gate.is_clean_enrollment_candidate(&quiet));
+        assert!(!gate.is_clean_enrollment_candidate(&whisper));
+        assert!(!gate.is_clean_enrollment_candidate(&noisy));
+        assert!(gate.is_clean_enrollment_candidate(&clean));
+
+        assert!(gate
+            .enroll(
+                None,
+                &unit_vector(0, 0.0),
+                &short,
+                device_uid,
+                "2026-12-10T00:00:00Z"
+            )
+            .is_none());
+        assert!(gate
+            .enroll(
+                None,
+                &unit_vector(0, 0.0),
+                &whisper,
+                device_uid,
+                "2026-12-10T00:00:00Z"
+            )
+            .is_none());
+        assert!(gate
+            .enroll(
+                None,
+                &[1.0, 0.0, 0.0],
+                &clean,
+                device_uid,
+                "2026-12-10T00:00:00Z"
+            )
+            .is_none());
+
+        let mut profile: Option<VoiceLockProfile> = None;
+        for i in 0..3 {
+            let emb = unit_vector(0, i as f32 * 0.01);
+            profile = gate.enroll(
+                profile.as_ref(),
+                &emb,
+                &clean,
+                device_uid,
+                format!("2026-12-10T00:00:0{i}Z"),
+            );
+            let p = profile.as_ref().expect("enrollment succeeds");
+            if i < 2 {
+                assert!(!p.is_ready(), "must remain not ready below 12.0 s");
+            }
+        }
+
+        let enrolled = profile.expect("completed profile");
+        assert!(enrolled.is_ready());
+        assert!((enrolled.enrolled_seconds - 12.0).abs() < 1e-3);
+        assert_eq!(enrolled.sample_count, 3);
+        assert_eq!(enrolled.enrolled_device_uid.as_deref(), device_uid);
+        assert_eq!(enrolled.embedding.len(), EMBEDDING_DIMENSION);
+
+        let norm = enrolled
+            .embedding
+            .iter()
+            .map(|&v| v * v)
+            .sum::<f32>()
+            .sqrt();
+        assert!((norm - 1.0).abs() < 1e-4);
+
+        // Once ready on the same microphone, further takes do not drift the profile.
+        let after_ready = gate
+            .enroll(
+                Some(&enrolled),
+                &unit_vector(5, 0.0),
+                &clean,
+                device_uid,
+                "2026-12-10T00:01:00Z",
+            )
+            .expect("returns existing");
+        assert_eq!(after_ready, enrolled);
+    }
+
+    #[test]
+    fn gate_rejects_stranger_and_keeps_user_and_overlap_at_theta_zero_point_two_zero() {
+        let gate = VoiceLockGate::new();
+        assert!((gate.theta - 0.20).abs() < 1e-6);
+
+        let device_uid = Some("BuiltInMicrophoneDevice");
+        let ready = VoiceLockProfile {
+            embedding: unit_vector(0, 0.0),
+            enrolled_seconds: 12.5,
+            sample_count: 4,
+            enrolled_device_uid: device_uid.map(str::to_string),
+            updated_at: "2026-12-10T00:00:00Z".into(),
+        };
+        let normal = VoiceLockAudioStats {
+            rms_dbfs: -26.0,
+            voicing_ratio: 9.0,
+            spectral_flatness: 0.08,
+            voiced_seconds: 2.5,
+        };
+
+        // Stranger pause clip (< 0.20) -> suppress.
+        let stranger = gate.evaluate(&normal, Some(0.09), Some(0.09), device_uid, Some(&ready));
+        assert_eq!(
+            stranger,
+            VoiceLockDecision::SuppressStranger { score: 0.09 }
+        );
+        assert!(!stranger.should_keep());
+
+        // Same-speaker speech (>= 0.20) -> 0% dropped clips.
+        for sim in [0.20_f32, 0.35, 0.62, 0.78, 0.94] {
+            let decision = gate.evaluate(&normal, Some(sim), Some(sim), device_uid, Some(&ready));
+            assert_eq!(
+                decision,
+                VoiceLockDecision::Keep(VoiceLockKeepReason::SpeakerMatched)
+            );
+            assert!(decision.should_keep());
+        }
+
+        // Overlap take (whole < 0.20, one 2 s sub-window >= 0.20) -> keep.
+        let overlap = gate.evaluate(&normal, Some(0.12), Some(0.36), device_uid, Some(&ready));
+        assert_eq!(
+            overlap,
+            VoiceLockDecision::Keep(VoiceLockKeepReason::SpeakerMatched)
+        );
+    }
+
+    #[test]
+    fn all_fail_open_safety_gates_keep_speech_even_with_low_similarity() {
+        let gate = VoiceLockGate::new();
+        let built_in = Some("BuiltInMicrophoneDevice");
+        let headset = Some("USB-Headset-Input");
+        let ready = VoiceLockProfile {
+            embedding: unit_vector(0, 0.0),
+            enrolled_seconds: 14.0,
+            sample_count: 5,
+            enrolled_device_uid: built_in.map(str::to_string),
+            updated_at: "2026-12-10T00:00:00Z".into(),
+        };
+        let normal = VoiceLockAudioStats {
+            rms_dbfs: -25.0,
+            voicing_ratio: 10.0,
+            spectral_flatness: 0.07,
+            voiced_seconds: 2.0,
+        };
+
+        // 1. Incomplete enrollment (< 12s) or absent profile -> fail-open.
+        let partial = VoiceLockProfile {
+            enrolled_seconds: 11.9,
+            ..ready.clone()
+        };
+        assert_eq!(
+            gate.evaluate(&normal, Some(0.01), Some(0.01), built_in, Some(&partial)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::ProfileNotReady)
+        );
+        assert_eq!(
+            gate.evaluate(&normal, Some(0.01), Some(0.01), built_in, None),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::ProfileNotReady)
+        );
+
+        // 2. Short utterance (< 0.45s) -> fail-open.
+        let short = VoiceLockAudioStats {
+            voiced_seconds: 0.44,
+            ..normal
+        };
+        assert_eq!(
+            gate.evaluate(&short, Some(0.01), Some(0.01), built_in, Some(&ready)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::TooShort)
+        );
+
+        // 3. Digital silence (< -78 dBFS) -> fail-open.
+        let too_quiet = VoiceLockAudioStats {
+            rms_dbfs: -78.5,
+            ..normal
+        };
+        assert_eq!(
+            gate.evaluate(&too_quiet, Some(0.01), Some(0.01), built_in, Some(&ready)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::TooQuiet)
+        );
+
+        // 4. Whisper spectral profile -> fail-open.
+        let whisper = VoiceLockAudioStats {
+            rms_dbfs: -38.0,
+            voicing_ratio: 0.60,
+            spectral_flatness: 0.31,
+            voiced_seconds: 2.2,
+        };
+        assert_eq!(
+            gate.evaluate(&whisper, Some(0.01), Some(0.01), built_in, Some(&ready)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::WhisperProfile)
+        );
+
+        // 5. Microphone change -> fail-open and clean re-adaptation.
+        assert_eq!(
+            gate.evaluate(&normal, Some(0.01), Some(0.01), headset, Some(&ready)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::MicrophoneChanged)
+        );
+        let readapting = gate
+            .enroll(
+                Some(&ready),
+                &unit_vector(2, 0.0),
+                &VoiceLockAudioStats {
+                    rms_dbfs: -22.0,
+                    voicing_ratio: 8.0,
+                    spectral_flatness: 0.06,
+                    voiced_seconds: 3.5,
+                },
+                headset,
+                "2026-12-10T00:02:00Z",
+            )
+            .expect("starts fresh enrollment on new mic");
+        assert_eq!(readapting.enrolled_device_uid.as_deref(), headset);
+        assert!((readapting.enrolled_seconds - 3.5).abs() < 1e-3);
+        assert_eq!(readapting.sample_count, 1);
+        assert!(!readapting.is_ready());
+
+        // 6. Unavailable similarity / embedding runtime -> fail-open.
+        assert_eq!(
+            gate.evaluate(&normal, None, None, built_in, Some(&ready)),
+            VoiceLockDecision::Keep(VoiceLockKeepReason::SimilarityUnavailable)
+        );
+    }
+
+    #[test]
+    fn embedder_similarity_handles_amplitude_invariance_subwindows_and_unavailable_runtime() {
+        let user_vec = unit_vector(0, 0.0);
+        let stranger_vec = unit_vector(1, 0.0);
+
+        // Unavailable embedder fails open.
+        let samples = voiced_speech_signal(4.0, 0.20, 160.0);
+        assert!(UnavailableEmbedder
+            .similarity(&samples, &user_vec)
+            .is_none());
+
+        // Amplitude-invariant embedder: quiet (-30 dB) copy keeps high similarity.
+        let amplitude_invariant = StubEmbedder(|clip: &[f32]| {
+            // Compute normalized spectral signature independent of gain.
+            let peak = clip.iter().map(|s| s.abs()).fold(0.0_f32, f32::max);
+            if peak < 1e-6 {
+                return None;
+            }
+            let first_nonzero = clip.iter().copied().find(|s| s.abs() > peak * 0.1)?;
+            let sign = if first_nonzero >= 0.0 { 1.0 } else { -1.0 };
+            let mut v = vec![0.0_f32; EMBEDDING_DIMENSION];
+            v[0] = sign;
+            l2_normalize(&v)
+        });
+        let quiet_copy: Vec<f32> = samples.iter().map(|&s| s * 0.03).collect();
+        let sim = amplitude_invariant
+            .similarity(&quiet_copy, &user_vec)
+            .expect("quiet speech produces similarity");
+        assert!(sim.whole >= 0.99);
+
+        // Overlap clip: first half stranger, second half user -> sub-window saves the take!
+        let mut overlap = vec![-0.2_f32; SAMPLE_RATE as usize * 2];
+        overlap.extend(vec![0.2_f32; SAMPLE_RATE as usize * 2]);
+        let overlap_embedder = StubEmbedder(move |clip: &[f32]| {
+            let mean: f32 = clip.iter().sum::<f32>() / clip.len().max(1) as f32;
+            if mean > 0.05 {
+                Some(user_vec.clone())
+            } else {
+                Some(stranger_vec.clone())
+            }
+        });
+        let overlap_sim = overlap_embedder
+            .similarity(&overlap, &unit_vector(0, 0.0))
+            .expect("overlap similarity");
+        assert!(overlap_sim.whole < DEFAULT_THETA);
+        assert!(overlap_sim.max_sub_window >= 0.99);
+    }
+
+    #[test]
+    fn profile_json_matches_macos_schema() {
+        let profile = VoiceLockProfile {
+            embedding: unit_vector(3, 0.0),
+            enrolled_seconds: 12.5,
+            sample_count: 4,
+            enrolled_device_uid: Some("BuiltInMicrophoneDevice".into()),
+            updated_at: "2026-12-10T17:00:00Z".into(),
+        };
+        let value = serde_json::to_value(&profile).expect("serializes");
+        assert_eq!(value["enrolledDeviceUID"], "BuiltInMicrophoneDevice");
+        assert_eq!(value["enrolledSeconds"], 12.5);
+        assert_eq!(value["sampleCount"], 4);
+        assert_eq!(value["updatedAt"], "2026-12-10T17:00:00Z");
+        let round_trip: VoiceLockProfile = serde_json::from_value(value).expect("deserializes");
+        assert_eq!(round_trip, profile);
+    }
+}

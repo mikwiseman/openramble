@@ -300,4 +300,12 @@
     <string name="notification_channel_recording">Snimanje diktata</string>
     <string name="notification_recording_title">Slušam na ovom telefonu</string>
     <string name="notification_recording_text">Vaš glas ostaje na ovom telefonu.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock je zanemario drugog govornika.</string>
+    <string name="settings_voice_lock">Voice Lock — slušaj samo moj glas</string>
+    <string name="settings_voice_lock_note">Lokalno uči vaš glas nakon 12 sekundi uobičajenog diktiranja i zanemaruje druge glasove tijekom stanki.</string>
+    <string name="settings_voice_lock_active">Aktivno · pohranjeno samo na ovom telefonu.</string>
+    <string name="settings_voice_lock_learning">Učenje vašeg glasa: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokalni model govornika još nije instaliran. Diktiranje ostaje otvoreno dok ne bude spreman.</string>
+    <string name="settings_voice_lock_reset">Poništi glasovni profil</string>
 </resources>

@@ -214,5 +214,12 @@
   "take.paste": "Waħħal",
   "take.copy": "Ikkopja",
   "take.later": "Aktar tard",
-  "take.laterKeeps": "Iżomm il-kliem fl-istorja"
+  "take.laterKeeps": "Iżomm il-kliem fl-istorja",
+
+  "voiceLock.toggle": "Voice Lock — isma’ leħni biss",
+  "voiceLock.note": "Jitgħallem leħnek lokalment wara 12-il sekonda ta’ dittatura normali u jinjora ilħna oħra waqt il-waqfiet.",
+  "voiceLock.active": "Attiv · maħżun fuq dan il-kompjuter biss.",
+  "voiceLock.learning": "Qed jitgħallem leħnek: {learned} / 12 s",
+  "voiceLock.modelMissing": "Il-mudell lokali tal-kelliem għadu mhux installat. Id-dittatura tibqa’ miftuħa sakemm ikun lest.",
+  "voiceLock.reset": "Irrisettja l-profil tal-vuċi"
 }

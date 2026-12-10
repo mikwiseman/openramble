@@ -214,5 +214,12 @@
   "take.paste": "Pegar",
   "take.copy": "Copiar",
   "take.later": "Más tarde",
-  "take.laterKeeps": "Conserva las palabras en el historial"
+  "take.laterKeeps": "Conserva las palabras en el historial",
+
+  "voiceLock.toggle": "Voice Lock — escuchar solo mi voz",
+  "voiceLock.note": "Aprende tu voz localmente tras 12 segundos de dictado normal e ignora otras voces durante las pausas.",
+  "voiceLock.active": "Activo · guardado solo en este ordenador.",
+  "voiceLock.learning": "Aprendiendo tu voz: {learned} / 12 s",
+  "voiceLock.modelMissing": "El modelo local de voz aún no está instalado. El dictado sigue abierto hasta que esté listo.",
+  "voiceLock.reset": "Restablecer huella de voz"
 }

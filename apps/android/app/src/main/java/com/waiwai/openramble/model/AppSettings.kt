@@ -11,6 +11,7 @@ data class SettingsState(
     val proseMode: Boolean = true,
     val spokenCorrections: Boolean = true,
     val includeStarterDictionary: Boolean = true,
+    val voiceLockEnabled: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
 )
 
@@ -26,6 +27,7 @@ class AppSettings(context: Context) {
         proseMode = prefs.getBoolean(KEY_PROSE_MODE, true),
         spokenCorrections = prefs.getBoolean(KEY_SPOKEN_CORRECTIONS, true),
         includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
+        voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
     )
 
@@ -54,6 +56,11 @@ class AppSettings(context: Context) {
         it.copy(includeStarterDictionary = enabled)
     }
 
+    fun setVoiceLockEnabled(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_VOICE_LOCK, enabled).apply()
+        it.copy(voiceLockEnabled = enabled)
+    }
+
     fun setMaxTakesLimit(limit: Int) = update {
         prefs.edit().putInt(KEY_MAX_TAKES, limit).apply()
         it.copy(maxTakesLimit = limit)
@@ -69,6 +76,7 @@ class AppSettings(context: Context) {
         private const val KEY_PROSE_MODE = "prose_mode"
         private const val KEY_SPOKEN_CORRECTIONS = "spoken_corrections"
         private const val KEY_STARTER_DICT = "include_starter_dictionary"
+        private const val KEY_VOICE_LOCK = "voice_lock_enabled"
         private const val KEY_MAX_TAKES = "max_takes_limit"
     }
 }

@@ -30,6 +30,25 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: $dictation.voiceLockEnabled) {
+                        row("Voice Lock — Only hear my voice", tool: "ic-microphone")
+                    }
+                    .tint(Self.switchOn)
+
+                    if dictation.voiceLockEnabled && !diarization.isReady {
+                        speakers
+                    } else if dictation.voiceLockProfile != nil {
+                        Button(role: .destructive) {
+                            dictation.resetVoiceLockProfile()
+                        } label: {
+                            row("Reset Voiceprint", tool: "ic-delete")
+                        }
+                    }
+                } footer: {
+                    noteText(Text(verbatim: voiceLockFooter))
+                }
+
+                Section {
                     NavigationLink {
                         WordsView()
                     } label: {
@@ -214,6 +233,23 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var voiceLockFooter: String {
+        guard dictation.voiceLockEnabled else {
+            return String(localized: "Learns your voice locally after 12 seconds of dictation in the app and ignores other voices during pauses.")
+        }
+        if !diarization.isReady {
+            return String(localized: "Download the optional speaker model to activate Voice Lock. Dictation stays open until it is ready.")
+        }
+        if let profile = dictation.voiceLockProfile, profile.isReady {
+            return String(localized: "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup.")
+        }
+        let learned = Int(min(
+            VoiceLockGate.defaultRequiredEnrolledSeconds,
+            dictation.voiceLockProfile?.enrolledSeconds ?? 0
+        ).rounded(.down))
+        return String(localized: "Learning your voice: \(learned) / 12 s. Dictate normally; activates automatically at 12 s.")
     }
 
     private func row(_ title: LocalizedStringKey, tool: String) -> some View {

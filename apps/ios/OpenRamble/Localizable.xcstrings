@@ -4826,6 +4826,166 @@
         }
       }
     },
+    "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активно. Гласовият ви профил остава на този iPhone и е изключен от iCloud Backup."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivní. Váš hlasový otisk zůstává v tomto iPhonu a je vyloučen ze zálohování na iCloud."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv. Din stemmeprofil bliver på denne iPhone og er udelukket fra iCloud-sikkerhedskopi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv. Dein Stimmprofil bleibt auf diesem iPhone und ist vom iCloud-Backup ausgeschlossen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενεργό. Το φωνητικό σας προφίλ μένει σε αυτό το iPhone και εξαιρείται από το iCloud Backup."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activo. Tu huella de voz permanece en este iPhone y queda excluida de la copia de iCloud."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiivne. Su hääleprofiil jääb sellesse iPhone’i ja on iCloudi varundusest välja arvatud."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytössä. Ääniprofiilisi pysyy tässä iPhonessa eikä sitä varmuuskopioida iCloudiin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actif. Votre empreinte vocale reste sur cet iPhone et est exclue de la sauvegarde iCloud."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פעיל. טביעת הקול שלך נשארת ב-iPhone זה ואינה כלולה בגיבוי iCloud."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivno. Vaš glasovni profil ostaje na ovom iPhoneu i isključen je iz iCloud sigurnosne kopije."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktív. A hangprofilod ezen az iPhone-on marad, és nem kerül be az iCloud biztonsági mentésbe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivo. La tua impronta vocale resta su questo iPhone ed è esclusa dal backup di iCloud."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktyvu. Jūsų balso profilis lieka šiame iPhone ir neįtraukiamas į iCloud atsarginę kopiją."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktīvs. Jūsu balss profils paliek šajā iPhone un tiek izslēgts no iCloud dublēšanas."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiv. Il-profil tal-vuċi tiegħek jibqa’ fuq dan l-iPhone u hu eskluż mill-iCloud Backup."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actief. Je stemprofiel blijft op deze iPhone en wordt uitgesloten van iCloud-reservekopieën."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywne. Twój profil głosu pozostaje na tym iPhonie i jest wykluczony z kopii zapasowej iCloud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativo. Seu perfil de voz fica neste iPhone e é excluído do Backup do iCloud."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activ. Amprenta ta vocală rămâne pe acest iPhone și este exclusă din backupul iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активно. Ваш голосовой профиль хранится только на этом iPhone и исключён из резервной копии iCloud."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktívne. Váš hlasový profil zostáva v tomto iPhone a je vylúčený zo zálohy iCloud."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivno. Vaš glasovni profil ostane v tem iPhonu in je izključen iz varnostne kopije iCloud."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv. Din röstprofil stannar på den här iPhonen och ingår inte i iCloud-säkerhetskopiering."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активно. Ваш голосовий профіль залишається на цьому iPhone і виключений із резервної копії iCloud."
+          }
+        }
+      }
+    },
     "Add from a File" : {
       "localizations" : {
         "bg" : {
@@ -10370,6 +10530,166 @@
         }
       }
     },
+    "Download the optional speaker model to activate Voice Lock. Dictation stays open until it is ready." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изтеглете незадължителния гласов модел, за да активирате Voice Lock. Диктовката остава отворена, докато е готов."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stáhněte volitelný hlasový model pro aktivaci Voice Lock. Diktování zůstává otevřené, dokud nebude připraven."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hent den valgfrie talermodel for at aktivere Voice Lock. Diktering forbliver åben, indtil den er klar."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade das optionale Sprechermodell herunter, um Voice Lock zu aktivieren. Das Diktieren bleibt offen, bis es bereit ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κατεβάστε το προαιρετικό μοντέλο ομιλητή για να ενεργοποιήσετε το Voice Lock. Η υπαγόρευση παραμένει ανοιχτή μέχρι να είναι έτοιμο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download the optional speaker model to activate Voice Lock. Dictation stays open until it is ready."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga el modelo de voz opcional para activar Voice Lock. El dictado sigue abierto hasta que esté listo."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laadi alla valikuline kõnelejamudel, et Voice Lock aktiveerida. Dikteerimine jääb avatuks, kuni see on valmis."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataa valinnainen puhujamalli aktivoidaksesi Voice Lockin. Sanelu pysyy avoinna, kunnes se on valmis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez le modèle de locuteur facultatif pour activer Voice Lock. La dictée reste ouverte jusqu’à ce qu’il soit prêt."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הורד את מודל הדובר האופציונלי כדי להפעיל את Voice Lock. ההכתבה נשארת פתוחה עד שיהיה מוכן."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preuzmite neobavezni model govornika kako biste aktivirali Voice Lock. Diktiranje ostaje otvoreno dok ne bude spreman."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Töltsd le az opcionális beszélőmodellt a Voice Lock aktiválásához. A diktálás nyitva marad, amíg el nem készül."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica il modello vocale facoltativo per attivare Voice Lock. La dettatura resta aperta finché non è pronto."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atsisiųskite pasirenkamą kalbėtojo modelį, kad suaktyvintumėte Voice Lock. Diktavimas lieka atviras, kol jis bus paruoštas."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejupielādējiet izvēles runātāja modeli, lai aktivizētu Voice Lock. Diktēšana paliek atvērta, līdz tas būs gatavs."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niżżel il-mudell fakultattiv tal-kelliem biex tattiva Voice Lock. Id-dittatura tibqa’ miftuħa sakemm ikun lest."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download het optionele sprekermodel om Voice Lock te activeren. Dicteren blijft open totdat het klaar is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz opcjonalny model mówcy, aby aktywować Voice Lock. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixe o modelo de locutor opcional para ativar o Voice Lock. O ditado permanece aberto até ficar pronto."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarcă modelul opțional de vorbitor pentru a activa Voice Lock. Dictarea rămâne deschisă până când este gata."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузите дополнительную модель голоса, чтобы включить Voice Lock. Диктовка остаётся открытой, пока она не готова."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stiahnite si voliteľný model hovorcu na aktiváciu Voice Lock. Diktovanie zostáva otvorené, kým nebude pripravený."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenesite izbirni model govorca za aktivacijo Voice Lock. Narekovanje ostane odprto, dokler ni pripravljen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hämta den valfria talarmodellen för att aktivera Voice Lock. Diktering förblir öppen tills den är klar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажте додаткову модель голосу, щоб увімкнути Voice Lock. Диктування залишається відкритим, доки вона не готова."
+          }
+        }
+      }
+    },
     "Download, %@" : {
       "localizations" : {
         "bg" : {
@@ -14986,6 +15306,326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Останнє диктування"
+          }
+        }
+      }
+    },
+    "Learning your voice: %lld / 12 s. Dictate normally; activates automatically at 12 s." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изучаване на гласа ви: %lld / 12 с. Диктувайте нормално; активира се автоматично на 12 с."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Učení vašeho hlasu: %lld / 12 s. Diktujte běžně; aktivuje se automaticky po 12 s."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lærer din stemme: %lld / 12 s. Diktér normalt; aktiveres automatisk ved 12 s."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernt deine Stimme: %lld / 12 s. Diktiere normal weiter; wird bei 12 s automatisch aktiv."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκμάθηση της φωνής σας: %lld / 12 δ. Υπαγορεύστε κανονικά· ενεργοποιείται αυτόματα στα 12 δ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Learning your voice: %lld / 12 s. Dictate normally; activates automatically at 12 s."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprendiendo tu voz: %lld / 12 s. Dicta normalmente; se activa automáticamente a los 12 s."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hääle õppimine: %lld / 12 s. Dikteeri tavaliselt; aktiveerub automaatselt 12 s täitumisel."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opitaan ääntäsi: %lld / 12 s. Sanele normaalisti; aktivoituu automaattisesti 12 s kohdalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprentissage de votre voix : %lld / 12 s. Dictez normalement ; s’active automatiquement à 12 s."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לומד את הקול שלך: %lld / 12 שניות. הכתב כרגיל; מופעל אוטומטית לאחר 12 שניות."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Učenje vašeg glasa: %lld / 12 s. Diktirajte uobičajeno; automatski se aktivira nakon 12 s."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangod tanulása: %lld / 12 mp. Diktálj normálisan; 12 mp-nél automatikusan aktiválódik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprendimento della voce: %lld / 12 s. Detta normalmente; si attiva automaticamente a 12 s."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mokosi jūsų balso: %lld / 12 s. Diktuokite įprastai; įsijungia automatiškai pasiekus 12 s."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apgūst jūsu balsi: %lld / 12 s. Diktējiet parasti; aktivizējas automātiski pie 12 s."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qed jitgħallem leħnek: %lld / 12 s. Iddetta normalment; jattiva awtomatikament f’12 s."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je stem leren: %lld / 12 s. Dicteer normaal; wordt automatisch actief bij 12 s."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uczenie się twojego głosu: %lld / 12 s. Dyktuj normalnie; włączy się automatycznie po 12 s."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprendendo sua voz: %lld / 12 s. Dite normalmente; ativa automaticamente aos 12 s."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Îți învață vocea: %lld / 12 s. Dictează normal; se activează automat la 12 s."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изучение голоса: %lld / 12 с. Диктуйте как обычно; включится автоматически на 12 с."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Učenie vášho hlasu: %lld / 12 s. Diktujte bežne; aktivuje sa automaticky po 12 s."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Učenje vašega glasu: %lld / 12 s. Narekujte običajno; samodejno se aktivira pri 12 s."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lär sig din röst: %lld / 12 s. Diktera som vanligt; aktiveras automatiskt vid 12 s."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вивчення голосу: %lld / 12 с. Диктуйте як зазвичай; активується автоматично на 12 с."
+          }
+        }
+      }
+    },
+    "Learns your voice locally after 12 seconds of dictation in the app and ignores other voices during pauses." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Научава гласа ви локално след 12 секунди диктовка в приложението и игнорира други гласове по време на паузи."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naučí se váš hlas lokálně po 12 sekundách diktování v aplikaci a během pauz ignoruje cizí hlasy."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lærer din stemme lokalt efter 12 sekunders diktering i appen og ignorerer andre stemmer i pauser."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernt deine Stimme lokal nach 12 Sekunden Diktieren in der App und ignoriert andere Stimmen in Pausen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μαθαίνει τη φωνή σας τοπικά μετά από 12 δευτερόλεπτα υπαγόρευσης στην εφαρμογή και αγνοεί άλλες φωνές στις παύσεις."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Learns your voice locally after 12 seconds of dictation in the app and ignores other voices during pauses."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprende tu voz localmente tras 12 segundos de dictado en la app e ignora otras voces durante las pausas."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Õpib su hääle kohapeal selgeks 12 sekundi rakenduses dikteerimisega ja eirab pauside ajal teisi hääli."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppii äänesi paikallisesti 12 sekunnin sanelun jälkeen sovelluksessa ja ohittaa muut äänet tauoilla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprend votre voix localement après 12 secondes de dictée dans l’app et ignore les autres voix pendant les pauses."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לומד את הקול שלך מקומית לאחר 12 שניות של הכתבה באפליקציה ומתעלם מקולות אחרים בהפסקות."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokalno uči vaš glas nakon 12 sekundi diktiranja u aplikaciji i zanemaruje druge glasove tijekom stanki."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 másodperc alkalmazáson belüli diktálás után helyben megtanulja a hangodat, és a szünetekben figyelmen kívül hagyja mások hangját."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impara la tua voce localmente dopo 12 secondi di dettatura nell’app e ignora altre voci durante le pause."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokaliai išmoksta jūsų balsą po 12 sekundžių diktavimo programėlėje ir per pauzes ignoruoja kitus balsus."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokāli apgūst jūsu balsi pēc 12 sekundēm diktēšanas lietotnē un pauzēs ignorē citas balsis."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jitgħallem leħnek lokalment wara 12-il sekonda ta’ dittatura fl-app u jinjora ilħna oħra waqt il-waqfiet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leert je stem lokaal na 12 seconden dicteren in de app en negeert andere stemmen tijdens pauzes."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokalnie uczy się twojego głosu po 12 sekundach dyktowania w aplikacji i ignoruje inne głosy podczas pauz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprende sua voz localmente após 12 segundos de ditado no app e ignora outras vozes durante pausas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Îți învață vocea local după 12 secunde de dictare în aplicație și ignoră alte voci în timpul pauzelor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Локально запоминает ваш голос за 12 секунд диктовки в приложении и игнорирует чужие голоса во время пауз."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokálne sa naučí váš hlas po 12 sekundách diktovania v aplikácii a počas prestávok ignoruje iné hlasy."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokalno se nauči vašega glasu po 12 sekundah narekovanja v aplikaciji in med premori prezre druge glasove."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lär sig din röst lokalt efter 12 sekunders diktering i appen och ignorerar andra röster under pauser."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Локально запам’ятовує ваш голос за 12 секунд диктування в застосунку та ігнорує чужі голоси під час пауз."
           }
         }
       }
@@ -22378,6 +23018,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показати знайомство ще раз"
+          }
+        }
+      }
+    },
+    "Reset Voiceprint" : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нулиране на гласовия профил"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat hlasový otisk"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nulstil stemmeprofil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmprofil zurücksetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επαναφορά φωνητικού προφίλ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reset Voiceprint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer huella de voz"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähtesta hääleprofiil"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nollaa ääniprofiili"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser l’empreinte vocale"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איפוס טביעת הקול"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poništi glasovni profil"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangprofil törlése"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reimposta impronta vocale"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atkurti balso profilį"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atiestatīt balss profilu"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Irrisettja l-profil tal-vuċi"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stemprofiel wissen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zresetuj profil głosu"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir perfil de voz"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resetează amprenta vocală"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить голосовой профиль"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnoviť hlasový profil"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponastavi glasovni profil"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återställ röstprofil"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скинути голосовий профіль"
           }
         }
       }
@@ -37639,6 +38439,326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Починайте диктування через Siri або створіть швидку команду, яка без інтернету перетворює будь-який аудіофайл на текст."
+          }
+        }
+      }
+    },
+    "Voice Lock ignored another speaker." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock игнорира друг говорещ."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignoroval jiného mluvčího."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignorerede en anden taler."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock hat eine andere Stimme ignoriert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Voice Lock αγνόησε έναν άλλο ομιλητή."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Voice Lock ignored another speaker."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignoró a otro hablante."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock eiras teist kõnelejat."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ohitti toisen puhujan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock a ignoré une autre voix."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock התעלם מדובר אחר."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock je zanemario drugog govornika."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Voice Lock figyelmen kívül hagyott egy másik beszélőt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ha ignorato un’altra voce."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignoravo kitą kalbėtoją."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignorēja citu runātāju."
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock injora kelliem ieħor."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock heeft een andere spreker genegeerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock zignorował innego mówcę."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Voice Lock ignorou outra voz."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock a ignorat un alt vorbitor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock проигнорировал чужой голос."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignoroval iného hovorcu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock je prezrl drugega govorca."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock ignorerade en annan talare."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock проігнорував чужий голос."
+          }
+        }
+      }
+    },
+    "Voice Lock — Only hear my voice" : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — чувай само моя глас"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — slyšet jen můj hlas"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — hør kun min stemme"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — nur meine Stimme hören"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — να ακούει μόνο τη φωνή μου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Voice Lock — Only hear my voice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — escuchar solo mi voz"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — kuula ainult minu häält"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — kuuntele vain omaa ääntäni"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — n’écouter que ma voix"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — לשמוע רק את הקול שלי"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — slušaj samo moj glas"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — csak a hangomat hallja"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — ascolta solo la mia voce"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — girdėti tik mano balsą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — dzirdēt tikai manu balsi"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — isma’ leħni biss"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — hoor alleen mijn stem"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — słysz tylko mój głos"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — ouvir apenas minha voz"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — ascultă doar vocea mea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — слышать только мой голос"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — počuť len môj hlas"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — poslušaj samo moj glas"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — hör bara min röst"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Lock — чути лише мій голос"
           }
         }
       }

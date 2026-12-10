@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Registrazione della dettatura</string>
     <string name="notification_recording_title">In ascolto su questo telefono</string>
     <string name="notification_recording_text">La tua voce resta su questo telefono.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ha ignorato un’altra voce.</string>
+    <string name="settings_voice_lock">Voice Lock — ascolta solo la mia voce</string>
+    <string name="settings_voice_lock_note">Impara la tua voce localmente dopo 12 secondi di dettatura normale e ignora altre voci durante le pause.</string>
+    <string name="settings_voice_lock_active">Attivo · salvato solo su questo telefono.</string>
+    <string name="settings_voice_lock_learning">Apprendimento della voce: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Il modello vocale locale non è ancora installato. La dettatura resta aperta finché non è pronto.</string>
+    <string name="settings_voice_lock_reset">Reimposta impronta vocale</string>
 </resources>

@@ -19,6 +19,9 @@ protocol VoiceRecording: AnyObject {
     /// Whether recording can start without asking the person first, which
     /// an intent running in the background cannot do.
     var isAllowed: Bool { get }
+    /// Stable identifier of the active input route (built-in mic, AirPods,
+    /// wired headset) so Voice Lock fails open cleanly on microphone switches.
+    var activeInputDeviceUID: String? { get }
 }
 
 /// The iPhone's microphone.
@@ -38,6 +41,10 @@ final class MicrophoneRecorder: VoiceRecording {
 
     var isAllowed: Bool {
         AVAudioApplication.shared.recordPermission == .granted
+    }
+
+    var activeInputDeviceUID: String? {
+        AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
     }
 
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
@@ -156,6 +163,7 @@ final class MicrophoneRecorder: VoiceRecording {
 final class ReplayRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
     let isAllowed = true
+    var activeInputDeviceUID: String? { "ReplayRecorder" }
     private let source: URL
     private var writer: WaveFileWriter?
     private var continuation: AsyncStream<[Float]>.Continuation?

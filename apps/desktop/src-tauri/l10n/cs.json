@@ -214,5 +214,12 @@
   "take.paste": "Vložit",
   "take.copy": "Zkopírovat",
   "take.later": "Později",
-  "take.laterKeeps": "Uloží slova do historie"
+  "take.laterKeeps": "Uloží slova do historie",
+
+  "voiceLock.toggle": "Voice Lock — slyšet jen můj hlas",
+  "voiceLock.note": "Naučí se váš hlas lokálně po 12 sekundách běžného diktování a během pauz ignoruje cizí hlasy.",
+  "voiceLock.active": "Aktivní · uloženo pouze v tomto počítači.",
+  "voiceLock.learning": "Učení vašeho hlasu: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokální hlasový model ještě není nainstalován. Diktování zůstává otevřené, dokud nebude připraven.",
+  "voiceLock.reset": "Smazat hlasový otisk"
 }

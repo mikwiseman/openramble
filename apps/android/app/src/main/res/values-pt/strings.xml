@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Gravação de ditado</string>
     <string name="notification_recording_title">Ouvindo neste celular</string>
     <string name="notification_recording_text">Sua voz fica neste celular.</string>
+
+    <string name="notice_voice_lock_ignored">O Voice Lock ignorou outra voz.</string>
+    <string name="settings_voice_lock">Voice Lock — ouvir apenas minha voz</string>
+    <string name="settings_voice_lock_note">Aprende sua voz localmente após 12 segundos de ditado normal e ignora outras vozes durante pausas.</string>
+    <string name="settings_voice_lock_active">Ativo · armazenado apenas neste celular.</string>
+    <string name="settings_voice_lock_learning">Aprendendo sua voz: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">O modelo local de locutor ainda não está instalado. O ditado permanece aberto até ficar pronto.</string>
+    <string name="settings_voice_lock_reset">Redefinir perfil de voz</string>
 </resources>

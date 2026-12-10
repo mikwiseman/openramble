@@ -244,5 +244,12 @@
   "take.paste": "Paste",
   "take.copy": "Copy",
   "take.later": "Later",
-  "take.laterKeeps": "Keeps the words in history"
+  "take.laterKeeps": "Keeps the words in history",
+
+  "voiceLock.toggle": "Voice Lock — Only hear my voice",
+  "voiceLock.note": "Learns your voice locally after 12 seconds of normal dictation and ignores other voices during pauses.",
+  "voiceLock.active": "Active · stored only on this computer.",
+  "voiceLock.learning": "Learning your voice: {learned} / 12 s",
+  "voiceLock.modelMissing": "Local speaker model not installed yet. Dictation stays open until it is ready.",
+  "voiceLock.reset": "Reset voiceprint"
 }
