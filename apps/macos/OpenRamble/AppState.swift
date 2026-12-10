@@ -2036,7 +2036,13 @@ public final class AppState: ObservableObject {
             }
             controller.onTakeFinished = { [weak self] text, audio, target in
                 guard let self,
-                      self.archive(text: text, audio: audio, appCategory: PromptModePolicy.category(for: target))
+                      self.archive(
+                          text: text,
+                          audio: audio,
+                          appCategory: PromptModePolicy.category(for: target),
+                          appName: target?.localizedName,
+                          language: self.keyboardLanguages().current
+                      )
                 else { return false }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
@@ -2329,11 +2335,22 @@ public final class AppState: ObservableObject {
     /// Failures here are reported rather than swallowed. A history that
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
-    private func archive(text: String, audio: URL, appCategory: ApplicationCategory) -> Bool {
+    private func archive(
+        text: String,
+        audio: URL,
+        appCategory: ApplicationCategory,
+        appName: String? = nil,
+        language: String? = nil
+    ) -> Bool {
         guard let historyStore else { return false }
         do {
             history = try historyStore.record(
-                text: text, audio: audio, limit: historyLimit, appCategory: appCategory
+                text: text,
+                audio: audio,
+                limit: historyLimit,
+                appCategory: appCategory,
+                language: language,
+                appName: appName
             )
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
@@ -2348,6 +2365,14 @@ public final class AppState: ObservableObject {
             }
             if let newest = history.first {
                 indexDictationInSpotlight(newest)
+                if let distributed = keyboardNotifications as? DistributedNotificationCenter {
+                    distributed.postNotificationName(
+                        Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+                        object: newest.id.uuidString,
+                        userInfo: nil,
+                        deliverImmediately: true
+                    )
+                }
             }
             return true
         } catch {
@@ -2896,6 +2921,24 @@ public final class AppState: ObservableObject {
         observe(keyboardNotifications, Notification.Name(DictionarySyncLink.changeNotificationName)) { state in
             state.reloadDictionaryFromStore()
         }
+        // Local `openramble listen` starts a hands-free take over Darwin
+        // DistributedNotificationCenter (zero sockets).
+        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.listenRequestNotificationName)) { state in
+            state.handleRemoteListenRequest()
+        }
+    }
+
+    private func handleRemoteListenRequest() {
+        guard dictationState == .idle,
+              !isRecoveryOperationActive,
+              waitingWords == nil,
+              explainIfNotReady()
+        else { return }
+        controller?.begin(
+            handsFree: true,
+            isEnabled: isDictationReady,
+            isModelReady: modelState.isReady
+        )
     }
 
     private func handleApplicationBecameActive() {

@@ -376,4 +376,40 @@ final class KeptHistoryEntryTests: XCTestCase {
         XCTAssertEqual(loaded.map(\.text), ["from an older build", "from a newer build"])
         XCTAssertEqual(loaded.map(\.appCategory), [nil, nil])
     }
+
+    func testMetadataAndWavDurationAreRecordedAndPreservedAcrossReRecognition() throws {
+        let store = store()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let wavURL = directory.appending(path: "valid.wav", directoryHint: .notDirectory)
+        // 16 kHz, 16-bit mono PCM WAV with 1.5 s (24,000 samples = 48,000 payload bytes)
+        let dataBytes: UInt32 = 48_000
+        var header = Data()
+        func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { header.append(contentsOf: $0) } }
+        func u16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { header.append(contentsOf: $0) } }
+        header.append(contentsOf: "RIFF".utf8); u32(36 + dataBytes)
+        header.append(contentsOf: "WAVEfmt ".utf8); u32(16); u16(1); u16(1)
+        u32(16_000); u32(32_000); u16(2); u16(16)
+        header.append(contentsOf: "data".utf8); u32(dataBytes)
+        header.append(Data(count: Int(dataBytes)))
+        try header.write(to: wavURL)
+
+        _ = try store.record(
+            text: "Check billing.ts",
+            audio: wavURL,
+            limit: 10,
+            appCategory: .codeEditor,
+            language: "en",
+            appName: "Cursor"
+        )
+        let entry = try XCTUnwrap(DictationHistoryStore(directory: directory).load().first)
+        XCTAssertEqual(entry.appName, "Cursor")
+        XCTAssertEqual(entry.language, "en")
+        XCTAssertEqual(entry.durationSeconds ?? 0, 1.5, accuracy: 0.001)
+
+        let updated = try store.replaceText("Check @src/billing.ts", for: entry)
+        let changed = try XCTUnwrap(updated.first { $0.id == entry.id })
+        XCTAssertEqual(changed.appName, "Cursor")
+        XCTAssertEqual(changed.language, "en")
+        XCTAssertEqual(changed.durationSeconds ?? 0, 1.5, accuracy: 0.001)
+    }
 }

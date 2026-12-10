@@ -24,6 +24,13 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// version added; those are recognized again verbatim, as they always
     /// were, rather than failing the whole history.
     public let appCategory: ApplicationCategory?
+    /// Spoken audio duration in seconds, when known. Decoded optionally so
+    /// histories written by earlier builds still load cleanly.
+    public let durationSeconds: Double?
+    /// Active keyboard / dictation language code (e.g. "en", "ru", "he"), when known.
+    public let language: String?
+    /// Display name of the frontmost app receiving the take (e.g. "Cursor"), when known.
+    public let appName: String?
 
     public init(
         id: UUID = UUID(),
@@ -31,7 +38,10 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         text: String,
         audioFileName: String?,
         isKept: Bool = false,
-        appCategory: ApplicationCategory? = nil
+        appCategory: ApplicationCategory? = nil,
+        durationSeconds: Double? = nil,
+        language: String? = nil,
+        appName: String? = nil
     ) {
         self.id = id
         self.date = date
@@ -39,6 +49,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.audioFileName = audioFileName
         self.isKept = isKept
         self.appCategory = appCategory
+        self.durationSeconds = durationSeconds
+        self.language = language
+        self.appName = appName
     }
 
     public init(from decoder: any Decoder) throws {
@@ -49,6 +62,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         audioFileName = try container.decodeIfPresent(String.self, forKey: .audioFileName)
         isKept = try container.decodeIfPresent(Bool.self, forKey: .isKept) ?? false
         appCategory = (try? container.decodeIfPresent(ApplicationCategory.self, forKey: .appCategory)) ?? nil
+        durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
+        language = try container.decodeIfPresent(String.self, forKey: .language)
+        appName = try container.decodeIfPresent(String.self, forKey: .appName)
     }
 }
 
@@ -132,7 +148,10 @@ public struct DictationHistoryStore: Sendable {
         audio: URL?,
         limit: Int,
         date: Date = Date(),
-        appCategory: ApplicationCategory? = nil
+        appCategory: ApplicationCategory? = nil,
+        durationSeconds: Double? = nil,
+        language: String? = nil,
+        appName: String? = nil
     ) throws -> [HistoryEntry] {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty || audio != nil else { return load() }
@@ -140,12 +159,16 @@ public struct DictationHistoryStore: Sendable {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
         var storedName: String?
+        var resolvedDuration = durationSeconds
         if let audio {
             let name = "\(UUID().uuidString).wav"
             let destination = directory.appending(path: name, directoryHint: .notDirectory)
             do {
                 try fileManager.copyItem(at: audio, to: destination)
                 storedName = name
+                if resolvedDuration == nil {
+                    resolvedDuration = Self.wavDurationSeconds(at: destination)
+                }
             } catch where !trimmedText.isEmpty {
                 // A missing or unreadable take must not cost the person the text.
             }
@@ -153,12 +176,50 @@ public struct DictationHistoryStore: Sendable {
 
         var entries = load()
         entries.insert(
-            HistoryEntry(date: date, text: trimmedText, audioFileName: storedName, appCategory: appCategory),
+            HistoryEntry(
+                date: date,
+                text: trimmedText,
+                audioFileName: storedName,
+                appCategory: appCategory,
+                durationSeconds: resolvedDuration,
+                language: language,
+                appName: appName
+            ),
             at: 0
         )
         let kept = trimmed(entries, to: limit)
         try write(kept)
         return kept
+    }
+
+    /// Reads the duration of a local PCM WAV file from its 44-byte header without
+    /// loading the audio payload into memory.
+    public static func wavDurationSeconds(at url: URL) -> Double? {
+        guard url.isFileURL, let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 44), header.count == 44 else { return nil }
+        guard String(decoding: header[0..<4], as: UTF8.self) == "RIFF",
+              String(decoding: header[8..<12], as: UTF8.self) == "WAVE"
+        else { return nil }
+        let byteRate = UInt32(header[28])
+            | (UInt32(header[29]) << 8)
+            | (UInt32(header[30]) << 16)
+            | (UInt32(header[31]) << 24)
+        guard byteRate > 0 else { return nil }
+        let headerDataBytes = UInt32(header[40])
+            | (UInt32(header[41]) << 8)
+            | (UInt32(header[42]) << 16)
+            | (UInt32(header[43]) << 24)
+        let dataBytes: UInt64
+        if String(decoding: header[36..<40], as: UTF8.self) == "data", headerDataBytes > 0 {
+            dataBytes = UInt64(headerDataBytes)
+        } else if let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.uint64Value,
+                  size > 44 {
+            dataBytes = size - 44
+        } else {
+            return nil
+        }
+        return Double(dataBytes) / Double(byteRate)
     }
 
     /// Trim an already-stored history to a new limit, deleting evicted audio.
@@ -211,7 +272,10 @@ public struct DictationHistoryStore: Sendable {
             text: text.trimmingCharacters(in: .whitespacesAndNewlines),
             audioFileName: existing.audioFileName,
             isKept: existing.isKept,
-            appCategory: existing.appCategory
+            appCategory: existing.appCategory,
+            durationSeconds: existing.durationSeconds,
+            language: existing.language,
+            appName: existing.appName
         )
         try write(entries)
         return entries

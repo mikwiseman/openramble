@@ -219,6 +219,7 @@ targets:
     platform: macOS
     sources:
       - path: OpenRambleCLI
+      - path: OpenRamble/System/DictationHistoryStore.swift
       - path: OpenRamble/System/ReplacementsStore.swift
       - path: OpenRamble/System/SnippetsStore.swift
     dependencies:
