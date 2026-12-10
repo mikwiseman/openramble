@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-cli"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "httparse",
  "ramble-engine",
@@ -3159,7 +3159,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-desktop"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "arboard",
  "clipboard-win",
@@ -3620,7 +3620,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ramble-audio"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "hound",
  "rubato",
@@ -3629,7 +3629,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3637,7 +3637,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-engine"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "cc",
  "ramble-audio",
@@ -3647,7 +3647,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-ffi"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "ramble-core",
  "ramble-history",
@@ -3659,7 +3659,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-history"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "ramble-model",
  "serde",
@@ -3669,7 +3669,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-model"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3679,7 +3679,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-text"
-version = "0.55.0"
+version = "0.55.1"
 dependencies = [
  "serde",
  "serde_json",
