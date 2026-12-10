@@ -62,10 +62,35 @@ final class Dictation {
         }
     }
 
+    /// Pluggable on-device speaker embedding backend for main-app Voice Lock.
+    /// Wired to `DiarizationSetup` (`wespeaker_v2.mlmodelc`) in production and
+    /// injectable in tests; intentionally absent from the Keyboard Extension.
+    struct VoiceLockBackend: Sendable {
+        let isModelReady: @MainActor @Sendable () -> Bool
+        let warmModel: @MainActor @Sendable () -> Void
+        let voiceEmbedding: @Sendable ([Float]) async -> [Float]?
+        let voiceSimilarity: @Sendable ([Float], [Float]) async -> (whole: Float, maxSubWindow: Float)?
+    }
+
     /// Copy each take's words when they arrive, so they are ready to paste.
     var copiesEachTake: Bool {
         didSet { defaults.set(copiesEachTake, forKey: Self.copiesKey) }
     }
+
+    /// Opt-in Pause-Only Voice Lock for the iPhone main app (`theta = 0.20`).
+    /// Raw audio always reaches ORE untouched; only emitted clipboard/keyboard
+    /// delivery and continuation merges are gated once 12 s are learned.
+    var voiceLockEnabled: Bool {
+        didSet {
+            defaults.set(voiceLockEnabled, forKey: Self.voiceLockKey)
+            if voiceLockEnabled {
+                voiceLockBackend?.warmModel()
+            }
+        }
+    }
+
+    /// Locally learned 256-float Voice Lock voiceprint (~1 KB, never synced).
+    private(set) var voiceLockProfile: VoiceLockProfile?
 
     /// Opt-in on-device CoreSpotlight indexing for takes on this iPhone.
     var spotlightIndexingEnabled: Bool {
@@ -103,9 +128,16 @@ final class Dictation {
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
     private let keyboardContainer: URL?
+    private let voiceLockGate = VoiceLockGate()
+    private let voiceLockStore: VoiceLockProfileStore
+    private let voiceLockBackend: VoiceLockBackend?
+    private var voiceLockResetGeneration: UInt64 = 0
+    private var voiceLockEnrollmentTask: Task<Void, Never>?
+    private var takeDeviceUIDs: [Take.ID: String] = [:]
 
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
+    static let voiceLockKey = "voiceLockEnabled"
     static let spotlightKey = "spotlightIndexingEnabled"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
@@ -116,7 +148,9 @@ final class Dictation {
         recorder: any VoiceRecording,
         liveActivity: LiveActivityController? = LiveActivityController(),
         defaults: UserDefaults = .standard,
-        keyboardContainer: URL? = nil
+        keyboardContainer: URL? = nil,
+        voiceLockStore: VoiceLockProfileStore? = nil,
+        voiceLockBackend: VoiceLockBackend? = nil
     ) {
         self.keyboardContainer = keyboardContainer
         self.store = store
@@ -124,11 +158,32 @@ final class Dictation {
         self.recorder = recorder
         self.liveActivity = liveActivity
         self.defaults = defaults
+        let resolvedStore = voiceLockStore ?? VoiceLockProfileStore(
+            fileURL: store.root.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+        )
+        self.voiceLockStore = resolvedStore
+        self.voiceLockBackend = voiceLockBackend
         copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
+        voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
+        voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         self.recorder.onInterruption = { [weak self] in
             Task { await self?.finish() }
         }
+    }
+
+    /// Deletes the locally learned Voice Lock voiceprint immediately in one tap.
+    func resetVoiceLockProfile() {
+        voiceLockResetGeneration &+= 1
+        voiceLockEnrollmentTask?.cancel()
+        voiceLockEnrollmentTask = nil
+        try? voiceLockStore.clear()
+        voiceLockProfile = nil
+    }
+
+    /// Waits for any in-flight background Voice Lock enrollment to settle (tests).
+    func waitForVoiceLockEnrollment() async {
+        await voiceLockEnrollmentTask?.value
     }
 
     var isRecording: Bool {
@@ -286,6 +341,9 @@ final class Dictation {
         take.audioFileName = url.lastPathComponent
         store.insert(take)
         current = take
+        if let uid = recorder.activeInputDeviceUID {
+            takeDeviceUIDs[take.id] = uid
+        }
         let since = Date.now
         phase = .recording(since: since)
         notice = nil
@@ -332,6 +390,9 @@ final class Dictation {
         store.update(updated)
         current = updated
         continuingID = id
+        if let uid = recorder.activeInputDeviceUID {
+            takeDeviceUIDs[id] = uid
+        }
         let since = Date.now.addingTimeInterval(-max(0, existing.duration))
         phase = .recording(since: since)
         notice = nil
@@ -352,6 +413,9 @@ final class Dictation {
     func finish() async {
         guard case .recording = phase, var take = current else { return }
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
+        if let uid = recorder.activeInputDeviceUID {
+            takeDeviceUIDs[take.id] = uid
+        }
         stopMetering()
         let segmentDuration = recorder.stop()
         let stoppedAt = ContinuousClock.now
@@ -369,6 +433,7 @@ final class Dictation {
             } else {
                 store.delete(take.id)
             }
+            takeDeviceUIDs.removeValue(forKey: take.id)
             liveActivity?.cancel()
             show(.message(String(localized: "Too short to hear anything.")))
             return
@@ -413,6 +478,7 @@ final class Dictation {
         } else {
             store.delete(take.id)
         }
+        takeDeviceUIDs.removeValue(forKey: take.id)
     }
 
     /// Deletes a take, cancelling any in-flight transcription for it first.
@@ -544,8 +610,21 @@ final class Dictation {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
+            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+            let voiceLockSuppressed: Bool
+            if current.hasWords, current.source == .microphone, current.fromKeyboard != true {
+                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID)
+                voiceLockSuppressed = !decision.shouldKeep
+            } else {
+                voiceLockSuppressed = false
+            }
             let forKeyboard = keyboardTake == id && current.hasWords
             if keyboardTake == id { keyboardTake = nil }
+            if voiceLockSuppressed {
+                show(.message(String(localized: "Voice Lock ignored another speaker.")), for: 2.6)
+                liveActivity?.cancel()
+                return
+            }
             if forKeyboard {
                 KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer)
             }
@@ -780,10 +859,19 @@ final class Dictation {
             let added = try await work.value
             guard let current = store.take(id) else { return }
             let trimmedAdded = added.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
             guard !trimmedAdded.isEmpty else {
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
                 show(.message(String(localized: "Nothing new heard.")))
+                return
+            }
+
+            let continuationDecision = await evaluateVoiceLock(audioURL: partURL, deviceUID: recordedDeviceUID)
+            if !continuationDecision.shouldKeep {
+                clearPendingContinuation(for: id, removeFile: true)
+                liveActivity?.cancel()
+                show(.message(String(localized: "Voice Lock ignored another speaker.")), for: 2.6)
                 return
             }
 
@@ -860,6 +948,92 @@ final class Dictation {
                 await finishContinuation(take.id)
             } else {
                 await write(take.id)
+            }
+        }
+    }
+
+    // MARK: - Voice Lock (main app only)
+
+    private func evaluateVoiceLock(audioURL: URL, deviceUID: String?) async -> VoiceLockDecision {
+        // Opt-in only: zero overhead when disabled.
+        guard voiceLockEnabled else { return .keep(.profileNotReady) }
+        guard let backend = voiceLockBackend, backend.isModelReady() else {
+            return .keep(.similarityUnavailable)
+        }
+        let samples: [Float]
+        do {
+            samples = try await Task.detached(priority: .userInitiated) {
+                try AudioFileReader().samples(from: audioURL)
+            }.value
+        } catch {
+            return .keep(.similarityUnavailable)
+        }
+        guard !samples.isEmpty else { return .keep(.similarityUnavailable) }
+
+        let currentProfile = voiceLockProfile
+        let gate = voiceLockGate
+        let stats = await Task.detached(priority: .userInitiated) {
+            VoiceLockGate.analyzeAudio(samples: samples)
+        }.value
+
+        if let failOpenReason = gate.precheckFailOpen(
+            stats: stats,
+            activeDeviceUID: deviceUID,
+            profile: currentProfile
+        ) {
+            if (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
+               gate.isCleanEnrollmentCandidate(stats: stats) {
+                scheduleBackgroundVoiceLockEnrollment(
+                    audio: samples,
+                    stats: stats,
+                    deviceUID: deviceUID,
+                    backend: backend
+                )
+            }
+            return .keep(failOpenReason)
+        }
+
+        guard let enrolledEmbedding = currentProfile?.embedding else {
+            return .keep(.profileNotReady)
+        }
+        let similarity = await backend.voiceSimilarity(samples, enrolledEmbedding)
+        return gate.evaluate(
+            stats: stats,
+            wholeSimilarity: similarity?.whole,
+            maxSubWindowSimilarity: similarity?.maxSubWindow,
+            activeDeviceUID: deviceUID,
+            profile: currentProfile
+        )
+    }
+
+    private func scheduleBackgroundVoiceLockEnrollment(
+        audio: [Float],
+        stats: VoiceLockAudioStats,
+        deviceUID: String?,
+        backend: VoiceLockBackend
+    ) {
+        let generation = voiceLockResetGeneration
+        let previousTask = voiceLockEnrollmentTask
+        let gate = voiceLockGate
+
+        voiceLockEnrollmentTask = Task { [weak self] in
+            await previousTask?.value
+            guard !Task.isCancelled else { return }
+            let embedding = await backend.voiceEmbedding(audio)
+            guard !Task.isCancelled, let embedding else { return }
+            await MainActor.run { [weak self] in
+                guard let self,
+                      self.voiceLockEnabled,
+                      self.voiceLockResetGeneration == generation else { return }
+                guard let updated = gate.enroll(
+                    profile: self.voiceLockProfile,
+                    embedding: embedding,
+                    stats: stats,
+                    activeDeviceUID: deviceUID
+                ) else { return }
+                if (try? self.voiceLockStore.save(updated)) != nil {
+                    self.voiceLockProfile = updated
+                }
             }
         }
     }

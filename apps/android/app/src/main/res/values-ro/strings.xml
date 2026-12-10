@@ -300,4 +300,12 @@
     <string name="notification_channel_recording">Înregistrarea dictării</string>
     <string name="notification_recording_title">Ascult pe acest telefon</string>
     <string name="notification_recording_text">Vocea dvs. rămâne pe acest telefon.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock a ignorat un alt vorbitor.</string>
+    <string name="settings_voice_lock">Voice Lock — ascultă doar vocea mea</string>
+    <string name="settings_voice_lock_note">Îți învață vocea local după 12 secunde de dictare normală și ignoră alte voci în timpul pauzelor.</string>
+    <string name="settings_voice_lock_active">Activ · stocat doar pe acest telefon.</string>
+    <string name="settings_voice_lock_learning">Îți învață vocea: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Modelul local de vorbitor nu este încă instalat. Dictarea rămâne deschisă până când este gata.</string>
+    <string name="settings_voice_lock_reset">Resetează amprenta vocală</string>
 </resources>

@@ -9,6 +9,7 @@ use crate::adapters::inject::{self, InjectError};
 use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
+use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_engine::Engine;
 use ramble_history::HistoryStore;
@@ -211,6 +212,7 @@ pub struct Dictation {
     previous_store: Option<ModelStore>,
     history: HistoryStore,
     dictionary_directory: PathBuf,
+    voice_lock: Arc<VoiceLockService>,
     pub(crate) delivery: Delivery,
     /// Words that could not land. In memory only: they are in History as
     /// well, and keeping them anywhere else would be a third store.
@@ -234,10 +236,12 @@ impl Dictation {
                 .ok()
                 .map(|manifest| ModelStore::new(manifest, &models))
         };
-        let store = ModelStore::new(manifest, models);
+        let store = ModelStore::new(manifest, models.clone());
         // Anything an interrupted install left behind is settled before the
         // person is shown a state.
         let _ = store.recover_interrupted_promotion();
+        let root = support_root()?;
+        let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
@@ -253,8 +257,9 @@ impl Dictation {
             store,
             equivalent_store,
             previous_store,
-            history: HistoryStore::new(support_root()?.join("History")),
-            dictionary_directory: support_root()?,
+            history: HistoryStore::new(root.join("History")),
+            dictionary_directory: root,
+            voice_lock,
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
         };
@@ -284,7 +289,8 @@ impl Dictation {
             equivalent_store: None,
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
-            dictionary_directory: root,
+            dictionary_directory: root.clone(),
+            voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
             delivery,
             waiting: Mutex::new(None),
         }
@@ -496,6 +502,10 @@ impl Dictation {
         &self.history
     }
 
+    pub fn voice_lock(&self) -> &Arc<VoiceLockService> {
+        &self.voice_lock
+    }
+
     /// How much a person is being asked to download, so the number can be shown
     /// before they commit to it rather than after.
     pub fn download_byte_count(&self) -> i64 {
@@ -590,6 +600,7 @@ impl Dictation {
         };
 
         let rate = capture.sample_rate();
+        let device_uid = capture.device_uid().map(str::to_string);
         let (raw_samples, truncated) = capture.finish();
 
         // How much audio there actually is, not how long the key was down. Those
@@ -657,13 +668,27 @@ impl Dictation {
         }
 
         // Recorded before insertion is attempted: if putting the text into the
-        // other application fails, the words are the one thing that must not be
-        // lost, and history is where a person goes to find them. A failed write
-        // is not reported while the words are about to appear in the app. If
-        // they cannot land either, the block that holds them says so.
-        let kept = self.remember(&output.text, &samples).is_ok();
+        // other application fails or Voice Lock suppresses another speaker, the
+        // words stay in History so nothing is silently lost.
+        self.deliver_after_voice_lock(output.text, &samples, device_uid.as_deref(), truncated)
+    }
 
-        if !self.land(output.text, !kept) {
+    fn deliver_after_voice_lock(
+        &self,
+        text: String,
+        samples: &[f32],
+        device_uid: Option<&str>,
+        truncated: bool,
+    ) -> Outcome {
+        let kept = self.remember(&text, samples).is_ok();
+
+        let decision = self.voice_lock.evaluate_take(samples, device_uid);
+        if !decision.should_keep() {
+            self.advance(Event::Inserted);
+            return Outcome::VoiceLocked;
+        }
+
+        if !self.land(text, !kept) {
             self.advance(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
@@ -1071,6 +1096,7 @@ mod tests {
             previous_store: None,
             history: HistoryStore::new(history),
             dictionary_directory: root.to_path_buf(),
+            voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
         }
@@ -1270,6 +1296,93 @@ mod tests {
         assert_eq!(terms[1].written, "WaiWai");
         assert!(!terms[1].inflects);
         assert!(terms[1].no_acoustic_boost);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn voice_lock_suppresses_stranger_without_pasting_and_keeps_in_history() {
+        use ramble_core::voice_lock::{VoiceEmbedder, EMBEDDING_DIMENSION, SAMPLE_RATE};
+
+        struct SpeakerEmbedder;
+        impl VoiceEmbedder for SpeakerEmbedder {
+            fn is_available(&self) -> bool {
+                true
+            }
+            fn embed(&self, samples: &[f32]) -> Option<Vec<f32>> {
+                let mut crossings = 0usize;
+                for w in samples.windows(2) {
+                    if (w[0] >= 0.0) != (w[1] >= 0.0) {
+                        crossings += 1;
+                    }
+                }
+                let hz = (crossings as f64 / 2.0) / (samples.len() as f64 / f64::from(SAMPLE_RATE));
+                let mut v = vec![0.0_f32; EMBEDDING_DIMENSION];
+                v[if hz < 220.0 { 0 } else { 1 }] = 1.0;
+                Some(v)
+            }
+        }
+
+        let tone = |dur: f64, hz: f64| -> Vec<f32> {
+            let n = (dur * f64::from(SAMPLE_RATE)) as usize;
+            let two_pi = 2.0 * std::f64::consts::PI;
+            (0..n)
+                .map(|i| {
+                    let t = i as f64 / f64::from(SAMPLE_RATE);
+                    0.2 * (0.75 * (two_pi * hz * t).sin() + 0.25 * (two_pi * hz * 2.0 * t).sin())
+                        as f32
+                })
+                .collect()
+        };
+
+        let root = std::env::temp_dir().join(format!(
+            "openramble-dictation-vl-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let voice_lock = Arc::new(VoiceLockService::with_embedder(
+            &root,
+            Arc::new(SpeakerEmbedder),
+        ));
+        voice_lock.set_enabled(true).unwrap();
+
+        let user_audio = tone(4.2, 150.0);
+        for _ in 0..3 {
+            voice_lock.evaluate_take_sync(&user_audio, Some("mic-A"));
+        }
+        assert!(voice_lock.status().profile_ready);
+
+        // Stranger clip must NOT invoke paste, but MUST archive in History.
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.voice_lock = Arc::clone(&voice_lock);
+        dictation.delivery = Delivery {
+            paste: must_not_paste,
+            copy: must_not_paste,
+            types_for_you: true,
+        };
+        let stranger_audio = tone(2.5, 290.0);
+        let outcome = dictation.deliver_after_voice_lock(
+            "Can I get a latte?".into(),
+            &stranger_audio,
+            Some("mic-A"),
+            false,
+        );
+        assert_eq!(outcome, Outcome::VoiceLocked);
+        assert_eq!(dictation.history().load().len(), 1);
+        assert_eq!(dictation.history().load()[0].text, "Can I get a latte?");
+
+        // User clip pastes normally.
+        dictation.delivery = typing(pastes);
+        let kept = dictation.deliver_after_voice_lock(
+            "Ship the release.".into(),
+            &user_audio,
+            Some("mic-A"),
+            false,
+        );
+        assert_eq!(kept, Outcome::Inserted);
 
         let _ = std::fs::remove_dir_all(&root);
     }

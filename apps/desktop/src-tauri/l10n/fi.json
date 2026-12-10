@@ -214,5 +214,12 @@
   "take.paste": "Liitä",
   "take.copy": "Kopioi",
   "take.later": "Myöhemmin",
-  "take.laterKeeps": "Säilyttää sanat historiassa"
+  "take.laterKeeps": "Säilyttää sanat historiassa",
+
+  "voiceLock.toggle": "Voice Lock — kuuntele vain omaa ääntäni",
+  "voiceLock.note": "Oppii äänesi paikallisesti 12 sekunnin tavallisen sanelun aikana ja ohittaa muut äänet tauoilla.",
+  "voiceLock.active": "Käytössä · tallennettu vain tälle tietokoneelle.",
+  "voiceLock.learning": "Opitaan ääntäsi: {learned} / 12 s",
+  "voiceLock.modelMissing": "Paikallista puhujamallia ei ole vielä asennettu. Sanelu pysyy avoinna, kunnes se on valmis.",
+  "voiceLock.reset": "Nollaa ääniprofiili"
 }

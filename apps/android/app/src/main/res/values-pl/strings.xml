@@ -304,4 +304,12 @@
     <string name="notification_channel_recording">Nagrywanie dyktowania</string>
     <string name="notification_recording_title">Słucham na tym telefonie</string>
     <string name="notification_recording_text">Twój głos zostaje na tym telefonie.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock zignorował innego mówcę.</string>
+    <string name="settings_voice_lock">Voice Lock — słysz tylko mój głos</string>
+    <string name="settings_voice_lock_note">Lokalnie uczy się twojego głosu po 12 sekundach zwykłego dyktowania i ignoruje inne głosy podczas pauz.</string>
+    <string name="settings_voice_lock_active">Aktywne · zapisane tylko na tym telefonie.</string>
+    <string name="settings_voice_lock_learning">Uczenie się twojego głosu: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokalny model mówcy nie jest jeszcze zainstalowany. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy.</string>
+    <string name="settings_voice_lock_reset">Zresetuj profil głosu</string>
 </resources>

@@ -244,5 +244,12 @@
   "take.paste": "Screen-reader name of that button.",
   "take.copy": "Screen-reader name of that button.",
   "take.later": "Button: put the waiting words away; they stay in History.",
-  "take.laterKeeps": "Tooltip of the Later button."
+  "take.laterKeeps": "Tooltip of the Later button.",
+
+  "voiceLock.toggle": "Switch label in Settings: opt-in Pause-Only Voice Lock so dictation only keeps the user's own voice.",
+  "voiceLock.note": "Subtitle under the Voice Lock switch when turned off.",
+  "voiceLock.active": "Subtitle under the Voice Lock switch once the 12-second local voiceprint is ready.",
+  "voiceLock.learning": "Subtitle while silently learning the user's voice. {learned} is a whole number of seconds from 0 to 12.",
+  "voiceLock.modelMissing": "Subtitle when Voice Lock is enabled without a local speaker model installed yet.",
+  "voiceLock.reset": "Button that deletes the locally learned Voice Lock voiceprint in one click."
 }

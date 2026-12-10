@@ -66,6 +66,10 @@ class DictationController(
     val wordBook: WordBook,
     val settings: AppSettings,
     val engine: SpeechEngine,
+    val voiceLock: VoiceLockController = VoiceLockController(
+        store = VoiceLockProfileStore(File(context.filesDir, "voice-lock-profile.json")),
+        embedder = LocalWeSpeakerEmbedder(File(context.filesDir, "models")),
+    ),
 ) {
     private val recorder = AudioRecorder()
     private val skyline = Skyline()
@@ -73,6 +77,14 @@ class DictationController(
 
     private val _ui = MutableStateFlow(DictationUiState())
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
+
+    val voiceLockProfile: StateFlow<VoiceLockProfile?> = voiceLock.profile
+    val voiceLockModelReady: Boolean
+        get() = voiceLock.isModelReady
+
+    fun resetVoiceLockProfile() {
+        voiceLock.reset()
+    }
 
     private var activeTakeId: String? = null
     private var activeAudioFile: File? = null
@@ -279,6 +291,7 @@ class DictationController(
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val lastDraft = _ui.value.liveDraft
+        val deviceUid = recorder.activeInputDeviceUid
         val (wavFile, duration) = recorder.stop()
         activeTakeId = null
         activeAudioFile = null
@@ -324,6 +337,8 @@ class DictationController(
                 id,
                 autoCopy = !wasIme && settings.state.value.autoCopy,
                 streamed = streamed,
+                fromMicrophone = true,
+                deviceUid = deviceUid,
             )
             if (wasIme) {
                 onImeResult?.invoke(written.orEmpty())
@@ -503,6 +518,8 @@ class DictationController(
         id: String,
         autoCopy: Boolean,
         streamed: StreamedResult? = null,
+        fromMicrophone: Boolean = false,
+        deviceUid: String? = null,
     ): String? {
         val take = store.take(id) ?: return null
         val file = store.audioFileFor(take)
@@ -595,6 +612,20 @@ class DictationController(
 
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
+
+            if (fromMicrophone && settings.state.value.voiceLockEnabled) {
+                val decision = withContext(Dispatchers.Default) {
+                    voiceLock.evaluateAndMaybeEnroll(
+                        enabled = true,
+                        samples16k = samples,
+                        activeDeviceUID = deviceUid,
+                    )
+                }
+                if (!decision.shouldKeep) {
+                    showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)
+                    return ""
+                }
+            }
 
             if (autoCopy) {
                 Clipboard.copy(context, polished)

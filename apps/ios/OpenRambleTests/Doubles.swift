@@ -10,8 +10,11 @@ import LocalASR
 final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
     var isAllowed = true
+    var activeInputDeviceUID: String? = "iPhoneBuiltInMic"
     var seconds: TimeInterval = 2
     var failure: (any Error)?
+    /// Optional explicit 16 kHz mono samples written into the WAV file.
+    var recordedSamples: [Float]?
     /// What the app hears while recording. Without it: a tone as long as the take.
     var heard: [[Float]]?
     private(set) var url: URL?
@@ -21,10 +24,14 @@ final class FakeRecorder: VoiceRecording {
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
         if let failure { throw failure }
         self.url = url
-        try writeTone(to: url, seconds: seconds)
+        if let recordedSamples {
+            try writePCM(recordedSamples, to: url)
+        } else {
+            try writeTone(to: url, seconds: seconds)
+        }
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
         self.continuation = continuation
-        for samples in heard ?? [speech(seconds: seconds)] { continuation.yield(samples) }
+        for samples in heard ?? [recordedSamples ?? speech(seconds: seconds)] { continuation.yield(samples) }
         return stream
     }
 
@@ -60,6 +67,19 @@ func writeTone(to url: URL, seconds: TimeInterval) throws {
     buffer.frameLength = frames
     for index in 0..<Int(frames) {
         buffer.int16ChannelData![0][index] = Int16(sin(Double(index) * 0.06) * 8_000)
+    }
+    try file.write(from: buffer)
+}
+
+func writePCM(_ samples: [Float], to url: URL) throws {
+    let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)!
+    let file = try AVAudioFile(forWriting: url, settings: format.settings, commonFormat: .pcmFormatInt16, interleaved: true)
+    let frames = AVAudioFrameCount(samples.count)
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: max(frames, 1))!
+    buffer.frameLength = frames
+    for index in 0..<samples.count {
+        let clamped = max(-1.0, min(1.0, samples[index]))
+        buffer.int16ChannelData![0][index] = Int16((clamped * 32_767.0).rounded())
     }
     try file.write(from: buffer)
 }
@@ -130,7 +150,11 @@ struct Rig {
     /// What the app and its keyboard share.
     var group: URL { root.appending(path: "group", directoryHint: .isDirectory) }
 
-    init(modelReady: Bool = true, engine other: (any ASREngineAdapting)? = nil) async {
+    init(
+        modelReady: Bool = true,
+        engine other: (any ASREngineAdapting)? = nil,
+        voiceLockBackend: Dictation.VoiceLockBackend? = nil
+    ) async {
         root = URL.temporaryDirectory.appending(path: "rig-\(UUID().uuidString)", directoryHint: .isDirectory)
         store = TakeStore(root: root)
         engine = FakeEngine()
@@ -142,7 +166,8 @@ struct Rig {
             recorder: recorder,
             liveActivity: nil,
             defaults: defaults,
-            keyboardContainer: root.appending(path: "group", directoryHint: .isDirectory)
+            keyboardContainer: root.appending(path: "group", directoryHint: .isDirectory),
+            voiceLockBackend: voiceLockBackend
         )
         if modelReady { await dictation.modelBecameReady(at: root) }
     }

@@ -214,5 +214,12 @@
   "take.paste": "Indsæt",
   "take.copy": "Kopier",
   "take.later": "Senere",
-  "take.laterKeeps": "Gemmer ordene i historikken"
+  "take.laterKeeps": "Gemmer ordene i historikken",
+
+  "voiceLock.toggle": "Voice Lock — hør kun min stemme",
+  "voiceLock.note": "Lærer din stemme lokalt efter 12 sekunders almindelig diktering og ignorerer andre stemmer i pauser.",
+  "voiceLock.active": "Aktiv · gemt kun på denne computer.",
+  "voiceLock.learning": "Lærer din stemme: {learned} / 12 s",
+  "voiceLock.modelMissing": "Lokal talermodel er ikke installeret endnu. Diktering forbliver åben, indtil den er klar.",
+  "voiceLock.reset": "Nulstil stemmeprofil"
 }

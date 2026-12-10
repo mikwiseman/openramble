@@ -13,6 +13,7 @@ pub mod session;
 pub mod stream;
 pub mod take;
 pub mod tray;
+pub mod voice_lock;
 
 use adapters::block_window;
 use adapters::hotkey::{Hotkey, HotkeyTracker};
@@ -162,6 +163,9 @@ pub fn run() {
             commands::set_dictionary,
             commands::start_at_login,
             commands::set_start_at_login,
+            commands::voice_lock_status,
+            commands::set_voice_lock_enabled,
+            commands::reset_voice_lock,
             commands::install_model,
             commands::cancel_install,
             commands::take_block,

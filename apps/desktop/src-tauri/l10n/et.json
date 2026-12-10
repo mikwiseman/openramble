@@ -214,5 +214,12 @@
   "take.paste": "Kleebi",
   "take.copy": "Kopeeri",
   "take.later": "Hiljem",
-  "take.laterKeeps": "Jätab sõnad ajalukku"
+  "take.laterKeeps": "Jätab sõnad ajalukku",
+
+  "voiceLock.toggle": "Voice Lock — kuula ainult minu häält",
+  "voiceLock.note": "Õpib su hääle kohapeal selgeks 12 sekundi tavalise dikteerimisega ja eirab pauside ajal teisi hääli.",
+  "voiceLock.active": "Aktiivne · salvestatud ainult selles arvutis.",
+  "voiceLock.learning": "Hääle õppimine: {learned} / 12 s",
+  "voiceLock.modelMissing": "Kohalik kõnelejamudel pole veel paigaldatud. Dikteerimine jääb avatuks, kuni see on valmis.",
+  "voiceLock.reset": "Lähtesta hääleprofiil"
 }

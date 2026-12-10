@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Dictado en curso</string>
     <string name="notification_recording_title">Escuchando en este teléfono</string>
     <string name="notification_recording_text">Tu voz se queda en este teléfono.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignoró a otro hablante.</string>
+    <string name="settings_voice_lock">Voice Lock — escuchar solo mi voz</string>
+    <string name="settings_voice_lock_note">Aprende tu voz localmente tras 12 segundos de dictado normal e ignora otras voces durante las pausas.</string>
+    <string name="settings_voice_lock_active">Activo · guardado solo en este teléfono.</string>
+    <string name="settings_voice_lock_learning">Aprendiendo tu voz: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">El modelo local de voz aún no está instalado. El dictado sigue abierto hasta que esté listo.</string>
+    <string name="settings_voice_lock_reset">Restablecer huella de voz</string>
 </resources>

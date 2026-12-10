@@ -304,4 +304,12 @@
     <string name="notification_channel_recording">Nahrávání diktování</string>
     <string name="notification_recording_title">Poslouchám v tomto telefonu</string>
     <string name="notification_recording_text">Váš hlas zůstává v tomto telefonu.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignoroval jiného mluvčího.</string>
+    <string name="settings_voice_lock">Voice Lock — slyšet jen můj hlas</string>
+    <string name="settings_voice_lock_note">Naučí se váš hlas lokálně po 12 sekundách běžného diktování a během pauz ignoruje cizí hlasy.</string>
+    <string name="settings_voice_lock_active">Aktivní · uloženo pouze v tomto telefonu.</string>
+    <string name="settings_voice_lock_learning">Učení vašeho hlasu: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokální hlasový model ještě není nainstalován. Diktování zůstává otevřené, dokud nebude připraven.</string>
+    <string name="settings_voice_lock_reset">Smazat hlasový otisk</string>
 </resources>

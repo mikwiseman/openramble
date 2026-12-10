@@ -310,4 +310,12 @@
     <string name="notification_channel_recording">Запись диктовки</string>
     <string name="notification_recording_title">Слушаю на этом телефоне</string>
     <string name="notification_recording_text">Ваш голос остаётся на этом телефоне.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock проигнорировал чужой голос.</string>
+    <string name="settings_voice_lock">Voice Lock — слышать только мой голос</string>
+    <string name="settings_voice_lock_note">Локально запоминает ваш голос за 12 секунд обычной диктовки и игнорирует чужие голоса во время пауз.</string>
+    <string name="settings_voice_lock_active">Активно · хранится только на этом телефоне.</string>
+    <string name="settings_voice_lock_learning">Изучение голоса: %1$d / 12 с</string>
+    <string name="settings_voice_lock_model_missing">Локальная модель голоса ещё не установлена. Диктовка остаётся открытой, пока она не готова.</string>
+    <string name="settings_voice_lock_reset">Сбросить голосовой профиль</string>
 </resources>

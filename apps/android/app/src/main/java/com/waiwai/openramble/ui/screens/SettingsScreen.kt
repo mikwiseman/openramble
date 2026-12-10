@@ -77,6 +77,7 @@ fun SettingsScreen(
     val snippets by dictation.wordBook.snippets.collectAsState()
     val takes by dictation.store.takes.collectAsState()
     val ui by dictation.ui.collectAsState()
+    val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
 
     var confirmClearTakes by remember { mutableStateOf(false) }
     var confirmRemoveModel by remember { mutableStateOf(false) }
@@ -207,6 +208,30 @@ fun SettingsScreen(
                 checked = state.includeStarterDictionary,
                 onCheckedChange = { settings.setIncludeStarterDictionary(it) },
             )
+            val voiceLockNote = when {
+                !state.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_note)
+                !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
+                voiceLockProfile?.isReady == true -> stringResource(R.string.settings_voice_lock_active)
+                else -> {
+                    val learned = (voiceLockProfile?.enrolledSeconds ?: 0.0)
+                        .coerceIn(0.0, 12.0)
+                        .toInt()
+                    stringResource(R.string.settings_voice_lock_learning, learned)
+                }
+            }
+            ToggleRow(
+                title = stringResource(R.string.settings_voice_lock),
+                note = voiceLockNote,
+                checked = state.voiceLockEnabled,
+                onCheckedChange = { settings.setVoiceLockEnabled(it) },
+            )
+            if (voiceLockProfile != null) {
+                QuietButton(
+                    text = stringResource(R.string.settings_voice_lock_reset),
+                    onClick = { dictation.resetVoiceLockProfile() },
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
 
             HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
             SectionHeader(R.string.settings_section_model)

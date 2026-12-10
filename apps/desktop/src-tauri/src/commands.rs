@@ -15,6 +15,7 @@ use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
 use crate::runner::Runner;
 use crate::take::Block;
+use crate::voice_lock::VoiceLockStatus;
 use ramble_model::ModelState;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -233,6 +234,33 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), Li
         manager.disable()
     };
     result.map_err(|error| refused(&error))
+}
+
+/// Current state of local Pause-Only Voice Lock.
+#[tauri::command]
+pub fn voice_lock_status(dictation: State<'_, Arc<Dictation>>) -> VoiceLockStatus {
+    dictation.voice_lock().status()
+}
+
+/// Turn local Pause-Only Voice Lock on or off (opt-in, off by default).
+#[tauri::command]
+pub fn set_voice_lock_enabled(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<VoiceLockStatus, Line> {
+    dictation
+        .voice_lock()
+        .set_enabled(enabled)
+        .map_err(|error| refused(&error))
+}
+
+/// Delete the locally learned Voice Lock voiceprint in one click.
+#[tauri::command]
+pub fn reset_voice_lock(dictation: State<'_, Arc<Dictation>>) -> Result<VoiceLockStatus, Line> {
+    dictation
+        .voice_lock()
+        .reset()
+        .map_err(|error| refused(&error))
 }
 
 /// The system would not make a change. Its own words for why go in as they

@@ -600,6 +600,17 @@
             <input type="checkbox" class="tog" id="start-at-login" />
           </label>
           <p class="state" data-login-problem hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <label class="switch-row">
+            <span>
+              <b class="t-label" data-label="voiceLock.toggle"></b>
+              <span class="t-note" id="voice-lock-detail"></span>
+            </span>
+            <input type="checkbox" class="tog" id="voice-lock" />
+          </label>
+          <p class="state" id="voice-lock-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <div class="line" id="voice-lock-reset-row" hidden>
+            <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
+          </div>
           <div class="line"><button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button></div>
         </section>
 
@@ -816,6 +827,15 @@
       let downloaded = null;
       let loginProblem = null;
       let languageProblem = null;
+      let voiceLockStatus = {
+        enabled: false,
+        modelReady: false,
+        profileReady: false,
+        hasProfile: false,
+        enrolledSeconds: 0,
+        requiredSeconds: 12,
+      };
+      let voiceLockProblem = null;
       let showCleaned = true;
 
       // The first run. What it decides is in ui/onboarding.mjs; the page
@@ -919,7 +939,10 @@
         el("wizard-skip").hidden = mode !== "onboarding";
         el("nav-settings").setAttribute("aria-pressed", String(mode === "settings"));
         el("nav-guide").setAttribute("aria-pressed", String(mode === "guide"));
-        if (mode === "settings") refreshHistory();
+        if (mode === "settings") {
+          refreshHistory();
+          refreshVoiceLock();
+        }
         else if (mode === "guide") mountGuide("standalone-guide-host");
         if (mode !== "onboarding") stopTour();
         scrollTo(0, 0);
@@ -1383,6 +1406,54 @@
       }
       el("start-at-login").addEventListener("change", handleStartAtLogin);
 
+      // ---------- voice lock ----------
+      function paintVoiceLock() {
+        if (!say) return;
+        el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
+        let detail;
+        if (!voiceLockStatus.enabled) {
+          detail = say.say("voiceLock.note");
+        } else if (!voiceLockStatus.modelReady) {
+          detail = say.say("voiceLock.modelMissing");
+        } else if (voiceLockStatus.profileReady) {
+          detail = say.say("voiceLock.active");
+        } else {
+          const required = voiceLockStatus.requiredSeconds || 12;
+          const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
+          detail = say.say("voiceLock.learning", { learned: String(learned) });
+        }
+        el("voice-lock-detail").textContent = detail;
+        show(el("voice-lock-reset-row"), Boolean(voiceLockStatus.hasProfile));
+        el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
+        show(el("voice-lock-problem"), Boolean(voiceLockProblem));
+      }
+      async function refreshVoiceLock() {
+        try {
+          voiceLockStatus = await invoke("voice_lock_status");
+          paintVoiceLock();
+        } catch {}
+      }
+      el("voice-lock").addEventListener("change", async (event) => {
+        const checked = event.target.checked;
+        try {
+          voiceLockStatus = await invoke("set_voice_lock_enabled", { enabled: checked });
+          voiceLockProblem = null;
+        } catch (error) {
+          voiceLockProblem = error;
+          await refreshVoiceLock();
+        }
+        paintVoiceLock();
+      });
+      el("voice-lock-reset").addEventListener("click", async () => {
+        try {
+          voiceLockStatus = await invoke("reset_voice_lock");
+          voiceLockProblem = null;
+        } catch (error) {
+          voiceLockProblem = error;
+        }
+        paintVoiceLock();
+      });
+
       // ---------- the language ----------
       // The list as the app's own side orders it: the system's languages
       // first, each under its own name. A choice reaches every window and the
@@ -1610,6 +1681,7 @@
         paintNotices();
         paintLanguages();
         paintLoginProblem();
+        paintVoiceLock();
         paintStalled();
         renderExamples();
         syncModelUI();
@@ -1627,10 +1699,12 @@
         invoke("start_at_login"),
         invoke("session_notices"),
         invoke("model_report"),
-      ]).then(([page, key, autostart, limits, report]) => {
+        invoke("voice_lock_status"),
+      ]).then(([page, key, autostart, limits, report, vlStatus]) => {
         hotkey = key;
         notices = limits ?? [];
         modelReport = report;
+        voiceLockStatus = vlStatus ?? voiceLockStatus;
         paint(page);
 
         show(el("dictating-instructions"), Boolean(hotkey));

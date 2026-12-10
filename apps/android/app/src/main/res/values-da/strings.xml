@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Optagelse af diktering</string>
     <string name="notification_recording_title">Lytter på denne telefon</string>
     <string name="notification_recording_text">Din stemme bliver på denne telefon.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignorerede en anden taler.</string>
+    <string name="settings_voice_lock">Voice Lock — hør kun min stemme</string>
+    <string name="settings_voice_lock_note">Lærer din stemme lokalt efter 12 sekunders almindelig diktering og ignorerer andre stemmer i pauser.</string>
+    <string name="settings_voice_lock_active">Aktiv · gemt kun på denne telefon.</string>
+    <string name="settings_voice_lock_learning">Lærer din stemme: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokal talermodel er ikke installeret endnu. Diktering forbliver åben, indtil den er klar.</string>
+    <string name="settings_voice_lock_reset">Nulstil stemmeprofil</string>
 </resources>

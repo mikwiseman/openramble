@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Opname tijdens dicteren</string>
     <string name="notification_recording_title">Luistert op deze telefoon</string>
     <string name="notification_recording_text">Je stem blijft op deze telefoon.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock heeft een andere spreker genegeerd.</string>
+    <string name="settings_voice_lock">Voice Lock — hoor alleen mijn stem</string>
+    <string name="settings_voice_lock_note">Leert je stem lokaal na 12 seconden normaal dicteren en negeert andere stemmen tijdens pauzes.</string>
+    <string name="settings_voice_lock_active">Actief · alleen op deze telefoon opgeslagen.</string>
+    <string name="settings_voice_lock_learning">Je stem leren: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Het lokale sprekermodel is nog niet geïnstalleerd. Dicteren blijft open totdat het klaar is.</string>
+    <string name="settings_voice_lock_reset">Stemprofiel wissen</string>
 </resources>

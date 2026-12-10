@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Записване на диктовка</string>
     <string name="notification_recording_title">Слушам на този телефон</string>
     <string name="notification_recording_text">Гласът ви остава на този телефон.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock игнорира друг говорещ.</string>
+    <string name="settings_voice_lock">Voice Lock — чувай само моя глас</string>
+    <string name="settings_voice_lock_note">Научава гласа ви локално след 12 секунди нормална диктовка и игнорира други гласове по време на паузи.</string>
+    <string name="settings_voice_lock_active">Активно · съхранява се само на този телефон.</string>
+    <string name="settings_voice_lock_learning">Изучаване на гласа ви: %1$d / 12 с</string>
+    <string name="settings_voice_lock_model_missing">Локалният гласов модел все още не е инсталиран. Диктовката остава отворена, докато е готов.</string>
+    <string name="settings_voice_lock_reset">Нулиране на гласовия профил</string>
 </resources>

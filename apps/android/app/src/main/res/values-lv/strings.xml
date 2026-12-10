@@ -300,4 +300,12 @@
     <string name="notification_channel_recording">Diktēšanas ierakstīšana</string>
     <string name="notification_recording_title">Klausos šajā tālrunī</string>
     <string name="notification_recording_text">Jūsu balss paliek šajā tālrunī.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock ignorēja citu runātāju.</string>
+    <string name="settings_voice_lock">Voice Lock — dzirdēt tikai manu balsi</string>
+    <string name="settings_voice_lock_note">Lokāli apgūst jūsu balsi pēc 12 sekundēm parastas diktēšanas un pauzēs ignorē citas balsis.</string>
+    <string name="settings_voice_lock_active">Aktīvs · glabāts tikai šajā tālrunī.</string>
+    <string name="settings_voice_lock_learning">Apgūst jūsu balsi: %1$d / 12 s</string>
+    <string name="settings_voice_lock_model_missing">Lokālais runātāja modelis vēl nav instalēts. Diktēšana paliek atvērta, līdz tas būs gatavs.</string>
+    <string name="settings_voice_lock_reset">Atiestatīt balss profilu</string>
 </resources>

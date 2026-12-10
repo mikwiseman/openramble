@@ -214,5 +214,12 @@
   "take.paste": "Klistra in",
   "take.copy": "Kopiera",
   "take.later": "Senare",
-  "take.laterKeeps": "Sparar orden i historiken"
+  "take.laterKeeps": "Sparar orden i historiken",
+
+  "voiceLock.toggle": "Voice Lock — hör bara min röst",
+  "voiceLock.note": "Lär sig din röst lokalt efter 12 sekunders vanlig diktering och ignorerar andra röster under pauser.",
+  "voiceLock.active": "Aktiv · lagras bara på den här datorn.",
+  "voiceLock.learning": "Lär sig din röst: {learned} / 12 s",
+  "voiceLock.modelMissing": "Den lokala talarmodellen är inte installerad ännu. Diktering förblir öppen tills den är klar.",
+  "voiceLock.reset": "Återställ röstprofil"
 }

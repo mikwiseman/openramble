@@ -214,5 +214,12 @@
   "take.paste": "Beillesztés",
   "take.copy": "Másolás",
   "take.later": "Később",
-  "take.laterKeeps": "Megőrzi a szavakat az előzményekben"
+  "take.laterKeeps": "Megőrzi a szavakat az előzményekben",
+
+  "voiceLock.toggle": "Voice Lock — csak a hangomat hallja",
+  "voiceLock.note": "12 másodperc normál diktálás után helyben megtanulja a hangodat, és a szünetekben figyelmen kívül hagyja mások hangját.",
+  "voiceLock.active": "Aktív · csak ezen a számítógépen tárolva.",
+  "voiceLock.learning": "Hangod tanulása: {learned} / 12 mp",
+  "voiceLock.modelMissing": "A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.",
+  "voiceLock.reset": "Hangprofil törlése"
 }

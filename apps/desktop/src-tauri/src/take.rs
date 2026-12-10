@@ -219,7 +219,7 @@ impl Block {
             Outcome::SilentInput => Block::Ending {
                 ending: Ending::NoMicrophone,
             },
-            Outcome::TakenBack => Block::Ending {
+            Outcome::TakenBack | Outcome::VoiceLocked => Block::Ending {
                 ending: Ending::Kept,
             },
             Outcome::Inserted

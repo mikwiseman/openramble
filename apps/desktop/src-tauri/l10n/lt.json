@@ -214,5 +214,12 @@
   "take.paste": "Įklijuoti",
   "take.copy": "Kopijuoti",
   "take.later": "Vėliau",
-  "take.laterKeeps": "Išsaugo žodžius istorijoje"
+  "take.laterKeeps": "Išsaugo žodžius istorijoje",
+
+  "voiceLock.toggle": "Voice Lock — girdėti tik mano balsą",
+  "voiceLock.note": "Lokaliai išmoksta jūsų balsą po 12 sekundžių įprasto diktavimo ir per pauzes ignoruoja kitus balsus.",
+  "voiceLock.active": "Aktyvu · saugoma tik šiame kompiuteryje.",
+  "voiceLock.learning": "Mokosi jūsų balso: {learned} / 12 s",
+  "voiceLock.modelMissing": "Vietinis kalbėtojo modelis dar neįdiegtas. Diktavimas lieka atviras, kol jis bus paruoštas.",
+  "voiceLock.reset": "Atkurti balso profilį"
 }

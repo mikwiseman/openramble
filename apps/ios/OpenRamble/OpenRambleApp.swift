@@ -84,10 +84,27 @@ final class AppModel {
         L10n.shared.followTheMacUntilChosen(preferredLanguages: Bundle.main.preferredLocalizations)
         let active = UIApplication.shared.applicationState == .active
         let transcriber = LocalTranscriber(engine: OreAdapter(gpuEnabled: active))
-        diarization = DiarizationSetup.standard()
+        let diarization = DiarizationSetup.standard()
+        self.diarization = diarization
         diarization.start()
         setup = ModelSetup.standard(companion: diarization)
-        dictation = Dictation(store: TakeStore.standard(), writer: Writer(transcriber: transcriber), recorder: Self.recorder())
+        let voiceLockBackend = Dictation.VoiceLockBackend(
+            isModelReady: { [diarization] in diarization.isReady },
+            warmModel: { [diarization] in diarization.warmVoiceLockModel() },
+            voiceEmbedding: { [diarization] samples in await diarization.voiceEmbedding(samples: samples) },
+            voiceSimilarity: { [diarization] samples, voiceprint in
+                await diarization.voiceSimilarity(samples: samples, against: voiceprint)
+            }
+        )
+        dictation = Dictation(
+            store: TakeStore.standard(),
+            writer: Writer(transcriber: transcriber),
+            recorder: Self.recorder(),
+            voiceLockBackend: voiceLockBackend
+        )
+        if dictation.voiceLockEnabled, diarization.isReady {
+            diarization.warmVoiceLockModel()
+        }
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)
         words.onChange = { [dictation] in dictation.learn($0, snippets: $1) }

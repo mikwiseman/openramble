@@ -300,4 +300,12 @@
     <string name="notification_channel_recording">הקלטת הכתבה</string>
     <string name="notification_recording_title">מקשיב בטלפון הזה</string>
     <string name="notification_recording_text">הקול שלך נשאר בטלפון הזה.</string>
+
+    <string name="notice_voice_lock_ignored">Voice Lock התעלם מדובר אחר.</string>
+    <string name="settings_voice_lock">Voice Lock — לשמוע רק את הקול שלי</string>
+    <string name="settings_voice_lock_note">לומד את הקול שלך מקומית לאחר 12 שניות של הכתבה רגילה ומתעלם מקולות אחרים בהפסקות.</string>
+    <string name="settings_voice_lock_active">פעיל · נשמר רק בטלפון זה.</string>
+    <string name="settings_voice_lock_learning">לומד את הקול שלך: %1$d / 12 שניות</string>
+    <string name="settings_voice_lock_model_missing">מודל הדובר המקומי עדיין לא מותקן. ההכתבה נשארת פתוחה עד שיהיה מוכן.</string>
+    <string name="settings_voice_lock_reset">איפוס טביעת הקול</string>
 </resources>

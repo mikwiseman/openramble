@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Εγγραφή υπαγόρευσης</string>
     <string name="notification_recording_title">Ακούω σε αυτό το τηλέφωνο</string>
     <string name="notification_recording_text">Η φωνή σας μένει σε αυτό το τηλέφωνο.</string>
+
+    <string name="notice_voice_lock_ignored">Το Voice Lock αγνόησε έναν άλλο ομιλητή.</string>
+    <string name="settings_voice_lock">Voice Lock — να ακούει μόνο τη φωνή μου</string>
+    <string name="settings_voice_lock_note">Μαθαίνει τη φωνή σας τοπικά μετά από 12 δευτερόλεπτα κανονικής υπαγόρευσης και αγνοεί άλλες φωνές στις παύσεις.</string>
+    <string name="settings_voice_lock_active">Ενεργό · αποθηκεύεται μόνο σε αυτό το τηλέφωνο.</string>
+    <string name="settings_voice_lock_learning">Εκμάθηση της φωνής σας: %1$d / 12 δ.</string>
+    <string name="settings_voice_lock_model_missing">Το τοπικό μοντέλο ομιλητή δεν έχει εγκατασταθεί ακόμα. Η υπαγόρευση παραμένει ανοιχτή μέχρι να είναι έτοιμο.</string>
+    <string name="settings_voice_lock_reset">Επαναφορά φωνητικού προφίλ</string>
 </resources>

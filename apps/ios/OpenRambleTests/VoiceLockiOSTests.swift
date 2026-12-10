@@ -1,0 +1,151 @@
+import DictationCore
+import Foundation
+import XCTest
+@testable import OpenRamble
+
+@MainActor
+final class VoiceLockiOSTests: XCTestCase {
+    nonisolated private static func unitVector(dominant index: Int) -> [Float] {
+        var v = [Float](repeating: 0, count: VoiceLockGate.embeddingDimension)
+        v[index] = 1.0
+        return v
+    }
+
+    private static func voicedSignal(
+        durationSeconds: Double,
+        amplitude: Float = 0.20,
+        fundamentalHz: Double = 150.0
+    ) -> [Float] {
+        let count = Int(durationSeconds * 16_000.0)
+        var out = [Float](repeating: 0, count: count)
+        let twoPi = 2.0 * Double.pi
+        for i in 0..<count {
+            let t = Double(i) / 16_000.0
+            let s = 0.75 * sin(twoPi * fundamentalHz * t) + 0.25 * sin(twoPi * fundamentalHz * 2.0 * t)
+            out[i] = amplitude * Float(s)
+        }
+        return out
+    }
+
+    /// Frequency-sensitive amplitude-invariant embedder: speaker A (~150 Hz) -> dim 0,
+    /// speaker B (~290 Hz) -> dim 1.
+    private static func pitchBackend(modelReady: Bool = true) -> Dictation.VoiceLockBackend {
+        let embed: @Sendable ([Float]) -> [Float]? = { samples in
+            guard samples.count >= 1_600 else { return nil }
+            var crossings = 0
+            for i in 1..<samples.count where (samples[i - 1] >= 0) != (samples[i] >= 0) {
+                crossings += 1
+            }
+            let estHz = (Double(crossings) / 2.0) / (Double(samples.count) / 16_000.0)
+            return Self.unitVector(dominant: estHz < 220.0 ? 0 : 1)
+        }
+        return Dictation.VoiceLockBackend(
+            isModelReady: { modelReady },
+            warmModel: {},
+            voiceEmbedding: { samples in embed(samples) },
+            voiceSimilarity: { samples, voiceprint in
+                guard let emb = embed(samples) else { return nil }
+                let sim = SpeakerClustering.cosineSimilarity(emb, voiceprint)
+                return (whole: sim, maxSubWindow: sim)
+            }
+        )
+    }
+
+    func testVoiceLockDefaultsOffEnrollsTwelveSecondsGatesStrangerAndResets() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+
+        XCTAssertFalse(rig.dictation.voiceLockEnabled)
+        XCTAssertNil(rig.dictation.voiceLockProfile)
+
+        rig.dictation.voiceLockEnabled = true
+        XCTAssertTrue(rig.defaults.bool(forKey: Dictation.voiceLockKey))
+
+        let userClip = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 150.0)
+        let quietUserClip = Self.voicedSignal(durationSeconds: 2.5, amplitude: 0.008, fundamentalHz: 150.0)
+        let strangerClip = Self.voicedSignal(durationSeconds: 2.5, amplitude: 0.20, fundamentalHz: 290.0)
+
+        rig.recorder.activeInputDeviceUID = "iPhoneBuiltInMic"
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = userClip
+        await rig.engine.say("Ship the iPhone release.")
+
+        // 1. First three ~4.2 s takes enroll >= 12 s silently while staying fail-open.
+        for i in 1...3 {
+            await rig.dictation.start()
+            await rig.dictation.finish()
+            await rig.dictation.waitForVoiceLockEnrollment()
+            XCTAssertEqual(rig.dictation.wordsArrived, i)
+        }
+        XCTAssertEqual(rig.dictation.voiceLockProfile?.isReady, true)
+        XCTAssertEqual(rig.dictation.voiceLockProfile?.enrolledDeviceUID, "iPhoneBuiltInMic")
+
+        // 2. Same speaker (normal & quiet amplitude-invariant) passes cleanly.
+        rig.recorder.seconds = 2.5
+        rig.recorder.recordedSamples = quietUserClip
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.dictation.wordsArrived, 4)
+
+        // 3. Stranger pause clip (< theta = 0.20) is suppressed: does not copy or
+        //    increment wordsArrived, yet archives in TakeStore so nothing is lost.
+        rig.recorder.recordedSamples = strangerClip
+        await rig.engine.say("Can I get an oat latte?")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.dictation.wordsArrived, 4)
+        XCTAssertEqual(rig.store.takes.last?.text, "Can I get an oat latte?")
+
+        // 4. Switching microphones (BuiltIn -> AirPods) fails open cleanly and
+        //    begins clean re-adaptation on the new input route.
+        rig.recorder.activeInputDeviceUID = "AirPodsPro:HFP"
+        rig.recorder.recordedSamples = strangerClip
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        await rig.dictation.waitForVoiceLockEnrollment()
+        XCTAssertEqual(rig.dictation.wordsArrived, 5)
+        XCTAssertEqual(rig.dictation.voiceLockProfile?.enrolledDeviceUID, "AirPodsPro:HFP")
+        XCTAssertEqual(rig.dictation.voiceLockProfile?.isReady, false)
+
+        // 5. 1-click Reset wipes the stored voiceprint file completely.
+        rig.dictation.resetVoiceLockProfile()
+        XCTAssertNil(rig.dictation.voiceLockProfile)
+        let profileFile = rig.root.appending(path: "voice-lock-profile.json")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: profileFile.path))
+    }
+
+    func testVoiceLockFailsOpenWhenSpeakerModelNotDownloaded() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(modelReady: false))
+        defer { rig.clean() }
+
+        rig.dictation.voiceLockEnabled = true
+        rig.recorder.seconds = 2.5
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2.5, amplitude: 0.20, fundamentalHz: 290.0)
+        await rig.engine.say("Always fail open without speaker model.")
+
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.dictation.wordsArrived, 1)
+        XCTAssertNil(rig.dictation.voiceLockProfile)
+    }
+
+    func testKeyboardExtensionStaysUntouchedAndFreeOfVoiceLockCoreML() throws {
+        // Explicit jetsam safety guard: the iOS Keyboard Extension (~48-70 MB limit)
+        // must never load WeSpeaker CoreML or VoiceLock gating.
+        let keyboardDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "Keyboard", directoryHint: .isDirectory)
+        let files = try FileManager.default.contentsOfDirectory(
+            at: keyboardDir,
+            includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == "swift" }
+        XCTAssertFalse(files.isEmpty)
+        for file in files {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            XCTAssertFalse(source.contains("CoreMLSpeakerDiarizer"), "\(file.lastPathComponent) must not load CoreMLSpeakerDiarizer")
+            XCTAssertFalse(source.contains("VoiceLockGate"), "\(file.lastPathComponent) must not run VoiceLockGate")
+            XCTAssertFalse(source.contains("wespeaker"), "\(file.lastPathComponent) must not reference wespeaker")
+        }
+    }
+}

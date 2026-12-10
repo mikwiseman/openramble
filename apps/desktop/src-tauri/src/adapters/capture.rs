@@ -204,6 +204,7 @@ pub struct Capture {
     buffer: Arc<Mutex<TakeBuffer>>,
     sample_rate: u32,
     channels: u16,
+    device_uid: Option<String>,
 }
 
 fn input_stream<T: SizedSample>(
@@ -273,6 +274,11 @@ impl Capture {
 
         let sample_rate = config.sample_rate();
         let channels = config.channels();
+        let device_uid = device
+            .id()
+            .ok()
+            .map(|id| id.to_string())
+            .or_else(|| device.description().ok().map(|d| d.name().to_string()));
         let take_buffer = match make_sink {
             Some(factory) => TakeBuffer::with_segmenter(
                 sample_rate,
@@ -315,6 +321,7 @@ impl Capture {
             buffer,
             sample_rate,
             channels,
+            device_uid,
         })
     }
 
@@ -324,6 +331,12 @@ impl Capture {
 
     pub fn channels(&self) -> u16 {
         self.channels
+    }
+
+    /// Stable identifier for the active microphone used for this capture,
+    /// so Voice Lock fails open and re-adapts cleanly after a mic switch.
+    pub fn device_uid(&self) -> Option<&str> {
+        self.device_uid.as_deref()
     }
 
     /// How loud the last twelfth of a second was, from 0 to 1. Drawn by the

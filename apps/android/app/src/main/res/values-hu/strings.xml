@@ -296,4 +296,12 @@
     <string name="notification_channel_recording">Diktálás rögzítése</string>
     <string name="notification_recording_title">Hallgatom, ezen a telefonon</string>
     <string name="notification_recording_text">A hangja ezen a telefonon marad.</string>
+
+    <string name="notice_voice_lock_ignored">A Voice Lock figyelmen kívül hagyott egy másik beszélőt.</string>
+    <string name="settings_voice_lock">Voice Lock — csak a hangomat hallja</string>
+    <string name="settings_voice_lock_note">12 másodperc normál diktálás után helyben megtanulja a hangodat, és a szünetekben figyelmen kívül hagyja mások hangját.</string>
+    <string name="settings_voice_lock_active">Aktív · csak ezen a telefonon tárolva.</string>
+    <string name="settings_voice_lock_learning">Hangod tanulása: %1$d / 12 mp</string>
+    <string name="settings_voice_lock_model_missing">A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.</string>
+    <string name="settings_voice_lock_reset">Hangprofil törlése</string>
 </resources>
