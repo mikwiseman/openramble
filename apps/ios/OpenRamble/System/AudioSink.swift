@@ -46,6 +46,13 @@ final class AudioSink: @unchecked Sendable {
         return max(0, min(1, (decibels - floor) / -floor))
     }
 
+    /// A loudness from `normalized`, as it would be were the sound `gain`
+    /// times louder. Nothing heard stays nothing.
+    static func lifted(_ level: Float, by gain: Float) -> Float {
+        guard level > 0, gain > 1 else { return level }
+        return min(1, level + 20 * log10(gain) / 50)
+    }
+
     func attach(to node: AVAudioNode, format: AVAudioFormat) throws {
         try expect(format)
         node.installTap(onBus: 0, bufferSize: 4_096, format: format) { [self] buffer, _ in
