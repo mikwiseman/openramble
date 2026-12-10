@@ -131,6 +131,20 @@ def test_one_item_does_not_get_the_same_clip_twice_while_others_are_left(workdir
         assert len({t["audio"] for t in talkers}) == 8
 
 
+def test_crowd_talker_longer_than_one_clip_chains_distinct_clips_instead_of_looping(workdir):
+    rows = rows_of(workdir, languages=("en",), count=8, durations=(1.5, 2.0))
+    rng = np.random.default_rng(11)
+    settings = corrupt.Settings(crowd=1.0, crowd_talkers=(3, 3), crowd_extend=1.0, crowd_seconds=(2.0, 2.0))
+    crowd = corrupt.plan_crowd(rng, settings, [], scene_of(rows, 6 * RATE, spare=6 * RATE), empty=True)
+    first = crowd["talkers"][0]
+    assert first["samples"] == 10 * RATE
+    assert "pieces" in first and len(first["pieces"]) >= 5
+    audios = [piece["audio"] for piece in first["pieces"]]
+    assert len(audios) == len(set(audios))
+    total, on, levels = corrupt.crowd_sum(crowd, 10 * RATE)
+    assert len(total) == 10 * RATE and on.all() and all(level > 0 for level in levels)
+
+
 def test_talkers_start_and_stop_at_random_times(workdir):
     rows = rows_of(workdir)
     rng = np.random.default_rng(4)

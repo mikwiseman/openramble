@@ -1109,11 +1109,24 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 }
                 const int n_dkeep = (d_idx[1] >= 0 && (d_val[0] - d_val[1]) <= dur_prune_m) ? 2 : 1;
 
+                float best_raw    = hlog[0];
+                float best_nb_raw = -1e30f;
+                for (int k = 0; k < NT; ++k) {
+                    if (hlog[k] > best_raw) best_raw = hlog[k];
+                    if (k != blank && hlog[k] > best_nb_raw) best_nb_raw = hlog[k];
+                }
+                const float raw_floor = best_raw - tok_prune_m;
+
                 // 1. Blank transitions (advance at least 1 frame, reuse pred_slot).
-                const float blank_lp = hlog[blank] - lse_tok;
-                for (int di_k = 0; di_k < n_dkeep; ++di_k) {
+                // When a non-blank token wins the frame, the duration head is
+                // predicting that token's span — never let a losing blank borrow
+                // a multi-frame jump to teleport past an entire spoken word.
+                const float blank_lp  = hlog[blank] - lse_tok;
+                const int   blank_won = (hlog[blank] >= best_nb_raw);
+                const int   b_dkeep   = blank_won ? n_dkeep : 1;
+                for (int di_k = 0; di_k < b_dkeep; ++di_k) {
                     const int   di  = d_idx[di_k];
-                    const int   dur = m->durations[di] == 0 ? 1 : m->durations[di];
+                    const int   dur = (!blank_won || m->durations[di] == 0) ? 1 : m->durations[di];
                     const float sc  = h.score + blank_lp + (d_val[di_k] - lse_dur);
                     beam_hyp    nh  = h;
                     nh.score        = sc;
@@ -1132,13 +1145,6 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
 
                 // 2. Non-blank top-K token transitions (only if acoustically plausible).
                 if (!ok || h.same_frame >= max_sym) continue;
-                float best_raw    = hlog[0];
-                float best_nb_raw = -1e30f;
-                for (int k = 0; k < NT; ++k) {
-                    if (hlog[k] > best_raw) best_raw = hlog[k];
-                    if (k != blank && hlog[k] > best_nb_raw) best_nb_raw = hlog[k];
-                }
-                const float raw_floor = best_raw - tok_prune_m;
 
                 // Only let vocabulary boosting steer non-blank tokens when the
                 // model is already willing to emit a token (never override blank
@@ -1398,13 +1404,37 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T,
     return 1;
 }
 
-int ore_decode(struct ore_session * s, const float * enc, int T) {
+static const float * ensure_enc_proj(struct ore_session * s, const float * enc, int T, int reuse_proj) {
+    const struct ore_model * m = s->m;
+    ore_dec *                d = &s->dec;
+    if (d->ext_enc_proj) return d->ext_enc_proj;
+    const int JH = m->joint_hidden;
+    if (reuse_proj && d->enc_proj.p && d->enc_proj.cap >= (size_t) T * (size_t) JH) {
+        return (const float *) d->enc_proj.p;
+    }
+    if (!enc) return NULL;
+    float *   pbuf = ore_buf_need(&d->enc_proj, (size_t) T * (size_t) JH);
+    const int ntb  = ore_frame_blocks(T);
+    float *   xp   = ore_buf_need(&s->in_a.xp, (size_t) ntb * (size_t) m->d_model * ORE_FB);
+    if (!pbuf || !xp) return NULL;
+    // The encoder's side of the joint network, for every frame at once.
+    ore_pack16(enc, (size_t) m->d_model, T, m->d_model, 0, ntb, xp);
+    {
+        proj_ctx c = { s, xp, T, pbuf };
+        ore_parallel_for(s->pool, JH, 48, job_proj, &c);
+    }
+    for (int t = 0; t < T; ++t) {
+        float * row = pbuf + (size_t) t * JH;
+        for (int i = 0; i < JH; ++i) row[i] = row[i] + m->enc_b[i];
+    }
+    return pbuf;
+}
+
+static int ensure_decode_buffers(struct ore_session * s) {
     const struct ore_model * m  = s->m;
     ore_dec *                d  = &s->dec;
     const int                H  = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
     const int                NT = m->n_token_cls;
-    d->n_raw                    = 0;
-
     float * pred_p = ore_buf_need(&d->pred_proj, (size_t) JH);
     float * st     = ore_buf_need(&d->state, (size_t) 4 * L * H);
     float * logits = ore_buf_need(&d->logits, (size_t) m->joint_n);
@@ -1414,38 +1444,37 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
     float * re     = ore_buf_need(&d->recur, (size_t) 4 * H);
     float * act    = ore_buf_need(&d->act, (size_t) JH);
     float * xin    = ore_buf_need(&d->x, (size_t) H);
-    if (!pred_p || !st || !logits || !probs || !boost || !ga || !re || !act || !xin) return 0;
+    return pred_p && st && logits && probs && boost && ga && re && act && xin;
+}
 
-    const float * proj = d->ext_enc_proj;
-    if (!proj) {
-        float *   pbuf = ore_buf_need(&d->enc_proj, (size_t) T * JH);
-        const int ntb  = ore_frame_blocks(T);
-        float *   xp   = ore_buf_need(&s->in_a.xp, (size_t) ntb * m->d_model * ORE_FB);
-        if (!pbuf || !xp) return 0;
-        // The encoder's side of the joint network, for every frame at once.
-        ore_pack16(enc, (size_t) m->d_model, T, m->d_model, 0, ntb, xp);
-        {
-            proj_ctx c = { s, xp, T, pbuf };
-            ore_parallel_for(s->pool, JH, 48, job_proj, &c);
-        }
-        for (int t = 0; t < T; ++t) {
-            float * row = pbuf + (size_t) t * JH;
-            for (int i = 0; i < JH; ++i) row[i] = row[i] + m->enc_b[i];
-        }
-        proj = pbuf;
-    }
+int ore_decode(struct ore_session * s, const float * enc, int T) {
+    ore_dec * d = &s->dec;
+    d->n_raw    = 0;
+    if (!ensure_decode_buffers(s)) return 0;
+
+    const float * proj = ensure_enc_proj(s, enc, T, 0);
+    if (!proj) return 0;
 
     if (s->beam_width > 1) {
         return ore_decode_beam(s, proj, T, s->beam_width);
     }
 
     if (!decode_greedy(s, proj, T, 0, 0.0f)) return 0;
-    // On short utterances (<= 2.0 s, 25 frames at 80 ms/frame), a blank
-    // duration jump can skip over a brief word onset whose margin sits just
-    // under blank. Rescan the already-projected frames one step at a time with
-    // a small onset bias; once the first token unlocks, the rest decodes plain.
-    if (d->n_raw == 0 && T <= 25) {
-        if (!decode_greedy(s, proj, T, 1, 0.75f)) return 0;
+    // A multi-frame blank duration jump before the first token can leap
+    // straight past a word onset. Rescan the already-projected frames one step
+    // at a time; on short utterances (<= 2.0 s, 25 frames) also apply a small
+    // onset bias, while longer clips stay strictly unbiased here.
+    if (d->n_raw == 0) {
+        if (!decode_greedy(s, proj, T, 1, T <= 25 ? 0.75f : 0.0f)) return 0;
     }
     return 1;
+}
+
+int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, float first_blank_bias, int reuse_proj) {
+    ore_dec * d = &s->dec;
+    d->n_raw    = 0;
+    if (!ensure_decode_buffers(s)) return 0;
+    const float * proj = ensure_enc_proj(s, enc, T, reuse_proj);
+    if (!proj) return 0;
+    return decode_greedy(s, proj, T, 1, first_blank_bias);
 }

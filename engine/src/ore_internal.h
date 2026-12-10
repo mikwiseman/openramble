@@ -176,6 +176,31 @@ ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
 // Returns 0 when out of memory or aborted.
 int ore_decode(struct ore_session * s, const float * enc, int T);
 
+// Greedy onset rescue over [T][d_model] encoder frames: advances blank one
+// frame at a time with `first_blank_bias` until the first token emits, then
+// decodes the rest plain (zero bias). When `reuse_proj` is nonzero, reuses the
+// encoder projection already prepared by the preceding `ore_decode`.
+int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, float first_blank_bias, int reuse_proj);
+
+// Lightweight 20 ms frame acoustics used to distinguish genuine close-mic
+// foreground speech from silence, steady noise, clicks, and reverberant babble.
+typedef struct {
+    float peak;
+    float floor;       // 10th-percentile 20 ms RMS (floored at 1e-5)
+    float active;      // 5th-loudest 20 ms RMS (75th pct when < 10 frames)
+    float dr_db;       // 20 * log10((active + 1e-7) / (floor + 1e-7))
+    float voiced_rms;  // RMS of frames above max(2 * floor, 1e-4)
+    int   n_voiced;
+    int   n_frames;
+} ore_clip_stats;
+
+// Computes 20 ms RMS statistics; when `env_out` is non-NULL it must hold at
+// least `n_samples / (sr / 50)` floats and receives the per-frame RMS envelope.
+void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out, ore_clip_stats * out);
+
+// Sample index of the quietest 3-frame (60 ms) valley in [lo_frac, hi_frac] of `env`.
+int ore_find_valley_cut(const float * env, int n_frames, int frame_samples, float lo_frac, float hi_frac);
+
 // Builds the automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);

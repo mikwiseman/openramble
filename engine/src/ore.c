@@ -149,10 +149,15 @@ static int result_append(struct ore_session * s, double offset_ms, double end_ms
         t->p           = rt->p;
         t->t0          = (int64_t) llround(frame_ms * (double) rt->step);
         t->t1          = (int64_t) llround(frame_ms * ((double) rt->step + (double) rt->duration));
-        if (end_ms >= 0.0) {
+        if (offset_ms != 0.0 || end_ms >= 0.0) {
             const double a = (double) t->t0 + offset_ms, b = (double) t->t1 + offset_ms;
-            t->t0          = (int64_t) llround(a < end_ms ? a : end_ms);
-            t->t1          = (int64_t) llround(b < end_ms ? b : end_ms);
+            if (end_ms >= 0.0) {
+                t->t0 = (int64_t) llround(a < end_ms ? a : end_ms);
+                t->t1 = (int64_t) llround(b < end_ms ? b : end_ms);
+            } else {
+                t->t0 = (int64_t) llround(a);
+                t->t1 = (int64_t) llround(b);
+            }
         }
         t->text = r->len;
         r->len += n + 1;
@@ -388,11 +393,146 @@ static ore_status failure(const ore_session * s) {
     return s->oom ? ORE_ERR_MEMORY : ORE_ERR_INVALID;
 }
 
+typedef struct {
+    size_t len, text_len;
+    int    n_tok, n_word;
+} result_mark;
+
+static result_mark result_save(const ore_result * r) {
+    result_mark mk = { r->len, r->text_len, r->n_tok, r->n_word };
+    return mk;
+}
+
+static void result_restore(ore_result * r, result_mark mk) {
+    r->len      = mk.len;
+    r->text_len = mk.text_len;
+    if (r->text) r->text[r->text_len] = 0;
+    r->n_tok    = mk.n_tok;
+    r->n_word   = mk.n_word;
+}
+
+static int cmp_float_asc(const void * a, const void * b) {
+    const float fa = *(const float *) a, fb = *(const float *) b;
+    return fa < fb ? -1 : (fa > fb ? 1 : 0);
+}
+
+void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out, ore_clip_stats * out) {
+    memset(out, 0, sizeof(*out));
+    if (!pcm || n_samples <= 0 || sr < 50) return;
+    const int F  = sr / 50;  // 20 ms frame (320 samples at 16 kHz)
+    const int nf = n_samples / F;
+    out->n_frames = nf;
+    if (nf < 1) {
+        float pk = 0.0f;
+        for (int i = 0; i < n_samples; ++i) {
+            const float av = fabsf(pcm[i]);
+            if (av > pk) pk = av;
+        }
+        out->peak = pk;
+        return;
+    }
+    float * env    = env_out ? env_out : (float *) malloc(sizeof(float) * (size_t) nf);
+    float * sorted = (float *) malloc(sizeof(float) * (size_t) nf);
+    if (!env || !sorted) {
+        if (!env_out) free(env);
+        free(sorted);
+        return;
+    }
+    float pk = 0.0f;
+    for (int f = 0; f < nf; ++f) {
+        double        sq = 0.0;
+        const float * p  = pcm + (size_t) f * (size_t) F;
+        for (int j = 0; j < F; ++j) {
+            const float v  = p[j];
+            sq += (double) v * (double) v;
+            const float av = fabsf(v);
+            if (av > pk) pk = av;
+        }
+        const float r = sqrtf((float) (sq / (double) F));
+        env[f]        = r;
+        sorted[f]     = r;
+    }
+    qsort(sorted, (size_t) nf, sizeof(float), cmp_float_asc);
+    float fl = sorted[nf / 10];
+    if (fl < 1e-5f) fl = 1e-5f;
+    const int   top_i = nf >= 10 ? (nf - 5) : (nf * 3 / 4);
+    const float act   = sorted[top_i];
+    float       vth   = 2.0f * fl;
+    if (vth < 1e-4f) vth = 1e-4f;
+    double vsq = 0.0;
+    int    nv  = 0;
+    for (int f = 0; f < nf; ++f) {
+        if (env[f] > vth) {
+            vsq += (double) env[f] * (double) env[f];
+            ++nv;
+        }
+    }
+    out->peak       = pk;
+    out->floor      = fl;
+    out->active     = act;
+    out->dr_db      = 20.0f * log10f((act + 1e-7f) / (fl + 1e-7f));
+    out->n_voiced   = nv;
+    out->voiced_rms = nv > 0 ? sqrtf((float) (vsq / (double) nv)) : 0.0f;
+    free(sorted);
+    if (!env_out) free(env);
+}
+
+int ore_find_valley_cut(const float * env, int n_frames, int frame_samples, float lo_frac, float hi_frac) {
+    if (!env || n_frames < 3 || frame_samples <= 0) return (n_frames / 2) * frame_samples;
+    int lo = (int) ((float) n_frames * lo_frac);
+    int hi = (int) ((float) n_frames * hi_frac);
+    if (lo < 1) lo = 1;
+    if (hi > n_frames - 2) hi = n_frames - 2;
+    if (lo > hi) return (n_frames / 2) * frame_samples;
+    int   best   = (lo + hi) / 2;
+    float best_e = 1e30f;
+    for (int f = lo; f <= hi; ++f) {
+        const float e3 = env[f - 1] + env[f] + env[f + 1];
+        if (e3 < best_e) {
+            best_e = e3;
+            best   = f;
+        }
+    }
+    return best * frame_samples + frame_samples / 2;
+}
+
+static int count_non_special(const struct ore_model * m, const ore_dec * d) {
+    int count = 0;
+    for (int i = 0; i < d->n_raw; ++i) {
+        if (!ore_piece_is_special(m, d->raw[i].id)) ++count;
+    }
+    return count;
+}
+
+static double clamp_end_ms(double candidate_end_ms, double parent_end_ms) {
+    if (parent_end_ms >= 0.0 && candidate_end_ms > parent_end_ms) return parent_end_ms;
+    return candidate_end_ms;
+}
+
 // One stretch of audio, short enough to recognize whole.
-static ore_status run_piece(ore_session * s, const float * samples, int n_samples, double offset_ms, double end_ms) {
-    s->dec.n_raw = 0;
+//
+// `depth` bounds recursive recovery when the encoder suppresses real speech to
+// blank (most notably repeated phrases where global self-attention collapses
+// both copies to blank, and brief/soft-onset solo utterances):
+//   - On normal non-empty decodes, a 100 ns token-timeline scan checks for
+//     large (>= 2.16 s) uncovered foreground-speech gaps (e.g. a repeated
+//     clause dropped at the start/middle/end of a longer take).
+//   - On empty decodes with real audio, we first split at the quietest pause
+//     valley (zero blank bias, zero false-positive drift on babble/silence) to
+//     break repetition cliffs; if splitting is inapplicable or splits a single
+//     non-repeated phrase, close-mic solo foreground speech (DR >= 22 dB) is
+//     rescued on the intact clip with progressive onset bias.
+static ore_status run_piece_inner(ore_session * s, const float * samples, int n_samples, double offset_ms,
+                                  double end_ms, int depth) {
+    const struct ore_model * m = s->m;
+    ore_result *             r = (ore_result *) s->res;
+    const int                sr = m->mel.sample_rate;
+    const double             rate = (double) sr;
+    s->dec.n_raw                  = 0;
     // Fewer than three mel frames cannot be normalized, and hold no word.
-    if (ore_mel_frames(&s->m->mel, n_samples) < 3) return ORE_OK;
+    if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
+    if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+
     const float * enc = NULL;
     int           T   = 0;
     if (!ore_encode(s, samples, n_samples, &enc, &T)) return failure(s);
@@ -401,9 +541,226 @@ static ore_status run_piece(ore_session * s, const float * samples, int n_sample
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
-    if (!result_append(s, offset_ms, end_ms)) return ORE_ERR_MEMORY;
     s->t_decode += ore_now_ms() - t0;
+
+    if (count_non_special(m, &s->dec) > 0) {
+        // Check for large uncovered foreground-speech spans (e.g. embedded
+        // repeated clauses or dropped openings/endings) at top level on clips
+        // of at least 4 seconds. On normal takes with no >= 2.16 s gap, this
+        // touches only the raw token list and exits immediately.
+        if (depth == 0 && n_samples >= 4 * sr && sr >= 50) {
+            const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
+            const double piece_ms = 1000.0 * (double) n_samples / rate;
+            const int    nr       = s->dec.n_raw;
+            typedef struct {
+                int s0, s1;
+                int before_idx;
+                int active;
+            } gap_span;
+            gap_span gaps[8];
+            int      ng        = 0;
+            int      first_idx = -1, last_idx = -1;
+            double   prev_end = -1.0;
+            for (int i = 0; i < nr; ++i) {
+                if (ore_piece_is_special(m, s->dec.raw[i].id)) continue;
+                const double t_start = frame_ms * (double) s->dec.raw[i].step;
+                const double t_end   = frame_ms * ((double) s->dec.raw[i].step + (double) s->dec.raw[i].duration);
+                if (first_idx < 0) {
+                    first_idx = i;
+                    if (t_start >= 2160.0 && ng < 8) {
+                        gaps[ng].s0         = 0;
+                        gaps[ng].s1         = (int) ((t_start - 160.0) * rate / 1000.0);
+                        gaps[ng].before_idx = i;
+                        gaps[ng].active     = 0;
+                        ++ng;
+                    }
+                } else if (prev_end >= 0.0 && t_start - prev_end >= 2320.0 && ng < 7) {
+                    gaps[ng].s0         = (int) ((prev_end + 160.0) * rate / 1000.0);
+                    gaps[ng].s1         = (int) ((t_start - 160.0) * rate / 1000.0);
+                    gaps[ng].before_idx = i;
+                    gaps[ng].active     = 0;
+                    ++ng;
+                }
+                if (t_end > prev_end) prev_end = t_end;
+                last_idx = i;
+            }
+            if (last_idx >= 0 && piece_ms - prev_end >= 2160.0 && ng < 8) {
+                gaps[ng].s0         = (int) ((prev_end + 160.0) * rate / 1000.0);
+                gaps[ng].s1         = n_samples;
+                gaps[ng].before_idx = nr;
+                gaps[ng].active     = 0;
+                ++ng;
+            }
+            if (ng > 0 && first_idx >= 0) {
+                const int F  = sr / 50;
+                const int nf = n_samples / F;
+                float *   env = nf > 0 ? (float *) malloc(sizeof(float) * (size_t) nf) : NULL;
+                if (env) {
+                    ore_clip_stats full_st;
+                    ore_clip_analyze(samples, n_samples, sr, env, &full_st);
+                    float vth = 2.0f * full_st.floor;
+                    if (vth < 1e-4f) vth = 1e-4f;
+                    const int f_lo = ORE_MAX(0, (int) (frame_ms * (double) s->dec.raw[first_idx].step / 20.0));
+                    const int f_hi = ORE_MIN(nf, (int) (prev_end / 20.0));
+                    double    rec_sq = 0.0;
+                    int       rec_nv = 0;
+                    for (int f = f_lo; f < f_hi; ++f) {
+                        if (env[f] > vth) {
+                            rec_sq += (double) env[f] * (double) env[f];
+                            ++rec_nv;
+                        }
+                    }
+                    const float rec_rms   = rec_nv > 0 ? sqrtf((float) (rec_sq / (double) rec_nv)) : full_st.voiced_rms;
+                    int         any_valid = 0;
+                    for (int gi = 0; gi < ng; ++gi) {
+                        if (gaps[gi].s0 < 0) gaps[gi].s0 = 0;
+                        if (gaps[gi].s1 > n_samples) gaps[gi].s1 = n_samples;
+                        const int glen = gaps[gi].s1 - gaps[gi].s0;
+                        if (glen < (int) (1.8 * rate)) continue;
+                        ore_clip_stats gst;
+                        ore_clip_analyze(samples + gaps[gi].s0, glen, sr, NULL, &gst);
+                        // Require foreground speech matching the speaker's level
+                        // and close-mic dynamic range so background talkers or
+                        // café babble in pauses are never pulled in.
+                        if (gst.n_voiced >= 25 && gst.voiced_rms >= 0.50f * rec_rms && gst.dr_db >= 20.0f) {
+                            gaps[gi].active = 1;
+                            any_valid       = 1;
+                        }
+                    }
+                    free(env);
+                    if (any_valid) {
+                        ore_raw_token * saved = (ore_raw_token *) malloc(sizeof(ore_raw_token) * (size_t) nr);
+                        if (!saved) return ORE_ERR_MEMORY;
+                        memcpy(saved, s->dec.raw, sizeof(ore_raw_token) * (size_t) nr);
+                        int        cur_tok = 0;
+                        ore_status st      = ORE_OK;
+                        for (int gi = 0; gi < ng && st == ORE_OK; ++gi) {
+                            if (!gaps[gi].active) continue;
+                            if (gaps[gi].before_idx > cur_tok) {
+                                const int chunk_n = gaps[gi].before_idx - cur_tok;
+                                memcpy(s->dec.raw, saved + cur_tok, sizeof(ore_raw_token) * (size_t) chunk_n);
+                                s->dec.n_raw = chunk_n;
+                                if (!result_append(s, offset_ms, end_ms)) st = ORE_ERR_MEMORY;
+                                cur_tok = gaps[gi].before_idx;
+                            }
+                            if (st == ORE_OK) {
+                                const double goff = offset_ms + 1000.0 * (double) gaps[gi].s0 / rate;
+                                const double gend =
+                                    clamp_end_ms(offset_ms + 1000.0 * (double) gaps[gi].s1 / rate, end_ms);
+                                st = run_piece_inner(s, samples + gaps[gi].s0, gaps[gi].s1 - gaps[gi].s0, goff, gend,
+                                                     depth + 1);
+                            }
+                        }
+                        if (st == ORE_OK && cur_tok < nr) {
+                            const int chunk_n = nr - cur_tok;
+                            memcpy(s->dec.raw, saved + cur_tok, sizeof(ore_raw_token) * (size_t) chunk_n);
+                            s->dec.n_raw = chunk_n;
+                            if (!result_append(s, offset_ms, end_ms)) st = ORE_ERR_MEMORY;
+                        }
+                        free(saved);
+                        return st;
+                    }
+                }
+            }
+        }
+        if (!result_append(s, offset_ms, end_ms)) return ORE_ERR_MEMORY;
+        return ORE_OK;
+    }
+
+    // Empty decode: inspect audio before deciding whether it is genuinely
+    // silent/noise or real foreground speech suppressed by the encoder.
+    if (sr < 50) return ORE_OK;
+    const int F  = sr / 50;
+    const int nf = n_samples / F;
+    if (nf < 2) return ORE_OK;
+    float * env = (float *) malloc(sizeof(float) * (size_t) nf);
+    if (!env) return ORE_ERR_MEMORY;
+    ore_clip_stats st_clip;
+    ore_clip_analyze(samples, n_samples, sr, env, &st_clip);
+    if (st_clip.peak < 1e-4f || st_clip.n_voiced < 3) {
+        free(env);
+        return ORE_OK;
+    }
+
+    int ran_split = 0;
+    // Step A: pause-valley split (zero blank bias) breaks self-attention
+    // repetition suppression (e.g. "phrase. phrase." or "A. A. A.").
+    if (depth < 2 && n_samples >= (int) (1.8 * rate)) {
+        const int cut = ore_find_valley_cut(env, nf, F, 0.30f, 0.70f);
+        if (cut >= (int) (0.7 * rate) && (n_samples - cut) >= (int) (0.7 * rate)) {
+            ran_split             = 1;
+            const result_mark mk0 = result_save(r);
+            const double      mid_ms = offset_ms + 1000.0 * (double) cut / rate;
+            const double      full_end_ms =
+                clamp_end_ms(offset_ms + 1000.0 * (double) n_samples / rate, end_ms);
+            ore_status lst = run_piece_inner(s, samples, cut, offset_ms, clamp_end_ms(mid_ms, end_ms), depth + 1);
+            if (lst != ORE_OK) {
+                result_restore(r, mk0);
+                free(env);
+                return lst;
+            }
+            const int         left_tok = r->n_tok - mk0.n_tok;
+            const result_mark mk1      = result_save(r);
+            ore_status rst = run_piece_inner(s, samples + cut, n_samples - cut, mid_ms, full_end_ms, depth + 1);
+            if (rst != ORE_OK) {
+                result_restore(r, mk0);
+                free(env);
+                return rst;
+            }
+            const int right_tok = r->n_tok - mk1.n_tok;
+            if (left_tok > 0 && right_tok > 0) {
+                free(env);
+                return ORE_OK;
+            }
+            if (left_tok > 0 || right_tok > 0) {
+                const float * empty_pcm = (left_tok == 0) ? samples : (samples + cut);
+                const int     empty_n   = (left_tok == 0) ? cut : (n_samples - cut);
+                ore_clip_stats est;
+                ore_clip_analyze(empty_pcm, empty_n, sr, NULL, &est);
+                // Keep a one-sided split only when the empty half was actually
+                // silence/quiet; if it held strong speech, the cut split a
+                // non-repeated phrase in half, so roll back for intact rescue.
+                if (est.n_voiced < 10 || est.voiced_rms < 0.40f * st_clip.active) {
+                    free(env);
+                    return ORE_OK;
+                }
+            }
+            result_restore(r, mk0);
+        }
+    }
+    free(env);
+
+    // Step B: intact close-mic foreground onset rescue (DR >= 22 dB rejects
+    // reverberant multi-talker babble, steady noise, clicks, and far talkers).
+    if (depth <= 1 && st_clip.dr_db >= 22.0f && st_clip.peak >= 0.002f && st_clip.n_voiced >= 3) {
+        if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+        int reuse_proj = !ran_split;
+        if (ran_split) {
+            enc = NULL;
+            T   = 0;
+            if (!ore_encode(s, samples, n_samples, &enc, &T)) return failure(s);
+            reuse_proj = 0;
+        }
+        const float biases[3] = { 2.0f, 3.5f, 5.0f };
+        for (int bi = 0; bi < 3; ++bi) {
+            const double td0 = ore_now_ms();
+            if (!ore_decode_onset_rescue(s, enc, T, biases[bi], reuse_proj)) {
+                if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+                return ORE_ERR_MEMORY;
+            }
+            s->t_decode += ore_now_ms() - td0;
+            reuse_proj = 1;  // projection is cached after the first pass
+            if (count_non_special(m, &s->dec) > 0) {
+                if (!result_append(s, offset_ms, end_ms)) return ORE_ERR_MEMORY;
+                return ORE_OK;
+            }
+        }
+    }
     return ORE_OK;
+}
+
+static ore_status run_piece(ore_session * s, const float * samples, int n_samples, double offset_ms, double end_ms) {
+    return run_piece_inner(s, samples, n_samples, offset_ms, end_ms, 0);
 }
 
 ore_status ore_run(ore_session * s, const float * samples, int n_samples) {

@@ -464,7 +464,7 @@ static void test_short_clip_rescan(void) {
     s.n_threads  = 1;
     s.beam_width = 1;
 
-    float proj[40 * JH];
+    float proj[64 * JH];
 
     // Case 1: short clip (T=13, ~1.0s) where frame 0 predicts blank + dur=4,
     // leaping over an onset at frame 1 whose margin is -0.45 and a strong
@@ -496,12 +496,90 @@ static void test_short_clip_rescan(void) {
     CHECK(ore_decode(&s, NULL, 15), "decoder: short silence decode failed");
     CHECK(s.dec.n_raw == 0, "decoder: short silence emitted %d tokens (expected 0)", s.dec.n_raw);
 
-    // Case 4: long clip (T=40 > 25) must NOT trigger the short-clip rescan.
+    // Case 4: long clip (T=40 > 25) with negative onset margin must NOT trigger the short-clip bias.
     for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
     set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);
     s.dec.ext_enc_proj = proj;
     CHECK(ore_decode(&s, NULL, 40), "decoder: long clip decode failed");
     CHECK(s.dec.n_raw == 0, "decoder: long clip rescan triggered unexpectedly (%d tokens)", s.dec.n_raw);
+
+    // Case 5: long clip (T=61 > 25, ~4.9s like fleurs/en_us/1889-111.wav) where
+    // frame 0 predicts blank + dur=4, leaping straight past a genuine positive-margin
+    // onset at frame 1 (+1.0 above blank) and continuation at frame 2 (+3.0).
+    for (int t = 0; t < 61; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 4);
+    set_frame_logits(proj, 0, JH, 2.0f, 1.0f, 8.0f, 4);     // blank dur=4 jumps 0 -> 4
+    set_frame_logits(proj, 1, JH, 9.0f, 1.0f, 8.0f, 1);     // positive margin +1.0 over blank
+    set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);    // strong continuation +3.0
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 61), "decoder: long leap-over decode failed");
+    CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
+          "decoder: long leap-over emitted %d tokens (expected 2: [0, 1])", s.dec.n_raw);
+
+    // Case 6: ore_decode_onset_rescue unlocks a blank-suppressed foreground
+    // utterance (T=40, onset -3.0 below blank) while keeping deeply negative
+    // silence (-10.0 below blank) completely empty.
+    for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 4);
+    set_frame_logits(proj, 3, JH, 5.0f, 1.0f, 8.0f, 1);     // onset -3.0 below blank
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 40), "decoder: suppressed baseline failed");
+    CHECK(s.dec.n_raw == 0, "decoder: suppressed baseline should stay 0 before rescue");
+    CHECK(ore_decode_onset_rescue(&s, NULL, 40, 3.5f, 1), "decoder: onset rescue failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0 && s.dec.raw[0].step == 3,
+          "decoder: onset rescue emitted %d tokens (expected 1 at step 3)", s.dec.n_raw);
+
+    for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, -2.0f, -2.0f, 8.0f, 4);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode_onset_rescue(&s, NULL, 40, 5.0f, 1), "decoder: silence rescue failed");
+    CHECK(s.dec.n_raw == 0, "decoder: silence rescue emitted %d tokens (expected 0)", s.dec.n_raw);
+
+    // Case 7: TDT beam search (beam=4) must not let a losing blank borrow the
+    // winning token's multi-frame duration jump to teleport past spoken frames.
+    // Frame 0: tok 0 wins (+1.0 over blank) with dur=4 (word span).
+    // Frames 1..3: speech strongly beats blank (+9.0).
+    // Frames 4..9: an un-started blank state (h[0]==0) coasts on blank (~0 cost),
+    // while an unlocked speech state (h[0]>0) emits 6 split-mass tokens (~-4.2).
+    // Without clamping losing blanks to dur=1, blank teleports 0 -> 4, skips
+    // frames 1..3, and beats the real speech path with 0 tokens.
+    {
+        float * ew = (float *) calloc((size_t) NT * H, sizeof(float));
+        float * wx = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * lb = (float *) calloc((size_t) 4 * H, sizeof(float));
+        float * pw = (float *) calloc((size_t) JH * H, sizeof(float));
+        ew[0 * H + 0]        = 4.0f;   // embed(tok 0)[0] = 4 -> h[0] ~ +0.99
+        ew[1 * H + 0]        = 4.0f;   // embed(tok 1)[0] = 4 -> keeps h[0] ~ +0.99
+        wx[2 * H * H + 0]    = 1.0f;   // g gate reads x[0]
+        lb[0 * H + 0]        = 6.0f;   // i gate ~ 1
+        lb[1 * H + 0]        = -6.0f;  // f gate ~ 0
+        lb[3 * H + 0]        = 6.0f;   // o gate ~ 1
+        // Once speech unlocks (h[0] ~ 0.76), frames 4..9 emit split-mass tokens at dur=1.
+        pw[0 * H + 0]        = 16.0f;
+        pw[1 * H + 0]        = 15.9f;
+        pw[(NT + 1) * H + 0] = 18.0f;
+        pw[(NT + 4) * H + 0] = -18.0f;
+        m.embed.f32      = ew;
+        m.lstm_wx[0].f32 = wx;
+        m.lstm_b         = lb;
+        m.pred_w.f32     = pw;
+
+        for (int t = 0; t < 10; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 10.0f, 4);
+        set_frame_logits(proj, 0, JH, 10.0f, 1.0f, 9.0f, 4);   // tok 0 wins (+1.0), dur=4
+        for (int t = 1; t <= 3; ++t) set_frame_logits(proj, t, JH, 10.0f, 1.0f, 1.0f, 1);
+
+        s.beam_width       = 4;
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, 10), "decoder: beam blank-teleport decode failed");
+        CHECK(s.dec.n_raw >= 5 && s.dec.raw[0].step == 0,
+              "decoder: beam blank-teleport skipped spoken frames (n_raw=%d)", s.dec.n_raw);
+        s.beam_width     = 1;
+        m.embed.f32      = zero_embed;
+        m.lstm_wx[0].f32 = zero_wx;
+        m.lstm_b         = zero_lb;
+        m.pred_w.f32     = zero_pw;
+        free(ew);
+        free(wx);
+        free(lb);
+        free(pw);
+    }
 
     // Release decoder scratch allocated by ore_decode.
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
@@ -708,11 +786,66 @@ static void test_decoder_lstm_and_prewarm(void) {
     free(ob);
 }
 
+static void test_clip_acoustics_and_valley_cut(void) {
+    const int      sr = 16000;
+    const int      F  = sr / 50;  // 320 samples = 20 ms
+    const int      n  = 3 * sr;   // 3.0 s = 150 frames
+    float *        x  = (float *) calloc((size_t) n, sizeof(float));
+    float          env[150];
+    ore_clip_stats st;
+    CHECK(x != NULL, "acoustics: alloc failed");
+    if (!x) return;
+
+    // 1. Digital silence: zero voiced frames, zero dynamic range.
+    ore_clip_analyze(x, n, sr, env, &st);
+    CHECK(st.n_voiced == 0 && st.peak == 0.0f && st.dr_db < 1.0f,
+          "acoustics: silence got voiced=%d peak=%.4f dr=%.1f", st.n_voiced, st.peak, st.dr_db);
+
+    // 2. Steady white noise: flat envelope -> low dynamic range (< 12 dB).
+    for (int i = 0; i < n; ++i) x[i] = rnd_f() * 0.05f;
+    ore_clip_analyze(x, n, sr, env, &st);
+    CHECK(st.dr_db < 12.0f, "acoustics: steady noise dr=%.1f dB (expected < 12)", st.dr_db);
+
+    // 3. Two brief 5 ms clicks in quiet room noise: < 3 voiced frames & low DR.
+    for (int i = 0; i < n; ++i) x[i] = rnd_f() * 0.001f;
+    for (int i = 10000; i < 10080; ++i) x[i] = rnd_f() * 0.4f;
+    for (int i = 30000; i < 30080; ++i) x[i] = rnd_f() * 0.4f;
+    ore_clip_analyze(x, n, sr, env, &st);
+    CHECK(st.dr_db < 12.0f, "acoustics: clicks dr=%.1f dB (expected < 12)", st.dr_db);
+
+    // 4. Close-mic foreground speech (0.5s room floor + 1.0s speech + 0.2s pause + 1.0s speech + 0.3s floor).
+    for (int i = 0; i < n; ++i) x[i] = rnd_f() * 0.001f;
+    for (int i = 8000; i < 24000; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    for (int i = 27200; i < 43200; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    ore_clip_analyze(x, n, sr, env, &st);
+    CHECK(st.dr_db >= 25.0f && st.n_voiced >= 50,
+          "acoustics: foreground speech dr=%.1f dB voiced=%d", st.dr_db, st.n_voiced);
+    // Pause sits in [24000..27200] (1.50s..1.70s, i.e., 50%..56.7%); valley cut must land inside it.
+    const int cut2 = ore_find_valley_cut(env, 150, F, 0.30f, 0.70f);
+    CHECK(cut2 >= 24000 && cut2 <= 27200,
+          "acoustics: 2-phrase valley cut=%d (expected in [24000, 27200])", cut2);
+
+    // 5. Three-phrase clip (pauses at 1.0s and 2.0s, i.e. 33% and 67%): cut must land in a pause, not mid-phrase.
+    for (int i = 0; i < n; ++i) x[i] = rnd_f() * 0.001f;
+    for (int i = 0; i < 14400; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    for (int i = 17600; i < 30400; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    for (int i = 33600; i < 48000; ++i) x[i] += sinf((float) i * 0.09f) * 0.15f;
+    ore_clip_analyze(x, n, sr, env, &st);
+    const int cut3 = ore_find_valley_cut(env, 150, F, 0.30f, 0.70f);
+    const int in_pause1 = (cut3 >= 14400 && cut3 <= 17600);
+    const int in_pause2 = (cut3 >= 30400 && cut3 <= 33600);
+    CHECK(in_pause1 || in_pause2,
+          "acoustics: 3-phrase valley cut=%d (expected in [14400..17600] or [30400..33600])", cut3);
+
+    free(x);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
     test_exp();
     test_greek_final_sigma();
+    test_clip_acoustics_and_valley_cut();
     const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
     printf("kernel tables:");
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
