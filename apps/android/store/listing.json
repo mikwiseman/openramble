@@ -7,5 +7,5 @@
   "websiteUrl": "https://waiwai.is/ramble",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "OpenRamble 1.1.0:\n• The app speaks 26 languages, and Hebrew reads from the right. Choose one in Settings, or let it follow your phone\n• Recognition runs in your pauses while you speak, so you wait less when you stop\n• Long recordings are cut at quiet pauses instead of every 28 seconds\n• Faster speech engine, and Greek words end with the right sigma\n• Everything stays on your phone"
+  "releaseNotesEnUs": "OpenRamble 1.2.0:\n• A new first run: one task per screen, and Android's own questions drawn before they appear\n• Names in your dictionary come out right when they are heard as split words, with a hyphen or as a number: \"anti-gravity\" becomes Antigravity\n• Everything stays on your phone"
 }
