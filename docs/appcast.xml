@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.55.2</title>
-      <pubDate>Thu, 10 Dec 2026 17:21:44 +0300</pubDate>
-      <sparkle:version>115</sparkle:version>
-      <sparkle:shortVersionString>0.55.2</sparkle:shortVersionString>
+      <title>0.56.0</title>
+      <pubDate>Thu, 10 Dec 2026 23:31:39 +0300</pubDate>
+      <sparkle:version>116</sparkle:version>
+      <sparkle:shortVersionString>0.56.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.55.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.2 finishes a take a little sooner when another app is in front.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;The last step runs on the fast cores. OpenRamble lives in the menu bar, so macOS never treats it as the app in front. After the pause that a take is, macOS started part of the recognition on its slower, power-saving cores. While a take is recognized, OpenRamble now tells macOS it is the app in front, and gives that back when the take ends. On an M4 Pro this saved about 6 ms on a 2-second take and about 18 ms on 8 and 16 seconds.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.2/OpenRamble-0.55.2.dmg" length="13062781" type="application/octet-stream" sparkle:edSignature="M07oNvO4oLDsKQAnsnoGFuqGq1W8cEnuhdsHv7lIV6ITYIxCMrD4t5XDjNjiLmqDqts/LtXKSXYS/1RTKUNNCQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.56.0&lt;/h2&gt;&lt;p&gt;OpenRamble 0.56.0 improves speech recognition on quiet starts, fixes a recovery bug that could corrupt an unrecognized take, and brings Voice Lock and offline developer names to Mac.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Unrecognized takes and dropped opening words are recovered cleanly.** When a clear recording returns empty on the first pass, the engine tries gentle onset recovery on the whole recording before splitting at a pause, and split halves no longer run biased recovery on partial phrases. When a recording drops its opening words while your voice is active, the engine checks the opening frames and restores the start without encoding the audio again. Ambient noise estimation now skips silent hardware warmup frames so short noisy recordings keep their background guard.&lt;/li&gt;&lt;li&gt;**Voice Lock keeps nearby speakers out during pauses.** You can turn on Voice Lock in Settings so OpenRamble follows your voice and ignores nearby speakers during pauses while staying completely local.&lt;/li&gt;&lt;li&gt;**Technical and AI names come out spelled right offline.** OpenRamble includes an offline list of common AI and developer names and checks each boosted spelling against the audio so ordinary words stay unchanged.&lt;/li&gt;&lt;li&gt;**Finished takes appear sooner after key release.** Speculative finishing prepares the final text before key release completes so short dictations land faster at the cursor.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.56.0/OpenRamble-0.56.0.dmg" length="13890034" type="application/octet-stream" sparkle:edSignature="ZUPzZOZ2gFcBv7bEJfUETZZ+mY9gsuHyqCLBp6pjSmKX0W50ZNwLHxQh3E3FRbgJLwHooyeJWdJzZ4YVGfNSAA==" />
     </item>
   </channel>
 </rss>
