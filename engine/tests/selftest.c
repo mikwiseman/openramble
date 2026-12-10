@@ -708,6 +708,146 @@ static void test_decoder_lstm_and_prewarm(void) {
     free(ob);
 }
 
+static int always_abort_cb(void * user) {
+    int * count = (int *) user;
+    if (count) ++(*count);
+    return 1;
+}
+
+static void test_vad_api(void) {
+    // NULL and invalid-argument checks.
+    CHECK(ore_model_has_vad(NULL) == 0, "vad: NULL model must report has_vad=0");
+    CHECK(ore_model_vad_threshold(NULL) == 0.0f, "vad: NULL model threshold must be 0");
+    CHECK(ore_model_vad_frame_samples(NULL) == 0, "vad: NULL model frame_samples must be 0");
+    int nf = 99;
+    float dummy_pcm[3200];
+    memset(dummy_pcm, 0, sizeof dummy_pcm);
+    CHECK(ore_session_vad_probs(NULL, dummy_pcm, 3200, NULL, 0, &nf) == ORE_ERR_INVALID && nf == 0,
+          "vad: NULL session must return ORE_ERR_INVALID and zero out_n_frames");
+
+    // Synthetic mini-model with VAD head disabled first, then enabled.
+    enum { NMELS = 16, SUBCH = 4, D = 8, DFF = 16, VH = 4, VK = 3 };
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.d_model        = D;
+    m.d_ff           = DFF;
+    m.n_mels         = NMELS;
+    m.sub_ch         = SUBCH;
+    m.length_masking = 1;
+    CHECK(ore_mel_init(&m.mel, 16000, 512, 400, 160, NMELS, 0.0f, 8000.0f, 0.97f), "vad: mel init failed");
+
+    const size_t n_flat = (size_t) SUBCH * (NMELS / 8);
+    float * z_c0w  = (float *) calloc((size_t) SUBCH * 9, sizeof(float));
+    float * z_c0b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c2t  = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+    float * z_c2b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c3w  = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+    float * z_c3b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c5t  = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+    float * z_c5b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c6w  = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+    float * z_c6b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_pow  = (float *) calloc((size_t) D * n_flat, sizeof(float));
+    float * z_pob  = (float *) calloc((size_t) D, sizeof(float));
+    float * z_vpw  = (float *) calloc((size_t) VH * D, sizeof(float));
+    float * z_vpb  = (float *) calloc((size_t) VH, sizeof(float));
+    float * z_vcw  = (float *) calloc((size_t) VH * VH * VK, sizeof(float));
+    float * z_vcb  = (float *) calloc((size_t) VH, sizeof(float));
+    float * z_vow  = (float *) calloc((size_t) VH, sizeof(float));
+
+    m.c0w.type = ORE_T_F32; m.c0w.data = (const uint8_t *) z_c0w;
+    m.c0b.type = ORE_T_F32; m.c0b.data = (const uint8_t *) z_c0b;
+    m.c2_t     = z_c2t;
+    m.c2b.type = ORE_T_F32; m.c2b.data = (const uint8_t *) z_c2b;
+    m.c3w.type = ORE_T_F32; m.c3w.data = (const uint8_t *) z_c3w;
+    m.c3b.type = ORE_T_F32; m.c3b.data = (const uint8_t *) z_c3b;
+    m.c5_t     = z_c5t;
+    m.c5b.type = ORE_T_F32; m.c5b.data = (const uint8_t *) z_c5b;
+    m.c6w.type = ORE_T_F32; m.c6w.data = (const uint8_t *) z_c6w;
+    m.c6b.type = ORE_T_F32; m.c6b.data = (const uint8_t *) z_c6b;
+    m.pre_out_w.type = ORE_T_F32; m.pre_out_w.data = (const uint8_t *) z_pow;
+    m.pre_out_b.type = ORE_T_F32; m.pre_out_b.data = (const uint8_t *) z_pob;
+
+    ore_session * s = ore_session_open(&m, 1);
+    CHECK(s != NULL, "vad: session open failed");
+
+    // Without VAD head: has_vad == 0, vad_probs returns ORE_ERR_INVALID.
+    CHECK(ore_model_has_vad(&m) == 0, "vad: model without head must report 0");
+    CHECK(ore_session_vad_probs(s, dummy_pcm, 3200, NULL, 0, &nf) == ORE_ERR_INVALID,
+          "vad: model without head must return ORE_ERR_INVALID");
+
+    // Enable VAD head with known weights: zero proj/ctx weights, ctx_b = 1.0,
+    // out_w = 0.25, out_b = 0.5 -> every frame has logit = 0.5 + VH * 0.25 * silu(1.0).
+    for (int i = 0; i < VH; ++i) {
+        z_vcb[i] = 1.0f;
+        z_vow[i] = 0.25f;
+    }
+    m.has_vad       = 1;
+    m.vad_hidden    = VH;
+    m.vad_kernel    = VK;
+    m.vad_proj_w    = z_vpw;
+    m.vad_proj_b    = z_vpb;
+    m.vad_ctx_w     = z_vcw;
+    m.vad_ctx_b     = z_vcb;
+    m.vad_out_w     = z_vow;
+    m.vad_out_b     = 0.5f;
+    m.vad_threshold = 0.5f;
+
+    CHECK(ore_model_has_vad(&m) == 1, "vad: model with head must report 1");
+    CHECK(fabsf(ore_model_vad_threshold(&m) - 0.5f) < 1e-6f, "vad: threshold mismatch");
+    CHECK(ore_model_vad_frame_samples(&m) == 1280, "vad: frame_samples=%d expected 1280",
+          ore_model_vad_frame_samples(&m));
+
+    // Too-short clip (< 3 mel frames, i.e., < 320 samples) -> ORE_OK, 0 frames.
+    float out[16];
+    nf = 7;
+    CHECK(ore_session_vad_probs(s, dummy_pcm, 160, out, 16, &nf) == ORE_OK && nf == 0,
+          "vad: short clip should return ORE_OK with 0 frames (got %d)", nf);
+
+    // Seed sentinel timings to prove ore_session_vad_probs preserves ore_last_timings().
+    s->t_mel = 1.25;
+    s->t_encode = 2.50;
+    s->t_decode = 3.75;
+
+    // 1.0 s clip (16000 samples) -> len0=100, len1=50, len2=25, len3=13 valid frames.
+    float clip[16000];
+    for (int i = 0; i < 16000; ++i) clip[i] = 0.2f * sinf((float) i * 0.05f);
+    CHECK(ore_session_vad_probs(s, clip, 16000, out, 16, &nf) == ORE_OK, "vad: 1s clip failed");
+    CHECK(nf == 13, "vad: expected 13 frames for 1s clip, got %d", nf);
+    const float silu1 = 1.0f / (1.0f + expf(-1.0f));
+    const float want_p = 1.0f / (1.0f + expf(-(0.5f + (float) VH * 0.25f * silu1)));
+    for (int i = 0; i < nf && i < 16; ++i) {
+        CHECK(fabsf(out[i] - want_p) < 1e-4f, "vad: frame %d prob %.5f want %.5f", i, out[i], want_p);
+    }
+
+    // Timings from last ore_run must be untouched.
+    ore_timings tm;
+    ore_last_timings(s, &tm);
+    CHECK(tm.mel_ms == 1.25 && tm.encode_ms == 2.50 && tm.decode_ms == 3.75,
+          "vad: ore_last_timings was mutated (%.2f, %.2f, %.2f)", tm.mel_ms, tm.encode_ms, tm.decode_ms);
+
+    // Truncated buffer (`max_frames < nf`) still reports total frame count in `*out_n_frames`.
+    float small_out[4] = { -1, -1, -1, -1 };
+    int nf2 = 0;
+    CHECK(ore_session_vad_probs(s, clip, 16000, small_out, 4, &nf2) == ORE_OK && nf2 == 13,
+          "vad: truncated output should still report full frame count 13 (got %d)", nf2);
+    CHECK(fabsf(small_out[3] - want_p) < 1e-4f, "vad: truncated slot 3 wrong");
+
+    // Abort callback stops VAD cleanly with ORE_ERR_ABORTED.
+    int aborts = 0;
+    ore_session_set_abort(s, always_abort_cb, &aborts);
+    CHECK(ore_session_vad_probs(s, clip, 16000, out, 16, &nf2) == ORE_ERR_ABORTED && aborts > 0,
+          "vad: abort callback did not return ORE_ERR_ABORTED");
+    ore_session_set_abort(s, NULL, NULL);
+
+    ore_session_close(s);
+    ore_mel_free(&m.mel);
+    free(z_c0w); free(z_c0b); free(z_c2t); free(z_c2b);
+    free(z_c3w); free(z_c3b); free(z_c5t); free(z_c5b);
+    free(z_c6w); free(z_c6b); free(z_pow); free(z_pob);
+    free(z_vpw); free(z_vpb); free(z_vcw); free(z_vcb); free(z_vow);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -727,6 +867,7 @@ int main(int argc, char ** argv) {
     test_mel();
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
+    test_vad_api();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

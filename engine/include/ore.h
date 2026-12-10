@@ -96,6 +96,37 @@ void ore_session_trim(ore_session * session);
 // ORE_ERR_INVALID.
 ore_status ore_run(ore_session * session, const float * samples, int n_samples);
 
+// Whether the model carries a built-in neural speech-detection (VAD) head.
+int ore_model_has_vad(const ore_model * model);
+
+// The model's calibrated per-frame speech probability threshold (0..1),
+// or 0.0f when the model has no speech-detection head.
+float ore_model_vad_threshold(const ore_model * model);
+
+// Samples per VAD output frame (8 * mel hop length, 1280 = 80 ms at 16 kHz),
+// or 0 when the model has no speech-detection head.
+int ore_model_vad_frame_samples(const ore_model * model);
+
+// Runs the model's lightweight neural speech-detection head (mel + subsampling
+// + small 2-layer head; skips Conformer blocks and decoder) on mono 16 kHz
+// samples in [-1, 1] of any length, without waiting for long-form (> 30 s) mode.
+//
+// Writes up to `max_frames` per-frame speech probabilities (0..1) into
+// `out_probs` (when non-NULL) and stores the total valid frame count in
+// `*out_n_frames` (when non-NULL). Preserves the session's last ore_run()
+// transcript, words, tokens, and timings.
+//
+// A clip too short to form 3 mel frames returns ORE_OK with 0 frames.
+// Returns ORE_ERR_INVALID if `session` is NULL, `n_samples < 0`, `max_frames < 0`,
+// `samples` is NULL with `n_samples > 0`, or the model has no VAD head.
+ore_status ore_session_vad_probs(
+    ore_session * session,
+    const float * samples,
+    int           n_samples,
+    float *       out_probs,
+    int           max_frames,
+    int *         out_n_frames);
+
 // The result of the last ore_run. Strings are UTF-8 and stay valid until the
 // next ore_run on the session or until it is closed.
 const char * ore_text(const ore_session * session);
