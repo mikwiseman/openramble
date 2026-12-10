@@ -54,6 +54,11 @@ jobs:
           python3 -m py_compile scripts/scorecard/scorecard.py scripts/tests/test_scorecard.py
           python3 -m unittest scripts.tests.test_scorecard
 
+      - name: OpenRamble MCP server
+        run: |
+          python3 -m py_compile plugins/openramble/scripts/openramble-mcp.py plugins/openramble/tests/test_mcp.py
+          python3 -m unittest discover -s plugins/openramble/tests -p 'test_mcp.py'
+
   app:
     name: Application build
     runs-on: macos-26
@@ -149,13 +154,13 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
             --all-targets --all-features -- -D warnings
 
       - name: Test
         shell: bash
         run: |
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
             --all-features
 
   linux-server:
