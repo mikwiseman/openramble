@@ -121,6 +121,13 @@ typedef struct {
 int ore_token_count(const ore_session * session);
 int ore_token_at(const ore_session * session, int index, ore_token * out);
 
+// Forced-aligns `text` against the encoder frames of the last single-segment
+// ore_run() covering [t0_ms, t1_ms] and writes its length-normalized acoustic
+// log-likelihood (per encoder frame, <= 0, higher is better) to `out_score`.
+// Returns ORE_OK on success, ORE_ERR_INVALID when no single-segment encoder
+// projection is cached, the span is empty, or `text` cannot be tokenized.
+ore_status ore_score_span(ore_session * session, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
+
 // How long each stage of the last ore_run took, in milliseconds.
 typedef struct {
     double mel_ms;

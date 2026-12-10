@@ -311,6 +311,8 @@ static void free_session_scratch(ore_session * s) {
                          &d->recur,    &d->act,       &d->x };
     for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) buf_reset(dbuf[i]);
     d->ext_enc_proj = NULL;
+    d->last_proj    = NULL;
+    d->last_T       = 0;
 }
 
 void ore_session_trim(ore_session * s) {
@@ -410,6 +412,8 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
     const struct ore_model * m = s->m;
     s->dec.n_raw               = 0;
+    s->dec.last_proj           = NULL;
+    s->dec.last_T              = 0;
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
     if (!result_clear((ore_result *) s->res)) return ORE_ERR_MEMORY;
@@ -445,6 +449,10 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
                        1000.0 * (double) (seg[i].start + seg[i].n_samples) / rate);
     }
     free(seg);
+    // Multi-segment runs overwrite per-piece encoder projections, so span
+    // scoring cannot address clip-global timestamps after segmented decode.
+    s->dec.last_proj = NULL;
+    s->dec.last_T    = 0;
     if (st != ORE_OK) result_clear((ore_result *) s->res);
     ore_atomic_store_i32(&s->in_flight, 0);
     return st;
@@ -477,6 +485,11 @@ int ore_token_at(const ore_session * s, int index, ore_token * out) {
     out->t1_ms      = r->tok[index].t1;
     out->text       = r->arena + r->tok[index].text;
     return 1;
+}
+
+ore_status ore_score_span(ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score) {
+    if (!s || !text || !out_score) return ORE_ERR_INVALID;
+    return (ore_status) ore_score_span_internal(s, text, t0_ms, t1_ms, out_score);
 }
 
 void ore_last_timings(const ore_session * s, ore_timings * out) {

@@ -133,6 +133,8 @@ typedef struct {
     int             n_raw, cap_raw;
     struct ore_boost * boost;  // NULL when no vocabulary is set
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
+    const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
+    int             last_T;
 } ore_dec;
 
 typedef void (*ore_dump_fn)(void * user, const char * name, const float * data, int rows, int cols);
@@ -180,6 +182,10 @@ int ore_decode(struct ore_session * s, const float * enc, int T);
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
 void ore_boost_free(struct ore_boost * b);
+
+// Forced-aligns `text` over the cached single-segment projection frames covering
+// [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.
+int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
 
 // A piece's bytes with the word-boundary marker written as a space, appended
 // to out (which has room for 4 * len + 1). Returns the bytes written.
