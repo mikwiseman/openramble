@@ -140,14 +140,14 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.54.0"
+version = "0.55.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "ramble-text"
-version = "0.54.0"
+version = "0.55.0"
 dependencies = [
  "serde",
  "serde_json",

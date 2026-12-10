@@ -12,6 +12,7 @@
 //! | 2 | dictionary: exact pass | literal entries, with case endings |
 //! | 3 | span detection | the first computation of protected pieces |
 //! | 4 | dictionary: phonetic pass | guesses — outside spans only |
+//! | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") — outside spans only |
 //! | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections — never rewords; spans are atomic |
 //! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
@@ -31,6 +32,7 @@ use std::collections::HashSet;
 use crate::clean;
 use crate::dictionary::{self, DictionaryReplacement};
 use crate::lists;
+use crate::name_spelling;
 use crate::phonetic;
 use crate::polish;
 use crate::snippets::{self, VoiceSnippet};
@@ -291,8 +293,12 @@ impl TextPipeline {
         // Stage 3: the first span computation, over the result of the exact pass.
         let spans_after_exact = span::detect(&exact);
         // Stage 4: phonetic matching outside spans.
+        // Stage 4.5: a name in the recognizer's own spelling. It reads the
+        // words the passes before it wrote, so it comes last, and it is a guess
+        // like the phonetic one, so the same switch turns it off.
         let after_dictionary = if self.phonetic_matching {
-            phonetic::apply(&self.replacements, &exact, &spans_after_exact)
+            let phonetic = phonetic::apply(&self.replacements, &exact, &spans_after_exact);
+            name_spelling::apply(&self.replacements, &phonetic, &span::detect(&phonetic))
         } else {
             exact
         };

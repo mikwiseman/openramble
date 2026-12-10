@@ -8,6 +8,7 @@
 pub mod clean;
 pub mod dictionary;
 pub mod lists;
+pub mod name_spelling;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;
