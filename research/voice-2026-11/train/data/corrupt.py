@@ -167,16 +167,37 @@ def plan_crowd(rng: np.random.Generator, settings: Settings, rir_files: list[str
         stop = min(total, max(stop, start + shortest))
         start = min(start, stop - shortest)
         seconds = (stop - start) / RATE
-        # A clip longer than its stretch gives a window of it; a shorter one is repeated from a random point.
+        # A clip longer than its stretch gives a window of it. When a clip is
+        # shorter, chain distinct clips from the same group rather than looping
+        # the same utterance: looping taught FastConformer self-attention to
+        # treat any repeated human phrase as empty background chatter.
         window = source["duration"] > seconds
         skip = float(rng.uniform(0.0, source["duration"] - seconds)) if window else 0.0
+        pieces = None
+        if not window and len(group) > 1:
+            pieces = [{"audio": source["audio"], "offset": source["offset"], "duration": source["duration"]}]
+            covered = source["duration"]
+            used_local = {pick}
+            cursor = (pick + 1) % len(group)
+            for _ in range(len(group) - 1):
+                if covered >= seconds:
+                    break
+                if cursor not in used_local:
+                    nxt = group[cursor]
+                    pieces.append({"audio": nxt["audio"], "offset": nxt["offset"], "duration": nxt["duration"]})
+                    covered += nxt["duration"]
+                    used_local.add(cursor)
+                cursor = (cursor + 1) % len(group)
         room = ({"file": rir_files[int(rng.integers(len(rir_files)))]} if rir_files
                 else {"rt60": float(rng.uniform(*settings.room_rt60)), "seed": int(rng.integers(2**62))})
         room["drr"] = float(rng.uniform(*drr_bounds))
-        talkers.append({"audio": source["audio"], "offset": source["offset"] + skip,
-                        "duration": seconds if window else source["duration"], "phase": 0.0 if window else float(rng.random()),
-                        "at": start, "samples": stop - start, "db": float(rng.uniform(*settings.crowd_level)),
-                        "room": room, "from": name})
+        entry = {"audio": source["audio"], "offset": source["offset"] + skip,
+                 "duration": seconds if window else source["duration"], "phase": 0.0 if (window or pieces) else float(rng.random()),
+                 "at": start, "samples": stop - start, "db": float(rng.uniform(*settings.crowd_level)),
+                 "room": room, "from": name}
+        if pieces:
+            entry["pieces"] = pieces
+        talkers.append(entry)
     low, high = settings.crowd_snr
     return {"snr": low + (high - low) * float(min(rng.random(), rng.random())), "lead": lead, "trail": trail, "talkers": talkers}
 
@@ -294,7 +315,12 @@ def crowd_sum(crowd: dict, samples: int) -> tuple[np.ndarray, np.ndarray, list[f
     levels = []
     for talker in crowd["talkers"]:
         at, count = talker["at"], talker["samples"]
-        wave = looped(read_clip(talker["audio"], talker["offset"], int(round(talker["duration"] * RATE))), count, talker["phase"])
+        if talker.get("pieces"):
+            chunks = [read_clip(p["audio"], p["offset"], int(round(p["duration"] * RATE))) for p in talker["pieces"]]
+            joined = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+            wave = joined[:count] if len(joined) >= count else looped(joined, count, talker["phase"])
+        else:
+            wave = looped(read_clip(talker["audio"], talker["offset"], int(round(talker["duration"] * RATE))), count, talker["phase"])
         wave = fftconvolve(wave, far_room(talker["room"]))[:count]
         fade = min(FADE, count // 2)
         if fade:
