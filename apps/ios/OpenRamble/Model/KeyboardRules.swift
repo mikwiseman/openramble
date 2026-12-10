@@ -53,6 +53,17 @@ struct PressRule: Equatable, Sendable {
     }
 }
 
+/// The space a person would have typed before a take's words.
+enum Spacing {
+    /// `before` is what the field says stands before the cursor.
+    static func joined(after before: String?, words: String) -> String {
+        guard !words.isEmpty, let last = before?.last, !last.isWhitespace,
+              words.first?.isWhitespace == false
+        else { return words }
+        return " " + words
+    }
+}
+
 /// The words the keyboard last put at the cursor, which the undo key takes back.
 ///
 /// It takes them back only while they still stand right before the cursor, in

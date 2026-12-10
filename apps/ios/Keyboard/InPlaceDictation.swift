@@ -82,7 +82,12 @@ final class InPlaceDictation {
         microphone.onEnd = { [weak self] in self?.onLost?() }
     }
 
-    /// The keyboard came up in `view`.
+    /// Whether the voice model is on this iPhone, where the keyboard can open it.
+    static var hasVoice: Bool { model() != nil }
+
+    /// The keyboard came up in `view`. The model is opened now, while the
+    /// keyboard slides in, so the first take of a visit shows its words as
+    /// soon as the next one does.
     func arrive(in view: UIView) {
         isAway = false
         microphone.attach(to: view)
@@ -91,6 +96,9 @@ final class InPlaceDictation {
         microphone.replay = KeyboardBridge.bridgeDirectory()
             .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
         #endif
+        if let model = Self.model(), KeyboardMemory.fits(headroom: Int(os_proc_available_memory())) {
+            _ = open(model)
+        }
     }
 
     /// The keyboard went away. A take in progress ends here and is kept; the
@@ -147,7 +155,8 @@ final class InPlaceDictation {
                     try await writer.hear($0, shouldYield: $1)
                 }
             },
-            polish: polish
+            polish: polish,
+            rule: LiveTake(parameters: .keyboard)
         )
         self.live = live
         take = Running(
@@ -276,7 +285,9 @@ final class InPlaceDictation {
                 guard let self, !Task.isCancelled else { return }
                 var levels = levels
                 levels.removeFirst()
-                levels.append(sink.level)
+                // Raised as the pause rule raises it, so the quiet page's
+                // skyline stands as tall as the app's.
+                levels.append(AudioSink.lifted(sink.level, by: LiveTake.Parameters.keyboard.lift))
                 self.levels = levels
             }
         }

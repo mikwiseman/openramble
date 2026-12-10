@@ -42,6 +42,21 @@ struct LiveTake: Sendable, Equatable {
         var longestWait: Duration = .seconds(60)
         /// Where a piece may end: the Mac's measured rule, unchanged.
         var pieces = SpeechSegmenter.Parameters()
+        /// How many times louder each stretch is heard than it was recorded.
+        /// The rule was measured on the app's microphone, which needs none.
+        var lift: Float = 1
+
+        /// The keyboard hears through a web page (`WebMicrophone`), whose
+        /// sound comes without the system's voice processing, reported about
+        /// 25 dB quieter than the app's. A voice the app hears near 0.2 then
+        /// arrives near 0.01, under the 0.02 the rule calls speech: the rule
+        /// found no breath to look at, and the words appeared only when the
+        /// take ended. Raised twelve times, 22 dB, the voice is speech again
+        /// and the room is still quiet. On a take lowered by 25 dB, anything
+        /// from eight to twenty times found the same breaths the app finds in
+        /// it. Only the rule hears the raised sound; the recording is kept as
+        /// it was heard.
+        static let keyboard = Parameters(lift: 12)
     }
 
     enum Step: Equatable, Sendable {
@@ -81,6 +96,7 @@ struct LiveTake: Sendable, Equatable {
     /// the look happens as soon as it may, if the quiet still lasts.
     mutating func hear(peak: Float, count: Int, looks: Bool = true) -> Step? {
         guard !gaveUp else { return nil }
+        let peak = peak * parameters.lift
         if let cut = segmenter.observe(peak: peak, count: count) {
             saidSinceLook = false
             return .keep(samples: cut)
