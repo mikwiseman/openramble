@@ -371,6 +371,15 @@ void ore_session_set_gpu_enabled(ore_session * s, int enabled) {
     ore_atomic_store_i32(&s->gpu_enabled, enabled ? 1 : 0);
 }
 
+void ore_session_wake_gpu(ore_session * s) {
+    if (!s) return;
+#if ORE_HAS_METAL
+    if (!ore_session_gpu_allowed(s)) return;
+    if (ore_atomic_load_i32(&s->in_flight) != 0) return;
+    if (s->metal) ore_metal_session_wake(s->metal);
+#endif
+}
+
 void ore_session_prewarm_gpu(ore_session * s) {
     if (!s) return;
 #if ORE_HAS_METAL

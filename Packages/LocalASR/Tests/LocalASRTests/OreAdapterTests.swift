@@ -91,6 +91,8 @@ final class OreAdapterTests: XCTestCase {
     func testControlCallsBeforeModelLoadAreSafeNoOps() async {
         let adapter = OreAdapter(gpuEnabled: false)
         adapter.setGPUEnabledImmediately(true)
+        adapter.wakeGPUImmediately()
+        adapter.prewarmGPUImmediately()
         await adapter.setGPUEnabled(false)
         await adapter.setActiveCPUThreads(1)
         await adapter.setActiveCPUThreads(0)
@@ -239,10 +241,14 @@ final class OreAdapterTests: XCTestCase {
         let gpuKernels = await adapter.kernels
         XCTAssertEqual(gpuKernels, "metal")
         #endif
+        adapter.wakeGPUImmediately()
+        adapter.prewarmGPUImmediately()
         let gpuResult = try await adapter.transcribe(samples: samples)
         XCTAssertFalse(gpuResult.text.isEmpty)
 
         await adapter.trimMemory()
+        adapter.wakeGPUImmediately()
+        adapter.prewarmGPUImmediately()
         let afterTrimResult = try await adapter.transcribe(samples: samples)
         XCTAssertEqual(afterTrimResult.text, gpuResult.text)
 

@@ -473,8 +473,16 @@ public actor LocalTranscriber {
         }
     }
 
-    /// Fires a non-blocking Metal queue wakeup at key-up so IOGPU wakeup runs
-    /// concurrently with microphone capture freeze.
+    /// Fires a tiny non-blocking Metal pulse while a take is listening so the
+    /// IOGPU power domain stays awake before key-up.
+    public nonisolated func wakeGPUImmediately() {
+        if let ore = engine as? OreAdapter {
+            ore.wakeGPUImmediately()
+        }
+    }
+
+    /// Fires a non-blocking Metal compute ramp at key-up so the GPU lifts to
+    /// peak P-state concurrently with microphone capture freeze.
     public nonisolated func prewarmGPUImmediately() {
         if let ore = engine as? OreAdapter {
             ore.prewarmGPUImmediately()

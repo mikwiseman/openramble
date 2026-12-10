@@ -69,6 +69,14 @@ public actor OreAdapter: BatchASREngineAdapting {
             }
         }
 
+        func wakeGPU() {
+            lock.withLock {
+                if let session {
+                    ore_session_wake_gpu(session)
+                }
+            }
+        }
+
         func prewarmGPU() {
             lock.withLock {
                 if let session {
@@ -135,9 +143,16 @@ public actor OreAdapter: BatchASREngineAdapting {
         control.setGPUEnabled(enabled)
     }
 
-    /// Fires a lightweight non-blocking Metal command on the engine's queue at
-    /// key-up so IOGPU power-domain wakeup overlaps microphone capture freeze
-    /// instead of adding 13–40 ms to `ore_run`. Safe to call from any thread.
+    /// Fires a tiny non-blocking single-threadgroup Metal pulse while a take is
+    /// actively listening so macOS IOGPU stays awake without idling down before
+    /// key-up. Safe to call from any thread.
+    public nonisolated func wakeGPUImmediately() {
+        control.wakeGPU()
+    }
+
+    /// Fires a non-blocking Metal compute ramp on the engine's queue at key-up
+    /// so the GPU lifts to peak P-state during microphone capture freeze before
+    /// `ore_run` begins. Safe to call from any thread.
     public nonisolated func prewarmGPUImmediately() {
         control.prewarmGPU()
     }
