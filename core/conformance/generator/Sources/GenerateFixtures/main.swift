@@ -15,6 +15,8 @@ struct Case: Codable {
     var spokenCorrections: Bool?
     /// "prose" or "verbatim"; absent means verbatim, the safe default.
     var mode: String?
+    /// Optional context-gate settings for Stage 4.6 cases.
+    var context: Context?
     let input: String
 
     struct Entry: Codable {
@@ -22,6 +24,13 @@ struct Case: Codable {
         let written: String
         var inflects = true
         var allowsPhoneticMatching = true
+    }
+
+    struct Context: Codable {
+        var fieldTerms: [String]?
+        var appCategory: String?
+        var recentTerms: [String]?
+        var useBuiltInPack: Bool?
     }
 }
 
@@ -32,6 +41,7 @@ struct Fixture: Codable {
     let phoneticMatching: Bool
     let spokenCorrections: Bool?
     let mode: String?
+    let context: Case.Context?
     let input: String
     let text: String
     let command: String?
@@ -64,12 +74,24 @@ let fixtures: [Fixture] = cases.map { testCase in
             allowsPhoneticMatching: entry.allowsPhoneticMatching
         )
     }
+    let dictationContext: DictationContext
+    if let ctx = testCase.context {
+        dictationContext = DictationContext(
+            fieldTerms: ctx.fieldTerms ?? [],
+            appCategory: ctx.appCategory.flatMap(ContextAppCategory.init(rawValue:)) ?? .general,
+            recentTerms: ctx.recentTerms ?? [],
+            useBuiltInPack: ctx.useBuiltInPack ?? false
+        )
+    } else {
+        dictationContext = .empty
+    }
     let pipeline = TextPipeline(
         replacements: replacements,
         allowPressReturnCommand: testCase.allowPressReturnCommand,
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections ?? true,
-        mode: testCase.mode.flatMap(PromptMode.init(rawValue:)) ?? .verbatim
+        mode: testCase.mode.flatMap(PromptMode.init(rawValue:)) ?? .verbatim,
+        context: dictationContext
     )
     let run = pipeline.run(testCase.input)
     return Fixture(
@@ -79,6 +101,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections,
         mode: testCase.mode,
+        context: testCase.context,
         input: testCase.input,
         text: run.output.text,
         command: run.output.command?.rawValue,

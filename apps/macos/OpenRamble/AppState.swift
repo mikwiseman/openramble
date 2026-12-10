@@ -6435,14 +6435,31 @@ public final class AppState: ObservableObject {
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
         let mode = promptModePolicy.mode(for: target)
-        return makePipeline(for: category, mode: mode, spokenCorrections: spokenCorrections)
+        let contextCategory = PromptModePolicy.contextCategory(for: target)
+        return makePipeline(
+            for: category,
+            mode: mode,
+            contextCategory: contextCategory,
+            spokenCorrections: spokenCorrections
+        )
     }
 
     private func makePipeline(
         for category: ApplicationCategory = .unknown,
         mode: PromptMode? = nil,
+        contextCategory: ContextAppCategory? = nil,
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
+        let resolvedContextCategory: ContextAppCategory
+        if let contextCategory {
+            resolvedContextCategory = contextCategory
+        } else {
+            switch category {
+            case .codeEditor: resolvedContextCategory = .codeEditor
+            case .terminal: resolvedContextCategory = .terminal
+            default: resolvedContextCategory = .general
+            }
+        }
         // Safe built-in technical vocabulary is part of recognition, not a
         // hidden setup chore. Personal entries win when they use the same
         // heard spelling.
@@ -6458,7 +6475,12 @@ public final class AppState: ObservableObject {
                 snippets: snippets,
                 allowPressReturnCommand: category == .terminal,
                 spokenCorrections: spokenCorrections,
-                mode: mode ?? category.defaultMode
+                mode: mode ?? category.defaultMode,
+                context: DictationContext(
+                    fieldTerms: activeFieldContextTerms,
+                    appCategory: resolvedContextCategory,
+                    useBuiltInPack: true
+                )
             ),
             appendsSpace: appendsTrailingSpace
         )

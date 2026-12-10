@@ -104,6 +104,7 @@ public protocol TextProcessing: Sendable {
 /// | 3 | span detection | first calculation of protected pieces |
 /// | 4 | dictionary: phonetic selection | guesses - only outside of spans |
 /// | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") - only outside of spans |
+/// | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 /// | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections - never rewords; spans are atomic |
 /// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
@@ -159,6 +160,8 @@ public struct TextPipeline: Sendable, TextProcessing {
     /// (terminals, editors, anything unknown) never receive a newline they did
     /// not ask for. See `PromptModePolicy`.
     private let mode: PromptMode
+    /// Context for gated built-in pack and English phonetic candidate retrieval.
+    private let context: DictationContext
 
     public init(
         replacements: [DictionaryReplacement] = [],
@@ -166,7 +169,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         allowPressReturnCommand: Bool = false,
         phoneticMatching: Bool = true,
         spokenCorrections: Bool = true,
-        mode: PromptMode = .verbatim
+        mode: PromptMode = .verbatim,
+        context: DictationContext = .empty
     ) {
         self.replacements = replacements
         self.snippets = snippets
@@ -174,6 +178,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         self.phoneticMatching = phoneticMatching
         self.spokenCorrections = spokenCorrections
         self.mode = mode
+        self.context = context
     }
 
     /// Whether `text` closes with a full stop, question mark, exclamation or
@@ -196,9 +201,18 @@ public struct TextPipeline: Sendable, TextProcessing {
         // Stage 4.5: a name in the recognizer's own spelling. It reads the
         // words the passes before it wrote, so it comes last, and it is a guess
         // like the phonetic one, so the same switch turns it off.
-        let afterDictionary = phoneticMatching
+        let afterNameSpelling = phoneticMatching
             ? NameSpelling.apply(replacements, to: phonetic, protecting: ProtectedSpanDetector.detect(in: phonetic))
             : exact
+        // Stage 4.6: context-gated built-in pack + English phonetic candidate retrieval.
+        let afterDictionary = (phoneticMatching && context.isActive)
+            ? ContextTermResolver.apply(
+                replacements,
+                to: afterNameSpelling,
+                protecting: ProtectedSpanDetector.detect(in: afterNameSpelling),
+                context: context
+            )
+            : afterNameSpelling
 
         // Stage 5: Clean Verbatim - only deletes, so it cannot write a word
         // that was not said. `afterDictionary` stays the checkpoint before it.

@@ -203,6 +203,8 @@ pub struct Dictation {
     /// unpredictable: the next take pays a cold load, and a person cannot tell a
     /// cold load from a broken app.
     engine: Arc<Mutex<Option<(PathBuf, Engine)>>>,
+    /// Taught words sent to the recognition engine's acoustic boost.
+    vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
     equivalent_store: Option<ModelStore>,
@@ -241,6 +243,7 @@ impl Dictation {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            vocabulary: Arc::new(Mutex::new(Vec::new())),
             // The supplied terms are on from the start, as they are on the
             // Mac. Someone dictating Russian with English terms should not have
             // to discover a dictionary before the product works for them.
@@ -272,6 +275,7 @@ impl Dictation {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            vocabulary: Arc::new(Mutex::new(Vec::new())),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
@@ -286,15 +290,40 @@ impl Dictation {
         }
     }
 
-    /// Rebuild the pipeline from the supplied terms plus the person's own.
+    /// Rebuild the pipeline from the supplied terms plus the person's own,
+    /// and sync the person's boostable terms to the recognition engine.
     fn reload_pipeline(&self) {
+        let personal = self.personal_terms();
+        let vocab: Vec<String> = {
+            let mut seen = std::collections::HashSet::new();
+            personal
+                .iter()
+                .filter(|entry| !entry.no_acoustic_boost && !entry.written.is_empty())
+                .filter(|entry| seen.insert(entry.written.clone()))
+                .map(|entry| entry.written.clone())
+                .collect()
+        };
+        *self
+            .vocabulary
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = vocab.clone();
+        if let Some((_, engine)) = self
+            .engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+        {
+            let _ = engine.set_vocabulary(&vocab);
+        }
+
         let mut replacements = ramble_text::starter::developer();
-        replacements.extend(self.personal_terms());
+        replacements.extend(personal);
+        let mut pipeline = TextPipeline::with_replacements(replacements);
+        pipeline.context.use_built_in_pack = true;
         *self
             .pipeline
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) =
-            TextPipeline::with_replacements(replacements);
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = pipeline;
     }
 
     fn machine(&self) -> MutexGuard<'_, SessionMachine> {
@@ -490,13 +519,14 @@ impl Dictation {
 
         let engine_dir = self.active_engine_directory();
         let engine_ref = Arc::clone(&self.engine);
+        let vocab_ref = Arc::clone(&self.vocabulary);
         let mut started_stream: Option<StreamedTake> = None;
 
         match Capture::start_streaming(|sample_rate| {
             let (stream, sink) = StreamedTake::start(move |segment| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                Self::transcribe_slot(&engine_ref, &engine_dir, &resampled)
+                Self::transcribe_slot(&engine_ref, &vocab_ref, &engine_dir, &resampled)
             });
             started_stream = Some(stream);
             sink
@@ -821,9 +851,14 @@ impl Dictation {
 
     fn transcribe_slot(
         engine: &Mutex<Option<(PathBuf, Engine)>>,
+        vocabulary: &Mutex<Vec<String>>,
         directory: &Path,
         samples: &[f32],
     ) -> Result<String, String> {
+        let vocab = vocabulary
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         let mut slot = engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -835,7 +870,12 @@ impl Dictation {
             if let Some(notice) = loaded.report().notice() {
                 eprintln!("{notice}");
             }
+            if !vocab.is_empty() {
+                let _ = loaded.set_vocabulary(&vocab);
+            }
             *slot = Some((directory.to_path_buf(), loaded));
+        } else if let Some((_, loaded)) = slot.as_ref() {
+            let _ = loaded.set_vocabulary(&vocab);
         }
         slot.as_ref()
             .expect("just loaded")
@@ -846,7 +886,7 @@ impl Dictation {
 
     fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
         let directory = self.active_engine_directory();
-        Self::transcribe_slot(&self.engine, &directory, samples)
+        Self::transcribe_slot(&self.engine, &self.vocabulary, &directory, samples)
     }
 
     /// Drop the model and stop the engine's threads before the process exits.
@@ -1021,6 +1061,7 @@ mod tests {
             capture: Mutex::new(None),
             stream: Mutex::new(None),
             engine: Arc::new(Mutex::new(None)),
+            vocabulary: Arc::new(Mutex::new(Vec::new())),
             pipeline: Mutex::new(TextPipeline::default()),
             store: ModelStore::new(
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),

@@ -25,7 +25,7 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::snippets::VoiceSnippet;
 use ramble_text::span::SpanKind;
-use ramble_text::PromptMode;
+use ramble_text::{ContextAppCategory, DictationContext, PromptMode};
 
 uniffi::setup_scaffolding!();
 
@@ -401,6 +401,46 @@ impl From<FfiSnippet> for VoiceSnippet {
     }
 }
 
+/// Coarse application category for context-gated term disambiguation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiContextAppCategory {
+    General,
+    CodeEditor,
+    Terminal,
+    AiChat,
+}
+
+impl From<FfiContextAppCategory> for ContextAppCategory {
+    fn from(value: FfiContextAppCategory) -> Self {
+        match value {
+            FfiContextAppCategory::General => ContextAppCategory::General,
+            FfiContextAppCategory::CodeEditor => ContextAppCategory::CodeEditor,
+            FfiContextAppCategory::Terminal => ContextAppCategory::Terminal,
+            FfiContextAppCategory::AiChat => ContextAppCategory::AiChat,
+        }
+    }
+}
+
+/// Surrounding context passed across FFI for Stage 4.6 term disambiguation.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiDictationContext {
+    pub field_terms: Vec<String>,
+    pub app_category: FfiContextAppCategory,
+    pub recent_terms: Vec<String>,
+    pub use_built_in_pack: bool,
+}
+
+impl From<FfiDictationContext> for DictationContext {
+    fn from(value: FfiDictationContext) -> Self {
+        DictationContext {
+            field_terms: value.field_terms,
+            app_category: value.app_category.into(),
+            recent_terms: value.recent_terms,
+            use_built_in_pack: value.use_built_in_pack,
+        }
+    }
+}
+
 /// Run the text pipeline.
 #[uniffi::export]
 pub fn process_text(
@@ -433,6 +473,36 @@ pub fn process_text_with_snippets(
     spoken_corrections: bool,
     mode: FfiPromptMode,
 ) -> FfiTextResult {
+    process_text_with_context(
+        recognized,
+        replacements,
+        snippets,
+        allow_press_return_command,
+        phonetic_matching,
+        spoken_corrections,
+        mode,
+        FfiDictationContext {
+            field_terms: Vec::new(),
+            app_category: FfiContextAppCategory::General,
+            recent_terms: Vec::new(),
+            use_built_in_pack: false,
+        },
+    )
+}
+
+/// Run the text pipeline with voice snippets and disambiguation context.
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn process_text_with_context(
+    recognized: String,
+    replacements: Vec<FfiReplacement>,
+    snippets: Vec<FfiSnippet>,
+    allow_press_return_command: bool,
+    phonetic_matching: bool,
+    spoken_corrections: bool,
+    mode: FfiPromptMode,
+    context: FfiDictationContext,
+) -> FfiTextResult {
     let pipeline = TextPipeline {
         replacements: replacements.into_iter().map(Into::into).collect(),
         snippets: snippets.into_iter().map(Into::into).collect(),
@@ -440,6 +510,7 @@ pub fn process_text_with_snippets(
         phonetic_matching,
         spoken_corrections,
         mode: mode.into(),
+        context: context.into(),
     };
     let run = pipeline.run(&recognized);
     FfiTextResult {
