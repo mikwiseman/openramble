@@ -1833,6 +1833,7 @@ public final class AppState: ObservableObject {
             self.activeModel = activeModel
             let engineDirectory: @Sendable () -> URL = { activeModel.current }
             let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
+            let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             if let transcriber {
                 transcribeSamples = { samples in
                     // This boundary timer deliberately surrounds the actor
@@ -1864,8 +1865,12 @@ public final class AppState: ObservableObject {
                         decodeDuration: result.decodeDuration
                     )
                 }
+                hasSpeechAfter = { cutSample, samples in
+                    try await transcriber.hasSpeechAfter(cutSample: cutSample, in: samples)
+                }
             } else {
                 transcribeSamples = nil
+                hasSpeechAfter = nil
             }
             let controller = DictationController(
                 capture: capture,
@@ -1883,7 +1888,8 @@ public final class AppState: ObservableObject {
                 prepareForTranscription: makePrepareForTranscription(
                     engineDirectory: engineDirectory
                 ),
-                insertionDeadline: TextInserter.insertionDeadline
+                insertionDeadline: TextInserter.insertionDeadline,
+                hasSpeechAfter: hasSpeechAfter
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }

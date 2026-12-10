@@ -86,7 +86,19 @@ public struct SpeechSegmenter: Sendable, Equatable {
         /// fails safe — in a room too noisy for it, no pause is ever detected,
         /// no cut is offered, and the take behaves as it does today.
         public static let defaultSpeechPeak: Float = 0.02
+        /// Post-cut peak below this (−54 dBFS) is digital/room floor and needs
+        /// no neural VAD re-check at key-up. Between this floor and `speechPeak`,
+        /// the neural speech head decides whether a whispered word arrived.
+        public static let defaultNeuralVADFloor: Float = 0.002
         public var speechPeak: Float
+        /// Silence at least this long after speech starts a speculative decode
+        /// of the pending audio while the key is still held (for takes of any
+        /// length ≥ `minimumSubmission`). Zero disables speculative finish.
+        public var speculativePause: Duration
+        /// Trailing recorded audio kept past the last speech frame in a
+        /// speculative decode so soft final syllables and consonant decays are
+        /// never clipped.
+        public var speculativeTrailingPad: Duration
 
         public init(
             minimumPause: Duration = .milliseconds(700),
@@ -94,7 +106,9 @@ public struct SpeechSegmenter: Sendable, Equatable {
             minimumSubmission: Duration = .seconds(2),
             relaxAfter: Duration = .seconds(30),
             relaxedPause: Duration = .milliseconds(350),
-            speechPeak: Float = Parameters.defaultSpeechPeak
+            speechPeak: Float = Parameters.defaultSpeechPeak,
+            speculativePause: Duration = .milliseconds(350),
+            speculativeTrailingPad: Duration = .milliseconds(400)
         ) {
             self.minimumPause = minimumPause
             self.minimumSegment = minimumSegment
@@ -102,7 +116,25 @@ public struct SpeechSegmenter: Sendable, Equatable {
             self.relaxAfter = relaxAfter
             self.relaxedPause = relaxedPause
             self.speechPeak = speechPeak
+            self.speculativePause = speculativePause
+            self.speculativeTrailingPad = speculativeTrailingPad
         }
+    }
+
+    /// What a frame of audio tells the caller to do with the pending segment.
+    public enum Event: Sendable, Equatable {
+        /// Keep accumulating; nothing to start, cancel, or commit.
+        case none
+        /// Speech paused long enough to start a speculative decode of
+        /// `pending[0..<endOffset]` while the key is still held. The pending
+        /// segment is not committed yet; if speech resumes, cancel this decode.
+        case startSpeculative(endOffset: Int)
+        /// Speech resumed while a speculative decode was active. Immediately
+        /// abort any in-flight speculative work and discard its result.
+        case cancelSpeculative
+        /// Silence qualified for a permanent segment cut at `cutOffset` within
+        /// the pending segment.
+        case commit(cutOffset: Int)
     }
 
     public let parameters: Parameters
@@ -118,6 +150,8 @@ public struct SpeechSegmenter: Sendable, Equatable {
     /// A segment of pure silence is not worth a decode, and a take that begins
     /// with someone finding their words must not be cut before the first one.
     private var heardSpeech = false
+    /// Pending-relative end offset of the active speculative decode, if any.
+    private var speculativeEnd: Int?
 
     public init(parameters: Parameters = Parameters(), sampleRate: Int = 16_000) {
         self.parameters = parameters
@@ -140,12 +174,66 @@ public struct SpeechSegmenter: Sendable, Equatable {
             : samples(parameters.minimumPause)
     }
 
+    /// Feed one frame of committed audio and return the full segmenter event
+    /// (speculative start, speculative cancel, permanent commit, or none).
+    public mutating func observeEvent(peak: Float, count: Int) -> Event {
+        precondition(count >= 0, "a frame cannot have a negative sample count")
+        pendingSamples += count
+
+        guard peak < parameters.speechPeak else {
+            heardSpeech = true
+            quietSamples = nil
+            if speculativeEnd != nil {
+                speculativeEnd = nil
+                return .cancelSpeculative
+            }
+            return .none
+        }
+
+        // Silence before the first word is not a pause between words. Without
+        // this, a take that starts with a breath would be cut before it began.
+        guard heardSpeech else { return .none }
+
+        let quiet = (quietSamples ?? 0) + count
+        quietSamples = quiet
+
+        if quiet >= requiredPauseSamples, pendingSamples >= samples(parameters.minimumSegment) {
+            // The midpoint of the silence observed so far. `pendingSamples` already
+            // includes this frame, so the silence occupies the last `quiet` samples.
+            let cut = pendingSamples - quiet / 2
+
+            // Never ship less than the engine can be trusted with. A segment this
+            // short waits for the audio after it instead.
+            if cut >= samples(parameters.minimumSubmission) {
+                pendingSamples -= cut
+                quietSamples = quiet - quiet / 2
+                heardSpeech = false
+                speculativeEnd = nil
+                return .commit(cutOffset: cut)
+            }
+        }
+
+        let specPause = samples(parameters.speculativePause)
+        if speculativeEnd == nil, specPause > 0, quiet >= specPause {
+            let lastSpeech = pendingSamples - quiet
+            let pad = min(quiet, max(specPause, samples(parameters.speculativeTrailingPad)))
+            let endOffset = min(pendingSamples, lastSpeech + pad)
+            if endOffset >= samples(parameters.minimumSubmission) {
+                speculativeEnd = endOffset
+                return .startSpeculative(endOffset: endOffset)
+            }
+        }
+
+        return .none
+    }
+
     /// Feed one frame of committed audio.
     ///
     /// `peak` is the frame's peak magnitude and `count` its sample count. The
     /// return value is the offset **within the pending segment** at which to
-    /// cut, or `nil` for "keep going". The offset is measured from the start of
-    /// the pending segment, so the caller never has to track absolute positions.
+    /// cut permanently, or `nil` for "keep going". The offset is measured from
+    /// the start of the pending segment, so the caller never has to track
+    /// absolute positions.
     ///
     /// The cut lands in the middle of the silence that earned it, which leaves
     /// quiet on both sides of the seam: the segment that closes ends in silence
@@ -153,37 +241,10 @@ public struct SpeechSegmenter: Sendable, Equatable {
     /// either edge decode exactly as they do without it, so this costs nothing
     /// and spares both decodes a hard edge against speech.
     public mutating func observe(peak: Float, count: Int) -> Int? {
-        precondition(count >= 0, "a frame cannot have a negative sample count")
-        pendingSamples += count
-
-        guard peak < parameters.speechPeak else {
-            heardSpeech = true
-            quietSamples = nil
-            return nil
+        if case let .commit(cutOffset) = observeEvent(peak: peak, count: count) {
+            return cutOffset
         }
-
-        // Silence before the first word is not a pause between words. Without
-        // this, a take that starts with a breath would be cut before it began.
-        guard heardSpeech else { return nil }
-
-        let quiet = (quietSamples ?? 0) + count
-        quietSamples = quiet
-
-        guard quiet >= requiredPauseSamples else { return nil }
-        guard pendingSamples >= samples(parameters.minimumSegment) else { return nil }
-
-        // The midpoint of the silence observed so far. `pendingSamples` already
-        // includes this frame, so the silence occupies the last `quiet` samples.
-        let cut = pendingSamples - quiet / 2
-
-        // Never ship less than the engine can be trusted with. A segment this
-        // short waits for the audio after it instead.
-        guard cut >= samples(parameters.minimumSubmission) else { return nil }
-
-        pendingSamples -= cut
-        quietSamples = quiet - quiet / 2
-        heardSpeech = false
-        return cut
+        return nil
     }
 
     /// Forget the pending segment. For a new take.
@@ -191,6 +252,61 @@ public struct SpeechSegmenter: Sendable, Equatable {
         pendingSamples = 0
         quietSamples = nil
         heardSpeech = false
+        speculativeEnd = nil
+    }
+
+    /// Whether a speculative end-of-speech decode is currently valid for the
+    /// ongoing pause.
+    public var isSpeculativeActive: Bool { speculativeEnd != nil }
+
+    /// Pending-relative end offset of the active speculative decode, if any.
+    public var speculativeEndOffset: Int? { speculativeEnd }
+
+    /// Peak absolute amplitude in `samples[cut...]`, or `0` when no samples
+    /// follow `cut`.
+    public static func postCutPeak(in samples: [Float], after cut: Int) -> Float {
+        guard cut >= 0, cut < samples.count else { return 0 }
+        var peak: Float = 0
+        for index in cut..<samples.count {
+            let magnitude = abs(samples[index])
+            if magnitude > peak { peak = magnitude }
+        }
+        return peak
+    }
+
+    /// Whether a speculative decode of
+    /// `samples[speculativeBaseOffset ..< speculativeBaseOffset + speculativeSampleCount]`
+    /// is safe to reuse on the fast peak check at key-up (before optional neural
+    /// VAD verification for sub-threshold whispers).
+    public static func canReuseSpeculative(
+        samples: [Float],
+        consumedSamples: Int,
+        speculativeBaseOffset: Int,
+        speculativeSampleCount: Int,
+        minimumSubmissionSamples: Int,
+        speechPeak: Float = Parameters.defaultSpeechPeak
+    ) -> Bool {
+        guard speculativeBaseOffset == consumedSamples,
+              speculativeSampleCount >= minimumSubmissionSamples,
+              speculativeBaseOffset >= 0,
+              speculativeSampleCount > 0 else {
+            return false
+        }
+        let speculativeEnd = speculativeBaseOffset + speculativeSampleCount
+        guard speculativeEnd <= samples.count else { return false }
+        return postCutPeak(in: samples, after: speculativeEnd) < speechPeak
+    }
+
+    /// Whether the remaining audio after `consumedSamples` (following at least
+    /// one committed segment cut) is silent on the fast peak check and can be
+    /// skipped at key-up instead of re-decoding the previous committed segment.
+    public static func canSkipSilentTail(
+        samples: [Float],
+        consumedSamples: Int,
+        speechPeak: Float = Parameters.defaultSpeechPeak
+    ) -> Bool {
+        guard consumedSamples > 0, consumedSamples <= samples.count else { return false }
+        return postCutPeak(in: samples, after: consumedSamples) < speechPeak
     }
 
     /// Whether the pending audio is worth handing to the engine on its own.

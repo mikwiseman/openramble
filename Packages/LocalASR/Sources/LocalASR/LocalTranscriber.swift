@@ -495,6 +495,13 @@ public actor LocalTranscriber {
         await engine.trimMemory()
     }
 
+    /// Queries the engine's lightweight neural speech-detection head to verify
+    /// whether speech occurred at or after `cutSample` in `samples`.
+    public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? {
+        guard loadedDirectory != nil else { return nil }
+        return try await engine.hasSpeechAfter(cutSample: cutSample, in: samples)
+    }
+
     public func unload() async {
         generation += 1
         inferenceWarmupEpoch &+= 1

@@ -372,4 +372,271 @@ final class StreamedDictationTests: XCTestCase {
         guard case .unsupportedAudioFormat = failure else { return XCTFail("missing technical failure") }
         XCTAssertEqual(controller.state, .idle)
     }
+
+    // MARK: - Speculative end-of-speech finish
+
+    /// A capture that emits live segment events (speculative start/cancel and
+    /// committed cuts) on demand while recording is active.
+    private actor LiveEventCapture: AudioCapturing {
+        private let file = URL(fileURLWithPath: "/tmp/speculative-take.wav")
+        private var samples: [Float]
+        private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
+        private let onStart: (@Sendable (@Sendable (LiveSegmentEvent) -> Void) async -> Void)?
+
+        init(
+            samples: [Float],
+            onStart: (@Sendable (@Sendable (LiveSegmentEvent) -> Void) async -> Void)? = nil
+        ) {
+            self.samples = samples
+            self.onStart = onStart
+        }
+
+        func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) {
+            liveSink = sink
+        }
+
+        func emit(_ event: LiveSegmentEvent) {
+            liveSink?(event)
+        }
+
+        func replaceSamples(_ newSamples: [Float]) {
+            samples = newSamples
+        }
+
+        func startRecording() async throws -> URL {
+            if let onStart, let liveSink {
+                await onStart(liveSink)
+            }
+            return file
+        }
+
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
+            (file, Double(samples.count) / 16_000)
+        }
+
+        func takeBufferedSamples() async -> [Float]? { samples }
+
+        func freezeRecording() async throws -> CapturedRecording {
+            CapturedRecording(
+                url: file,
+                duration: Double(samples.count) / 16_000,
+                samples: samples,
+                consumedSampleCount: 0
+            )
+        }
+
+        func abortRecording() async {}
+    }
+
+    /// 1. Speculative finish on a 5 s take followed by key-up -> instant hit,
+    /// zero re-decode, exact text match.
+    func testSpeculativeFinishOnFiveSecondTakeHitsInstantlyWithZeroRedecode() async {
+        // 4.4 s of speech followed by 0.6 s of silence before key-up.
+        var samples = [Float](repeating: 0.35, count: Int(4.4 * 16_000))
+        samples.append(contentsOf: [Float](repeating: 0.0, count: Int(0.6 * 16_000)))
+        let specEnd = Int(4.75 * 16_000) // 4.4 s + 350 ms generous pad
+        let specSlice = Array(samples[0..<specEnd])
+
+        let capture = LiveEventCapture(samples: samples) { sink in
+            sink(.startSpeculative(samples: specSlice, baseOffset: 0))
+        }
+        let inserter = FakeInserter()
+        let decodeLengths = UncheckedBox<[Int]>([])
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in
+                XCTFail("must not reopen WAV")
+                return ASRResult(text: "", audioDuration: 0, processingDuration: 0)
+            },
+            transcribeSamples: { chunk in
+                decodeLengths.value.append(chunk.count)
+                return ASRResult(
+                    text: "ship this five second take immediately.",
+                    audioDuration: Double(chunk.count) / 16_000,
+                    processingDuration: 0.045
+                )
+            },
+            inserter: inserter,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }
+        )
+
+        var report: DictationSpeedReport?
+        controller.onSpeed = { report = $0 }
+
+        await run(controller)
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship this five second take immediately."])
+        XCTAssertEqual(
+            decodeLengths.value,
+            [specEnd],
+            "speculative hit must perform zero re-decode at key-up"
+        )
+        // At key-up, tail engine wait was 0, while engineTotal still records the speculative work.
+        XCTAssertNil(report?.phases?.engineProcessing)
+        XCTAssertEqual((report?.phases?.engineProcessingTotal ?? .zero) / .seconds(1), 0.045, accuracy: 0.001)
+    }
+
+    /// 2. Resumed speech mid-speculative-decode -> clean abort + full sentence
+    /// preserved, zero duplicates or clipped words.
+    func testResumedSpeechMidSpeculativeDecodeAbortsAndPreservesFullSentence() async {
+        // First half: 3.0 s speech + 0.4 s pause; then user resumes with 2.0 s speech.
+        let firstHalfEnd = Int(3.35 * 16_000)
+        var fullTake = [Float](repeating: 0.35, count: Int(3.0 * 16_000))
+        fullTake.append(contentsOf: [Float](repeating: 0.0, count: Int(0.4 * 16_000)))
+        fullTake.append(contentsOf: [Float](repeating: 0.4, count: Int(2.0 * 16_000)))
+        let firstSlice = Array(fullTake[0..<firstHalfEnd])
+
+        let capture = LiveEventCapture(samples: fullTake)
+        let inserter = FakeInserter()
+        let cancelled = UncheckedBox(false)
+        let specStarted = UncheckedBox(false)
+        let decodeLengths = UncheckedBox<[Int]>([])
+
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { chunk in
+                decodeLengths.value.append(chunk.count)
+                if chunk.count == firstHalfEnd {
+                    specStarted.value = true
+                    return try await withTaskCancellationHandler {
+                        try await Task.sleep(for: .seconds(5))
+                        return ASRResult(text: "first half only", audioDuration: 3.35, processingDuration: 0.05)
+                    } onCancel: {
+                        cancelled.value = true
+                    }
+                }
+                return ASRResult(
+                    text: "first half and second half together.",
+                    audioDuration: Double(chunk.count) / 16_000,
+                    processingDuration: 0.06
+                )
+            },
+            inserter: inserter,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }
+        )
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        await capture.emit(.startSpeculative(samples: firstSlice, baseOffset: 0))
+        for _ in 0..<40 where !specStarted.value {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(specStarted.value, "speculative decode should have started")
+
+        // User resumes speaking mid-decode -> immediate cancel.
+        await capture.emit(.cancelSpeculative)
+        for _ in 0..<40 where !cancelled.value {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(cancelled.value, "resuming speech must abort in-flight speculative decode")
+
+        // Key-up finishes cleanly with the entire sentence, no duplicates or clips.
+        controller.stop()
+        await settle(40)
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["First half and second half together."])
+        XCTAssertEqual(decodeLengths.value, [firstHalfEnd, fullTake.count])
+    }
+
+    /// 3. Quiet trailing word (-24 dBFS peak, and sub-peak -36 dBFS via neural VAD)
+    /// -> never clipped!
+    func testQuietTrailingWordAtMinus24dBFSIsNeverClippedBySpeculativeFinish() async {
+        // Case A: -24 dBFS trailing word (peak 0.063) arrives after speculative cut
+        // right before key-up -> peak guard rejects speculative and re-decodes full tail.
+        let specEnd = Int(3.35 * 16_000)
+        let takeMinus24: [Float] = [Float](repeating: 0.35, count: Int(3.0 * 16_000))
+            + [Float](repeating: 0.0, count: Int(0.45 * 16_000))
+            + [Float](repeating: 0.063, count: Int(0.55 * 16_000)) // -24 dBFS word
+        let specSlice = Array(takeMinus24[0..<specEnd])
+
+        let captureA = LiveEventCapture(samples: takeMinus24) { sink in
+            sink(.startSpeculative(samples: specSlice, baseOffset: 0))
+        }
+        let inserterA = FakeInserter()
+        let controllerA = DictationController(
+            capture: captureA,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { chunk in
+                let text = chunk.count == takeMinus24.count
+                    ? "hello world please."
+                    : "hello world."
+                return ASRResult(text: text, audioDuration: Double(chunk.count) / 16_000, processingDuration: 0.03)
+            },
+            inserter: inserterA,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }
+        )
+        await run(controllerA)
+        let insertedA = await inserterA.insertedTexts
+        XCTAssertEqual(insertedA, ["Hello world please."], "-24 dBFS trailing word must never be clipped")
+
+        // Case B: whispered trailing word (-36 dBFS, peak 0.015 < 0.02 speechPeak,
+        // above 0.002 VAD floor) -> neural VAD check detects speech and re-decodes full tail.
+        let takeWhisper: [Float] = [Float](repeating: 0.35, count: Int(3.0 * 16_000))
+            + [Float](repeating: 0.0, count: Int(0.45 * 16_000))
+            + [Float](repeating: 0.015, count: Int(0.55 * 16_000)) // -36 dBFS whisper
+        let vadCalled = UncheckedBox(false)
+        let whisperSpecSlice = Array(takeWhisper[0..<specEnd])
+        let captureB = LiveEventCapture(samples: takeWhisper) { sink in
+            sink(.startSpeculative(samples: whisperSpecSlice, baseOffset: 0))
+        }
+        let inserterB = FakeInserter()
+        let controllerB = DictationController(
+            capture: captureB,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { chunk in
+                let text = chunk.count == takeWhisper.count
+                    ? "hello world softly."
+                    : "hello world."
+                return ASRResult(text: text, audioDuration: Double(chunk.count) / 16_000, processingDuration: 0.03)
+            },
+            inserter: inserterB,
+            overlay: FakeOverlay(),
+            sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() },
+            hasSpeechAfter: { _, _ in
+                vadCalled.value = true
+                return true
+            }
+        )
+        await run(controllerB)
+        let insertedB = await inserterB.insertedTexts
+        XCTAssertTrue(vadCalled.value, "neural VAD hook must verify low-energy post-cut audio")
+        XCTAssertEqual(insertedB, ["Hello world softly."], "sub-threshold quiet trailing word must never be clipped")
+    }
+
+    /// A long take whose final committed cut landed inside trailing silence
+    /// before key-up leaves a silent stub tail (< 2 s). It must NOT throw away
+    /// the already-decoded final segment and re-decode 20+ seconds at key-up.
+    func testSilentStubTailAfterCommittedCutSkipsRedecode() async {
+        // 16 s speech + 0.35 s silence committed as seg 0, followed by 0.5 s pure silence tail.
+        let committedLen = Int(16.35 * 16_000)
+        let samples: [Float] = [Float](repeating: 0.35, count: Int(16.0 * 16_000))
+            + [Float](repeating: 0.0, count: Int(0.85 * 16_000))
+        let capture = StreamingCapture(samples: samples, segments: [committedLen])
+        let inserter = FakeInserter()
+        let decodeLengths = UncheckedBox<[Int]>([])
+        let controller = makeController(capture: capture, inserter: inserter) { chunk in
+            decodeLengths.value.append(chunk.count)
+            return "entire long sentence already decoded."
+        }
+
+        await run(controller)
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Entire long sentence already decoded."])
+        XCTAssertEqual(
+            decodeLengths.value,
+            [committedLen],
+            "silent stub tail after committed cut must not trigger a full re-decode at key-up"
+        )
+    }
 }

@@ -26,6 +26,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
 
     private let lock = NSLock()
     private var sink: (@Sendable ([Float]) -> Void)?
+    private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
     private var segmenter: SpeechSegmenter
     /// Audio not yet shipped in a segment.
     private var pending: [Float] = []
@@ -52,7 +53,12 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         lock.withLock { self.sink = sink }
     }
 
-    private var hasSink: Bool { lock.withLock { sink != nil } }
+    /// Where both committed segments and speculative end-of-speech events go.
+    func setLiveSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) {
+        lock.withLock { self.liveSink = sink }
+    }
+
+    private var hasSink: Bool { lock.withLock { sink != nil || liveSink != nil } }
 
     /// Called inside the sequenced lossless commit, on the audio thread.
     ///
@@ -75,17 +81,31 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         let count = unshownCount
         unshownCount = 0
         unshownPeak = 0
-        guard let cut = segmenter.observe(peak: peak, count: count) else { return }
-        // A cut can only be offered for audio already in `pending`, because the
-        // segmenter counts exactly the frames handed to it.
-        guard cut > 0, cut <= pending.count else { return }
+        switch segmenter.observeEvent(peak: peak, count: count) {
+        case .none:
+            return
+        case let .startSpeculative(endOffset):
+            guard endOffset > 0, endOffset <= pending.count else { return }
+            let liveSink = lock.withLock { self.liveSink }
+            guard let liveSink else { return }
+            let snapshot = Array(pending[0..<endOffset])
+            liveSink(.startSpeculative(samples: snapshot, baseOffset: consumed))
+        case .cancelSpeculative:
+            let liveSink = lock.withLock { self.liveSink }
+            liveSink?(.cancelSpeculative)
+        case let .commit(cut):
+            // A cut can only be offered for audio already in `pending`, because the
+            // segmenter counts exactly the frames handed to it.
+            guard cut > 0, cut <= pending.count else { return }
 
-        let segment = Array(pending[0..<cut])
-        pending.removeFirst(cut)
-        consumed += cut
+            let segment = Array(pending[0..<cut])
+            pending.removeFirst(cut)
+            consumed += cut
 
-        let sink = lock.withLock { self.sink }
-        sink?(segment)
+            let (sink, liveSink) = lock.withLock { (self.sink, self.liveSink) }
+            sink?(segment)
+            liveSink?(.commit(segment))
+        }
     }
 
     /// Everything submitted so far has been processed; how much left in
@@ -97,6 +117,13 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// twice and none dropped between them.
     func drainConsumedSampleCount() -> Int {
         queue.sync {
+            if !closed,
+               unshownCount > 0,
+               unshownPeak >= segmenter.parameters.speechPeak,
+               segmenter.isSpeculativeActive {
+                let liveSink = lock.withLock { self.liveSink }
+                liveSink?(.cancelSpeculative)
+            }
             closed = true
             return consumed
         }

@@ -23,6 +23,35 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         case failed(any Error)
     }
 
+    /// A completed speculative decode covering
+    /// `samples[baseOffset ..< baseOffset + sampleCount]`.
+    public struct SpeculativeResult: Sendable {
+        /// Committed samples preceding this speculative tail.
+        public let baseOffset: Int
+        /// Number of samples decoded from `baseOffset`.
+        public let sampleCount: Int
+        /// Precomputed recognizer output for that slice.
+        public let result: ASRResult
+
+        public init(baseOffset: Int, sampleCount: Int, result: ASRResult) {
+            self.baseOffset = baseOffset
+            self.sampleCount = sampleCount
+            self.result = result
+        }
+    }
+
+    private final class SpeculativeSlot: @unchecked Sendable {
+        let baseOffset: Int
+        let sampleCount: Int
+        let task: Task<ASRResult?, Never>
+
+        init(baseOffset: Int, sampleCount: Int, task: Task<ASRResult?, Never>) {
+            self.baseOffset = baseOffset
+            self.sampleCount = sampleCount
+            self.task = task
+        }
+    }
+
     private let transcribe: @Sendable ([Float]) async throws -> ASRResult
     private let onPartialText: (@Sendable (String) -> Void)?
     private let lock = NSLock()
@@ -30,6 +59,11 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// is what keeps both the order and the one-at-a-time rule without a queue
     /// of its own.
     private var tail: Task<Void, Never>?
+    /// At most one speculative end-of-speech decode in flight or ready.
+    private var speculative: SpeculativeSlot?
+    /// Resolved speculative result captured when `finish()` completes without
+    /// cancellation.
+    private var resolvedSpeculative: SpeculativeResult?
     /// One entry per segment handed over, in order, including the ones that
     /// recognized as nothing. Kept aligned with `sampleCounts` so the owner can
     /// drop the last segment and re-recognize it with the tail.
@@ -52,35 +86,138 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         self.onPartialText = onPartialText
     }
 
+    /// Dispatch a live segmenter event (permanent commit, speculative start,
+    /// or speculative cancel). Safe to call from the capture queue.
+    public func submit(_ event: LiveSegmentEvent) {
+        switch event {
+        case let .commit(samples):
+            submit(samples)
+        case let .startSpeculative(samples, baseOffset):
+            submitSpeculative(samples, baseOffset: baseOffset)
+        case .cancelSpeculative:
+            cancelSpeculative()
+        }
+    }
+
     /// Hand over one finished segment. Returns immediately.
     ///
     /// Safe to call from the capture's queue: nothing here blocks, and the work
     /// happens on the chained task rather than the caller's thread.
     public func submit(_ samples: [Float]) {
-        lock.lock()
-        if stopped || failure != nil || samples.isEmpty {
-            lock.unlock()
-            return
-        }
-        let previous = tail
-        let transcribe = self.transcribe
-        sampleCounts.append(samples.count)
-        let task = Task { [weak self] in
-            await previous?.value
-            guard let self else { return }
-            // A failure earlier in the chain makes every later segment
-            // pointless: the take is going to be recognized whole regardless.
-            guard !self.isAbandoned else { return }
-            do {
-                let result = try await transcribe(samples)
-                let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                self.append(text, words: result.words, processing: result.processingDuration)
-            } catch {
-                self.recordFailure(error)
+        let cancelSlot: SpeculativeSlot? = lock.withLock {
+            if stopped || failure != nil || samples.isEmpty {
+                return nil
             }
+            let previous = tail
+            let totalCommitted = sampleCounts.reduce(0, +)
+            let prevSpec = speculative
+            speculative = nil
+            resolvedSpeculative = nil
+            let reuseSpec = prevSpec.map {
+                $0.baseOffset == totalCommitted && $0.sampleCount == samples.count
+            } ?? false
+            let transcribe = self.transcribe
+            sampleCounts.append(samples.count)
+            let task = Task { [weak self] in
+                await previous?.value
+                let specResult = await prevSpec?.task.value
+                guard let self else { return }
+                // A failure earlier in the chain makes every later segment
+                // pointless: the take is going to be recognized whole regardless.
+                guard !self.isAbandoned else { return }
+                if reuseSpec, let result = specResult {
+                    let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.append(text, words: result.words, processing: result.processingDuration)
+                    return
+                }
+                do {
+                    let result = try await transcribe(samples)
+                    let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.append(text, words: result.words, processing: result.processingDuration)
+                } catch {
+                    self.recordFailure(error)
+                }
+            }
+            tail = task
+            return reuseSpec ? nil : prevSpec
         }
-        tail = task
-        lock.unlock()
+        cancelSlot?.task.cancel()
+    }
+
+    /// Start a speculative decode of the pending audio while the key is still
+    /// held. Cancels any prior speculative decode; errors or cancellations
+    /// never poison the committed stream.
+    public func submitSpeculative(_ samples: [Float], baseOffset: Int) {
+        let previousSlot: SpeculativeSlot? = lock.withLock {
+            if stopped || cancelled || failure != nil || samples.isEmpty {
+                return nil
+            }
+            let prevSpec = speculative
+            let previousCommitted = tail
+            let transcribe = self.transcribe
+            resolvedSpeculative = nil
+            let task = Task<ASRResult?, Never> { [weak self] in
+                _ = await prevSpec?.task.value
+                await previousCommitted?.value
+                guard let self, !Task.isCancelled, !self.isAbandoned else { return nil }
+                do {
+                    let result = try await transcribe(samples)
+                    guard !Task.isCancelled, !self.isAbandoned else { return nil }
+                    return result
+                } catch {
+                    // Speculative aborts/failures fall back cleanly to key-up decode
+                    // without poisoning committed segments.
+                    return nil
+                }
+            }
+            speculative = SpeculativeSlot(
+                baseOffset: baseOffset,
+                sampleCount: samples.count,
+                task: task
+            )
+            return prevSpec
+        }
+        previousSlot?.task.cancel()
+    }
+
+    /// Immediately abort any in-flight speculative decode and discard its
+    /// result (for example, when the person resumes speaking before key-up).
+    public func cancelSpeculative() {
+        let slot: SpeculativeSlot? = lock.withLock {
+            defer {
+                speculative = nil
+                resolvedSpeculative = nil
+            }
+            return speculative
+        }
+        slot?.task.cancel()
+    }
+
+    /// If the active speculative decode cannot be reused for `samples` (e.g.,
+    /// speech arrived after its cut right before freeze), cancel it immediately
+    /// before `finish()` awaits it so the engine aborts within 10–15 ms.
+    public func cancelSpeculativeIfInvalid(
+        for samples: [Float],
+        consumedSamples: Int,
+        minimumSubmissionSamples: Int,
+        speechPeak: Float = SpeechSegmenter.Parameters.defaultSpeechPeak
+    ) {
+        let stale: SpeculativeSlot? = lock.withLock {
+            guard let slot = speculative else { return nil }
+            let reusable = SpeechSegmenter.canReuseSpeculative(
+                samples: samples,
+                consumedSamples: consumedSamples,
+                speculativeBaseOffset: slot.baseOffset,
+                speculativeSampleCount: slot.sampleCount,
+                minimumSubmissionSamples: minimumSubmissionSamples,
+                speechPeak: speechPeak
+            )
+            guard !reusable else { return nil }
+            speculative = nil
+            resolvedSpeculative = nil
+            return slot
+        }
+        stale?.task.cancel()
     }
 
     private var isAbandoned: Bool { lock.withLock { failure != nil || cancelled } }
@@ -112,13 +249,17 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// Unlike finish(), abandon queued work. Native inference already in
     /// flight may finish, but cannot publish or start the next old fragment.
     public func cancel() {
-        let pending = lock.withLock {
+        let (pending, spec): (Task<Void, Never>?, SpeculativeSlot?) = lock.withLock {
             stopped = true
             cancelled = true
             texts.removeAll()
             words.removeAll()
-            return tail
+            let currentSpec = speculative
+            speculative = nil
+            resolvedSpeculative = nil
+            return (tail, currentSpec)
         }
+        spec?.task.cancel()
         pending?.cancel()
     }
 
@@ -131,18 +272,32 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
         // Scoped rather than lock/unlock around the await: `NSLock.lock()` is
         // unavailable from an async context, and holding a lock across a
         // suspension is what it is protecting against.
-        let pending: Task<Void, Never>? = lock.withLock {
+        let (pending, spec): (Task<Void, Never>?, SpeculativeSlot?) = lock.withLock {
             stopped = true
-            return tail
+            return (tail, speculative)
         }
 
         await pending?.value
+        let specResult = await spec?.task.value
 
         return lock.withLock {
             if cancelled { return .failed(CancellationError()) }
             if let failure { return .failed(failure) }
+            if let spec, let result = specResult, speculative === spec {
+                resolvedSpeculative = SpeculativeResult(
+                    baseOffset: spec.baseOffset,
+                    sampleCount: spec.sampleCount,
+                    result: result
+                )
+            }
             return .recognized(texts)
         }
+    }
+
+    /// The precomputed speculative result if one completed cleanly and was not
+    /// invalidated before `finish()`.
+    public var finishedSpeculativeResult: SpeculativeResult? {
+        lock.withLock { resolvedSpeculative }
     }
 
     /// How many segments have finished. For the speed report, and for tests

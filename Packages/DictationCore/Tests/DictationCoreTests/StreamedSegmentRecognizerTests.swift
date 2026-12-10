@@ -133,6 +133,98 @@ final class StreamedSegmentRecognizerTests: XCTestCase {
         _ = await recognizer.finish()
         XCTAssertEqual(collector.values, ["Hello", "Hello world"])
     }
+
+    func testSpeculativeDecodeHitReturnsPrecomputedResult() async {
+        let calls = ConcurrencyCounter()
+        let recognizer = StreamedSegmentRecognizer { samples in
+            calls.recordCall()
+            return ASRResult(text: "five second take", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.04)
+        }
+        let fiveSec = [Float](repeating: 0.3, count: 5 * 16_000)
+        recognizer.submit(.startSpeculative(samples: fiveSec, baseOffset: 0))
+
+        guard case let .recognized(texts) = await recognizer.finish() else {
+            return XCTFail("expected success")
+        }
+        XCTAssertEqual(texts, [])
+        let spec = recognizer.finishedSpeculativeResult
+        XCTAssertEqual(spec?.baseOffset, 0)
+        XCTAssertEqual(spec?.sampleCount, fiveSec.count)
+        XCTAssertEqual(spec?.result.text, "five second take")
+        XCTAssertEqual(calls.totalCalls, 1)
+    }
+
+    func testCancellingSpeculativeAbortsInFlightDecodeWithoutPoisoningStream() async {
+        let aborted = AsyncFlag()
+        let started = AsyncFlag()
+        let recognizer = StreamedSegmentRecognizer { _ in
+            started.signal()
+            return try await withTaskCancellationHandler {
+                try await Task.sleep(for: .seconds(5))
+                return made("stale speculative")
+            } onCancel: {
+                aborted.signal()
+            }
+        }
+        recognizer.submit(.startSpeculative(samples: [Float](repeating: 0.3, count: 40_000), baseOffset: 0))
+        await started.wait()
+        recognizer.submit(.cancelSpeculative)
+        await aborted.wait()
+
+        // Stream remains completely healthy after speculative cancellation.
+        guard case let .recognized(texts) = await recognizer.finish() else {
+            return XCTFail("cancelling a speculative decode must never poison the stream")
+        }
+        XCTAssertEqual(texts, [])
+        XCTAssertNil(recognizer.finishedSpeculativeResult)
+    }
+
+    func testCommittedSegmentMatchingSpeculativeReusesResultWithoutRedecoding() async {
+        let calls = ConcurrencyCounter()
+        let recognizer = StreamedSegmentRecognizer { samples in
+            calls.recordCall()
+            return ASRResult(text: "promoted piece", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.05)
+        }
+        let seg = [Float](repeating: 0.3, count: 16 * 16_000)
+        recognizer.submit(.startSpeculative(samples: seg, baseOffset: 0))
+        // Promote same slice to permanent commit.
+        recognizer.submit(.commit(seg))
+
+        guard case let .recognized(texts) = await recognizer.finish() else {
+            return XCTFail("expected success")
+        }
+        XCTAssertEqual(texts, ["promoted piece"])
+        XCTAssertNil(recognizer.finishedSpeculativeResult)
+        XCTAssertEqual(calls.totalCalls, 1, "promoting an identical speculative slice must not re-decode")
+    }
+}
+
+private final class AsyncFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var signaled = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func signal() {
+        let toResume: [CheckedContinuation<Void, Never>] = lock.withLock {
+            guard !signaled else { return [] }
+            signaled = true
+            let w = waiters
+            waiters.removeAll()
+            return w
+        }
+        toResume.forEach { $0.resume() }
+    }
+
+    func wait() async {
+        await withCheckedContinuation { cont in
+            let done: Bool = lock.withLock {
+                if signaled { return true }
+                waiters.append(cont)
+                return false
+            }
+            if done { cont.resume() }
+        }
+    }
 }
 
 /// Records the highest number of callers inside the block at once.
@@ -140,6 +232,11 @@ private final class ConcurrencyCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var current = 0
     private(set) var peak = 0
+    private(set) var totalCalls = 0
+
+    func recordCall() {
+        lock.withLock { totalCalls += 1 }
+    }
 
     func enter() {
         lock.withLock {

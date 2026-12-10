@@ -216,6 +216,116 @@ public actor OreAdapter: BatchASREngineAdapting {
         _ = try await transcribe(samples: [Float](repeating: 0, count: Self.requiredSampleRate))
     }
 
+    /// Result of running the model's lightweight neural speech-detection head.
+    public struct SpeechProbabilities: Sendable, Equatable {
+        /// Per-frame speech probabilities in `0...1`.
+        public let probabilities: [Float]
+        /// Samples per VAD output frame (1280 = 80 ms at 16 kHz).
+        public let frameSamples: Int
+        /// Model's calibrated per-frame speech probability threshold (0...1).
+        public let threshold: Float
+
+        public init(probabilities: [Float], frameSamples: Int, threshold: Float) {
+            self.probabilities = probabilities
+            self.frameSamples = frameSamples
+            self.threshold = threshold
+        }
+    }
+
+    /// Runs the model's lightweight neural speech-detection head on mono 16 kHz
+    /// samples without waiting for long-form (> 30 s) mode. Returns `nil` when
+    /// no model is loaded or the model carries no VAD head.
+    public func speechProbabilities(samples: [Float]) async throws -> SpeechProbabilities? {
+        try Task.checkCancellation()
+        guard let engine else { return nil }
+        guard ore_model_has_vad(engine.model) != 0 else { return nil }
+        let frameSamples = Int(ore_model_vad_frame_samples(engine.model))
+        let threshold = ore_model_vad_threshold(engine.model)
+        guard !samples.isEmpty else {
+            return SpeechProbabilities(probabilities: [], frameSamples: frameSamples, threshold: threshold)
+        }
+        guard samples.count <= Int(Int32.max) else {
+            throw ASREngineError.unsupportedAudioFormat("buffer too long for VAD")
+        }
+        let cancellation = Cancellation()
+        let outcome: Result<SpeechProbabilities, ASREngineError> = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                engine.queue.async {
+                    let result = Self.computeVAD(
+                        samples, on: engine, frameSamples: frameSamples, threshold: threshold,
+                        cancellation: cancellation
+                    )
+                    withExtendedLifetime(engine) {}
+                    continuation.resume(returning: result)
+                }
+            }
+        } onCancel: {
+            cancellation.cancel()
+        }
+        try Task.checkCancellation()
+        return try outcome.get()
+    }
+
+    /// Returns `true` when the model's neural VAD head hears speech at or after
+    /// `cutSample` in `samples` (which should include preceding speech context
+    /// so log-mel normalization has a speech reference). Returns `nil` when no
+    /// model is loaded or the model has no VAD head.
+    public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? {
+        guard let vad = try await speechProbabilities(samples: samples) else { return nil }
+        guard vad.frameSamples > 0, !vad.probabilities.isEmpty else { return false }
+        let firstFrame = max(0, cutSample / vad.frameSamples)
+        guard firstFrame < vad.probabilities.count else { return false }
+        return vad.probabilities[firstFrame...].contains { $0 >= vad.threshold }
+    }
+
+    private static func computeVAD(
+        _ samples: [Float],
+        on engine: Engine,
+        frameSamples: Int,
+        threshold: Float,
+        cancellation: Cancellation
+    ) -> Result<SpeechProbabilities, ASREngineError> {
+        guard !cancellation.shouldAbort else { return .failure(.cancelled) }
+        let session = engine.session
+        ore_session_set_abort(session, { context in
+            guard let context else { return 0 }
+            return Unmanaged<Cancellation>.fromOpaque(context).takeUnretainedValue().shouldAbort ? 1 : 0
+        }, Unmanaged.passUnretained(cancellation).toOpaque())
+        defer {
+            ore_session_set_abort(session, nil, nil)
+            withExtendedLifetime(cancellation) {}
+        }
+
+        let step = max(frameSamples, 1)
+        var capacity = max(1, (samples.count / step) + 4)
+        var buffer = [Float](repeating: 0, count: capacity)
+        var count: Int32 = 0
+        var status = ore_session_vad_probs(
+            session, samples, Int32(samples.count), &buffer, Int32(capacity), &count
+        )
+        if status == ORE_OK, Int(count) > capacity {
+            capacity = Int(count)
+            buffer = [Float](repeating: 0, count: capacity)
+            status = ore_session_vad_probs(
+                session, samples, Int32(samples.count), &buffer, Int32(capacity), &count
+            )
+        }
+        switch status {
+        case ORE_OK:
+            return .success(SpeechProbabilities(
+                probabilities: Array(buffer.prefix(max(0, Int(count)))),
+                frameSamples: frameSamples,
+                threshold: threshold
+            ))
+        case ORE_ERR_ABORTED:
+            return .failure(.cancelled)
+        case ORE_ERR_MEMORY:
+            return .failure(.inferenceFailed("not enough memory for VAD", code: Int(status.rawValue)))
+        default:
+            return .failure(.inferenceFailed("VAD check failed", code: Int(status.rawValue)))
+        }
+    }
+
     // MARK: - Recognition
 
     public func transcribe(samples: [Float]) async throws -> ASRResult {

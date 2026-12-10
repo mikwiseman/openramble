@@ -142,6 +142,61 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         feed(attachment, 0, seconds: 1.5)
         XCTAssertEqual(attachment.drainConsumedSampleCount(), consumed)
     }
+
+    func testLiveSinkEmitsSpeculativeStartAndCancelOnShortTakeWithoutAdvancingConsumed() {
+        let events = CollectedEvents()
+        // Shipped defaults (15 s minimumSegment): a 5 s take never commits,
+        // yet emits speculative start on pause and cancel when speech resumes.
+        let attachment = RecordingSegmentAttachment()
+        attachment.setLiveSink { events.append($0) }
+
+        feed(attachment, 0.5, seconds: 4.5)
+        feed(attachment, 0.0, seconds: 0.5)
+        feed(attachment, 0.5, seconds: 1.0)
+        feed(attachment, 0.0, seconds: 0.5)
+
+        let consumed = attachment.drainConsumedSampleCount()
+        XCTAssertEqual(consumed, 0, "speculative snapshots must never advance consumed sample count")
+
+        let recorded = events.events
+        XCTAssertEqual(recorded.count, 3, "expected start, cancel, start; got \(recorded.count)")
+        guard recorded.count == 3,
+              case let .startSpeculative(firstSamples, firstBase) = recorded[0],
+              case .cancelSpeculative = recorded[1],
+              case let .startSpeculative(secondSamples, secondBase) = recorded[2] else {
+            return XCTFail("unexpected event sequence")
+        }
+        XCTAssertEqual(firstBase, 0)
+        XCTAssertEqual(secondBase, 0)
+        XCTAssertGreaterThan(secondSamples.count, firstSamples.count)
+    }
+
+    func testUnshownSpeechBurstAtFreezeCancelsActiveSpeculativeDecode() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment()
+        attachment.setLiveSink { events.append($0) }
+
+        feed(attachment, 0.5, seconds: 4.5)
+        feed(attachment, 0.0, seconds: 0.5)
+        // Sub-block speech burst (< CaptureBlock.minimumSamples = 1440) right before freeze.
+        attachment.submit([Float](repeating: 0.4, count: 400))
+
+        _ = attachment.drainConsumedSampleCount()
+        guard case .cancelSpeculative = events.events.last else {
+            return XCTFail("unshown trailing speech burst must cancel active speculative decode on drain")
+        }
+    }
+}
+
+private final class CollectedEvents: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [LiveSegmentEvent] = []
+
+    func append(_ event: LiveSegmentEvent) {
+        lock.withLock { storage.append(event) }
+    }
+
+    var events: [LiveSegmentEvent] { lock.withLock { storage } }
 }
 
 private final class Collected: @unchecked Sendable {

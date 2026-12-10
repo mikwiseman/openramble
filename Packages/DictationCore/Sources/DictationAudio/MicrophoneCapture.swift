@@ -2792,6 +2792,7 @@ public actor MicrophoneCapture: AudioCapturing {
     /// segmented, nothing is decoded early, and the take is recognized whole.
     /// A capture that is never given a sink does not even compute a peak.
     private var segmentSink: (@Sendable ([Float]) -> Void)?
+    private var liveSegmentSink: (@Sendable (LiveSegmentEvent) -> Void)?
     private let converterFactory: ConverterFactory
 
     /// Which microphone to record through, or `nil` for whatever the system
@@ -2895,6 +2896,11 @@ public actor MicrophoneCapture: AudioCapturing {
     public func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) {
         segmentSink = sink
         activeContext?.segmentAttachment.setSink(sink)
+    }
+
+    public func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) {
+        liveSegmentSink = sink
+        activeContext?.segmentAttachment.setLiveSink(sink)
     }
 
     public func startRecording() async throws -> URL {
@@ -3001,6 +3007,7 @@ public actor MicrophoneCapture: AudioCapturing {
         // nobody, so it must not inherit the previous take's pending audio.
         let segmentAttachment = RecordingSegmentAttachment()
         segmentAttachment.setSink(segmentSink)
+        segmentAttachment.setLiveSink(liveSegmentSink)
         let continuity = DeviceContinuity()
         let streamHealth = RecordingStreamHealthMonitor(thresholds: streamHealthThresholds)
         let sampleObserver = sampleObserver
