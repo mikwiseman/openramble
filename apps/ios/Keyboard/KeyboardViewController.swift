@@ -89,6 +89,7 @@ final class KeyboardViewController: UIInputViewController {
         state.showsGlobe = needsInputModeSwitchKey
         state.hasFullAccess = hasFullAccess
         guard hasFullAccess else { return }
+        KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
         if let pending = KeyboardBridge.consumePendingInsertion() {
             insert(pending)

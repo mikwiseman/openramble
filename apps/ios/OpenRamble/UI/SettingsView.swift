@@ -161,7 +161,7 @@ struct SettingsView: View {
                 IOSFeatureGuideSheet()
             }
             .fullScreenCover(isPresented: $showsWalkthrough) {
-                IOSOnboardingFlowView {
+                IOSOnboardingFlowView(isReplay: true) {
                     showsWalkthrough = false
                 }
             }
