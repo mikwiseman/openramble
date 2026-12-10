@@ -5183,5 +5183,7318 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "תודה רבה"
+  },
+  {
+    "name": "name spelling: a hyphen",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open the project in anti-gravity and run it."
+  },
+  {
+    "name": "name spelling: a hyphen, two capitals",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is on test-flight now."
+  },
+  {
+    "name": "name spelling: a hyphen for a space",
+    "dictionary": [
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ask Claude-Code to fix it."
+  },
+  {
+    "name": "name spelling: letters spelled out",
+    "dictionary": [
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The M-C-P server is up."
+  },
+  {
+    "name": "name spelling: digits with a hyphen",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Made with 11-labs."
+  },
+  {
+    "name": "name spelling: digits glued",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Made with 11labs."
+  },
+  {
+    "name": "name spelling: a number word for a digit",
+    "dictionary": [
+      {
+        "spoken": "1Password",
+        "written": "1Password",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open one-password."
+  },
+  {
+    "name": "name spelling: a bare number stays",
+    "dictionary": [
+      {
+        "spoken": "Eleven",
+        "written": "Eleven",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build has 11 files."
+  },
+  {
+    "name": "name spelling: two words beside a dictionary word",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Upload the new build to test flight."
+  },
+  {
+    "name": "name spelling: digits and a word beside a name",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Whisper with 11 labs."
+  },
+  {
+    "name": "name spelling: a number word and a word before a name",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare eleven labs with Whisper."
+  },
+  {
+    "name": "name spelling: three words beside a phrase",
+    "dictionary": [
+      {
+        "spoken": "RedMadRobot",
+        "written": "RedMadRobot",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "pull request",
+        "written": "pull request",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The pull request from red mad robot is ready."
+  },
+  {
+    "name": "name spelling: two words alone stay",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The first test flight lasted nine minutes."
+  },
+  {
+    "name": "name spelling: digits and a word alone stay",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The voice was made with 11 labs."
+  },
+  {
+    "name": "name spelling: the name itself nearby",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "It is in TestFlight. Open test flight and check."
+  },
+  {
+    "name": "name spelling: capitals from the recognizer",
+    "dictionary": [
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tried Open Ramble today."
+  },
+  {
+    "name": "name spelling: capitals after digits",
+    "dictionary": [
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tried 11 Labs today."
+  },
+  {
+    "name": "name spelling: a capital on the first word only",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Test flight went well."
+  },
+  {
+    "name": "name spelling: a reason too far away",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build is ready and after that we all went home and slept and then the first test flight began."
+  },
+  {
+    "name": "name spelling: a reason at the edge of reach",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build is one two three four five six seven eight nine ten test flight."
+  },
+  {
+    "name": "name spelling: a reason one word past reach",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build is one two three four five six seven eight nine ten eleven test flight."
+  },
+  {
+    "name": "name spelling: a reason at the edge of reach, after",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open test flight one two three four five six seven eight nine ten eleven build."
+  },
+  {
+    "name": "name spelling: a reason one word past reach, after",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open test flight one two three four five six seven eight nine ten eleven twelve build."
+  },
+  {
+    "name": "name spelling: a name in its own spelling is a reason",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "anti-gravity builds go to test flight"
+  },
+  {
+    "name": "name spelling: a bare number is not a reason",
+    "dictionary": [
+      {
+        "spoken": "Eleven",
+        "written": "Eleven",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We made 11 test flight runs."
+  },
+  {
+    "name": "name spelling: a reason after the words",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open test flight and take the new build."
+  },
+  {
+    "name": "name spelling: short words never join",
+    "dictionary": [
+      {
+        "spoken": "Together",
+        "written": "Together",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I want to get her into the build."
+  },
+  {
+    "name": "name spelling: a comma between the words",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build passed the test, flight is tomorrow."
+  },
+  {
+    "name": "name spelling: two spaces between the words",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build is in test  flight now."
+  },
+  {
+    "name": "name spelling: a glued word is not split",
+    "dictionary": [
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "See producthunt for the build."
+  },
+  {
+    "name": "name spelling: case alone is not a spelling",
+    "dictionary": [
+      {
+        "spoken": "свифт",
+        "written": "Swift",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "A swift reply came."
+  },
+  {
+    "name": "name spelling: a word without a capital is not a name",
+    "dictionary": [
+      {
+        "spoken": "rollback",
+        "written": "rollback",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "release",
+        "written": "release",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We need to roll back the release."
+  },
+  {
+    "name": "name spelling: a hyphenated word without a capital",
+    "dictionary": [
+      {
+        "spoken": "frontend",
+        "written": "frontend",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use the front-end build."
+  },
+  {
+    "name": "name spelling: one spelling for two names",
+    "dictionary": [
+      {
+        "spoken": "AiGid",
+        "written": "AiGid",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "AI gid",
+        "written": "AI gid",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open ai-gid for the build."
+  },
+  {
+    "name": "name spelling: an entry that opts out",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": false
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open anti-gravity."
+  },
+  {
+    "name": "name spelling: a name with other signs",
+    "dictionary": [
+      {
+        "spoken": "Node.js",
+        "written": "Node.js",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Use node-js for the build."
+  },
+  {
+    "name": "name spelling: a plural is another word",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Two test flights reached the build."
+  },
+  {
+    "name": "name spelling: a possessive keeps its ending",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build is past test flight's review."
+  },
+  {
+    "name": "name spelling: inside backticks",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run `cd anti-gravity` first."
+  },
+  {
+    "name": "name spelling: inside a path",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open ~/code/anti-gravity/main.py now."
+  },
+  {
+    "name": "name spelling: a reason inside backticks",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run `make build` and open test flight."
+  },
+  {
+    "name": "name spelling: across a protected piece",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The build ran test `x` flight."
+  },
+  {
+    "name": "name spelling: an ordinary phrase beside a dictionary word",
+    "dictionary": [
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "After the build, the first test flight lasted nine minutes."
+  },
+  {
+    "name": "name spelling: guessing switched off",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": false,
+    "input": "Open anti-gravity."
+  },
+  {
+    "name": "name spelling: a taught rule wins first",
+    "dictionary": [
+      {
+        "spoken": "test flight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The first test flight lasted nine minutes."
+  },
+  {
+    "name": "name spelling: after the sound pass",
+    "dictionary": [
+      {
+        "spoken": "гитхаб",
+        "written": "GitHub",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "залей на гитхап и в test flight"
+  },
+  {
+    "name": "name spelling: twice in one text",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "anti-gravity builds go to test flight from anti-gravity"
+  },
+  {
+    "name": "name spelling: a name at the very start and end",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "anti-gravity is open in anti-gravity"
+  },
+  {
+    "name": "name spelling: in prose mode",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "build",
+        "written": "build",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "open anti-gravity and upload the build to test flight"
+  },
+  {
+    "name": "name spelling: with a trailing command",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "open anti-gravity new line"
+  },
+  {
+    "name": "name spelling: cyrillic text around a name",
+    "dictionary": [
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "открой проект в anti-gravity и запусти"
+  },
+  {
+    "name": "name spelling: a cyrillic dictionary word as the reason",
+    "dictionary": [
+      {
+        "spoken": "релиз",
+        "written": "релиз",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "релиз уже в test flight"
+  },
+  {
+    "name": "name spelling: probe line 1",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tested Quint3 on this task and it was fast."
+  },
+  {
+    "name": "name spelling: probe line 2",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ask Claude Code to fix the failing test."
+  },
+  {
+    "name": "name spelling: probe line 3",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open the project in anti-gravity and run it."
+  },
+  {
+    "name": "name spelling: probe line 4",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We launch on Product Hunt next Tuesday."
+  },
+  {
+    "name": "name spelling: probe line 5",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Rent one more machine on Hyperstack tonight."
+  },
+  {
+    "name": "name spelling: probe line 6",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The Codex agent wrote this function."
+  },
+  {
+    "name": "name spelling: probe line 7",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run multiple Opus agents on the research."
+  },
+  {
+    "name": "name spelling: probe line 8",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Upload the new build to test flight."
+  },
+  {
+    "name": "name spelling: probe line 9",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Parakeet with Whisper on the same clips."
+  },
+  {
+    "name": "name spelling: probe line 10",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The voice was made with 11 labs."
+  },
+  {
+    "name": "name spelling: probe line 11",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Gemini with Quinn and Claude."
+  },
+  {
+    "name": "name spelling: probe line 12",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Put the weights on hugging face under an open license."
+  },
+  {
+    "name": "name spelling: probe line 13",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "OpenRamble types what I say into cursor."
+  },
+  {
+    "name": "name spelling: probe line 14",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The MCP server gives the agent new tools."
+  },
+  {
+    "name": "name spelling: probe line 15",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The Queen visited the city on Tuesday."
+  },
+  {
+    "name": "name spelling: probe line 16",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The cloud covered the whole sky by noon."
+  },
+  {
+    "name": "name spelling: probe line 17",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Old video codex waste a lot of space."
+  },
+  {
+    "name": "name spelling: probe line 18",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "She opposed agents of change all her life."
+  },
+  {
+    "name": "name spelling: probe line 19",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The first test flight lasted nine minutes."
+  },
+  {
+    "name": "name spelling: probe line 20",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "He gave me a hand with the product."
+  },
+  {
+    "name": "name spelling: probe line 21",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tested Quen 3 on this task and it was fast."
+  },
+  {
+    "name": "name spelling: probe line 22",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open the project in Antigravity and run it."
+  },
+  {
+    "name": "name spelling: probe line 23",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Rent one more machine on hyperstactonite."
+  },
+  {
+    "name": "name spelling: probe line 24",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The codex agent wrote this function."
+  },
+  {
+    "name": "name spelling: probe line 25",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Parakeet Whisper on the same clips."
+  },
+  {
+    "name": "name spelling: probe line 26",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Gemini with Quen and Claude."
+  },
+  {
+    "name": "name spelling: probe line 27",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Old video codecs waste a lot of space."
+  },
+  {
+    "name": "name spelling: probe line 28",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tested Quen3 on this task and it was fast."
+  },
+  {
+    "name": "name spelling: probe line 29",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "opened the project in anti-gravity and runners."
+  },
+  {
+    "name": "name spelling: probe line 30",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The first test flight lasted 9 minutes."
+  },
+  {
+    "name": "name spelling: probe line 31",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tested Gwen 3 on this task and it was fast."
+  },
+  {
+    "name": "name spelling: probe line 32",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "run multiple Opus agents on the research."
+  },
+  {
+    "name": "name spelling: probe line 33",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Upload the new build to test fly it."
+  },
+  {
+    "name": "name spelling: probe line 34",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "put the weights on hugging face under an open li seines."
+  },
+  {
+    "name": "name spelling: probe line 35",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the first test fly it lasted 9 minutes."
+  },
+  {
+    "name": "name spelling: probe line 36",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open the project in antigravity and run it."
+  },
+  {
+    "name": "name spelling: probe line 37",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I tested Gemini on this task and it was vast."
+  },
+  {
+    "name": "name spelling: probe line 38",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ask clone code to fix the failing test."
+  },
+  {
+    "name": "name spelling: probe line 39",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We launch on product on next Tuesday."
+  },
+  {
+    "name": "name spelling: probe line 40",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Rent one more machine on hyperstat night."
+  },
+  {
+    "name": "name spelling: probe line 41",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The codex isn't wrote this function."
+  },
+  {
+    "name": "name spelling: probe line 42",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run multiple opactions on your research."
+  },
+  {
+    "name": "name spelling: probe line 43",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Parakeet Whisper on the same glyphs."
+  },
+  {
+    "name": "name spelling: probe line 44",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare them and I was grown in clothes."
+  },
+  {
+    "name": "name spelling: probe line 45",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "put the weights on Hugging Face under an open license."
+  },
+  {
+    "name": "name spelling: probe line 46",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The MCP server gives the a to new tools."
+  },
+  {
+    "name": "name spelling: probe line 47",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Old video codex waste a lot of things."
+  },
+  {
+    "name": "name spelling: probe line 48",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "She opposed Aidens of all her life."
+  },
+  {
+    "name": "name spelling: probe line 49",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Add closed code to fix the failure test."
+  },
+  {
+    "name": "name spelling: probe line 50",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Open the project and anti-gravity and run it."
+  },
+  {
+    "name": "name spelling: probe line 51",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Ran one more machine on hyperstack night."
+  },
+  {
+    "name": "name spelling: probe line 52",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "the codex agent wrote this function."
+  },
+  {
+    "name": "name spelling: probe line 53",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Run multiple Opus agents on your research."
+  },
+  {
+    "name": "name spelling: probe line 54",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Upload the new build test flight."
+  },
+  {
+    "name": "name spelling: probe line 55",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Compare Gemini with Gwen and Claude."
+  },
+  {
+    "name": "name spelling: probe line 56",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Put the weights on hooking face under an open license."
+  },
+  {
+    "name": "name spelling: probe line 57",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "The Queen visited the city on two days."
+  },
+  {
+    "name": "name spelling: probe line 58",
+    "dictionary": [
+      {
+        "spoken": "Qwen",
+        "written": "Qwen",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude Code",
+        "written": "Claude Code",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Antigravity",
+        "written": "Antigravity",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Product Hunt",
+        "written": "Product Hunt",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hyperstack",
+        "written": "Hyperstack",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Codex",
+        "written": "Codex",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Opus",
+        "written": "Opus",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "TestFlight",
+        "written": "TestFlight",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Parakeet",
+        "written": "Parakeet",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "ElevenLabs",
+        "written": "ElevenLabs",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Gemini",
+        "written": "Gemini",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Hugging Face",
+        "written": "Hugging Face",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "OpenRamble",
+        "written": "OpenRamble",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "MCP",
+        "written": "MCP",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Claude",
+        "written": "Claude",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Cursor",
+        "written": "Cursor",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "Whisper",
+        "written": "Whisper",
+        "inflects": true,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Old video codex ways to Lottum space."
   }
 ]

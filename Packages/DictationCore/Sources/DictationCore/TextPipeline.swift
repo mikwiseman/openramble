@@ -103,6 +103,7 @@ public protocol TextProcessing: Sendable {
 /// | 2 | dictionary: exact pass | literal dictionary entries, with cases |
 /// | 3 | span detection | first calculation of protected pieces |
 /// | 4 | dictionary: phonetic selection | guesses - only outside of spans |
+/// | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") - only outside of spans |
 /// | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections - never rewords; spans are atomic |
 /// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
@@ -189,8 +190,14 @@ public struct TextPipeline: Sendable, TextProcessing {
         // Stage 3: the first calculation of spans is based on the result of exact replacements.
         let spansAfterExact = ProtectedSpanDetector.detect(in: exact)
         // Stage 4: phonetic selection outside of spans.
-        let afterDictionary = phoneticMatching
+        let phonetic = phoneticMatching
             ? DictionaryReplacements.applyPhonetic(replacements, to: exact, protecting: spansAfterExact)
+            : exact
+        // Stage 4.5: a name in the recognizer's own spelling. It reads the
+        // words the passes before it wrote, so it comes last, and it is a guess
+        // like the phonetic one, so the same switch turns it off.
+        let afterDictionary = phoneticMatching
+            ? NameSpelling.apply(replacements, to: phonetic, protecting: ProtectedSpanDetector.detect(in: phonetic))
             : exact
 
         // Stage 5: Clean Verbatim - only deletes, so it cannot write a word
