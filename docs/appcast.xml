@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.54.1</title>
-      <pubDate>Wed, 09 Dec 2026 11:42:53 +0300</pubDate>
-      <sparkle:version>112</sparkle:version>
-      <sparkle:shortVersionString>0.54.1</sparkle:shortVersionString>
+      <title>0.55.0</title>
+      <pubDate>Thu, 10 Dec 2026 08:55:14 +0300</pubDate>
+      <sparkle:version>113</sparkle:version>
+      <sparkle:shortVersionString>0.55.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.54.1&lt;/h2&gt;&lt;p&gt;OpenRamble 0.54.1 makes everyday dictation faster on Mac, especially after short pauses or while other apps are busy, and fixes Modern Greek final sigma spelling.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Faster response when you stop speaking.** OpenRamble wakes the graphics processor during the brief microphone handoff when you release the dictation key, and asks macOS to keep the dictation process at interactive priority while you record. In paired tests after a 5 second pause, recognition finishes 32 percent faster on a quiet Mac and 28 percent faster while the processor is under heavy load.&lt;/li&gt;&lt;li&gt;**Faster decoding inside the engine.** The speech engine combines paired decoder matrix work and skips near-zero tail scores when computing word confidence, cutting decoder time by over 20 percent with identical words.&lt;/li&gt;&lt;li&gt;**Modern Greek final sigma.** Words ending in lowercase sigma now write the final form `ς`, and custom dictionary terms in Greek match both forms.&lt;/li&gt;&lt;li&gt;**Per-stage timing in support logs.** Optional diagnostic logs now record feature, encoder, and decoder times separately so slow takes are easier to trace.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.54.1/OpenRamble-0.54.1.dmg" length="13008073" type="application/octet-stream" sparkle:edSignature="DytKtiQxSR7EEzNfED4830k7pEPqtgqfqgdtoRararowSpnCtdfwIv0PFm4ZNrtd9DBAUVEzU15Rfa+J8QvTBQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.55.0&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.0 writes the names in your dictionary the way you wrote them, even when the speech model spells them its own way.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Names come out right. The speech model often hears a name but writes it its own way: &amp;quot;anti-gravity&amp;quot; for Antigravity, &amp;quot;test flight&amp;quot; for TestFlight, &amp;quot;11 labs&amp;quot; for ElevenLabs. When a name is in your dictionary or the built-in developer words, OpenRamble now puts it back. You no longer have to teach each spelling by hand.&lt;/li&gt;&lt;li&gt;Ordinary words stay ordinary. One word with a hyphen or a number is fixed at once. Separate words such as &amp;quot;test flight&amp;quot; can be ordinary speech, so they are joined only when there is a reason: the model already wrote them with capitals, or another word from your dictionary is close by. &amp;quot;The first test flight lasted nine minutes&amp;quot; stays as you said it.&lt;/li&gt;&lt;li&gt;What you taught still wins. A spelling you added by hand is applied first, always.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.0/OpenRamble-0.55.0.dmg" length="13050113" type="application/octet-stream" sparkle:edSignature="bee71LhjA2tnyKl9QYBAkSChbFFV84/jvSPGw5DvEaescUq0liXshtIwEgjalk8aKP0Tczzzj5t6NEJLCUrdDA==" />
     </item>
   </channel>
 </rss>
