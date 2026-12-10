@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import os
 import struct
@@ -16,6 +17,14 @@ from typing import Any
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 MCP_SCRIPT = PLUGIN_ROOT / "scripts" / "openramble-mcp.py"
+
+
+def load_mcp_module() -> Any:
+    spec = importlib.util.spec_from_file_location("openramble_mcp_test_mod", MCP_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 FORBIDDEN_NETWORK_IMPORTS = {
     "socket",
@@ -334,7 +343,14 @@ class MCPServerEndToEndTests(unittest.TestCase):
         tool_names = [t["name"] for t in responses[2]["result"]["tools"]]
         self.assertEqual(
             tool_names,
-            ["last_dictation", "search_dictations", "list_meetings", "get_meeting", "personalize_verify"],
+            [
+                "last_dictation",
+                "search_dictations",
+                "list_meetings",
+                "get_meeting",
+                "search_meetings",
+                "personalize_verify",
+            ],
         )
 
         # 4. last_dictation
@@ -420,6 +436,312 @@ class MCPServerEndToEndTests(unittest.TestCase):
         self.assertEqual(responses[0]["error"]["code"], -32601)
         self.assertTrue(responses[1]["result"]["isError"])
         self.assertIn("No recording matches", responses[1]["result"]["content"][0]["text"])
+
+
+class SearchMeetingsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.recordings_dir = self.root / "Recordings"
+        self.recordings_dir.mkdir(parents=True)
+
+        self.rec_newest = "33333333-aaaa-bbbb-cccc-000000000003"
+        self.rec_middle = "22222222-aaaa-bbbb-cccc-000000000002"
+        self.rec_oldest = "11111111-aaaa-bbbb-cccc-000000000001"
+        self.rec_empty = "44444444-aaaa-bbbb-cccc-000000000004"
+
+        self._write_recording(
+            self.rec_newest,
+            {
+                "id": self.rec_newest,
+                "title": "Q4 Launch Sync",
+                "startedAt": "2026-12-10T10:30:00Z",
+                "duration": 300.0,
+                "isMeeting": True,
+                "transcriptionState": "complete",
+                "speakerNames": {"SPEAKER_00": "Mik", "SPEAKER_01": "Анна"},
+            },
+            [
+                {"channel": "microphone", "start": 1.0, "end": 4.5, "speakerID": "SPEAKER_00", "text": "Let us review the release checklist."},
+                {"channel": "system", "start": 5.0, "end": 11.2, "speakerID": "SPEAKER_01", "text": "Биллинг и деплой прошли проверку на Windows и Linux."},
+                {"channel": "microphone", "start": 12.0, "end": 18.0, "speakerID": "SPEAKER_00", "text": "Great, roadmap stays green for Friday."},
+                {"channel": "system", "start": 25.0, "end": 30.5, "speakerID": "SPEAKER_01", "text": "Ο λόγος της καθυστέρησης λύθηκε πλήρως."},
+                {"channel": "microphone", "start": 40.0, "end": 46.25, "text": "Roadmap milestone two ships right after."},
+            ],
+        )
+
+        # Apple Reference Date for 2026-12-08T15:00:00Z:
+        # 2026-12-08T15:00:00Z unix = 1796742000 -> apple = 818434800
+        self._write_recording(
+            self.rec_middle,
+            {
+                "id": self.rec_middle,
+                "title": "Architecture Review",
+                "startedAt": 818434800.0,
+                "duration": 210.0,
+                "isMeeting": True,
+                "transcriptionState": "complete",
+                "speakerNames": {},
+            },
+            [
+                {"channel": "microphone", "start": 0.5, "end": 3.0, "text": "Welcome everyone to the call."},
+                {"channel": "system", "start": 4.0, "end": 9.5, "text": "We should revisit the roadmap and offline биллинг limits."},
+                {"channel": "microphone", "start": 10.0, "end": 14.0, "text": "Agreed, let us keep everything local."},
+            ],
+        )
+
+        self._write_recording(
+            self.rec_oldest,
+            {
+                "id": self.rec_oldest,
+                "title": "Early Kickoff",
+                "startedAt": "2026-12-01T09:00:00Z",
+                "duration": 90.0,
+                "isMeeting": True,
+                "transcriptionState": "complete",
+                "speakerNames": {"SPEAKER_02": "Alex"},
+            },
+            [
+                {"channel": "system", "start": 3.0, "end": 8.0, "speakerID": "SPEAKER_02", "text": "Initial roadmap draft is ready for review."},
+            ],
+        )
+
+        # Empty recording (no utterances)
+        self._write_recording(
+            self.rec_empty,
+            {
+                "id": self.rec_empty,
+                "title": "Silent Draft",
+                "startedAt": "2026-12-09T12:00:00Z",
+                "duration": 5.0,
+                "transcriptionState": "none",
+            },
+            [],
+        )
+
+        # Malformed recordings: missing transcript, invalid meta.json, invalid transcript.json, bad utterance entries
+        missing_tx = self.recordings_dir / "55555555-no-transcript"
+        missing_tx.mkdir()
+        (missing_tx / "meta.json").write_text(
+            json.dumps({"id": "55555555-no-transcript", "title": "No Transcript", "startedAt": "2026-12-10T01:00:00Z"}),
+            encoding="utf-8",
+        )
+
+        corrupt_meta = self.recordings_dir / "66666666-corrupt-meta"
+        corrupt_meta.mkdir()
+        (corrupt_meta / "meta.json").write_text("{not valid json", encoding="utf-8")
+        (corrupt_meta / "transcript.json").write_text(json.dumps({"utterances": [{"text": "roadmap"}]}), encoding="utf-8")
+
+        corrupt_tx = self.recordings_dir / "77777777-corrupt-tx"
+        corrupt_tx.mkdir()
+        (corrupt_tx / "meta.json").write_text(
+            json.dumps({"id": "77777777-corrupt-tx", "title": "Corrupt Transcript", "startedAt": "2026-12-10T02:00:00Z"}),
+            encoding="utf-8",
+        )
+        (corrupt_tx / "transcript.json").write_text("{{broken", encoding="utf-8")
+
+        malformed_rows = self.recordings_dir / "88888888-malformed-rows"
+        malformed_rows.mkdir()
+        (malformed_rows / "meta.json").write_text(
+            json.dumps({"id": "88888888-malformed-rows", "title": "Odd Rows", "startedAt": "2026-12-05T08:00:00Z"}),
+            encoding="utf-8",
+        )
+        (malformed_rows / "transcript.json").write_text(
+            json.dumps(
+                {
+                    "utterances": [
+                        "not-a-dict",
+                        {"text": "   "},
+                        {"start": "nan", "end": None, "channel": "system", "text": "Fallback timing check."},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        # Hidden directory and stray file inside recordings root must be ignored
+        (self.recordings_dir / ".hidden-temp").mkdir()
+        (self.recordings_dir / ".last-completed").write_text("12345", encoding="utf-8")
+
+        self.env = dict(os.environ)
+        self.env["OPENRAMBLE_RECORDINGS_ROOT"] = str(self.recordings_dir)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _write_recording(self, rec_id: str, meta: dict[str, Any], utterances: list[dict[str, Any]]) -> None:
+        mdir = self.recordings_dir / rec_id
+        mdir.mkdir(parents=True)
+        (mdir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        (mdir / "transcript.json").write_text(json.dumps({"utterances": utterances}, ensure_ascii=False), encoding="utf-8")
+
+    def _call_search(self, arguments: dict[str, Any], framing: str = "jsonl") -> dict[str, Any]:
+        responses = rpc_session(
+            [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search_meetings", "arguments": arguments}}],
+            self.env,
+            framing=framing,
+        )
+        self.assertEqual(len(responses), 1)
+        return responses[0]["result"]
+
+    def test_keyword_search_english_cyrillic_and_greek_with_surrounding_context(self) -> None:
+        # English case-insensitive search across multiple recordings
+        en_res = self._call_search({"query": "ROADMAP"})
+        self.assertFalse(en_res["isError"])
+        data = en_res["structuredContent"]
+        self.assertEqual(data["count"], 4)
+        self.assertEqual(data["total_matches"], 4)
+        # Sorted newest recording first, chronological within same recording
+        self.assertEqual(
+            [(m["recording_id"], m["start_seconds"]) for m in data["matches"]],
+            [
+                (self.rec_newest, 12.0),
+                (self.rec_newest, 40.0),
+                (self.rec_middle, 4.0),
+                (self.rec_oldest, 3.0),
+            ],
+        )
+        first = data["matches"][0]
+        self.assertEqual(
+            set(first.keys()),
+            {"recording_id", "title", "created_at", "speaker", "start_seconds", "end_seconds", "passage"},
+        )
+        self.assertEqual(first["title"], "Q4 Launch Sync")
+        self.assertEqual(first["created_at"], "2026-12-10T10:30:00Z")
+        self.assertEqual(first["speaker"], "Mik")
+        self.assertEqual(first["start_seconds"], 12.0)
+        self.assertEqual(first["end_seconds"], 18.0)
+        # Surrounding context includes previous and next segments
+        self.assertIn("Биллинг и деплой", first["passage"])
+        self.assertIn("roadmap stays green", first["passage"])
+        self.assertIn("Ο λόγος", first["passage"])
+
+        # Russian / Cyrillic case-insensitive search (including uppercase query)
+        ru_res = self._call_search({"query": "БИЛЛИНГ"})
+        self.assertFalse(ru_res["isError"])
+        ru_data = ru_res["structuredContent"]
+        self.assertEqual(ru_data["count"], 2)
+        self.assertEqual([m["recording_id"] for m in ru_data["matches"]], [self.rec_newest, self.rec_middle])
+        self.assertEqual(ru_data["matches"][0]["speaker"], "Анна")
+
+        # Greek case-insensitive search including final sigma folding (ΛΌΓΟΣ -> λόγος)
+        el_res = self._call_search({"query": "ΛΌΓΟΣ"}, framing="lsp")
+        self.assertFalse(el_res["isError"])
+        el_data = el_res["structuredContent"]
+        self.assertEqual(el_data["count"], 1)
+        self.assertEqual(el_data["matches"][0]["recording_id"], self.rec_newest)
+        self.assertEqual(el_data["matches"][0]["start_seconds"], 25.0)
+        self.assertEqual(el_data["matches"][0]["end_seconds"], 30.5)
+
+    def test_speaker_filter_handles_you_them_others_and_named_substrings(self) -> None:
+        # "You" matches microphone channel (both named SPEAKER_00 on microphone and unnamed microphone)
+        you_res = self._call_search({"query": "roadmap", "speaker": "You"})["structuredContent"]
+        self.assertEqual(
+            [(m["recording_id"], m["speaker"], m["start_seconds"]) for m in you_res["matches"]],
+            [
+                (self.rec_newest, "Mik", 12.0),
+                (self.rec_newest, "You", 40.0),
+            ],
+        )
+
+        # "Them" normalizes to system audio participants ("Others" and named system speakers)
+        them_res = self._call_search({"query": "roadmap", "speaker": "Them"})["structuredContent"]
+        self.assertEqual(
+            [(m["recording_id"], m["speaker"]) for m in them_res["matches"]],
+            [
+                (self.rec_middle, "Others"),
+                (self.rec_oldest, "Alex"),
+            ],
+        )
+
+        # Named speaker substring (case-insensitive English and Cyrillic)
+        alex_res = self._call_search({"query": "roadmap", "speaker": "al"})["structuredContent"]
+        self.assertEqual(alex_res["count"], 1)
+        self.assertEqual(alex_res["matches"][0]["speaker"], "Alex")
+
+        anna_res = self._call_search({"query": "биллинг", "speaker": "анн"})["structuredContent"]
+        self.assertEqual(anna_res["count"], 1)
+        self.assertEqual(anna_res["matches"][0]["speaker"], "Анна")
+
+        # Non-matching speaker yields zero results
+        nobody_res = self._call_search({"query": "roadmap", "speaker": "Nonexistent"})["structuredContent"]
+        self.assertEqual(nobody_res["count"], 0)
+        self.assertEqual(nobody_res["matches"], [])
+
+    def test_date_range_filtering_and_validation(self) -> None:
+        # Inclusive date_from and date_to selecting only the middle recording (2026-12-08)
+        mid = self._call_search({"query": "roadmap", "date_from": "2026-12-08", "date_to": "2026-12-08"})["structuredContent"]
+        self.assertEqual([m["recording_id"] for m in mid["matches"]], [self.rec_middle])
+
+        # date_from only excludes 2026-12-01
+        after = self._call_search({"query": "roadmap", "date_from": "2026-12-05"})["structuredContent"]
+        self.assertEqual(
+            [m["recording_id"] for m in after["matches"]],
+            [self.rec_newest, self.rec_newest, self.rec_middle],
+        )
+
+        # date_to only excludes 2026-12-10
+        before = self._call_search({"query": "roadmap", "date_to": "2026-12-08"})["structuredContent"]
+        self.assertEqual([m["recording_id"] for m in before["matches"]], [self.rec_middle, self.rec_oldest])
+
+        # Invalid ISO date returns MCP tool error
+        bad_date = self._call_search({"query": "roadmap", "date_from": "12/10/2026"})
+        self.assertTrue(bad_date["isError"])
+        self.assertIn("YYYY-MM-DD", bad_date["content"][0]["text"])
+
+        # Empty query returns MCP tool error
+        empty_q = self._call_search({"query": "   "})
+        self.assertTrue(empty_q["isError"])
+        self.assertIn("non-empty", empty_q["content"][0]["text"])
+
+    def test_limit_multi_token_ranking_and_malformed_recordings(self) -> None:
+        # Limit slices top matches while reporting total_matches
+        limited = self._call_search({"query": "roadmap", "limit": 2})["structuredContent"]
+        self.assertEqual(limited["count"], 2)
+        self.assertEqual(limited["total_matches"], 4)
+
+        # Multi-word non-adjacent match works and malformed timing falls back cleanly to 0.0
+        fallback = self._call_search({"query": "fallback check"})["structuredContent"]
+        self.assertEqual(fallback["count"], 1)
+        self.assertEqual(fallback["matches"][0]["recording_id"], "88888888-malformed-rows")
+        self.assertEqual(fallback["matches"][0]["start_seconds"], 0.0)
+        self.assertEqual(fallback["matches"][0]["end_seconds"], 0.0)
+
+        # Non-existent recordings root returns empty cleanly
+        missing_env = dict(self.env)
+        missing_env["OPENRAMBLE_RECORDINGS_ROOT"] = str(self.root / "does-not-exist")
+        responses = rpc_session(
+            [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search_meetings", "arguments": {"query": "roadmap"}}}],
+            missing_env,
+        )
+        res = responses[0]["result"]["structuredContent"]
+        self.assertEqual(res["count"], 0)
+        self.assertEqual(res["recordings_scanned"], 0)
+        self.assertEqual(res["matches"], [])
+
+    def test_cross_platform_default_recordings_roots(self) -> None:
+        mcp = load_mcp_module()
+
+        mac_root = mcp.recordings_root(platform="darwin", env={})
+        self.assertEqual(mac_root, Path("~/Library/Application Support/OpenRamble/Recordings").expanduser())
+
+        win_local = mcp.recordings_root(platform="win32", env={"LOCALAPPDATA": "/tmp/win-local"})
+        self.assertEqual(win_local, Path("/tmp/win-local/OpenRamble/Recordings"))
+
+        win_fallback = mcp.recordings_root(platform="win32", env={})
+        self.assertEqual(win_fallback, Path("~/AppData/Local/OpenRamble/Recordings").expanduser())
+
+        linux_xdg = mcp.recordings_root(platform="linux", env={"XDG_DATA_HOME": "/tmp/xdg-data"})
+        self.assertEqual(linux_xdg, Path("/tmp/xdg-data/openramble/Recordings"))
+
+        linux_fallback = mcp.recordings_root(platform="linux", env={})
+        self.assertEqual(linux_fallback, Path("~/.local/share/openramble/Recordings").expanduser())
+
+        explicit = mcp.recordings_root(platform="linux", env={"OPENRAMBLE_RECORDINGS_ROOT": "/tmp/custom-recs"})
+        self.assertEqual(explicit, Path("/tmp/custom-recs"))
+
+        support_override = mcp.recordings_root(platform="linux", env={"OPENRAMBLE_SUPPORT_ROOT": "/tmp/custom-support"})
+        self.assertEqual(support_override, Path("/tmp/custom-support/OpenRamble/Recordings"))
 
 
 if __name__ == "__main__":

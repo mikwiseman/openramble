@@ -2,11 +2,13 @@
 """OpenRamble local stdio MCP server — pure Python 3 stdlib, zero network sockets.
 
 Reads local OpenRamble dictation history, meeting recordings, and dictionary data
-directly from disk on this Mac and exposes them over JSON-RPC 2.0 on stdin/stdout:
+directly from disk (macOS, Linux, and Windows) and exposes them over JSON-RPC 2.0
+on stdin/stdout:
   - last_dictation
   - search_dictations
   - list_meetings
   - get_meeting
+  - search_meetings
   - personalize_verify
 """
 
@@ -14,14 +16,16 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import plistlib
 import re
 import struct
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 SERVER_NAME = "openramble"
 SERVER_VERSION = "0.3.0"
@@ -96,11 +100,43 @@ COMMON_COLLISION_WORDS = frozenset({
 # ---------------------------------------------------------------------------
 
 
-def support_base() -> Path:
-    override = os.environ.get("OPENRAMBLE_SUPPORT_ROOT", "").strip()
+def support_base(
+    platform: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> Path:
+    env_map = os.environ if env is None else env
+    override = env_map.get("OPENRAMBLE_SUPPORT_ROOT", "").strip()
     if override:
         return Path(override).expanduser()
-    return Path("~/Library/Application Support").expanduser()
+    plat = sys.platform if platform is None else platform
+    if plat == "darwin":
+        return Path("~/Library/Application Support").expanduser()
+    if plat.startswith("win") or plat == "cygwin":
+        local = env_map.get("LOCALAPPDATA", "").strip()
+        if local:
+            return Path(local).expanduser()
+        return Path("~/AppData/Local").expanduser()
+    xdg = env_map.get("XDG_DATA_HOME", "").strip()
+    if xdg:
+        return Path(xdg).expanduser()
+    return Path("~/.local/share").expanduser()
+
+
+def app_data_root(
+    platform: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> Path:
+    env_map = os.environ if env is None else env
+    base = support_base(platform=platform, env=env_map)
+    if env_map.get("OPENRAMBLE_SUPPORT_ROOT", "").strip():
+        return base / "OpenRamble"
+    plat = sys.platform if platform is None else platform
+    if plat == "darwin" or plat.startswith("win") or plat == "cygwin":
+        return base / "OpenRamble"
+    lower = base / "openramble"
+    if lower.is_dir() or not (base / "OpenRamble").is_dir():
+        return lower
+    return base / "OpenRamble"
 
 
 def history_directory() -> Path:
@@ -108,7 +144,7 @@ def history_directory() -> Path:
     if override:
         path = Path(override).expanduser()
         return path.parent if path.suffix == ".json" else path
-    return support_base() / "OpenRamble" / "History"
+    return app_data_root() / "History"
 
 
 def history_file() -> Path:
@@ -119,11 +155,22 @@ def history_file() -> Path:
     return history_directory() / "history.json"
 
 
-def recordings_root() -> Path:
-    override = os.environ.get("OPENRAMBLE_RECORDINGS_ROOT", "").strip()
+def recordings_root(
+    platform: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> Path:
+    env_map = os.environ if env is None else env
+    override = env_map.get("OPENRAMBLE_RECORDINGS_ROOT", "").strip()
     if override:
         return Path(override).expanduser()
-    return support_base() / "OpenRamble" / "Recordings"
+    root = app_data_root(platform=platform, env=env_map)
+    preferred = root / "Recordings"
+    if preferred.is_dir():
+        return preferred
+    lowercase = root / "recordings"
+    if lowercase.is_dir():
+        return lowercase
+    return preferred
 
 
 def parse_timestamp_iso(raw: Any) -> str:
@@ -222,14 +269,20 @@ def load_meetings() -> list[dict[str, Any]]:
         if not isinstance(meta, dict):
             continue
         rec_id = str(meta.get("id") or entry.name)
+        raw_started = meta.get("startedAt")
+        if raw_started is None:
+            raw_started = meta.get("createdAt")
+        if raw_started is None:
+            raw_started = meta.get("created_at")
+        is_imported = bool(meta.get("isImported", False)) or (meta.get("importLanguage") is not None)
         rows.append(
             {
                 "id": rec_id,
                 "title": meta.get("title"),
-                "startedAt": parse_timestamp_iso(meta.get("startedAt")),
-                "durationSeconds": float(meta.get("duration", 0.0) or 0.0),
+                "startedAt": parse_timestamp_iso(raw_started),
+                "durationSeconds": _safe_float(meta.get("duration"), 0.0),
                 "isMeeting": bool(meta.get("isMeeting", False)),
-                "isImported": bool(meta.get("isImported", False)),
+                "isImported": is_imported,
                 "captureKind": str(meta.get("captureKind", "audio")),
                 "transcriptionState": str(meta.get("transcriptionState", "none")),
                 "hasSummary": meta.get("summary") is not None,
@@ -238,8 +291,204 @@ def load_meetings() -> list[dict[str, Any]]:
                 "_rawMeta": meta,
             }
         )
+    rows.sort(key=lambda item: item.get("id", ""))
     rows.sort(key=lambda item: item.get("startedAt", ""), reverse=True)
     return rows
+
+
+def _safe_float(raw: Any, default: float = 0.0) -> float:
+    if isinstance(raw, bool) or raw is None:
+        return default
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value):
+        return default
+    return value
+
+
+def _normalize_search_text(text: str) -> str:
+    folded = unicodedata.normalize("NFC", text).casefold().replace("ё", "е")
+    return re.sub(r"\s+", " ", folded).strip()
+
+
+def _search_tokens(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", _normalize_search_text(text))
+
+
+def _parse_iso_date(raw: Any, field_name: str) -> dt.date | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ValueError(f"{field_name} must be an ISO date string (YYYY-MM-DD)")
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cleaned):
+        raise ValueError(f"{field_name} must be an ISO date (YYYY-MM-DD)")
+    try:
+        return dt.date.fromisoformat(cleaned)
+    except ValueError as exc:
+        raise ValueError(f"Invalid {field_name}: '{cleaned}'") from exc
+
+
+def _timestamp_date(iso_ts: str) -> dt.date | None:
+    text = iso_ts.strip()
+    if not text:
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            parsed = parsed.astimezone(dt.timezone.utc)
+        return parsed.date()
+    except ValueError:
+        pass
+    if len(text) >= 10:
+        try:
+            return dt.date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _resolve_utterance_speaker(
+    utt: dict[str, Any],
+    speaker_names: dict[str, Any],
+    show_speakers: bool,
+) -> str:
+    speaker_id = utt.get("speakerID")
+    if isinstance(speaker_id, str) and speaker_id.strip():
+        mapped = speaker_names.get(speaker_id)
+        if isinstance(mapped, str) and mapped.strip():
+            return mapped.strip()
+        return speaker_id.strip()
+    explicit = utt.get("speaker")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip()
+    if not show_speakers:
+        return "Speaker"
+    channel = str(utt.get("channel") or "").strip().lower()
+    if channel == "microphone":
+        return "You"
+    if channel == "system":
+        return "Others"
+    return "Speaker"
+
+
+def _speaker_matches_filter(
+    utt: dict[str, Any],
+    resolved_speaker: str,
+    show_speakers: bool,
+    speaker_filter: str | None,
+) -> bool:
+    if not speaker_filter:
+        return True
+    needle = _normalize_search_text(speaker_filter)
+    if not needle:
+        return True
+    display_norm = _normalize_search_text(resolved_speaker)
+    if needle in display_norm:
+        return True
+    raw_id = utt.get("speakerID")
+    if isinstance(raw_id, str) and raw_id.strip():
+        if needle in _normalize_search_text(raw_id):
+            return True
+    if show_speakers:
+        channel = str(utt.get("channel") or "").strip().lower()
+        if needle in ("you", "microphone") and channel == "microphone":
+            return True
+        if needle in ("them", "others", "system") and (
+            channel == "system" or display_norm in ("them", "others")
+        ):
+            return True
+    return False
+
+
+def _match_utterance_rank(text: str, norm_query: str, query_tokens: list[str]) -> int | None:
+    norm_text = _normalize_search_text(text)
+    if not norm_text:
+        return None
+    if norm_query in norm_text:
+        return 0
+    if len(query_tokens) > 1 and all(tok in norm_text for tok in query_tokens):
+        return 1
+    return None
+
+
+def _clip_left(text: str, max_chars: int = 140) -> str:
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    tail = cleaned[-max_chars:]
+    space = tail.find(" ")
+    if 0 < space < max_chars // 2:
+        tail = tail[space + 1 :]
+    return "..." + tail
+
+
+def _clip_right(text: str, max_chars: int = 140) -> str:
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    head = cleaned[:max_chars]
+    space = head.rfind(" ")
+    if space > max_chars // 2:
+        head = head[:space]
+    return head + "..."
+
+
+def _clip_around_match(text: str, norm_query: str, max_chars: int = 320) -> str:
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    norm_cleaned = _normalize_search_text(cleaned)
+    pos = norm_cleaned.find(norm_query)
+    if pos < 0:
+        tokens = _search_tokens(norm_query)
+        for tok in tokens:
+            pos = norm_cleaned.find(tok)
+            if pos >= 0:
+                break
+    if pos < 0:
+        return _clip_right(cleaned, max_chars)
+    half = max_chars // 2
+    start = max(0, min(pos, len(cleaned)) - half)
+    end = min(len(cleaned), start + max_chars)
+    start = max(0, end - max_chars)
+    snippet = cleaned[start:end]
+    if start > 0:
+        space = snippet.find(" ")
+        if 0 < space < 40:
+            snippet = snippet[space + 1 :]
+        snippet = "..." + snippet
+    if end < len(cleaned):
+        space = snippet.rfind(" ")
+        if space > len(snippet) - 40 and space > 0:
+            snippet = snippet[:space]
+        snippet = snippet + "..."
+    return snippet
+
+
+def _build_match_passage(
+    entries: list[tuple[str, str]],
+    index: int,
+    norm_query: str,
+    include_speaker_prefix: bool,
+) -> str:
+    lines: list[str] = []
+    if index > 0:
+        prev_speaker, prev_text = entries[index - 1]
+        snippet = _clip_left(prev_text)
+        lines.append(f"{prev_speaker}: {snippet}" if include_speaker_prefix else snippet)
+    curr_speaker, curr_text = entries[index]
+    curr_snippet = _clip_around_match(curr_text, norm_query)
+    lines.append(f"{curr_speaker}: {curr_snippet}" if include_speaker_prefix else curr_snippet)
+    if index + 1 < len(entries):
+        next_speaker, next_text = entries[index + 1]
+        snippet = _clip_right(next_text)
+        lines.append(f"{next_speaker}: {snippet}" if include_speaker_prefix else snippet)
+    return "\n".join(lines)
 
 
 def format_clock(seconds: float) -> str:
@@ -713,6 +962,121 @@ def tool_get_meeting(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def tool_search_meetings(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args.get("query", "")).strip()
+    if not query:
+        raise ValueError("query must be a non-empty string")
+    norm_query = _normalize_search_text(query)
+    if not norm_query:
+        raise ValueError("query must be a non-empty string")
+    query_tokens = _search_tokens(query)
+
+    raw_speaker = args.get("speaker")
+    speaker_filter: str | None = None
+    if raw_speaker is not None:
+        if not isinstance(raw_speaker, str):
+            raise ValueError("speaker must be a string")
+        speaker_filter = raw_speaker.strip() or None
+
+    date_from = _parse_iso_date(args.get("date_from"), "date_from")
+    date_to = _parse_iso_date(args.get("date_to"), "date_to")
+
+    raw_limit = args.get("limit", 20)
+    if isinstance(raw_limit, (int, float)) and not isinstance(raw_limit, bool):
+        limit = max(1, min(100, int(raw_limit)))
+    else:
+        limit = 20
+
+    meetings = load_meetings()
+    recordings_scanned = 0
+    scored_matches: list[tuple[int, str, str, float, int, dict[str, Any]]] = []
+
+    for meeting in meetings:
+        created_at = str(meeting.get("startedAt") or "")
+        if date_from is not None or date_to is not None:
+            rec_date = _timestamp_date(created_at)
+            if rec_date is None:
+                continue
+            if date_from is not None and rec_date < date_from:
+                continue
+            if date_to is not None and rec_date > date_to:
+                continue
+
+        recordings_scanned += 1
+        transcript_path = Path(meeting["directory"]) / "transcript.json"
+        if not transcript_path.is_file():
+            continue
+        try:
+            t_data = json.loads(transcript_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(t_data, dict):
+            continue
+        raw_utterances = t_data.get("utterances")
+        if not isinstance(raw_utterances, list) or not raw_utterances:
+            continue
+
+        speaker_names = meeting.get("speakerNames") if isinstance(meeting.get("speakerNames"), dict) else {}
+        show_speakers = not bool(meeting.get("isImported", False))
+
+        valid_rows: list[tuple[dict[str, Any], str, str, float, float]] = []
+        for utt in raw_utterances:
+            if not isinstance(utt, dict):
+                continue
+            text = str(utt.get("text") or "").strip()
+            if not text:
+                continue
+            speaker = _resolve_utterance_speaker(utt, speaker_names, show_speakers)
+            start_sec = max(0.0, _safe_float(utt.get("start"), 0.0))
+            end_sec = max(start_sec, _safe_float(utt.get("end"), start_sec))
+            valid_rows.append((utt, speaker, text, start_sec, end_sec))
+
+        if not valid_rows:
+            continue
+
+        context_entries = [(speaker, text) for _, speaker, text, _, _ in valid_rows]
+        include_prefix = show_speakers or any(
+            isinstance(utt.get("speakerID"), str) and utt["speakerID"].strip()
+            or isinstance(utt.get("speaker"), str) and utt["speaker"].strip()
+            for utt, _, _, _, _ in valid_rows
+        )
+
+        for idx, (utt, speaker, text, start_sec, end_sec) in enumerate(valid_rows):
+            if not _speaker_matches_filter(utt, speaker, show_speakers, speaker_filter):
+                continue
+            rank = _match_utterance_rank(text, norm_query, query_tokens)
+            if rank is None:
+                continue
+            passage = _build_match_passage(context_entries, idx, norm_query, include_prefix)
+            match_obj = {
+                "recording_id": meeting["id"],
+                "title": meeting.get("title"),
+                "created_at": created_at,
+                "speaker": speaker,
+                "start_seconds": round(start_sec, 3),
+                "end_seconds": round(end_sec, 3),
+                "passage": passage,
+            }
+            scored_matches.append((rank, created_at, meeting["id"], start_sec, idx, match_obj))
+
+    # Deterministic order: exact phrase before split-token, newest recording first,
+    # recording_id ascending on timestamp ties, chronological within a recording.
+    scored_matches.sort(key=lambda item: (item[3], item[4]))
+    scored_matches.sort(key=lambda item: item[2])
+    scored_matches.sort(key=lambda item: item[1], reverse=True)
+    scored_matches.sort(key=lambda item: item[0])
+
+    all_matches = [item[5] for item in scored_matches]
+    sliced = all_matches[:limit]
+    return {
+        "query": query,
+        "count": len(sliced),
+        "total_matches": len(all_matches),
+        "recordings_scanned": recordings_scanned,
+        "matches": sliced,
+    }
+
+
 def tool_personalize_verify(args: dict[str, Any]) -> dict[str, Any]:
     candidates = _normalize_replacement_list(args.get("replacements", []))
     if "baseline_replacements" in args and args["baseline_replacements"] is not None:
@@ -897,6 +1261,39 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "search_meetings",
+        "description": "Search across local OpenRamble meeting transcripts (case-insensitive word/phrase match across Latin, Cyrillic, and Greek) with optional speaker and ISO date range filters.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Search word or phrase (case-insensitive across Latin, Cyrillic, and Greek).",
+                },
+                "speaker": {
+                    "type": "string",
+                    "description": "Optional speaker filter (substring or role such as 'You', 'Them', 'Others', or a speaker name).",
+                },
+                "date_from": {
+                    "type": "string",
+                    "description": "Optional inclusive start date in ISO format (YYYY-MM-DD).",
+                },
+                "date_to": {
+                    "type": "string",
+                    "description": "Optional inclusive end date in ISO format (YYYY-MM-DD).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                },
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "personalize_verify",
         "description": "Replay local saved dictation takes before and after candidate dictionary entries to verify fixed project terms (e.g. '18 of 18 project terms fixed') and audit false-positive collisions.",
         "inputSchema": {
@@ -953,6 +1350,7 @@ TOOL_HANDLERS = {
     "search_dictations": tool_search_dictations,
     "list_meetings": tool_list_meetings,
     "get_meeting": tool_get_meeting,
+    "search_meetings": tool_search_meetings,
     "personalize_verify": tool_personalize_verify,
 }
 

@@ -74,6 +74,17 @@ pub struct Recognized {
     pub truncated: bool,
 }
 
+/// Result of running the model's lightweight neural speech-detection head.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeechProbabilities {
+    /// Per-frame speech probabilities in `0.0..=1.0`.
+    pub probabilities: Vec<f32>,
+    /// Samples per VAD output frame (e.g. `1280` = 80 ms at 16 kHz).
+    pub frame_samples: usize,
+    /// Model's calibrated per-frame speech probability threshold.
+    pub threshold: f32,
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -211,17 +222,40 @@ impl Engine {
 
     /// Runs the model's lightweight neural speech-detection head on mono 16 kHz
     /// samples without waiting for long-form (> 30 s) mode. Returns `Ok(None)`
-    /// when the loaded model has no VAD head.
-    pub fn vad_probs(&self, samples: &[f32]) -> Result<Option<Vec<f32>>, EngineError> {
+    /// when the loaded model carries no VAD head.
+    pub fn speech_probabilities(
+        &self,
+        samples: &[f32],
+    ) -> Result<Option<SpeechProbabilities>, EngineError> {
         let mut recognizer = self
             .recognizer
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match recognizer.vad_probs(samples) {
-            Ok(probs) => Ok(probs),
-            Err(ore::Failure::Aborted) => Err(EngineError::Cancelled),
-            Err(ore::Failure::Other(detail)) => Err(EngineError::Run(detail.into())),
+        if !recognizer.has_vad() {
+            return Ok(None);
         }
+        let frame_samples = recognizer.vad_frame_samples();
+        let threshold = recognizer.vad_threshold();
+        let probabilities = match recognizer.vad_probs(samples) {
+            Ok(Some(p)) => p,
+            Ok(None) => return Ok(None),
+            Err(ore::Failure::Aborted) => return Err(EngineError::Cancelled),
+            Err(ore::Failure::Other(detail)) => return Err(EngineError::Run(detail.into())),
+        };
+        Ok(Some(SpeechProbabilities {
+            probabilities,
+            frame_samples,
+            threshold,
+        }))
+    }
+
+    /// Runs the model's lightweight neural speech-detection head on mono 16 kHz
+    /// samples without waiting for long-form (> 30 s) mode. Returns `Ok(None)`
+    /// when the loaded model has no VAD head.
+    pub fn vad_probs(&self, samples: &[f32]) -> Result<Option<Vec<f32>>, EngineError> {
+        Ok(self
+            .speech_probabilities(samples)?
+            .map(|vad| vad.probabilities))
     }
 
     /// Returns `Ok(Some(true))` when the neural VAD head hears speech at or
@@ -232,30 +266,32 @@ impl Engine {
         cut_sample: usize,
         samples: &[f32],
     ) -> Result<Option<bool>, EngineError> {
-        let mut recognizer = self
-            .recognizer
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if !recognizer.has_vad() {
+        let Some(vad) = self.speech_probabilities(samples)? else {
             return Ok(None);
-        }
-        let frame_samples = recognizer.vad_frame_samples();
-        let threshold = recognizer.vad_threshold();
-        let probs = match recognizer.vad_probs(samples) {
-            Ok(Some(p)) => p,
-            Ok(None) => return Ok(None),
-            Err(ore::Failure::Aborted) => return Err(EngineError::Cancelled),
-            Err(ore::Failure::Other(detail)) => return Err(EngineError::Run(detail.into())),
         };
-        if frame_samples == 0 || probs.is_empty() {
-            return Ok(Some(false));
-        }
-        let first_frame = cut_sample / frame_samples;
-        let detected = probs
-            .get(first_frame..)
-            .is_some_and(|tail| tail.iter().any(|&p| p >= threshold));
-        Ok(Some(detected))
+        Ok(Some(speech_detected_after(
+            &vad.probabilities,
+            cut_sample,
+            vad.frame_samples,
+            vad.threshold,
+        )))
     }
+}
+
+/// Returns whether any VAD frame at or after `cut_sample` reaches `threshold`.
+fn speech_detected_after(
+    probs: &[f32],
+    cut_sample: usize,
+    frame_samples: usize,
+    threshold: f32,
+) -> bool {
+    if frame_samples == 0 || probs.is_empty() {
+        return false;
+    }
+    let first_frame = cut_sample / frame_samples;
+    probs
+        .get(first_frame..)
+        .is_some_and(|tail| tail.iter().any(|&p| p >= threshold))
 }
 
 /// The longest audio the engine is given in one run: 30 seconds.
@@ -563,5 +599,79 @@ mod tests {
             "Cursor",
         ]);
         assert_eq!(cleaned, vec!["Qwen", "Claude Code", "Cursor"]);
+    }
+
+    #[test]
+    fn vad_frame_offset_and_threshold_logic_ignore_pre_cut_speech_and_catch_trailing_speech() {
+        const FRAME_SAMPLES: usize = 1_280; // 80 ms at 16 kHz
+        const THRESHOLD: f32 = 0.5;
+
+        // 2.0 s speech (25 frames = 32_000 samples) + 1.0 s trailing silence (13 frames).
+        // Cut is derived from actual speech length + 400 ms (6_400 samples = 5 frames),
+        // landing at frame 30 — never hardcoded to 3.4 s.
+        let speech_samples = 2 * 16_000;
+        let cut_sample = speech_samples + 6_400; // frame 30
+        let mut silent_tail_probs = vec![0.02_f32; 38];
+        silent_tail_probs[..25].fill(0.95);
+        assert!(!speech_detected_after(
+            &silent_tail_probs,
+            cut_sample,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+
+        // Speech placed 500 ms after main speech (frame 31..35) with probability right at threshold.
+        let mut quiet_tail_probs = silent_tail_probs.clone();
+        quiet_tail_probs[31] = THRESHOLD;
+        assert!(speech_detected_after(
+            &quiet_tail_probs,
+            cut_sample,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+
+        // Strictly below threshold after the cut must stay false.
+        let mut below_threshold = silent_tail_probs.clone();
+        below_threshold[30] = THRESHOLD - 0.001;
+        assert!(!speech_detected_after(
+            &below_threshold,
+            cut_sample,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+
+        // Speech strictly before the cut (frame 29) does not leak across the boundary;
+        // a cut inside frame 30 (frame 30 + 1279 samples) floors to frame 30.
+        let mut on_boundary = vec![0.0_f32; 38];
+        on_boundary[29] = 0.99;
+        assert!(!speech_detected_after(
+            &on_boundary,
+            cut_sample,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+        on_boundary[30] = 0.75;
+        assert!(speech_detected_after(
+            &on_boundary,
+            cut_sample + FRAME_SAMPLES - 1,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+        assert!(!speech_detected_after(
+            &on_boundary,
+            cut_sample + FRAME_SAMPLES,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
+
+        // Degenerate / out-of-range inputs fail closed to false.
+        assert!(!speech_detected_after(&[0.99], 0, 0, THRESHOLD));
+        assert!(!speech_detected_after(&[], 0, FRAME_SAMPLES, THRESHOLD));
+        assert!(!speech_detected_after(
+            &on_boundary,
+            on_boundary.len() * FRAME_SAMPLES,
+            FRAME_SAMPLES,
+            THRESHOLD
+        ));
     }
 }

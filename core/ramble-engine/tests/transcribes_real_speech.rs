@@ -12,17 +12,23 @@ use ramble_engine::Engine;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::OnceLock;
 
 const SHIPPING_MANIFEST: &str =
     include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
 const SPOKEN: &str = "Checking work without the Internet";
 
-/// `OPENRAMBLE_MODEL_DIR` names a folder holding a `.gguf` directly (a Linux
-/// server, or one of the cached quantizations); otherwise the Mac app's store.
+/// `OPENRAMBLE_TEST_MODEL_DIR` (or `OPENRAMBLE_MODEL_DIR`) names a folder
+/// holding a `.gguf` directly (a Linux server, CI, or a cached quantization);
+/// otherwise the Mac app's store.
 fn installed_model() -> Option<PathBuf> {
-    if let Ok(directory) = std::env::var("OPENRAMBLE_MODEL_DIR") {
-        return Some(PathBuf::from(directory));
+    for var in ["OPENRAMBLE_TEST_MODEL_DIR", "OPENRAMBLE_MODEL_DIR"] {
+        if let Ok(directory) = std::env::var(var) {
+            if !directory.trim().is_empty() {
+                return Some(PathBuf::from(directory));
+            }
+        }
     }
     let root = match std::env::var("OPENRAMBLE_SUPPORT_ROOT") {
         Ok(root) => PathBuf::from(root).join("Models"),
@@ -33,43 +39,56 @@ fn installed_model() -> Option<PathBuf> {
     (store.state() == ModelState::Ready).then(|| store.engine_directory())
 }
 
-/// Speech to transcribe: the repository's existing probe if a build left one,
-/// otherwise synthesized the same way the macOS smoke test does.
+/// Speech to transcribe: `OPENRAMBLE_TEST_AUDIO` if set, the repository's
+/// existing probe if a build left one, otherwise synthesized on macOS the same
+/// way the smoke test does. Cached once per test binary so parallel tests do
+/// not race on `say`/`afconvert` writing the same file.
 fn speech() -> Option<(Vec<f32>, u32)> {
-    let existing = PathBuf::from(".build-zero-network/probe-en.wav");
-    let existing = if existing.exists() {
-        existing
-    } else {
-        PathBuf::from("../../.build-zero-network/probe-en.wav")
-    };
-    if existing.exists() {
-        return ramble_audio::read_wav(&existing).ok();
-    }
+    static CACHED: OnceLock<Option<(Vec<f32>, u32)>> = OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            if let Ok(path) = std::env::var("OPENRAMBLE_TEST_AUDIO") {
+                if !path.trim().is_empty() {
+                    return ramble_audio::read_wav(std::path::Path::new(&path)).ok();
+                }
+            }
+            let existing = PathBuf::from(".build-zero-network/probe-en.wav");
+            let existing = if existing.exists() {
+                existing
+            } else {
+                PathBuf::from("../../.build-zero-network/probe-en.wav")
+            };
+            if existing.exists() {
+                return ramble_audio::read_wav(&existing).ok();
+            }
 
-    if !cfg!(target_os = "macos") {
-        return None;
-    }
-    let directory = std::env::temp_dir().join("ramble-engine-speech");
-    std::fs::create_dir_all(&directory).ok()?;
-    let aiff = directory.join("probe.aiff");
-    let wav = directory.join("probe.wav");
-    Command::new("say")
-        .args(["-v", "Samantha", "-o"])
-        .arg(&aiff)
-        .arg(SPOKEN)
-        .status()
-        .ok()?
-        .success()
-        .then_some(())?;
-    Command::new("afconvert")
-        .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
-        .arg(&aiff)
-        .arg(&wav)
-        .status()
-        .ok()?
-        .success()
-        .then_some(())?;
-    ramble_audio::read_wav(&wav).ok()
+            if !cfg!(target_os = "macos") {
+                return None;
+            }
+            let directory =
+                std::env::temp_dir().join(format!("ramble-engine-speech-{}", std::process::id()));
+            std::fs::create_dir_all(&directory).ok()?;
+            let aiff = directory.join("probe.aiff");
+            let wav = directory.join("probe.wav");
+            Command::new("say")
+                .args(["-v", "Samantha", "-o"])
+                .arg(&aiff)
+                .arg(SPOKEN)
+                .status()
+                .ok()?
+                .success()
+                .then_some(())?;
+            Command::new("afconvert")
+                .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
+                .arg(&aiff)
+                .arg(&wav)
+                .status()
+                .ok()?
+                .success()
+                .then_some(())?;
+            ramble_audio::read_wav(&wav).ok()
+        })
+        .clone()
 }
 
 #[test]
@@ -213,5 +232,110 @@ fn vocabulary_boost_and_span_scoring_work_through_ffi() {
     engine
         .set_vocabulary(&[] as &[&str])
         .expect("clearing vocabulary must succeed");
+    engine.shutdown();
+}
+
+/// Matches macOS `OreAdapterTests.testNeuralVADDetectsQuietTrailingSpeechAndIgnoresSilence`
+/// on the pure-C kernels (macOS, Ubuntu x86, Windows x86):
+/// 1. Trailing silence after the cut reports `false`.
+/// 2. A quiet `-24 dBFS` trailing speech clip placed 500 ms after main speech
+///    with cut at `speech.len() + 6_400` (400 ms after speech ends) reports `true`.
+#[test]
+fn neural_vad_detects_quiet_trailing_speech_and_ignores_silence() {
+    let Some(model_directory) = installed_model() else {
+        eprintln!("no installed model; set OPENRAMBLE_TEST_MODEL_DIR to run the live VAD check");
+        return;
+    };
+    let Some((raw_samples, rate)) = speech() else {
+        eprintln!("no speech audio; set OPENRAMBLE_TEST_AUDIO to run the live VAD check");
+        return;
+    };
+    let raw = ramble_audio::resample(&raw_samples, rate).expect("resample");
+    let raw_peak = raw
+        .iter()
+        .fold(0.0_f32, |acc, &sample| acc.max(sample.abs()));
+    let scale = if raw_peak > 1e-6 {
+        0.25 / raw_peak
+    } else {
+        1.0
+    };
+    let speech: Vec<f32> = raw
+        .iter()
+        .take(3 * 16_000)
+        .map(|&sample| sample * scale)
+        .collect(); // -12 dBFS
+    let quiet_word: Vec<f32> = raw
+        .iter()
+        .take(16_000)
+        .map(|&sample| sample * scale * 0.25)
+        .collect(); // -24 dBFS
+
+    let engine = Engine::load(&model_directory).expect("the model must load");
+    eprintln!("vad backend: {:?}", engine.report());
+    if !engine.has_vad() {
+        eprintln!("loaded model has no neural VAD head; skipping");
+        engine.shutdown();
+        return;
+    }
+
+    // Speech + 1.0 s trailing silence -> cut 400 ms after speech must report NO speech after cut.
+    let cut_sample = speech.len() + 6_400;
+    let mut silent_tail = Vec::with_capacity(speech.len() + 16_000);
+    silent_tail.extend_from_slice(&speech);
+    silent_tail.resize(speech.len() + 16_000, 0.0);
+
+    let probs = engine
+        .speech_probabilities(&silent_tail)
+        .expect("speech_probabilities must succeed")
+        .expect("model with has_vad() must return speech probabilities");
+    assert!(
+        probs.probabilities.len() > 10,
+        "expected > 10 VAD frames, got {}",
+        probs.probabilities.len()
+    );
+    assert_eq!(probs.frame_samples, 1_280);
+    assert!(
+        probs.threshold > 0.0 && probs.threshold < 1.0,
+        "unexpected VAD threshold: {}",
+        probs.threshold
+    );
+
+    let speech_in_silence = engine
+        .has_speech_after(cut_sample, &silent_tail)
+        .expect("has_speech_after on silent tail must succeed");
+    assert_eq!(
+        speech_in_silence,
+        Some(false),
+        "trailing silence after 400 ms pad must not trigger VAD"
+    );
+
+    // Speech + 0.5 s pause + quiet (-24 dBFS) trailing speech + 0.5 s silence
+    // -> cut 400 ms after speech (100 ms before quiet_word) MUST detect the quiet trailing speech.
+    let mut quiet_tail = Vec::with_capacity(speech.len() + 8_000 + quiet_word.len() + 8_000);
+    quiet_tail.extend_from_slice(&speech);
+    quiet_tail.resize(speech.len() + 8_000, 0.0);
+    quiet_tail.extend_from_slice(&quiet_word);
+    quiet_tail.resize(quiet_tail.len() + 8_000, 0.0);
+
+    let speech_in_quiet = engine
+        .has_speech_after(cut_sample, &quiet_tail)
+        .expect("has_speech_after on quiet tail must succeed");
+    eprintln!(
+        "vad: kernels={} frames={} frame_samples={} threshold={:.3} speech_samples={} cut_sample={} silent={:?} quiet={:?}",
+        engine.report().kernels,
+        probs.probabilities.len(),
+        probs.frame_samples,
+        probs.threshold,
+        speech.len(),
+        cut_sample,
+        speech_in_silence,
+        speech_in_quiet
+    );
+    assert_eq!(
+        speech_in_quiet,
+        Some(true),
+        "-24 dBFS trailing word after cut must be detected by neural VAD"
+    );
+
     engine.shutdown();
 }
