@@ -132,6 +132,36 @@ impl Engine {
         ore::version()
     }
 
+    /// Set the words and names the decoder favours during recognition.
+    ///
+    /// Empty or whitespace-only entries are ignored and duplicates are removed
+    /// case-sensitively while preserving order. Passing an empty slice clears
+    /// the active vocabulary.
+    pub fn set_vocabulary<S: AsRef<str>>(&self, terms: &[S]) -> Result<(), EngineError> {
+        let cleaned = normalize_vocabulary(terms);
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_vocabulary(&cleaned)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Forced-align `text` against the encoder frames of the last
+    /// single-segment run covering `[start_ms, end_ms]`, returning the average
+    /// acoustic log-likelihood per frame (`<= 0`, higher is better).
+    pub fn score_span(&self, text: &str, start_ms: u32, end_ms: u32) -> Option<f32> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.score_span(text, i64::from(start_ms), i64::from(end_ms))
+    }
+
     /// Recognize 16 kHz mono audio.
     ///
     /// Long clips are cut into runs of at most [`MAX_RUN_SAMPLES`].
@@ -255,6 +285,22 @@ fn recognized(
         words,
         truncated: false,
     })
+}
+
+/// Clean and deduplicate vocabulary terms while keeping caller priority order.
+fn normalize_vocabulary<S: AsRef<str>>(terms: &[S]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut cleaned = Vec::new();
+    for term in terms {
+        let trimmed = term.as_ref().trim();
+        if trimmed.is_empty() || trimmed.contains('\0') {
+            continue;
+        }
+        if seen.insert(trimmed.to_string()) {
+            cleaned.push(trimmed.to_string());
+        }
+    }
+    cleaned
 }
 
 /// The `.gguf` in a directory: the first by name if there are several.
@@ -446,5 +492,19 @@ mod tests {
             joined(vec![" one".into(), "".into(), "two ".into()]),
             "one two"
         );
+    }
+
+    #[test]
+    fn vocabulary_terms_are_trimmed_deduplicated_and_sanitized() {
+        let cleaned = normalize_vocabulary(&[
+            "  Qwen  ",
+            "",
+            "   ",
+            "Claude Code",
+            "Qwen",
+            "bad\0term",
+            "Cursor",
+        ]);
+        assert_eq!(cleaned, vec!["Qwen", "Claude Code", "Cursor"]);
     }
 }

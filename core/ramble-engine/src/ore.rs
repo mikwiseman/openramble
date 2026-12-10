@@ -35,10 +35,22 @@ extern "C" {
     fn ore_model_close(model: *mut RawModel);
     fn ore_session_open(model: *const RawModel, threads: c_int) -> *mut RawSession;
     fn ore_session_close(session: *mut RawSession);
+    fn ore_session_set_vocabulary(
+        session: *mut RawSession,
+        terms: *const *const c_char,
+        n_terms: c_int,
+    ) -> c_int;
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
     fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
+    fn ore_score_span(
+        session: *mut RawSession,
+        text: *const c_char,
+        t0_ms: i64,
+        t1_ms: i64,
+        out_score: *mut f32,
+    ) -> c_int;
     fn ore_session_kernels(session: *const RawSession) -> *const c_char;
     fn ore_processor_kernels() -> *const c_char;
     fn ore_session_threads(session: *const RawSession) -> c_int;
@@ -82,6 +94,7 @@ pub(crate) fn processor_kernels() -> String {
 pub(crate) struct Recognizer {
     model: *mut RawModel,
     session: *mut RawSession,
+    applied_vocabulary: Vec<String>,
 }
 
 // SAFETY: a session is not tied to the thread that opened it. It keeps its
@@ -115,7 +128,61 @@ impl Recognizer {
             unsafe { ore_model_close(model) };
             return Err("not enough memory to start the recognizer".into());
         }
-        Ok(Recognizer { model, session })
+        Ok(Recognizer {
+            model,
+            session,
+            applied_vocabulary: Vec::new(),
+        })
+    }
+
+    /// Set the words and names the decoder favours, as written. An empty slice
+    /// clears the list. Re-applying an identical list is a no-op.
+    pub(crate) fn set_vocabulary(&mut self, terms: &[String]) -> Result<(), Failure> {
+        if self.applied_vocabulary == terms {
+            return Ok(());
+        }
+        if terms.is_empty() {
+            // SAFETY: passing NULL and 0 clears the session's vocabulary list.
+            let status = unsafe { ore_session_set_vocabulary(self.session, std::ptr::null(), 0) };
+            return match status {
+                ORE_OK => {
+                    self.applied_vocabulary.clear();
+                    Ok(())
+                }
+                ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for vocabulary")),
+                _ => Err(Failure::Other("failed to clear vocabulary")),
+            };
+        }
+        let c_terms: Vec<CString> = terms
+            .iter()
+            .filter_map(|term| CString::new(term.as_str()).ok())
+            .collect();
+        let ptrs: Vec<*const c_char> = c_terms.iter().map(|s| s.as_ptr()).collect();
+        let count =
+            c_int::try_from(ptrs.len()).map_err(|_| Failure::Other("too many vocabulary terms"))?;
+        // SAFETY: `ptrs` points into `c_terms` which stays alive for the call,
+        // and the engine copies every string it keeps.
+        let status = unsafe { ore_session_set_vocabulary(self.session, ptrs.as_ptr(), count) };
+        match status {
+            ORE_OK => {
+                self.applied_vocabulary = terms.to_vec();
+                Ok(())
+            }
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for vocabulary")),
+            _ => Err(Failure::Other("failed to set vocabulary")),
+        }
+    }
+
+    /// Score a candidate phrase against the last single-segment run's encoder
+    /// frames covering `[t0_ms, t1_ms]`.
+    pub(crate) fn score_span(&mut self, text: &str, t0_ms: i64, t1_ms: i64) -> Option<f32> {
+        let c_text = CString::new(text).ok()?;
+        let mut score = 0.0f32;
+        // SAFETY: `self.session` is open, `c_text` is NUL-terminated, and
+        // `score` is a valid out pointer.
+        let status =
+            unsafe { ore_score_span(self.session, c_text.as_ptr(), t0_ms, t1_ms, &mut score) };
+        (status == ORE_OK).then_some(score)
     }
 
     /// Recognize 16 kHz mono audio.
