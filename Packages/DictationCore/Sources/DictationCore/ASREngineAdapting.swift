@@ -173,6 +173,11 @@ public protocol ASREngineAdapting: Sendable {
     /// Releases temporary scratch buffers and caches while keeping the mapped
     /// model ready for the next run.
     func trimMemory() async
+
+    /// Runs the model's lightweight neural speech-detection head to check
+    /// whether any frame at or after `cutSample` in `samples` scores as speech.
+    /// Returns `nil` when the engine has no neural VAD head or is unloaded.
+    func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool?
 }
 
 extension ASREngineAdapting {
@@ -180,4 +185,5 @@ extension ASREngineAdapting {
     public func setGPUEnabled(_ enabled: Bool) async {}
     public func setActiveCPUThreads(_ count: Int) async {}
     public func trimMemory() async {}
+    public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? { nil }
 }

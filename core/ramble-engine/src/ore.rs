@@ -41,6 +41,17 @@ extern "C" {
         n_terms: c_int,
     ) -> c_int;
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
+    fn ore_model_has_vad(model: *const RawModel) -> c_int;
+    fn ore_model_vad_threshold(model: *const RawModel) -> f32;
+    fn ore_model_vad_frame_samples(model: *const RawModel) -> c_int;
+    fn ore_session_vad_probs(
+        session: *mut RawSession,
+        samples: *const f32,
+        n_samples: c_int,
+        out_probs: *mut f32,
+        max_frames: c_int,
+        out_n_frames: *mut c_int,
+    ) -> c_int;
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
     fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
@@ -234,6 +245,71 @@ impl Recognizer {
     pub(crate) fn threads(&self) -> usize {
         // SAFETY: the session is open.
         usize::try_from(unsafe { ore_session_threads(self.session) }).unwrap_or(1)
+    }
+
+    pub(crate) fn has_vad(&self) -> bool {
+        // SAFETY: `self.model` is open for the lifetime of `self`.
+        unsafe { ore_model_has_vad(self.model) != 0 }
+    }
+
+    pub(crate) fn vad_threshold(&self) -> f32 {
+        // SAFETY: `self.model` is open for the lifetime of `self`.
+        unsafe { ore_model_vad_threshold(self.model) }
+    }
+
+    pub(crate) fn vad_frame_samples(&self) -> usize {
+        // SAFETY: `self.model` is open for the lifetime of `self`.
+        usize::try_from(unsafe { ore_model_vad_frame_samples(self.model) }).unwrap_or(0)
+    }
+
+    pub(crate) fn vad_probs(&mut self, samples: &[f32]) -> Result<Option<Vec<f32>>, Failure> {
+        if !self.has_vad() {
+            return Ok(None);
+        }
+        if samples.is_empty() {
+            return Ok(Some(Vec::new()));
+        }
+        let n_samples = c_int::try_from(samples.len())
+            .map_err(|_| Failure::Other("the clip is too long for VAD"))?;
+        let step = self.vad_frame_samples().max(1);
+        let mut cap = (samples.len() / step).saturating_add(4).max(1);
+        let mut buf = vec![0.0_f32; cap];
+        let mut n_frames: c_int = 0;
+        // SAFETY: `self.session` is open and exclusively borrowed; `samples` and
+        // `buf` are valid for their lengths during the call.
+        let mut status = unsafe {
+            ore_session_vad_probs(
+                self.session,
+                samples.as_ptr(),
+                n_samples,
+                buf.as_mut_ptr(),
+                c_int::try_from(cap).unwrap_or(c_int::MAX),
+                &mut n_frames,
+            )
+        };
+        if status == ORE_OK && usize::try_from(n_frames).unwrap_or(0) > cap {
+            cap = usize::try_from(n_frames).unwrap_or(cap);
+            buf.resize(cap, 0.0);
+            status = unsafe {
+                ore_session_vad_probs(
+                    self.session,
+                    samples.as_ptr(),
+                    n_samples,
+                    buf.as_mut_ptr(),
+                    c_int::try_from(cap).unwrap_or(c_int::MAX),
+                    &mut n_frames,
+                )
+            };
+        }
+        match status {
+            ORE_OK => {
+                buf.truncate(usize::try_from(n_frames).unwrap_or(0));
+                Ok(Some(buf))
+            }
+            ORE_ERR_ABORTED => Err(Failure::Aborted),
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory")),
+            _ => Err(Failure::Other("VAD check failed")),
+        }
     }
 }
 

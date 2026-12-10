@@ -588,7 +588,9 @@ int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, c
     const double             t0 = ore_now_ms();
     int                      T = 0, valid = 0;
     s->oom = 0;
+    if (aborted(s)) return 0;
     if (!m->has_vad || !pre_encode(s, pcm, n_samples, 1, &T, &valid)) return 0;
+    if (aborted(s)) return 0;
     const int ntb = ore_frame_blocks(T);
     float *   h   = need(s, &s->h, (size_t) T * ORE_MAX(H, 1) * 2);
     float *   c2  = h ? h + (size_t) T * H : NULL;
