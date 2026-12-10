@@ -915,6 +915,42 @@ static void test_boost_beam_and_span_score(void) {
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
           s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
 
+    // 4b. Multi-piece taught name spanning 6 frames (total gap ~-5.4 nats =
+    //     -0.90/frame, matching real homophones like "Tori," -> "Tauri,") is
+    //     accepted, while an acoustically mismatched override (< -1.1/frame or
+    //     < -7.5 total) is rejected.
+    {
+        float proj8[8 * JH];
+        memset(proj8, 0, sizeof proj8);
+        // Frame 0 (dur=2 -> [0..2)): "▁Qu" (9.0) vs "▁Q" (7.2) -> -1.8 gap
+        proj8[0 * JH + 3] = 9.0f; proj8[0 * JH + 0] = 7.2f; proj8[0 * JH + 6] = 1.0f; proj8[0 * JH + NT + 2] = 10.0f;
+        proj8[1 * JH + 6] = 10.0f; proj8[1 * JH + NT + 1] = 10.0f;
+        // Frame 2 (dur=2 -> [2..4)): "en" (9.0) vs "w" (7.2) -> -1.8 gap
+        proj8[2 * JH + 2] = 9.0f; proj8[2 * JH + 1] = 7.2f; proj8[2 * JH + 6] = 1.0f; proj8[2 * JH + NT + 2] = 10.0f;
+        proj8[3 * JH + 6] = 10.0f; proj8[3 * JH + NT + 1] = 10.0f;
+        // Frame 4 (dur=2 -> [4..6)): "w" (9.0) vs "en" (7.2) -> -1.8 gap (total ~-5.4, -0.90/frame over 6 frames)
+        proj8[4 * JH + 1] = 9.0f; proj8[4 * JH + 2] = 7.2f; proj8[4 * JH + 6] = 1.0f; proj8[4 * JH + NT + 2] = 10.0f;
+        proj8[5 * JH + 6] = 10.0f; proj8[5 * JH + NT + 1] = 10.0f;
+        proj8[6 * JH + 6] = 10.0f; proj8[6 * JH + NT + 1] = 10.0f;
+        proj8[7 * JH + 6] = 10.0f; proj8[7 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj = proj8;
+        CHECK(ore_decode(&s, NULL, 8), "boost: multi-piece homophone decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "boost: expected accepted homophone [0,1,2], got n=%d [%d,%d,%d]", s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // Now make frames 0, 2, 4 disagree strongly (~-10.5 total < -7.5, -1.75/frame < -1.1): must revert!
+        proj8[0 * JH + 0] = 6.0f; proj8[0 * JH + 3] = 9.5f;
+        proj8[2 * JH + 1] = 6.0f; proj8[2 * JH + 2] = 9.5f;
+        proj8[4 * JH + 2] = 6.0f; proj8[4 * JH + 1] = 9.5f;
+        CHECK(ore_decode(&s, NULL, 8), "boost: mismatched override decode failed");
+        CHECK(s.dec.n_raw >= 1 && s.dec.raw[0].id == 3,
+              "boost: mismatched override was not rejected (got n=%d first=%d)", s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+    }
+
     // 5. Beam search length normalization: three distinct tokens [0, 1, 2]
     //    (each slightly below blank by 0.2 on frames 1..2) beat the 1-token
     //    deletion [0, blank, blank] once scores are divided by (n_toks + 1).
