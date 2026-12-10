@@ -42,6 +42,14 @@ struct SharedCorePipeline: TextProcessing {
     }
 
     func run(_ recognized: String) -> TextPipeline.Run {
+        run(recognized, timedWords: [], scoreSpan: nil)
+    }
+
+    func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> TextPipeline.Run {
         let ffiAppCategory: FfiContextAppCategory
         switch context.appCategory {
         case .general: ffiAppCategory = .general
@@ -49,36 +57,57 @@ struct SharedCorePipeline: TextProcessing {
         case .terminal: ffiAppCategory = .terminal
         case .aiChat: ffiAppCategory = .aiChat
         }
-        let result = processTextWithContext(
-            recognized: recognized,
-            replacements: replacements.map {
-                FfiReplacement(
-                    id: $0.id.uuidString,
-                    spoken: $0.spoken,
-                    written: $0.written,
-                    inflects: $0.inflects,
-                    noAcousticBoost: $0.noAcousticBoost,
-                    allowsPhoneticMatching: $0.allowsPhoneticMatching
-                )
-            },
-            snippets: snippets.map {
-                FfiSnippet(
-                    id: $0.id.uuidString,
-                    trigger: $0.trigger,
-                    expansion: $0.expansion
-                )
-            },
-            allowPressReturnCommand: allowPressReturnCommand,
-            phoneticMatching: true,
-            spokenCorrections: spokenCorrections,
-            mode: mode == .prose ? .prose : .verbatim,
-            context: FfiDictationContext(
-                fieldTerms: context.fieldTerms,
-                appCategory: ffiAppCategory,
-                recentTerms: context.recentTerms,
-                useBuiltInPack: context.useBuiltInPack
+        let ffiReplacements = replacements.map {
+            FfiReplacement(
+                id: $0.id.uuidString,
+                spoken: $0.spoken,
+                written: $0.written,
+                inflects: $0.inflects,
+                noAcousticBoost: $0.noAcousticBoost,
+                allowsPhoneticMatching: $0.allowsPhoneticMatching
             )
+        }
+        let ffiSnippets = snippets.map {
+            FfiSnippet(
+                id: $0.id.uuidString,
+                trigger: $0.trigger,
+                expansion: $0.expansion
+            )
+        }
+        let ffiContext = FfiDictationContext(
+            fieldTerms: context.fieldTerms,
+            appCategory: ffiAppCategory,
+            recentTerms: context.recentTerms,
+            useBuiltInPack: context.useBuiltInPack
         )
+        let result: FfiTextResult
+        if let scoreSpan, !timedWords.isEmpty {
+            result = processTextWithAcoustic(
+                recognized: recognized,
+                replacements: ffiReplacements,
+                snippets: ffiSnippets,
+                allowPressReturnCommand: allowPressReturnCommand,
+                phoneticMatching: true,
+                spokenCorrections: spokenCorrections,
+                mode: mode == .prose ? .prose : .verbatim,
+                context: ffiContext,
+                timedWords: timedWords.map {
+                    FfiTimedWordSpan(text: $0.text, startMs: $0.startMs, endMs: $0.endMs)
+                },
+                scorer: ClosureAcousticSpanScorer(scoreSpan)
+            )
+        } else {
+            result = processTextWithContext(
+                recognized: recognized,
+                replacements: ffiReplacements,
+                snippets: ffiSnippets,
+                allowPressReturnCommand: allowPressReturnCommand,
+                phoneticMatching: true,
+                spokenCorrections: spokenCorrections,
+                mode: mode == .prose ? .prose : .verbatim,
+                context: ffiContext
+            )
+        }
 
         return TextPipeline.Run(
             output: TextPipeline.Output(
@@ -108,6 +137,18 @@ struct SharedCorePipeline: TextProcessing {
     }
 }
 
+private final class ClosureAcousticSpanScorer: FfiAcousticSpanScorer {
+    private let scorer: AcousticSpanScorer
+
+    init(_ scorer: @escaping AcousticSpanScorer) {
+        self.scorer = scorer
+    }
+
+    func scoreSpan(text: String, startMs: Int64, endMs: Int64) -> Float? {
+        scorer(text, startMs, endMs)
+    }
+}
+
 private extension FfiSpanKind {
     var asDictationCore: ProtectedSpan.Kind {
         switch self {
@@ -131,7 +172,18 @@ struct TrailingSpacePipeline: TextProcessing {
     let appendsSpace: Bool
 
     func run(_ recognized: String) -> TextPipeline.Run {
-        let run = wrapped.run(recognized)
+        appendSpaceIfNeeded(to: wrapped.run(recognized))
+    }
+
+    func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> TextPipeline.Run {
+        appendSpaceIfNeeded(to: wrapped.run(recognized, timedWords: timedWords, scoreSpan: scoreSpan))
+    }
+
+    private func appendSpaceIfNeeded(to run: TextPipeline.Run) -> TextPipeline.Run {
         guard appendsSpace, !run.output.text.isEmpty else { return run }
         // Not after a line break: "new line" already ended the text where the
         // person wanted it, and a space after it is an indent nobody asked for.

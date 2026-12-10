@@ -129,9 +129,16 @@ struct ore_boost;
 
 typedef struct {
     ore_buf         enc_proj, pred_proj, state, logits, probs, boosted, gates, recur, act, x;
+    ore_buf         span_act, span_log, span_pre_hc, span_pre_p0;
+    ore_qact        span_qact;
+    int             span_pre_valid;
+    int             span_pre_n;
+    int             span_pre_ids[8];
     ore_raw_token * raw;
     int             n_raw, cap_raw;
     struct ore_boost * boost;  // NULL when no vocabulary is set
+    int *           pm_slot;   // lazily cached vocab piece hash table (NULL until first use)
+    uint32_t        pm_mask;
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
     const float *   last_proj;     // valid single-segment [last_T][joint_hidden] for ore_score_span
     int             last_T;

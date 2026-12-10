@@ -26,6 +26,7 @@ public actor OreAdapter: BatchASREngineAdapting {
     private final class SessionControl: @unchecked Sendable {
         private let lock = NSLock()
         private var session: OpaquePointer?
+        private weak var activeEngine: Engine?
         private var gpuEnabled: Bool
         private var activeCPUThreads: Int32 = 0
 
@@ -33,12 +34,13 @@ public actor OreAdapter: BatchASREngineAdapting {
             self.gpuEnabled = gpuEnabled
         }
 
-        func attach(_ session: OpaquePointer) {
+        func attach(_ engine: Engine) {
             lock.withLock {
-                self.session = session
-                ore_session_set_gpu_enabled(session, gpuEnabled ? 1 : 0)
+                self.session = engine.session
+                self.activeEngine = engine
+                ore_session_set_gpu_enabled(engine.session, gpuEnabled ? 1 : 0)
                 if activeCPUThreads > 0 {
-                    ore_session_set_active_threads(session, activeCPUThreads)
+                    ore_session_set_active_threads(engine.session, activeCPUThreads)
                 }
             }
         }
@@ -47,8 +49,13 @@ public actor OreAdapter: BatchASREngineAdapting {
             lock.withLock {
                 if self.session == session {
                     self.session = nil
+                    self.activeEngine = nil
                 }
             }
+        }
+
+        func currentEngine() -> Engine? {
+            lock.withLock { activeEngine }
         }
 
         func setGPUEnabled(_ enabled: Bool) {
@@ -91,12 +98,15 @@ public actor OreAdapter: BatchASREngineAdapting {
         /// The terms the session was last given. Read and written only on
         /// `queue`.
         var appliedVocabulary: [String] = []
+        /// True only when the last run on `queue` decoded a single clip so
+        /// `ore_score_span` targets that clip's cached encoder frames.
+        var lastSingleClip = false
 
         init(model: OpaquePointer, session: OpaquePointer, control: SessionControl) {
             self.model = model
             self.session = session
             self.control = control
-            control.attach(session)
+            control.attach(self)
         }
 
         deinit {
@@ -326,6 +336,51 @@ public actor OreAdapter: BatchASREngineAdapting {
         }
     }
 
+    /// Forced-aligns `text` against the encoder frames of the last
+    /// single-clip recognition covering `[startMs, endMs]`, returning the
+    /// average acoustic log-likelihood per frame (`<= 0`, higher is better),
+    /// or `nil` when unavailable.
+    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? {
+        guard let engine else { return nil }
+        return await withCheckedContinuation { continuation in
+            engine.queue.async {
+                let score = Self.scoreSpanOnQueue(text, startMs: startMs, endMs: endMs, on: engine)
+                withExtendedLifetime(engine) {}
+                continuation.resume(returning: score)
+            }
+        }
+    }
+
+    /// Synchronous counterpart to `scoreSpan(_:startMs:endMs:)` for off-main
+    /// text pipeline callbacks immediately following a single-clip decode.
+    public nonisolated func scoreSpanSynchronously(
+        _ text: String,
+        startMs: Int64,
+        endMs: Int64
+    ) -> Float? {
+        guard let engine = control.currentEngine() else { return nil }
+        return engine.queue.sync {
+            let score = Self.scoreSpanOnQueue(text, startMs: startMs, endMs: endMs, on: engine)
+            withExtendedLifetime(engine) {}
+            return score
+        }
+    }
+
+    private static func scoreSpanOnQueue(
+        _ text: String,
+        startMs: Int64,
+        endMs: Int64,
+        on engine: Engine
+    ) -> Float? {
+        guard engine.lastSingleClip, !text.isEmpty, startMs >= 0, endMs >= startMs else { return nil }
+        var score: Float = 0
+        let status = text.withCString { cText in
+            ore_score_span(engine.session, cText, startMs, endMs, &score)
+        }
+        guard status == ORE_OK, score.isFinite else { return nil }
+        return score
+    }
+
     // MARK: - Recognition
 
     public func transcribe(samples: [Float]) async throws -> ASRResult {
@@ -390,6 +445,7 @@ public actor OreAdapter: BatchASREngineAdapting {
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         let session = engine.session
+        engine.lastSingleClip = false
         if engine.appliedVocabulary != vocabulary {
             let copies = vocabulary.map { strdup($0) }
             defer { copies.forEach { free($0) } }
@@ -432,6 +488,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             }
             var timings = ore_timings()
             ore_last_timings(session, &timings)
+            engine.lastSingleClip = clips.count == 1
             return .success(ASRResult(
                 text: String(cString: ore_text(session)).trimmingCharacters(in: .whitespacesAndNewlines),
                 words: timestamps ? words(of: session, duration: duration) : [],

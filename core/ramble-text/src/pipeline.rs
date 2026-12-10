@@ -31,7 +31,10 @@
 use std::collections::HashSet;
 
 use crate::clean;
-use crate::context_gate::{self, DictationContext};
+use crate::context_gate::{
+    self, AcousticSpanScorer, AcousticVerificationConfig, AcousticVerifier, DictationContext,
+    TimedWordSpan,
+};
 use crate::dictionary::{self, DictionaryReplacement};
 use crate::lists;
 use crate::name_spelling;
@@ -248,6 +251,7 @@ pub struct Run {
 }
 
 /// The pipeline's configuration.
+#[derive(Clone)]
 pub struct TextPipeline {
     pub replacements: Vec<DictionaryReplacement>,
     /// Voice snippets expanded verbatim outside protected spans.
@@ -292,7 +296,13 @@ impl TextPipeline {
     }
 
     /// Stages 2-8: everything between the command parser and the newline.
-    fn transform(&self, text: &str) -> (String, String) {
+    fn transform(
+        &self,
+        text: &str,
+        timed_words: &[TimedWordSpan],
+        scorer: Option<&dyn AcousticSpanScorer>,
+        acoustic_config: AcousticVerificationConfig,
+    ) -> (String, String) {
         // Stage 2: the exact pass — before spans exist.
         let exact = dictionary::apply_exact(&self.replacements, text);
         // Stage 3: the first span computation, over the result of the exact pass.
@@ -304,14 +314,20 @@ impl TextPipeline {
         // Stage 4.6: context-gated built-in pack + English phonetic candidate retrieval.
         let after_dictionary = if self.phonetic_matching {
             let phonetic = phonetic::apply(&self.replacements, &exact, &spans_after_exact);
-            let after_name_spelling =
-                name_spelling::apply(&self.replacements, &phonetic, &span::detect(&phonetic));
+            let mut verifier = AcousticVerifier::new(timed_words, scorer, acoustic_config);
+            let after_name_spelling = name_spelling::apply_with_verifier(
+                &self.replacements,
+                &phonetic,
+                &span::detect(&phonetic),
+                &mut verifier,
+            );
             if self.context.is_active() {
-                context_gate::apply(
+                context_gate::apply_with_verifier(
                     &self.replacements,
                     &after_name_spelling,
                     &span::detect(&after_name_spelling),
                     &self.context,
+                    &mut verifier,
                 )
             } else {
                 after_name_spelling
@@ -354,12 +370,49 @@ impl TextPipeline {
         self.run(recognized).output
     }
 
+    pub fn process_with_acoustic(
+        &self,
+        recognized: &str,
+        timed_words: &[TimedWordSpan],
+        scorer: Option<&dyn AcousticSpanScorer>,
+    ) -> Output {
+        self.run_with_acoustic(recognized, timed_words, scorer)
+            .output
+    }
+
     /// The same, with a record of where the text came from.
     ///
     /// Provenance is built **unconditionally** — it depends on no user setting.
     /// There is one path: `process` calls `run` and discards the record, so a
     /// "branch without provenance" does not exist in the product.
     pub fn run(&self, recognized: &str) -> Run {
+        self.run_with_acoustic_config(recognized, &[], None, AcousticVerificationConfig::default())
+    }
+
+    /// Run the pipeline with optional acoustic span verification against the
+    /// recognizer's cached single-segment encoder frames.
+    pub fn run_with_acoustic(
+        &self,
+        recognized: &str,
+        timed_words: &[TimedWordSpan],
+        scorer: Option<&dyn AcousticSpanScorer>,
+    ) -> Run {
+        self.run_with_acoustic_config(
+            recognized,
+            timed_words,
+            scorer,
+            AcousticVerificationConfig::default(),
+        )
+    }
+
+    /// Run the pipeline with an explicit acoustic verification configuration.
+    pub fn run_with_acoustic_config(
+        &self,
+        recognized: &str,
+        timed_words: &[TimedWordSpan],
+        scorer: Option<&dyn AcousticSpanScorer>,
+        acoustic_config: AcousticVerificationConfig,
+    ) -> Run {
         // Stage 0: a paragraph mark (U+2029, set where a long pause followed a
         // sentence) is a blank line where prose is going and a plain space
         // everywhere else.
@@ -388,7 +441,7 @@ impl TextPipeline {
             };
         }
 
-        let mut stages = self.transform(&parsed.text);
+        let mut stages = self.transform(&parsed.text, timed_words, scorer, acoustic_config);
         // A hesitation or stutter right before "Send it." hides it from the
         // parser above ("…first. Um, send it.") and is gone once the text is
         // clean, so Return is decided once more on the cleaned text, by the
@@ -428,7 +481,7 @@ impl TextPipeline {
                     text: recognized.to_string(),
                     command: None,
                 };
-                stages = self.transform(recognized);
+                stages = self.transform(recognized, timed_words, scorer, acoustic_config);
             }
         }
         let (after_dictionary, polished) = stages;

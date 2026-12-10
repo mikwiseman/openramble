@@ -103,6 +103,10 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertNil(probs)
         let hasSpeech = try? await adapter.hasSpeechAfter(cutSample: 8_000, in: [Float](repeating: 0, count: 16_000))
         XCTAssertNil(hasSpeech)
+        let asyncScore = await adapter.scoreSpan("Qwen", startMs: 0, endMs: 500)
+        XCTAssertNil(asyncScore)
+        let syncScore = adapter.scoreSpanSynchronously("Qwen", startMs: 0, endMs: 500)
+        XCTAssertNil(syncScore)
     }
 
     func testAFileThatIsNotAModelFailsToLoadWithAReason() async throws {
@@ -283,6 +287,35 @@ final class OreAdapterTests: XCTestCase {
             + [Float](repeating: 0, count: 8_000)
         let speechInQuiet = try await adapter.hasSpeechAfter(cutSample: cutSample, in: quietTail)
         XCTAssertEqual(speechInQuiet, true, "-24 dBFS trailing word after cut must be detected by neural VAD")
+    }
+
+    func testScoreSpanRanksRecognizedWordAboveUnrelatedWordAndClearsOnMultiClipBatch() async throws {
+        let directory = try modelDirectory()
+        let samples = Array(try audioSamples().prefix(9 * 16_000))
+
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: directory)
+        defer { Task { await adapter.unload() } }
+
+        let result = try await adapter.transcribe(samples: samples, timestamps: true)
+        guard let first = result.words.first else {
+            return XCTFail("expected timed words from live audio")
+        }
+        let startMs = Int64((first.start * 1000.0).rounded())
+        let endMs = Int64((first.end * 1000.0).rounded())
+
+        let matchedAsync = await adapter.scoreSpan(first.text, startMs: startMs, endMs: endMs)
+        let matchedSync = adapter.scoreSpanSynchronously(first.text, startMs: startMs, endMs: endMs)
+        let mismatched = adapter.scoreSpanSynchronously("xylophone", startMs: startMs, endMs: endMs)
+        guard let matchedAsync, let matchedSync, let mismatched else {
+            return XCTFail("expected finite scores from ore_score_span")
+        }
+        XCTAssertEqual(matchedAsync, matchedSync, accuracy: 1e-4)
+        XCTAssertGreaterThan(matchedSync, mismatched)
+
+        // Multi-clip batch must disable span scoring so frames cannot alias a different clip.
+        _ = try await adapter.transcribe(batch: [samples, samples], timestamps: true)
+        XCTAssertNil(adapter.scoreSpanSynchronously(first.text, startMs: startMs, endMs: endMs))
     }
 
     private func modelDirectory() throws -> URL {

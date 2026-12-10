@@ -502,6 +502,22 @@ public actor LocalTranscriber {
         return try await engine.hasSpeechAfter(cutSample: cutSample, in: samples)
     }
 
+    /// Forced-aligns `text` against the encoder frames of the last
+    /// single-segment recognition covering `[startMs, endMs]`.
+    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? {
+        guard loadedDirectory != nil else { return nil }
+        return await engine.scoreSpan(text, startMs: startMs, endMs: endMs)
+    }
+
+    /// Synchronous acoustic span scoring for off-main text pipeline callbacks.
+    public nonisolated func scoreSpanSynchronously(
+        _ text: String,
+        startMs: Int64,
+        endMs: Int64
+    ) -> Float? {
+        engine.scoreSpanSynchronously(text, startMs: startMs, endMs: endMs)
+    }
+
     public func unload() async {
         generation += 1
         inferenceWarmupEpoch &+= 1

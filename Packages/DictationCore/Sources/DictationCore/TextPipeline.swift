@@ -90,6 +90,21 @@ public enum TrailingCommandParser {
 /// genuinely independent for the comparison to mean anything.
 public protocol TextProcessing: Sendable {
     func run(_ recognized: String) -> TextPipeline.Run
+    func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> TextPipeline.Run
+}
+
+extension TextProcessing {
+    public func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> TextPipeline.Run {
+        run(recognized)
+    }
 }
 
 /// The full path from the recognized text to what the user sees.
@@ -189,7 +204,12 @@ public struct TextPipeline: Sendable, TextProcessing {
     }
 
     /// Stages 2-8: everything between the command parser and the newline.
-    private func transform(_ text: String) -> (afterDictionary: String, polished: String) {
+    private func transform(
+        _ text: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?,
+        acousticConfig: AcousticVerificationConfig
+    ) -> (afterDictionary: String, polished: String) {
         // Stage 2: exact pass - before spans exist.
         let exact = DictionaryReplacements.applyExact(replacements, to: text)
         // Stage 3: the first calculation of spans is based on the result of exact replacements.
@@ -198,11 +218,18 @@ public struct TextPipeline: Sendable, TextProcessing {
         let phonetic = phoneticMatching
             ? DictionaryReplacements.applyPhonetic(replacements, to: exact, protecting: spansAfterExact)
             : exact
+        // Stage 4.5 & 4.6 share one per-take acoustic verifier budget.
+        let verifier = AcousticVerifier(timedWords: timedWords, scorer: scoreSpan, config: acousticConfig)
         // Stage 4.5: a name in the recognizer's own spelling. It reads the
         // words the passes before it wrote, so it comes last, and it is a guess
         // like the phonetic one, so the same switch turns it off.
         let afterNameSpelling = phoneticMatching
-            ? NameSpelling.apply(replacements, to: phonetic, protecting: ProtectedSpanDetector.detect(in: phonetic))
+            ? NameSpelling.apply(
+                replacements,
+                to: phonetic,
+                protecting: ProtectedSpanDetector.detect(in: phonetic),
+                verifier: verifier
+            )
             : exact
         // Stage 4.6: context-gated built-in pack + English phonetic candidate retrieval.
         let afterDictionary = (phoneticMatching && context.isActive)
@@ -210,7 +237,8 @@ public struct TextPipeline: Sendable, TextProcessing {
                 replacements,
                 to: afterNameSpelling,
                 protecting: ProtectedSpanDetector.detect(in: afterNameSpelling),
-                context: context
+                context: context,
+                verifier: verifier
             )
             : afterNameSpelling
 
@@ -255,6 +283,14 @@ public struct TextPipeline: Sendable, TextProcessing {
         run(recognized).output
     }
 
+    public func process(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> Output {
+        run(recognized, timedWords: timedWords, scoreSpan: scoreSpan).output
+    }
+
     /// Same as `process`, but with a record of the origin of the text.
     ///
     /// Origin is built **unconditionally** - it does not depend on any
@@ -262,6 +298,23 @@ public struct TextPipeline: Sendable, TextProcessing {
     /// calls `run` and throws away the entry, so “branches without provenance”
     /// does not exist in the product.
     public func run(_ recognized: String) -> Run {
+        run(recognized, timedWords: [], scoreSpan: nil, acousticConfig: .default)
+    }
+
+    public func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?
+    ) -> Run {
+        run(recognized, timedWords: timedWords, scoreSpan: scoreSpan, acousticConfig: .default)
+    }
+
+    public func run(
+        _ recognized: String,
+        timedWords: [TimedWordSpan],
+        scoreSpan: AcousticSpanScorer?,
+        acousticConfig: AcousticVerificationConfig
+    ) -> Run {
         // Stage 0: a paragraph mark (`ParagraphBreaks`) is a blank line where
         // prose is going and a plain space everywhere else.
         let recognized = recognized.replacingOccurrences(
@@ -280,7 +333,12 @@ public struct TextPipeline: Sendable, TextProcessing {
             parsed = TrailingCommandParser.Result(text: recognized, command: nil)
         }
 
-        var stages = transform(parsed.text)
+        var stages = transform(
+            parsed.text,
+            timedWords: timedWords,
+            scoreSpan: scoreSpan,
+            acousticConfig: acousticConfig
+        )
         // A hesitation or stutter right before "Send it." hides it from the
         // parser above ("…first. Um, send it.") and is gone once the text is
         // clean, so Return is decided once more on the cleaned text, by the
@@ -309,7 +367,12 @@ public struct TextPipeline: Sendable, TextProcessing {
         if let command = parsed.command,
            stages.polished.isEmpty || (command == .pressReturn && CleanVerbatim.isOnlyHesitation(stages.polished)) {
             parsed = TrailingCommandParser.Result(text: recognized, command: nil)
-            stages = transform(recognized)
+            stages = transform(
+                recognized,
+                timedWords: timedWords,
+                scoreSpan: scoreSpan,
+                acousticConfig: acousticConfig
+            )
         }
         let afterDictionary = stages.afterDictionary
         let polished = stages.polished

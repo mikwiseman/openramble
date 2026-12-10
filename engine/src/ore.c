@@ -312,9 +312,16 @@ static void free_session_scratch(ore_session * s) {
         for (int j = 0; j < 8; ++j) buf_reset(&t->pre[j]);
     }
     ore_dec * d      = &s->dec;
-    ore_buf * dbuf[] = { &d->enc_proj, &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates,
-                         &d->recur,    &d->act,       &d->x };
+    ore_buf * dbuf[] = { &d->enc_proj,    &d->pred_proj, &d->state,    &d->logits, &d->probs,
+                         &d->boosted,     &d->gates,     &d->recur,    &d->act,    &d->x,
+                         &d->span_act,    &d->span_log,  &d->span_pre_hc, &d->span_pre_p0 };
     for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) buf_reset(dbuf[i]);
+    ore_qact_free(&d->span_qact);
+    d->span_pre_valid = 0;
+    d->span_pre_n     = 0;
+    free(d->pm_slot);
+    d->pm_slot      = NULL;
+    d->pm_mask      = 0;
     d->ext_enc_proj = NULL;
     d->last_proj    = NULL;
     d->last_T       = 0;
@@ -660,6 +667,9 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
                             if (!result_append(s, offset_ms, end_ms)) st = ORE_ERR_MEMORY;
                         }
                         free(saved);
+                        // Recursive gap rescues overwrite `last_proj` with sub-piece frames.
+                        s->dec.last_proj = NULL;
+                        s->dec.last_T    = 0;
                         return st;
                     }
                 }
@@ -712,6 +722,8 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
             const int right_tok = r->n_tok - mk1.n_tok;
             if (left_tok > 0 && right_tok > 0) {
                 free(env);
+                s->dec.last_proj = NULL;
+                s->dec.last_T    = 0;
                 return ORE_OK;
             }
             if (left_tok > 0 || right_tok > 0) {
@@ -724,6 +736,8 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
                 // non-repeated phrase in half, so roll back for intact rescue.
                 if (est.n_voiced < 10 || est.voiced_rms < 0.40f * st_clip.active) {
                     free(env);
+                    s->dec.last_proj = NULL;
+                    s->dec.last_T    = 0;
                     return ORE_OK;
                 }
             }

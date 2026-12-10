@@ -930,8 +930,11 @@ static void test_boost_beam_and_span_score(void) {
           "beam: length norm expected 3 tokens [0,1,2], got %d", s.dec.n_raw);
 
     ore_boost_free(s.dec.boost);
-    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
-                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
+    free(s.dec.pm_slot);
+    ore_qact_free(&s.dec.span_qact);
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                         &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
     for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
     free(s.dec.raw);
     free(zero_embed);

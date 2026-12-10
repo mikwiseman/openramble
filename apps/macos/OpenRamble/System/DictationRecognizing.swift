@@ -30,6 +30,7 @@ public protocol DictationRecognizing: Sendable {
     func transcribe(fileURL: URL) async throws -> ASRResult
     func transcribe(samples: [Float]) async throws -> ASRResult
     func transcribe(samples: [Float], shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult
+    func transcribeTimed(samples: [Float], shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult
     func warmUpInference() async throws
     func unload() async
     func unloadIfIdle() async -> Bool
@@ -41,6 +42,8 @@ public protocol DictationRecognizing: Sendable {
     /// Lightweight neural VAD check for verifying whether low-energy post-cut
     /// audio after a speculative snapshot contains speech.
     func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool?
+    /// Synchronous acoustic span scoring against the last single-clip decode.
+    nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float?
 }
 
 extension DictationRecognizing {
@@ -56,11 +59,30 @@ extension DictationRecognizing {
 
     public func hasSpeechAfter(cutSample _: Int, in _: [Float]) async throws -> Bool? { nil }
 
+    public nonisolated func scoreSpanSynchronously(
+        _ _: String,
+        startMs _: Int64,
+        endMs _: Int64
+    ) -> Float? {
+        nil
+    }
+
     public func transcribe(
         samples: [Float],
         shouldYield _: @escaping @Sendable () -> Bool
     ) async throws -> ASRResult {
         try await transcribe(samples: samples)
+    }
+
+    public func transcribeTimed(
+        samples: [Float],
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult {
+        try await transcribe(samples: samples, shouldYield: shouldYield)
+    }
+
+    public func transcribeTimed(samples: [Float]) async throws -> ASRResult {
+        try await transcribeTimed(samples: samples, shouldYield: { false })
     }
 }
 

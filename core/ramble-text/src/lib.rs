@@ -21,7 +21,11 @@ pub mod typography;
 pub mod written;
 
 pub use clean::PromptMode;
-pub use context_gate::{ContextAppCategory, DictationContext};
+pub use context_gate::{
+    requires_second_sign_for_short_name, AcousticSpanScorer, AcousticVerificationConfig,
+    ContextAppCategory, DictationContext, TimedWordSpan, CROSS_SCRIPT_ACOUSTIC_MARGIN,
+    MAX_ACOUSTIC_CHECKS_PER_TAKE, SAME_SCRIPT_ACOUSTIC_MARGIN,
+};
 pub use dev_pack::{english_phonetic, DevTermPack, TermPackEntry};
 pub use pipeline::{Output, Provenance, Run, TextPipeline, TrailingCommand};
 pub use snippets::VoiceSnippet;

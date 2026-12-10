@@ -14,7 +14,7 @@ use jni::JNIEnv;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
-use ramble_text::{starter, PromptMode, VoiceSnippet};
+use ramble_text::{starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet};
 use serde::{Deserialize, Serialize};
 
 // ---- ore.h C FFI ------------------------------------------------------------
@@ -69,6 +69,13 @@ extern "C" {
     fn ore_text(session: *const RawSession) -> *const c_char;
     fn ore_word_count(session: *const RawSession) -> c_int;
     fn ore_word_at(session: *const RawSession, index: c_int, out: *mut RawWord) -> c_int;
+    fn ore_score_span(
+        session: *mut RawSession,
+        text: *const c_char,
+        t0_ms: i64,
+        t1_ms: i64,
+        out_score: *mut f32,
+    ) -> c_int;
     fn ore_last_timings(session: *const RawSession, out: *mut RawTimings);
     fn ore_session_kernels(session: *const RawSession) -> *const c_char;
     fn ore_processor_kernels() -> *const c_char;
@@ -252,6 +259,14 @@ pub fn mark_paragraph_breaks(text: &str, words: &[TimedWordDto]) -> String {
 }
 
 pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String> {
+    run_pipeline_with_acoustic(raw_text, config_json, None)
+}
+
+pub fn run_pipeline_with_acoustic(
+    raw_text: &str,
+    config_json: &str,
+    scorer: Option<&dyn AcousticSpanScorer>,
+) -> Result<String, String> {
     let cfg: PipelineConfigInput =
         serde_json::from_str(config_json).map_err(|e| format!("invalid config: {e}"))?;
 
@@ -303,6 +318,15 @@ pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String>
         .collect();
 
     let marked = mark_paragraph_breaks(raw_text, &cfg.words);
+    let timed_words: Vec<TimedWordSpan> = cfg
+        .words
+        .iter()
+        .map(|w| TimedWordSpan {
+            text: w.text.clone(),
+            start_ms: w.t0_ms,
+            end_ms: w.t1_ms,
+        })
+        .collect();
     let pipeline = TextPipeline {
         replacements,
         snippets,
@@ -319,7 +343,11 @@ pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String>
             ..Default::default()
         },
     };
-    let output = pipeline.process(&marked);
+    let output = if scorer.is_some() && !timed_words.is_empty() {
+        pipeline.process_with_acoustic(&marked, &timed_words, scorer)
+    } else {
+        pipeline.process(&marked)
+    };
     let trailing_command = output.command.map(|c| match c {
         TrailingCommand::PressReturn => "pressReturn".to_string(),
         TrailingCommand::NewLine => "newLine".to_string(),
@@ -691,6 +719,59 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProc
     }
 }
 
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeProcessTextWithEngine(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    raw_text: JString,
+    config_json: JString,
+) -> jstring {
+    let raw: String = match env.get_string(&raw_text) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid text: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    let cfg: String = match env.get_string(&config_json) {
+        Ok(s) => s.into(),
+        Err(e) => {
+            throw_runtime(&mut env, &format!("invalid config json: {e}"));
+            return std::ptr::null_mut();
+        }
+    };
+    let result = if handle == 0 {
+        run_pipeline(&raw, &cfg)
+    } else {
+        let engine = unsafe { &*(handle as *const EngineHandle) };
+        let scorer = |text: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
+            let c_text = CString::new(text).ok()?;
+            let guard = engine.inner.lock().ok()?;
+            if guard.session.is_null() {
+                return None;
+            }
+            let mut score: f32 = 0.0;
+            let status = unsafe {
+                ore_score_span(guard.session, c_text.as_ptr(), start_ms, end_ms, &mut score)
+            };
+            if status == ORE_OK && score.is_finite() {
+                Some(score)
+            } else {
+                None
+            }
+        };
+        run_pipeline_with_acoustic(&raw, &cfg, Some(&scorer))
+    };
+    match result {
+        Ok(json) => to_jstring(&mut env, &json),
+        Err(e) => {
+            throw_runtime(&mut env, &e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
 // ---- Pause-only SpeechSegmenter JNI bridge (shared with ramble-core) --------
 
 #[no_mangle]
@@ -699,7 +780,11 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
     _class: JClass,
     sample_rate: jint,
 ) -> jlong {
-    let rate = if sample_rate > 0 { sample_rate as u32 } else { 16_000 };
+    let rate = if sample_rate > 0 {
+        sample_rate as u32
+    } else {
+        16_000
+    };
     let seg = Box::new(Mutex::new(SpeechSegmenter::new(rate)));
     Box::into_raw(seg) as jlong
 }
@@ -801,8 +886,16 @@ mod tests {
     #[test]
     fn paragraph_breaks_split_after_long_pause() {
         let words = vec![
-            TimedWordDto { text: "First.".into(), t0_ms: 0, t1_ms: 400 },
-            TimedWordDto { text: "Second.".into(), t0_ms: 2500, t1_ms: 2900 },
+            TimedWordDto {
+                text: "First.".into(),
+                t0_ms: 0,
+                t1_ms: 400,
+            },
+            TimedWordDto {
+                text: "Second.".into(),
+                t0_ms: 2500,
+                t1_ms: 2900,
+            },
         ];
         let marked = mark_paragraph_breaks("First. Second.", &words);
         assert!(marked.contains(PARAGRAPH_MARK));
@@ -822,7 +915,11 @@ mod tests {
 
     #[test]
     fn scratch_that_removes_previous_sentence() {
-        let out = run_pipeline("Buy milk. Scratch that. Buy oats.", r#"{"includeStarter":false}"#).unwrap();
+        let out = run_pipeline(
+            "Buy milk. Scratch that. Buy oats.",
+            r#"{"includeStarter":false}"#,
+        )
+        .unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "Buy oats.");
     }

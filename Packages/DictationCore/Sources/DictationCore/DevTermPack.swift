@@ -352,7 +352,8 @@ public final class DevTermPack: @unchecked Sendable {
                 }
             }
 
-            // Index Russian Cyrillic spoken forms (exact + PhoneticKey).
+            // Index Russian Cyrillic spoken forms (exact + curated PhoneticKey).
+            let curated = entry.boostEligible || !entry.keywords.isEmpty
             for ru in entry.ruSpoken {
                 let ruLow = ru.lowercased()
                 if let existing = byExactRu[ruLow], existing != idx {
@@ -360,20 +361,25 @@ public final class DevTermPack: @unchecked Sendable {
                 } else {
                     byExactRu[ruLow] = idx
                 }
-                let compactedRu = ruLow.filter { $0 != " " && $0 != "-" }
-                if compactedRu.count >= PhoneticMatching.minimumLetters,
-                   compactedRu.unicodeScalars.allSatisfy({ (0x0400...0x04FF).contains($0.value) }) {
-                    let pk = PhoneticKey.of(compactedRu)
-                    if let existing = byRuPhonetic[pk], existing != idx {
-                        ambiguousRuPhon.insert(pk)
-                    } else {
-                        byRuPhonetic[pk] = idx
-                    }
-                    if entry.inflectsRu {
-                        if let existing = byRuPhoneticInflected[pk], existing != idx {
-                            ambiguousRuPhonInfl.insert(pk)
+                if curated && !entry.colliding && !common.contains(ruLow) && anchorLower[ruLow] == nil {
+                    anchorLower[ruLow] = entry.cluster
+                }
+                if curated {
+                    let compactedRu = ruLow.filter { $0 != " " && $0 != "-" }
+                    if compactedRu.count >= PhoneticMatching.minimumLetters,
+                       compactedRu.unicodeScalars.allSatisfy({ (0x0400...0x04FF).contains($0.value) }) {
+                        let pk = PhoneticKey.of(compactedRu)
+                        if let existing = byRuPhonetic[pk], existing != idx {
+                            ambiguousRuPhon.insert(pk)
                         } else {
-                            byRuPhoneticInflected[pk] = idx
+                            byRuPhonetic[pk] = idx
+                        }
+                        if entry.inflectsRu {
+                            if let existing = byRuPhoneticInflected[pk], existing != idx {
+                                ambiguousRuPhonInfl.insert(pk)
+                            } else {
+                                byRuPhoneticInflected[pk] = idx
+                            }
                         }
                     }
                 }

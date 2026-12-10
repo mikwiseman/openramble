@@ -1877,6 +1877,7 @@ public final class AppState: ObservableObject {
             let engineDirectory: @Sendable () -> URL = { activeModel.current }
             let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
+            let scoreSpan: AcousticSpanScorer?
             if let transcriber {
                 transcribeSamples = { samples in
                     // This boundary timer deliberately surrounds the actor
@@ -1886,7 +1887,7 @@ public final class AppState: ObservableObject {
                     // waited. DictationController records the two outer return
                     // hops separately before we choose a scheduling fix.
                     let handedOver = ContinuousClock.now
-                    let result = try await transcriber.transcribe(samples: samples)
+                    let result = try await transcriber.transcribeTimed(samples: samples, shouldYield: { false })
                     let waited = handedOver.duration(to: .now)
                     return ASRResult(
                         text: result.text,
@@ -1911,9 +1912,13 @@ public final class AppState: ObservableObject {
                 hasSpeechAfter = { cutSample, samples in
                     try await transcriber.hasSpeechAfter(cutSample: cutSample, in: samples)
                 }
+                scoreSpan = { text, startMs, endMs in
+                    transcriber.scoreSpanSynchronously(text, startMs: startMs, endMs: endMs)
+                }
             } else {
                 transcribeSamples = nil
                 hasSpeechAfter = nil
+                scoreSpan = nil
             }
             let controller = DictationController(
                 capture: capture,
@@ -1932,7 +1937,8 @@ public final class AppState: ObservableObject {
                     engineDirectory: engineDirectory
                 ),
                 insertionDeadline: TextInserter.insertionDeadline,
-                hasSpeechAfter: hasSpeechAfter
+                hasSpeechAfter: hasSpeechAfter,
+                scoreSpan: scoreSpan
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }

@@ -39,6 +39,159 @@ public struct DictationContext: Sendable, Equatable {
     }
 }
 
+/// A recognized word with its time boundaries in milliseconds within the clip.
+public struct TimedWordSpan: Sendable, Equatable {
+    public let text: String
+    public let startMs: Int64
+    public let endMs: Int64
+
+    public init(text: String, startMs: Int64, endMs: Int64) {
+        self.text = text
+        self.startMs = startMs
+        self.endMs = endMs
+    }
+}
+
+/// Scores a text hypothesis against cached acoustic encoder frames covering
+/// `[startMs, endMs]`, returning length-normalized acoustic log-likelihood per
+/// encoder frame (`<= 0`, higher is better), or `nil` when acoustic scoring is
+/// unavailable.
+public typealias AcousticSpanScorer = @Sendable (_ text: String, _ startMs: Int64, _ endMs: Int64) -> Float?
+
+/// Calibrated thresholds and latency cap for acoustic span verification.
+public struct AcousticVerificationConfig: Sendable, Equatable {
+    /// Maximum number of acoustic span candidate checks per take so added
+    /// decode latency stays bounded well under 5 ms at p95.
+    public static let defaultMaxChecksPerTake = 8
+    /// Calibrated acoustic log-likelihood margin per encoder frame for
+    /// same-script replacements (`candScore >= heardScore - margin`).
+    public static let defaultSameScriptMargin: Float = 2.8
+    /// Calibrated margin per encoder frame for cross-script (Cyrillic -> Latin)
+    /// replacements, which carry a predictor script-switch cost.
+    public static let defaultCrossScriptMargin: Float = 5.0
+
+    public static let `default` = AcousticVerificationConfig()
+
+    public let maxChecksPerTake: Int
+    public let sameScriptMargin: Float
+    public let crossScriptMargin: Float
+
+    public init(
+        maxChecksPerTake: Int = defaultMaxChecksPerTake,
+        sameScriptMargin: Float = defaultSameScriptMargin,
+        crossScriptMargin: Float = defaultCrossScriptMargin
+    ) {
+        self.maxChecksPerTake = maxChecksPerTake
+        self.sameScriptMargin = sameScriptMargin
+        self.crossScriptMargin = crossScriptMargin
+    }
+}
+
+/// Per-take acoustic span verifier shared across name-replacement stages.
+final class AcousticVerifier {
+    private struct TimedToken {
+        let lower: String
+        let startMs: Int64
+        let endMs: Int64
+    }
+
+    private struct CacheKey: Hashable {
+        let text: String
+        let startMs: Int64
+        let endMs: Int64
+    }
+
+    private let scorer: AcousticSpanScorer?
+    private let tokens: [TimedToken]
+    private let config: AcousticVerificationConfig
+    private var checksUsed = 0
+    private var heardCache: [CacheKey: Float?] = [:]
+
+    init(
+        timedWords: [TimedWordSpan],
+        scorer: AcousticSpanScorer?,
+        config: AcousticVerificationConfig = .default
+    ) {
+        self.scorer = scorer
+        self.config = config
+        if scorer != nil {
+            var flat: [TimedToken] = []
+            for word in timedWords {
+                let chars = Array(word.text)
+                for range in ContextTermResolver.wordRanges(in: chars) {
+                    flat.append(TimedToken(
+                        lower: String(chars[range]).lowercased(),
+                        startMs: word.startMs,
+                        endMs: word.endMs
+                    ))
+                }
+            }
+            self.tokens = flat
+        } else {
+            self.tokens = []
+        }
+    }
+
+    private func locateSpan(heardWords: [String], approxIndex: Int) -> (Int64, Int64)? {
+        let size = heardWords.count
+        guard size > 0, size <= tokens.count else { return nil }
+        var bestDist = Int.max
+        var bestSpan: (Int64, Int64)?
+        for start in 0...(tokens.count - size) {
+            var matched = true
+            for offset in 0..<size {
+                if tokens[start + offset].lower != heardWords[offset] {
+                    matched = false
+                    break
+                }
+            }
+            guard matched else { continue }
+            let dist = abs(start - approxIndex)
+            if dist < bestDist {
+                bestDist = dist
+                bestSpan = (tokens[start].startMs, tokens[start + size - 1].endMs)
+            }
+        }
+        return bestSpan
+    }
+
+    /// Returns `true` when the replacement is acoustically supported (or when
+    /// acoustic scoring is unavailable for this clip/span).
+    func accepts(
+        raw: String,
+        candidate: String,
+        heardWords: [String],
+        approxIndex: Int
+    ) -> Bool {
+        guard let scorer, !tokens.isEmpty else { return true }
+        // Pure capitalization changes on identical letters ("cursor" -> "Cursor",
+        // "codex" -> "Codex") carry no acoustic distinction; the context gate and
+        // short-name safety rule decide capitalization directly.
+        if raw.lowercased() == candidate.lowercased() {
+            return true
+        }
+        guard let (startMs, endMs) = locateSpan(heardWords: heardWords, approxIndex: approxIndex) else {
+            return true
+        }
+        guard checksUsed < config.maxChecksPerTake else { return false }
+        checksUsed += 1
+
+        let key = CacheKey(text: raw, startMs: startMs, endMs: endMs)
+        let heardScore: Float?
+        if let cached = heardCache[key] {
+            heardScore = cached
+        } else {
+            let computed = scorer(raw, startMs, endMs)
+            heardCache[key] = computed
+            heardScore = computed
+        }
+        guard let heardScore else { return true }
+        guard let candScore = scorer(candidate, startMs, endMs) else { return true }
+        let margin = raw.allSatisfy(\.isASCII) ? config.sameScriptMargin : config.crossScriptMargin
+        return candScore >= heardScore - margin
+    }
+}
+
 /// Stage 4.6: context-gated built-in pack + English phonetic candidate retrieval.
 ///
 /// Rewrites colliding real-word sound-alikes (`Queen -> Qwen`, `codecs -> Codex`,
@@ -64,9 +217,24 @@ enum ContextTermResolver {
         let written: String
         let cluster: String
         let colliding: Bool
+        let curated: Bool
         let inflectsRu: Bool
         let keywords: Set<String>
         let fromUserDictionary: Bool
+    }
+
+    /// Short-name safety rule: single-word names of 3 or 4 letters without
+    /// mixed case (`iOS`, `macOS`, `gRPC`, `OpenAI`) or digits (`GPT4`, `Q4`)
+    /// require a second sign (screen/field context, app category, or nearby
+    /// lexical context) before replacing.
+    static func requiresSecondSignForShortName(_ written: String) -> Bool {
+        if written.contains(" ") { return false }
+        if written.contains(where: isDigit) { return false }
+        if hasInternalUpper(written) && written.contains(where: { $0.isASCII && $0.isLowercase }) {
+            return false
+        }
+        let letters = written.filter(\.isLetter).count
+        return letters >= 3 && letters <= 4
     }
 
     private struct Overlay {
@@ -86,7 +254,8 @@ enum ContextTermResolver {
         to text: String,
         protecting spans: [ProtectedSpan],
         context: DictationContext,
-        pack: DevTermPack = .shared
+        pack: DevTermPack = .shared,
+        verifier: AcousticVerifier? = nil
     ) -> String {
         guard !text.isEmpty, context.isActive else { return text }
 
@@ -114,7 +283,8 @@ enum ContextTermResolver {
                     in: characters,
                     context: context,
                     overlay: overlay,
-                    pack: pack
+                    pack: pack,
+                    verifier: verifier
                 ) {
                     result.append(contentsOf: characters[cursor..<words[start].lowerBound])
                     result.append(written)
@@ -182,6 +352,7 @@ enum ContextTermResolver {
                 written: trimmed,
                 cluster: cluster,
                 colliding: isColliding,
+                curated: true,
                 inflectsRu: packEntry?.inflectsRu ?? true,
                 keywords: keywords,
                 fromUserDictionary: fromUser
@@ -238,7 +409,8 @@ enum ContextTermResolver {
         in characters: [Character],
         context: DictationContext,
         overlay: Overlay,
-        pack: DevTermPack
+        pack: DevTermPack,
+        verifier: AcousticVerifier?
     ) -> String? {
         let window = words[start..<(start + size)]
         guard open[start..<(start + size)].allSatisfy({ $0 }) else { return nil }
@@ -258,7 +430,8 @@ enum ContextTermResolver {
                 in: characters,
                 context: context,
                 overlay: overlay,
-                pack: pack
+                pack: pack,
+                verifier: verifier
             )
         }
         if context.useBuiltInPack && isCyrillicWindow(slice) {
@@ -270,10 +443,20 @@ enum ContextTermResolver {
                 in: characters,
                 context: context,
                 overlay: overlay,
-                pack: pack
+                pack: pack,
+                verifier: verifier
             )
         }
         return nil
+    }
+
+    private static func heardWindowTokens(
+        start: Int,
+        size: Int,
+        words: [Range<Int>],
+        in characters: [Character]
+    ) -> [String] {
+        words[start..<(start + size)].map { String(characters[$0]).lowercased() }
     }
 
     private static func candidate(from packIndex: Int, pack: DevTermPack) -> Candidate {
@@ -282,6 +465,7 @@ enum ContextTermResolver {
             written: e.written,
             cluster: e.cluster,
             colliding: e.colliding,
+            curated: e.boostEligible || !e.keywords.isEmpty,
             inflectsRu: e.inflectsRu,
             keywords: Set(e.keywords),
             fromUserDictionary: false
@@ -296,7 +480,8 @@ enum ContextTermResolver {
         in characters: [Character],
         context: DictationContext,
         overlay: Overlay,
-        pack: DevTermPack
+        pack: DevTermPack,
+        verifier: AcousticVerifier?
     ) -> String? {
         let rawLower = raw.lowercased()
         let isCommon = pack.commonWords.contains(rawLower)
@@ -337,7 +522,7 @@ enum ContextTermResolver {
 
         let compacted = rawLower.filter { $0 != " " && $0 != "-" }
         let collidingWord = cand.colliding || isCommon || (size == 1 && pack.commonWords.contains(compacted))
-        let threshold: Int
+        var threshold: Int
         if !collidingWord {
             threshold = 0
         } else if isCommon || (size == 1 && pack.commonWords.contains(compacted)) {
@@ -345,22 +530,32 @@ enum ContextTermResolver {
         } else {
             threshold = exactHit ? 2 : 3
         }
-
-        if threshold == 0 {
-            return cand.written
+        if !cand.curated {
+            threshold = max(threshold, 2)
         }
-        let score = evidenceScore(
-            for: cand,
-            start: start,
-            size: size,
-            words: words,
-            in: characters,
-            context: context,
-            overlay: overlay,
-            pack: pack,
-            allowCapitalBonus: false
-        )
-        return score >= threshold ? cand.written : nil
+        if requiresSecondSignForShortName(cand.written) {
+            threshold = max(threshold, 1)
+        }
+
+        if threshold > 0 {
+            let score = evidenceScore(
+                for: cand,
+                start: start,
+                size: size,
+                words: words,
+                in: characters,
+                context: context,
+                overlay: overlay,
+                pack: pack,
+                allowCapitalBonus: false
+            )
+            guard score >= threshold else { return nil }
+        }
+        let heardTokens = heardWindowTokens(start: start, size: size, words: words, in: characters)
+        guard verifier?.accepts(raw: raw, candidate: cand.written, heardWords: heardTokens, approxIndex: start) ?? true else {
+            return nil
+        }
+        return cand.written
     }
 
     private static func resolveASCII(
@@ -372,7 +567,8 @@ enum ContextTermResolver {
         in characters: [Character],
         context: DictationContext,
         overlay: Overlay,
-        pack: DevTermPack
+        pack: DevTermPack,
+        verifier: AcousticVerifier?
     ) -> String? {
         guard !slice.allSatisfy(isDigit) else { return nil }
         let rawLower = raw.lowercased()
@@ -388,7 +584,7 @@ enum ContextTermResolver {
             let isCaseOnly = (rawLower == cand.written.lowercased())
             let isSqueezedSame = (rawCompacted == EnglishPhonetic.compacted(cand.written))
 
-            let threshold: Int
+            var threshold: Int
             if isCaseOnly {
                 if rawLower.count <= 2 {
                     threshold = 2
@@ -407,23 +603,33 @@ enum ContextTermResolver {
                     threshold = 3
                 }
             }
-
-            if threshold == 0 {
-                return cand.written
+            if requiresSecondSignForShortName(cand.written) {
+                threshold = max(threshold, 1)
             }
-            let score = evidenceScore(
-                for: cand,
-                start: start,
-                size: size,
-                words: words,
-                in: characters,
-                context: context,
-                overlay: overlay,
-                pack: pack,
-                allowCapitalBonus: isSqueezedSame && size > 1
-            )
-            if score >= threshold {
-                return cand.written
+
+            let passed: Bool
+            if threshold == 0 {
+                passed = true
+            } else {
+                let score = evidenceScore(
+                    for: cand,
+                    start: start,
+                    size: size,
+                    words: words,
+                    in: characters,
+                    context: context,
+                    overlay: overlay,
+                    pack: pack,
+                    allowCapitalBonus: isSqueezedSame && size > 1
+                )
+                passed = score >= threshold
+            }
+            if passed {
+                let heardTokens = heardWindowTokens(start: start, size: size, words: words, in: characters)
+                if verifier?.accepts(raw: raw, candidate: cand.written, heardWords: heardTokens, approxIndex: start) ?? true {
+                    return cand.written
+                }
+                return nil
             }
             // If an explicit exact/alias match was rejected by the gate, do not fall through
             // to phonetic guessing for the same ordinary phrase.
@@ -450,23 +656,33 @@ enum ContextTermResolver {
                     }
                 }
                 if shapeOK {
-                    let threshold = (size == 1 && !isCommon && !cand.colliding) ? 0 : 2
-                    if threshold == 0 {
-                        return cand.written
+                    var threshold = (size == 1 && !isCommon && !cand.colliding) ? 0 : 2
+                    if requiresSecondSignForShortName(cand.written) {
+                        threshold = max(threshold, 1)
                     }
-                    let score = evidenceScore(
-                        for: cand,
-                        start: start,
-                        size: size,
-                        words: words,
-                        in: characters,
-                        context: context,
-                        overlay: overlay,
-                        pack: pack,
-                        allowCapitalBonus: size > 1
-                    )
-                    if score >= threshold {
-                        return cand.written
+                    let passed: Bool
+                    if threshold == 0 {
+                        passed = true
+                    } else {
+                        let score = evidenceScore(
+                            for: cand,
+                            start: start,
+                            size: size,
+                            words: words,
+                            in: characters,
+                            context: context,
+                            overlay: overlay,
+                            pack: pack,
+                            allowCapitalBonus: size > 1
+                        )
+                        passed = score >= threshold
+                    }
+                    if passed {
+                        let heardTokens = heardWindowTokens(start: start, size: size, words: words, in: characters)
+                        if verifier?.accepts(raw: raw, candidate: cand.written, heardWords: heardTokens, approxIndex: start) ?? true {
+                            return cand.written
+                        }
+                        return nil
                     }
                 }
             }
@@ -519,7 +735,7 @@ enum ContextTermResolver {
                 || isInSet(cand.written, lowerSet: overlay.fieldLower, squeezedSet: overlay.fieldSqueezed)
                 || isInSet(cand.written, lowerSet: overlay.recentLower, squeezedSet: overlay.recentSqueezed)
 
-            let threshold: Int
+            var threshold: Int
             if isCommon {
                 // Never rewrite an ordinary English word via phonetic drift unless the
                 // target term is explicitly grounded in user dictionary, field, or recent history.
@@ -527,6 +743,9 @@ enum ContextTermResolver {
                 threshold = 4
             } else {
                 threshold = (dist == 1) ? 2 : 3
+            }
+            if requiresSecondSignForShortName(cand.written) {
+                threshold = max(threshold, 1)
             }
 
             let score = evidenceScore(
@@ -553,7 +772,12 @@ enum ContextTermResolver {
             }
         }
 
-        return tied ? nil : bestWritten
+        guard !tied, let written = bestWritten else { return nil }
+        let heardTokens = heardWindowTokens(start: start, size: size, words: words, in: characters)
+        guard verifier?.accepts(raw: raw, candidate: written, heardWords: heardTokens, approxIndex: start) ?? true else {
+            return nil
+        }
+        return written
     }
 
     // MARK: - Ranked context gate
@@ -706,7 +930,7 @@ enum ContextTermResolver {
         ch.isLetter || ch.isNumber
     }
 
-    private static func wordRanges(in characters: [Character]) -> [Range<Int>] {
+    static func wordRanges(in characters: [Character]) -> [Range<Int>] {
         var ranges: [Range<Int>] = []
         var index = 0
         while index < characters.count {

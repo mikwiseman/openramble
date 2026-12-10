@@ -25,7 +25,7 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::snippets::VoiceSnippet;
 use ramble_text::span::SpanKind;
-use ramble_text::{ContextAppCategory, DictationContext, PromptMode};
+use ramble_text::{ContextAppCategory, DictationContext, PromptMode, TimedWordSpan};
 
 uniffi::setup_scaffolding!();
 
@@ -490,6 +490,31 @@ pub fn process_text_with_snippets(
     )
 }
 
+/// One word with millisecond bounds from the recognizer. Mirrors [`TimedWordSpan`].
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiTimedWordSpan {
+    pub text: String,
+    pub start_ms: i64,
+    pub end_ms: i64,
+}
+
+impl From<FfiTimedWordSpan> for TimedWordSpan {
+    fn from(value: FfiTimedWordSpan) -> Self {
+        TimedWordSpan {
+            text: value.text,
+            start_ms: value.start_ms,
+            end_ms: value.end_ms,
+        }
+    }
+}
+
+/// Callback implemented by the host engine to score a candidate phrase against
+/// the cached encoder frames of `[start_ms, end_ms]`.
+#[uniffi::export(callback_interface)]
+pub trait FfiAcousticSpanScorer: Send + Sync {
+    fn score_span(&self, text: String, start_ms: i64, end_ms: i64) -> Option<f32>;
+}
+
 /// Run the text pipeline with voice snippets and disambiguation context.
 #[allow(clippy::too_many_arguments)]
 #[uniffi::export]
@@ -503,6 +528,36 @@ pub fn process_text_with_context(
     mode: FfiPromptMode,
     context: FfiDictationContext,
 ) -> FfiTextResult {
+    process_text_with_acoustic(
+        recognized,
+        replacements,
+        snippets,
+        allow_press_return_command,
+        phonetic_matching,
+        spoken_corrections,
+        mode,
+        context,
+        Vec::new(),
+        None,
+    )
+}
+
+/// Run the text pipeline with disambiguation context and optional acoustic span
+/// verification over word-timed spans.
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn process_text_with_acoustic(
+    recognized: String,
+    replacements: Vec<FfiReplacement>,
+    snippets: Vec<FfiSnippet>,
+    allow_press_return_command: bool,
+    phonetic_matching: bool,
+    spoken_corrections: bool,
+    mode: FfiPromptMode,
+    context: FfiDictationContext,
+    timed_words: Vec<FfiTimedWordSpan>,
+    scorer: Option<Box<dyn FfiAcousticSpanScorer>>,
+) -> FfiTextResult {
     let pipeline = TextPipeline {
         replacements: replacements.into_iter().map(Into::into).collect(),
         snippets: snippets.into_iter().map(Into::into).collect(),
@@ -512,7 +567,16 @@ pub fn process_text_with_context(
         mode: mode.into(),
         context: context.into(),
     };
-    let run = pipeline.run(&recognized);
+    let words: Vec<TimedWordSpan> = timed_words.into_iter().map(Into::into).collect();
+    let run = match scorer {
+        Some(callback) if !words.is_empty() => {
+            let adapter = |text: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
+                callback.score_span(text.to_string(), start_ms, end_ms)
+            };
+            pipeline.run_with_acoustic(&recognized, &words, Some(&adapter))
+        }
+        _ => pipeline.run(&recognized),
+    };
     FfiTextResult {
         text: run.output.text,
         command: run.output.command.map(|command| match command {
@@ -594,5 +658,73 @@ mod tests {
         assert_eq!(result.spans[0].kind, FfiSpanKind::Identifier);
         // Character offsets: the Cyrillic prefix is 6 characters, not 12 bytes.
         assert_eq!(result.spans[0].start, 7);
+    }
+
+    #[test]
+    fn acoustic_span_scorer_callback_controls_replacement() {
+        struct MockScorer {
+            qwen_score: f32,
+        }
+        impl FfiAcousticSpanScorer for MockScorer {
+            fn score_span(&self, text: String, _start_ms: i64, _end_ms: i64) -> Option<f32> {
+                Some(if text == "Qwen" {
+                    self.qwen_score
+                } else {
+                    -1.0
+                })
+            }
+        }
+
+        let context = FfiDictationContext {
+            field_terms: vec!["Qwen".to_string()],
+            app_category: FfiContextAppCategory::CodeEditor,
+            recent_terms: Vec::new(),
+            use_built_in_pack: true,
+        };
+        let words = vec![
+            FfiTimedWordSpan {
+                text: "Try".to_string(),
+                start_ms: 0,
+                end_ms: 200,
+            },
+            FfiTimedWordSpan {
+                text: "Queen".to_string(),
+                start_ms: 220,
+                end_ms: 600,
+            },
+            FfiTimedWordSpan {
+                text: "next.".to_string(),
+                start_ms: 620,
+                end_ms: 900,
+            },
+        ];
+
+        let accepted = process_text_with_acoustic(
+            "Try Queen next.".to_string(),
+            Vec::new(),
+            Vec::new(),
+            false,
+            true,
+            true,
+            FfiPromptMode::Verbatim,
+            context.clone(),
+            words.clone(),
+            Some(Box::new(MockScorer { qwen_score: -2.0 })),
+        );
+        assert_eq!(accepted.text, "Try Qwen next.");
+
+        let rejected = process_text_with_acoustic(
+            "Try Queen next.".to_string(),
+            Vec::new(),
+            Vec::new(),
+            false,
+            true,
+            true,
+            FfiPromptMode::Verbatim,
+            context,
+            words,
+            Some(Box::new(MockScorer { qwen_score: -5.5 })),
+        );
+        assert_eq!(rejected.text, "Try Queen next.");
     }
 }
