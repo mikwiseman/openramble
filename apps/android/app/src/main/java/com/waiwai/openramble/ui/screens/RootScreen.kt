@@ -2,7 +2,6 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.model.DownloadPace
+import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.ModelPhase
 
 sealed interface Screen {
@@ -21,6 +21,7 @@ sealed interface Screen {
     data object Words : Screen
     data object Guide : Screen
     data object Licenses : Screen
+    /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
     data object Language : Screen
 }
@@ -75,11 +76,24 @@ fun RootScreen(
 
     val modelReady = modelPhase is ModelPhase.Ready
 
-    // Show onboarding once on a fresh install once the model becomes ready.
-    LaunchedEffect(modelReady) {
-        if (modelReady && !settingsState.onboardingCompleted && takes.isEmpty()) {
-            screen = Screen.Walkthrough
-        }
+    // Decided once, so the take the first run itself makes, or a redraw for
+    // a new language, does not end it early.
+    var firstRun by rememberSaveable {
+        mutableStateOf(FirstRun.isDue(settingsState.onboardingCompleted, takes.isNotEmpty()))
+    }
+    if (firstRun) {
+        OnboardingScreen(
+            container = container,
+            isReplay = false,
+            onRequestRecordToggle = onRequestRecordToggle,
+            onOpenAppSettings = onOpenMicSettings,
+            onFinish = {
+                container.settings.setOnboardingCompleted(true)
+                firstRun = false
+                screen = Screen.Home
+            },
+        )
+        return
     }
 
     if (!modelReady) {
@@ -98,20 +112,18 @@ fun RootScreen(
     BackHandler(enabled = screen != Screen.Home) {
         screen = when (screen) {
             Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
-            Screen.Walkthrough -> {
-                container.settings.setOnboardingCompleted(true)
-                Screen.Home
-            }
+            Screen.Walkthrough -> Screen.Settings
             else -> Screen.Home
         }
     }
 
     when (val current = screen) {
         Screen.Walkthrough -> OnboardingScreen(
-            onFinish = {
-                container.settings.setOnboardingCompleted(true)
-                screen = Screen.Home
-            },
+            container = container,
+            isReplay = true,
+            onRequestRecordToggle = onRequestRecordToggle,
+            onOpenAppSettings = onOpenMicSettings,
+            onFinish = { screen = Screen.Settings },
         )
         Screen.Home -> HomeScreen(
             dictation = container.dictation,
