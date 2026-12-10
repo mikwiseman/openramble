@@ -278,7 +278,7 @@ struct ore_boost {
 #define ORE_VOCABULARY_SINGLE_BOOST 2.4f
 #define ORE_VOCABULARY_BOOST        6.0f
 #define ORE_VOCABULARY_DEPTH_SCALE  1.5f
-#define ORE_SPAN_ACCEPT_TOTAL_GAP  -3.5f
+#define ORE_SPAN_ACCEPT_TOTAL_GAP  -7.5f
 #define ORE_SPAN_ACCEPT_FRAME_GAP  -1.1f
 
 static size_t dec_utf8_cp(const char * s, size_t len, uint32_t * out) {
