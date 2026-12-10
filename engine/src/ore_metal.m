@@ -67,6 +67,9 @@ typedef struct {
     size_t dw_t;
     size_t bn_scale;
     size_t bn_bias;
+    int    ff1_wkind;
+    int    ff1_win;
+    size_t ff1_off;
 } mtl_block_aux;
 
 #define ORE_MTL_MAX_WEIGHT_WINS 16
@@ -89,6 +92,8 @@ typedef struct {
     size_t               c5_t_off;
     mtl_block_aux *      blocks;
     int                  n_layers;
+    int                  d_model;
+    int                  d_ff;
     int                  can_gpu_enc_proj;
 
     id<MTLComputePipelineState> gemm[WT_COUNT][EPI_COUNT];
@@ -102,8 +107,10 @@ typedef struct {
     id<MTLComputePipelineState> attn_generic;
     id<MTLComputePipelineState> glu_f16;
     id<MTLComputePipelineState> dwconv_bn_silu;
-    id<MTLComputePipelineState> prewarm;
-    id<MTLBuffer>               prewarm_buf;
+
+    pthread_mutex_t prewarm_mu;
+    id<MTLBuffer>   prewarm_buf;
+    size_t          prewarm_cap;
 
     pthread_mutex_t pos_mu;
     id<MTLBuffer>   pos_proj;
@@ -115,11 +122,13 @@ typedef struct {
 - (instancetype)init {
     self = [super init];
     if (self) {
+        pthread_mutex_init(&prewarm_mu, NULL);
         pthread_mutex_init(&pos_mu, NULL);
     }
     return self;
 }
 - (void)dealloc {
+    pthread_mutex_destroy(&prewarm_mu);
     pthread_mutex_destroy(&pos_mu);
     free(blocks);
 }
@@ -154,16 +163,21 @@ static int weight_kind(uint32_t t) {
     }
 }
 
-static id<MTLBuffer> tensor_buf(OreMetalModel * mm, const ore_tensor * t, size_t * out_off) {
+static inline int tensor_win(OreMetalModel * mm, const ore_tensor * t, size_t * out_off) {
     const size_t off = (size_t) (t->data - mm->weights_base);
     const size_t end = off + t->bytes;
     for (int i = 0; i < mm->n_wins; ++i) {
         if (off >= mm->win_start[i] && end <= mm->win_end[i]) {
             *out_off = off - mm->win_start[i];
-            return mm->weight_bufs[i];
+            return i;
         }
     }
-    return nil;
+    return -1;
+}
+
+static inline id<MTLBuffer> tensor_buf(OreMetalModel * mm, const ore_tensor * t, size_t * out_off) {
+    const int w = tensor_win(mm, t, out_off);
+    return w >= 0 ? mm->weight_bufs[w] : nil;
 }
 
 static int check_tensor_window(OreMetalModel * mm, const ore_tensor * t) {
@@ -241,6 +255,8 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         mm->device       = dev;
         mm->weights_base = base;
         mm->n_layers     = m->n_layers;
+        mm->d_model      = m->d_model;
+        mm->d_ff         = m->d_ff;
         mm->can_gpu_enc_proj = (weight_kind(m->enc_w_tensor.type) >= 0 && (m->joint_hidden % 4 == 0));
 
         mm->queue = [dev newCommandQueue];
@@ -334,9 +350,11 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         const size_t dw_bytes = (size_t) m->conv_kernel * (size_t) m->d_model * sizeof(float);
         const size_t bn_bytes = (size_t) m->d_model * sizeof(float);
         for (int l = 0; l < m->n_layers; ++l) {
-            mm->blocks[l].dw_t     = aux_off; aux_off = align_up(aux_off + dw_bytes, 256);
-            mm->blocks[l].bn_scale = aux_off; aux_off = align_up(aux_off + bn_bytes, 256);
-            mm->blocks[l].bn_bias  = aux_off; aux_off = align_up(aux_off + bn_bytes, 256);
+            mm->blocks[l].dw_t      = aux_off; aux_off = align_up(aux_off + dw_bytes, 256);
+            mm->blocks[l].bn_scale  = aux_off; aux_off = align_up(aux_off + bn_bytes, 256);
+            mm->blocks[l].bn_bias   = aux_off; aux_off = align_up(aux_off + bn_bytes, 256);
+            mm->blocks[l].ff1_wkind = weight_kind(m->blocks[l].ff1_l1.type);
+            mm->blocks[l].ff1_win   = tensor_win(mm, &m->blocks[l].ff1_l1, &mm->blocks[l].ff1_off);
         }
         mm->aux = [dev newBufferWithLength:aux_off options:MTLResourceStorageModeShared];
         if (!mm->aux) return NULL;
@@ -372,8 +390,6 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         mm->attn_generic   = make_pipeline(dev, mm->library, "rel_pos_attn_generic");
         mm->glu_f16        = make_pipeline(dev, mm->library, "glu_f16");
         mm->dwconv_bn_silu = make_pipeline(dev, mm->library, "dwconv_bn_silu_f16");
-        mm->prewarm        = make_pipeline(dev, mm->library, "ore_prewarm");
-        mm->prewarm_buf    = [dev newBufferWithLength:4096 options:MTLResourceStorageModePrivate];
         if (!mm->pre_conv0 || !mm->pre_dw || !mm->ln_f32_to_f16 || !mm->ln_chain || !mm->ln_final ||
             !mm->attn_hd128 || !mm->attn_generic || !mm->glu_f16 || !mm->dwconv_bn_silu) {
             return NULL;
@@ -478,7 +494,73 @@ void ore_metal_session_trim(ore_metal_session * ms_handle, int trim_model_cache)
             mm->pos_proj = nil;
             mm->pos_cap  = 0;
             pthread_mutex_unlock(&mm->pos_mu);
+            pthread_mutex_lock(&mm->prewarm_mu);
+            mm->prewarm_buf = nil;
+            mm->prewarm_cap = 0;
+            pthread_mutex_unlock(&mm->prewarm_mu);
         }
+    }
+}
+
+#define ORE_MTL_PREWARM_M    128u
+#define ORE_MTL_PREWARM_REPS 36
+
+static int ensure_prewarm_scratch(OreMetalModel * mm, size_t need, id<MTLBuffer> __strong * out_buf) {
+    pthread_mutex_lock(&mm->prewarm_mu);
+    if (need > mm->prewarm_cap || !mm->prewarm_buf) {
+        size_t alloc_sz = align_up(need, 4096);
+        id<MTLBuffer> nb = [mm->device newBufferWithLength:alloc_sz options:MTLResourceStorageModePrivate];
+        if (nb) {
+            mm->prewarm_buf = nb;
+            mm->prewarm_cap = alloc_sz;
+        }
+    }
+    id<MTLBuffer> buf = (mm->prewarm_cap >= need) ? mm->prewarm_buf : nil;
+    pthread_mutex_unlock(&mm->prewarm_mu);
+    *out_buf = buf;
+    return buf != nil;
+}
+
+static size_t prewarm_a_bytes(const OreMetalModel * mm) {
+    return align_up((size_t) ORE_MTL_PREWARM_M * (size_t) mm->d_model * sizeof(uint16_t), 256);
+}
+
+static size_t prewarm_total_bytes(const OreMetalModel * mm) {
+    const size_t a_bytes = prewarm_a_bytes(mm);
+    const size_t y_bytes = align_up((size_t) ORE_MTL_PREWARM_M * (size_t) mm->d_ff * sizeof(uint16_t), 256);
+    return align_up(a_bytes + y_bytes, 4096);
+}
+
+void ore_metal_session_wake(ore_metal_session * ms_handle) {
+    if (!ms_handle) return;
+    @autoreleasepool {
+        OreMetalSession * ms = (__bridge OreMetalSession *) ms_handle;
+        OreMetalModel * mm = ms->mm;
+        if (!mm || !mm->queue || !mm->blocks || mm->n_layers <= 0 || mm->d_model <= 0 || mm->d_ff <= 0) return;
+        const mtl_block_aux * b = &mm->blocks[0];
+        if (b->ff1_wkind < 0 || b->ff1_wkind >= WT_COUNT || b->ff1_win < 0 || b->ff1_win >= mm->n_wins) return;
+        id<MTLComputePipelineState> pso = mm->gemm[b->ff1_wkind][EPI_SILU_HALF];
+        id<MTLBuffer> wbuf = mm->weight_bufs[b->ff1_win];
+        if (!pso || !wbuf) return;
+        const size_t a_bytes = prewarm_a_bytes(mm);
+        id<MTLBuffer> buf = nil;
+        if (!ensure_prewarm_scratch(mm, prewarm_total_bytes(mm), &buf)) return;
+        id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
+        if (!cmd) return;
+        id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
+        if (!enc) return;
+        const uint32_t N = (uint32_t) ORE_MIN(mm->d_ff, 64);
+        mtl_gemm_params p = { 1u, N, (uint32_t) mm->d_model, N, 0u };
+        [enc setComputePipelineState:pso];
+        [enc setBuffer:buf  offset:0           atIndex:0];
+        [enc setBuffer:wbuf offset:b->ff1_off  atIndex:1];
+        [enc setBuffer:buf  offset:a_bytes     atIndex:2];
+        [enc setBuffer:buf  offset:0           atIndex:3];
+        [enc setBuffer:buf  offset:0           atIndex:4];
+        [enc setBytes:&p length:sizeof(p) atIndex:5];
+        [enc dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
+        [enc endEncoding];
+        [cmd commit];
     }
 }
 
@@ -487,16 +569,34 @@ void ore_metal_session_prewarm(ore_metal_session * ms_handle) {
     @autoreleasepool {
         OreMetalSession * ms = (__bridge OreMetalSession *) ms_handle;
         OreMetalModel * mm = ms->mm;
-        if (!mm || !mm->queue || !mm->prewarm || !mm->prewarm_buf || mm->n_wins <= 0 || !mm->weight_bufs[0]) return;
+        if (!mm || !mm->queue || !mm->blocks || mm->n_layers <= 0 || mm->d_model <= 0 || mm->d_ff <= 0) return;
+        const size_t a_bytes = prewarm_a_bytes(mm);
+        id<MTLBuffer> buf = nil;
+        if (!ensure_prewarm_scratch(mm, prewarm_total_bytes(mm), &buf)) return;
         id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
         if (!cmd) return;
         id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
         if (!enc) return;
-        [enc setComputePipelineState:mm->prewarm];
-        [enc setBuffer:mm->weight_bufs[0] offset:0 atIndex:0];
-        [enc setBuffer:mm->prewarm_buf offset:0 atIndex:1];
-        for (int k = 0; k < 24; ++k) {
-            [enc dispatchThreadgroups:MTLSizeMake(128, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+        const uint32_t M = ORE_MTL_PREWARM_M;
+        const uint32_t N = (uint32_t) mm->d_ff;
+        const uint32_t K = (uint32_t) mm->d_model;
+        mtl_gemm_params p = { M, N, K, N, 0u };
+        const MTLSize grid = MTLSizeMake((N + 63u) / 64u, (M + 31u) / 32u, 1);
+        const MTLSize tpg  = MTLSizeMake(128, 1, 1);
+        for (int k = 0; k < ORE_MTL_PREWARM_REPS; ++k) {
+            const mtl_block_aux * b = &mm->blocks[k % mm->n_layers];
+            if (b->ff1_wkind < 0 || b->ff1_wkind >= WT_COUNT || b->ff1_win < 0 || b->ff1_win >= mm->n_wins) continue;
+            id<MTLComputePipelineState> pso = mm->gemm[b->ff1_wkind][EPI_SILU_HALF];
+            id<MTLBuffer> wbuf = mm->weight_bufs[b->ff1_win];
+            if (!pso || !wbuf) continue;
+            [enc setComputePipelineState:pso];
+            [enc setBuffer:buf  offset:0          atIndex:0];
+            [enc setBuffer:wbuf offset:b->ff1_off atIndex:1];
+            [enc setBuffer:buf  offset:a_bytes    atIndex:2];
+            [enc setBuffer:buf  offset:0          atIndex:3];
+            [enc setBuffer:buf  offset:0          atIndex:4];
+            [enc setBytes:&p length:sizeof(p) atIndex:5];
+            [enc dispatchThreadgroups:grid threadsPerThreadgroup:tpg];
         }
         [enc endEncoding];
         [cmd commit];

@@ -429,6 +429,67 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertNil(weakState)
     }
 
+    // MARK: - GPU keep-awake lifecycle
+
+    /// GPU keep-awake runs only while `.listening`, hands off to key-up
+    /// prewarm on `.transcribing`, and does zero work while `.idle`.
+    func testGPUKeepAwakeRunsOnlyWhileListeningAndPrewarmsAtKeyUp() async throws {
+        let spy = SpyGPURecognizer()
+        harness.recognizer = spy
+        try harness.installModelMarker()
+        await capture.setDuration(1.0)
+        let state = harness.makeState()
+        state.gpuKeepAwakeInterval = .milliseconds(25)
+        await state.refreshModelState()
+        try await waitFor("engine ready") { state.isDictationReady }
+
+        // At rest before any take: strictly zero GPU calls.
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(spy.wakeCount, 0)
+        XCTAssertEqual(spy.prewarmCount, 0)
+
+        // While holding key (.listening): immediate wake + periodic ticks.
+        monitor.onPress?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+        try await waitFor("multiple wake pulses while listening") { spy.wakeCount >= 3 }
+        XCTAssertEqual(spy.prewarmCount, 0)
+
+        // On key-up (.transcribing -> .idle): prewarm fires once and wake stops.
+        monitor.onRelease?()
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        XCTAssertEqual(spy.prewarmCount, 1)
+
+        let wakesAtIdle = spy.wakeCount
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(spy.wakeCount, wakesAtIdle, "idle app must never fire GPU wakeups")
+        XCTAssertEqual(spy.prewarmCount, 1)
+    }
+
+    /// Cancelling a take with Escape stops the listening GPU keep-awake
+    /// immediately without triggering key-up prewarm or idle wakes.
+    func testGPUKeepAwakeStopsOnCancelWithZeroIdleActivity() async throws {
+        let spy = SpyGPURecognizer()
+        harness.recognizer = spy
+        try harness.installModelMarker()
+        await capture.setDuration(1.0)
+        let state = harness.makeState()
+        state.gpuKeepAwakeInterval = .milliseconds(25)
+        await state.refreshModelState()
+        try await waitFor("engine ready") { state.isDictationReady }
+
+        monitor.onPress?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+        try await waitFor("initial wake pulse") { spy.wakeCount >= 1 }
+
+        monitor.onEscape?()
+        try await waitFor("dictation cancelled") { state.dictationState == .idle }
+        XCTAssertEqual(spy.prewarmCount, 0)
+
+        let wakesAtIdle = spy.wakeCount
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(spy.wakeCount, wakesAtIdle, "cancelled take must not leave GPU keep-awake running")
+    }
+
     // MARK: - Auxiliary
 
     /// Application with permissions granted and model decomposed.
@@ -484,5 +545,39 @@ final class AppStateIdleTests: XCTestCase {
     /// The life of the object here is set by a regular function.
     private func autoreleasepoolAsync(_ body: () async throws -> Void) async rethrows {
         try await body()
+    }
+}
+
+private final class SpyGPURecognizer: DictationRecognizing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _wakeCount = 0
+    private var _prewarmCount = 0
+    private var _prepared = false
+
+    var wakeCount: Int { lock.withLock { _wakeCount } }
+    var prewarmCount: Int { lock.withLock { _prewarmCount } }
+
+    var isPrepared: Bool { get async { lock.withLock { _prepared } } }
+    var isBusy: Bool { get async { false } }
+
+    func prepare(modelDirectory _: URL) async throws { lock.withLock { _prepared = true } }
+    func warmUpInference() async throws {}
+    func unload() async { lock.withLock { _prepared = false } }
+    func unloadIfIdle() async -> Bool { false }
+
+    func transcribe(fileURL _: URL) async throws -> ASRResult {
+        ASRResult(text: "hello", audioDuration: 1.0, processingDuration: 0.01)
+    }
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        ASRResult(text: "hello", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
+    }
+
+    nonisolated func wakeGPUImmediately() {
+        lock.withLock { _wakeCount += 1 }
+    }
+
+    nonisolated func prewarmGPUImmediately() {
+        lock.withLock { _prewarmCount += 1 }
     }
 }

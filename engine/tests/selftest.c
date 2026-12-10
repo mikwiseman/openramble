@@ -616,7 +616,8 @@ static void test_greek_final_sigma(void) {
 }
 
 static void test_decoder_lstm_and_prewarm(void) {
-    // NULL prewarm must be a safe no-op.
+    // NULL wake/prewarm must be safe no-ops.
+    ore_session_wake_gpu(NULL);
     ore_session_prewarm_gpu(NULL);
 
     // Non-zero LSTM weights across 2 layers with 4*H = 1024 rows so the
@@ -1045,6 +1046,11 @@ static void test_vad_api(void) {
 
     ore_session * s = ore_session_open(&m, 1);
     CHECK(s != NULL, "vad: session open failed");
+    ore_session_wake_gpu(s);
+    ore_session_prewarm_gpu(s);
+    ore_session_trim(s);
+    ore_session_wake_gpu(s);
+    ore_session_prewarm_gpu(s);
 
     // Without VAD head: has_vad == 0, vad_probs returns ORE_ERR_INVALID.
     CHECK(ore_model_has_vad(&m) == 0, "vad: model without head must report 0");

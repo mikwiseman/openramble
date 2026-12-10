@@ -496,11 +496,21 @@ public final class AppState: ObservableObject {
     /// the pause that is a take; the foreground role, held for the same span,
     /// does not. See `TakeTaskRole`.
     private var takeTaskRole = TakeTaskRole()
+    /// Periodic single-threadgroup GPU keep-awake while `.listening` so IOGPU
+    /// never drops into deep sleep mid-take. Cancelled on every other state so
+    /// idle GPU activity is strictly zero.
+    private var gpuKeepAwakeTask: Task<Void, Never>?
+    /// Interval between listening GPU keep-awake pulses (internal for tests).
+    var gpuKeepAwakeInterval: Duration = .milliseconds(500)
 
     // Shown in the interface.
     @Published public private(set) var dictationState: DictationState = .idle {
         didSet {
             guard oldValue != dictationState else { return }
+            if dictationState != .listening {
+                gpuKeepAwakeTask?.cancel()
+                gpuKeepAwakeTask = nil
+            }
             if dictationState == .idle {
                 if let activity = dictationActivity {
                     ProcessInfo.processInfo.endActivity(activity)
@@ -519,7 +529,9 @@ public final class AppState: ObservableObject {
                 diagnostics.record(.dictationIdle)
                 evaluateVoiceUpgradeOffer()
             case .preparing: diagnostics.record(.dictationPreparing)
-            case .listening: diagnostics.record(.dictationListening)
+            case .listening:
+                startGPUKeepAwake()
+                diagnostics.record(.dictationListening)
             case .transcribing:
                 transcriber?.prewarmGPUImmediately()
                 diagnostics.record(.dictationTranscribing)
@@ -530,6 +542,23 @@ public final class AppState: ObservableObject {
                 // synchronously, inside the target: while one waits on the
                 // other, both stall. The new paste ends that watch anyway.
                 editWatcher.cancel()
+            }
+        }
+    }
+
+    private func startGPUKeepAwake() {
+        gpuKeepAwakeTask?.cancel()
+        transcriber?.wakeGPUImmediately()
+        let interval = gpuKeepAwakeInterval
+        guard interval > .zero else {
+            gpuKeepAwakeTask = nil
+            return
+        }
+        gpuKeepAwakeTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self, self.dictationState == .listening else { break }
+                self.transcriber?.wakeGPUImmediately()
             }
         }
     }
@@ -1691,6 +1720,7 @@ public final class AppState: ObservableObject {
         // after the death of the owner: a weak link inside saves from falling, but
         // not from waking up.
         permissionTimer?.invalidate()
+        gpuKeepAwakeTask?.cancel()
         engineWarmupTask?.cancel()
         engineWarmupRetryTask?.cancel()
         idleUnloadTask?.cancel()

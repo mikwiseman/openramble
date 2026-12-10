@@ -36,7 +36,10 @@ public protocol DictationRecognizing: Sendable {
     func unloadIfIdle() async -> Bool
     /// Words the person taught, for a recognizer that can lean toward them.
     func setVocabulary(_ terms: [String]) async
-    /// Fires a non-blocking GPU wake-up at key-up so IOGPU wakeup overlaps
+    /// Fires a tiny non-blocking GPU pulse while listening so IOGPU stays awake
+    /// during active speech without background activity at rest.
+    nonisolated func wakeGPUImmediately()
+    /// Fires a non-blocking GPU compute ramp at key-up so peak P-state overlaps
     /// microphone freeze before recognition begins.
     nonisolated func prewarmGPUImmediately()
     /// Lightweight neural VAD check for verifying whether low-energy post-cut
@@ -54,6 +57,8 @@ extension DictationRecognizing {
     public var idleDuration: Duration? { get async { nil } }
 
     public func setVocabulary(_ terms: [String]) async {}
+
+    public nonisolated func wakeGPUImmediately() {}
 
     public nonisolated func prewarmGPUImmediately() {}
 
