@@ -287,4 +287,29 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(kept.panelWidth)
         XCTAssertEqual(kept.accessibilityLabel, "Kept in History. ⌃⌘V pastes it.")
     }
+
+    // MARK: - Long-take elapsed timer
+
+    func testElapsedTimerAppearsOnlyAfterTenSecondsAndSailsPastTenMinutes() {
+        XCTAssertNil(content(.listening, elapsed: 0).elapsedTimer)
+        XCTAssertNil(content(.listening, elapsed: 9.9).elapsedTimer)
+        XCTAssertNil(content(.listening, elapsed: 10.0).elapsedTimer)
+
+        XCTAssertEqual(content(.listening, elapsed: 10.5).elapsedTimer, "00:10")
+        XCTAssertEqual(content(.listening, elapsed: 11.0).elapsedTimer, "00:11")
+        XCTAssertEqual(content(.listening, elapsed: 65.0).elapsedTimer, "01:05")
+        XCTAssertEqual(content(.listening, elapsed: 600.0).elapsedTimer, "10:00")
+        XCTAssertEqual(content(.listening, elapsed: 605.0).elapsedTimer, "10:05")
+        XCTAssertEqual(content(.listening, elapsed: 3_600.0).elapsedTimer, "1:00:00")
+        XCTAssertEqual(content(.listening, elapsed: 3_725.0).elapsedTimer, "1:02:05")
+
+        // Hands-free and transcribing long takes keep the timer visible
+        XCTAssertEqual(
+            content(.listening, elapsed: 612, handsFreeFinishKey: "Right Command").elapsedTimer,
+            "10:12"
+        )
+        XCTAssertEqual(content(.transcribing, elapsed: 612, hasLingered: true).elapsedTimer, "10:12")
+        XCTAssertNil(content(.transcribing, elapsed: 612, isWaitingForEngine: true).elapsedTimer)
+        XCTAssertNil(content(.preparing, elapsed: 20).elapsedTimer)
+    }
 }
