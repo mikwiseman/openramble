@@ -16,7 +16,7 @@
 // inside a Hebrew sentence reads as it was written.
 
 // Names spelled like ordinary words, which a label would otherwise lowercase.
-const NAMES = new Set(["English", "Russian", "European", "Windows", "Linux"]);
+const NAMES = new Set(["English", "Russian", "European", "Windows", "Linux", "X11"]);
 // Names of two words, each spelled like an ordinary word.
 const PHRASES = ["OpenRamble Voice", "Clean Verbatim"];
 

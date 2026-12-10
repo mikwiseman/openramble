@@ -171,7 +171,6 @@ class StringsTest {
             "settings_paragraphs_note",
             "settings_corrections_note",
             "guide_clean_body",
-            "onboarding_words_tip",
         )
         for ((folder, strings) in translations + ("values" to english)) {
             for (name in naming) {

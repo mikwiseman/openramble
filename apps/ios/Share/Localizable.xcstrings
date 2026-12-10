@@ -1096,7 +1096,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ok"
+            "value" : "færdig"
           }
         },
         "de" : {
@@ -1114,7 +1114,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "aceptar"
+            "value" : "listo"
           }
         },
         "et" : {
@@ -1156,7 +1156,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fine"
+            "value" : "fatto"
           }
         },
         "lt" : {
@@ -1192,13 +1192,13 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ok"
+            "value" : "pronto"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ok"
+            "value" : "gata"
           }
         },
         "ru" : {

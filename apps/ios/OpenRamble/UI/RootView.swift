@@ -1,24 +1,30 @@
 import SwiftUI
 
-/// The model first, then the walkthrough on a new install, then the page of takes.
+/// A new install meets the first run, which starts the model's download on its
+/// first screen; anyone else meets the download, if the model is missing, and
+/// then the page of takes.
 struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
+    @AppStorage(IOSOnboardingFlowView.waitsOnKeyboardKey) private var waitsOnKeyboard = false
     @State private var showingWalkthrough = false
 
     var body: some View {
         ZStack {
-            if !setup.isReady {
-                SetupView()
-                    .transition(.opacity)
-            } else if showingWalkthrough {
-                IOSOnboardingFlowView {
+            if showingWalkthrough {
+                IOSOnboardingFlowView(
+                    initialStep: waitsOnKeyboard ? .keyboard : .welcome,
+                    isReplay: onboardingCompleted
+                ) {
                     onboardingCompleted = true
                     showingWalkthrough = false
                 }
                 .transition(.opacity)
+            } else if !setup.isReady {
+                SetupView()
+                    .transition(.opacity)
             } else {
                 HomeView()
                     .transition(.opacity)
@@ -28,14 +34,12 @@ struct RootView: View {
         .tint(Bauspiel.Palette.ink)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: setup.isReady)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: showingWalkthrough)
-        .onChange(of: setup.isReady, initial: true) { _, ready in
-            guard ready else { return }
-            if IOSOnboardingPolicy.shouldShowWalkthrough(
+        .onAppear {
+            showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,
-                existingTakeCount: store.takes.count
-            ) {
-                showingWalkthrough = true
-            }
+                existingTakeCount: store.takes.count,
+                waitsOnKeyboard: waitsOnKeyboard
+            )
         }
     }
 }

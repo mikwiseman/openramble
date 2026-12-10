@@ -36,6 +36,7 @@ test("a label is lowercase, and a name keeps its capitals", () => {
   assert.equal(labelCase("About Clean Verbatim"), "about Clean Verbatim");
   assert.equal(labelCase("English and Russian"), "English and Russian");
   assert.equal(labelCase("Start with Windows"), "start with Windows");
+  assert.equal(labelCase("Switch to an X11 session"), "switch to an X11 session");
   assert.equal(labelCase("Right Ctrl"), "right ctrl");
   assert.equal(labelCase("Загрузить", "ru"), "загрузить");
   assert.equal(labelCase("Руководство по OpenRamble", "ru"), "руководство по OpenRamble");
@@ -56,7 +57,7 @@ test("a value goes into its named place, as it was written", () => {
 
 test("a label lowercases its own words and not the values put into it", () => {
   const say = words(page("en", {}));
-  assert.equal(say.label("wizard.continueDownload", { size: "639 MB" }), labelCase(english["wizard.continueDownload"]).replace("{size}", "639 MB"));
+  assert.equal(say.label("wizard.getStartedSize", { size: "639 MB" }), "get started · 639 MB");
   assert.match(say.label("take.copied", { shortcut: "Ctrl+V" }), /Ctrl\+V/);
   assert.equal(say.label("take.listening"), "listening");
 });
@@ -168,7 +169,7 @@ test("every string a page names is in the table", () => {
   // In the script: say.say("id"), say.label("id"), say.into(node, "id").
   for (const [, id] of pages.matchAll(/say\.(?:say|label|count)\(\s*"([^"]+)"/g)) named.add(id);
   for (const [, id] of pages.matchAll(/say\.into\([^,]+,\s*"([^"]+)"/g)) named.add(id);
-  // Anywhere: a quoted id of one of the table's groups, as in "wizard.needTry".
+  // Anywhere: a quoted id of one of the table's groups, as in "wizard.sayFirst".
   for (const [, id] of pages.matchAll(new RegExp(`"((?:${groups.join("|")})\\.[A-Za-z0-9.]+)"`, "g"))) named.add(id);
 
   assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the pages`);

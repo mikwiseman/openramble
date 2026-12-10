@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -47,9 +46,10 @@ import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
 /**
- * First screen before the speech model is installed:
- * two words, one sentence, the download button, and the iconic red record block
- * already under the thumb (pressing either starts the download).
+ * The screen for a speech model that is missing after the first run (it was
+ * removed in Settings): two words, one sentence, the download button, and the
+ * iconic red record block already under the thumb (pressing either starts the
+ * download). A fresh install gets its model inside the first run instead.
  */
 @Composable
 fun SetupScreen(
@@ -58,39 +58,9 @@ fun SetupScreen(
 ) {
     val palette = BauspielPaletteCurrent
     val phase by setup.phase.collectAsState()
-    val pace = remember { DownloadPace() }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val context = LocalContext.current
     val downloadLabel = stringResource(R.string.setup_download, DownloadPace.megabytes(setup.byteCount))
 
-    val isDownloading = phase is ModelPhase.Downloading || phase is ModelPhase.Verifying
-    DisposableEffect(isDownloading) {
-        val window = (context as? Activity)?.window
-        if (isDownloading) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
-
-    LaunchedEffect(phase) {
-        when (val p = phase) {
-            is ModelPhase.Downloading -> {
-                val now = System.currentTimeMillis()
-                nowMs = now
-                pace.note(p.received, now)
-            }
-            else -> pace.reset()
-        }
-    }
-
-    LaunchedEffect(isDownloading) {
-        while (isDownloading) {
-            delay(1_000L)
-            nowMs = System.currentTimeMillis()
-        }
-    }
+    KeepScreenOn(phase is ModelPhase.Downloading || phase is ModelPhase.Verifying)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,10 +93,8 @@ fun SetupScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            when (val p = phase) {
-                ModelPhase.Checking, ModelPhase.Removing, is ModelPhase.Ready -> {
-                    WritingDots(dotSize = 6.dp)
-                }
+            ModelProgress(phase)
+            when (phase) {
                 ModelPhase.Absent -> {
                     InkButton(
                         text = downloadLabel,
@@ -136,52 +104,13 @@ fun SetupScreen(
                     QuietButton(text = stringResource(R.string.guide_title), onClick = onOpenGuide)
                 }
                 is ModelPhase.Downloading -> {
-                    val fraction = if (p.total > 0L) p.received.toFloat() / p.total.toFloat() else 0f
-                    val stalled = pace.isStalled(nowMs)
-                    val eta = if (stalled) {
-                        stringResource(R.string.setup_waiting_network)
-                    } else {
-                        pace.minutesLeft(p.total, nowMs)?.let { Wording.minutesLeft(context.resources, it) }
-                    }
-                    ProgressBlocks(fraction = fraction, stalled = stalled)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.setup_progress,
-                            DownloadPace.megabytesReceived(p.received),
-                            DownloadPace.megabytes(p.total),
-                        ),
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.grey,
-                    )
-                    if (eta != null) {
-                        Text(
-                            text = eta,
-                            style = Bauspiel.Typography.meta.textStyle(),
-                            color = palette.grey,
-                        )
-                    }
                     QuietButton(text = stringResource(R.string.action_cancel), onClick = { setup.cancelDownload() })
                 }
-                ModelPhase.Verifying -> {
-                    WritingDots(dotSize = 6.dp)
-                    Text(
-                        text = labelResource(R.string.setup_checking),
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = palette.ink,
-                    )
-                }
                 is ModelPhase.Failed -> {
-                    SignView(BauspielSign.NEEDS_YOU, size = 24.dp)
-                    Text(
-                        text = stringResource(Wording.modelFailure(p.reason)),
-                        style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.ink,
-                        textAlign = TextAlign.Center,
-                    )
                     Spacer(Modifier.height(4.dp))
                     InkButton(text = stringResource(R.string.action_try_again), onClick = { setup.download() })
                 }
+                ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
             }
         }
 
@@ -198,5 +127,117 @@ fun SetupScreen(
             contentDesc = downloadLabel,
             modifier = Modifier.padding(bottom = 8.dp),
         )
+    }
+}
+
+/**
+ * Where the speech model stands, shared by this screen and the first run:
+ * blue blocks, megabytes and the time left while it downloads, the check
+ * after it, or what went wrong. Nothing while it is absent.
+ */
+@Composable
+fun ModelProgress(
+    phase: ModelPhase,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+    val pace = remember { DownloadPace() }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val isDownloading = phase is ModelPhase.Downloading
+
+    LaunchedEffect(phase) {
+        when (val p = phase) {
+            is ModelPhase.Downloading -> {
+                val now = System.currentTimeMillis()
+                nowMs = now
+                pace.note(p.received, now)
+            }
+            else -> pace.reset()
+        }
+    }
+
+    LaunchedEffect(isDownloading) {
+        while (isDownloading) {
+            delay(1_000L)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+
+    val textAlign = if (horizontalAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
+    Column(
+        horizontalAlignment = horizontalAlignment,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier,
+    ) {
+        when (phase) {
+            ModelPhase.Absent -> Unit
+            ModelPhase.Checking, ModelPhase.Removing, is ModelPhase.Ready -> {
+                WritingDots(dotSize = 6.dp)
+            }
+            is ModelPhase.Downloading -> {
+                val fraction = if (phase.total > 0L) phase.received.toFloat() / phase.total.toFloat() else 0f
+                val stalled = pace.isStalled(nowMs)
+                val eta = if (stalled) {
+                    stringResource(R.string.setup_waiting_network)
+                } else {
+                    pace.minutesLeft(phase.total, nowMs)?.let { Wording.minutesLeft(context.resources, it) }
+                }
+                ProgressBlocks(fraction = fraction, stalled = stalled)
+                Column(horizontalAlignment = horizontalAlignment) {
+                    Text(
+                        text = stringResource(
+                            R.string.setup_progress,
+                            DownloadPace.megabytesReceived(phase.received),
+                            DownloadPace.megabytes(phase.total),
+                        ),
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.grey,
+                    )
+                    if (eta != null) {
+                        Text(
+                            text = eta,
+                            style = Bauspiel.Typography.meta.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                }
+            }
+            ModelPhase.Verifying -> {
+                WritingDots(dotSize = 6.dp)
+                Text(
+                    text = labelResource(R.string.setup_checking),
+                    style = Bauspiel.Typography.smallLabel.textStyle(),
+                    color = palette.ink,
+                )
+            }
+            is ModelPhase.Failed -> {
+                SignView(BauspielSign.NEEDS_YOU, size = 24.dp)
+                Text(
+                    text = stringResource(Wording.modelFailure(phase.reason)),
+                    style = Bauspiel.Typography.body.textStyle(),
+                    color = palette.ink,
+                    textAlign = textAlign,
+                )
+            }
+        }
+    }
+}
+
+/** Keeps the screen awake while [active]: a phone that sleeps mid-download pauses it. */
+@Composable
+fun KeepScreenOn(active: Boolean) {
+    val context = LocalContext.current
+    DisposableEffect(active) {
+        val window = (context as? Activity)?.window
+        if (active) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            if (active) {
+                window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
     }
 }
