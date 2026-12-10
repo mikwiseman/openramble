@@ -1047,8 +1047,11 @@ static int tok_seq_equal(const beam_tok_node * nodes, int a, int b) {
     return a == b;
 }
 
+// Standard transducer per-token reward (+0.35 nats/token): preserves total
+// log-prob units for prune_margin while offsetting TDT's bias toward shorter
+// blank-heavy deletions without letting a losing blank jump past frame 0.
 static float beam_norm_score(const beam_hyp * h) {
-    return h->score / (float) (h->n_toks + 1);
+    return h->score + 0.35f * (float) h->n_toks;
 }
 
 // Sort descending by length-normalized score, merge identical token sequences

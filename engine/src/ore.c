@@ -472,7 +472,7 @@ void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out,
     out->peak       = pk;
     out->floor      = fl;
     out->active     = act;
-    out->dr_db      = 20.0f * log10f((act + 1e-7f) / (fl + 1e-7f));
+    out->dr_db      = (20.0f / 2.302585093f) * logf((act + 1e-7f) / (fl + 1e-7f));
     out->n_voiced   = nv;
     out->voiced_rms = nv > 0 ? sqrtf((float) (vsq / (double) nv)) : 0.0f;
     free(sorted);
