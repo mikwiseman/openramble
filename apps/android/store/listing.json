@@ -7,5 +7,5 @@
   "websiteUrl": "https://waiwai.is/ramble",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "OpenRamble 1.2.0:\n• A new first run: one task per screen, and Android's own questions drawn before they appear\n• Names in your dictionary come out right when they are heard as split words, with a hyphen or as a number: \"anti-gravity\" becomes Antigravity\n• Everything stays on your phone"
+  "releaseNotesEnUs": "OpenRamble 1.2.1:\n• Clear speech no longer comes back empty: a sentence said twice, a short or soft start, and the first word of a longer take are all kept\n• A new first run: one task per screen, and Android's own questions drawn before they appear\n• Names in your dictionary come out right when they are heard as split words, with a hyphen or as a number: \"anti-gravity\" becomes Antigravity\n• Everything stays on your phone"
 }

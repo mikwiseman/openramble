@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.55.1</title>
-      <pubDate>Thu, 10 Dec 2026 15:56:41 +0300</pubDate>
-      <sparkle:version>114</sparkle:version>
-      <sparkle:shortVersionString>0.55.1</sparkle:shortVersionString>
+      <title>0.55.2</title>
+      <pubDate>Thu, 10 Dec 2026 17:21:44 +0300</pubDate>
+      <sparkle:version>115</sparkle:version>
+      <sparkle:shortVersionString>0.55.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.55.1&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.1 fixes cases where clear speech returned &amp;quot;Nothing was recognized. The recording is in History.&amp;quot; or dropped part of what you said.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Repeated phrases now come through.** Saying the same sentence twice in one take could cause the speech model to return nothing, or to drop the repeated clause inside a longer dictation. When a recording contains your voice but returns no words, the engine now splits at the quietest pause and recognizes each part cleanly. When a longer take leaves a gap of more than two seconds where your voice is still active, the engine recognizes that stretch and puts the words in order.&lt;/li&gt;&lt;li&gt;**Short and soft starts are recovered.** Brief dictations and phrases that begin quietly no longer return empty when you speak close to the microphone. Silence, steady room noise, clicks, and distant background chatter stay ignored.&lt;/li&gt;&lt;li&gt;**Skipped starts on longer takes are caught.** If a blank skip passes over the first word on a recording longer than two seconds, the engine now rescans frame by frame and keeps the full phrase.&lt;/li&gt;&lt;li&gt;**Beam search keeps the whole sentence.** When beam search is enabled, a losing blank branch can no longer borrow a spoken word&amp;#x27;s length and jump past the rest of the sentence.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.1/OpenRamble-0.55.1.dmg" length="13061723" type="application/octet-stream" sparkle:edSignature="ouUhazhJBe63kT1Znm6ItpExdYmtnHyrl9p+5GPN9/Rp0Ga49/epI9bcSPn0covRBeoilJWqEKgSqMvt/7DECA==" />
+      <description>&lt;h2&gt;OpenRamble 0.55.2&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.2 finishes a take a little sooner when another app is in front.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;The last step runs on the fast cores. OpenRamble lives in the menu bar, so macOS never treats it as the app in front. After the pause that a take is, macOS started part of the recognition on its slower, power-saving cores. While a take is recognized, OpenRamble now tells macOS it is the app in front, and gives that back when the take ends. On an M4 Pro this saved about 6 ms on a 2-second take and about 18 ms on 8 and 16 seconds.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.2/OpenRamble-0.55.2.dmg" length="13062781" type="application/octet-stream" sparkle:edSignature="M07oNvO4oLDsKQAnsnoGFuqGq1W8cEnuhdsHv7lIV6ITYIxCMrD4t5XDjNjiLmqDqts/LtXKSXYS/1RTKUNNCQ==" />
     </item>
   </channel>
 </rss>
