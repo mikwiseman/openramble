@@ -183,4 +183,181 @@ final class ContextGateAndPackTests: XCTestCase {
         let pipeline = TextPipeline(context: DictationContext(fieldTerms: ["Qwen"], useBuiltInPack: true))
         XCTAssertEqual(pipeline.process("Check `queen` in /tmp/codecs/file.txt.").text, "Check `queen` in /tmp/codecs/file.txt.")
     }
+
+    // MARK: - Short-name safety rule & acoustic span verification
+
+    func testShortNameSafetyRuleRequiresSecondSignForPlainThreeOrFourLetterNames() {
+        for name in ["Qwen", "Rust", "Vite", "Deno", "CUDA", "LLVM"] {
+            XCTAssertTrue(ContextTermResolver.requiresSecondSignForShortName(name), "\(name) must require second sign")
+        }
+        for exempt in ["iOS", "macOS", "gRPC", "OpenAI", "GPT4", "Q4", "Claude", "Codex", "Swift"] {
+            XCTAssertFalse(ContextTermResolver.requiresSecondSignForShortName(exempt), "\(exempt) must not trigger 3-4 letter rule")
+        }
+
+        // Without any second sign, bare 3-4 letter names stay untouched.
+        let general = TextPipeline(context: Self.packContext)
+        XCTAssertEqual(general.process("Use cuda for the project.").text, "Use cuda for the project.")
+        XCTAssertEqual(general.process("Run groq for the task.").text, "Run groq for the task.")
+        XCTAssertEqual(general.process("Try tmux later.").text, "Try tmux later.")
+
+        // With a second sign (screen term, code editor app category, or lexical technical anchor), they rewrite.
+        let withScreen = TextPipeline(context: DictationContext(fieldTerms: ["CUDA"], useBuiltInPack: true))
+        XCTAssertEqual(withScreen.process("Use cuda for the project.").text, "Use CUDA for the project.")
+
+        let inEditor = TextPipeline(context: DictationContext(appCategory: .codeEditor, useBuiltInPack: true))
+        XCTAssertEqual(inEditor.process("Use cuda for the project.").text, "Use CUDA for the project.")
+
+        XCTAssertEqual(
+            general.process("Use cuda on the GPU.").text,
+            "Use CUDA on the GPU."
+        )
+    }
+
+    func testAcousticVerificationAcceptsWithinMarginRejectsOutsideAndSkipsCaseOnly() {
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            var calls = 0
+            func inc() { lock.withLock { calls += 1 } }
+        }
+
+        let withField = TextPipeline(context: DictationContext(fieldTerms: ["Qwen"], useBuiltInPack: true))
+        let timed = [
+            TimedWordSpan(text: "Try", startMs: 0, endMs: 180),
+            TimedWordSpan(text: "Queen", startMs: 200, endMs: 620),
+            TimedWordSpan(text: "next.", startMs: 640, endMs: 920),
+        ]
+
+        // Within same-script margin (-2.4 >= -1.2 - 2.8): accepted.
+        let accepted = withField.process(
+            "Try Queen next.",
+            timedWords: timed,
+            scoreSpan: { text, startMs, endMs in
+                XCTAssertEqual(startMs, 200)
+                XCTAssertEqual(endMs, 620)
+                return text == "Qwen" ? -2.4 : -1.2
+            }
+        )
+        XCTAssertEqual(accepted.text, "Try Qwen next.")
+
+        // Outside same-script margin (-5.2 < -0.8 - 2.8): rejected even with brand name on screen.
+        let rejected = withField.process(
+            "Try Queen next.",
+            timedWords: timed,
+            scoreSpan: { text, _, _ in text == "Qwen" ? -5.2 : -0.8 }
+        )
+        XCTAssertEqual(rejected.text, "Try Queen next.")
+
+        // Unavailable scorer (nil): falls back deterministically to text-only Stage 4.6.
+        let fallback = withField.process(
+            "Try Queen next.",
+            timedWords: timed,
+            scoreSpan: { _, _, _ in nil }
+        )
+        XCTAssertEqual(fallback.text, "Try Qwen next.")
+
+        // Pure case-only rewrite does not invoke the acoustic scorer.
+        let caseCounter = Counter()
+        let general = TextPipeline(context: Self.packContext)
+        let rustWords = [
+            TimedWordSpan(text: "We", startMs: 0, endMs: 100),
+            TimedWordSpan(text: "rewrote", startMs: 110, endMs: 300),
+            TimedWordSpan(text: "the", startMs: 310, endMs: 380),
+            TimedWordSpan(text: "parser", startMs: 390, endMs: 600),
+            TimedWordSpan(text: "in", startMs: 610, endMs: 690),
+            TimedWordSpan(text: "rust", startMs: 700, endMs: 950),
+            TimedWordSpan(text: "using", startMs: 960, endMs: 1150),
+            TimedWordSpan(text: "cargo.", startMs: 1160, endMs: 1450),
+        ]
+        let rustOut = general.process(
+            "We rewrote the parser in rust using cargo.",
+            timedWords: rustWords,
+            scoreSpan: { _, _, _ in
+                caseCounter.inc()
+                return -10.0
+            }
+        )
+        XCTAssertEqual(rustOut.text, "We rewrote the parser in Rust using cargo.")
+        XCTAssertEqual(caseCounter.calls, 0)
+    }
+
+    func testAcousticVerificationCrossScriptMarginNameSpellingAndPerTakeCap() {
+        // Cross-script Cyrillic -> Latin uses the wider 5.0 margin.
+        let general = TextPipeline(context: Self.packContext)
+        let ruWords = [
+            TimedWordSpan(text: "Запусти", startMs: 0, endMs: 400),
+            TimedWordSpan(text: "квен", startMs: 420, endMs: 780),
+            TimedWordSpan(text: "и", startMs: 800, endMs: 860),
+            TimedWordSpan(text: "дипсик", startMs: 880, endMs: 1300),
+            TimedWordSpan(text: "локально.", startMs: 1320, endMs: 1800),
+        ]
+        let ruAccept = general.process(
+            "Запусти квен и дипсик локально.",
+            timedWords: ruWords,
+            scoreSpan: { text, _, _ in
+                if text == "Qwen" || text == "DeepSeek" { return -4.6 }
+                return -1.0
+            }
+        )
+        XCTAssertEqual(ruAccept.text, "Запусти Qwen и DeepSeek локально.")
+
+        let ruReject = general.process(
+            "Запусти квен и дипсик локально.",
+            timedWords: ruWords,
+            scoreSpan: { text, _, _ in
+                if text == "Qwen" || text == "DeepSeek" { return -7.5 }
+                return -1.0
+            }
+        )
+        XCTAssertEqual(ruReject.text, "Запусти квен и дипсик локально.")
+
+        // Stage 4.5 NameSpelling shares the acoustic verifier.
+        let taught = TextPipeline(
+            replacements: [
+                DictionaryReplacement(spoken: "Xcode", written: "Xcode"),
+                DictionaryReplacement(spoken: "TestFlight", written: "TestFlight"),
+            ]
+        )
+        let tfWords = [
+            TimedWordSpan(text: "Upload", startMs: 0, endMs: 250),
+            TimedWordSpan(text: "Xcode", startMs: 260, endMs: 500),
+            TimedWordSpan(text: "to", startMs: 510, endMs: 600),
+            TimedWordSpan(text: "test", startMs: 620, endMs: 850),
+            TimedWordSpan(text: "flight.", startMs: 860, endMs: 1150),
+        ]
+        let tfReject = taught.process(
+            "Upload Xcode to test flight.",
+            timedWords: tfWords,
+            scoreSpan: { text, _, _ in text == "TestFlight" ? -4.5 : -0.7 }
+        )
+        XCTAssertEqual(tfReject.text, "Upload Xcode to test flight.")
+
+        let tfAccept = taught.process(
+            "Upload Xcode to test flight.",
+            timedWords: tfWords,
+            scoreSpan: { text, _, _ in text == "TestFlight" ? -1.4 : -0.7 }
+        )
+        XCTAssertEqual(tfAccept.text, "Upload Xcode to TestFlight.")
+
+        // Per-take budget caps acoustic candidate checks at maxChecksPerTake (8).
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            var calls = 0
+            func inc() { lock.withLock { calls += 1 } }
+        }
+        let counter = Counter()
+        let manyWords = (0..<12).map { i in
+            TimedWordSpan(text: "Quen", startMs: Int64(i * 400), endMs: Int64(i * 400 + 300))
+        }
+        let input = Array(repeating: "Quen", count: 12).joined(separator: " ") + "."
+        let capped = TextPipeline(context: DictationContext(fieldTerms: ["Qwen"], useBuiltInPack: true))
+        _ = capped.process(
+            input,
+            timedWords: manyWords,
+            scoreSpan: { text, _, _ in
+                counter.inc()
+                return text == "Qwen" ? -1.5 : -1.0
+            }
+        )
+        XCTAssertEqual(counter.calls, AcousticVerificationConfig.defaultMaxChecksPerTake * 2)
+    }
 }

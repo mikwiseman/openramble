@@ -11,10 +11,11 @@ use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
-use ramble_engine::Engine;
+use ramble_engine::{Engine, Recognized};
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
+use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -642,19 +643,38 @@ impl Dictation {
             Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string()),
         };
-        let text = match streamed_text {
-            Some(text) => text,
-            None => match self.transcribe(&samples) {
-                Ok(text) => text,
+        let (text, timed_words) = match streamed_text {
+            Some(text) => (text, Vec::new()),
+            None => match self.recognize(&samples) {
+                Ok(recognized) => {
+                    let words = recognized
+                        .words
+                        .into_iter()
+                        .map(|w| TimedWordSpan {
+                            text: w.text,
+                            start_ms: i64::from(w.start_ms),
+                            end_ms: i64::from(w.end_ms),
+                        })
+                        .collect();
+                    (recognized.text, words)
+                }
                 Err(error) => return self.failed(error),
             },
         };
 
-        let output = self
+        let pipeline = self
             .pipeline
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .process(&text);
+            .clone();
+        let output = if timed_words.is_empty() {
+            pipeline.process(&text)
+        } else {
+            let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
+                self.score_span(candidate, start_ms, end_ms)
+            };
+            pipeline.process_with_acoustic(&text, &timed_words, Some(&scorer))
+        };
 
         let effects = self.advance(Event::Transcribed {
             heard: !text.trim().is_empty(),
@@ -874,12 +894,12 @@ impl Dictation {
         store.engine_directory()
     }
 
-    fn transcribe_slot(
+    fn recognize_slot(
         engine: &Mutex<Option<(PathBuf, Engine)>>,
         vocabulary: &Mutex<Vec<String>>,
         directory: &Path,
         samples: &[f32],
-    ) -> Result<String, String> {
+    ) -> Result<Recognized, String> {
         let vocab = vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -905,13 +925,40 @@ impl Dictation {
         slot.as_ref()
             .expect("just loaded")
             .1
-            .transcribe(samples)
+            .recognize(samples)
             .map_err(|error| error.to_string())
     }
 
-    fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
+    fn transcribe_slot(
+        engine: &Mutex<Option<(PathBuf, Engine)>>,
+        vocabulary: &Mutex<Vec<String>>,
+        directory: &Path,
+        samples: &[f32],
+    ) -> Result<String, String> {
+        Self::recognize_slot(engine, vocabulary, directory, samples).map(|r| r.text)
+    }
+
+    fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
         let directory = self.active_engine_directory();
-        Self::transcribe_slot(&self.engine, &self.vocabulary, &directory, samples)
+        Self::recognize_slot(&self.engine, &self.vocabulary, &directory, samples)
+    }
+
+    fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
+        self.recognize(samples).map(|r| r.text)
+    }
+
+    fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
+        if start_ms < 0 || end_ms < start_ms {
+            return None;
+        }
+        let t0 = u32::try_from(start_ms).ok()?;
+        let t1 = u32::try_from(end_ms).ok()?;
+        let slot = self
+            .engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        slot.as_ref()
+            .and_then(|(_, loaded)| loaded.score_span(text, t0, t1))
     }
 
     /// Drop the model and stop the engine's threads before the process exits.

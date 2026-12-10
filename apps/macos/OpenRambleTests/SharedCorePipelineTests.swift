@@ -116,6 +116,22 @@ final class SharedCorePipelineTests: XCTestCase {
         }
     }
 
+    func testBothImplementationsAgreeWithAcousticVerifier() {
+        let context = DictationContext(fieldTerms: ["Qwen"], appCategory: .codeEditor, useBuiltInPack: true)
+        let words = [
+            TimedWordSpan(text: "Try", startMs: 0, endMs: 180),
+            TimedWordSpan(text: "Queen", startMs: 200, endMs: 600),
+            TimedWordSpan(text: "next.", startMs: 620, endMs: 900),
+        ]
+        for qwenScore: Float in [-2.0, -5.5] {
+            let scorer: AcousticSpanScorer = { text, _, _ in text == "Qwen" ? qwenScore : -1.0 }
+            let swift = TextPipeline(context: context).run("Try Queen next.", timedWords: words, scoreSpan: scorer)
+            let shared = SharedCorePipeline(replacements: [], context: context).run("Try Queen next.", timedWords: words, scoreSpan: scorer)
+            XCTAssertEqual(shared.output.text, swift.output.text, "qwenScore=\(qwenScore)")
+            XCTAssertEqual(shared.provenance.afterDictionary, swift.provenance.afterDictionary, "qwenScore=\(qwenScore)")
+        }
+    }
+
     // MARK: - The corpus file
 
     private struct Case: Decodable {

@@ -178,6 +178,15 @@ public protocol ASREngineAdapting: Sendable {
     /// whether any frame at or after `cutSample` in `samples` scores as speech.
     /// Returns `nil` when the engine has no neural VAD head or is unloaded.
     func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool?
+
+    /// Forced-aligns `text` against the encoder frames of the last
+    /// single-segment run covering `[startMs, endMs]`, returning average
+    /// acoustic log-likelihood per encoder frame (`<= 0`, higher is better),
+    /// or `nil` when unavailable.
+    func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float?
+
+    /// Synchronous variant for off-main-actor post-decode name verification.
+    nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float?
 }
 
 extension ASREngineAdapting {
@@ -186,4 +195,6 @@ extension ASREngineAdapting {
     public func setActiveCPUThreads(_ count: Int) async {}
     public func trimMemory() async {}
     public func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? { nil }
+    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? { nil }
+    public nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float? { nil }
 }

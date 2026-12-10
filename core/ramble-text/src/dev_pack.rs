@@ -395,6 +395,7 @@ impl DevTermPack {
                 }
             }
 
+            let curated = entry.boost_eligible || !entry.keywords.is_empty();
             for ru in &entry.ru_spoken {
                 let ru_low = ru.to_lowercase();
                 if let Some(&existing) = by_exact_ru.get(&ru_low) {
@@ -404,28 +405,35 @@ impl DevTermPack {
                 } else {
                     by_exact_ru.insert(ru_low.clone(), idx);
                 }
-                let compacted_ru: String =
-                    ru_low.chars().filter(|&c| c != ' ' && c != '-').collect();
-                if compacted_ru.chars().count() >= phonetic::MINIMUM_LETTERS
-                    && compacted_ru
-                        .chars()
-                        .all(|c| (0x0400..=0x04FF).contains(&(c as u32)))
-                {
-                    let pk = phonetic::key::of(&compacted_ru);
-                    if let Some(&existing) = by_ru_phonetic.get(&pk) {
-                        if existing != idx {
-                            ambiguous_ru_phon.insert(pk.clone());
-                        }
-                    } else {
-                        by_ru_phonetic.insert(pk.clone(), idx);
-                    }
-                    if entry.inflects_ru {
-                        if let Some(&existing) = by_ru_phonetic_inflected.get(&pk) {
+                if curated && !entry.colliding && !common_words.contains(&ru_low) {
+                    anchor_lower
+                        .entry(ru_low.clone())
+                        .or_insert_with(|| entry.cluster.clone());
+                }
+                if curated {
+                    let compacted_ru: String =
+                        ru_low.chars().filter(|&c| c != ' ' && c != '-').collect();
+                    if compacted_ru.chars().count() >= phonetic::MINIMUM_LETTERS
+                        && compacted_ru
+                            .chars()
+                            .all(|c| (0x0400..=0x04FF).contains(&(c as u32)))
+                    {
+                        let pk = phonetic::key::of(&compacted_ru);
+                        if let Some(&existing) = by_ru_phonetic.get(&pk) {
                             if existing != idx {
-                                ambiguous_ru_phon_infl.insert(pk);
+                                ambiguous_ru_phon.insert(pk.clone());
                             }
                         } else {
-                            by_ru_phonetic_inflected.insert(pk, idx);
+                            by_ru_phonetic.insert(pk.clone(), idx);
+                        }
+                        if entry.inflects_ru {
+                            if let Some(&existing) = by_ru_phonetic_inflected.get(&pk) {
+                                if existing != idx {
+                                    ambiguous_ru_phon_infl.insert(pk);
+                                }
+                            } else {
+                                by_ru_phonetic_inflected.insert(pk, idx);
+                            }
                         }
                     }
                 }

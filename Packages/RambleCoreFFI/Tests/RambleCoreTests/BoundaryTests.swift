@@ -89,6 +89,56 @@ final class BoundaryTests: XCTestCase {
         )
         XCTAssertFalse(machine.isHeld())
     }
+
+    func testAcousticSpanScorerCallbackCrossesTheBoundary() {
+        final class MockScorer: FfiAcousticSpanScorer {
+            let qwenScore: Float
+            init(qwenScore: Float) { self.qwenScore = qwenScore }
+            func scoreSpan(text: String, startMs _: Int64, endMs _: Int64) -> Float? {
+                text == "Qwen" ? qwenScore : -1.0
+            }
+        }
+
+        let context = FfiDictationContext(
+            fieldTerms: ["Qwen"],
+            appCategory: .codeEditor,
+            recentTerms: [],
+            useBuiltInPack: true
+        )
+        let words = [
+            FfiTimedWordSpan(text: "Try", startMs: 0, endMs: 180),
+            FfiTimedWordSpan(text: "Queen", startMs: 200, endMs: 600),
+            FfiTimedWordSpan(text: "next.", startMs: 620, endMs: 900),
+        ]
+
+        let accepted = processTextWithAcoustic(
+            recognized: "Try Queen next.",
+            replacements: [],
+            snippets: [],
+            allowPressReturnCommand: false,
+            phoneticMatching: true,
+            spokenCorrections: true,
+            mode: .verbatim,
+            context: context,
+            timedWords: words,
+            scorer: MockScorer(qwenScore: -2.0)
+        )
+        XCTAssertEqual(accepted.text, "Try Qwen next.")
+
+        let rejected = processTextWithAcoustic(
+            recognized: "Try Queen next.",
+            replacements: [],
+            snippets: [],
+            allowPressReturnCommand: false,
+            phoneticMatching: true,
+            spokenCorrections: true,
+            mode: .verbatim,
+            context: context,
+            timedWords: words,
+            scorer: MockScorer(qwenScore: -5.5)
+        )
+        XCTAssertEqual(rejected.text, "Try Queen next.")
+    }
 }
 
 private extension TimeInterval {

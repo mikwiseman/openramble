@@ -22,6 +22,7 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 #[allow(unsafe_code)]
@@ -94,6 +95,9 @@ pub struct SpeechProbabilities {
 pub struct Engine {
     recognizer: Mutex<ore::Recognizer>,
     report: BackendReport,
+    /// True only when the last `recognize` call ran as a single segment so the
+    /// session's cached encoder frames match clip-global word timestamps.
+    last_single_run: AtomicBool,
 }
 
 impl Engine {
@@ -130,6 +134,7 @@ impl Engine {
         Ok(Engine {
             recognizer: Mutex::new(recognizer),
             report,
+            last_single_run: AtomicBool::new(false),
         })
     }
 
@@ -166,6 +171,9 @@ impl Engine {
     /// single-segment run covering `[start_ms, end_ms]`, returning the average
     /// acoustic log-likelihood per frame (`<= 0`, higher is better).
     pub fn score_span(&self, text: &str, start_ms: u32, end_ms: u32) -> Option<f32> {
+        if !self.last_single_run.load(Ordering::Acquire) {
+            return None;
+        }
         let mut recognizer = self
             .recognizer
             .lock()
@@ -186,9 +194,12 @@ impl Engine {
             .recognizer
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.last_single_run.store(false, Ordering::Release);
         let mut whole = Recognized::default();
         let mut texts = Vec::new();
-        for run in runs(samples) {
+        let segments = runs(samples);
+        let is_single = segments.len() == 1;
+        for run in segments {
             let offset = clip_ms(run.start);
             let prepared = ramble_audio::prepare_for_engine(&samples[run.clone()]);
             let part = recognized(recognizer.run(&prepared), clip_ms(run.len()))?;
@@ -199,6 +210,7 @@ impl Engine {
                 ..word
             }));
         }
+        self.last_single_run.store(is_single, Ordering::Release);
         whole.text = joined(texts);
         Ok(whole)
     }

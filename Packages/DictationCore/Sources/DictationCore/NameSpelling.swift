@@ -57,7 +57,8 @@ enum NameSpelling {
     static func apply(
         _ replacements: [DictionaryReplacement],
         to text: String,
-        protecting spans: [ProtectedSpan]
+        protecting spans: [ProtectedSpan],
+        verifier: AcousticVerifier? = nil
     ) -> String {
         let index = makeIndex(replacements)
         guard !index.names.isEmpty, !text.isEmpty else { return text }
@@ -80,12 +81,16 @@ enum NameSpelling {
 
             while size >= 1 {
                 if let written = lookup(start, size, words: words, open: open, in: characters, index: index) {
-                    result.append(contentsOf: characters[cursor..<words[start].lowerBound])
-                    result.append(written)
-                    cursor = words[start + size - 1].upperBound
-                    start += size
-                    matched = true
-                    break
+                    let raw = String(characters[words[start].lowerBound..<words[start + size - 1].upperBound])
+                    let heardTokens = words[start..<(start + size)].map { String(characters[$0]).lowercased() }
+                    if verifier?.accepts(raw: raw, candidate: written, heardWords: heardTokens, approxIndex: start) ?? true {
+                        result.append(contentsOf: characters[cursor..<words[start].lowerBound])
+                        result.append(written)
+                        cursor = words[start + size - 1].upperBound
+                        start += size
+                        matched = true
+                        break
+                    }
                 }
                 size -= 1
             }

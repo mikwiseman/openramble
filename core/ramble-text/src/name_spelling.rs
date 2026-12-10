@@ -27,6 +27,7 @@
 //! A rule a person wrote ("test flight" → "TestFlight") is applied by the exact
 //! pass before any of this, always: what was taught is not second-guessed.
 
+use crate::context_gate::AcousticVerifier;
 use crate::dictionary::DictionaryReplacement;
 use crate::span::ProtectedSpan;
 use std::collections::{HashMap, HashSet};
@@ -89,6 +90,16 @@ pub fn apply(
     text: &str,
     spans: &[ProtectedSpan],
 ) -> String {
+    let mut verifier = AcousticVerifier::new(&[], None, Default::default());
+    apply_with_verifier(replacements, text, spans, &mut verifier)
+}
+
+pub(crate) fn apply_with_verifier(
+    replacements: &[DictionaryReplacement],
+    text: &str,
+    spans: &[ProtectedSpan],
+    verifier: &mut AcousticVerifier<'_>,
+) -> String {
     let index = make_index(replacements);
     if index.names.is_empty() || text.is_empty() {
         return text.to_string();
@@ -121,12 +132,21 @@ pub fn apply(
 
         while size >= 1 {
             if let Some(written) = lookup(start, size, &words, &open, &characters, &index) {
-                result.extend(&characters[cursor..words[start].0]);
-                result.push_str(written);
-                cursor = words[start + size - 1].1;
-                start += size;
-                matched = true;
-                break;
+                let raw: String = characters[words[start].0..words[start + size - 1].1]
+                    .iter()
+                    .collect();
+                let heard_tokens: Vec<String> = words[start..start + size]
+                    .iter()
+                    .map(|&(lo, hi)| characters[lo..hi].iter().collect::<String>().to_lowercase())
+                    .collect();
+                if verifier.accepts(&raw, written, &heard_tokens, start) {
+                    result.extend(&characters[cursor..words[start].0]);
+                    result.push_str(written);
+                    cursor = words[start + size - 1].1;
+                    start += size;
+                    matched = true;
+                    break;
+                }
             }
             size -= 1;
         }

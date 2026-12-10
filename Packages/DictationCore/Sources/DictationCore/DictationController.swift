@@ -317,6 +317,9 @@ public final class DictationController {
     /// Lightweight neural VAD check for verifying whether low-energy post-cut
     /// audio after a speculative snapshot contains a quiet trailing word.
     private let hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?
+    /// Synchronous acoustic span scorer used by Stage 4.5/4.6 to verify
+    /// proposed name replacements against the recognizer's cached encoder frames.
+    private let scoreSpan: AcousticSpanScorer?
     /// Recognizes the take in pieces while it is still being spoken.
     ///
     /// Present only when there is a sample-path recognizer to give it to and a
@@ -495,13 +498,15 @@ public final class DictationController {
         recoveryForegroundGrace: Duration = .milliseconds(150),
         insertionDeadline: Duration = .seconds(2),
         returnDeadline: Duration = .seconds(1),
-        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)? = nil
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)? = nil,
+        scoreSpan: AcousticSpanScorer? = nil
     ) {
         self.capture = capture
         self.transcribe = transcribe
         self.transcribeSamples = transcribeSamples
         self.readSamples = readSamples
         self.hasSpeechAfter = hasSpeechAfter
+        self.scoreSpan = scoreSpan
         self.inserter = inserter
         self.targetApplicationSnapshot = targetApplicationSnapshot
             ?? { inserter.frontmostApplication() }
@@ -1805,7 +1810,23 @@ public final class DictationController {
 
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
-        let run = pipeline(insertionTarget).run(ParagraphBreaks.mark(recognized.text, words: recognized.words))
+        let marked = ParagraphBreaks.mark(recognized.text, words: recognized.words)
+        let activePipeline = pipeline(insertionTarget)
+        let run: TextPipeline.Run
+        if let scoreSpan, streamedSegmentCount == 0, !recognized.words.isEmpty, recognized.audioDuration <= 30.0 {
+            let timedWords = recognized.words.map {
+                TimedWordSpan(
+                    text: $0.text,
+                    startMs: Int64(($0.start * 1000.0).rounded()),
+                    endMs: Int64(($0.end * 1000.0).rounded())
+                )
+            }
+            run = await Task.detached(priority: .userInitiated) {
+                activePipeline.run(marked, timedWords: timedWords, scoreSpan: scoreSpan)
+            }.value
+        } else {
+            run = activePipeline.run(marked)
+        }
         let processed = run.output
         if processed.text.isEmpty, !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // Words were heard and cleanup left nothing: a take that was only a
