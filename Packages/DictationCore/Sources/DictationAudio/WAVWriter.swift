@@ -98,25 +98,27 @@ public final class WAVWriter: @unchecked Sendable {
         defer { lock.unlock() }
         guard let handle, !isSealed else { throw Failure.notOpen }
 
-        var data = Data()
-        data.reserveCapacity(samples.count * 2)
-        for sample in samples {
-            // A damaged device/graph can surface non-finite Float32 values.
-            // Converting NaN or infinity directly to Int16 traps the process;
-            // keep the WAV structurally honest and bound the impulse instead.
-            let finite: Float
-            if sample.isNaN {
-                finite = 0
-            } else if sample == .infinity {
-                finite = 1
-            } else if sample == -.infinity {
-                finite = -1
-            } else {
-                finite = sample
+        var data = Data(count: samples.count * 2)
+        data.withUnsafeMutableBytes { rawBuffer in
+            let output = rawBuffer.bindMemory(to: Int16.self)
+            for index in samples.indices {
+                let sample = samples[index]
+                // A damaged device/graph can surface non-finite Float32 values.
+                // Converting NaN or infinity directly to Int16 traps the process;
+                // keep the WAV structurally honest and bound the impulse instead.
+                let finite: Float
+                if sample.isNaN {
+                    finite = 0
+                } else if sample == .infinity {
+                    finite = 1
+                } else if sample == -.infinity {
+                    finite = -1
+                } else {
+                    finite = sample
+                }
+                let clamped = max(-1, min(1, finite))
+                output[index] = Int16(clamped * 32767).littleEndian
             }
-            let clamped = max(-1, min(1, finite))
-            let value = Int16(clamped * 32767)
-            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
         }
 
         do {

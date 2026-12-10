@@ -283,6 +283,10 @@ public final class DictationController {
     /// (used by on-device Edit Mode to rewrite selected text by spoken command).
     /// Cleared automatically when consumed or when the session ends.
     public var transformBeforeInsert: (@MainActor (_ recognizedText: String, _ target: TargetApplication?) async throws -> String)?
+    /// Optional on-device pause-only Voice Lock gate evaluated after raw PCM
+    /// has already been recognized and before text is inserted. When `nil` or
+    /// disabled, dictation runs untouched with zero overhead.
+    public var evaluateVoiceLock: (@MainActor (_ samples: @Sendable () async -> [Float]?) async -> VoiceLockDecision)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -310,6 +314,9 @@ public final class DictationController {
     private let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
     /// Reopen file-backed PCM after capture releases its bounded memory copy.
     private let readSamples: (@Sendable (URL) async throws -> [Float])?
+    /// Lightweight neural VAD check for verifying whether low-energy post-cut
+    /// audio after a speculative snapshot contains a quiet trailing word.
+    private let hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?
     /// Recognizes the take in pieces while it is still being spoken.
     ///
     /// Present only when there is a sample-path recognizer to give it to and a
@@ -325,7 +332,7 @@ public final class DictationController {
     /// is not merely worse but non-monotonic — the same start offset returned
     /// text at 0.8 s, nothing at 1.0 s, text again at 1.2 s. A tail shorter than
     /// this is recognized together with the segment before it instead.
-    private static let minimumTailSamples = 2 * sampleRate
+    private nonisolated static let minimumTailSamples = 2 * sampleRate
     private let inserter: any TextInserting
     private let overlay: any OverlayPresenting
     private let sounds: any Sounding
@@ -487,12 +494,14 @@ public final class DictationController {
         recordingPreserveDeadline: Duration = .seconds(2),
         recoveryForegroundGrace: Duration = .milliseconds(150),
         insertionDeadline: Duration = .seconds(2),
-        returnDeadline: Duration = .seconds(1)
+        returnDeadline: Duration = .seconds(1),
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)? = nil
     ) {
         self.capture = capture
         self.transcribe = transcribe
         self.transcribeSamples = transcribeSamples
         self.readSamples = readSamples
+        self.hasSpeechAfter = hasSpeechAfter
         self.inserter = inserter
         self.targetApplicationSnapshot = targetApplicationSnapshot
             ?? { inserter.frontmostApplication() }
@@ -601,10 +610,10 @@ public final class DictationController {
         Task.detached(priority: .userInitiated) { [weak self] in
             // The sink hops nothing and holds nothing: `submit` is safe from
             // the capture's own queue and returns at once.
-            let sink: (@Sendable ([Float]) -> Void)? = streamed.map { recognizer in
-                { @Sendable samples in recognizer.submit(samples) }
+            let sink: (@Sendable (LiveSegmentEvent) -> Void)? = streamed.map { recognizer in
+                { @Sendable event in recognizer.submit(event) }
             }
-            await capture.setSegmentSink(sink)
+            await capture.setLiveSegmentSink(sink)
             let outcome: CaptureStartOutcome
             do {
                 outcome = .started(
@@ -1124,21 +1133,88 @@ public final class DictationController {
         return true
     }
 
+    private nonisolated static func validatedSpeculative(
+        _ speculative: StreamedSegmentRecognizer.SpeculativeResult?,
+        samples: [Float],
+        consumedSamples: Int,
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?
+    ) async -> StreamedSegmentRecognizer.SpeculativeResult? {
+        guard let speculative,
+              SpeechSegmenter.canReuseSpeculative(
+                  samples: samples,
+                  consumedSamples: consumedSamples,
+                  speculativeBaseOffset: speculative.baseOffset,
+                  speculativeSampleCount: speculative.sampleCount,
+                  minimumSubmissionSamples: minimumTailSamples
+              ) else {
+            return nil
+        }
+        let speculativeEnd = speculative.baseOffset + speculative.sampleCount
+        if speculativeEnd < samples.count,
+           let hasSpeechAfter,
+           SpeechSegmenter.postCutPeak(in: samples, after: speculativeEnd)
+               >= SpeechSegmenter.Parameters.defaultNeuralVADFloor {
+            let contextStart = max(consumedSamples, speculativeEnd - 2 * sampleRate)
+            let window = Array(samples[contextStart...])
+            do {
+                if try await hasSpeechAfter(speculativeEnd - contextStart, window) == true {
+                    return nil
+                }
+            } catch {
+                // Fail safe: if neural VAD could not verify the post-cut tail,
+                // re-decode the full tail rather than risking a clipped word.
+                return nil
+            }
+        }
+        return speculative
+    }
+
+    private nonisolated static func tailIsVerifiedSilent(
+        samples: [Float],
+        consumedSamples: Int,
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?
+    ) async -> Bool {
+        guard SpeechSegmenter.canSkipSilentTail(
+            samples: samples,
+            consumedSamples: consumedSamples
+        ) else {
+            return false
+        }
+        if consumedSamples < samples.count,
+           let hasSpeechAfter,
+           SpeechSegmenter.postCutPeak(in: samples, after: consumedSamples)
+               >= SpeechSegmenter.Parameters.defaultNeuralVADFloor {
+            let contextStart = max(0, consumedSamples - 2 * sampleRate)
+            let window = Array(samples[contextStart...])
+            do {
+                if try await hasSpeechAfter(consumedSamples - contextStart, window) == true {
+                    return false
+                }
+            } catch {
+                return false
+            }
+        }
+        return true
+    }
+
     /// Put a streamed take together: the pieces already recognized, plus the
-    /// tail nobody has looked at yet.
+    /// tail nobody has looked at yet (or a verified speculative tail already
+    /// decoded before key-up).
     ///
     /// The tail is the only decode the person actually waits for, which is the
     /// whole point of the exercise. It is also the one piece that can be too
     /// short to trust on its own — when the key comes up just after a cut —
     /// and in that case the segment before it is taken back and the two are
     /// recognized together rather than shipping a fragment.
-    private static func joinStreamed(
+    private nonisolated static func joinStreamed(
         texts: [String],
         segmentWords: [[ASRResult.Word]] = [],
         segmentSampleCounts: [Int],
         consumedSamples: Int,
         samples: [Float],
         decodingDuration: TimeInterval = 0,
+        speculativeTail: StreamedSegmentRecognizer.SpeculativeResult? = nil,
+        skipSilentTail: Bool = false,
         transcribe: @Sendable ([Float]) async throws -> ASRResult
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
@@ -1150,7 +1226,9 @@ public final class DictationController {
         var pieces = texts
         var tailStart = min(max(0, consumedSamples), samples.count)
 
-        if samples.count - tailStart < minimumTailSamples,
+        if speculativeTail == nil,
+           !skipSilentTail,
+           samples.count - tailStart < minimumTailSamples,
            pieces.count == segmentSampleCounts.count,
            let last = segmentSampleCounts.last {
             pieces.removeLast()
@@ -1176,19 +1254,33 @@ public final class DictationController {
         var melDuration: TimeInterval?
         var encodeDuration: TimeInterval?
         var decodeDuration: TimeInterval?
-        let tail = Array(samples[tailStart...])
-        if !tail.isEmpty {
-            let result = try await transcribe(tail)
+        if let speculativeTail {
+            let result = speculativeTail.result
             pieces.append(result.text)
             if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
                 words = nil
             }
             words?.append(contentsOf: Self.shift(result.words, by: tailStart))
-            processing = result.processingDuration
-            dispatch = result.engineDispatchDuration
+            // Speculative decode ran while the key was held; report zero key-up
+            // tail processing wait while keeping stage breakdown and total engine time.
             melDuration = result.melDuration
             encodeDuration = result.encodeDuration
             decodeDuration = result.decodeDuration
+        } else if !skipSilentTail {
+            let tail = Array(samples[tailStart...])
+            if !tail.isEmpty {
+                let result = try await transcribe(tail)
+                pieces.append(result.text)
+                if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
+                    words = nil
+                }
+                words?.append(contentsOf: Self.shift(result.words, by: tailStart))
+                processing = result.processingDuration
+                dispatch = result.engineDispatchDuration
+                melDuration = result.melDuration
+                encodeDuration = result.encodeDuration
+                decodeDuration = result.decodeDuration
+            }
         }
 
         let text = pieces
@@ -1215,7 +1307,7 @@ public final class DictationController {
     }
 
     /// Move a piece's word timings onto the take's clock.
-    private static func shift(_ words: [ASRResult.Word], by samples: Int) -> [ASRResult.Word] {
+    private nonisolated static func shift(_ words: [ASRResult.Word], by samples: Int) -> [ASRResult.Word] {
         let seconds = Double(samples) / Double(sampleRate)
         return words.map {
             ASRResult.Word(text: $0.text, start: $0.start + seconds, end: $0.end + seconds, confidence: $0.confidence)
@@ -1317,6 +1409,7 @@ public final class DictationController {
         let workDoneBox = DurationBox()
         let returnedBox = DurationBox()
         let returnFrameBox = MeasurementBox<Bool>()
+        let speculativeEngineBox = MeasurementBox<TimeInterval>()
         let stageBox = MeasurementBox<(stage: DictationFailureStage, started: ContinuousClock.Instant)>()
         let fallbackBox = MeasurementBox<(reason: DictationFallbackReason, error: (any Error)?)>()
         let recordStageFailure: (Bool) -> Void = { [self] timedOut in
@@ -1390,8 +1483,9 @@ public final class DictationController {
             // MainActor isolation, the return hop would become a plausible zero.
             let streamed = streamedSegments
             let consumedSamples = recording.consumedSampleCount
+            let hasSpeechAfter = self.hasSpeechAfter
             let framedRecognition: @Sendable () async throws -> ASRResult = {
-                [transcribe, transcribeSamples, readSamples, streamed, consumedSamples] in
+                [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter] in
                 pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
                 defer {
                     returnFrameBox.set(pthread_main_np() != 0)
@@ -1407,21 +1501,54 @@ public final class DictationController {
                     // without reading this because timed-out work may finish later.
                     defer { workDoneBox.set(dispatchedAt.duration(to: clockNow())) }
                     if let transcribeSamples, let bufferedSamples, !bufferedSamples.isEmpty {
+                        // If new speech arrived after the speculative cut right
+                        // before freeze, cancel the stale speculative run now so
+                        // `ore_session_set_abort` stops it in 10–15 ms instead of
+                        // waiting for it to finish.
+                        streamed?.cancelSpeculativeIfInvalid(
+                            for: bufferedSamples,
+                            consumedSamples: consumedSamples,
+                            minimumSubmissionSamples: Self.minimumTailSamples
+                        )
                         // Whatever was recognized while the person was still
-                        // talking. `finish` waits for the segment in flight
-                        // rather than cancelling it: cancelling would save a
-                        // few tens of milliseconds and cost a full re-decode of
-                        // audio whose text is still needed.
+                        // talking. `finish` waits for committed segments and any
+                        // still-valid speculative decode already in flight.
                         let outcome = await streamed?.finish()
-                        if case let .recognized(texts) = outcome, !texts.isEmpty {
-                            return try await Self.joinStreamed(
-                                texts: texts,
-                                segmentWords: streamed?.recognizedWords ?? [],
-                                segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
-                                consumedSamples: consumedSamples,
+                        if case let .recognized(texts) = outcome {
+                            let speculative = await Self.validatedSpeculative(
+                                streamed?.finishedSpeculativeResult,
                                 samples: bufferedSamples,
-                                transcribe: transcribeSamples
+                                consumedSamples: consumedSamples,
+                                hasSpeechAfter: hasSpeechAfter
                             )
+                            if let speculative {
+                                speculativeEngineBox.set(speculative.result.processingDuration)
+                                return try await Self.joinStreamed(
+                                    texts: texts,
+                                    segmentWords: streamed?.recognizedWords ?? [],
+                                    segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
+                                    consumedSamples: consumedSamples,
+                                    samples: bufferedSamples,
+                                    speculativeTail: speculative,
+                                    transcribe: transcribeSamples
+                                )
+                            }
+                            if !texts.isEmpty {
+                                let silentTail = await Self.tailIsVerifiedSilent(
+                                    samples: bufferedSamples,
+                                    consumedSamples: consumedSamples,
+                                    hasSpeechAfter: hasSpeechAfter
+                                )
+                                return try await Self.joinStreamed(
+                                    texts: texts,
+                                    segmentWords: streamed?.recognizedWords ?? [],
+                                    segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
+                                    consumedSamples: consumedSamples,
+                                    samples: bufferedSamples,
+                                    skipSilentTail: silentTail,
+                                    transcribe: transcribeSamples
+                                )
+                            }
                         }
                         // A take with no cuts is the ordinary path, not a
                         // fallback; only a failed segment is worth reporting.
@@ -1452,6 +1579,22 @@ public final class DictationController {
                         guard abs(Double(samples.count) - recording.duration * Double(Self.sampleRate)) < 1 else {
                             throw ASREngineError.unsupportedAudioFormat("incomplete file-backed recording")
                         }
+                        let speculative = await Self.validatedSpeculative(
+                            streamed?.finishedSpeculativeResult,
+                            samples: samples,
+                            consumedSamples: consumedSamples,
+                            hasSpeechAfter: hasSpeechAfter
+                        )
+                        if let speculative {
+                            speculativeEngineBox.set(speculative.result.processingDuration)
+                        }
+                        let silentTail = speculative == nil
+                            ? await Self.tailIsVerifiedSilent(
+                                samples: samples,
+                                consumedSamples: consumedSamples,
+                                hasSpeechAfter: hasSpeechAfter
+                            )
+                            : false
                         return try await Self.joinStreamed(
                             texts: texts,
                             segmentWords: streamed?.recognizedWords ?? [],
@@ -1460,6 +1603,8 @@ public final class DictationController {
                             samples: samples,
                             decodingDuration: Double(decodingDuration.components.seconds)
                                 + Double(decodingDuration.components.attoseconds) / 1e18,
+                            speculativeTail: speculative,
+                            skipSilentTail: silentTail,
                             transcribe: transcribeSamples
                         )
                     }
@@ -1598,7 +1743,9 @@ public final class DictationController {
         // distinguish "fast because it was short" from "fast because most of it
         // was already done".
         let streamedSegmentCount = streamedSegments?.recognizedCount ?? 0
-        let engineTotal = recognized.processingDuration + (streamedSegments?.recognizedProcessingDuration ?? 0)
+        let engineTotal = recognized.processingDuration
+            + (streamedSegments?.recognizedProcessingDuration ?? 0)
+            + (speculativeEngineBox.get() ?? 0)
         let phases = stopRequestedAt.map { stopMark in
             DictationPhaseBreakdown(
                 captureFreeze: stopMark.duration(to: freezeCompletedAt),
@@ -1758,6 +1905,42 @@ public final class DictationController {
             await report(notice, session: session)
             await cleanup(session: session)
             return
+        }
+
+        if let evaluateVoiceLock {
+            let capturedSamples = bufferedSamples
+            let readSamples = self.readSamples
+            let readableDeadline = recordingReadableDeadline
+            let decision = await evaluateVoiceLock {
+                if let capturedSamples, !capturedSamples.isEmpty {
+                    return capturedSamples
+                }
+                guard let readSamples,
+                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                          try await recording.readableURL()
+                      }) else {
+                    return nil
+                }
+                return try? await withTranscriptionDeadline(readableDeadline) {
+                    try await readSamples(file)
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            if case .suppressStranger = decision {
+                _ = onTakeFinished?(processed.text, recording.url, insertionTarget)
+                await discard(recording.url, session: session)
+                let notice = DictationNotice(
+                    kind: .info,
+                    message: L10n.tr("Ignored another voice (Voice Lock)."),
+                    wordsDidNotLand: false
+                )
+                await end(session, saying: notice)
+                return
+            }
         }
 
         var finalOutput = processed

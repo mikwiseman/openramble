@@ -99,6 +99,10 @@ final class OreAdapterTests: XCTestCase {
         let threads = await adapter.activeThreads
         XCTAssertNil(kernels)
         XCTAssertNil(threads)
+        let probs = try? await adapter.speechProbabilities(samples: [Float](repeating: 0, count: 16_000))
+        XCTAssertNil(probs)
+        let hasSpeech = try? await adapter.hasSpeechAfter(cutSample: 8_000, in: [Float](repeating: 0, count: 16_000))
+        XCTAssertNil(hasSpeech)
     }
 
     func testAFileThatIsNotAModelFailsToLoadWithAReason() async throws {
@@ -246,6 +250,39 @@ final class OreAdapterTests: XCTestCase {
         let backToCPU = try await adapter.transcribe(samples: samples)
         XCTAssertEqual(backToCPU.text, cpuResult.text)
         await adapter.unload()
+    }
+
+    func testNeuralVADDetectsQuietTrailingSpeechAndIgnoresSilence() async throws {
+        let directory = try modelDirectory()
+        let raw = try audioSamples()
+        let rawPeak = raw.reduce(Float(0)) { max($0, abs($1)) }
+        let scale: Float = rawPeak > 1e-6 ? (0.25 / rawPeak) : 1.0
+        let speech = raw.prefix(3 * 16_000).map { $0 * scale } // -12 dBFS
+        let quietWord = raw.prefix(16_000).map { $0 * scale * 0.25 } // -24 dBFS
+
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: directory)
+        defer { Task { await adapter.unload() } }
+
+        // Speech + 1.0 s trailing silence -> cut 400 ms after speech must report NO speech after cut.
+        let cutSample = speech.count + 6_400
+        let silentTail = speech + [Float](repeating: 0, count: 16_000)
+        guard let probs = try await adapter.speechProbabilities(samples: silentTail) else {
+            throw XCTSkip("loaded model has no neural VAD head")
+        }
+        XCTAssertGreaterThan(probs.probabilities.count, 10)
+        XCTAssertEqual(probs.frameSamples, 1280)
+        let speechInSilence = try await adapter.hasSpeechAfter(cutSample: cutSample, in: silentTail)
+        XCTAssertEqual(speechInSilence, false, "trailing silence after 400 ms pad must not trigger VAD")
+
+        // Speech + 0.5 s pause + quiet (-24 dBFS) trailing speech + 0.5 s silence
+        // -> cut 400 ms after speech (100 ms before quietWord) MUST detect the quiet trailing speech.
+        let quietTail = speech
+            + [Float](repeating: 0, count: 8_000)
+            + quietWord
+            + [Float](repeating: 0, count: 8_000)
+        let speechInQuiet = try await adapter.hasSpeechAfter(cutSample: cutSample, in: quietTail)
+        XCTAssertEqual(speechInQuiet, true, "-24 dBFS trailing word after cut must be detected by neural VAD")
     }
 
     private func modelDirectory() throws -> URL {

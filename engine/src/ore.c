@@ -316,6 +316,8 @@ static void free_session_scratch(ore_session * s) {
                          &d->recur,    &d->act,       &d->x };
     for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) buf_reset(dbuf[i]);
     d->ext_enc_proj = NULL;
+    d->last_proj    = NULL;
+    d->last_T       = 0;
 }
 
 void ore_session_trim(ore_session * s) {
@@ -470,7 +472,7 @@ void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out,
     out->peak       = pk;
     out->floor      = fl;
     out->active     = act;
-    out->dr_db      = 20.0f * log10f((act + 1e-7f) / (fl + 1e-7f));
+    out->dr_db      = (20.0f / 2.302585093f) * logf((act + 1e-7f) / (fl + 1e-7f));
     out->n_voiced   = nv;
     out->voiced_rms = nv > 0 ? sqrtf((float) (vsq / (double) nv)) : 0.0f;
     free(sorted);
@@ -767,6 +769,8 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     if (!s || !samples || n_samples < 0) return ORE_ERR_INVALID;
     const struct ore_model * m = s->m;
     s->dec.n_raw               = 0;
+    s->dec.last_proj           = NULL;
+    s->dec.last_T              = 0;
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
     if (!result_clear((ore_result *) s->res)) return ORE_ERR_MEMORY;
@@ -802,9 +806,47 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
                        1000.0 * (double) (seg[i].start + seg[i].n_samples) / rate);
     }
     free(seg);
+    // Multi-segment runs overwrite per-piece encoder projections, so span
+    // scoring cannot address clip-global timestamps after segmented decode.
+    s->dec.last_proj = NULL;
+    s->dec.last_T    = 0;
     if (st != ORE_OK) result_clear((ore_result *) s->res);
     ore_atomic_store_i32(&s->in_flight, 0);
     return st;
+}
+
+int ore_model_has_vad(const ore_model * m) { return m ? m->has_vad : 0; }
+
+float ore_model_vad_threshold(const ore_model * m) { return (m && m->has_vad) ? m->vad_threshold : 0.0f; }
+
+int ore_model_vad_frame_samples(const ore_model * m) { return (m && m->has_vad) ? 8 * m->mel.hop_length : 0; }
+
+ore_status ore_session_vad_probs(ore_session * s, const float * samples, int n_samples, float * out_probs,
+                                 int max_frames, int * out_n_frames) {
+    if (out_n_frames) *out_n_frames = 0;
+    if (!s || n_samples < 0 || max_frames < 0 || (n_samples > 0 && !samples)) return ORE_ERR_INVALID;
+    const struct ore_model * m = s->m;
+    if (!m->has_vad) return ORE_ERR_INVALID;
+    if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
+    if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+
+    const double  saved_mel = s->t_mel, saved_encode = s->t_encode;
+    const float * probs = NULL;
+    int           n     = 0;
+    s->oom              = 0;
+    ore_atomic_store_i32(&s->in_flight, 1);
+    const int ok = ore_speech_probs(s, samples, n_samples, &probs, &n);
+    ore_atomic_store_i32(&s->in_flight, 0);
+    s->t_mel    = saved_mel;
+    s->t_encode = saved_encode;
+    if (!ok) return failure(s);
+
+    if (out_n_frames) *out_n_frames = n;
+    if (out_probs && max_frames > 0) {
+        const int copy = n < max_frames ? n : max_frames;
+        memcpy(out_probs, probs, (size_t) copy * sizeof(float));
+    }
+    return ORE_OK;
 }
 
 const char * ore_text(const ore_session * s) {
@@ -834,6 +876,11 @@ int ore_token_at(const ore_session * s, int index, ore_token * out) {
     out->t1_ms      = r->tok[index].t1;
     out->text       = r->arena + r->tok[index].text;
     return 1;
+}
+
+ore_status ore_score_span(ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score) {
+    if (!s || !text || !out_score) return ORE_ERR_INVALID;
+    return (ore_status) ore_score_span_internal(s, text, t0_ms, t1_ms, out_score);
 }
 
 void ore_last_timings(const ore_session * s, ore_timings * out) {

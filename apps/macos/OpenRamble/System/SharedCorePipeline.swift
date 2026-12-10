@@ -22,23 +22,34 @@ struct SharedCorePipeline: TextProcessing {
     /// Prose apps get paragraph breaks; verbatim apps never get a newline they
     /// did not ask for.
     let mode: PromptMode
+    /// Context for gated built-in pack and English phonetic candidate retrieval.
+    let context: DictationContext
 
     init(
         replacements: [DictionaryReplacement],
         snippets: [VoiceSnippet] = [],
         allowPressReturnCommand: Bool = false,
         spokenCorrections: Bool = true,
-        mode: PromptMode = .verbatim
+        mode: PromptMode = .verbatim,
+        context: DictationContext = .empty
     ) {
         self.replacements = replacements
         self.snippets = snippets
         self.allowPressReturnCommand = allowPressReturnCommand
         self.spokenCorrections = spokenCorrections
         self.mode = mode
+        self.context = context
     }
 
     func run(_ recognized: String) -> TextPipeline.Run {
-        let result = processTextWithSnippets(
+        let ffiAppCategory: FfiContextAppCategory
+        switch context.appCategory {
+        case .general: ffiAppCategory = .general
+        case .codeEditor: ffiAppCategory = .codeEditor
+        case .terminal: ffiAppCategory = .terminal
+        case .aiChat: ffiAppCategory = .aiChat
+        }
+        let result = processTextWithContext(
             recognized: recognized,
             replacements: replacements.map {
                 FfiReplacement(
@@ -60,7 +71,13 @@ struct SharedCorePipeline: TextProcessing {
             allowPressReturnCommand: allowPressReturnCommand,
             phoneticMatching: true,
             spokenCorrections: spokenCorrections,
-            mode: mode == .prose ? .prose : .verbatim
+            mode: mode == .prose ? .prose : .verbatim,
+            context: FfiDictationContext(
+                fieldTerms: context.fieldTerms,
+                appCategory: ffiAppCategory,
+                recentTerms: context.recentTerms,
+                useBuiltInPack: context.useBuiltInPack
+            )
         )
 
         return TextPipeline.Run(

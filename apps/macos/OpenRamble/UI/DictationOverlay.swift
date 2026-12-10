@@ -905,11 +905,12 @@ struct OverlayView: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(1)
                         .fixedSize()
-                } else {
-                    Text(elapsedText)
+                }
+                if let timer = content.elapsedTimer {
+                    Text(timer)
                         .bauspiel(Bauspiel.Typography.heading)
                         .monospacedDigit()
-                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .foregroundStyle(content.title == nil ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -1114,11 +1115,6 @@ struct OverlayView: View {
         Button(L10n.tr("Later")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
             .accessibilityHint(L10n.tr("Keeps the words in History"))
-    }
-
-    private var elapsedText: String {
-        let total = Int(max(0, model.elapsed).rounded(.down))
-        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 

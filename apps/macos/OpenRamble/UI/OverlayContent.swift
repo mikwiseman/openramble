@@ -97,6 +97,27 @@ struct OverlayContent: Equatable {
     var outcome: TakeOutcome?
     /// Live rolling transcript while speaking, when live preview is enabled.
     var livePreview: String?
+    /// Running elapsed timer (`MM:SS`, or `H:MM:SS` at 1h+), shown cleanly once
+    /// a take runs past `elapsedTimerThreshold` (10 seconds) so long takes sail
+    /// past 10:00 with zero cap.
+    var elapsedTimer: String?
+
+    /// Takes shorter than or equal to this stay visually minimal (voice sign only);
+    /// takes longer than this show the running `MM:SS` timer.
+    static let elapsedTimerThreshold: TimeInterval = 10
+
+    /// Formats the running elapsed timer for takes exceeding `elapsedTimerThreshold`.
+    static func formattedElapsedTimer(_ elapsed: TimeInterval) -> String? {
+        guard elapsed > elapsedTimerThreshold else { return nil }
+        let total = Int(elapsed.rounded(.down))
+        let hours = total / 3_600
+        let minutes = (total % 3_600) / 60
+        let secs = total % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, secs)
+        }
+        return String(format: "%02d:%02d", minutes, secs)
+    }
 
     /// VoiceOver never speaks while the microphone is open: whatever it says
     /// then is played into that microphone and dictated. The moment it opens
@@ -228,7 +249,8 @@ struct OverlayContent: Equatable {
         case .listening:
             let preview = livePreview?.trimmingCharacters(in: .whitespacesAndNewlines)
             let visiblePreview = (preview?.isEmpty == false) ? preview : nil
-            let seconds = spokenSeconds(elapsed)
+            let spokenDuration = elapsed >= 60 ? RecordingTime.spoken(elapsed) : spokenSeconds(elapsed)
+            let timer = formattedElapsedTimer(elapsed)
             if let handsFreeFinishKey {
                 // The key cap beside the clock is the way out, drawn: the key
                 // the person just pressed twice, pressed once more. VoiceOver
@@ -238,25 +260,28 @@ struct OverlayContent: Equatable {
                     mark: .handsFree,
                     accessibilityLabel: L10n.tr(
                         "Recording hands-free, %@. Press %@ to finish.",
-                        String(describing: seconds),
+                        String(describing: spokenDuration),
                         handsFreeFinishKey
                     ),
                     voice: .cue,
-                    livePreview: visiblePreview
+                    livePreview: visiblePreview,
+                    elapsedTimer: timer
                 )
             }
             return OverlayContent(
                 mark: .recording,
-                accessibilityLabel: L10n.tr("Recording, %@.", String(describing: seconds)),
+                accessibilityLabel: L10n.tr("Recording, %@.", String(describing: spokenDuration)),
                 // The main cue throughout the application: without it, a blind
                 // person does not know that the microphone is on.
                 voice: .cue,
-                livePreview: visiblePreview
+                livePreview: visiblePreview,
+                elapsedTimer: timer
             )
 
         case .transcribing:
             let preview = livePreview?.trimmingCharacters(in: .whitespacesAndNewlines)
             let visiblePreview = (preview?.isEmpty == false) ? preview : nil
+            let timer = formattedElapsedTimer(elapsed)
             // The words are safe either way, and the distinction is the
             // difference between a panel that is working and a panel that is
             // waiting. A model that has to be loaded costs seconds, and on a
@@ -279,7 +304,8 @@ struct OverlayContent: Equatable {
                 mark: hasLingered ? .working : .closed,
                 accessibilityLabel: L10n.tr("Recording stopped, transcribing speech"),
                 voice: hasLingered ? .speech(L10n.tr("Writing it down"), urgent: false) : nil,
-                livePreview: visiblePreview
+                livePreview: visiblePreview,
+                elapsedTimer: timer
             )
 
         case .inserting:

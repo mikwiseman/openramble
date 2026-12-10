@@ -213,4 +213,137 @@ final class SpeechSegmenterTests: XCTestCase {
         }
         XCTAssertEqual(cuts, [], "consonant closures are not pauses and must not add up")
     }
+
+    // MARK: - Speculative end-of-speech finish
+
+    private func feedEvents(
+        _ segmenter: inout SpeechSegmenter,
+        _ level: Float,
+        seconds: Double
+    ) -> [SpeechSegmenter.Event] {
+        var events: [SpeechSegmenter.Event] = []
+        var remaining = samples(seconds)
+        while remaining > 0 {
+            let count = min(frame, remaining)
+            let event = segmenter.observeEvent(peak: level, count: count)
+            if event != .none { events.append(event) }
+            remaining -= count
+        }
+        return events
+    }
+
+    func testSpeculativeFinishTriggersOnShortFiveSecondTakeWithoutCommitting() {
+        var segmenter = SpeechSegmenter()
+        let speechEvents = feedEvents(&segmenter, speech, seconds: 4.5)
+        XCTAssertEqual(speechEvents, [])
+        XCTAssertFalse(segmenter.isSpeculativeActive)
+
+        let pauseEvents = feedEvents(&segmenter, quiet, seconds: 0.6)
+        XCTAssertEqual(pauseEvents.count, 1, "speculative finish must fire once per pause")
+        guard case let .startSpeculative(endOffset) = pauseEvents.first else {
+            return XCTFail("expected .startSpeculative, got \(pauseEvents)")
+        }
+        // Includes all 4.5 s of speech plus >= 350 ms generous trailing pad.
+        XCTAssertGreaterThanOrEqual(endOffset, samples(4.5) + samples(0.35))
+        XCTAssertLessThanOrEqual(endOffset, samples(4.5) + samples(0.4) + frame)
+        XCTAssertTrue(segmenter.isSpeculativeActive)
+        XCTAssertEqual(segmenter.speculativeEndOffset, endOffset)
+        // Pending samples are NOT consumed by speculative finish.
+        XCTAssertEqual(segmenter.pendingSampleCount, samples(5.1))
+    }
+
+    func testResumedSpeechCancelsSpeculativeAndReTriggersWithFullPendingAudio() {
+        var segmenter = SpeechSegmenter()
+        _ = feedEvents(&segmenter, speech, seconds: 3.0)
+        let firstPause = feedEvents(&segmenter, quiet, seconds: 0.5)
+        XCTAssertEqual(firstPause.count, 1)
+        guard case .startSpeculative = firstPause.first else {
+            return XCTFail("expected first speculative start")
+        }
+
+        // User resumes speaking: first speech frame cancels speculative immediately.
+        let resumed = feedEvents(&segmenter, speech, seconds: 2.0)
+        XCTAssertEqual(resumed, [.cancelSpeculative])
+        XCTAssertFalse(segmenter.isSpeculativeActive)
+        XCTAssertNil(segmenter.speculativeEndOffset)
+
+        // Next pause re-triggers speculative covering the ENTIRE 5.5 s + pad.
+        let secondPause = feedEvents(&segmenter, quiet, seconds: 0.5)
+        XCTAssertEqual(secondPause.count, 1)
+        guard case let .startSpeculative(secondEnd) = secondPause.first else {
+            return XCTFail("expected second speculative start")
+        }
+        XCTAssertGreaterThanOrEqual(secondEnd, samples(5.5) + samples(0.35))
+        XCTAssertEqual(segmenter.pendingSampleCount, samples(6.0))
+    }
+
+    func testQuietTrailingWordAtMinus24dBFSIsNeverClipped() {
+        var segmenter = SpeechSegmenter()
+        let minus24dBFS: Float = 0.063 // 10^(-24/20)
+        _ = feedEvents(&segmenter, speech, seconds: 3.0)
+        // Brief pause triggers speculative finish.
+        let pause = feedEvents(&segmenter, quiet, seconds: 0.45)
+        guard case let .startSpeculative(firstEnd) = pause.first else {
+            return XCTFail("expected speculative start")
+        }
+        // Quiet -24 dBFS trailing word arrives before key-up -> must cancel speculative.
+        let quietWord = feedEvents(&segmenter, minus24dBFS, seconds: 0.6)
+        XCTAssertEqual(quietWord, [.cancelSpeculative], "-24 dBFS word must cancel stale speculative cut")
+        // Next pause includes the quiet word + generous trailing pad.
+        let finalPause = feedEvents(&segmenter, quiet, seconds: 0.5)
+        guard case let .startSpeculative(finalEnd) = finalPause.first else {
+            return XCTFail("expected speculative start after quiet trailing word")
+        }
+        XCTAssertGreaterThan(finalEnd, firstEnd + samples(0.6))
+    }
+
+    func testSpeculativeRespectsSubmissionFloorAndPromotesOnLongPause() {
+        // Under minimumSubmission (2 s): never speculates.
+        var short = SpeechSegmenter()
+        _ = feedEvents(&short, speech, seconds: 1.0)
+        XCTAssertEqual(feedEvents(&short, quiet, seconds: 0.8), [])
+
+        // Long take (>= 15 s): speculative fires at 350 ms, then permanent commit at 700 ms.
+        var long = SpeechSegmenter()
+        _ = feedEvents(&long, speech, seconds: 16.0)
+        let events = feedEvents(&long, quiet, seconds: 1.0)
+        XCTAssertEqual(events.count, 2)
+        guard case .startSpeculative = events.first,
+              case .commit = events.last else {
+            return XCTFail("expected [.startSpeculative, .commit], got \(events)")
+        }
+        XCTAssertFalse(long.isSpeculativeActive)
+    }
+
+    func testSpeculativeCanBeDisabledAndPostCutReuseValidation() {
+        var disabled = SpeechSegmenter(parameters: .init(speculativePause: .zero))
+        _ = feedEvents(&disabled, speech, seconds: 5.0)
+        XCTAssertEqual(feedEvents(&disabled, quiet, seconds: 1.0), [])
+
+        // Post-cut reuse helper: silent tail passes, -24 dBFS post-cut speech fails.
+        var silentTail = [Float](repeating: 0.3, count: samples(4.5))
+        silentTail.append(contentsOf: [Float](repeating: 0.0, count: samples(0.6)))
+        XCTAssertTrue(
+            SpeechSegmenter.canReuseSpeculative(
+                samples: silentTail,
+                consumedSamples: 0,
+                speculativeBaseOffset: 0,
+                speculativeSampleCount: samples(4.85),
+                minimumSubmissionSamples: samples(2.0),
+                speechPeak: SpeechSegmenter.Parameters.defaultSpeechPeak
+            )
+        )
+        var speechTail = silentTail
+        for i in samples(4.9)..<samples(5.05) { speechTail[i] = 0.063 } // -24 dBFS
+        XCTAssertFalse(
+            SpeechSegmenter.canReuseSpeculative(
+                samples: speechTail,
+                consumedSamples: 0,
+                speculativeBaseOffset: 0,
+                speculativeSampleCount: samples(4.85),
+                minimumSubmissionSamples: samples(2.0),
+                speechPeak: SpeechSegmenter.Parameters.defaultSpeechPeak
+            )
+        )
+    }
 }

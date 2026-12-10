@@ -132,6 +132,36 @@ impl Engine {
         ore::version()
     }
 
+    /// Set the words and names the decoder favours during recognition.
+    ///
+    /// Empty or whitespace-only entries are ignored and duplicates are removed
+    /// case-sensitively while preserving order. Passing an empty slice clears
+    /// the active vocabulary.
+    pub fn set_vocabulary<S: AsRef<str>>(&self, terms: &[S]) -> Result<(), EngineError> {
+        let cleaned = normalize_vocabulary(terms);
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer
+            .set_vocabulary(&cleaned)
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })
+    }
+
+    /// Forced-align `text` against the encoder frames of the last
+    /// single-segment run covering `[start_ms, end_ms]`, returning the average
+    /// acoustic log-likelihood per frame (`<= 0`, higher is better).
+    pub fn score_span(&self, text: &str, start_ms: u32, end_ms: u32) -> Option<f32> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.score_span(text, i64::from(start_ms), i64::from(end_ms))
+    }
+
     /// Recognize 16 kHz mono audio.
     ///
     /// Long clips are cut into runs of at most [`MAX_RUN_SAMPLES`].
@@ -168,6 +198,63 @@ impl Engine {
     /// happens on the thread that owns the engine, before the process exits.
     pub fn shutdown(self) {
         drop(self);
+    }
+
+    /// Whether the loaded model carries a built-in neural speech-detection head.
+    pub fn has_vad(&self) -> bool {
+        let recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.has_vad()
+    }
+
+    /// Runs the model's lightweight neural speech-detection head on mono 16 kHz
+    /// samples without waiting for long-form (> 30 s) mode. Returns `Ok(None)`
+    /// when the loaded model has no VAD head.
+    pub fn vad_probs(&self, samples: &[f32]) -> Result<Option<Vec<f32>>, EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match recognizer.vad_probs(samples) {
+            Ok(probs) => Ok(probs),
+            Err(ore::Failure::Aborted) => Err(EngineError::Cancelled),
+            Err(ore::Failure::Other(detail)) => Err(EngineError::Run(detail.into())),
+        }
+    }
+
+    /// Returns `Ok(Some(true))` when the neural VAD head hears speech at or
+    /// after `cut_sample` in `samples`, `Ok(Some(false))` when silent, or
+    /// `Ok(None)` when the model carries no VAD head.
+    pub fn has_speech_after(
+        &self,
+        cut_sample: usize,
+        samples: &[f32],
+    ) -> Result<Option<bool>, EngineError> {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !recognizer.has_vad() {
+            return Ok(None);
+        }
+        let frame_samples = recognizer.vad_frame_samples();
+        let threshold = recognizer.vad_threshold();
+        let probs = match recognizer.vad_probs(samples) {
+            Ok(Some(p)) => p,
+            Ok(None) => return Ok(None),
+            Err(ore::Failure::Aborted) => return Err(EngineError::Cancelled),
+            Err(ore::Failure::Other(detail)) => return Err(EngineError::Run(detail.into())),
+        };
+        if frame_samples == 0 || probs.is_empty() {
+            return Ok(Some(false));
+        }
+        let first_frame = cut_sample / frame_samples;
+        let detected = probs
+            .get(first_frame..)
+            .is_some_and(|tail| tail.iter().any(|&p| p >= threshold));
+        Ok(Some(detected))
     }
 }
 
@@ -255,6 +342,22 @@ fn recognized(
         words,
         truncated: false,
     })
+}
+
+/// Clean and deduplicate vocabulary terms while keeping caller priority order.
+fn normalize_vocabulary<S: AsRef<str>>(terms: &[S]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut cleaned = Vec::new();
+    for term in terms {
+        let trimmed = term.as_ref().trim();
+        if trimmed.is_empty() || trimmed.contains('\0') {
+            continue;
+        }
+        if seen.insert(trimmed.to_string()) {
+            cleaned.push(trimmed.to_string());
+        }
+    }
+    cleaned
 }
 
 /// The `.gguf` in a directory: the first by name if there are several.
@@ -446,5 +549,19 @@ mod tests {
             joined(vec![" one".into(), "".into(), "two ".into()]),
             "one two"
         );
+    }
+
+    #[test]
+    fn vocabulary_terms_are_trimmed_deduplicated_and_sanitized() {
+        let cleaned = normalize_vocabulary(&[
+            "  Qwen  ",
+            "",
+            "   ",
+            "Claude Code",
+            "Qwen",
+            "bad\0term",
+            "Cursor",
+        ]);
+        assert_eq!(cleaned, vec!["Qwen", "Claude Code", "Cursor"]);
     }
 }

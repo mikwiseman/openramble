@@ -1,11 +1,19 @@
 {
   "name": "openramble",
-  "version": "0.2.1",
-  "description": "Personalize OpenRamble across Mac and iPhone from your work context, publish finished meetings to Codex Sites, Artifacts, or offline pages, and transcribe local audio.",
+  "version": "0.3.0",
+  "description": "Personalize OpenRamble across Mac and iPhone from your work context, query local dictation history and meetings over stdio MCP, publish finished meetings to Codex Sites, Artifacts, or offline pages, and transcribe local audio.",
   "author": {
     "name": "Mik Wiseman",
     "url": "https://github.com/mikwiseman"
   },
   "homepage": "https://github.com/mikwiseman/openramble",
-  "repository": "https://github.com/mikwiseman/openramble"
+  "repository": "https://github.com/mikwiseman/openramble",
+  "mcpServers": {
+    "openramble": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/openramble-mcp.py"
+      ]
+    }
+  }
 }

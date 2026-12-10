@@ -27,36 +27,305 @@ public actor CoreMLSpeakerDiarizer {
     public static let framesPerWindow = 589
     public static let localSpeakers = 3
     public static let embeddingDimension = 256
+    /// Minimum audio duration (0.35 s) for a stable WeSpeaker embedding.
+    public static let minimumVoiceEmbeddingSamples = 5_600
 
     private var segmentationModel: MLModel?
     private var embeddingModel: MLModel?
-    private var loadedDirectory: URL?
+    private var segmentationLoadedDirectory: URL?
+    private var embeddingLoadedDirectory: URL?
 
     public init() {}
 
     public func prepare(modelDirectory: URL) throws {
-        if loadedDirectory == modelDirectory, segmentationModel != nil, embeddingModel != nil {
-            return
-        }
-        let segURL = modelDirectory.appending(path: "pyannote_segmentation.mlmodelc", directoryHint: .isDirectory)
-        let embURL = modelDirectory.appending(path: "wespeaker_v2.mlmodelc", directoryHint: .isDirectory)
-        guard FileManager.default.fileExists(atPath: segURL.path) else {
-            throw Failure.modelMissing("pyannote_segmentation.mlmodelc")
-        }
-        guard FileManager.default.fileExists(atPath: embURL.path) else {
-            throw Failure.modelMissing("wespeaker_v2.mlmodelc")
-        }
+        let needSeg = segmentationLoadedDirectory != modelDirectory || segmentationModel == nil
+        let needEmb = embeddingLoadedDirectory != modelDirectory || embeddingModel == nil
+        guard needSeg || needEmb else { return }
+
         let config = MLModelConfiguration()
         config.computeUnits = .cpuAndNeuralEngine
-        segmentationModel = try MLModel(contentsOf: segURL, configuration: config)
-        embeddingModel = try MLModel(contentsOf: embURL, configuration: config)
-        loadedDirectory = modelDirectory
+
+        if needSeg {
+            let segURL = modelDirectory.appending(path: "pyannote_segmentation.mlmodelc", directoryHint: .isDirectory)
+            guard FileManager.default.fileExists(atPath: segURL.path) else {
+                throw Failure.modelMissing("pyannote_segmentation.mlmodelc")
+            }
+            segmentationModel = try MLModel(contentsOf: segURL, configuration: config)
+            segmentationLoadedDirectory = modelDirectory
+        }
+        if needEmb {
+            let embURL = modelDirectory.appending(path: "wespeaker_v2.mlmodelc", directoryHint: .isDirectory)
+            guard FileManager.default.fileExists(atPath: embURL.path) else {
+                throw Failure.modelMissing("wespeaker_v2.mlmodelc")
+            }
+            embeddingModel = try MLModel(contentsOf: embURL, configuration: config)
+            embeddingLoadedDirectory = modelDirectory
+        }
     }
 
     public func unload() {
         segmentationModel = nil
         embeddingModel = nil
-        loadedDirectory = nil
+        segmentationLoadedDirectory = nil
+        embeddingLoadedDirectory = nil
+    }
+
+    /// Pre-loads `wespeaker_v2.mlmodelc` in the background so Voice Lock
+    /// evaluation stays low-latency on the first take after launch.
+    public func warmEmbeddingModel(modelDirectory: URL) {
+        _ = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory)
+    }
+
+    /// Extracts a single L2-normalized 256-dim WeSpeaker embedding from 16 kHz
+    /// mono PCM without altering the input audio. Gracefully returns `nil`
+    /// (fail-open) if `wespeaker_v2.mlmodelc` is not installed or the audio is
+    /// too short.
+    public func voiceEmbedding(
+        samples: [Float],
+        modelDirectory: URL
+    ) -> [Float]? {
+        guard samples.count >= Self.minimumVoiceEmbeddingSamples,
+              let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
+            return nil
+        }
+        return computeWholeEmbedding(samples: samples, model: model)
+    }
+
+    /// Computes whole-clip and max sub-window (up to 5 evenly-spaced 2.0 s
+    /// windows) cosine similarity against an enrolled 256-dim voiceprint using
+    /// `wespeaker_v2.mlmodelc`. Never alters input audio and gracefully returns
+    /// `nil` (fail-open) if the optional speaker model is unavailable.
+    public func voiceSimilarity(
+        samples: [Float],
+        against voiceprint: [Float],
+        modelDirectory: URL
+    ) -> (whole: Float, maxSubWindow: Float)? {
+        guard samples.count >= Self.minimumVoiceEmbeddingSamples,
+              voiceprint.count == Self.embeddingDimension,
+              let target = SpeakerClustering.l2Normalize(voiceprint),
+              let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
+            return nil
+        }
+
+        let subWindowSamples = 2 * Self.sampleRate
+        let shortClipThreshold = Int(2.6 * Double(Self.sampleRate))
+
+        // Fast path for clips <= 10.0 s (the vast majority of dictations):
+        // tile once for exact CMVN and batch whole + sub-window masks in 1-2
+        // CoreML passes (3 masked embeddings per pass).
+        if samples.count <= Self.windowSamples {
+            let activeSubRanges = activeSubWindowRanges(
+                in: samples,
+                windowSamples: subWindowSamples,
+                shortClipThreshold: shortClipThreshold
+            )
+            let wholeRange = 0..<samples.count
+            var ranges = [wholeRange]
+            ranges.append(contentsOf: activeSubRanges)
+
+            let embeddings = embedMaskedRanges(inTiledClip: samples[...], ranges: ranges, model: model)
+            guard let wholeEmb = embeddings.first.flatMap({ $0 }) else { return nil }
+            let wholeSim = SpeakerClustering.cosineSimilarity(wholeEmb, target)
+            var maxSub = wholeSim
+            for emb in embeddings.dropFirst() {
+                if let emb {
+                    maxSub = max(maxSub, SpeakerClustering.cosineSimilarity(emb, target))
+                }
+            }
+            return (whole: wholeSim, maxSubWindow: maxSub)
+        }
+
+        // Longer takes (> 10.0 s): whole embedding from up to 3 evenly-spaced
+        // 10 s chunks, plus up to 5 evenly-spaced active 2.0 s sub-windows.
+        guard let wholeEmb = computeWholeEmbedding(samples: samples, model: model) else {
+            return nil
+        }
+        let wholeSim = SpeakerClustering.cosineSimilarity(wholeEmb, target)
+        let activeSubRanges = activeSubWindowRanges(
+            in: samples,
+            windowSamples: subWindowSamples,
+            shortClipThreshold: shortClipThreshold
+        )
+        var maxSub = wholeSim
+        for range in activeSubRanges {
+            let subSlice = samples[range]
+            if let subEmb = embedMaskedRanges(
+                inTiledClip: subSlice,
+                ranges: [0..<subSlice.count],
+                model: model
+            ).first.flatMap({ $0 }) {
+                maxSub = max(maxSub, SpeakerClustering.cosineSimilarity(subEmb, target))
+            }
+        }
+        return (whole: wholeSim, maxSubWindow: maxSub)
+    }
+
+    private func loadEmbeddingModelIfInstalled(modelDirectory: URL) -> MLModel? {
+        if embeddingLoadedDirectory == modelDirectory, let embeddingModel {
+            return embeddingModel
+        }
+        let embURL = modelDirectory.appending(path: "wespeaker_v2.mlmodelc", directoryHint: .isDirectory)
+        guard FileManager.default.fileExists(atPath: embURL.path) else { return nil }
+        let config = MLModelConfiguration()
+        config.computeUnits = .cpuAndNeuralEngine
+        guard let loaded = try? MLModel(contentsOf: embURL, configuration: config) else {
+            return nil
+        }
+        embeddingModel = loaded
+        embeddingLoadedDirectory = modelDirectory
+        return loaded
+    }
+
+    private func computeWholeEmbedding(samples: [Float], model: MLModel) -> [Float]? {
+        if samples.count <= Self.windowSamples {
+            return embedMaskedRanges(
+                inTiledClip: samples[...],
+                ranges: [0..<samples.count],
+                model: model
+            ).first.flatMap { $0 }
+        }
+
+        // Up to 3 evenly-spaced 10 s chunks across a long clip.
+        let maxStart = samples.count - Self.windowSamples
+        let chunkCount = min(3, max(2, Int(ceil(Double(samples.count) / Double(Self.windowSamples)))))
+        var sum = [Float](repeating: 0, count: Self.embeddingDimension)
+        var validChunks = 0
+        for i in 0..<chunkCount {
+            let start = chunkCount == 1
+                ? 0
+                : Int((Double(i) * Double(maxStart) / Double(chunkCount - 1)).rounded(.down))
+            let slice = samples[start..<(start + Self.windowSamples)]
+            if let emb = embedMaskedRanges(
+                inTiledClip: slice,
+                ranges: [0..<slice.count],
+                model: model
+            ).first.flatMap({ $0 }) {
+                for d in 0..<Self.embeddingDimension { sum[d] += emb[d] }
+                validChunks += 1
+            }
+        }
+        guard validChunks > 0 else { return nil }
+        return SpeakerClustering.l2Normalize(sum)
+    }
+
+    private func activeSubWindowRanges(
+        in samples: [Float],
+        windowSamples: Int,
+        shortClipThreshold: Int
+    ) -> [Range<Int>] {
+        guard samples.count > shortClipThreshold, samples.count >= windowSamples else {
+            return []
+        }
+        let maxStart = samples.count - windowSamples
+        let windowCount = min(5, max(2, Int(Double(samples.count) / (1.8 * Double(Self.sampleRate)))))
+        var ranges: [Range<Int>] = []
+        ranges.reserveCapacity(windowCount)
+        for i in 0..<windowCount {
+            let start = windowCount == 1
+                ? 0
+                : Int((Double(i) * Double(maxStart) / Double(windowCount - 1)).rounded(.down))
+            let end = min(samples.count, start + windowSamples)
+            if Self.rms(samples[start..<end]) >= 0.002 {
+                ranges.append(start..<end)
+            }
+        }
+        return ranges
+    }
+
+    /// Runs `wespeaker_v2.mlmodelc` over a single clip (`<= 10.0 s`) tiled to
+    /// 160,000 samples (preserving exact clip CMVN without silence-pad drift),
+    /// batching up to 3 masked pooling ranges per CoreML prediction.
+    private func embedMaskedRanges(
+        inTiledClip clip: ArraySlice<Float>,
+        ranges: [Range<Int>],
+        model: MLModel
+    ) -> [[Float]?] {
+        guard !clip.isEmpty, !ranges.isEmpty else { return [] }
+        guard let waveformArray = try? MLMultiArray(
+            shape: [NSNumber(value: Self.localSpeakers), NSNumber(value: Self.windowSamples)],
+            dataType: .float32
+        ),
+        let maskArray = try? MLMultiArray(
+            shape: [NSNumber(value: Self.localSpeakers), NSNumber(value: Self.framesPerWindow)],
+            dataType: .float32
+        ) else {
+            return Array(repeating: nil, count: ranges.count)
+        }
+
+        // Fill waveform row 0 by tiling `clip` across all 160,000 samples;
+        // zero rows 1..2 (wespeaker_v2 extracts fbank/ResNet features from row 0
+        // and applies all 3 mask rows during statistics pooling).
+        let wavePtr = waveformArray.dataPointer.assumingMemoryBound(to: Float.self)
+        let clipCount = min(clip.count, Self.windowSamples)
+        clip.withUnsafeBufferPointer { src in
+            guard let base = src.baseAddress else { return }
+            var written = 0
+            while written < Self.windowSamples {
+                let copyCount = min(clipCount, Self.windowSamples - written)
+                wavePtr.advanced(by: written).update(from: base, count: copyCount)
+                written += copyCount
+            }
+        }
+        for s in 1..<Self.localSpeakers {
+            wavePtr.advanced(by: s * Self.windowSamples).initialize(repeating: 0, count: Self.windowSamples)
+        }
+
+        let maskPtr = maskArray.dataPointer.assumingMemoryBound(to: Float.self)
+        var results = [[Float]?](repeating: nil, count: ranges.count)
+
+        var batchStart = 0
+        while batchStart < ranges.count {
+            let batchEnd = min(ranges.count, batchStart + Self.localSpeakers)
+            let batchSize = batchEnd - batchStart
+
+            for slot in 0..<Self.localSpeakers {
+                let row = maskPtr.advanced(by: slot * Self.framesPerWindow)
+                row.initialize(repeating: 0, count: Self.framesPerWindow)
+                if slot < batchSize {
+                    let range = ranges[batchStart + slot]
+                    let startFrame = max(0, min(
+                        Self.framesPerWindow - 1,
+                        Int((Double(range.lowerBound) / Double(Self.windowSamples) * Double(Self.framesPerWindow)).rounded(.down))
+                    ))
+                    let endFrame = max(startFrame + 1, min(
+                        Self.framesPerWindow,
+                        Int((Double(range.upperBound) / Double(Self.windowSamples) * Double(Self.framesPerWindow)).rounded(.up))
+                    ))
+                    for t in startFrame..<endFrame {
+                        row[t] = 1.0
+                    }
+                }
+            }
+
+            guard let input = try? MLDictionaryFeatureProvider(dictionary: [
+                "waveform": MLFeatureValue(multiArray: waveformArray),
+                "mask": MLFeatureValue(multiArray: maskArray),
+            ]),
+            let output = try? model.prediction(from: input),
+            let embArray = output.featureValue(for: "embedding")?.multiArrayValue else {
+                batchStart = batchEnd
+                continue
+            }
+
+            let embPtr = embArray.dataPointer.assumingMemoryBound(to: Float.self)
+            for slot in 0..<batchSize {
+                var vec = [Float](repeating: 0, count: Self.embeddingDimension)
+                let row = embPtr.advanced(by: slot * Self.embeddingDimension)
+                for d in 0..<Self.embeddingDimension { vec[d] = row[d] }
+                results[batchStart + slot] = SpeakerClustering.l2Normalize(vec)
+            }
+
+            batchStart = batchEnd
+        }
+
+        return results
+    }
+
+    private static func rms(_ slice: ArraySlice<Float>) -> Float {
+        guard !slice.isEmpty else { return 0 }
+        var sumSq: Float = 0
+        for s in slice { sumSq += s * s }
+        return sqrt(sumSq / Float(slice.count))
     }
 
     /// Diarizes a local audio/video file by decoding 16 kHz mono PCM and running

@@ -1,0 +1,1091 @@
+#!/usr/bin/env python3
+"""OpenRamble local stdio MCP server — pure Python 3 stdlib, zero network sockets.
+
+Reads local OpenRamble dictation history, meeting recordings, and dictionary data
+directly from disk on this Mac and exposes them over JSON-RPC 2.0 on stdin/stdout:
+  - last_dictation
+  - search_dictations
+  - list_meetings
+  - get_meeting
+  - personalize_verify
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import plistlib
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+SERVER_NAME = "openramble"
+SERVER_VERSION = "0.3.0"
+DEFAULT_PROTOCOL_VERSION = "2025-03-26"
+SUPPORTED_PROTOCOL_VERSIONS = {
+    "2024-11-05",
+    "2025-03-26",
+    "2025-06-18",
+}
+
+# Swift Foundation JSONEncoder encodes Date as seconds since 2001-01-01T00:00:00Z.
+APPLE_REFERENCE_EPOCH_OFFSET = 978307200.0
+
+# Exact Russian case endings from Packages/DictationCore/Sources/DictationCore/DictionaryReplacements.swift
+RUSSIAN_CASE_ENDINGS = (
+    "ами", "ями", "ой", "ей", "ом", "ем", "ов", "ев", "ам", "ям", "ах", "ях",
+    "а", "е", "и", "ы", "у", "ю", "я",
+)
+
+# Exact Cyrillic phonetic tables from Packages/DictationCore/Sources/DictationCore/PhoneticMatching.swift
+PHONETIC_VOWELS = {
+    "а": "а", "о": "а", "ё": "а",
+    "е": "е", "и": "е", "э": "е", "ы": "е",
+    "у": "у", "ю": "у",
+    "я": "я",
+}
+PHONETIC_PAIRED = {
+    "б": "п", "п": "п",
+    "в": "ф", "ф": "ф",
+    "г": "к", "к": "к",
+    "д": "т", "т": "т",
+    "ж": "ш", "ш": "ш",
+    "з": "с", "с": "с",
+}
+PHONETIC_OBSTRUENTS = set("бпвфгкдтжшзсхцчщ")
+PHONETIC_MIN_LETTERS = 5
+PHONETIC_MAX_WINDOW = 3
+
+# Common single words that should never become unguarded spoken triggers.
+COMMON_COLLISION_WORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "code", "data",
+    "do", "for", "from", "get", "go", "have", "he", "her", "here", "his", "how",
+    "i", "if", "in", "into", "is", "it", "its", "just", "like", "main", "make",
+    "me", "more", "my", "new", "no", "not", "now", "of", "on", "one", "only",
+    "or", "our", "out", "over", "run", "say", "see", "set", "she", "so", "some",
+    "take", "test", "than", "that", "the", "their", "them", "then", "there",
+    "they", "this", "time", "to", "up", "us", "use", "was", "way", "we", "well",
+    "what", "when", "where", "which", "who", "why", "will", "with", "work",
+    "would", "you", "your",
+    "и", "в", "во", "не", "что", "он", "на", "я", "с", "со", "как", "а", "то",
+    "все", "она", "так", "его", "но", "да", "ты", "к", "у", "же", "вы", "за",
+    "бы", "по", "только", "ее", "мне", "было", "вот", "от", "меня", "еще",
+    "нет", "о", "из", "ему", "теперь", "когда", "даже", "ну", "вдруг", "ли",
+    "если", "уже", "или", "ни", "быть", "был", "него", "до", "вас", "нибудь",
+    "опять", "уж", "вам", "ведь", "там", "потом", "себя", "ничего", "ей",
+    "может", "они", "тут", "где", "есть", "надо", "ней", "для", "мы", "тебя",
+    "их", "чем", "была", "сам", "чтоб", "без", "будто", "чего", "раз", "тоже",
+    "себе", "под", "будет", "ж", "тогда", "кто", "этот", "того", "потому",
+    "этого", "какой", "совсем", "ним", "здесь", "этом", "один", "почти", "мой",
+    "тем", "чтобы", "нее", "сейчас", "были", "куда", "зачем", "всех", "никогда",
+    "можно", "при", "наконец", "два", "об", "другой", "хоть", "после", "над",
+    "больше", "тот", "через", "эти", "нас", "про", "всего", "них", "какая",
+    "много", "разве", "три", "эту", "моя", "впрочем", "хорошо", "свою", "этой",
+    "перед", "иногда", "лучше", "чуть", "том", "нельзя", "такой", "им", "более",
+    "всегда", "конечно", "всю", "между", "центр", "центре", "комета", "тепло",
+    "столы",
+})
+
+
+# ---------------------------------------------------------------------------
+# Local path resolution & storage readers (100% offline, disk only)
+# ---------------------------------------------------------------------------
+
+
+def support_base() -> Path:
+    override = os.environ.get("OPENRAMBLE_SUPPORT_ROOT", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path("~/Library/Application Support").expanduser()
+
+
+def history_directory() -> Path:
+    override = os.environ.get("OPENRAMBLE_HISTORY_PATH", "").strip()
+    if override:
+        path = Path(override).expanduser()
+        return path.parent if path.suffix == ".json" else path
+    return support_base() / "OpenRamble" / "History"
+
+
+def history_file() -> Path:
+    override = os.environ.get("OPENRAMBLE_HISTORY_PATH", "").strip()
+    if override:
+        path = Path(override).expanduser()
+        return path if path.suffix == ".json" else path / "history.json"
+    return history_directory() / "history.json"
+
+
+def recordings_root() -> Path:
+    override = os.environ.get("OPENRAMBLE_RECORDINGS_ROOT", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return support_base() / "OpenRamble" / "Recordings"
+
+
+def parse_timestamp_iso(raw: Any) -> str:
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    if isinstance(raw, (int, float)):
+        value = float(raw)
+        # Apple Reference Date for years 1970..2038 sits well below 1.2e9.
+        # Unix epoch for years >= 2008 sits above 1.2e9.
+        unix_ts = value if value >= 1_200_000_000 else value + APPLE_REFERENCE_EPOCH_OFFSET
+        return dt.datetime.fromtimestamp(unix_ts, tz=dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ""
+
+
+def wav_duration_seconds(path: Path) -> float | None:
+    if not path.is_file():
+        return None
+    try:
+        size = path.stat().st_size
+        if size < 44:
+            return None
+        with open(path, "rb") as handle:
+            header = handle.read(44)
+        if len(header) < 44 or header[0:4] != b"RIFF" or header[8:12] != b"WAVE":
+            return None
+        byte_rate = struct.unpack("<I", header[28:32])[0]
+        if byte_rate == 0:
+            return None
+        header_data_size = struct.unpack("<I", header[40:44])[0]
+        if header[36:40] == b"data" and header_data_size > 0:
+            data_bytes = header_data_size
+        else:
+            data_bytes = max(0, size - 44)
+        return round(data_bytes / float(byte_rate), 3)
+    except OSError:
+        return None
+
+
+def load_history_entries() -> list[dict[str, Any]]:
+    path = history_file()
+    if not path.is_file():
+        return []
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if not isinstance(raw, list):
+        return []
+    base_dir = path.parent
+    results: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        audio_name = item.get("audioFileName")
+        audio_path: Path | None = None
+        if isinstance(audio_name, str) and audio_name:
+            candidate = base_dir / audio_name
+            if candidate.is_file():
+                audio_path = candidate
+        duration = item.get("durationSeconds")
+        if duration is None and audio_path is not None:
+            duration = wav_duration_seconds(audio_path)
+        app_category = item.get("appCategory")
+        app_name = item.get("appName") or item.get("app") or app_category
+        results.append(
+            {
+                "id": str(item.get("id", "")),
+                "text": str(item.get("text", "")),
+                "timestamp": parse_timestamp_iso(item.get("date") if "date" in item else item.get("timestamp")),
+                "durationSeconds": float(duration) if isinstance(duration, (int, float)) else None,
+                "language": item.get("language") if isinstance(item.get("language"), str) else None,
+                "app": app_name if isinstance(app_name, str) else None,
+                "appCategory": app_category if isinstance(app_category, str) else None,
+                "isKept": bool(item.get("isKept", False)),
+                "audioPath": str(audio_path) if audio_path is not None else None,
+            }
+        )
+    return results
+
+
+def load_meetings() -> list[dict[str, Any]]:
+    root = recordings_root()
+    if not root.is_dir():
+        return []
+    rows: list[dict[str, Any]] = []
+    for entry in root.iterdir():
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        meta_path = entry / "meta.json"
+        if not meta_path.is_file():
+            continue
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(meta, dict):
+            continue
+        rec_id = str(meta.get("id") or entry.name)
+        rows.append(
+            {
+                "id": rec_id,
+                "title": meta.get("title"),
+                "startedAt": parse_timestamp_iso(meta.get("startedAt")),
+                "durationSeconds": float(meta.get("duration", 0.0) or 0.0),
+                "isMeeting": bool(meta.get("isMeeting", False)),
+                "isImported": bool(meta.get("isImported", False)),
+                "captureKind": str(meta.get("captureKind", "audio")),
+                "transcriptionState": str(meta.get("transcriptionState", "none")),
+                "hasSummary": meta.get("summary") is not None,
+                "speakerNames": meta.get("speakerNames") if isinstance(meta.get("speakerNames"), dict) else {},
+                "directory": str(entry),
+                "_rawMeta": meta,
+            }
+        )
+    rows.sort(key=lambda item: item.get("startedAt", ""), reverse=True)
+    return rows
+
+
+def format_clock(seconds: float) -> str:
+    total = max(0, int(round(seconds)))
+    hours, rem = divmod(total, 3600)
+    minutes, secs = divmod(rem, 60)
+    if hours > 0:
+        return f"{hours}:{minutes:02d}:{secs:02d}"
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def format_speaker(utt: dict[str, Any], speaker_names: dict[str, str], show_speakers: bool) -> str | None:
+    if not show_speakers:
+        return None
+    speaker_id = utt.get("speakerID")
+    if isinstance(speaker_id, str) and speaker_id:
+        return str(speaker_names.get(speaker_id, speaker_id))
+    channel = utt.get("channel")
+    if channel == "microphone":
+        return "You"
+    if channel == "system":
+        return "Others"
+    return "Speaker"
+
+
+def format_meeting_markdown(meta: dict[str, Any], utterances: list[dict[str, Any]]) -> str:
+    title = (meta.get("title") or "").strip() or "Untitled recording"
+    started = parse_timestamp_iso(meta.get("startedAt"))
+    duration = float(meta.get("duration", 0.0) or 0.0)
+    speaker_names = meta.get("speakerNames") if isinstance(meta.get("speakerNames"), dict) else {}
+    show_speakers = not bool(meta.get("isImported", False))
+
+    lines = [
+        f"# {title}",
+        "",
+        f"- ID: {meta.get('id', '')}",
+        f"- Started: {started}",
+        f"- Duration: {format_clock(duration)}",
+        f"- Segments: {len(utterances)}",
+    ]
+    summary = meta.get("summary")
+    if isinstance(summary, dict):
+        overview = str(summary.get("overview", "")).strip()
+        if overview:
+            lines.extend(["", "## Summary", "", overview])
+        for heading, key in (("Decisions", "decisions"), ("Action items", "actionItems"), ("Open questions", "openQuestions")):
+            items = [str(x).strip() for x in (summary.get(key) or []) if str(x).strip()]
+            if items:
+                lines.extend(["", f"### {heading}", ""])
+                lines.extend(f"- {item}" for item in items)
+
+    lines.extend(["", "## Transcript", ""])
+    if not utterances:
+        lines.append("(No transcript segments)")
+    else:
+        for utt in utterances:
+            text = str(utt.get("text", "")).strip()
+            if not text:
+                continue
+            ts = format_clock(float(utt.get("start", 0.0) or 0.0))
+            speaker = format_speaker(utt, speaker_names, show_speakers)
+            if speaker:
+                lines.append(f"**[{ts}] {speaker}:** {text}")
+            else:
+                lines.append(f"**[{ts}]** {text}")
+    return "\n".join(lines) + "\n"
+
+
+def format_meeting_text(meta: dict[str, Any], utterances: list[dict[str, Any]]) -> str:
+    speaker_names = meta.get("speakerNames") if isinstance(meta.get("speakerNames"), dict) else {}
+    show_speakers = not bool(meta.get("isImported", False))
+    lines: list[str] = []
+    for utt in utterances:
+        text = str(utt.get("text", "")).strip()
+        if not text:
+            continue
+        speaker = format_speaker(utt, speaker_names, show_speakers)
+        lines.append(f"{speaker}: {text}" if speaker else text)
+    return "\n".join(lines)
+
+
+def load_installed_dictionary() -> list[dict[str, Any]]:
+    override = os.environ.get("OPENRAMBLE_DICTIONARY_PATH", "").strip()
+    if override:
+        path = Path(override).expanduser()
+        if path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                return _normalize_replacement_list(data.get("replacements") if isinstance(data, dict) else data)
+            except Exception:
+                return []
+        return []
+
+    suite = os.environ.get("OPENRAMBLE_DEFAULTS_SUITE", "").strip() or "is.waiwai.dictation"
+    plist_path = Path("~/Library/Preferences").expanduser() / f"{suite}.plist"
+    raw_bytes: bytes | None = None
+    if plist_path.is_file():
+        try:
+            raw_bytes = plist_path.read_bytes()
+        except OSError:
+            raw_bytes = None
+    if raw_bytes is None:
+        try:
+            proc = subprocess.run(
+                ["/usr/bin/defaults", "export", suite, "-"],
+                capture_output=True,
+                check=False,
+                timeout=3,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                raw_bytes = proc.stdout
+        except Exception:
+            raw_bytes = None
+    if not raw_bytes:
+        return []
+    try:
+        plist = plistlib.loads(raw_bytes)
+        encoded = plist.get("replacements")
+        if isinstance(encoded, bytes):
+            decoded = json.loads(encoded.decode("utf-8"))
+            if isinstance(decoded, dict) and isinstance(decoded.get("items"), list):
+                return _normalize_replacement_list(decoded["items"])
+            if isinstance(decoded, list):
+                return _normalize_replacement_list(decoded)
+    except Exception:
+        return []
+    return []
+
+
+# ---------------------------------------------------------------------------
+# OpenRamble two-pass dictionary engine port for `personalize_verify`
+# ---------------------------------------------------------------------------
+
+
+def _normalize_replacement_list(items: Any) -> list[dict[str, Any]]:
+    if not isinstance(items, list):
+        return []
+    normalized: list[dict[str, Any]] = []
+    for raw in items:
+        if not isinstance(raw, dict):
+            continue
+        written = str(raw.get("written", "")).strip()
+        spoken = str(raw.get("spoken", written)).strip()
+        if not spoken or not written:
+            continue
+        normalized.append(
+            {
+                "spoken": spoken,
+                "written": written,
+                "inflects": bool(raw.get("inflects", True)),
+                "noAcousticBoost": bool(raw.get("noAcousticBoost", False)),
+                "allowsPhoneticMatching": bool(raw.get("allowsPhoneticMatching", True)),
+            }
+        )
+    return normalized
+
+
+def _is_cyrillic_char(ch: str) -> bool:
+    code = ord(ch)
+    return 0x0400 <= code <= 0x04FF
+
+
+def _is_inflectable(needle: str) -> bool:
+    parts = [p for p in needle.split(" ") if p]
+    if not parts or len(parts[-1]) < 4:
+        return False
+    return all(ch in (" ", "-") or _is_cyrillic_char(ch) for ch in needle)
+
+
+def _exact_pattern(needle: str, inflected: bool) -> str:
+    leading = r"(?<![^\W_])"
+    trailing = r"(?![^\W_])"
+    words = [w for w in needle.split(" ") if w]
+    if not words or not inflected or not _is_inflectable(needle):
+        return leading + re.escape(needle) + trailing
+
+    last = words[-1]
+    has_short_i = last.endswith("й")
+    stem = last[:-1] if has_short_i else last
+    tails_list = (("й",) + RUSSIAN_CASE_ENDINGS) if has_short_i else RUSSIAN_CASE_ENDINGS
+    tails = "|".join(re.escape(t) for t in tails_list)
+    head = r"\s+".join(re.escape(w) for w in words[:-1])
+    prefix = (head + r"\s+") if head else ""
+    return leading + prefix + re.escape(stem) + f"(?:{tails})?" + trailing
+
+
+def _apply_exact(replacements: list[dict[str, Any]], text: str) -> str:
+    if not replacements or not text:
+        return text
+    result = text
+    ordered = sorted(replacements, key=lambda r: len(r["spoken"]), reverse=True)
+    for rep in ordered:
+        spoken = rep["spoken"].strip()
+        if not spoken:
+            continue
+        pattern = _exact_pattern(spoken, bool(rep.get("inflects", True)))
+        written = rep["written"]
+        try:
+            result = re.sub(pattern, lambda _m, w=written: w, result, flags=re.IGNORECASE)
+        except re.error:
+            continue
+    return result
+
+
+def _phonetic_key(word: str) -> str:
+    lowered = word.lower()
+    squeezed: list[str] = []
+    for ch in lowered:
+        if not squeezed or squeezed[-1] != ch:
+            squeezed.append(ch)
+    out: list[str] = []
+    n = len(squeezed)
+    for idx, ch in enumerate(squeezed):
+        is_last = idx == n - 1
+        if ch in PHONETIC_VOWELS:
+            out.append(ch if is_last else PHONETIC_VOWELS[ch])
+            continue
+        if ch in PHONETIC_PAIRED:
+            if is_last or squeezed[idx + 1] in PHONETIC_OBSTRUENTS:
+                out.append(PHONETIC_PAIRED[ch])
+                continue
+        out.append(ch)
+    return "".join(out)
+
+
+def _compact_cyrillic(phrase: str) -> str | None:
+    letters: list[str] = []
+    for ch in phrase.lower():
+        if ch in (" ", "-"):
+            continue
+        if not _is_cyrillic_char(ch):
+            return None
+        letters.append(ch)
+    return "".join(letters) if letters else None
+
+
+def _apply_phonetic(replacements: list[dict[str, Any]], text: str) -> str:
+    if not replacements or not text:
+        return text
+    exact_idx: dict[str, str] = {}
+    inflected_idx: dict[str, str] = {}
+    for rep in replacements:
+        if not rep.get("allowsPhoneticMatching", True):
+            continue
+        compacted = _compact_cyrillic(rep["spoken"])
+        if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
+            continue
+        key = _phonetic_key(compacted)
+        exact_idx.setdefault(key, rep["written"])
+        if rep.get("inflects", True):
+            stem = compacted[:-1] if compacted.endswith("й") else compacted
+            inflected_idx.setdefault(_phonetic_key(stem), rep["written"])
+
+    if not exact_idx:
+        return text
+
+    words = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"[^\W_]+", text)]
+    if not words:
+        return text
+
+    out: list[str] = []
+    cursor = 0
+    i = 0
+    while i < len(words):
+        matched = False
+        max_size = min(PHONETIC_MAX_WINDOW, len(words) - i)
+        for size in range(max_size, 0, -1):
+            window_start = words[i][0]
+            window_end = words[i + size - 1][1]
+            raw_slice = text[window_start:window_end]
+            compacted = _compact_cyrillic(raw_slice)
+            if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
+                continue
+            written = exact_idx.get(_phonetic_key(compacted))
+            if written is None:
+                for ending in RUSSIAN_CASE_ENDINGS:
+                    if compacted.endswith(ending) and len(compacted) - len(ending) >= 4:
+                        stem = compacted[: -len(ending)]
+                        candidate = inflected_idx.get(_phonetic_key(stem))
+                        if candidate is not None:
+                            written = candidate
+                            break
+            if written is not None:
+                out.append(text[cursor:window_start])
+                out.append(written)
+                cursor = window_end
+                i += size
+                matched = True
+                break
+        if not matched:
+            i += 1
+    out.append(text[cursor:])
+    return "".join(out)
+
+
+def apply_dictionary(replacements: list[dict[str, Any]], text: str) -> str:
+    after_exact = _apply_exact(replacements, text)
+    return _apply_phonetic(replacements, after_exact)
+
+
+def count_term_occurrences(term: str, texts: list[str]) -> int:
+    if not term:
+        return 0
+    pattern = re.compile(r"(?<![^\W_])" + re.escape(term) + r"(?![^\W_])")
+    return sum(len(pattern.findall(t)) for t in texts)
+
+
+def audit_candidate_safety(
+    candidates: list[dict[str, Any]],
+    collision_corpus: list[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Identify ambiguous/common spoken triggers and recommend safe gated flags."""
+    unsafe: list[dict[str, Any]] = []
+    collisions: list[dict[str, Any]] = []
+
+    for rep in candidates:
+        spoken = rep["spoken"].strip()
+        written = rep["written"].strip()
+        lowered = spoken.lower()
+        tokens = [t for t in re.split(r"\s+", lowered) if t]
+        reasons: list[str] = []
+
+        if len(tokens) == 1 and lowered != written.lower():
+            if lowered in COMMON_COLLISION_WORDS:
+                reasons.append("spoken trigger is a common everyday word")
+            elif len(lowered) <= 3:
+                reasons.append("short single-token spoken trigger (<= 3 chars)")
+
+        if reasons:
+            unsafe.append(
+                {
+                    "spoken": spoken,
+                    "written": written,
+                    "reasons": reasons,
+                    "recommended": {
+                        "spoken": spoken,
+                        "written": written,
+                        "inflects": False,
+                        "noAcousticBoost": True,
+                        "allowsPhoneticMatching": False,
+                    },
+                }
+            )
+
+        for sentence in collision_corpus:
+            rewritten = apply_dictionary([rep], sentence)
+            if rewritten != sentence and written not in sentence:
+                collisions.append(
+                    {
+                        "spoken": spoken,
+                        "written": written,
+                        "before": sentence,
+                        "after": rewritten,
+                    }
+                )
+
+    return unsafe, collisions
+
+
+# ---------------------------------------------------------------------------
+# MCP Tool implementations
+# ---------------------------------------------------------------------------
+
+
+def tool_last_dictation(args: dict[str, Any]) -> dict[str, Any]:
+    include_empty = bool(args.get("include_empty", False))
+    entries = load_history_entries()
+    if not entries:
+        return {"found": False, "message": "No dictations found in local history."}
+    chosen = entries[0] if include_empty else next((e for e in entries if e["text"].strip()), entries[0])
+    return {"found": True, **chosen}
+
+
+def tool_search_dictations(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args.get("query", "")).strip()
+    if not query:
+        raise ValueError("query must be a non-empty string")
+    raw_limit = args.get("limit", 10)
+    limit = max(1, min(100, int(raw_limit))) if isinstance(raw_limit, (int, float)) else 10
+
+    lowered = query.lower()
+    tokens = [t for t in lowered.split() if t]
+    entries = load_history_entries()
+
+    exact_matches: list[dict[str, Any]] = []
+    token_matches: list[dict[str, Any]] = []
+    for entry in entries:
+        haystack = " ".join(
+            part for part in (entry.get("text") or "", entry.get("app") or "", entry.get("appCategory") or "") if part
+        ).lower()
+        if lowered in haystack:
+            exact_matches.append(entry)
+        elif len(tokens) > 1 and all(tok in haystack for tok in tokens):
+            token_matches.append(entry)
+
+    combined = exact_matches + token_matches
+    sliced = combined[:limit]
+    return {
+        "query": query,
+        "count": len(sliced),
+        "totalMatches": len(combined),
+        "results": sliced,
+    }
+
+
+def tool_list_meetings(args: dict[str, Any]) -> dict[str, Any]:
+    raw_limit = args.get("limit", 20)
+    limit = max(1, min(100, int(raw_limit))) if isinstance(raw_limit, (int, float)) else 20
+    completed_only = bool(args.get("completed_only", False))
+
+    meetings = load_meetings()
+    if completed_only:
+        meetings = [m for m in meetings if m.get("transcriptionState") == "complete"]
+    cleaned = [{k: v for k, v in m.items() if k != "_rawMeta"} for m in meetings[:limit]]
+    return {
+        "count": len(cleaned),
+        "total": len(meetings),
+        "meetings": cleaned,
+    }
+
+
+def tool_get_meeting(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args.get("id", "")).strip()
+    if not query:
+        raise ValueError("id is required (pass a recording UUID, unique prefix, or 'latest')")
+    fmt = str(args.get("format", "markdown")).strip().lower()
+    if fmt not in ("markdown", "json", "txt"):
+        raise ValueError("format must be one of: markdown, json, txt")
+
+    meetings = load_meetings()
+    if query.lower() == "latest":
+        if not meetings:
+            raise ValueError("No local recordings found.")
+        target = meetings[0]
+    else:
+        lowered = query.lower()
+        matches = [m for m in meetings if m["id"].lower().startswith(lowered)]
+        if not matches:
+            raise ValueError(f"No recording matches '{query}'.")
+        if len(matches) > 1:
+            raise ValueError(f"Prefix '{query}' matches {len(matches)} recordings; provide more characters.")
+        target = matches[0]
+
+    rec_dir = Path(target["directory"])
+    meta = target["_rawMeta"]
+    utterances: list[dict[str, Any]] = []
+    transcript_path = rec_dir / "transcript.json"
+    if transcript_path.is_file():
+        try:
+            t_data = json.loads(transcript_path.read_text(encoding="utf-8"))
+            if isinstance(t_data, dict) and isinstance(t_data.get("utterances"), list):
+                utterances = t_data["utterances"]
+        except Exception:
+            utterances = []
+
+    if fmt == "markdown":
+        content: Any = format_meeting_markdown(meta, utterances)
+    elif fmt == "txt":
+        content = format_meeting_text(meta, utterances)
+    else:
+        content = {"metadata": meta, "utterances": utterances}
+
+    return {
+        "id": target["id"],
+        "title": target.get("title"),
+        "startedAt": target.get("startedAt"),
+        "durationSeconds": target.get("durationSeconds"),
+        "format": fmt,
+        "utteranceCount": len(utterances),
+        "content": content,
+    }
+
+
+def tool_personalize_verify(args: dict[str, Any]) -> dict[str, Any]:
+    candidates = _normalize_replacement_list(args.get("replacements", []))
+    if "baseline_replacements" in args and args["baseline_replacements"] is not None:
+        baseline = _normalize_replacement_list(args.get("baseline_replacements"))
+    else:
+        baseline = load_installed_dictionary() if candidates else []
+
+    if not candidates and not baseline:
+        baseline = []
+        candidates = load_installed_dictionary()
+
+    # Load takes: explicit array if provided, otherwise local saved history (+ optional meetings).
+    takes: list[str]
+    source_kind: str
+    if isinstance(args.get("takes"), list):
+        takes = [str(t) for t in args["takes"] if str(t).strip()]
+        source_kind = "explicit"
+    else:
+        takes = [e["text"] for e in load_history_entries() if e["text"].strip()]
+        source_kind = "history"
+        if bool(args.get("include_meetings", False)):
+            for m in load_meetings():
+                t_path = Path(m["directory"]) / "transcript.json"
+                if not t_path.is_file():
+                    continue
+                try:
+                    t_data = json.loads(t_path.read_text(encoding="utf-8"))
+                    for utt in t_data.get("utterances", []):
+                        txt = str(utt.get("text", "")).strip()
+                        if txt:
+                            takes.append(txt)
+                except Exception:
+                    continue
+            source_kind = "history+meetings"
+
+    # Expected terms: explicit list or unique `written` terms in candidate replacements.
+    expected_terms: list[str] = []
+    seen_terms: set[str] = set()
+    raw_expected = args.get("expected_terms")
+    if isinstance(raw_expected, list) and raw_expected:
+        for item in raw_expected:
+            term = str(item).strip()
+            if term and term not in seen_terms:
+                seen_terms.add(term)
+                expected_terms.append(term)
+    else:
+        for rep in candidates:
+            term = rep["written"]
+            if term and term not in seen_terms:
+                seen_terms.add(term)
+                expected_terms.append(term)
+
+    combined = baseline + candidates
+    before_takes = [apply_dictionary(baseline, take) for take in takes]
+    after_takes = [apply_dictionary(combined, take) for take in takes]
+    changed_takes = sum(1 for b, a in zip(before_takes, after_takes) if b != a)
+
+    per_term: list[dict[str, Any]] = []
+    before_matched = 0
+    after_matched = 0
+    newly_fixed = 0
+
+    for term in expected_terms:
+        occ_before = count_term_occurrences(term, before_takes)
+        occ_after = count_term_occurrences(term, after_takes)
+        was_present = occ_before > 0
+        is_present = occ_after > 0
+        if was_present:
+            before_matched += 1
+        if is_present:
+            after_matched += 1
+        fixed = (not was_present and is_present) or (occ_after > occ_before)
+        if not was_present and is_present:
+            newly_fixed += 1
+        per_term.append(
+            {
+                "term": term,
+                "occurrencesBefore": occ_before,
+                "occurrencesAfter": occ_after,
+                "status": "fixed" if (not was_present and is_present) else ("already_correct" if is_present else "not_seen"),
+                "improved": fixed,
+            }
+        )
+
+    collision_corpus = [str(s) for s in (args.get("collision_corpus") or []) if str(s).strip()]
+    unsafe_candidates, collisions = audit_candidate_safety(candidates, collision_corpus)
+
+    total_terms = len(expected_terms)
+    summary = f"{after_matched} of {total_terms} project terms fixed"
+
+    return {
+        "summary": summary,
+        "source": source_kind,
+        "takesReplayed": len(takes),
+        "changedTakes": changed_takes,
+        "totalTerms": total_terms,
+        "beforeMatched": before_matched,
+        "afterMatched": after_matched,
+        "newlyFixed": newly_fixed,
+        "perTerm": per_term,
+        "unsafeCandidates": unsafe_candidates,
+        "collisions": collisions,
+        "safeToImport": len(unsafe_candidates) == 0 and len(collisions) == 0,
+    }
+
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "last_dictation",
+        "description": "Return the most recent local OpenRamble dictation from history.json (text, timestamp, duration, language, app).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "include_empty": {
+                    "type": "boolean",
+                    "description": "Include empty unrecognized takes if the newest entry has no words.",
+                    "default": False,
+                }
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "search_dictations",
+        "description": "Search local OpenRamble dictation history (case-insensitive substring and token match).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Search query (substring or space-separated tokens).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 10,
+                },
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_meetings",
+        "description": "List local OpenRamble meeting and screen recordings from Application Support.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                },
+                "completed_only": {
+                    "type": "boolean",
+                    "default": False,
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_meeting",
+        "description": "Read a local OpenRamble meeting recording transcript and summary by UUID, unique prefix, or 'latest'.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "description": "Recording UUID, unique prefix, or 'latest'.",
+                },
+                "format": {
+                    "type": "string",
+                    "enum": ["markdown", "json", "txt"],
+                    "default": "markdown",
+                },
+            },
+            "required": ["id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "personalize_verify",
+        "description": "Replay local saved dictation takes before and after candidate dictionary entries to verify fixed project terms (e.g. '18 of 18 project terms fixed') and audit false-positive collisions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "replacements": {
+                    "type": "array",
+                    "description": "Candidate OpenRamble dictionary entries ({spoken, written, inflects?, noAcousticBoost?, allowsPhoneticMatching?}).",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "spoken": {"type": "string"},
+                            "written": {"type": "string"},
+                            "inflects": {"type": "boolean"},
+                            "noAcousticBoost": {"type": "boolean"},
+                            "allowsPhoneticMatching": {"type": "boolean"},
+                        },
+                        "required": ["spoken", "written"],
+                    },
+                },
+                "baseline_replacements": {
+                    "type": "array",
+                    "description": "Optional baseline dictionary before adding candidates (defaults to installed dictionary or empty).",
+                    "items": {"type": "object"},
+                },
+                "takes": {
+                    "type": "array",
+                    "description": "Optional explicit take strings to replay (defaults to local history.json).",
+                    "items": {"type": "string"},
+                },
+                "expected_terms": {
+                    "type": "array",
+                    "description": "Optional target project terms to score (defaults to unique written forms in replacements).",
+                    "items": {"type": "string"},
+                },
+                "include_meetings": {
+                    "type": "boolean",
+                    "description": "Also replay local meeting transcript utterances when takes is omitted.",
+                    "default": False,
+                },
+                "collision_corpus": {
+                    "type": "array",
+                    "description": "Optional ordinary sentences to verify candidate entries do not rewrite everyday speech.",
+                    "items": {"type": "string"},
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+]
+
+TOOL_HANDLERS = {
+    "last_dictation": tool_last_dictation,
+    "search_dictations": tool_search_dictations,
+    "list_meetings": tool_list_meetings,
+    "get_meeting": tool_get_meeting,
+    "personalize_verify": tool_personalize_verify,
+}
+
+
+# ---------------------------------------------------------------------------
+# Stdio JSON-RPC 2.0 server loop (newline-delimited + Content-Length framing)
+# ---------------------------------------------------------------------------
+
+
+def handle_message(message: dict[str, Any]) -> dict[str, Any] | None:
+    req_id = message.get("id")
+    method = message.get("method")
+    params = message.get("params") if isinstance(message.get("params"), dict) else {}
+
+    # JSON-RPC notification (no id): never emit a response.
+    if req_id is None and isinstance(method, str) and method.startswith("notifications/"):
+        return None
+    if req_id is None and method == "initialized":
+        return None
+
+    def ok(result: Any) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+    def err(code: int, msg: str) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": msg}}
+
+    if method == "initialize":
+        requested = params.get("protocolVersion")
+        version = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else DEFAULT_PROTOCOL_VERSION
+        return ok(
+            {
+                "protocolVersion": version,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            }
+        )
+
+    if method == "ping":
+        return ok({})
+
+    if method == "tools/list":
+        return ok({"tools": TOOLS})
+
+    if method == "tools/call":
+        tool_name = params.get("name")
+        arguments = params.get("arguments")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(tool_name, str) or tool_name not in TOOL_HANDLERS:
+            return err(-32602, f"Unknown tool: {tool_name}")
+        if not isinstance(arguments, dict):
+            return err(-32602, "Tool arguments must be a JSON object")
+        try:
+            payload = TOOL_HANDLERS[tool_name](arguments)
+            return ok(
+                {
+                    "content": [{"type": "text", "text": json.dumps(payload, indent=2, ensure_ascii=False)}],
+                    "structuredContent": payload,
+                    "isError": False,
+                }
+            )
+        except Exception as exc:
+            return ok(
+                {
+                    "content": [{"type": "text", "text": str(exc)}],
+                    "isError": True,
+                }
+            )
+
+    if req_id is None:
+        return None
+    return err(-32601, f"Method not found: {method}")
+
+
+def read_stdio_message(stream: Any) -> tuple[dict[str, Any] | None, str]:
+    """Read one JSON-RPC message (either newline-delimited or Content-Length framed)."""
+    while True:
+        line = stream.readline()
+        if not line:
+            return None, "jsonl"
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.lower().startswith(b"content-length:"):
+            try:
+                length = int(stripped.split(b":", 1)[1].strip())
+            except ValueError as exc:
+                raise json.JSONDecodeError("Invalid Content-Length header", stripped.decode("utf-8", "replace"), 0) from exc
+            while True:
+                header_line = stream.readline()
+                if not header_line or header_line in (b"\r\n", b"\n"):
+                    break
+            body = stream.read(length)
+            return json.loads(body.decode("utf-8")), "lsp"
+        return json.loads(stripped.decode("utf-8")), "jsonl"
+
+
+def write_stdio_message(stream: Any, payload: dict[str, Any], framing: str) -> None:
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if framing == "lsp":
+        header = f"Content-Length: {len(encoded)}\r\n\r\n".encode("ascii")
+        stream.write(header + encoded)
+    else:
+        stream.write(encoded + b"\n")
+    stream.flush()
+
+
+def serve_stdio(stdin: Any = None, stdout: Any = None) -> int:
+    in_stream = stdin if stdin is not None else sys.stdin.buffer
+    out_stream = stdout if stdout is not None else sys.stdout.buffer
+    while True:
+        try:
+            message, framing = read_stdio_message(in_stream)
+        except json.JSONDecodeError as exc:
+            write_stdio_message(
+                out_stream,
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc.msg}"}},
+                "jsonl",
+            )
+            continue
+        if message is None:
+            return 0
+        if not isinstance(message, dict):
+            write_stdio_message(
+                out_stream,
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}},
+                framing,
+            )
+            continue
+        response = handle_message(message)
+        if response is not None:
+            write_stdio_message(out_stream, response, framing)
+
+
+if __name__ == "__main__":
+    raise SystemExit(serve_stdio())

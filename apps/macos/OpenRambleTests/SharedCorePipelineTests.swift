@@ -50,13 +50,15 @@ final class SharedCorePipelineTests: XCTestCase {
                 allowPressReturnCommand: testCase.allowPressReturnCommand,
                 phoneticMatching: testCase.phoneticMatching,
                 spokenCorrections: testCase.spokenCorrections ?? true,
-                mode: testCase.promptMode
+                mode: testCase.promptMode,
+                context: testCase.dictationContext
             ).run(testCase.input)
             let shared = SharedCorePipeline(
                 replacements: replacements,
                 allowPressReturnCommand: testCase.allowPressReturnCommand,
                 spokenCorrections: testCase.spokenCorrections ?? true,
-                mode: testCase.promptMode
+                mode: testCase.promptMode,
+                context: testCase.dictationContext
             ).run(testCase.input)
 
             // Phonetic matching is always on in the shared path, so the two
@@ -123,15 +125,31 @@ final class SharedCorePipelineTests: XCTestCase {
             let inflects: Bool
             let allowsPhoneticMatching: Bool
         }
+        struct Context: Decodable {
+            let fieldTerms: [String]?
+            let appCategory: String?
+            let recentTerms: [String]?
+            let useBuiltInPack: Bool?
+        }
         let name: String
         let dictionary: [Entry]
         let allowPressReturnCommand: Bool
         let phoneticMatching: Bool
         let spokenCorrections: Bool?
         let mode: String?
+        let context: Context?
         let input: String
 
         var promptMode: PromptMode { mode.flatMap(PromptMode.init(rawValue:)) ?? .verbatim }
+        var dictationContext: DictationContext {
+            guard let context else { return .empty }
+            return DictationContext(
+                fieldTerms: context.fieldTerms ?? [],
+                appCategory: context.appCategory.flatMap(ContextAppCategory.init(rawValue:)) ?? .general,
+                recentTerms: context.recentTerms ?? [],
+                useBuiltInPack: context.useBuiltInPack ?? false
+            )
+        }
     }
 
     private static func corpus() throws -> [Case] {

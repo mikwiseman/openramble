@@ -35,6 +35,7 @@ struct Options {
     gate: bool,
     output_dir: Option<PathBuf>,
     segments: Option<PathBuf>,
+    vocabulary: Option<PathBuf>,
     check_model: bool,
 }
 
@@ -50,6 +51,7 @@ fn usage() -> &'static str {
        --output-dir DIR         write <name>.<ext> files there instead of stdout\n\
        --segments FILE          JSON [{\"start\": s, \"end\": s, \"label\": \"…\"}]: transcribe only these spans\n\
                                 (e.g. speaker turns), long spans still cut at pauses; labels are kept\n\
+       --vocabulary FILE        words and names to favour, one per line\n\
        --model-dir DIR          folder with the .gguf model\n\
                                 (default $OPENRAMBLE_MODEL_DIR or ~/opt/openramble-models/parakeet-ultra-gguf)\n\
        --check-model            check the model's size and SHA-256, load it, report the backend and exit\n\
@@ -58,6 +60,7 @@ fn usage() -> &'static str {
        --keys FILE              lines of `label sha256-of-key`; callers send the key as xi-api-key\n\
        --listen HOST:PORT       where to listen (default 127.0.0.1:8080)\n\
        --engines N              parallel engines (default: one per core)\n\
+       --vocabulary FILE        words and names to favour, one per line\n\
        --model-dir DIR          as above\n"
 }
 
@@ -86,6 +89,7 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
         gate: true,
         output_dir: None,
         segments: None,
+        vocabulary: None,
         check_model: false,
     };
     let mut args = args.into_iter();
@@ -106,6 +110,7 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
             "--output-dir" => options.output_dir = Some(PathBuf::from(value("--output-dir")?)),
             "--model-dir" => options.model_dir = PathBuf::from(value("--model-dir")?),
             "--segments" => options.segments = Some(PathBuf::from(value("--segments")?)),
+            "--vocabulary" => options.vocabulary = Some(PathBuf::from(value("--vocabulary")?)),
             "--check-model" => options.check_model = true,
             flag if flag.starts_with("--") => return Err(format!("unknown option {flag}")),
             path => options.inputs.push(PathBuf::from(path)),
@@ -211,6 +216,17 @@ fn transcribe(pool: &Pool, input: &Path, options: &Options, model: &str) -> Resu
     })
 }
 
+/// Words and names to favour, one per line.
+fn read_vocabulary(file: &Path) -> Result<Vec<String>, String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    Ok(text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect())
+}
+
 fn run(options: Options) -> Result<(), String> {
     let model_file = ramble_engine::model_file(&options.model_dir)
         .ok_or_else(|| format!("no .gguf model in {}", options.model_dir.display()))?;
@@ -224,9 +240,18 @@ fn run(options: Options) -> Result<(), String> {
             return Ok(());
         }
     }
+    let vocab = match &options.vocabulary {
+        Some(path) => read_vocabulary(path)?,
+        None => Vec::new(),
+    };
     // released once every engine below is dropped
     let _engines_lock = engines::share(Path::new(engines::LOCK))?;
     let engines = pool::load(&options.model_dir, options.workers)?;
+    if !vocab.is_empty() {
+        for engine in &engines {
+            engine.set_vocabulary(&vocab).map_err(|e| e.to_string())?;
+        }
+    }
     let pool = Pool::start(
         engines
             .into_iter()
@@ -277,6 +302,7 @@ fn serve(args: Vec<String>) -> Result<(), String> {
     let mut model_dir = default_model_dir();
     let mut engines = cores();
     let mut keys_file = None;
+    let mut vocab_file = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
@@ -292,10 +318,15 @@ fn serve(args: Vec<String>) -> Result<(), String> {
                     .ok_or("--engines must be at least 1")?
             }
             "--keys" => keys_file = Some(PathBuf::from(value("--keys")?)),
+            "--vocabulary" => vocab_file = Some(PathBuf::from(value("--vocabulary")?)),
             other => return Err(format!("serve does not take {other}")),
         }
     }
     let keys_file = keys_file.ok_or("serve needs --keys FILE")?;
+    let vocab = match &vocab_file {
+        Some(path) => read_vocabulary(path)?,
+        None => Vec::new(),
+    };
     let keys = std::fs::read_to_string(&keys_file)
         .map_err(|e| format!("cannot read the keys file: {e}"))
         .and_then(|text| Keys::parse(&text))?;
@@ -327,6 +358,11 @@ fn serve(args: Vec<String>) -> Result<(), String> {
                 &|line| log(line),
             )?;
             let loaded = pool::load(&model_dir, engines)?;
+            if !vocab.is_empty() {
+                for engine in &loaded {
+                    engine.set_vocabulary(&vocab).map_err(|e| e.to_string())?;
+                }
+            }
             device = loaded
                 .first()
                 .map(|engine| engine.report().kernels.clone())

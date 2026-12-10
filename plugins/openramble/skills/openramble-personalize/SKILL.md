@@ -25,7 +25,9 @@ returns exit code 70 about `NSUserDefaults` suite name when running the binary
 inside `OpenRamble.app`, note that updating to OpenRamble 0.53.6+ fixes it.)
 
 Also inspect OpenRamble's own local transcripts and recording metadata
-(read-only):
+(read-only) — either through the local stdio MCP server (`last_dictation`,
+`search_dictations`, `list_meetings`, `get_meeting`), via `openramble last --json`
+and `openramble history search <query> --json`, or directly on disk:
 
 - `~/Library/Application Support/OpenRamble/History/history.json`
 - `~/Library/Application Support/OpenRamble/Recordings/*/meta.json` (`title`, `speakerNames`)
@@ -171,9 +173,15 @@ slowing decoding or creating false positives:
    - Skip common everyday words (`project`, `meeting`, `client`, `build`,
      `main`) and terms already handled by OpenRamble's built-in developer
      dictionary.
-   - Never add a single common word as a `spoken` trigger (`way`, `why`,
-     `столы`). If a short variant is close to a real word, set
-     `"noAcousticBoost": true` and `"allowsPhoneticMatching": false`.
+   - **Safe gated variants (mandatory for short or ambiguous triggers):**
+     - Never add a single common word as an unguarded `spoken` trigger (`way`,
+       `why`, `столы`, `центр`).
+     - Whenever a variant is short (<= 3 chars, or < 5 compacted Cyrillic
+       letters), close to an ordinary word, or sits past the top ~120
+       acoustic-boost slots, emit it as a **safe gated variant**:
+       `"inflects": false, "noAcousticBoost": true, "allowsPhoneticMatching": false`.
+     - Prefer multi-word or distinctive spoken phrases (e.g. `"way combinator"`
+       rather than `"way"`) so ordinary sentences are never rewritten.
    - If the existing dictionary contains clearly broken or noisy entries (like
      accidental ALL-CAPS or broken casing), mention them briefly as optional
      cleanups — never silently delete the user's existing rules.
@@ -187,7 +195,20 @@ slowing decoding or creating false positives:
      saving; never add private phone numbers, addresses, or unlisted links
      without explicit user confirmation.
 
-## 4. Report source coverage, review grouped by word, and import live into Mac
+## 4. Verify before/after proof, review grouped by word, and import live into Mac
+
+Before importing, run the local `personalize_verify` MCP tool against the
+candidate replacements and the user's saved takes (plus a few ordinary
+sentences in `collision_corpus` to guard against false positives):
+
+- Check `summary` (for example, `18 of 18 project terms fixed`),
+  `beforeMatched` → `afterMatched`, and `changedTakes`.
+- Inspect `unsafeCandidates` and `collisions`. If any candidate triggers a
+  collision or safety warning, either drop that variant or replace it with the
+  returned `recommended` safe gated entry (`inflects: false`,
+  `noAcousticBoost: true`, `allowsPhoneticMatching: false`), then re-run
+  `personalize_verify` until `safeToImport` is `true`.
+- Include the verification line (e.g. `Verified on local history: 18 of 18 project terms fixed, 0 collisions`) right above the Source Coverage Table without quoting private transcript text.
 
 Start your review with a compact **Source Coverage Table** so the user can
 verify nothing was silently skipped:

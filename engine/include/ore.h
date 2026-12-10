@@ -96,6 +96,37 @@ void ore_session_trim(ore_session * session);
 // ORE_ERR_INVALID.
 ore_status ore_run(ore_session * session, const float * samples, int n_samples);
 
+// Whether the model carries a built-in neural speech-detection (VAD) head.
+int ore_model_has_vad(const ore_model * model);
+
+// The model's calibrated per-frame speech probability threshold (0..1),
+// or 0.0f when the model has no speech-detection head.
+float ore_model_vad_threshold(const ore_model * model);
+
+// Samples per VAD output frame (8 * mel hop length, 1280 = 80 ms at 16 kHz),
+// or 0 when the model has no speech-detection head.
+int ore_model_vad_frame_samples(const ore_model * model);
+
+// Runs the model's lightweight neural speech-detection head (mel + subsampling
+// + small 2-layer head; skips Conformer blocks and decoder) on mono 16 kHz
+// samples in [-1, 1] of any length, without waiting for long-form (> 30 s) mode.
+//
+// Writes up to `max_frames` per-frame speech probabilities (0..1) into
+// `out_probs` (when non-NULL) and stores the total valid frame count in
+// `*out_n_frames` (when non-NULL). Preserves the session's last ore_run()
+// transcript, words, tokens, and timings.
+//
+// A clip too short to form 3 mel frames returns ORE_OK with 0 frames.
+// Returns ORE_ERR_INVALID if `session` is NULL, `n_samples < 0`, `max_frames < 0`,
+// `samples` is NULL with `n_samples > 0`, or the model has no VAD head.
+ore_status ore_session_vad_probs(
+    ore_session * session,
+    const float * samples,
+    int           n_samples,
+    float *       out_probs,
+    int           max_frames,
+    int *         out_n_frames);
+
 // The result of the last ore_run. Strings are UTF-8 and stay valid until the
 // next ore_run on the session or until it is closed.
 const char * ore_text(const ore_session * session);
@@ -120,6 +151,13 @@ typedef struct {
 
 int ore_token_count(const ore_session * session);
 int ore_token_at(const ore_session * session, int index, ore_token * out);
+
+// Forced-aligns `text` against the encoder frames of the last single-segment
+// ore_run() covering [t0_ms, t1_ms] and writes its length-normalized acoustic
+// log-likelihood (per encoder frame, <= 0, higher is better) to `out_score`.
+// Returns ORE_OK on success, ORE_ERR_INVALID when no single-segment encoder
+// projection is cached, the span is empty, or `text` cannot be tokenized.
+ore_status ore_score_span(ore_session * session, const char * text, int64_t t0_ms, int64_t t1_ms, float * out_score);
 
 // How long each stage of the last ore_run took, in milliseconds.
 typedef struct {

@@ -786,6 +786,304 @@ static void test_decoder_lstm_and_prewarm(void) {
     free(ob);
 }
 
+static void test_boost_beam_and_span_score(void) {
+    // Synthetic TDT model with a tiny SentencePiece vocab:
+    //   0: "▁Q"   1: "w"   2: "en"   3: "▁Qu"   4: "▁apple"   5: "▁bad"   6: blank
+    // Durations: {0, 1, 2, 3, 4}, JH = 16, out_w = identity on logits 0..(NT+ND-1).
+    enum { H = 4, L = 1, JH = 16, NT = 7, ND = 5 };
+    const char * pieces[NT] = {
+        "\xE2\x96\x81Q", "w", "en", "\xE2\x96\x81Qu", "\xE2\x96\x81""apple", "\xE2\x96\x81""bad", "<blank>"
+    };
+    uint32_t plen[NT];
+    uint8_t  ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = (i == NT - 1) ? 3 : 1;
+    }
+
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden       = H;
+    m.pred_layers       = L;
+    m.joint_hidden      = JH;
+    m.n_token_cls       = NT;
+    m.blank_id          = NT - 1;
+    m.n_dur             = ND;
+    m.joint_n           = NT + ND;
+    m.max_symbols       = 10;
+    m.mel.sample_rate   = 16000;
+    m.mel.hop_length    = 160;  // 80 ms per encoder frame
+    m.vocab.n_tokens    = NT;
+    m.vocab.piece       = pieces;
+    m.vocab.piece_len   = plen;
+    m.vocab.type        = ptype;
+    m.vocab.unk_id      = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    float * zero_embed = (float *) calloc((size_t) NT * H, sizeof(float));
+    float * zero_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * zero_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * zero_lb    = (float *) calloc((size_t) 4 * H, sizeof(float));
+    float * zero_pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+    float * zero_pb    = (float *) calloc((size_t) JH, sizeof(float));
+    float * eye_ow     = (float *) calloc((size_t) JH * JH, sizeof(float));
+    float * zero_ob    = (float *) calloc((size_t) JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+    m.embed.f32      = zero_embed;
+    m.lstm_wx[0].f32 = zero_wx;
+    m.lstm_wh[0].f32 = zero_wh;
+    m.lstm_b         = zero_lb;
+    m.pred_w.f32     = zero_pw;
+    m.pred_b         = zero_pb;
+    m.out_w.f32      = eye_ow;
+    m.out_b          = zero_ob;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 1;
+
+    // 1. First-piece bonus rescues "Qwen" ("▁Q" + "w" + "en") when "▁Qu" is slightly ahead
+    //    on frame 0 (9.0 vs 7.5), and acoustic verification accepts it.
+    const char * vocab[] = { "Qwen" };
+    CHECK(ore_session_set_vocabulary(&s, vocab, 1) == ORE_OK, "boost: set vocabulary failed");
+
+    float proj[4 * JH];
+    memset(proj, 0, sizeof proj);
+    // Frame 0: "▁Qu" (9.0) slightly ahead of "▁Q" (7.5); blank low (1.0); dur=1.
+    proj[0 * JH + 3] = 9.0f;
+    proj[0 * JH + 0] = 7.5f;
+    proj[0 * JH + 6] = 1.0f;
+    proj[0 * JH + NT + 1] = 10.0f;
+    // Frame 1: "w" (8.5) strongly supported; dur=1.
+    proj[1 * JH + 1] = 8.5f;
+    proj[1 * JH + 6] = 1.0f;
+    proj[1 * JH + NT + 1] = 10.0f;
+    // Frame 2: "en" (9.0) strongly supported; dur=1.
+    proj[2 * JH + 2] = 9.0f;
+    proj[2 * JH + 6] = 1.0f;
+    proj[2 * JH + NT + 1] = 10.0f;
+    // Frame 3: blank (10.0); dur=1.
+    proj[3 * JH + 6] = 10.0f;
+    proj[3 * JH + NT + 1] = 10.0f;
+
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 4), "boost: first-piece rescue decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "boost: expected [0,1,2] ('Qwen'), got n=%d [%d,%d,%d]", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+          s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+          s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+    // 2. ore_score_span scores "Qwen" much higher than "Quen" on frames where "w" is strong.
+    float sc_qwen = -999.0f, sc_quen = -999.0f;
+    CHECK(ore_score_span(&s, "Qwen", 0, 240, &sc_qwen) == ORE_OK, "span: score 'Qwen' failed");
+    CHECK(ore_score_span(&s, "Quen", 0, 240, &sc_quen) == ORE_OK, "span: score 'Quen' failed");
+    CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
+    CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
+          "span: unwritable text should return ORE_ERR_INVALID");
+
+    // 3. Silence safety: first-piece bonus must NEVER override blank.
+    memset(proj, 0, sizeof proj);
+    for (int t = 0; t < 4; ++t) {
+        proj[t * JH + 0]      = 7.0f;  // "▁Q" right below blank
+        proj[t * JH + 6]      = 9.0f;  // blank wins
+        proj[t * JH + NT + 1] = 10.0f;
+    }
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 4), "boost: silence decode failed");
+    CHECK(s.dec.n_raw == 0, "boost: silence emitted %d tokens (expected 0)", s.dec.n_raw);
+
+    // 4. Abandoned first-piece prefix reverts cleanly (never corrupts "▁Qu"+"▁apple").
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 3] = 9.0f;  // "▁Qu"
+    proj[0 * JH + 0] = 7.5f;  // "▁Q" (would win first-piece boost)
+    proj[0 * JH + 6] = 1.0f;
+    proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 4] = 10.0f; // "▁apple" (abandons "Qwen"!)
+    proj[1 * JH + 6] = 1.0f;
+    proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 6] = 10.0f;
+    proj[2 * JH + NT + 1] = 10.0f;
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 3), "boost: abandoned prefix decode failed");
+    CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 3 && s.dec.raw[1].id == 4,
+          "boost: abandoned prefix was not reverted (got n=%d [%d,%d])", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+          s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+    // 5. Beam search length normalization: three distinct tokens [0, 1, 2]
+    //    (each slightly below blank by 0.2 on frames 1..2) beat the 1-token
+    //    deletion [0, blank, blank] once scores are divided by (n_toks + 1).
+    CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "beam: clear vocabulary failed");
+    s.beam_width = 4;
+    memset(proj, 0, sizeof proj);
+    proj[0 * JH + 0] = 9.0f; proj[0 * JH + 6] = 7.0f; proj[0 * JH + NT + 1] = 10.0f;
+    proj[1 * JH + 1] = 8.2f; proj[1 * JH + 6] = 8.4f; proj[1 * JH + NT + 1] = 10.0f;
+    proj[2 * JH + 2] = 8.2f; proj[2 * JH + 6] = 8.4f; proj[2 * JH + NT + 1] = 10.0f;
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 3), "beam: length-normalized decode failed");
+    CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+          "beam: length norm expected 3 tokens [0,1,2], got %d", s.dec.n_raw);
+
+    ore_boost_free(s.dec.boost);
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(zero_embed);
+    free(zero_wx);
+    free(zero_wh);
+    free(zero_lb);
+    free(zero_pw);
+    free(zero_pb);
+    free(eye_ow);
+    free(zero_ob);
+}
+
+static int always_abort_cb(void * user) {
+    int * count = (int *) user;
+    if (count) ++(*count);
+    return 1;
+}
+
+static void test_vad_api(void) {
+    // NULL and invalid-argument checks.
+    CHECK(ore_model_has_vad(NULL) == 0, "vad: NULL model must report has_vad=0");
+    CHECK(ore_model_vad_threshold(NULL) == 0.0f, "vad: NULL model threshold must be 0");
+    CHECK(ore_model_vad_frame_samples(NULL) == 0, "vad: NULL model frame_samples must be 0");
+    int nf = 99;
+    float dummy_pcm[3200];
+    memset(dummy_pcm, 0, sizeof dummy_pcm);
+    CHECK(ore_session_vad_probs(NULL, dummy_pcm, 3200, NULL, 0, &nf) == ORE_ERR_INVALID && nf == 0,
+          "vad: NULL session must return ORE_ERR_INVALID and zero out_n_frames");
+
+    // Synthetic mini-model with VAD head disabled first, then enabled.
+    enum { NMELS = 16, SUBCH = 4, D = 8, DFF = 16, VH = 4, VK = 3 };
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.d_model        = D;
+    m.d_ff           = DFF;
+    m.n_mels         = NMELS;
+    m.sub_ch         = SUBCH;
+    m.length_masking = 1;
+    CHECK(ore_mel_init(&m.mel, 16000, 512, 400, 160, NMELS, 0.0f, 8000.0f, 0.97f), "vad: mel init failed");
+
+    const size_t n_flat = (size_t) SUBCH * (NMELS / 8);
+    float * z_c0w  = (float *) calloc((size_t) SUBCH * 9, sizeof(float));
+    float * z_c0b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c2t  = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+    float * z_c2b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c3w  = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+    float * z_c3b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c5t  = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+    float * z_c5b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_c6w  = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+    float * z_c6b  = (float *) calloc((size_t) SUBCH, sizeof(float));
+    float * z_pow  = (float *) calloc((size_t) D * n_flat, sizeof(float));
+    float * z_pob  = (float *) calloc((size_t) D, sizeof(float));
+    float * z_vpw  = (float *) calloc((size_t) VH * D, sizeof(float));
+    float * z_vpb  = (float *) calloc((size_t) VH, sizeof(float));
+    float * z_vcw  = (float *) calloc((size_t) VH * VH * VK, sizeof(float));
+    float * z_vcb  = (float *) calloc((size_t) VH, sizeof(float));
+    float * z_vow  = (float *) calloc((size_t) VH, sizeof(float));
+
+    m.c0w.type = ORE_T_F32; m.c0w.data = (const uint8_t *) z_c0w;
+    m.c0b.type = ORE_T_F32; m.c0b.data = (const uint8_t *) z_c0b;
+    m.c2_t     = z_c2t;
+    m.c2b.type = ORE_T_F32; m.c2b.data = (const uint8_t *) z_c2b;
+    m.c3w.type = ORE_T_F32; m.c3w.data = (const uint8_t *) z_c3w;
+    m.c3b.type = ORE_T_F32; m.c3b.data = (const uint8_t *) z_c3b;
+    m.c5_t     = z_c5t;
+    m.c5b.type = ORE_T_F32; m.c5b.data = (const uint8_t *) z_c5b;
+    m.c6w.type = ORE_T_F32; m.c6w.data = (const uint8_t *) z_c6w;
+    m.c6b.type = ORE_T_F32; m.c6b.data = (const uint8_t *) z_c6b;
+    m.pre_out_w.type = ORE_T_F32; m.pre_out_w.data = (const uint8_t *) z_pow;
+    m.pre_out_b.type = ORE_T_F32; m.pre_out_b.data = (const uint8_t *) z_pob;
+
+    ore_session * s = ore_session_open(&m, 1);
+    CHECK(s != NULL, "vad: session open failed");
+
+    // Without VAD head: has_vad == 0, vad_probs returns ORE_ERR_INVALID.
+    CHECK(ore_model_has_vad(&m) == 0, "vad: model without head must report 0");
+    CHECK(ore_session_vad_probs(s, dummy_pcm, 3200, NULL, 0, &nf) == ORE_ERR_INVALID,
+          "vad: model without head must return ORE_ERR_INVALID");
+
+    // Enable VAD head with known weights: zero proj/ctx weights, ctx_b = 1.0,
+    // out_w = 0.25, out_b = 0.5 -> every frame has logit = 0.5 + VH * 0.25 * silu(1.0).
+    for (int i = 0; i < VH; ++i) {
+        z_vcb[i] = 1.0f;
+        z_vow[i] = 0.25f;
+    }
+    m.has_vad       = 1;
+    m.vad_hidden    = VH;
+    m.vad_kernel    = VK;
+    m.vad_proj_w    = z_vpw;
+    m.vad_proj_b    = z_vpb;
+    m.vad_ctx_w     = z_vcw;
+    m.vad_ctx_b     = z_vcb;
+    m.vad_out_w     = z_vow;
+    m.vad_out_b     = 0.5f;
+    m.vad_threshold = 0.5f;
+
+    CHECK(ore_model_has_vad(&m) == 1, "vad: model with head must report 1");
+    CHECK(fabsf(ore_model_vad_threshold(&m) - 0.5f) < 1e-6f, "vad: threshold mismatch");
+    CHECK(ore_model_vad_frame_samples(&m) == 1280, "vad: frame_samples=%d expected 1280",
+          ore_model_vad_frame_samples(&m));
+
+    // Too-short clip (< 3 mel frames, i.e., < 320 samples) -> ORE_OK, 0 frames.
+    float out[16];
+    nf = 7;
+    CHECK(ore_session_vad_probs(s, dummy_pcm, 160, out, 16, &nf) == ORE_OK && nf == 0,
+          "vad: short clip should return ORE_OK with 0 frames (got %d)", nf);
+
+    // Seed sentinel timings to prove ore_session_vad_probs preserves ore_last_timings().
+    s->t_mel = 1.25;
+    s->t_encode = 2.50;
+    s->t_decode = 3.75;
+
+    // 1.0 s clip (16000 samples) -> len0=100, len1=50, len2=25, len3=13 valid frames.
+    float clip[16000];
+    for (int i = 0; i < 16000; ++i) clip[i] = 0.2f * sinf((float) i * 0.05f);
+    CHECK(ore_session_vad_probs(s, clip, 16000, out, 16, &nf) == ORE_OK, "vad: 1s clip failed");
+    CHECK(nf == 13, "vad: expected 13 frames for 1s clip, got %d", nf);
+    const float silu1 = 1.0f / (1.0f + expf(-1.0f));
+    const float want_p = 1.0f / (1.0f + expf(-(0.5f + (float) VH * 0.25f * silu1)));
+    for (int i = 0; i < nf && i < 16; ++i) {
+        CHECK(fabsf(out[i] - want_p) < 1e-4f, "vad: frame %d prob %.5f want %.5f", i, out[i], want_p);
+    }
+
+    // Timings from last ore_run must be untouched.
+    ore_timings tm;
+    ore_last_timings(s, &tm);
+    CHECK(tm.mel_ms == 1.25 && tm.encode_ms == 2.50 && tm.decode_ms == 3.75,
+          "vad: ore_last_timings was mutated (%.2f, %.2f, %.2f)", tm.mel_ms, tm.encode_ms, tm.decode_ms);
+
+    // Truncated buffer (`max_frames < nf`) still reports total frame count in `*out_n_frames`.
+    float small_out[4] = { -1, -1, -1, -1 };
+    int nf2 = 0;
+    CHECK(ore_session_vad_probs(s, clip, 16000, small_out, 4, &nf2) == ORE_OK && nf2 == 13,
+          "vad: truncated output should still report full frame count 13 (got %d)", nf2);
+    CHECK(fabsf(small_out[3] - want_p) < 1e-4f, "vad: truncated slot 3 wrong");
+
+    // Abort callback stops VAD cleanly with ORE_ERR_ABORTED.
+    int aborts = 0;
+    ore_session_set_abort(s, always_abort_cb, &aborts);
+    CHECK(ore_session_vad_probs(s, clip, 16000, out, 16, &nf2) == ORE_ERR_ABORTED && aborts > 0,
+          "vad: abort callback did not return ORE_ERR_ABORTED");
+    ore_session_set_abort(s, NULL, NULL);
+
+    ore_session_close(s);
+    ore_mel_free(&m.mel);
+    free(z_c0w); free(z_c0b); free(z_c2t); free(z_c2b);
+    free(z_c3w); free(z_c3b); free(z_c5t); free(z_c5b);
+    free(z_c6w); free(z_c6b); free(z_pow); free(z_pob);
+    free(z_vpw); free(z_vpb); free(z_vcw); free(z_vcb); free(z_vow);
+}
+
 static void test_clip_acoustics_and_valley_cut(void) {
     const int      sr = 16000;
     const int      F  = sr / 50;  // 320 samples = 20 ms
@@ -860,6 +1158,8 @@ int main(int argc, char ** argv) {
     test_mel();
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
+    test_boost_beam_and_span_score();
+    test_vad_api();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

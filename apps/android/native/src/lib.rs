@@ -314,6 +314,10 @@ pub fn run_pipeline(raw_text: &str, config_json: &str) -> Result<String, String>
         } else {
             PromptMode::Verbatim
         },
+        context: ramble_text::DictationContext {
+            use_built_in_pack: cfg.include_starter,
+            ..Default::default()
+        },
     };
     let output = pipeline.process(&marked);
     let trailing_command = output.command.map(|c| match c {

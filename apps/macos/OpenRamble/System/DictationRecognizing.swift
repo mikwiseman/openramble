@@ -38,6 +38,9 @@ public protocol DictationRecognizing: Sendable {
     /// Fires a non-blocking GPU wake-up at key-up so IOGPU wakeup overlaps
     /// microphone freeze before recognition begins.
     nonisolated func prewarmGPUImmediately()
+    /// Lightweight neural VAD check for verifying whether low-energy post-cut
+    /// audio after a speculative snapshot contains speech.
+    func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool?
 }
 
 extension DictationRecognizing {
@@ -50,6 +53,8 @@ extension DictationRecognizing {
     public func setVocabulary(_ terms: [String]) async {}
 
     public nonisolated func prewarmGPUImmediately() {}
+
+    public func hasSpeechAfter(cutSample _: Int, in _: [Float]) async throws -> Bool? { nil }
 
     public func transcribe(
         samples: [Float],

@@ -17022,5 +17022,608 @@
 
     ],
     "text" : "Old video Codex ways to Lottum space."
+  },
+  {
+    "afterDictionary" : "I tested Qwen 3 on this task and it was fast.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "I tested Quen 3 on this task and it was fast.",
+    "name" : "context_gate_qwen_quen_3",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I tested Qwen 3 on this task and it was fast."
+  },
+  {
+    "afterDictionary" : "I tested Qwen 3 on this task and it was fast.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "I tested Quint3 on this task and it was fast.",
+    "name" : "context_gate_qwen_quint3",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I tested Qwen 3 on this task and it was fast."
+  },
+  {
+    "afterDictionary" : "I tested Qwen 3 on this task and it was fast.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "I tested Gwen 3 on this task and it was fast.",
+    "name" : "context_gate_qwen_gwen_3",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I tested Qwen 3 on this task and it was fast."
+  },
+  {
+    "afterDictionary" : "Compare Gemini with Qwen and Claude.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Compare Gemini with Quinn and Claude.",
+    "name" : "context_gate_qwen_quinn_with_anchors",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Compare Gemini with Qwen and Claude."
+  },
+  {
+    "afterDictionary" : "Compare Gemini with Qwen and Claude.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Compare Gemini with Queen and Claude.",
+    "name" : "context_gate_qwen_queen_with_anchors",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Compare Gemini with Qwen and Claude."
+  },
+  {
+    "afterDictionary" : "The Queen visited the city on Tuesday.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The Queen visited the city on Tuesday.",
+    "name" : "context_gate_qwen_queen_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The Queen visited the city on Tuesday."
+  },
+  {
+    "afterDictionary" : "Try Qwen next.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "Qwen"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Try Queen next.",
+    "name" : "context_gate_qwen_field_term",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Try Qwen next."
+  },
+  {
+    "afterDictionary" : "Ask Claude Code to fix the failing test.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Ask cloud code to fix the failing test.",
+    "name" : "context_gate_claude_code_cloud",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ask Claude Code to fix the failing test."
+  },
+  {
+    "afterDictionary" : "Ask Claude Code to fix the failing test.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Ask clone code to fix the failing test.",
+    "name" : "context_gate_claude_code_clone",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ask Claude Code to fix the failing test."
+  },
+  {
+    "afterDictionary" : "Add Claude Code to fix the failure test.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Add closed code to fix the failure test.",
+    "name" : "context_gate_claude_code_closed",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Add Claude Code to fix the failure test."
+  },
+  {
+    "afterDictionary" : "The cloud covered the whole sky by noon.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The cloud covered the whole sky by noon.",
+    "name" : "context_gate_cloud_trap_ordinary",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The cloud covered the whole sky by noon."
+  },
+  {
+    "afterDictionary" : "Deploy the agent to the cloud server tonight.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Deploy the agent to the cloud server tonight.",
+    "name" : "context_gate_cloud_trap_server",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Deploy the agent to the cloud server tonight."
+  },
+  {
+    "afterDictionary" : "The Codex agent wrote this function.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The codecs agent wrote this function.",
+    "name" : "context_gate_codex_codecs_context",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The Codex agent wrote this function."
+  },
+  {
+    "afterDictionary" : "Old video codecs waste a lot of space.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Old video codecs waste a lot of space.",
+    "name" : "context_gate_codex_codecs_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Old video codecs waste a lot of space."
+  },
+  {
+    "afterDictionary" : "Ask Codex.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "recentTerms" : [
+        "Codex"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Ask codecs.",
+    "name" : "context_gate_codex_recent_term",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ask Codex."
+  },
+  {
+    "afterDictionary" : "We launch on Product Hunt next Tuesday.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "We launch on product hand next Tuesday.",
+    "name" : "context_gate_product_hunt_hand",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We launch on Product Hunt next Tuesday."
+  },
+  {
+    "afterDictionary" : "We launch on Product Hunt next Tuesday.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "We launch on product on next Tuesday.",
+    "name" : "context_gate_product_hunt_on",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We launch on Product Hunt next Tuesday."
+  },
+  {
+    "afterDictionary" : "He gave me a hand with the product.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "He gave me a hand with the product.",
+    "name" : "context_gate_product_hand_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He gave me a hand with the product."
+  },
+  {
+    "afterDictionary" : "Upload the new build to TestFlight.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Upload the new build to test flight.",
+    "name" : "context_gate_testflight_split",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 34,
+        "kind" : "identifier",
+        "start" : 24,
+        "text" : "TestFlight"
+      }
+    ],
+    "text" : "Upload the new build to TestFlight."
+  },
+  {
+    "afterDictionary" : "Upload the new build to TestFlight.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Upload the new build to test fly it.",
+    "name" : "context_gate_testflight_fly_it",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 34,
+        "kind" : "identifier",
+        "start" : 24,
+        "text" : "TestFlight"
+      }
+    ],
+    "text" : "Upload the new build to TestFlight."
+  },
+  {
+    "afterDictionary" : "The first test flight lasted nine minutes.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The first test flight lasted nine minutes.",
+    "name" : "context_gate_testflight_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The first test flight lasted nine minutes."
+  },
+  {
+    "afterDictionary" : "The voice was made with ElevenLabs.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The voice was made with 11 labs.",
+    "name" : "context_gate_elevenlabs_context",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 34,
+        "kind" : "identifier",
+        "start" : 24,
+        "text" : "ElevenLabs"
+      }
+    ],
+    "text" : "The voice was made with ElevenLabs."
+  },
+  {
+    "afterDictionary" : "We counted 11 labs on that floor of the hospital.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "We counted 11 labs on that floor of the hospital.",
+    "name" : "context_gate_elevenlabs_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We counted 11 labs on that floor of the hospital."
+  },
+  {
+    "afterDictionary" : "Put the weights on Hugging Face under an open license.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Put the weights on hooking face under an open license.",
+    "name" : "context_gate_huggingface_hooking",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Put the weights on Hugging Face under an open license."
+  },
+  {
+    "afterDictionary" : "OpenRamble types what I say into cursor.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Open Rambale types what I say into cursor.",
+    "name" : "context_gate_openramble_phonetic",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 10,
+        "kind" : "identifier",
+        "start" : 0,
+        "text" : "OpenRamble"
+      }
+    ],
+    "text" : "OpenRamble types what I say into cursor."
+  },
+  {
+    "afterDictionary" : "Move the cursor to the left.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "codeEditor",
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Move the cursor to the left.",
+    "name" : "context_gate_cursor_trap_in_editor",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Move the cursor to the left."
+  },
+  {
+    "afterDictionary" : "We rewrote the cargo crate in Rust and the Xcode app in Swift.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "We rewrote the cargo crate in rust and the Xcode app in swift.",
+    "name" : "context_gate_rust_swift_context",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We rewrote the cargo crate in Rust and the Xcode app in Swift."
+  },
+  {
+    "afterDictionary" : "The iron gate had rust on it after a swift storm.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "The iron gate had rust on it after a swift storm.",
+    "name" : "context_gate_rust_swift_trap",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The iron gate had rust on it after a swift storm."
+  },
+  {
+    "afterDictionary" : "Open ZedGraph now.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "ZedGraph"
+      ]
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Open Zed Graf now.",
+    "name" : "context_gate_custom_field_phonetic",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 13,
+        "kind" : "identifier",
+        "start" : 5,
+        "text" : "ZedGraph"
+      }
+    ],
+    "text" : "Open ZedGraph now."
+  },
+  {
+    "afterDictionary" : "Запусти Qwen и DeepSeek локально, а скрипт на Python для FastAPI.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Запусти квен и дипсик локально, а скрипт на питоне для FastAPI.",
+    "name" : "context_gate_russian_pack_and_traps",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 23,
+        "kind" : "identifier",
+        "start" : 15,
+        "text" : "DeepSeek"
+      },
+      {
+        "end" : 64,
+        "kind" : "identifier",
+        "start" : 57,
+        "text" : "FastAPI"
+      }
+    ],
+    "text" : "Запусти Qwen и DeepSeek локально, а скрипт на Python для FastAPI."
+  },
+  {
+    "afterDictionary" : "Куда ты идёшь? У меня дома живёт питон и придут гости.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Куда ты идёшь? У меня дома живёт питон и придут гости.",
+    "name" : "context_gate_russian_ordinary_traps",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Куда ты идёшь? У меня дома живёт питон и придут гости."
+  },
+  {
+    "afterDictionary" : "Check `queen` in /tmp/codecs/file.txt.",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "fieldTerms" : [
+        "Qwen"
+      ],
+      "useBuiltInPack" : true
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "Check `queen` in /tmp/codecs/file.txt.",
+    "name" : "context_gate_protected_spans_untouched",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 13,
+        "kind" : "backticks",
+        "start" : 6,
+        "text" : "`queen`"
+      },
+      {
+        "end" : 37,
+        "kind" : "path",
+        "start" : 17,
+        "text" : "/tmp/codecs/file.txt"
+      }
+    ],
+    "text" : "Check `queen` in /tmp/codecs/file.txt."
   }
 ]

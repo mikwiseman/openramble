@@ -83,6 +83,24 @@ public struct PromptModePolicy: Sendable, Equatable {
         return categoryByName(target.localizedName)
     }
 
+    /// Coarse app category used by the context-gated term resolver.
+    public static func contextCategory(for target: TargetApplication?) -> ContextAppCategory {
+        guard let target else { return .general }
+        if let identifier = target.bundleIdentifier?.lowercased() {
+            if identifier == "com.anthropic.claudefordesktop" || identifier == "com.openai.chat" {
+                return .aiChat
+            }
+        }
+        switch category(for: target) {
+        case .codeEditor:
+            return .codeEditor
+        case .terminal:
+            return .terminal
+        default:
+            return .general
+        }
+    }
+
     /// Category seeds. The list is obviously incomplete - that’s why `.unknown` is used verbatim
     /// by default: the unfamiliar application gets safe mode rather than a guess.
     static let seed: [String: ApplicationCategory] = [

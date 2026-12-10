@@ -2,6 +2,7 @@
 // written so far, a joint network that scores the next token and how many
 // frames to skip, and the greedy loop over them. Also the tokenizer's two
 // directions and the automaton that favours taught words.
+#include "ore.h"
 #include "ore_internal.h"
 
 // ---- pieces -------------------------------------------------------------------
@@ -241,10 +242,13 @@ static int encode_term(const struct ore_model * m, const piece_map * pm, const c
 
 // ---- favouring taught words ---------------------------------------------------------
 //
-// An Aho-Corasick automaton over the terms' pieces. Being part-way through a
-// term earns a bonus per piece after the first; leaving a term unfinished
-// takes the bonus back, finishing it keeps it. The bonus re-ranks tokens only
-// when the model has already decided to write one.
+// An Aho-Corasick automaton over variative case-insensitive BPE tokenizations
+// of each taught term. The first piece receives a small entry bonus so terms
+// whose first piece the model mis-starts (such as "Qwen" -> "Quen"/"Gwen") can
+// enter the graph; subsequent pieces receive a depth-scaled bonus (TurboBias)
+// with full take-back on abandonment. The bonus never overrides blank, and any
+// boosted term that changes letters is acoustically checked via TDT forced
+// alignment against the unboosted span before acceptance.
 
 typedef struct {
     int   token, target;
@@ -256,6 +260,7 @@ typedef struct {
     int *        cnode;
     int          nc;
     int          fail;
+    int          depth;
     float        earned, locked;
     int          end;
     boost_edge * edge;  // sorted by token
@@ -269,7 +274,102 @@ struct ore_boost {
     int          state;
 };
 
-#define ORE_VOCABULARY_BOOST 8.0f
+#define ORE_VOCABULARY_FIRST_BOOST  3.2f
+#define ORE_VOCABULARY_SINGLE_BOOST 2.4f
+#define ORE_VOCABULARY_BOOST        6.0f
+#define ORE_VOCABULARY_DEPTH_SCALE  1.5f
+#define ORE_SPAN_ACCEPT_TOTAL_GAP  -3.5f
+#define ORE_SPAN_ACCEPT_FRAME_GAP  -1.1f
+
+static size_t dec_utf8_cp(const char * s, size_t len, uint32_t * out) {
+    const unsigned char c0 = (unsigned char) s[0];
+    if (c0 < 0x80u) {
+        *out = c0;
+        return 1;
+    }
+    size_t n = (c0 & 0xE0u) == 0xC0u ? 2 : (c0 & 0xF0u) == 0xE0u ? 3 : (c0 & 0xF8u) == 0xF0u ? 4 : 1;
+    if (n > len) n = 1;
+    uint32_t cp = n == 2 ? (c0 & 0x1Fu) : n == 3 ? (c0 & 0x0Fu) : n == 4 ? (c0 & 0x07u) : c0;
+    for (size_t k = 1; k < n; ++k) {
+        if (((unsigned char) s[k] & 0xC0u) != 0x80u) {
+            *out = c0;
+            return 1;
+        }
+        cp = (cp << 6) | ((unsigned char) s[k] & 0x3Fu);
+    }
+    *out = cp;
+    return n;
+}
+
+static size_t enc_utf8_cp(uint32_t cp, char * dst) {
+    if (cp < 0x80u) {
+        dst[0] = (char) cp;
+        return 1;
+    }
+    if (cp < 0x800u) {
+        dst[0] = (char) (0xC0u | (cp >> 6));
+        dst[1] = (char) (0x80u | (cp & 0x3Fu));
+        return 2;
+    }
+    if (cp < 0x10000u) {
+        dst[0] = (char) (0xE0u | (cp >> 12));
+        dst[1] = (char) (0x80u | ((cp >> 6) & 0x3Fu));
+        dst[2] = (char) (0x80u | (cp & 0x3Fu));
+        return 3;
+    }
+    dst[0] = (char) (0xF0u | (cp >> 18));
+    dst[1] = (char) (0x80u | ((cp >> 12) & 0x3Fu));
+    dst[2] = (char) (0x80u | ((cp >> 6) & 0x3Fu));
+    dst[3] = (char) (0x80u | (cp & 0x3Fu));
+    return 4;
+}
+
+static uint32_t cp_to_lower(uint32_t cp) {
+    if (cp >= 'A' && cp <= 'Z') return cp + 32u;
+    if ((cp >= 0x00C0u && cp <= 0x00D6u) || (cp >= 0x00D8u && cp <= 0x00DEu)) return cp + 32u;
+    if (cp >= 0x0410u && cp <= 0x042Fu) return cp + 32u;
+    if (cp == 0x0401u) return 0x0451u;
+    return cp;
+}
+
+static uint32_t cp_to_upper(uint32_t cp) {
+    if (cp >= 'a' && cp <= 'z') return cp - 32u;
+    if ((cp >= 0x00E0u && cp <= 0x00F6u) || (cp >= 0x00F8u && cp <= 0x00FEu)) return cp - 32u;
+    if (cp >= 0x0430u && cp <= 0x044Fu) return cp - 32u;
+    if (cp == 0x0451u) return 0x0401u;
+    return cp;
+}
+
+// mode 0: all lowercase; mode 1: title-case word starts; mode 2: first word lowercase only.
+static void utf8_case_copy(const char * src, char * dst, int mode) {
+    const size_t len        = strlen(src);
+    size_t       w          = 0;
+    int          word_start = 1;
+    int          word_index = 0;
+    for (size_t i = 0; i < len;) {
+        uint32_t     cp = 0;
+        const size_t l  = dec_utf8_cp(src + i, len - i, &cp);
+        if (cp == ' ' || cp == '\t' || cp == '-' || cp == '\n' || cp == '\r') {
+            memcpy(dst + w, src + i, l);
+            w += l;
+            if (!word_start) ++word_index;
+            word_start = 1;
+        } else {
+            uint32_t out_cp = cp;
+            if (mode == 0) {
+                out_cp = cp_to_lower(cp);
+            } else if (mode == 1) {
+                out_cp = word_start ? cp_to_upper(cp) : cp;
+            } else if (mode == 2) {
+                out_cp = (word_index == 0) ? cp_to_lower(cp) : cp;
+            }
+            w += enc_utf8_cp(out_cp, dst + w);
+            word_start = 0;
+        }
+        i += l;
+    }
+    dst[w] = 0;
+}
 
 static int boost_child(const struct ore_boost * b, int state, int token) {
     const boost_node * nd = &b->node[state];
@@ -361,6 +461,70 @@ static void boost_apply(const struct ore_boost * b, int state, float * logits, i
     }
 }
 
+static int boost_insert_path(struct ore_boost * b, const int * ids, int n, float first_scale, float step_scale) {
+    if (n <= 0) return 1;
+    int   state = 0;
+    float accum = 0.0f;
+    for (int i = 0; i < n; ++i) {
+        const int   depth = i + 1;
+        const float step_b =
+            (i == 0) ? ((n == 1 ? ORE_VOCABULARY_SINGLE_BOOST : ORE_VOCABULARY_FIRST_BOOST) * first_scale)
+                     : ((ORE_VOCABULARY_BOOST + ORE_VOCABULARY_DEPTH_SCALE * logf((float) depth)) * step_scale);
+        accum += step_b;
+        int next = boost_child(b, state, ids[i]);
+        if (next < 0) {
+            next = boost_add_node(b);
+            if (next < 0) return 0;
+            b->node[next].depth  = depth;
+            b->node[next].earned = accum;
+            if (!boost_add_child(b, state, ids[i], next)) return 0;
+        } else if (accum > b->node[next].earned) {
+            // Canonical paths carry full weight and never downgrade when sharing
+            // a prefix with a lower-weighted case variant.
+            b->node[next].earned = accum;
+        }
+        state = next;
+    }
+    b->node[state].end = 1;
+    return 1;
+}
+
+// Inserts a term's standard BPE encoding plus a variative first-piece split
+// when the leading piece decomposes into two valid vocab pieces (e.g. "▁Cod"
+// -> "▁C" + "od"), matching TurboBias 2.0's case-insensitive variative BPE.
+static int boost_insert_term_form(const struct ore_model * m, const piece_map * pm, struct ore_boost * b,
+                                  const char * form, float first_scale, float step_scale, int * ids) {
+    const int n = encode_term(m, pm, form, ids);
+    if (n <= 0) return 1;  // unwritable or empty: skip without failing
+    if (!boost_insert_path(b, ids, n, first_scale, step_scale)) return 0;
+
+    // Variative split of the first piece: find the shortest valid leading piece
+    // after the word marker whose remainder is also a valid piece.
+    const int    first_id  = ids[0];
+    const char * p         = m->vocab.piece[first_id];
+    const size_t plen      = m->vocab.piece_len[first_id];
+    const size_t min_start = (plen > k_marker_len && memcmp(p, k_marker, k_marker_len) == 0) ? k_marker_len : 0;
+    if (plen > min_start + 1) {
+        size_t split = min_start + 1;
+        while (split < plen && ((unsigned char) p[split] & 0xC0u) == 0x80u) ++split;
+        if (split < plen) {
+            const int p1 = piece_map_find(m, pm, p, split);
+            const int p2 = piece_map_find(m, pm, p + split, plen - split);
+            if (p1 >= 0 && p2 >= 0) {
+                int * alt = (int *) malloc(sizeof(int) * (size_t) (n + 1));
+                if (!alt) return 0;
+                alt[0] = p1;
+                alt[1] = p2;
+                for (int i = 1; i < n; ++i) alt[i + 1] = ids[i];
+                const int ok = boost_insert_path(b, alt, n + 1, first_scale * 0.94f, step_scale * 0.94f);
+                free(alt);
+                if (!ok) return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 int ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms) {
     const struct ore_model * m = s->m;
     ore_boost_free(s->dec.boost);
@@ -372,29 +536,57 @@ int ore_boost_set(struct ore_session * s, const char * const * terms, int n_term
     int                ok = b != NULL && boost_add_node(b) == 0;
     if (ok) b->score = ORE_VOCABULARY_BOOST;
     for (int ti = 0; ok && ti < n_terms; ++ti) {
-        if (!terms[ti]) continue;
-        int * ids = (int *) malloc(sizeof(int) * (strlen(terms[ti]) + 4));
-        if (!ids) {
+        if (!terms[ti] || !terms[ti][0]) continue;
+        const size_t tlen = strlen(terms[ti]);
+        int *        ids  = (int *) malloc(sizeof(int) * (tlen + 4));
+        char *       low  = (char *) malloc(tlen + 4);
+        char *       tit  = (char *) malloc(tlen + 4);
+        char *       mix  = (char *) malloc(tlen + 4);
+        if (!ids || !low || !tit || !mix) {
+            free(ids);
+            free(low);
+            free(tit);
+            free(mix);
             ok = 0;
             break;
         }
-        const int n = encode_term(m, &pm, terms[ti], ids);  // -1: unwritable, skipped
-        int       state = 0;
-        for (int i = 0; ok && i < n; ++i) {
-            int next = boost_child(b, state, ids[i]);
-            if (next < 0) {
-                next = boost_add_node(b);
-                if (next < 0) {
-                    ok = 0;
-                    break;
-                }
-                b->node[next].earned = b->node[state].earned + (state == 0 ? 0.0f : b->score);
-                if (!boost_add_child(b, state, ids[i], next)) ok = 0;
+        utf8_case_copy(terms[ti], low, 0);
+        utf8_case_copy(terms[ti], tit, 1);
+        utf8_case_copy(terms[ti], mix, 2);
+        const int is_all_lower = (strcmp(low, terms[ti]) == 0);
+        int       has_space    = 0;
+        for (size_t k = 0; k < tlen; ++k) {
+            if (terms[ti][k] == ' ') {
+                has_space = 1;
+                break;
             }
-            state = next;
         }
-        if (ok && n > 0) b->node[state].end = 1;
+
+        // 1. Canonical spelling at full weight (including first-piece entry bonus).
+        ok = boost_insert_term_form(m, &pm, b, terms[ti], 1.0f, 1.0f, ids);
+        // 2. If the caller passed an all-lowercase term (e.g. "parakeet"),
+        //    also boost its Title-case form at full weight so sentence-initial
+        //    or capitalized occurrences match case-insensitively.
+        if (ok && is_all_lower && strcmp(tit, terms[ti]) != 0) {
+            ok = boost_insert_term_form(m, &pm, b, tit, 1.0f, 1.0f, ids);
+        }
+        // 3. For multi-word terms ("Hugging Face", "Claude Code"), add a
+        //    zero-first-bonus lowercase-lead path ("hugging Face") so if the
+        //    model starts the first word lowercase it still steers into the
+        //    canonical following word without pulling unrelated lowercase words.
+        if (ok && has_space && strcmp(mix, terms[ti]) != 0) {
+            ok = boost_insert_term_form(m, &pm, b, mix, 0.0f, 0.90f, ids);
+        }
+        // 4. For multi-word or long non-lowercase terms (>= 8 bytes), allow
+        //    zero-first-bonus lowercase continuation so long lowercase starts
+        //    still complete without ever hijacking short words like "codecs".
+        if (ok && !is_all_lower && (has_space || tlen >= 8) && strcmp(low, terms[ti]) != 0 && strcmp(low, mix) != 0) {
+            ok = boost_insert_term_form(m, &pm, b, low, 0.0f, 0.80f, ids);
+        }
         free(ids);
+        free(low);
+        free(tit);
+        free(mix);
     }
     free(pm.slot);
     if (ok && b->n > 1) {
@@ -855,16 +1047,24 @@ static int tok_seq_equal(const beam_tok_node * nodes, int a, int b) {
     return a == b;
 }
 
-// Sort descending by score, merge identical token sequences via logaddexp,
-// and prune to top `beam_width` within `prune_margin` of the leader.
+// Standard transducer per-token reward (+0.35 nats/token): preserves total
+// log-prob units for prune_margin while offsetting TDT's bias toward shorter
+// blank-heavy deletions without letting a losing blank jump past frame 0.
+static float beam_norm_score(const beam_hyp * h) {
+    return h->score + 0.35f * (float) h->n_toks;
+}
+
+// Sort descending by length-normalized score, merge identical token sequences
+// via logaddexp, and prune to top `beam_width` within `prune_margin` of the leader.
 static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_pool * pp, int beam_width,
                        float prune_margin) {
     if (bl->n <= 1) return;
-    // Insertion sort descending by score (lists are small: <= ~40 items).
+    // Insertion sort descending by length-normalized score (lists are small: <= ~40 items).
     for (int i = 1; i < bl->n; ++i) {
-        const beam_hyp key = bl->a[i];
-        int            j   = i - 1;
-        while (j >= 0 && bl->a[j].score < key.score) {
+        const beam_hyp key    = bl->a[i];
+        const float    key_ns = beam_norm_score(&key);
+        int            j      = i - 1;
+        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
@@ -888,17 +1088,20 @@ static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_po
     bl->n = out;
     // Re-sort after merging (a merged runner-up can overtake the leader).
     for (int i = 1; i < bl->n; ++i) {
-        const beam_hyp key = bl->a[i];
-        int            j   = i - 1;
-        while (j >= 0 && bl->a[j].score < key.score) {
+        const beam_hyp key    = bl->a[i];
+        const float    key_ns = beam_norm_score(&key);
+        int            j      = i - 1;
+        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
         bl->a[j + 1] = key;
     }
-    const float cutoff = bl->a[0].score - prune_margin;
-    int         keep   = 0;
-    while (keep < bl->n && keep < beam_width && bl->a[keep].score >= cutoff) ++keep;
+    const float leader_ns   = beam_norm_score(&bl->a[0]);
+    const float norm_margin = prune_margin >= 1e20f ? prune_margin : prune_margin / (float) (bl->a[0].n_toks + 1);
+    const float cutoff      = leader_ns - norm_margin;
+    int         keep        = 0;
+    while (keep < bl->n && keep < beam_width && beam_norm_score(&bl->a[keep]) >= cutoff) ++keep;
     if (keep < 1) keep = 1;
     for (int i = keep; i < bl->n; ++i) pred_pool_release(pp, bl->a[i].pred_slot);
     bl->n = keep;
@@ -1156,6 +1359,9 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                     boost_apply(bo, h.bstate, boost, NT, blank);
                     rank_logits = boost;
                 }
+                // Normalize over the active ranking distribution so boosted token
+                // log-probabilities stay <= 0 under length normalization.
+                const float lse_rank = apply_boost ? log_sum_exp(rank_logits, NT) : lse_tok;
 
                 int   top_id[8];
                 float top_sc[8];
@@ -1177,7 +1383,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
 
                 for (int ti = 0; ok && ti < n_top; ++ti) {
                     const int   tok      = top_id[ti];
-                    const float tok_lp   = top_sc[ti] - lse_tok;
+                    const float tok_lp   = top_sc[ti] - lse_rank;
                     const float raw_conf = ore_expf(hlog[tok] - lse_tok);
                     const int   nbstate  = bo ? boost_next(bo, h.bstate, tok) : 0;
                     const uint64_t nhash = (h.seq_hash ^ (uint64_t) (tok + 1)) * 1099511628211ULL;
@@ -1298,12 +1504,216 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
     return ok;
 }
 
+// ---- TDT span acoustic scoring (forced forward alignment) -----------------------
+
+// Computes the exact TDT forward log-likelihood log P(ids[0..U-1] | prefix, proj[f0..f1))
+// summed over all valid token/duration alignments within [f0, f1).
+static int score_span_frames(struct ore_session * s, const float * proj, int T, int f0, int f1,
+                             const int * prefix, int n_prefix, const int * ids, int U, float * out_ll) {
+    const struct ore_model * m  = s->m;
+    ore_dec *                d  = &s->dec;
+    const int                H  = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
+    const int                NT = m->n_token_cls, blank = m->blank_id, ND = m->n_dur;
+    if (!proj || T <= 0 || f0 < 0 || f1 <= f0 || f1 > T || U < 0) return ORE_ERR_INVALID;
+
+    float * ga  = ore_buf_need(&d->gates, (size_t) 4 * H);
+    float * re  = ore_buf_need(&d->recur, (size_t) 4 * H);
+    float * xin = ore_buf_need(&d->x, (size_t) H);
+    if (!ga || !re || !xin) return ORE_ERR_MEMORY;
+
+    const int    F      = f1 - f0;
+    const int    U1     = U + 1;
+    const size_t hc_dim = (size_t) 2 * L * H;
+
+    float * hc_a   = (float *) calloc(hc_dim, sizeof(float));
+    float * hc_b   = (float *) calloc(hc_dim, sizeof(float));
+    float * pred_p = (float *) malloc(sizeof(float) * (size_t) U1 * (size_t) JH);
+    float * dp     = (float *) malloc(sizeof(float) * (size_t) (F + 1) * (size_t) U1);
+    float * b_act  = (float *) malloc(sizeof(float) * 8u * (size_t) JH);
+    float * b_log  = (float *) malloc(sizeof(float) * 8u * (size_t) m->joint_n);
+    if (!hc_a || !hc_b || !pred_p || !dp || !b_act || !b_log) {
+        free(hc_a);
+        free(hc_b);
+        free(pred_p);
+        free(dp);
+        free(b_act);
+        free(b_log);
+        return ORE_ERR_MEMORY;
+    }
+
+    // Warm the predictor from SOS through any preceding prefix tokens.
+    float * cur = hc_a;
+    float * nxt = hc_b;
+    predictor_step(s, cur, -1, nxt, pred_p, xin, ga, re);
+    {
+        float * tmp = cur;
+        cur         = nxt;
+        nxt         = tmp;
+    }
+    for (int i = 0; i < n_prefix; ++i) {
+        predictor_step(s, cur, prefix[i], nxt, pred_p, xin, ga, re);
+        float * tmp = cur;
+        cur         = nxt;
+        nxt         = tmp;
+    }
+    // Precompute pred_proj for each candidate label position u = 1..U.
+    for (int u = 0; u < U; ++u) {
+        predictor_step(s, cur, ids[u], nxt, pred_p + (size_t) (u + 1) * (size_t) JH, xin, ga, re);
+        float * tmp = cur;
+        cur         = nxt;
+        nxt         = tmp;
+    }
+
+    const int dp_n = (F + 1) * U1;
+    for (int i = 0; i < dp_n; ++i) dp[i] = -1e30f;
+    dp[0] = 0.0f;
+
+    // Forward DP over frames fi = 0..F-1 and label positions u = 0..U.
+    for (int fi = 0; fi < F; ++fi) {
+        const float * ep = proj + (size_t) (f0 + fi) * (size_t) JH;
+        for (int u0 = 0; u0 < U1; u0 += 8) {
+            const int     nb = ORE_MIN(8, U1 - u0);
+            const float * xs[8];
+            float *       ys[8];
+            for (int k = 0; k < nb; ++k) {
+                float *       ap  = b_act + (size_t) k * (size_t) JH;
+                const float * ppj = pred_p + (size_t) (u0 + k) * (size_t) JH;
+                for (int i = 0; i < JH; ++i) {
+                    const float summed = ep[i] + ppj[i];
+                    ap[i]              = summed > 0.f ? summed : 0.f;
+                }
+                xs[k] = ap;
+                ys[k] = b_log + (size_t) k * (size_t) m->joint_n;
+            }
+            gemv_mat_batch(s, &m->out_w, m->joint_n, JH, nb, xs, ys);
+            for (int k = 0; k < nb; ++k) {
+                const int u     = u0 + k;
+                const float cur_v = dp[fi * U1 + u];
+                if (cur_v <= -1e20f) continue;
+                float * lg = ys[k];
+                for (int i = 0; i < m->joint_n; ++i) lg[i] = lg[i] + m->out_b[i];
+                const float lse_tok = log_sum_exp(lg, NT);
+                const float lse_dur = log_sum_exp(lg + NT, ND);
+
+                // Blank transitions advance at least one frame.
+                const float blank_lp = lg[blank] - lse_tok;
+                for (int di = 0; di < ND; ++di) {
+                    const int   dur = m->durations[di] == 0 ? 1 : m->durations[di];
+                    const int   nf  = fi + dur > F ? F : fi + dur;
+                    const float v   = cur_v + blank_lp + (lg[NT + di] - lse_dur);
+                    dp[nf * U1 + u] = log_add_exp_f(dp[nf * U1 + u], v);
+                }
+                // Emit transitions advance u -> u + 1 (including dur == 0 in-frame).
+                if (u < U) {
+                    const float tok_lp = lg[ids[u]] - lse_tok;
+                    for (int di = 0; di < ND; ++di) {
+                        const int   dur     = m->durations[di];
+                        const int   nf      = fi + dur > F ? F : fi + dur;
+                        const float v       = cur_v + tok_lp + (lg[NT + di] - lse_dur);
+                        dp[nf * U1 + u + 1] = log_add_exp_f(dp[nf * U1 + u + 1], v);
+                    }
+                }
+            }
+        }
+    }
+
+    *out_ll = dp[F * U1 + U];
+    free(hc_a);
+    free(hc_b);
+    free(pred_p);
+    free(dp);
+    free(b_act);
+    free(b_log);
+    return ORE_OK;
+}
+
+int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t0_ms, int64_t t1_ms,
+                            float * out_score) {
+    const struct ore_model * m = s->m;
+    const ore_dec *          d = &s->dec;
+    if (!d->last_proj || d->last_T <= 0 || !text || !text[0]) return ORE_ERR_INVALID;
+    if (t0_ms < 0 || t1_ms < t0_ms) return ORE_ERR_INVALID;
+
+    piece_map pm;
+    if (!piece_map_build(m, &pm)) return ORE_ERR_MEMORY;
+    int * ids = (int *) malloc(sizeof(int) * (strlen(text) + 4));
+    if (!ids) {
+        free(pm.slot);
+        return ORE_ERR_MEMORY;
+    }
+    const int U = encode_term(m, &pm, text, ids);
+    free(pm.slot);
+    if (U <= 0) {
+        free(ids);
+        return ORE_ERR_INVALID;
+    }
+
+    const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
+    int          f0       = frame_ms > 0.0 ? (int) floor((double) t0_ms / frame_ms) : 0;
+    int          f1       = frame_ms > 0.0 ? (int) ceil((double) t1_ms / frame_ms) : d->last_T;
+    if (f0 < 0) f0 = 0;
+    if (f0 >= d->last_T) f0 = d->last_T - 1;
+    if (f1 <= f0) f1 = f0 + 1;
+    if (f1 > d->last_T) f1 = d->last_T;
+
+    // Seed predictor with up to 8 decoded tokens immediately before f0.
+    int prefix[8];
+    int n_pre = 0;
+    int last_before = 0;
+    while (last_before < d->n_raw && d->raw[last_before].step < f0) ++last_before;
+    const int pre_start = last_before > 8 ? last_before - 8 : 0;
+    for (int i = pre_start; i < last_before; ++i) {
+        if (!ore_piece_is_special(m, d->raw[i].id)) prefix[n_pre++] = d->raw[i].id;
+    }
+
+    float     ll = -1e30f;
+    const int st = score_span_frames(s, d->last_proj, d->last_T, f0, f1, prefix, n_pre, ids, U, &ll);
+    free(ids);
+    if (st != ORE_OK) return st;
+    *out_score = ll / (float) (f1 - f0);
+    return ORE_OK;
+}
+
+typedef struct {
+    int bi0;
+    int bi1;
+} boost_span;
+
+static int raw_spans_equal_ignore_case(const struct ore_model * m, const ore_raw_token * a, int na,
+                                       const ore_raw_token * b, int nb) {
+    char ba[512], bb[512], la[512], lb[512];
+    size_t wa = 0, wb = 0;
+    for (int i = 0; i < na; ++i) {
+        if (ore_piece_is_special(m, a[i].id)) continue;
+        if (wa + m->vocab.piece_len[a[i].id] + 4 >= sizeof(ba)) return 0;
+        wa += ore_piece_text(m, a[i].id, ba + wa);
+    }
+    for (int i = 0; i < nb; ++i) {
+        if (ore_piece_is_special(m, b[i].id)) continue;
+        if (wb + m->vocab.piece_len[b[i].id] + 4 >= sizeof(bb)) return 0;
+        wb += ore_piece_text(m, b[i].id, bb + wb);
+    }
+    ba[wa] = 0;
+    bb[wb] = 0;
+    size_t sa = 0, sb = 0;
+    while (sa < wa && ba[sa] == ' ') ++sa;
+    while (wa > sa && ba[wa - 1] == ' ') --wa;
+    ba[wa] = 0;
+    while (sb < wb && bb[sb] == ' ') ++sb;
+    while (wb > sb && bb[wb - 1] == ' ') --wb;
+    bb[wb] = 0;
+    utf8_case_copy(ba + sa, la, 0);
+    utf8_case_copy(bb + sb, lb, 0);
+    return strcmp(la, lb) == 0;
+}
+
 // Greedy TDT decode over the projected encoder frames. When `step1_before_first`
 // is set, blanks advance one frame at a time until a first token emits so a
 // multi-frame duration jump cannot leap past a brief word onset; `first_blank_bias`
 // trims blank only on that initial search and is restored before confidence is read.
-static int decode_greedy(struct ore_session * s, const float * proj, int T,
-                         int step1_before_first, float first_blank_bias) {
+static int decode_greedy(struct ore_session * s, const float * proj, int T, const struct ore_boost * bo,
+                         int step1_before_first, float first_blank_bias, int * out_overrides,
+                         boost_span * out_spans, int max_spans, int * out_n_spans) {
     const struct ore_model * m      = s->m;
     ore_dec *                d      = &s->dec;
     const int                H      = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
@@ -1319,16 +1729,18 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T,
     float *                  xin    = (float *) d->x.p;
 
     d->n_raw = 0;
+    if (out_overrides) *out_overrides = 0;
+    if (out_n_spans) *out_n_spans = 0;
 
     // Committed state, and the state the predictor writes: [h, c] per layer.
     float * cur = st, *nxt = st + (size_t) 2 * L * H;
     memset(st, 0, sizeof(float) * (size_t) 4 * L * H);
 
-    int                      last_token = -1, step = 0, new_symbols = 0, iter = 0, dirty = 1;
-    const int                max_iters  = 16 * T + 1024;
-    int64_t                  remaining  = (int64_t) m->max_symbols * T;
-    const struct ore_boost * bo         = d->boost;
-    int                      bstate     = 0;
+    int         last_token = -1, step = 0, new_symbols = 0, iter = 0, dirty = 1;
+    const int   max_iters    = 16 * T + 1024;
+    int64_t     remaining    = (int64_t) m->max_symbols * T;
+    int         bstate       = 0;
+    int         override_in  = 0;  // whether the active boost path has overridden raw argmax
 
     while (step < T && iter < max_iters && (!m->global_budget || remaining > 0)) {
         ++iter;
@@ -1352,9 +1764,10 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T,
         if (last_token < 0 && first_blank_bias != 0.0f) logits[blank] = blank_raw - first_blank_bias;
 
         // The model alone decides whether to write; taught words only choose
-        // among tokens once it has.
-        int token = argmax(logits, NT);
-        logits[blank] = blank_raw;
+        // among tokens once it has (never overrides blank).
+        int       token = argmax(logits, NT);
+        const int raw_t = token;
+        logits[blank]   = blank_raw;
         if (bo && token != blank) {
             memcpy(boost, logits, sizeof(float) * (size_t) NT);
             boost_apply(bo, bstate, boost, NT, blank);
@@ -1365,12 +1778,32 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T,
         const int is_blank = token == blank;
         if (!is_blank) {
             if (!push_token(d, token, confidence(logits, NT, probs), step, duration)) return 0;
+            const int did_override = (bo != NULL && token != raw_t);
+            if (did_override && out_overrides) ++(*out_overrides);
             last_token   = token;
             float * swap = cur;
             cur          = nxt;
             nxt          = swap;
             dirty        = 1;
-            if (bo) bstate = boost_next(bo, bstate, token);
+            if (bo) {
+                const int next_bs = boost_next(bo, bstate, token);
+                if (next_bs == 0) {
+                    override_in = 0;
+                } else {
+                    if (bstate == 0 || bo->node[next_bs].depth <= bo->node[bstate].depth) {
+                        override_in = did_override;
+                    } else if (did_override) {
+                        override_in = 1;
+                    }
+                    if (bo->node[next_bs].end && override_in && out_spans && out_n_spans && *out_n_spans < max_spans) {
+                        const int depth = bo->node[next_bs].depth;
+                        const int bi1   = d->n_raw;
+                        const int bi0   = bi1 >= depth ? bi1 - depth : 0;
+                        out_spans[(*out_n_spans)++] = (boost_span) { bi0, bi1 };
+                    }
+                }
+                bstate = next_bs;
+            }
         }
         if (is_blank && last_token < 0 && step1_before_first) {
             step += 1;
@@ -1402,6 +1835,139 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T,
         }
     }
     return 1;
+}
+
+// Verifies boosted overrides against the unboosted greedy decode using TDT
+// forced alignment, keeping only acoustically supported boosted terms and
+// reverting abandoned first-piece prefixes or false triggers cleanly.
+static int verify_boosted_decode(struct ore_session * s, const float * proj, int T, const boost_span * spans,
+                                 int n_spans) {
+    const struct ore_model * m = s->m;
+    ore_dec *                d = &s->dec;
+
+    if (n_spans <= 0) {
+        // First-piece boost nudged a token without completing any term: revert.
+        return decode_greedy(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL);
+    }
+
+    const int       n_boost   = d->n_raw;
+    ore_raw_token * boost_raw = (ore_raw_token *) malloc(sizeof(ore_raw_token) * (size_t) (n_boost > 0 ? n_boost : 1));
+    if (!boost_raw) return 0;
+    if (n_boost > 0) memcpy(boost_raw, d->raw, sizeof(ore_raw_token) * (size_t) n_boost);
+
+    // Run plain greedy decode once to obtain the unboosted reference sequence.
+    if (!decode_greedy(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL)) {
+        free(boost_raw);
+        return 0;
+    }
+    const int       n_plain   = d->n_raw;
+    ore_raw_token * plain_raw = (ore_raw_token *) malloc(sizeof(ore_raw_token) * (size_t) (n_plain > 0 ? n_plain : 1));
+    if (!plain_raw) {
+        free(boost_raw);
+        return 0;
+    }
+    if (n_plain > 0) memcpy(plain_raw, d->raw, sizeof(ore_raw_token) * (size_t) n_plain);
+
+    d->n_raw       = 0;
+    int plain_cur  = 0;
+    int ok         = 1;
+
+    for (int si = 0; ok && si < n_spans; ++si) {
+        int bi0 = spans[si].bi0;
+        int bi1 = spans[si].bi1;
+        if (bi0 < 0 || bi1 <= bi0 || bi1 > n_boost) continue;
+        // Expand boosted span to whole words so partial pieces never splice unevenly.
+        while (bi0 > 0 && !ore_piece_starts_word(m, boost_raw[bi0].id)) --bi0;
+        while (bi1 < n_boost && !ore_piece_starts_word(m, boost_raw[bi1].id)) ++bi1;
+
+        const int bf0 = boost_raw[bi0].step;
+        const int bf1 =
+            boost_raw[bi1 - 1].step + (boost_raw[bi1 - 1].duration > 0 ? boost_raw[bi1 - 1].duration : 1);
+
+        // Find all plain tokens overlapping [bf0, bf1) and expand to whole words.
+        int pi0 = n_plain, pi1 = 0;
+        for (int j = 0; j < n_plain; ++j) {
+            const int ps = plain_raw[j].step;
+            const int pe = ps + (plain_raw[j].duration > 0 ? plain_raw[j].duration : 1);
+            if (pe > bf0 && ps < bf1) {
+                if (j < pi0) pi0 = j;
+                if (j + 1 > pi1) pi1 = j + 1;
+            }
+        }
+        if (pi0 < n_plain) {
+            while (pi0 > 0 && !ore_piece_starts_word(m, plain_raw[pi0].id)) --pi0;
+            while (pi1 < n_plain && !ore_piece_starts_word(m, plain_raw[pi1].id)) ++pi1;
+        } else {
+            // Boosted span sits in a blank region of the plain decode.
+            pi0 = plain_cur;
+            while (pi0 < n_plain && plain_raw[pi0].step < bf0) ++pi0;
+            pi1 = pi0;
+        }
+        if (pi0 < plain_cur) continue;  // overlapping earlier span already resolved
+
+        int accept = 0;
+        if (pi1 > pi0 && raw_spans_equal_ignore_case(m, boost_raw + bi0, bi1 - bi0, plain_raw + pi0, pi1 - pi0)) {
+            // Same letters case-insensitively (e.g. "codex" -> "Codex"): always safe.
+            accept = 1;
+        } else {
+            int f0 = bf0;
+            int f1 = bf1;
+            if (pi1 > pi0) {
+                const int pf0 = plain_raw[pi0].step;
+                const int pf1 =
+                    plain_raw[pi1 - 1].step + (plain_raw[pi1 - 1].duration > 0 ? plain_raw[pi1 - 1].duration : 1);
+                if (pf0 < f0) f0 = pf0;
+                if (pf1 > f1) f1 = pf1;
+            }
+            if (f0 < 0) f0 = 0;
+            if (f0 >= T) f0 = T - 1;
+            if (f1 <= f0) f1 = f0 + 1;
+            if (f1 > T) f1 = T;
+
+            int prefix[8];
+            int n_pre     = 0;
+            const int ps0 = pi0 > 8 ? pi0 - 8 : 0;
+            for (int j = ps0; j < pi0; ++j) {
+                if (!ore_piece_is_special(m, plain_raw[j].id)) prefix[n_pre++] = plain_raw[j].id;
+            }
+            int b_ids[64], p_ids[64];
+            int nb_ids = 0, np_ids = 0;
+            for (int j = bi0; j < bi1 && nb_ids < 64; ++j) b_ids[nb_ids++] = boost_raw[j].id;
+            for (int j = pi0; j < pi1 && np_ids < 64; ++j) p_ids[np_ids++] = plain_raw[j].id;
+
+            float ll_boost = -1e30f, ll_plain = -1e30f;
+            if (nb_ids > 0 &&
+                score_span_frames(s, proj, T, f0, f1, prefix, n_pre, b_ids, nb_ids, &ll_boost) == ORE_OK &&
+                score_span_frames(s, proj, T, f0, f1, prefix, n_pre, p_ids, np_ids, &ll_plain) == ORE_OK) {
+                const float total_gap = ll_boost - ll_plain;
+                const float frame_gap = total_gap / (float) (f1 - f0);
+                if (np_ids == 0) {
+                    // Never insert a term into a blank gap unless audio strongly prefers it.
+                    accept = (total_gap > 0.0f);
+                } else {
+                    accept = (total_gap >= ORE_SPAN_ACCEPT_TOTAL_GAP && frame_gap >= ORE_SPAN_ACCEPT_FRAME_GAP);
+                }
+            }
+        }
+
+        if (accept) {
+            for (int j = plain_cur; ok && j < pi0; ++j) {
+                if (!push_token(d, plain_raw[j].id, plain_raw[j].p, plain_raw[j].step, plain_raw[j].duration)) ok = 0;
+            }
+            for (int j = bi0; ok && j < bi1; ++j) {
+                if (!push_token(d, boost_raw[j].id, boost_raw[j].p, boost_raw[j].step, boost_raw[j].duration)) ok = 0;
+            }
+            plain_cur = pi1;
+        }
+    }
+
+    for (int j = plain_cur; ok && j < n_plain; ++j) {
+        if (!push_token(d, plain_raw[j].id, plain_raw[j].p, plain_raw[j].step, plain_raw[j].duration)) ok = 0;
+    }
+
+    free(boost_raw);
+    free(plain_raw);
+    return ok;
 }
 
 static const float * ensure_enc_proj(struct ore_session * s, const float * enc, int T, int reuse_proj) {
@@ -1455,17 +2021,33 @@ int ore_decode(struct ore_session * s, const float * enc, int T) {
     const float * proj = ensure_enc_proj(s, enc, T, 0);
     if (!proj) return 0;
 
+    // Cache projection pointer and frame count for post-decode ore_score_span().
+    d->last_proj = proj;
+    d->last_T    = T;
+
     if (s->beam_width > 1) {
         return ore_decode_beam(s, proj, T, s->beam_width);
     }
 
-    if (!decode_greedy(s, proj, T, 0, 0.0f)) return 0;
+    boost_span spans[64];
+    int        n_overrides = 0, n_spans = 0;
+    if (!decode_greedy(s, proj, T, d->boost, 0, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
+    if (d->boost && n_overrides > 0) {
+        if (!verify_boosted_decode(s, proj, T, spans, n_spans)) return 0;
+    }
     // A multi-frame blank duration jump before the first token can leap
     // straight past a word onset. Rescan the already-projected frames one step
     // at a time; on short utterances (<= 2.0 s, 25 frames) also apply a small
     // onset bias, while longer clips stay strictly unbiased here.
     if (d->n_raw == 0) {
-        if (!decode_greedy(s, proj, T, 1, T <= 25 ? 0.75f : 0.0f)) return 0;
+        n_overrides = 0;
+        n_spans     = 0;
+        if (!decode_greedy(s, proj, T, d->boost, 1, T <= 25 ? 0.75f : 0.0f, &n_overrides, spans, 64, &n_spans)) {
+            return 0;
+        }
+        if (d->boost && n_overrides > 0) {
+            if (!verify_boosted_decode(s, proj, T, spans, n_spans)) return 0;
+        }
     }
     return 1;
 }
@@ -1476,5 +2058,13 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
     if (!ensure_decode_buffers(s)) return 0;
     const float * proj = ensure_enc_proj(s, enc, T, reuse_proj);
     if (!proj) return 0;
-    return decode_greedy(s, proj, T, 1, first_blank_bias);
+    d->last_proj = proj;
+    d->last_T    = T;
+    boost_span spans[64];
+    int        n_overrides = 0, n_spans = 0;
+    if (!decode_greedy(s, proj, T, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
+    if (d->boost && n_overrides > 0) {
+        if (!verify_boosted_decode(s, proj, T, spans, n_spans)) return 0;
+    }
+    return 1;
 }

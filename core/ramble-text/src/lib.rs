@@ -6,6 +6,8 @@
 //! where this port departs from them, the reason is written at the departure.
 
 pub mod clean;
+pub mod context_gate;
+pub mod dev_pack;
 pub mod dictionary;
 pub mod lists;
 pub mod name_spelling;
@@ -19,6 +21,8 @@ pub mod typography;
 pub mod written;
 
 pub use clean::PromptMode;
+pub use context_gate::{ContextAppCategory, DictationContext};
+pub use dev_pack::{english_phonetic, DevTermPack, TermPackEntry};
 pub use pipeline::{Output, Provenance, Run, TextPipeline, TrailingCommand};
 pub use snippets::VoiceSnippet;
 pub use span::{detect, ProtectedSpan, SpanKind};

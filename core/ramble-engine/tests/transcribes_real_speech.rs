@@ -168,3 +168,50 @@ fn words_come_back_with_times_inside_the_clip_and_the_same_text() {
     );
     engine.shutdown();
 }
+
+#[test]
+fn vocabulary_boost_and_span_scoring_work_through_ffi() {
+    let Some(model_directory) = installed_model() else {
+        eprintln!("no installed model; skipping");
+        return;
+    };
+    let Some((samples, rate)) = speech() else {
+        eprintln!("no speech to transcribe; skipping");
+        return;
+    };
+    let samples = ramble_audio::resample(&samples, rate).expect("resample");
+
+    let engine = Engine::load(&model_directory).expect("the model must load");
+    engine
+        .set_vocabulary(&["OpenRamble", "Qwen", "Claude Code"])
+        .expect("setting vocabulary must succeed");
+    // Re-setting the identical list is a safe no-op.
+    engine
+        .set_vocabulary(&["OpenRamble", "Qwen", "Claude Code"])
+        .expect("re-setting identical vocabulary must succeed");
+    let recognized = engine
+        .recognize(&samples)
+        .expect("recognition with vocabulary must succeed");
+    assert!(
+        recognized.text.to_lowercase().contains("internet"),
+        "vocabulary must not distort ordinary speech: {:?}",
+        recognized.text
+    );
+    if let Some(first) = recognized.words.first() {
+        let matched = engine
+            .score_span(&first.text, first.start_ms, first.end_ms)
+            .expect("score_span must score recognized word");
+        let mismatched = engine
+            .score_span("xylophone", first.start_ms, first.end_ms)
+            .expect("score_span must score mismatched word");
+        assert!(
+            matched > mismatched,
+            "expected matched ({matched}) > mismatched ({mismatched}) for {:?}",
+            first.text
+        );
+    }
+    engine
+        .set_vocabulary(&[] as &[&str])
+        .expect("clearing vocabulary must succeed");
+    engine.shutdown();
+}

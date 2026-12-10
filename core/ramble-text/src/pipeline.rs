@@ -13,6 +13,7 @@
 //! | 3 | span detection | the first computation of protected pieces |
 //! | 4 | dictionary: phonetic pass | guesses — outside spans only |
 //! | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") — outside spans only |
+//! | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 //! | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections — never rewords; spans are atomic |
 //! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
@@ -30,6 +31,7 @@
 use std::collections::HashSet;
 
 use crate::clean;
+use crate::context_gate::{self, DictationContext};
 use crate::dictionary::{self, DictionaryReplacement};
 use crate::lists;
 use crate::name_spelling;
@@ -263,6 +265,8 @@ pub struct TextPipeline {
     /// Where the text is going: prose apps get paragraph breaks, verbatim apps
     /// never receive a newline they did not ask for.
     pub mode: clean::PromptMode,
+    /// Context for gated built-in pack and English phonetic candidate retrieval.
+    pub context: DictationContext,
 }
 
 impl Default for TextPipeline {
@@ -274,6 +278,7 @@ impl Default for TextPipeline {
             phonetic_matching: true,
             spoken_corrections: true,
             mode: clean::PromptMode::Verbatim,
+            context: DictationContext::default(),
         }
     }
 }
@@ -296,9 +301,21 @@ impl TextPipeline {
         // Stage 4.5: a name in the recognizer's own spelling. It reads the
         // words the passes before it wrote, so it comes last, and it is a guess
         // like the phonetic one, so the same switch turns it off.
+        // Stage 4.6: context-gated built-in pack + English phonetic candidate retrieval.
         let after_dictionary = if self.phonetic_matching {
             let phonetic = phonetic::apply(&self.replacements, &exact, &spans_after_exact);
-            name_spelling::apply(&self.replacements, &phonetic, &span::detect(&phonetic))
+            let after_name_spelling =
+                name_spelling::apply(&self.replacements, &phonetic, &span::detect(&phonetic));
+            if self.context.is_active() {
+                context_gate::apply(
+                    &self.replacements,
+                    &after_name_spelling,
+                    &span::detect(&after_name_spelling),
+                    &self.context,
+                )
+            } else {
+                after_name_spelling
+            }
         } else {
             exact
         };

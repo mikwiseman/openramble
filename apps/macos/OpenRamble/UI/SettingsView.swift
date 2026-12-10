@@ -200,6 +200,8 @@ private struct GeneralSettings: View {
                     default: SettingsDefaults.showsLivePreview
                 )
                 BlockDivider(inset: 54)
+                voiceLockRows
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Dictation panel"),
                     symbol: "macwindow",
@@ -582,6 +584,80 @@ private struct GeneralSettings: View {
                 .accessibilityLabel(title)
                 .accessibilityHint(hint)
         }
+    }
+
+    @ViewBuilder
+    private var voiceLockRows: some View {
+        BlockRow(
+            title: L10n.tr("Voice Lock — Only hear my voice"),
+            detail: voiceLockStatusDetail,
+            symbol: "person.wave.2",
+            isChanged: state.voiceLockEnabled != SettingsDefaults.voiceLockEnabled,
+            revert: { state.voiceLockEnabled = SettingsDefaults.voiceLockEnabled }
+        ) {
+            Toggle("", isOn: $state.voiceLockEnabled)
+                .labelsHidden()
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityLabel(L10n.tr("Voice Lock — Only hear my voice"))
+                .accessibilityHint(L10n.tr("Learns your voice locally after 12 seconds of normal dictation and ignores other voices during pauses."))
+        }
+
+        if state.voiceLockEnabled && !state.diarizationModelState.isReady {
+            BlockDivider(inset: 54)
+            let sizeMB = String(describing: max(14, state.diarizationModelMegabytes))
+            BlockRow(
+                title: L10n.tr("Optional speaker model needed"),
+                detail: L10n.tr("Download the %@ MB speaker model to activate Voice Lock. Dictation stays open until it is ready.", sizeMB),
+                symbol: "arrow.down.circle"
+            ) {
+                if case .downloading = state.diarizationModelState {
+                    ProgressView().controlSize(.small)
+                } else if case .verifying = state.diarizationModelState {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button { state.installDiarizationModel() } label: {
+                        LabelText(L10n.tr("Download · %@ MB", sizeMB))
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                }
+            }
+        } else if state.voiceLockProfile != nil {
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("Voice Lock voiceprint"),
+                detail: voiceLockProfileDetail,
+                symbol: "waveform.and.person.filled"
+            ) {
+                Button(L10n.tr("Reset Voiceprint"), role: .destructive) {
+                    state.resetVoiceLockProfile()
+                }
+                .buttonStyle(QuietButtonStyle())
+                .accessibilityHint(L10n.tr("Deletes your locally learned Voice Lock voiceprint immediately"))
+            }
+        }
+    }
+
+    private var voiceLockStatusDetail: String? {
+        guard state.voiceLockEnabled else { return nil }
+        if !state.diarizationModelState.isReady {
+            let sizeMB = String(describing: max(14, state.diarizationModelMegabytes))
+            return L10n.tr("Needs the optional %@ MB speaker model", sizeMB)
+        }
+        if let profile = state.voiceLockProfile, profile.isReady {
+            return L10n.tr("Active")
+        }
+        let learned = Int(min(
+            VoiceLockGate.defaultRequiredEnrolledSeconds,
+            state.voiceLockProfile?.enrolledSeconds ?? 0
+        ).rounded(.down))
+        return L10n.tr("Learning your voice: %@ / 12 s", String(describing: learned))
+    }
+
+    private var voiceLockProfileDetail: String {
+        if let profile = state.voiceLockProfile, profile.isReady {
+            return L10n.tr("Stored only on this Mac. Never synced.")
+        }
+        return L10n.tr("Dictate normally; activates automatically at 12 s.")
     }
 }
 

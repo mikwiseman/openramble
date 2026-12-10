@@ -21,6 +21,7 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::{ContextAppCategory, DictationContext};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -41,6 +42,19 @@ struct Span {
     text: String,
 }
 
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct FixtureContext {
+    #[serde(default)]
+    field_terms: Option<Vec<String>>,
+    #[serde(default)]
+    app_category: Option<String>,
+    #[serde(default)]
+    recent_terms: Option<Vec<String>>,
+    #[serde(default)]
+    use_built_in_pack: Option<bool>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Fixture {
@@ -54,6 +68,8 @@ struct Fixture {
     /// "prose" or "verbatim"; absent means verbatim, the safe default.
     #[serde(default)]
     mode: Option<String>,
+    #[serde(default)]
+    context: Option<FixtureContext>,
     input: String,
     text: String,
     command: Option<String>,
@@ -108,6 +124,21 @@ fn the_rust_pipeline_matches_what_macos_produced() {
             })
             .collect();
 
+        let context = match &fixture.context {
+            Some(ctx) => DictationContext {
+                field_terms: ctx.field_terms.clone().unwrap_or_default(),
+                app_category: match ctx.app_category.as_deref() {
+                    Some("codeEditor") => ContextAppCategory::CodeEditor,
+                    Some("terminal") => ContextAppCategory::Terminal,
+                    Some("aiChat") => ContextAppCategory::AiChat,
+                    _ => ContextAppCategory::General,
+                },
+                recent_terms: ctx.recent_terms.clone().unwrap_or_default(),
+                use_built_in_pack: ctx.use_built_in_pack.unwrap_or(false),
+            },
+            None => DictationContext::default(),
+        };
+
         let pipeline = TextPipeline {
             replacements,
             snippets: Vec::new(),
@@ -118,6 +149,7 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 Some("prose") => ramble_text::PromptMode::Prose,
                 _ => ramble_text::PromptMode::Verbatim,
             },
+            context,
         };
         let run = pipeline.run(&fixture.input);
 

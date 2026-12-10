@@ -124,6 +124,14 @@ public enum AudioInputDevices {
         return name(of: device)
     }
 
+    /// The stable CoreAudio UID of the microphone a capture built with `id`
+    /// records from: that device, or the system's default input when `id` is
+    /// `nil`. Used by Voice Lock to detect microphone switches safely.
+    public static func recordingUID(of id: AudioDeviceID?) -> String? {
+        guard let device = id ?? defaultInputID() else { return nil }
+        return uid(of: device)
+    }
+
     private static func defaultInputID() -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDefaultInputDevice,

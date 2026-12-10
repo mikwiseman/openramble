@@ -276,6 +276,18 @@ public struct CapturedRecording: Sendable {
     }
 }
 
+/// Events emitted by a live segmenter while a take is still recording.
+public enum LiveSegmentEvent: Sendable {
+    /// A permanent pause-bounded segment cut; advances `consumedSampleCount`.
+    case commit([Float])
+    /// A speculative end-of-speech snapshot covering
+    /// `[baseOffset ..< baseOffset + samples.count]` while the key is still
+    /// held. Does not advance `consumedSampleCount`; cancelled if speech resumes.
+    case startSpeculative(samples: [Float], baseOffset: Int)
+    /// Speech resumed while a speculative decode was active; abort it immediately.
+    case cancelSpeculative
+}
+
 /// Record from a microphone to a file.
 public protocol AudioCapturing: Sendable {
     /// Ask for finished pieces of the take as it runs, so the engine can start
@@ -285,6 +297,11 @@ public protocol AudioCapturing: Sendable {
     /// already has: no sink, no segments, the take recognized whole at the end.
     /// A capture that cannot segment does not have to pretend it can.
     func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) async
+
+    /// Ask for both permanent segment cuts and speculative end-of-speech
+    /// snapshots while recording runs. Optional; defaults to forwarding only
+    /// `.commit` events through `setSegmentSink(_:)`.
+    func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async
 
     /// Start recording. Returns the address of the file it goes to.
     ///
@@ -385,6 +402,12 @@ extension AudioCapturing {
     /// and gets exactly the behaviour it had: the controller receives no
     /// segments and recognizes the take whole.
     public func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) async {}
+
+    public func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) async {
+        await setSegmentSink(sink.map { eventSink in
+            { @Sendable samples in eventSink(.commit(samples)) }
+        })
+    }
 
     /// Compatibility for capture doubles whose calls cannot overlap sessions.
     public func startRecording(session: DictationSessionID) async throws -> URL {
