@@ -486,6 +486,10 @@ public final class AppState: ObservableObject {
     /// E-core throttling while a take is active (key-down through paste). Held
     /// only outside `.idle` so idle energy stays untouched.
     private var dictationActivity: NSObjectProtocol?
+    /// The activity alone leaves the engine's decode on efficiency cores after
+    /// the pause that is a take; the foreground role, held for the same span,
+    /// does not. See `TakeTaskRole`.
+    private var takeTaskRole = TakeTaskRole()
 
     // Shown in the interface.
     @Published public private(set) var dictationState: DictationState = .idle {
@@ -496,11 +500,13 @@ public final class AppState: ObservableObject {
                     ProcessInfo.processInfo.endActivity(activity)
                     dictationActivity = nil
                 }
+                takeTaskRole.end(appIsActive: NSApp?.isActive ?? false)
             } else if dictationActivity == nil {
                 dictationActivity = ProcessInfo.processInfo.beginActivity(
                     options: [.userInitiated, .latencyCritical],
                     reason: "Active voice dictation"
                 )
+                takeTaskRole.begin()
             }
             switch dictationState {
             case .idle:
