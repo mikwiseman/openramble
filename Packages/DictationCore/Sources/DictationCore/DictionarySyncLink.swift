@@ -20,6 +20,14 @@ public enum DictionarySyncLink {
     /// transcribing on this Mac so local automations can react immediately.
     public static let recordingCompletedNotificationName = "is.waiwai.dictation.recordingCompleted"
 
+    /// Local-only Distributed notification posted by `openramble listen` to ask
+    /// the running Mac app to begin a hands-free take (zero sockets).
+    public static let listenRequestNotificationName = "is.waiwai.dictation.listenRequest"
+
+    /// Local-only Distributed notification posted when a dictated take is archived
+    /// to History. Carries only the entry UUID in `object` — never dictated text.
+    public static let dictationCompletedNotificationName = "is.waiwai.dictation.dictationCompleted"
+
     /// Practical upper bound for a single camera-scannable QR code. Larger
     /// dictionaries still sync cleanly via AirDrop, Handoff, or a `.json` file.
     public static let recommendedQRMaxLength = 1800

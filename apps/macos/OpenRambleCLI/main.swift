@@ -1,3 +1,4 @@
+import AppKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Darwin
@@ -14,6 +15,9 @@ func diagnostic(_ text: String) {
 let usage = """
 Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble AUDIO_FILE... --output-dir DIRECTORY [--format FORMAT]
+       openramble last [--json]
+       openramble history search <query> [--limit N] [--json]
+       openramble listen [--timeout SEC] [--json]
        openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
        openramble meetings path <id|latest>
@@ -29,7 +33,7 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
 With --hebrew it uses the optional Hebrew model from Settings → Setup.
-The `meetings` and `dictionary` subcommands read and update local OpenRamble data offline.
+The `last`, `history`, `listen`, `meetings`, and `dictionary` subcommands operate on local OpenRamble data offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
 Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
@@ -46,8 +50,27 @@ Options:
 
 Environment:
   WAI_MODELS_ROOT          model install root (Application Support by default)
-  OPENRAMBLE_SUPPORT_ROOT  support folder override for `meetings` subcommand
+  OPENRAMBLE_SUPPORT_ROOT  support folder override for `last`, `history`, `listen`, and `meetings`
   OPENRAMBLE_DEFAULTS_SUITE preferences suite override for `dictionary` subcommand (default: is.waiwai.dictation)
+"""
+
+let lastUsage = """
+Usage: openramble last [--json] [--include-empty]
+
+Prints the most recent dictated take from local History, completely offline.
+"""
+
+let historyUsage = """
+Usage: openramble history search <query> [--limit N] [--json]
+
+Searches saved dictation history offline (case-insensitive substring and token match).
+"""
+
+let listenUsage = """
+Usage: openramble listen [--timeout SEC] [--json]
+
+Triggers a local hands-free take in the running OpenRamble Mac app over Darwin
+distributed notifications (no network sockets) and prints the finished take.
 """
 
 let meetingsUsage = """
@@ -163,16 +186,324 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
     }
 }
 
-func resolveRecordingsRoot() throws -> URL {
-    let base: URL
+func resolveSupportBase() throws -> URL {
     if let override = ProcessInfo.processInfo.environment["OPENRAMBLE_SUPPORT_ROOT"], !override.isEmpty {
-        base = URL(fileURLWithPath: override, isDirectory: true)
-    } else if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-        base = appSupport
-    } else {
-        throw CLIError(code: 70, message: "Could not locate Application Support directory.")
+        return URL(fileURLWithPath: override, isDirectory: true)
     }
-    return base.appending(path: "OpenRamble/Recordings", directoryHint: .isDirectory)
+    if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+        return appSupport
+    }
+    throw CLIError(code: 70, message: "Could not locate Application Support directory.")
+}
+
+func resolveRecordingsRoot() throws -> URL {
+    try resolveSupportBase().appending(path: "OpenRamble/Recordings", directoryHint: .isDirectory)
+}
+
+func resolveHistoryRoot() throws -> URL {
+    try resolveSupportBase().appending(path: "OpenRamble/History", directoryHint: .isDirectory)
+}
+
+// MARK: - Dictation History & Listen CLI
+
+struct CLIDictationRecord: Codable, Sendable {
+    let id: String
+    let text: String
+    let timestamp: Date
+    let durationSeconds: Double?
+    let language: String?
+    let app: String?
+    let appCategory: ApplicationCategory?
+    let isKept: Bool
+    let audioPath: String?
+}
+
+func makeCLIDictationRecord(_ entry: HistoryEntry, store: DictationHistoryStore) -> CLIDictationRecord {
+    let audioURL = store.audioURL(for: entry)
+    let duration = entry.durationSeconds ?? audioURL.flatMap(DictationHistoryStore.wavDurationSeconds(at:))
+    let app = entry.appName ?? entry.appCategory?.rawValue
+    return CLIDictationRecord(
+        id: entry.id.uuidString,
+        text: entry.text,
+        timestamp: entry.date,
+        durationSeconds: duration,
+        language: entry.language,
+        app: app,
+        appCategory: entry.appCategory,
+        isKept: entry.isKept,
+        audioPath: audioURL?.path
+    )
+}
+
+func writeJSON<T: Encodable>(_ value: T) throws {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let data = try encoder.encode(value)
+    try FileHandle.standardOutput.write(contentsOf: data)
+    try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
+}
+
+func formatDurationBrief(_ seconds: Double?) -> String {
+    guard let seconds, seconds >= 0 else { return "-" }
+    return MeetingTranscriptFormatter.timestamp(seconds)
+}
+
+enum LastCommand: Sendable {
+    case help
+    case show(json: Bool, includeEmpty: Bool)
+}
+
+func parseLastCommand(_ arguments: [String]) throws -> LastCommand {
+    var args = arguments[...]
+    var json = false
+    var includeEmpty = false
+    while let arg = args.popFirst() {
+        switch arg {
+        case "--json":
+            json = true
+        case "--include-empty":
+            includeEmpty = true
+        case "-h", "--help", "help":
+            return .help
+        default:
+            throw CLIError(code: 64, message: "Unknown option for last: \(arg)\n\n\(lastUsage)")
+        }
+    }
+    return .show(json: json, includeEmpty: includeEmpty)
+}
+
+func runLast(_ command: LastCommand) throws -> Int32 {
+    switch command {
+    case .help:
+        print(lastUsage)
+        return 0
+    case let .show(asJSON, includeEmpty):
+        let root = try resolveHistoryRoot()
+        let store = DictationHistoryStore(directory: root)
+        let entries = store.load()
+        let chosen = includeEmpty
+            ? entries.first
+            : (entries.first(where: { !$0.text.isEmpty }) ?? entries.first)
+        guard let entry = chosen else {
+            throw CLIError(code: 66, message: "No dictations found in \(root.path).")
+        }
+        let record = makeCLIDictationRecord(entry, store: store)
+        if asJSON {
+            try writeJSON(record)
+        } else {
+            try FileHandle.standardOutput.write(contentsOf: Data((record.text + "\n").utf8))
+        }
+        return 0
+    }
+}
+
+enum HistoryCommand: Sendable {
+    case help
+    case search(query: String, limit: Int?, json: Bool)
+}
+
+func parseHistoryCommand(_ arguments: [String]) throws -> HistoryCommand {
+    var args = arguments[...]
+    guard let sub = args.popFirst() else { return .help }
+    switch sub {
+    case "-h", "--help", "help":
+        return .help
+    case "search":
+        var json = false
+        var limit: Int?
+        var queryParts: [String] = []
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--json":
+                json = true
+            case "--limit":
+                guard let raw = args.popFirst(), let parsed = Int(raw), parsed > 0 else {
+                    throw CLIError(code: 64, message: "--limit requires a positive integer")
+                }
+                limit = parsed
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for history search: \(arg)")
+                }
+                queryParts.append(arg)
+            }
+        }
+        let query = queryParts.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            throw CLIError(code: 64, message: "Specify a search query.\n\n\(historyUsage)")
+        }
+        return .search(query: query, limit: limit, json: json)
+    default:
+        throw CLIError(code: 64, message: "Unknown history subcommand: \(sub)\n\n\(historyUsage)")
+    }
+}
+
+func searchHistoryEntries(_ entries: [HistoryEntry], query: String) -> [HistoryEntry] {
+    let loweredQuery = query.lowercased()
+    let tokens = loweredQuery.split(whereSeparator: \.isWhitespace).map(String.init)
+    guard !tokens.isEmpty else { return [] }
+
+    var exactMatches: [HistoryEntry] = []
+    var tokenMatches: [HistoryEntry] = []
+
+    for entry in entries {
+        let haystack = [entry.text, entry.appName ?? "", entry.appCategory?.rawValue ?? ""]
+            .joined(separator: " ")
+            .lowercased()
+        if haystack.contains(loweredQuery) {
+            exactMatches.append(entry)
+        } else if tokens.count > 1, tokens.allSatisfy({ haystack.contains($0) }) {
+            tokenMatches.append(entry)
+        }
+    }
+    return exactMatches + tokenMatches
+}
+
+func runHistory(_ command: HistoryCommand) throws -> Int32 {
+    switch command {
+    case .help:
+        print(historyUsage)
+        return 0
+    case let .search(query, limit, asJSON):
+        let root = try resolveHistoryRoot()
+        let store = DictationHistoryStore(directory: root)
+        let matches = searchHistoryEntries(store.load(), query: query)
+        let slice = limit.map { Array(matches.prefix($0)) } ?? matches
+        let records = slice.map { makeCLIDictationRecord($0, store: store) }
+        if asJSON {
+            try writeJSON(records)
+        } else {
+            let iso = ISO8601DateFormatter()
+            for record in records {
+                let singleLine = record.text
+                    .replacingOccurrences(of: "\r\n", with: " ")
+                    .replacingOccurrences(of: "\n", with: " ")
+                    .replacingOccurrences(of: "\t", with: " ")
+                let app = record.app ?? "-"
+                let line = "\(iso.string(from: record.timestamp))\t\(formatDurationBrief(record.durationSeconds))\t\(app)\t\(singleLine)\n"
+                try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
+            }
+        }
+        return 0
+    }
+}
+
+enum ListenCommand: Sendable {
+    case help
+    case listen(timeoutSeconds: Double, json: Bool)
+}
+
+func parseListenCommand(_ arguments: [String]) throws -> ListenCommand {
+    var args = arguments[...]
+    var timeoutSeconds: Double = 120
+    var json = false
+    while let arg = args.popFirst() {
+        switch arg {
+        case "--json":
+            json = true
+        case "--timeout":
+            guard let raw = args.popFirst(), let parsed = Double(raw), parsed.isFinite, parsed > 0 else {
+                throw CLIError(code: 64, message: "--timeout requires a positive number of seconds")
+            }
+            timeoutSeconds = parsed
+        case "-h", "--help", "help":
+            return .help
+        default:
+            throw CLIError(code: 64, message: "Unknown option for listen: \(arg)\n\n\(listenUsage)")
+        }
+    }
+    return .listen(timeoutSeconds: timeoutSeconds, json: json)
+}
+
+func isOpenRambleAppRunning() -> Bool {
+    if ProcessInfo.processInfo.environment["OPENRAMBLE_ASSUME_RUNNING"] == "1" {
+        return true
+    }
+    if let override = ProcessInfo.processInfo.environment["OPENRAMBLE_LISTEN_BUNDLE_ID"], !override.isEmpty {
+        return !NSRunningApplication.runningApplications(withBundleIdentifier: override).isEmpty
+    }
+    let bundleIDs = ["is.waiwai.dictation", "is.waiwai.dictation.dev"]
+    return bundleIDs.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+}
+
+private final class ListenNotificationFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var signalled = false
+
+    func markSignalled() {
+        lock.withLock { signalled = true }
+    }
+
+    func consume() -> Bool {
+        lock.withLock {
+            let value = signalled
+            signalled = false
+            return value
+        }
+    }
+}
+
+func runListen(_ command: ListenCommand) async throws -> Int32 {
+    switch command {
+    case .help:
+        print(listenUsage)
+        return 0
+    case let .listen(timeoutSeconds, asJSON):
+        guard isOpenRambleAppRunning() else {
+            throw CLIError(
+                code: 69,
+                message: "OpenRamble is not running. Launch OpenRamble first (for example: open -a OpenRamble), then retry `openramble listen`."
+            )
+        }
+        let root = try resolveHistoryRoot()
+        let store = DictationHistoryStore(directory: root)
+        let baselineID = store.load().first?.id
+        let startedAt = Date()
+
+        let wakeFlag = ListenNotificationFlag()
+        let center = DistributedNotificationCenter.default()
+        let observer = center.addObserver(
+            forName: Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+            object: nil,
+            queue: nil
+        ) { _ in
+            wakeFlag.markSignalled()
+        }
+        defer { center.removeObserver(observer) }
+
+        center.postNotificationName(
+            Notification.Name(DictionarySyncLink.listenRequestNotificationName),
+            object: UUID().uuidString,
+            userInfo: nil,
+            deliverImmediately: true
+        )
+        diagnostic("Listening via OpenRamble… finish speaking with your hotkey (timeout: \(Int(timeoutSeconds.rounded(.up)))s).")
+
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(Int((timeoutSeconds * 1_000).rounded(.up))))
+        while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+            _ = wakeFlag.consume()
+            if let newest = store.load().first,
+               newest.id != baselineID,
+               newest.date >= startedAt.addingTimeInterval(-2.0) {
+                let record = makeCLIDictationRecord(newest, store: store)
+                if asJSON {
+                    try writeJSON(record)
+                } else {
+                    try FileHandle.standardOutput.write(contentsOf: Data((record.text + "\n").utf8))
+                }
+                return 0
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        throw CLIError(
+            code: 124,
+            message: "Timed out after \(Int(timeoutSeconds.rounded(.up)))s waiting for a dictation. Finish speaking with your OpenRamble hotkey or increase --timeout."
+        )
+    }
 }
 
 func loadLocalMeetings(from root: URL) -> [MeetingRecordingMetadata] {
@@ -1022,6 +1353,35 @@ func run(_ options: Options) async throws -> Int32 {
 do {
     let rawArgs = Array(CommandLine.arguments.dropFirst())
     signal(SIGPIPE, SIG_IGN)
+    if rawArgs.first == "last" {
+        let cmd = try parseLastCommand(Array(rawArgs.dropFirst()))
+        let code = try runLast(cmd)
+        exit(code)
+    }
+    if rawArgs.first == "history" {
+        let cmd = try parseHistoryCommand(Array(rawArgs.dropFirst()))
+        let code = try runHistory(cmd)
+        exit(code)
+    }
+    if rawArgs.first == "listen" {
+        let cmd = try parseListenCommand(Array(rawArgs.dropFirst()))
+        let work = Task { try await runListen(cmd) }
+        let signals = [SIGINT, SIGTERM].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
+            source.setEventHandler { @Sendable in work.cancel() }
+            source.resume()
+            return source
+        }
+        do {
+            let code = try await work.value
+            signals.forEach { $0.cancel() }
+            exit(code)
+        } catch {
+            signals.forEach { $0.cancel() }
+            throw error
+        }
+    }
     if rawArgs.first == "meetings" {
         let cmd = try parseMeetingsCommand(Array(rawArgs.dropFirst()))
         let code = try runMeetings(cmd)

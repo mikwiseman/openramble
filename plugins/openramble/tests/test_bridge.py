@@ -53,6 +53,11 @@ class PluginManifestTests(unittest.TestCase):
 
         self.assertEqual(claude_plugin["name"], "openramble")
         self.assertEqual(codex_plugin["name"], "openramble")
+        self.assertIn("openramble", claude_plugin["mcpServers"])
+        self.assertIn("openramble", codex_plugin["mcpServers"])
+        self.assertEqual(claude_plugin["mcpServers"]["openramble"]["command"], "python3")
+        self.assertEqual(codex_plugin["mcpServers"]["openramble"]["command"], "python3")
+        self.assertTrue((PLUGIN_ROOT / "scripts" / "openramble-mcp.py").is_file())
         self.assertEqual(claude_mkt["plugins"][0]["source"], "./plugins/openramble")
         self.assertEqual(codex_mkt["plugins"][0]["source"]["path"], "./plugins/openramble")
 
