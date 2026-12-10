@@ -221,5 +221,21 @@
   "voiceLock.active": "Активно · съхранява се само на този компютър.",
   "voiceLock.learning": "Изучаване на гласа ви: {learned} / 12 с",
   "voiceLock.modelMissing": "Локалният гласов модел все още не е инсталиран. Диктовката остава отворена, докато е готов.",
-  "voiceLock.reset": "Нулиране на гласовия профил"
+  "voiceLock.reset": "Нулиране на гласовия профил",
+
+  "meetings.title": "Срещи",
+  "meetings.note": "Записва микрофона и системния звук локално на този компютър. Нищо не се качва.",
+  "meetings.start": "Запиши среща",
+  "meetings.stop": "Спри",
+  "meetings.recording": "Записва",
+  "meetings.transcribing": "Транскрибира",
+  "meetings.empty": "Записаните срещи се появяват тук с аудио и транскрипт.",
+  "meetings.you": "Вие",
+  "meetings.them": "Другите",
+  "meetings.waitingForModel": "Изчаква речевия модел",
+  "meetings.partial": "Частичен транскрипт",
+  "meetings.recovered": "Възстановено",
+  "meetings.noTranscript": "В този запис не е открита реч.",
+  "meetings.copy": "Копирай транскрипта",
+  "meetings.delete": "Изтрий срещата"
 }

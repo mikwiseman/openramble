@@ -221,5 +221,21 @@
   "voiceLock.active": "Attiv · maħżun fuq dan il-kompjuter biss.",
   "voiceLock.learning": "Qed jitgħallem leħnek: {learned} / 12 s",
   "voiceLock.modelMissing": "Il-mudell lokali tal-kelliem għadu mhux installat. Id-dittatura tibqa’ miftuħa sakemm ikun lest.",
-  "voiceLock.reset": "Irrisettja l-profil tal-vuċi"
+  "voiceLock.reset": "Irrisettja l-profil tal-vuċi",
+
+  "meetings.title": "Laqgħat",
+  "meetings.note": "Jirrekordja l-mikrofonu u l-awdjo tas-sistema lokalment fuq dan il-kompjuter. Xejn ma jittella’.",
+  "meetings.start": "Irrekordja laqgħa",
+  "meetings.stop": "Waqqaf",
+  "meetings.recording": "Qed jirrekordja",
+  "meetings.transcribing": "Qed jittraskrivi",
+  "meetings.empty": "Laqgħat irrekordjati jidhru hawn bl-awdjo u t-traskrizzjoni tagħhom.",
+  "meetings.you": "Int",
+  "meetings.them": "Oħrajn",
+  "meetings.waitingForModel": "Qed jistenna l-mudell tad-diskors",
+  "meetings.partial": "Traskrizzjoni parzjali",
+  "meetings.recovered": "Irkuprat",
+  "meetings.noTranscript": "Ma nstab l-ebda diskors f’din ir-reġistrazzjoni.",
+  "meetings.copy": "Ikkopja t-traskrizzjoni",
+  "meetings.delete": "Ħassar il-laqgħa"
 }

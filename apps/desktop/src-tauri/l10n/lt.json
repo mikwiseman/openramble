@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktyvu · saugoma tik šiame kompiuteryje.",
   "voiceLock.learning": "Mokosi jūsų balso: {learned} / 12 s",
   "voiceLock.modelMissing": "Vietinis kalbėtojo modelis dar neįdiegtas. Diktavimas lieka atviras, kol jis bus paruoštas.",
-  "voiceLock.reset": "Atkurti balso profilį"
+  "voiceLock.reset": "Atkurti balso profilį",
+
+  "meetings.title": "Susitikimai",
+  "meetings.note": "Įrašo mikrofoną ir sistemos garsą lokaliai šiame kompiuteryje. Niekas neįkeliama.",
+  "meetings.start": "Įrašyti susitikimą",
+  "meetings.stop": "Stabdyti",
+  "meetings.recording": "Įrašoma",
+  "meetings.transcribing": "Transkribuojama",
+  "meetings.empty": "Įrašyti susitikimai rodomi čia su garsu ir transkripcija.",
+  "meetings.you": "Jūs",
+  "meetings.them": "Kiti",
+  "meetings.waitingForModel": "Laukiama kalbos modelio",
+  "meetings.partial": "Dalinė transkripcija",
+  "meetings.recovered": "Atkurta",
+  "meetings.noTranscript": "Šiame įraše kalbos neaptikta.",
+  "meetings.copy": "Kopijuoti transkripciją",
+  "meetings.delete": "Ištrinti susitikimą"
 }

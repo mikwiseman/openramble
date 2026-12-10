@@ -8,6 +8,7 @@ pub mod adapters;
 pub mod commands;
 pub mod dictation;
 pub mod l10n;
+pub mod meetings;
 pub mod runner;
 pub mod session;
 pub mod stream;
@@ -94,11 +95,17 @@ pub fn run() {
         return;
     };
     let dictation = Arc::new(dictation);
+    let meetings = Arc::new(meetings::MeetingService::open(
+        &root,
+        Arc::clone(&dictation),
+    ));
     // The language the app speaks: the person's choice, or the system's.
     let words = l10n::Words::open(&root);
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
+    let meetings_for_setup = Arc::clone(&meetings);
+    let meetings_for_exit = Arc::clone(&meetings);
     let settings_requested = Arc::new(AtomicBool::new(false));
     let settings_on_setup = Arc::clone(&settings_requested);
 
@@ -146,6 +153,7 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&dictation))
+        .manage(Arc::clone(&meetings))
         .manage(words)
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
@@ -166,6 +174,12 @@ pub fn run() {
             commands::voice_lock_status,
             commands::set_voice_lock_enabled,
             commands::reset_voice_lock,
+            commands::meeting_status,
+            commands::start_meeting,
+            commands::stop_meeting,
+            commands::list_meetings,
+            commands::get_meeting_transcript,
+            commands::delete_meeting,
             commands::install_model,
             commands::cancel_install,
             commands::take_block,
@@ -215,7 +229,23 @@ pub fn run() {
             }
 
             let handle = app.handle().clone();
+            // Recover any incomplete meeting left behind by an earlier crash so
+            // zero frames are ever lost on SIGKILL/power loss.
+            let recovered = meetings_for_setup.recover_incomplete();
+            for item in recovered {
+                if for_setup.model_is_ready() {
+                    let emit_handle = handle.clone();
+                    meetings_for_setup.spawn_transcription(
+                        item.id,
+                        Some(Box::new(move |_| {
+                            let _ = emit_handle.emit("meetings-changed", ());
+                        })),
+                    );
+                }
+            }
+
             let dictation = Arc::clone(&for_setup);
+            let meetings_for_quit = Arc::clone(&meetings_for_setup);
             // One picture per state, never a template: the signs keep their
             // colour. Drawn first at rest, then whatever is true now.
             TrayIconBuilder::with_id(tray::ID)
@@ -233,6 +263,7 @@ pub fn run() {
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "settings" => present_settings(app),
                     "quit" => {
+                        meetings_for_quit.shutdown();
                         // Explicitly, before Tauri tears the process down: ggml
                         // aborts at exit() with a model still loaded.
                         dictation.shutdown();
@@ -287,6 +318,7 @@ pub fn run() {
         .expect("the application could not start")
         .run(move |_app, event| {
             if let tauri::RunEvent::Exit = event {
+                meetings_for_exit.shutdown();
                 for_exit.shutdown();
             }
         });

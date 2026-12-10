@@ -98,6 +98,7 @@
 .ic-settings { --icon: url(icons/ic-settings-16.svg); }
 .ic-device { --icon: url(icons/ic-device-16.svg); }
 .ic-microphone { --icon: url(icons/ic-microphone-16.svg); }
+.ic-meeting { --icon: url(icons/ic-meeting-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
 /* an arrow points the way the text runs */
 :root[dir="rtl"] :is(.ic-back, .ic-forward) { scale: -1 1; }

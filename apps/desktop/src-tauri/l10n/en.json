@@ -251,5 +251,21 @@
   "voiceLock.active": "Active · stored only on this computer.",
   "voiceLock.learning": "Learning your voice: {learned} / 12 s",
   "voiceLock.modelMissing": "Local speaker model not installed yet. Dictation stays open until it is ready.",
-  "voiceLock.reset": "Reset voiceprint"
+  "voiceLock.reset": "Reset voiceprint",
+
+  "meetings.title": "Meetings",
+  "meetings.note": "Records your microphone and system audio locally on this computer. Nothing is uploaded.",
+  "meetings.start": "Record meeting",
+  "meetings.stop": "Stop",
+  "meetings.recording": "Recording",
+  "meetings.transcribing": "Transcribing",
+  "meetings.empty": "Recorded meetings appear here with their audio and transcript.",
+  "meetings.you": "You",
+  "meetings.them": "Them",
+  "meetings.waitingForModel": "Waiting for speech model",
+  "meetings.partial": "Partial transcript",
+  "meetings.recovered": "Recovered",
+  "meetings.noTranscript": "No speech detected in this recording.",
+  "meetings.copy": "Copy transcript",
+  "meetings.delete": "Delete meeting"
 }

@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktívne · uložené iba v tomto počítači.",
   "voiceLock.learning": "Učenie vášho hlasu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokálny model hovorcu ešte nie je nainštalovaný. Diktovanie zostáva otvorené, kým nebude pripravený.",
-  "voiceLock.reset": "Obnoviť hlasový profil"
+  "voiceLock.reset": "Obnoviť hlasový profil",
+
+  "meetings.title": "Stretnutia",
+  "meetings.note": "Nahráva mikrofón aj systémový zvuk lokálne v tomto počítači. Nič sa neodosiela.",
+  "meetings.start": "Nahrať stretnutie",
+  "meetings.stop": "Zastaviť",
+  "meetings.recording": "Nahráva sa",
+  "meetings.transcribing": "Prepisuje sa",
+  "meetings.empty": "Nahrané stretnutia sa zobrazia tu spolu so zvukom a prepisom.",
+  "meetings.you": "Vy",
+  "meetings.them": "Ostatní",
+  "meetings.waitingForModel": "Čaká na rečový model",
+  "meetings.partial": "Čiastočný prepis",
+  "meetings.recovered": "Obnovené",
+  "meetings.noTranscript": "V tejto nahrávke nebola rozpoznaná reč.",
+  "meetings.copy": "Kopírovať prepis",
+  "meetings.delete": "Vymazať stretnutie"
 }

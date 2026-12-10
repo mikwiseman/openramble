@@ -221,5 +221,21 @@
   "voiceLock.active": "פעיל · נשמר רק במחשב זה.",
   "voiceLock.learning": "לומד את הקול שלך: {learned} / 12 שניות",
   "voiceLock.modelMissing": "מודל הדובר המקומי עדיין לא מותקן. ההכתבה נשארת פתוחה עד שיהיה מוכן.",
-  "voiceLock.reset": "איפוס טביעת הקול"
+  "voiceLock.reset": "איפוס טביעת הקול",
+
+  "meetings.title": "פגישות",
+  "meetings.note": "מקליט את המיקרופון ושמע המערכת מקומית במחשב זה. דבר אינו מועלה.",
+  "meetings.start": "הקלטת פגישה",
+  "meetings.stop": "עצירה",
+  "meetings.recording": "מקליט",
+  "meetings.transcribing": "מתמלל",
+  "meetings.empty": "פגישות מוקלטות מופיעות כאן עם השמע והתמליל שלהן.",
+  "meetings.you": "את/ה",
+  "meetings.them": "אחרים",
+  "meetings.waitingForModel": "ממתין למודל הדיבור",
+  "meetings.partial": "תמליל חלקי",
+  "meetings.recovered": "שוחזר",
+  "meetings.noTranscript": "לא זוהה דיבור בהקלטה זו.",
+  "meetings.copy": "העתקת תמליל",
+  "meetings.delete": "מחיקת פגישה"
 }

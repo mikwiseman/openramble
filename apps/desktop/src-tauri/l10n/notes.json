@@ -251,5 +251,21 @@
   "voiceLock.active": "Subtitle under the Voice Lock switch once the 12-second local voiceprint is ready.",
   "voiceLock.learning": "Subtitle while silently learning the user's voice. {learned} is a whole number of seconds from 0 to 12.",
   "voiceLock.modelMissing": "Subtitle when Voice Lock is enabled without a local speaker model installed yet.",
-  "voiceLock.reset": "Button that deletes the locally learned Voice Lock voiceprint in one click."
+  "voiceLock.reset": "Button that deletes the locally learned Voice Lock voiceprint in one click.",
+
+  "meetings.title": "Section title in settings for local dual-track meeting recordings.",
+  "meetings.note": "Short privacy note under the Meetings heading.",
+  "meetings.start": "Button: start recording a local dual-track meeting.",
+  "meetings.stop": "Button: stop the active meeting recording.",
+  "meetings.recording": "Live status label while a meeting is being recorded.",
+  "meetings.transcribing": "Status label while a finished meeting is being transcribed locally.",
+  "meetings.empty": "Shown while no meetings have been recorded yet.",
+  "meetings.you": "Speaker label for the user's microphone channel in a meeting transcript.",
+  "meetings.them": "Speaker label for the system-audio channel (other participants) in a meeting transcript.",
+  "meetings.waitingForModel": "Status note when a meeting is saved locally but the speech model is not installed yet.",
+  "meetings.partial": "Status note when a meeting transcript is incomplete or recovered after a crash.",
+  "meetings.recovered": "Status note when an interrupted meeting was repaired and recovered on startup.",
+  "meetings.noTranscript": "Shown inside an open meeting when no speech was transcribed.",
+  "meetings.copy": "Tooltip of the button that copies a meeting transcript.",
+  "meetings.delete": "Tooltip of the button that deletes a recorded meeting."
 }

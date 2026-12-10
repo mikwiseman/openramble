@@ -221,5 +221,21 @@
   "voiceLock.active": "Actif · enregistré uniquement sur cet ordinateur.",
   "voiceLock.learning": "Apprentissage de votre voix : {learned} / 12 s",
   "voiceLock.modelMissing": "Le modèle local de locuteur n’est pas encore installé. La dictée reste ouverte jusqu’à ce qu’il soit prêt.",
-  "voiceLock.reset": "Réinitialiser l’empreinte vocale"
+  "voiceLock.reset": "Réinitialiser l’empreinte vocale",
+
+  "meetings.title": "Réunions",
+  "meetings.note": "Enregistre le microphone et l’audio système localement sur cet ordinateur. Rien n’est envoyé.",
+  "meetings.start": "Enregistrer une réunion",
+  "meetings.stop": "Arrêter",
+  "meetings.recording": "Enregistrement",
+  "meetings.transcribing": "Transcription",
+  "meetings.empty": "Les réunions enregistrées apparaissent ici avec leur audio et leur transcription.",
+  "meetings.you": "Vous",
+  "meetings.them": "Autres",
+  "meetings.waitingForModel": "En attente du modèle vocal",
+  "meetings.partial": "Transcription partielle",
+  "meetings.recovered": "Récupérée",
+  "meetings.noTranscript": "Aucune parole détectée dans cet enregistrement.",
+  "meetings.copy": "Copier la transcription",
+  "meetings.delete": "Supprimer la réunion"
 }

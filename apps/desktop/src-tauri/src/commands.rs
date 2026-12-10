@@ -13,6 +13,8 @@ use crate::adapters::hotkey::Hotkey;
 use crate::adapters::microphone;
 use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
+use crate::meetings::format::MeetingEndReason;
+use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
 use crate::runner::Runner;
 use crate::take::Block;
 use crate::voice_lock::VoiceLockStatus;
@@ -261,6 +263,75 @@ pub fn reset_voice_lock(dictation: State<'_, Arc<Dictation>>) -> Result<VoiceLoc
         .voice_lock()
         .reset()
         .map_err(|error| refused(&error))
+}
+
+/// Current live state of the local dual-track meeting recorder.
+#[tauri::command]
+pub fn meeting_status(meetings: State<'_, Arc<MeetingService>>) -> MeetingStatus {
+    meetings.status()
+}
+
+/// Start recording a local dual-track meeting (microphone + system audio).
+#[tauri::command]
+pub fn start_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    capture_system: Option<bool>,
+) -> Result<MeetingStatus, Line> {
+    let status = meetings
+        .start(capture_system.unwrap_or(true))
+        .map_err(|error| refused(&error))?;
+    let _ = app.emit("meetings-changed", ());
+    Ok(status)
+}
+
+/// Stop the active local meeting recording, seal and publish it atomically,
+/// and transcribe both tracks offline with post-recording echo removal.
+#[tauri::command]
+pub fn stop_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+) -> Result<MeetingRow, Line> {
+    let emit_app = app.clone();
+    let row = meetings
+        .stop(
+            MeetingEndReason::StoppedByUser,
+            Some(Box::new(move |_id| {
+                let _ = emit_app.emit("meetings-changed", ());
+            })),
+        )
+        .map_err(|error| refused(&error))?;
+    let _ = app.emit("meetings-changed", ());
+    Ok(row)
+}
+
+/// List every locally published meeting recording, newest first.
+#[tauri::command]
+pub fn list_meetings(meetings: State<'_, Arc<MeetingService>>) -> Vec<MeetingRow> {
+    meetings.list()
+}
+
+/// Read one recording's full metadata and chronological dual-track transcript.
+#[tauri::command]
+pub fn get_meeting_transcript(
+    meetings: State<'_, Arc<MeetingService>>,
+    id: String,
+) -> Result<MeetingTranscriptView, Line> {
+    meetings
+        .get_transcript(&id)
+        .map_err(|error| refused(&error))
+}
+
+/// Permanently delete a local meeting recording directory.
+#[tauri::command]
+pub fn delete_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    id: String,
+) -> Result<(), Line> {
+    meetings.delete(&id).map_err(|error| refused(&error))?;
+    let _ = app.emit("meetings-changed", ());
+    Ok(())
 }
 
 /// The system would not make a change. Its own words for why go in as they

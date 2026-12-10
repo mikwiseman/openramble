@@ -221,5 +221,21 @@
   "voiceLock.active": "Activ · stocat doar pe acest computer.",
   "voiceLock.learning": "Îți învață vocea: {learned} / 12 s",
   "voiceLock.modelMissing": "Modelul local de vorbitor nu este încă instalat. Dictarea rămâne deschisă până când este gata.",
-  "voiceLock.reset": "Resetează amprenta vocală"
+  "voiceLock.reset": "Resetează amprenta vocală",
+
+  "meetings.title": "Întâlniri",
+  "meetings.note": "Înregistrează microfonul și sunetul sistemului local pe acest computer. Nimic nu este încărcat.",
+  "meetings.start": "Înregistrează întâlnire",
+  "meetings.stop": "Oprește",
+  "meetings.recording": "Se înregistrează",
+  "meetings.transcribing": "Se transcrie",
+  "meetings.empty": "Întâlnirile înregistrate apar aici cu sunetul și transcrierea lor.",
+  "meetings.you": "Tu",
+  "meetings.them": "Ceilalți",
+  "meetings.waitingForModel": "Așteaptă modelul vocal",
+  "meetings.partial": "Transcriere parțială",
+  "meetings.recovered": "Recuperată",
+  "meetings.noTranscript": "Nu s-a detectat vorbire în această înregistrare.",
+  "meetings.copy": "Copiază transcrierea",
+  "meetings.delete": "Șterge întâlnirea"
 }

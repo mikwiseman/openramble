@@ -251,5 +251,21 @@
   "voiceLock.active": "Активно · хранится только на этом компьютере.",
   "voiceLock.learning": "Изучение голоса: {learned} / 12 с",
   "voiceLock.modelMissing": "Локальная модель голоса ещё не установлена. Диктовка остаётся открытой, пока она не готова.",
-  "voiceLock.reset": "Сбросить голосовой профиль"
+  "voiceLock.reset": "Сбросить голосовой профиль",
+
+  "meetings.title": "Встречи",
+  "meetings.note": "Записывает микрофон и системный звук локально на этом компьютере. Ничего не загружается в сеть.",
+  "meetings.start": "Записать встречу",
+  "meetings.stop": "Остановить",
+  "meetings.recording": "Идёт запись",
+  "meetings.transcribing": "Расшифровка",
+  "meetings.empty": "Записанные встречи появятся здесь вместе со звуком и расшифровкой.",
+  "meetings.you": "Вы",
+  "meetings.them": "Собеседники",
+  "meetings.waitingForModel": "Ожидает модель речи",
+  "meetings.partial": "Частичная расшифровка",
+  "meetings.recovered": "Восстановлено",
+  "meetings.noTranscript": "В этой записи речь не распознана.",
+  "meetings.copy": "Скопировать расшифровку",
+  "meetings.delete": "Удалить встречу"
 }

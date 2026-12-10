@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktiivne · salvestatud ainult selles arvutis.",
   "voiceLock.learning": "Hääle õppimine: {learned} / 12 s",
   "voiceLock.modelMissing": "Kohalik kõnelejamudel pole veel paigaldatud. Dikteerimine jääb avatuks, kuni see on valmis.",
-  "voiceLock.reset": "Lähtesta hääleprofiil"
+  "voiceLock.reset": "Lähtesta hääleprofiil",
+
+  "meetings.title": "Koosolekud",
+  "meetings.note": "Salvestab mikrofoni ja süsteemiheli lokaalselt sellesse arvutisse. Midagi ei laadita üles.",
+  "meetings.start": "Salvesta koosolek",
+  "meetings.stop": "Peata",
+  "meetings.recording": "Salvestab",
+  "meetings.transcribing": "Transkribeerib",
+  "meetings.empty": "Salvestatud koosolekud ilmuvad siia koos heli ja transkriptsiooniga.",
+  "meetings.you": "Sina",
+  "meetings.them": "Teised",
+  "meetings.waitingForModel": "Ootab kõnemudelit",
+  "meetings.partial": "Osaline transkriptsioon",
+  "meetings.recovered": "Taastatud",
+  "meetings.noTranscript": "Selles salvestuses ei tuvastatud kõnet.",
+  "meetings.copy": "Kopeeri transkriptsioon",
+  "meetings.delete": "Kustuta koosolek"
 }

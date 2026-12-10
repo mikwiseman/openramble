@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktivní · uloženo pouze v tomto počítači.",
   "voiceLock.learning": "Učení vašeho hlasu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokální hlasový model ještě není nainstalován. Diktování zůstává otevřené, dokud nebude připraven.",
-  "voiceLock.reset": "Smazat hlasový otisk"
+  "voiceLock.reset": "Smazat hlasový otisk",
+
+  "meetings.title": "Schůzky",
+  "meetings.note": "Nahrává mikrofon i systémový zvuk lokálně v tomto počítači. Nic se nenahrává na internet.",
+  "meetings.start": "Nahrát schůzku",
+  "meetings.stop": "Zastavit",
+  "meetings.recording": "Nahrává se",
+  "meetings.transcribing": "Přepisuje se",
+  "meetings.empty": "Nahrané schůzky se zde zobrazí se zvukem i přepisem.",
+  "meetings.you": "Vy",
+  "meetings.them": "Ostatní",
+  "meetings.waitingForModel": "Čeká na řečový model",
+  "meetings.partial": "Částečný přepis",
+  "meetings.recovered": "Obnoveno",
+  "meetings.noTranscript": "V této nahrávce nebyla rozpoznána žádná řeč.",
+  "meetings.copy": "Zkopírovat přepis",
+  "meetings.delete": "Smazat schůzku"
 }

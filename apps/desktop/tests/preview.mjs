@@ -147,6 +147,35 @@ function standIn(languages, tables) {
   let atLogin = false;
   let microphone = asked.get("microphone") || "ready";
   let download;
+  let voiceLock = {
+    enabled: false,
+    modelReady: true,
+    profileReady: false,
+    hasProfile: false,
+    enrolledSeconds: 0,
+    requiredSeconds: 12,
+  };
+  let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+  let meetings = asked.has("empty")
+    ? []
+    : [
+        {
+          id: "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+          title: null,
+          startedAt: "2026-12-10T17:30:00Z",
+          startedAtUnix: 1796923800,
+          duration: 184,
+          transcriptionState: "complete",
+          endReason: "stoppedByUser",
+          isMeeting: true,
+          utteranceCount: 2,
+          preview: "Let’s ship offline meetings for Windows and Linux today.",
+          utterances: [
+            { id: "11111111-2222-4333-8444-555555555555", channel: "microphone", start: 4, end: 11, text: "Let’s ship offline meetings for Windows and Linux today.", isFailed: false },
+            { id: "66666666-7777-4888-8999-AAAAAAAAAAAA", channel: "system", start: 12, end: 21, text: "Sounds great, both tracks stay local on disk.", isFailed: false },
+          ],
+        },
+      ];
   const answers = {
     l10n: page,
     set_language: ({ code }) => {
@@ -159,6 +188,51 @@ function standIn(languages, tables) {
     set_start_at_login: ({ enabled }) => {
       if (asked.has("refuse")) throw { id: "refused", with: { detail: "Access is denied. (os error 5)" } };
       atLogin = enabled;
+    },
+    voice_lock_status: () => voiceLock,
+    set_voice_lock_enabled: ({ enabled }) => {
+      voiceLock = { ...voiceLock, enabled };
+      return voiceLock;
+    },
+    reset_voice_lock: () => {
+      voiceLock = { ...voiceLock, profileReady: false, hasProfile: false, enrolledSeconds: 0 };
+      return voiceLock;
+    },
+    meeting_status: () => meetingRec,
+    start_meeting: () => {
+      meetingRec = { state: "recording", activeId: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE", elapsedSeconds: 0, systemAudioActive: true, transcribingCount: 0 };
+      emit("meetings-changed", null);
+      return meetingRec;
+    },
+    stop_meeting: () => {
+      const id = meetingRec.activeId || "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
+      meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+      const created = {
+        id,
+        title: null,
+        startedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+        startedAtUnix: Math.floor(Date.now() / 1000),
+        duration: 14,
+        transcriptionState: "complete",
+        endReason: "stoppedByUser",
+        isMeeting: true,
+        utteranceCount: 1,
+        preview: "Quick local test recording.",
+        utterances: [{ id: "99999999-8888-4777-8666-555555555555", channel: "microphone", start: 0, end: 4, text: "Quick local test recording.", isFailed: false }],
+      };
+      meetings = [created, ...meetings];
+      emit("meetings-changed", null);
+      return created;
+    },
+    list_meetings: () => meetings,
+    get_meeting_transcript: ({ id }) => {
+      const m = meetings.find((row) => row.id === id);
+      if (!m) throw { id: "refused", with: { detail: "Recording not found." } };
+      return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
+    },
+    delete_meeting: ({ id }) => {
+      meetings = meetings.filter((row) => row.id !== id);
+      emit("meetings-changed", null);
     },
     session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
     microphone: () => microphone,

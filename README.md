@@ -61,7 +61,7 @@ Think out loud, pause, stumble, or cancel a sentence with "scratch that". Determ
 
 - **Mac (macOS 14+, Apple Silicon and Intel).** Signed and notarized app in 26 interface languages (including right-to-left Hebrew) at [waiwai.is/ramble](https://waiwai.is/ramble) or [GitHub Releases](https://github.com/mikwiseman/openramble/releases/latest).
 - **iPhone (iOS 26+).** Offline app and system voice keyboard on the [App Store](https://apps.apple.com/app/openramble/id6841435208).
-- **Windows and Linux.** Download `.exe`, `.msi`, `.AppImage`, `.deb`, or `.rpm` from [desktop releases](https://github.com/mikwiseman/openramble/releases?q=desktop-v).
+- **Windows and Linux.** Offline dictation and dual-track local meeting recording (microphone + system audio via WASAPI loopback or PipeWire/PulseAudio monitor, zero cloud upload). Download `.exe`, `.msi`, `.AppImage`, `.deb`, or `.rpm` from [desktop releases](https://github.com/mikwiseman/openramble/releases?q=desktop-v).
 - **Android.** Offline app and voice keyboard on Google Play, or build from [`apps/android`](apps/android).
 - **CLI and Linux server.** Transcribe files, meetings, and screen recordings locally ([`docs/guide.md`](docs/guide.md), [`docs/server.md`](docs/server.md)).
 

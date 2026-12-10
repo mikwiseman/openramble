@@ -221,5 +221,21 @@
   "voiceLock.active": "Aktiv · gemt kun på denne computer.",
   "voiceLock.learning": "Lærer din stemme: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokal talermodel er ikke installeret endnu. Diktering forbliver åben, indtil den er klar.",
-  "voiceLock.reset": "Nulstil stemmeprofil"
+  "voiceLock.reset": "Nulstil stemmeprofil",
+
+  "meetings.title": "Møder",
+  "meetings.note": "Optager mikrofon og systemlyd lokalt på denne computer. Intet uploades.",
+  "meetings.start": "Optag møde",
+  "meetings.stop": "Stop",
+  "meetings.recording": "Optager",
+  "meetings.transcribing": "Transskriberer",
+  "meetings.empty": "Optagede møder vises her med lyd og transskription.",
+  "meetings.you": "Dig",
+  "meetings.them": "Dem",
+  "meetings.waitingForModel": "Venter på talemodel",
+  "meetings.partial": "Delvis transskription",
+  "meetings.recovered": "Gendannet",
+  "meetings.noTranscript": "Ingen tale fundet i denne optagelse.",
+  "meetings.copy": "Kopiér transskription",
+  "meetings.delete": "Slet møde"
 }

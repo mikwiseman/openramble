@@ -221,5 +221,21 @@
   "voiceLock.active": "Activo · guardado solo en este ordenador.",
   "voiceLock.learning": "Aprendiendo tu voz: {learned} / 12 s",
   "voiceLock.modelMissing": "El modelo local de voz aún no está instalado. El dictado sigue abierto hasta que esté listo.",
-  "voiceLock.reset": "Restablecer huella de voz"
+  "voiceLock.reset": "Restablecer huella de voz",
+
+  "meetings.title": "Reuniones",
+  "meetings.note": "Graba el micrófono y el audio del sistema localmente en este equipo. No se sube nada.",
+  "meetings.start": "Grabar reunión",
+  "meetings.stop": "Detener",
+  "meetings.recording": "Grabando",
+  "meetings.transcribing": "Transcribiendo",
+  "meetings.empty": "Las reuniones grabadas aparecen aquí con su audio y transcripción.",
+  "meetings.you": "Tú",
+  "meetings.them": "Ellos",
+  "meetings.waitingForModel": "Esperando al modelo de voz",
+  "meetings.partial": "Transcripción parcial",
+  "meetings.recovered": "Recuperada",
+  "meetings.noTranscript": "No se detectó voz en esta grabación.",
+  "meetings.copy": "Copiar transcripción",
+  "meetings.delete": "Eliminar reunión"
 }
