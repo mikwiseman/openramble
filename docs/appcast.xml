@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.55.0</title>
-      <pubDate>Thu, 10 Dec 2026 08:55:14 +0300</pubDate>
-      <sparkle:version>113</sparkle:version>
-      <sparkle:shortVersionString>0.55.0</sparkle:shortVersionString>
+      <title>0.55.1</title>
+      <pubDate>Thu, 10 Dec 2026 15:56:41 +0300</pubDate>
+      <sparkle:version>114</sparkle:version>
+      <sparkle:shortVersionString>0.55.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.55.0&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.0 writes the names in your dictionary the way you wrote them, even when the speech model spells them its own way.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Names come out right. The speech model often hears a name but writes it its own way: &amp;quot;anti-gravity&amp;quot; for Antigravity, &amp;quot;test flight&amp;quot; for TestFlight, &amp;quot;11 labs&amp;quot; for ElevenLabs. When a name is in your dictionary or the built-in developer words, OpenRamble now puts it back. You no longer have to teach each spelling by hand.&lt;/li&gt;&lt;li&gt;Ordinary words stay ordinary. One word with a hyphen or a number is fixed at once. Separate words such as &amp;quot;test flight&amp;quot; can be ordinary speech, so they are joined only when there is a reason: the model already wrote them with capitals, or another word from your dictionary is close by. &amp;quot;The first test flight lasted nine minutes&amp;quot; stays as you said it.&lt;/li&gt;&lt;li&gt;What you taught still wins. A spelling you added by hand is applied first, always.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.0/OpenRamble-0.55.0.dmg" length="13050113" type="application/octet-stream" sparkle:edSignature="bee71LhjA2tnyKl9QYBAkSChbFFV84/jvSPGw5DvEaescUq0liXshtIwEgjalk8aKP0Tczzzj5t6NEJLCUrdDA==" />
+      <description>&lt;h2&gt;OpenRamble 0.55.1&lt;/h2&gt;&lt;p&gt;OpenRamble 0.55.1 fixes cases where clear speech returned &amp;quot;Nothing was recognized. The recording is in History.&amp;quot; or dropped part of what you said.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;**Repeated phrases now come through.** Saying the same sentence twice in one take could cause the speech model to return nothing, or to drop the repeated clause inside a longer dictation. When a recording contains your voice but returns no words, the engine now splits at the quietest pause and recognizes each part cleanly. When a longer take leaves a gap of more than two seconds where your voice is still active, the engine recognizes that stretch and puts the words in order.&lt;/li&gt;&lt;li&gt;**Short and soft starts are recovered.** Brief dictations and phrases that begin quietly no longer return empty when you speak close to the microphone. Silence, steady room noise, clicks, and distant background chatter stay ignored.&lt;/li&gt;&lt;li&gt;**Skipped starts on longer takes are caught.** If a blank skip passes over the first word on a recording longer than two seconds, the engine now rescans frame by frame and keeps the full phrase.&lt;/li&gt;&lt;li&gt;**Beam search keeps the whole sentence.** When beam search is enabled, a losing blank branch can no longer borrow a spoken word&amp;#x27;s length and jump past the rest of the sentence.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your voice and text still never leave your device.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.55.1/OpenRamble-0.55.1.dmg" length="13061723" type="application/octet-stream" sparkle:edSignature="ouUhazhJBe63kT1Znm6ItpExdYmtnHyrl9p+5GPN9/Rp0Ga49/epI9bcSPn0covRBeoilJWqEKgSqMvt/7DECA==" />
     </item>
   </channel>
 </rss>
