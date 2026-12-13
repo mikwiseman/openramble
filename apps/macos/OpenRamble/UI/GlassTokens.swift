@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Bauspiel: the visual language OpenRamble speaks on the Mac, the
+/// WAI Paper, shared on the Mac, the
 /// iPhone, Windows and Linux.
 ///
 /// Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit.
@@ -12,77 +12,68 @@ enum Bauspiel {
     /// Every edge sits on a 4 pt grid.
     static let grid: CGFloat = 4
 
-    /// One colour, one meaning: red is your voice, blue the app is working, green
-    /// done, yellow the app needs you; they only ever fill a sign, and nothing is
-    /// printed on red, green or blue. Everything else is ink. Each colour follows
-    /// light, dark and Increase Contrast by itself.
+    /// Adaptive Paper colours for light, dark and increased contrast.
     enum Palette {
-        /// The ground.
         static let page = Color(nsColor: NSPalette.page)
-        /// Everything else; also the accent and the focus ring.
-        static let ink = Color(nsColor: NSPalette.ink)
-        /// An ink block under the pointer.
-        static let ink2 = Color(nsColor: NSPalette.ink2)
-        /// An ink block pressed.
-        static let ink3 = Color(nsColor: NSPalette.ink3)
-        /// The lightest words: notes, meta, words still being heard.
-        static let grey = Color(nsColor: NSPalette.grey)
-        /// A block you can push.
+        static let card = Color(nsColor: NSPalette.card)
         static let soft = Color(nsColor: NSPalette.soft)
-        /// A soft block under the pointer.
         static let soft2 = Color(nsColor: NSPalette.soft2)
-        /// A soft block pressed; an empty progress block.
         static let soft3 = Color(nsColor: NSPalette.soft3)
-        /// The one line colour, 3:1 on page and on soft; with Increase Contrast every soft block gains a 1 pt edge in it.
+        static let divider = Color(nsColor: NSPalette.divider)
         static let edge = Color(nsColor: NSPalette.edge)
-        /// A word on an ink block.
+        static let caption = Color(nsColor: NSPalette.caption)
+        static let secondary = Color(nsColor: NSPalette.secondary)
+        static let grey = Color(nsColor: NSPalette.grey)
+        static let ink = Color(nsColor: NSPalette.ink)
+        static let ink2 = Color(nsColor: NSPalette.ink2)
+        static let ink3 = Color(nsColor: NSPalette.ink3)
         static let onInk = Color(nsColor: NSPalette.onInk)
-        /// Your voice.
+        static let live = Color(nsColor: NSPalette.live)
+        static let danger = Color(nsColor: NSPalette.danger)
+        static let dangerTint = Color(nsColor: NSPalette.dangerTint)
         static let red = Color(nsColor: NSPalette.red)
-        /// The rim under the record and stop blocks, and their face while pressed under Reduce Motion.
         static let redRim = Color(nsColor: NSPalette.redRim)
-        /// The app is working.
         static let blue = Color(nsColor: NSPalette.blue)
-        /// Done.
         static let green = Color(nsColor: NSPalette.green)
-        /// The app needs you.
         static let yellow = Color(nsColor: NSPalette.yellow)
         static let yellowRim = Color(nsColor: NSPalette.yellowRim)
-        /// Yellow is weak on a light page, so its sign stands on an ink edge.
         static let yellowEdge = Color(nsColor: NSPalette.yellowEdge)
-        /// The mark inside the yellow sign.
         static let onYellow = Color(nsColor: NSPalette.onYellow)
-        /// The dictation key cap.
         static let keyFace = Color(nsColor: NSPalette.keyFace)
-        /// The key cap's outline and rim, one colour, darker than its face.
         static let keyEdge = Color(nsColor: NSPalette.keyEdge)
-        /// The key's word while held under Reduce Motion.
         static let onKeyEdge = Color(nsColor: NSPalette.onKeyEdge)
     }
 
     /// The same colours as `NSColor`, for drawing outside SwiftUI.
     enum NSPalette {
-        static var page: NSColor { swatch(0xFBFAF6, dark: 0x161616) }
-        static var ink: NSColor { swatch(0x161616, dark: 0xFBFAF6) }
-        static var ink2: NSColor { swatch(0x33322F, dark: 0xEDEAE2) }
-        static var ink3: NSColor { swatch(0x45433E, dark: 0xD9D5CB) }
-        static var grey: NSColor { swatch(0x615F59, dark: 0xA5A29A, lightContrast: 0x45433E, darkContrast: 0xC9C6BE) }
-        static var soft: NSColor { swatch(0xE9E5DA, dark: 0x302F2B) }
-        static var soft2: NSColor { swatch(0xDDD8CB, dark: 0x3B3A36) }
-        static var soft3: NSColor { swatch(0xD0CABC, dark: 0x474641) }
-        static var edge: NSColor { swatch(0x85817A, dark: 0x7F7C75, lightContrast: 0x6B6962, darkContrast: 0xA5A29A) }
-        static var onInk: NSColor { swatch(0xFBFAF6, dark: 0x161616) }
-        static var red: NSColor { swatch(0xE03A26, dark: 0xF0503A, lightContrast: 0xB82A19, darkContrast: 0xFF6B57) }
-        static var redRim: NSColor { swatch(0xA82616, dark: 0xB5382A, lightContrast: 0x7A1A0E, darkContrast: 0xC0402D) }
-        static var blue: NSColor { swatch(0x2456C8, dark: 0x4C7BEA, lightContrast: 0x1B46A8, darkContrast: 0x7FA2F2) }
-        static var green: NSColor { swatch(0x2F8F5B, dark: 0x45AE74, lightContrast: 0x1F6B41, darkContrast: 0x5FC78D) }
-        static var yellow: NSColor { swatch(0xF4C21C, dark: 0xF7CD3A) }
-        static var yellowRim: NSColor { swatch(0xC99A0A, dark: 0xC9A21F) }
-        static var yellowEdge: NSColor { swatch(0x161616, dark: 0xF7CD3A) }
-        static var onYellow: NSColor { swatch(0x161616, dark: 0x161616) }
-        static var keyFace: NSColor { swatch(0xFBFAF6, dark: 0x474641) }
-        static var keyEdge: NSColor { swatch(0x161616, dark: 0x000000) }
-        static var onKeyEdge: NSColor { swatch(0xFBFAF6, dark: 0xFBFAF6) }
+        static var page: NSColor { swatch(0xFFFFFF, dark: 0x131110) }
+        static var card: NSColor { swatch(0xFBFAF8, dark: 0x1A1816) }
+        static var soft: NSColor { swatch(0xF3F0ED, dark: 0x22201D) }
+        static var soft2: NSColor { swatch(0xEFECE8, dark: 0x292724) }
+        static var soft3: NSColor { swatch(0xE7E3DF, dark: 0x312F2B) }
+        static var divider: NSColor { swatch(0xDBD7D2, dark: 0x3A3734) }
+        static var edge: NSColor { swatch(0x8A8580, dark: 0x8D8883, lightContrast: 0x55504B, darkContrast: 0xC8C3BE) }
+        static var caption: NSColor { swatch(0x6E6A64, dark: 0xAFAAA4, lightContrast: 0x55504B, darkContrast: 0xC8C3BE) }
+        static var secondary: NSColor { swatch(0x55504B, dark: 0xC8C3BE, lightContrast: 0x1B1916, darkContrast: 0xEAE7E4) }
+        static var grey: NSColor { swatch(0x55504B, dark: 0xC8C3BE, lightContrast: 0x1B1916, darkContrast: 0xEAE7E4) }
+        static var ink: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
+        static var ink2: NSColor { swatch(0x34312D, dark: 0xDBD7D2) }
+        static var ink3: NSColor { swatch(0x494540, dark: 0xCBC6C1) }
+        static var onInk: NSColor { swatch(0xFBFAF8, dark: 0x131110) }
+        static var live: NSColor { swatch(0xB82A19, dark: 0xFF8171, lightContrast: 0x912014, darkContrast: 0xFFA196) }
+        static var danger: NSColor { swatch(0x91322C, dark: 0xFDB6AD, lightContrast: 0x741C15, darkContrast: 0xFFCEC6) }
+        static var dangerTint: NSColor { swatch(0xFDE9E7, dark: 0x36201D) }
+        static var red: NSColor { swatch(0xB82A19, dark: 0xFF8171, lightContrast: 0x912014, darkContrast: 0xFFA196) }
+        static var redRim: NSColor { swatch(0x912014, dark: 0xFFA196, lightContrast: 0x741C15, darkContrast: 0xFFCEC6) }
+        static var blue: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
+        static var green: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
+        static var yellow: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
+        static var yellowRim: NSColor { swatch(0x55504B, dark: 0xC8C3BE) }
+        static var yellowEdge: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
+        static var onYellow: NSColor { swatch(0xFBFAF8, dark: 0x131110) }
+        static var keyFace: NSColor { swatch(0xFBFAF8, dark: 0x312F2B) }
+        static var keyEdge: NSColor { swatch(0x55504B, dark: 0xAFAAA4) }
+        static var onKeyEdge: NSColor { swatch(0xFFFFFF, dark: 0x131110) }
 
         private static func swatch(
             _ light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil
@@ -110,16 +101,12 @@ enum Bauspiel {
         }
     }
 
-    /// By the block's short side. A pane is its window's radius minus its inset.
+    /// Corner radii in points. Inset panels fit inside a 24-point window.
     enum Radius {
-        /// Blocks up to 12.
-        static let small: CGFloat = 1.5
-        /// Blocks from 12 to 56: buttons, fields, switches, icon blocks.
-        static let block: CGFloat = 3
-        /// Blocks over 56, such as the stop block on iPhone.
-        static let large: CGFloat = 6
-        /// A pane inside a window: window 20, inset 8, pane 12.
-        static let pane: CGFloat = 12
+        static let small: CGFloat = 2
+        static let block: CGFloat = 12
+        static let large: CGFloat = 24
+        static let pane: CGFloat = 16
     }
 
     /// Line widths, the same on every platform.
@@ -127,7 +114,7 @@ enum Bauspiel {
         /// One ring everywhere, in ink, never a meaning colour.
         static let focusRing: CGFloat = 2
         /// The ring stands this far clear of the block.
-        static let focusGap: CGFloat = 2
+        static let focusGap: CGFloat = 3
         /// A field's writing line, in grey.
         static let field: CGFloat = 1.5
         /// The writing line, in ink, while you are in the field.
@@ -144,9 +131,7 @@ enum Bauspiel {
         static let capsuleEdge: CGFloat = 1.5
     }
 
-    /// Points. A block is 28 tall here. The record block's rim is 7% of
-    /// the block, at least 2, and it is how far the block travels; stop is the
-    /// same block squared at 6/7 the size.
+    /// Platform dimensions in points.
     enum Size {
         static let control: CGFloat = 28
         static let controlWide: CGFloat = 28
@@ -183,14 +168,16 @@ enum Bauspiel {
         static let capsuleMaxWidth: CGFloat = 420
     }
 
-    /// Two faces. The label face is the app talking: short, bold, lowercase
-    /// labels and titles. The text face is the platform's own, for the person's
-    /// words, the app's sentences and small facts.
+    /// Geologica Light for reading and Medium for emphasis.
     enum Typography {
-        /// Geologica Bauspiel Bold, the label face.
-        static let labelFace = "GeologicaBauspiel-Bold"
-        /// Geologica Bauspiel ExtraBold: the label face when Bold Text is on.
-        static let labelFaceBoldText = "GeologicaBauspiel-ExtraBold"
+        /// Geologica Bauspiel Medium.
+        static let labelFace = "GeologicaBauspiel-Medium"
+        /// Emphasis under Bold Text.
+        static let labelFaceBoldText = "GeologicaBauspiel-Bold"
+        /// Geologica Bauspiel Light, the text face: one family for the app's words and the person's.
+        static let textFace = "GeologicaBauspiel-Light"
+        /// Geologica Bauspiel Medium: the text face when Bold Text is on.
+        static let textFaceBoldText = "GeologicaBauspiel-Medium"
 
         struct Role: Sendable {
             enum Face: Sendable { case label, text }
@@ -209,7 +196,7 @@ enum Bauspiel {
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label: .custom(boldText ? Typography.labelFaceBoldText : Typography.labelFace, size: size)
-                case .text: .system(size: size)
+                case .text: .custom(boldText ? Typography.textFaceBoldText : Typography.textFace, size: size)
                 }
                 return tabular ? font.monospacedDigit() : font
             }
@@ -248,29 +235,29 @@ enum Bauspiel {
     /// cross-fade in `Seconds.crossFade`, and the writing dots pulse in place.
     enum Motion {
         /// A block goes down: 1 pt for a flat block, its rim for record, stop and the key cap.
-        static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: 0.09)
+        static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: 0.12)
         /// And comes back.
-        static let release = Animation.timingCurve(0.34, 1.4, 0.64, 1, duration: 0.15)
+        static let release = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.15)
         /// A fill changing under the pointer.
-        static let quick = Animation.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.14)
+        static let quick = Animation.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.18)
         /// A switch's block, a switcher's chosen segment.
         static let slide = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.15)
-        /// Record turns into stop: 84 circle to 72 square, the rim comes along.
-        static let move = Animation.timingCurve(0.34, 1.4, 0.64, 1, duration: 0.22)
+        /// Record turns into stop.
+        static let move = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)
         /// The capsule arrives, from the frame the key goes down.
         static let capsuleIn = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.15)
         /// It fades and moves capsuleTravel as it leaves.
         static let capsuleOut = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.2)
-        /// The green disc drops in from doneScale.
-        static let doneIn = Animation.timingCurve(0.34, 1.4, 0.64, 1, duration: 0.15)
+        /// Confirmation appears.
+        static let doneIn = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.15)
 
         /// Every duration, in seconds, for timers and for animations built by hand.
         enum Seconds {
-            static let press: TimeInterval = 0.09
+            static let press: TimeInterval = 0.12
             static let release: TimeInterval = 0.15
-            static let quick: TimeInterval = 0.14
+            static let quick: TimeInterval = 0.18
             static let slide: TimeInterval = 0.15
-            static let move: TimeInterval = 0.22
+            static let move: TimeInterval = 0.24
             static let capsuleIn: TimeInterval = 0.15
             static let capsuleOut: TimeInterval = 0.2
             static let doneIn: TimeInterval = 0.15

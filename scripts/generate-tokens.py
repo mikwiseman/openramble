@@ -78,7 +78,7 @@ def swift(tokens: dict, platform: str) -> str:
     w(f"""import {kit}
 import SwiftUI
 
-/// Bauspiel: the visual language OpenRamble speaks on the {"Mac" if mac else "iPhone"}, the
+/// WAI Paper, shared on the {"Mac" if mac else "iPhone"}, the
 /// {"iPhone" if mac else "Mac"}, Windows and Linux.
 ///
 /// {BANNER}
@@ -93,10 +93,7 @@ enum Bauspiel {{
     w(f"    static let grid: CGFloat = {number(tokens['grid']['value'])}\n\n")
 
     # colour
-    w("""    /// One colour, one meaning: red is your voice, blue the app is working, green
-    /// done, yellow the app needs you; they only ever fill a sign, and nothing is
-    /// printed on red, green or blue. Everything else is ink. Each colour follows
-    /// light, dark and Increase Contrast by itself.
+    w("""    /// Adaptive Paper colours for light, dark and increased contrast.
     enum Palette {
 """)
     for name, c in entries(tokens["colour"]):
@@ -174,10 +171,8 @@ enum Bauspiel {{
     w("    }\n\n")
 
     # size
-    w(f"""    /// Points. A block is {tokens["size"][platform]["control"]} tall here. The record block's rim is 7% of
-    /// the block, at least 2, and it is how far the block travels; stop is the
-    /// same block squared at 6/7 the size.
-    enum Size {{
+    w("""    /// Platform dimensions in points.
+    enum Size {
 """)
     for name, value in entries(tokens["size"][platform]):
         w(f"        static let {name}: CGFloat = {number(value)}\n")
@@ -186,25 +181,17 @@ enum Bauspiel {{
     # type
     faces = tokens["type"]["faces"]
     label = faces["label"]
-    # A platform may set its words in the label face's own family: one family for the whole app.
-    text = None if mac else faces["text"].get("iphone")
+    text = faces["text"]["iphone"]
     text_faces = "" if text is None else f"""        /// {text["family"]} Light, the text face: one family for the app's words and the person's.
         static let textFace = "{text["postscript"]}"
         /// {text["family"]} Medium: the text face when Bold Text is on.
         static let textFaceBoldText = "{text["postscriptBoldText"]}"
 """
-    intro = """    /// Two faces. The label face is the app talking: short, bold, lowercase
-    /// labels and titles. The text face is the platform's own, for the person's
-    /// words, the app's sentences and small facts.
-""" if text is None else """    /// One family in two voices. The label face is the app talking: short,
-    /// bold, lowercase labels and titles. The text face is the same family in
-    /// Light, for the person's words, the app's sentences and small facts.
-"""
-    w(intro)
+    w("    /// Geologica Light for reading and Medium for emphasis.\n")
     w(f"""    enum Typography {{
-        /// {label["family"]} Bold, the label face.
+        /// {label["family"]} Medium.
         static let labelFace = "{label["postscript"]}"
-        /// {label["family"]} ExtraBold: the label face when Bold Text is on.
+        /// Emphasis under Bold Text.
         static let labelFaceBoldText = "{label["postscriptBoldText"]}"
 {text_faces}
         struct Role: Sendable {{
@@ -230,7 +217,7 @@ enum Bauspiel {{
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label: .custom(boldText ? Typography.labelFaceBoldText : Typography.labelFace, size: size)
-                case .text: .system(size: size)
+                case .text: .custom(boldText ? Typography.textFaceBoldText : Typography.textFace, size: size)
                 }
                 return tabular ? font.monospacedDigit() : font
             }
@@ -238,7 +225,7 @@ enum Bauspiel {{
     else:
         body = """
             /// The font, scaled with Dynamic Type. `boldText` is
-            /// `legibilityWeight == .bold`: the label face turns ExtraBold, and the
+            /// `legibilityWeight == .bold`: the label face turns Bold, and the
             /// text face BOLD_TEXT.
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
@@ -307,17 +294,24 @@ def css(tokens: dict) -> str:
     w = out.append
     colours = entries(tokens["colour"])
     label = tokens["type"]["faces"]["label"]
+    reading = tokens["type"]["faces"]["text"]["iphone"]
 
     w(f"""/* {BANNER}
  *
- * Bauspiel: the visual language OpenRamble speaks on Windows, Linux, the Mac
+ * WAI Paper, shared on Windows, Linux, the Mac
  * and the iPhone. Colours, radii and the press timings keep the names of the
  * specification's system.css, so its components port as they are written.
  * Sizes are Windows' by default; a root with the class `is-linux` takes Linux's.
  */
 
-/* The label face: Geologica with its round forms on, Bold and, for heavier
-   labels, ExtraBold. Bundled with the app; nothing is fetched. */
+/* Local Geologica Light, Medium and Bold. */
+@font-face {{
+  font-family: "{reading["family"]}";
+  src: url("fonts/{reading["postscript"]}.woff2") format("woff2");
+  font-weight: {reading["weight"]};
+  font-style: normal;
+  font-display: block;
+}}
 @font-face {{
   font-family: "{label["family"]}";
   src: url("fonts/{label["postscript"]}.woff2") format("woff2");
@@ -334,8 +328,7 @@ def css(tokens: dict) -> str:
 }}
 
 :root {{
-  /* colour, light. One colour, one meaning: red your voice, blue working,
-     green done, yellow needs you. They only ever fill a sign. */
+  /* Live input and destructive actions have distinct roles. */
 """)
     for name, c in colours:
         w(f"  --{kebab(name)}: {c['light']};\n")
@@ -433,7 +426,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Bauspiel: the visual language OpenRamble speaks on Android, iPhone, Mac, Windows and Linux.
+ * WAI Paper, shared on Android, iPhone, Mac, Windows and Linux.
  *
  * {BANNER}
  */

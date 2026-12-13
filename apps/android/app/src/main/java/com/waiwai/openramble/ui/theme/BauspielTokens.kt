@@ -10,22 +10,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Bauspiel: the visual language OpenRamble speaks on Android, iPhone, Mac, Windows and Linux.
+ * WAI Paper, shared on Android, iPhone, Mac, Windows and Linux.
  *
  * Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit.
  */
 @Immutable
 data class BauspielPalette(
     val page: Color,
-    val ink: Color,
-    val ink2: Color,
-    val ink3: Color,
-    val grey: Color,
+    val card: Color,
     val soft: Color,
     val soft2: Color,
     val soft3: Color,
+    val divider: Color,
     val edge: Color,
+    val caption: Color,
+    val secondary: Color,
+    val grey: Color,
+    val ink: Color,
+    val ink2: Color,
+    val ink3: Color,
     val onInk: Color,
+    val live: Color,
+    val danger: Color,
+    val dangerTint: Color,
     val red: Color,
     val redRim: Color,
     val blue: Color,
@@ -43,111 +50,139 @@ object Bauspiel {
     val grid: Dp = 4.dp
 
     val LightPalette = BauspielPalette(
-        page = Color(0xFFFBFAF6),
-        ink = Color(0xFF161616),
-        ink2 = Color(0xFF33322F),
-        ink3 = Color(0xFF45433E),
-        grey = Color(0xFF615F59),
-        soft = Color(0xFFE9E5DA),
-        soft2 = Color(0xFFDDD8CB),
-        soft3 = Color(0xFFD0CABC),
-        edge = Color(0xFF85817A),
-        onInk = Color(0xFFFBFAF6),
-        red = Color(0xFFE03A26),
-        redRim = Color(0xFFA82616),
-        blue = Color(0xFF2456C8),
-        green = Color(0xFF2F8F5B),
-        yellow = Color(0xFFF4C21C),
-        yellowRim = Color(0xFFC99A0A),
-        yellowEdge = Color(0xFF161616),
-        onYellow = Color(0xFF161616),
-        keyFace = Color(0xFFFBFAF6),
-        keyEdge = Color(0xFF161616),
-        onKeyEdge = Color(0xFFFBFAF6),
+        page = Color(0xFFFFFFFF),
+        card = Color(0xFFFBFAF8),
+        soft = Color(0xFFF3F0ED),
+        soft2 = Color(0xFFEFECE8),
+        soft3 = Color(0xFFE7E3DF),
+        divider = Color(0xFFDBD7D2),
+        edge = Color(0xFF8A8580),
+        caption = Color(0xFF6E6A64),
+        secondary = Color(0xFF55504B),
+        grey = Color(0xFF55504B),
+        ink = Color(0xFF1B1916),
+        ink2 = Color(0xFF34312D),
+        ink3 = Color(0xFF494540),
+        onInk = Color(0xFFFBFAF8),
+        live = Color(0xFFB82A19),
+        danger = Color(0xFF91322C),
+        dangerTint = Color(0xFFFDE9E7),
+        red = Color(0xFFB82A19),
+        redRim = Color(0xFF912014),
+        blue = Color(0xFF1B1916),
+        green = Color(0xFF1B1916),
+        yellow = Color(0xFF1B1916),
+        yellowRim = Color(0xFF55504B),
+        yellowEdge = Color(0xFF1B1916),
+        onYellow = Color(0xFFFBFAF8),
+        keyFace = Color(0xFFFBFAF8),
+        keyEdge = Color(0xFF55504B),
+        onKeyEdge = Color(0xFFFFFFFF),
     )
 
     val DarkPalette = BauspielPalette(
-        page = Color(0xFF161616),
-        ink = Color(0xFFFBFAF6),
-        ink2 = Color(0xFFEDEAE2),
-        ink3 = Color(0xFFD9D5CB),
-        grey = Color(0xFFA5A29A),
-        soft = Color(0xFF302F2B),
-        soft2 = Color(0xFF3B3A36),
-        soft3 = Color(0xFF474641),
-        edge = Color(0xFF7F7C75),
-        onInk = Color(0xFF161616),
-        red = Color(0xFFF0503A),
-        redRim = Color(0xFFB5382A),
-        blue = Color(0xFF4C7BEA),
-        green = Color(0xFF45AE74),
-        yellow = Color(0xFFF7CD3A),
-        yellowRim = Color(0xFFC9A21F),
-        yellowEdge = Color(0xFFF7CD3A),
-        onYellow = Color(0xFF161616),
-        keyFace = Color(0xFF474641),
-        keyEdge = Color(0xFF000000),
-        onKeyEdge = Color(0xFFFBFAF6),
+        page = Color(0xFF131110),
+        card = Color(0xFF1A1816),
+        soft = Color(0xFF22201D),
+        soft2 = Color(0xFF292724),
+        soft3 = Color(0xFF312F2B),
+        divider = Color(0xFF3A3734),
+        edge = Color(0xFF8D8883),
+        caption = Color(0xFFAFAAA4),
+        secondary = Color(0xFFC8C3BE),
+        grey = Color(0xFFC8C3BE),
+        ink = Color(0xFFEAE7E4),
+        ink2 = Color(0xFFDBD7D2),
+        ink3 = Color(0xFFCBC6C1),
+        onInk = Color(0xFF131110),
+        live = Color(0xFFFF8171),
+        danger = Color(0xFFFDB6AD),
+        dangerTint = Color(0xFF36201D),
+        red = Color(0xFFFF8171),
+        redRim = Color(0xFFFFA196),
+        blue = Color(0xFFEAE7E4),
+        green = Color(0xFFEAE7E4),
+        yellow = Color(0xFFEAE7E4),
+        yellowRim = Color(0xFFC8C3BE),
+        yellowEdge = Color(0xFFEAE7E4),
+        onYellow = Color(0xFF131110),
+        keyFace = Color(0xFF312F2B),
+        keyEdge = Color(0xFFAFAAA4),
+        onKeyEdge = Color(0xFF131110),
     )
 
     val LightContrastPalette = BauspielPalette(
-        page = Color(0xFFFBFAF6),
-        ink = Color(0xFF161616),
-        ink2 = Color(0xFF33322F),
-        ink3 = Color(0xFF45433E),
-        grey = Color(0xFF45433E),
-        soft = Color(0xFFE9E5DA),
-        soft2 = Color(0xFFDDD8CB),
-        soft3 = Color(0xFFD0CABC),
-        edge = Color(0xFF6B6962),
-        onInk = Color(0xFFFBFAF6),
-        red = Color(0xFFB82A19),
-        redRim = Color(0xFF7A1A0E),
-        blue = Color(0xFF1B46A8),
-        green = Color(0xFF1F6B41),
-        yellow = Color(0xFFF4C21C),
-        yellowRim = Color(0xFFC99A0A),
-        yellowEdge = Color(0xFF161616),
-        onYellow = Color(0xFF161616),
-        keyFace = Color(0xFFFBFAF6),
-        keyEdge = Color(0xFF161616),
-        onKeyEdge = Color(0xFFFBFAF6),
+        page = Color(0xFFFFFFFF),
+        card = Color(0xFFFBFAF8),
+        soft = Color(0xFFF3F0ED),
+        soft2 = Color(0xFFEFECE8),
+        soft3 = Color(0xFFE7E3DF),
+        divider = Color(0xFFDBD7D2),
+        edge = Color(0xFF55504B),
+        caption = Color(0xFF55504B),
+        secondary = Color(0xFF1B1916),
+        grey = Color(0xFF1B1916),
+        ink = Color(0xFF1B1916),
+        ink2 = Color(0xFF34312D),
+        ink3 = Color(0xFF494540),
+        onInk = Color(0xFFFBFAF8),
+        live = Color(0xFF912014),
+        danger = Color(0xFF741C15),
+        dangerTint = Color(0xFFFDE9E7),
+        red = Color(0xFF912014),
+        redRim = Color(0xFF741C15),
+        blue = Color(0xFF1B1916),
+        green = Color(0xFF1B1916),
+        yellow = Color(0xFF1B1916),
+        yellowRim = Color(0xFF55504B),
+        yellowEdge = Color(0xFF1B1916),
+        onYellow = Color(0xFFFBFAF8),
+        keyFace = Color(0xFFFBFAF8),
+        keyEdge = Color(0xFF55504B),
+        onKeyEdge = Color(0xFFFFFFFF),
     )
 
     val DarkContrastPalette = BauspielPalette(
-        page = Color(0xFF161616),
-        ink = Color(0xFFFBFAF6),
-        ink2 = Color(0xFFEDEAE2),
-        ink3 = Color(0xFFD9D5CB),
-        grey = Color(0xFFC9C6BE),
-        soft = Color(0xFF302F2B),
-        soft2 = Color(0xFF3B3A36),
-        soft3 = Color(0xFF474641),
-        edge = Color(0xFFA5A29A),
-        onInk = Color(0xFF161616),
-        red = Color(0xFFFF6B57),
-        redRim = Color(0xFFC0402D),
-        blue = Color(0xFF7FA2F2),
-        green = Color(0xFF5FC78D),
-        yellow = Color(0xFFF7CD3A),
-        yellowRim = Color(0xFFC9A21F),
-        yellowEdge = Color(0xFFF7CD3A),
-        onYellow = Color(0xFF161616),
-        keyFace = Color(0xFF474641),
-        keyEdge = Color(0xFF000000),
-        onKeyEdge = Color(0xFFFBFAF6),
+        page = Color(0xFF131110),
+        card = Color(0xFF1A1816),
+        soft = Color(0xFF22201D),
+        soft2 = Color(0xFF292724),
+        soft3 = Color(0xFF312F2B),
+        divider = Color(0xFF3A3734),
+        edge = Color(0xFFC8C3BE),
+        caption = Color(0xFFC8C3BE),
+        secondary = Color(0xFFEAE7E4),
+        grey = Color(0xFFEAE7E4),
+        ink = Color(0xFFEAE7E4),
+        ink2 = Color(0xFFDBD7D2),
+        ink3 = Color(0xFFCBC6C1),
+        onInk = Color(0xFF131110),
+        live = Color(0xFFFFA196),
+        danger = Color(0xFFFFCEC6),
+        dangerTint = Color(0xFF36201D),
+        red = Color(0xFFFFA196),
+        redRim = Color(0xFFFFCEC6),
+        blue = Color(0xFFEAE7E4),
+        green = Color(0xFFEAE7E4),
+        yellow = Color(0xFFEAE7E4),
+        yellowRim = Color(0xFFC8C3BE),
+        yellowEdge = Color(0xFFEAE7E4),
+        onYellow = Color(0xFF131110),
+        keyFace = Color(0xFF312F2B),
+        keyEdge = Color(0xFFAFAAA4),
+        onKeyEdge = Color(0xFF131110),
     )
 
     object Radius {
-        val small: Dp = 1.5.dp
-        val block: Dp = 3.dp
-        val large: Dp = 6.dp
-        val pane: Dp = 12.dp
+        val small: Dp = 2.dp
+        val block: Dp = 12.dp
+        val large: Dp = 24.dp
+        val pane: Dp = 16.dp
     }
 
     object Line {
         val focusRing: Dp = 2.dp
-        val focusGap: Dp = 2.dp
+        val focusGap: Dp = 3.dp
         val field: Dp = 1.5.dp
         val fieldFocus: Dp = 3.dp
         val selectionBar: Dp = 3.dp
@@ -166,6 +201,7 @@ object Bauspiel {
         val buttonGap: Dp = 8.dp
         val quietPadding: Dp = 8.dp
         val record: Dp = 84.dp
+        val recordFace: Dp = 64.dp
         val recordRim: Dp = 6.dp
         val recordLift: Dp = 2.dp
         val stop: Dp = 72.dp
@@ -222,17 +258,17 @@ object Bauspiel {
     object Motion {
         object Curves {
             val pressIn: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-            val spring: Easing = CubicBezierEasing(0.34f, 1.4f, 0.64f, 1f)
+            val spring: Easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
             val out: Easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
             val ease: Easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
         }
 
         object Ms {
-            const val press: Int = 90
+            const val press: Int = 120
             const val release: Int = 150
-            const val quick: Int = 140
+            const val quick: Int = 180
             const val slide: Int = 150
-            const val move: Int = 220
+            const val move: Int = 240
             const val capsuleIn: Int = 150
             const val capsuleOut: Int = 200
             const val doneIn: Int = 150

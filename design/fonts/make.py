@@ -164,18 +164,13 @@ def main() -> int:
     licence = COPYRIGHT + "\n" + body
 
     DESKTOP.mkdir(parents=True, exist_ok=True)
-    for weight, style in LABELS.items():
+    for weight, style in {**LABELS, **TEXTS}.items():
         font = build(source, WHOLE, weight, style, "Latin, Greek and Cyrillic")
         ttf = HERE / f"{POSTSCRIPT}-{style}.ttf"
         font.save(ttf)
         font.flavor = "woff2"
         font.save(DESKTOP / f"{POSTSCRIPT}-{style}.woff2")
         print(f"wrote {ttf.relative_to(ROOT)} and its WOFF2 ({len(font.getGlyphOrder())} glyphs)")
-    for weight, style in TEXTS.items():
-        font = build(source, WHOLE, weight, style, "Latin, Greek and Cyrillic")
-        ttf = HERE / f"{POSTSCRIPT}-{style}.ttf"
-        font.save(ttf)
-        print(f"wrote {ttf.relative_to(ROOT)} ({len(font.getGlyphOrder())} glyphs)")
     for path in (HERE / "OFL.txt", DESKTOP / "OFL.txt", LICENSE):
         path.write_text(licence)
         print(f"wrote {path.relative_to(ROOT)}")
