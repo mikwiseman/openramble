@@ -22,6 +22,7 @@ struct IOSOnboardingFlowView: View {
     @Environment(TakeStore.self) private var store
     @Environment(ModelSetup.self) private var setup
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var step: IOSOnboardingStep
@@ -54,13 +55,20 @@ struct IOSOnboardingFlowView: View {
             topBar
             GeometryReader { proxy in
                 ScrollView {
-                    stepContent
-                        .padding(.horizontal, Page.margin)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: proxy.size.height)
+                    VStack(spacing: 16) {
+                        stepContent
+                        // A long hint at accessibility sizes can take up the
+                        // entire viewport. Keep only the action pinned.
+                        if dynamicTypeSize.isAccessibilitySize, footnote != nil {
+                            actionNote
+                        }
+                    }
+                    .padding(.horizontal, Page.margin)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: proxy.size.height)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.automatic)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
             }
@@ -164,7 +172,10 @@ struct IOSOnboardingFlowView: View {
     // MARK: - Around every step
 
     private var topBar: some View {
-        ZStack {
+        let layout = dynamicTypeSize.isAccessibilitySize && step.hasPrevious
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(ZStackLayout())
+        return layout {
             HStack(spacing: 4) {
                 ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
                     Capsule()
@@ -200,20 +211,27 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 8) {
             Button(primaryTitle) { primary() }
                 .buttonStyle(.inkWide)
+                .minimumScaleFactor(0.7)
                 .disabled(blockReason != nil)
                 .accessibilityHint(blockReason ?? "")
-            Text(footnote ?? " ")
-                .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(footnote == nil)
+            if !dynamicTypeSize.isAccessibilitySize {
+                actionNote
+            }
         }
         .padding(.horizontal, Page.margin)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: footnote)
+    }
+
+    private var actionNote: some View {
+        Text(footnote ?? " ")
+            .typeset(Bauspiel.Typography.note)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(footnote == nil)
     }
 
     private var primaryTitle: String {
@@ -248,6 +266,8 @@ struct IOSOnboardingFlowView: View {
                 Text(verbatim: "OpenRamble")
                     .typeset(Bauspiel.Typography.heading)
                     .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             }
             .accessibilityElement(children: .combine)
 
