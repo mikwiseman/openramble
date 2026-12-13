@@ -1,25 +1,24 @@
 import XCTest
 
-/// The voice sign, live: five columns of one to five blocks.
-///
-/// The bottom block always stands, a column grows and shrinks only at its top,
-/// and every block that appears stays at least `hold`, and every block that
-/// leaves stays away as long, so the sign never flickers faster than an eye
-/// can read it.
+/// A live pose draws the same three bars as the app and the menu.
 final class SkylineTests: XCTestCase {
-    func testSilenceKeepsTheBottomBlockStanding() {
+    func testSilenceKeepsThreeDots() {
         var skyline = Skyline()
-        XCTAssertEqual(skyline.levels, [1, 1, 1, 1, 1])
+        XCTAssertEqual(skyline.levels, [2, 2, 2])
         skyline.hear(0, at: 1)
-        XCTAssertEqual(skyline.levels, [1, 1, 1, 1, 1])
+        XCTAssertEqual(skyline.levels, [2, 2, 2])
     }
 
-    func testAVoiceRaisesTheColumnsWithinFiveBlocks() {
+    func testAConstantVoiceKeepsTheListeningPose() {
         var skyline = Skyline()
         skyline.hear(1, at: 1)
-        XCTAssertTrue(skyline.levels.allSatisfy { (1...5).contains($0) })
-        XCTAssertGreaterThanOrEqual(skyline.levels.max() ?? 0, 4, "a full voice reaches the top")
-        XCTAssertGreaterThan(skyline.levels.reduce(0, +), 5)
+        XCTAssertEqual(skyline.levels, [5, 8, 6])
+        skyline.hear(1, at: 1.5)
+        XCTAssertEqual(skyline.levels, [5, 8, 6])
+        skyline.hear(2, at: 2)
+        XCTAssertEqual(skyline.levels, [5, 8, 6])
+        skyline.hear(-1, at: 3)
+        XCTAssertEqual(skyline.levels, Skyline.rest)
     }
 
     func testABlockThatAppearsStaysForTheHold() {
@@ -29,7 +28,7 @@ final class SkylineTests: XCTestCase {
         skyline.hear(0, at: 1.1)
         XCTAssertEqual(skyline.levels, raised, "too soon to drop")
         skyline.hear(0, at: 1.2)
-        XCTAssertEqual(skyline.levels, [1, 1, 1, 1, 1])
+        XCTAssertEqual(skyline.levels, [2, 2, 2])
     }
 
     func testABlockThatLeavesStaysAwayForTheHold() {
@@ -37,9 +36,9 @@ final class SkylineTests: XCTestCase {
         skyline.hear(1, at: 1)
         skyline.hear(0, at: 1.2)
         skyline.hear(1, at: 1.3)
-        XCTAssertEqual(skyline.levels, [1, 1, 1, 1, 1], "too soon to rise again")
+        XCTAssertEqual(skyline.levels, [2, 2, 2], "too soon to rise again")
         skyline.hear(1, at: 1.4)
-        XCTAssertGreaterThan(skyline.levels.max() ?? 0, 1)
+        XCTAssertEqual(skyline.levels, Skyline.peak)
     }
 
     func testANewTakeStartsAtRest() {

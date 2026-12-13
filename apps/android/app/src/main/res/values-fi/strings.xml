@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Sano mitä vain.</string>
-    <string name="home_empty_note">Napauta punaista painiketta ja sanele. Kaikki pysyy tässä puhelimessa.</string>
+    <string name="home_empty_note">Napauta tallennuspainiketta ja sanele. Kaikki pysyy tässä puhelimessa.</string>
     <string name="home_search_placeholder">Hae saneluista</string>
     <string name="home_close_search">Sulje haku</string>
     <string name="home_no_matches">Ei osuvia saneluja.</string>
@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Puhu kirjoittamisen sijaan missä tahansa puhelimesi sovelluksessa.</string>
     <string name="first_run_you_say">Sanot</string>
     <string name="first_run_it_types">Se kirjoittaa</string>
-    <string name="first_run_privacy">Äänesi muuttuu tekstiksi tällä puhelimella. Sitä ei koskaan lähetetä minnekään.</string>
-    <string name="first_run_get_started_size">Aloita · %1$d Mt</string>
+    <string name="first_run_privacy">Tallenteesi pysyvät tässä puhelimessa.</string>
     <string name="first_run_get_started">Aloita</string>
-    <string name="first_run_download_note">Lataa puhemallin kerran, jotta OpenRamble ymmärtää sinua ilman internetyhteyttä.</string>
+    <string name="first_run_download_note">Lataa puhemalli kerran, niin voit sanella ilman internetyhteyttä.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -162,8 +161,8 @@
     <string name="first_run_task_microphone">Mikrofoni</string>
     <string name="first_run_task_notifications">Ilmoitukset</string>
     <string name="first_run_mic_title">Ensin mikrofoni</string>
-    <string name="first_run_mic_why">OpenRamble kuuntelee vain punaisen painikkeen kahden napautuksen välillä.</string>
-    <string name="first_run_android_asks">Android kysyy kerran. Valitse ”%1$s”.</string>
+    <string name="first_run_mic_why">OpenRamble kuuntelee vain tallennuspainikkeen kahden napautuksen välillä.</string>
+    <string name="first_run_android_asks">Kun Android kysyy lupaa, valitse ”%1$s”.</string>
     <string name="first_run_mic_question">Saako OpenRamble tallentaa audiota?</string>
     <string name="first_run_mic_while_using">Sovellusta käytettäessä</string>
     <string name="first_run_mic_only_once">Vain tämän kerran</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Saako OpenRamble lähettää sinulle ilmoituksia?</string>
     <string name="first_run_notifications_privacy">Ilmoituksessa ei koskaan näy sanojasi.</string>
     <string name="first_run_model_title">Melkein valmista</string>
-    <string name="first_run_model_downloading">Puhemallin lataus on kohta valmis. Tämä tehdään vain kerran.</string>
     <string name="first_run_model_needed">OpenRamble tarvitsee puhemallin ymmärtääkseen sinua. Se ladataan kerran, ja sen jälkeen kaikki toimii ilman internetyhteyttä.</string>
     <string name="first_run_model_line">Puhemalli: %1$d / %2$d Mt</string>
     <string name="first_run_setup_done_title">Kaikki on valmista</string>
@@ -188,14 +186,14 @@
     <string name="first_run_reason_checking">Latausta tarkistetaan.</string>
     <string name="first_run_reason_try">Sano ensin muutama sana tai napauta ”Ohita”.</string>
     <string name="first_run_try_title">Sano jotain</string>
-    <string name="first_run_try_gesture">Napauta punaista painiketta, puhu ja napauta sitä uudelleen.</string>
+    <string name="first_run_try_gesture">Napauta tallennuspainiketta, puhu ja napauta sitä uudelleen.</string>
     <string name="first_run_try_saying">Sano vaikka</string>
     <string name="first_run_try_works">Sanelu toimii</string>
     <string name="first_run_keyboard_title">Sanele kaikissa sovelluksissa</string>
-    <string name="first_run_keyboard_why">Ota OpenRamble Voice -näppäimistö käyttöön, niin punainen painike on mukana aina, kun kirjoitat.</string>
+    <string name="first_run_keyboard_why">Ota OpenRamble Voice -näppäimistö käyttöön, niin tallennuspainike on mukana aina, kun kirjoitat.</string>
     <string name="first_run_keyboard_step_open">Napauta alla olevaa painiketta. Androidin näppäimistöluettelo avautuu.</string>
     <string name="first_run_keyboard_step_turn_on">Ota OpenRamble Voice käyttöön.</string>
-    <string name="first_run_keyboard_step_warning">Android varoittaa, että näppäimistö voi kerätä kirjoittamasi tekstin, ja kertoo sitten uudelleenkäynnistyksestä. OpenRamble ei lähetä mitään, joten napauta ”OK” molemmilla kerroilla.</string>
+    <string name="first_run_keyboard_step_warning">Android varoittaa, että näppäimistöt voivat lukea kirjoittamasi tekstin. OpenRamble käsittelee puheesi tässä puhelimessa.</string>
     <string name="first_run_keyboard_step_back">Palaa sitten tänne.</string>
     <string name="first_run_keyboard_pick_title">Valitse se nyt</string>
     <string name="first_run_keyboard_pick_body">Napauta ”%1$s”, valitse OpenRamble Voice ja kokeile sitä täällä.</string>
@@ -208,7 +206,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Välimerkit itsestään</string>
     <string name="first_run_tour_plain_detail">Puhu vain. Välimerkit ja isot kirjaimet tulevat itsestään, eikä sanojasi muuteta.</string>
-    <string name="first_run_tour_keyboard_detail">Vaihda siihen missä tahansa sovelluksessa. Uusimmat sanelut ja pikatekstit odottavat punaisen painikkeen yllä.</string>
+    <string name="first_run_tour_keyboard_detail">Vaihda siihen missä tahansa sovelluksessa. Uusimmat sanelut ja pikatekstit odottavat tallennuspainikkeen yllä.</string>
     <string name="first_run_tour_tile_title">Ruutu Pika-asetuksissa</string>
     <string name="first_run_tour_tile_detail">Lisää Pika-asetuksiin ruutu ”%1$s” ja aloita sanelu miltä tahansa näytöltä.</string>
     <string name="first_run_tour_widget_title">Aloitusnäytöllä</string>
@@ -223,14 +221,14 @@
     <string name="first_run_tour_languages_title">25 kieltä</string>
     <string name="first_run_tour_languages_detail">Puhu mitä tahansa niistä. OpenRamble tunnistaa kielen itse.</string>
     <string name="first_run_ready_title">Valmista tuli</string>
-    <string name="first_run_ready_body">Napauta punaista painiketta ja puhu, täällä tai missä vain OpenRamble Voice -näppäimistöllä.</string>
+    <string name="first_run_ready_body">Napauta tallennuspainiketta ja puhu, täällä tai missä vain OpenRamble Voice -näppäimistöllä.</string>
     <string name="first_run_signs">Neljä merkkiä, neljä merkitystä</string>
     <string name="first_run_sign_listening">Kuunnellaan</string>
     <string name="first_run_sign_listening_meaning">Mikrofoni kuulee sinut.</string>
     <string name="first_run_sign_writing_meaning">Puheesi muuttuu tekstiksi.</string>
     <string name="first_run_sign_done_meaning">Sanat ovat paikallaan.</string>
-    <string name="first_run_sign_needs_you">Sinua tarvitaan</string>
-    <string name="first_run_sign_needs_you_meaning">Jokin odottaa sinua.</string>
+    <string name="first_run_sign_needs_you">Vaatii toimia</string>
+    <string name="first_run_sign_needs_you_meaning">Noudata symbolin vieressä olevia ohjeita.</string>
     <string name="first_run_replay_note">Voit katsoa tämän opastuksen uudelleen milloin vain asetuksista.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

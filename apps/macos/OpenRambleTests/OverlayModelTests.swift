@@ -264,8 +264,7 @@ final class OverlayModelTests: XCTestCase {
 
     // MARK: - One shape per take
 
-    /// Preparing, listening and transcribing are one capsule: only the sign's
-    /// colour moves, and the capsule is as wide as the sign and the clock.
+    /// Preparing, listening and transcribing share one capsule.
     func testTheTakeKeepsOneShape() {
         model.show(.preparing, elapsed: 0)
         XCTAssertEqual(model.content.mark, .starting)
@@ -274,7 +273,7 @@ final class OverlayModelTests: XCTestCase {
 
         model.show(.listening, elapsed: 0)
         XCTAssertEqual(model.content.mark, .recording)
-        XCTAssertNil(model.content.title)
+        XCTAssertEqual(model.content.title, "Listening")
         XCTAssertNil(model.content.panelWidth)
 
         model.show(.transcribing, elapsed: 2)
@@ -290,7 +289,7 @@ final class OverlayModelTests: XCTestCase {
 
         try await waitUntil { self.model.hasLingered }
 
-        XCTAssertEqual(model.content.title, "writing")
+        XCTAssertEqual(model.content.title, "Writing")
         XCTAssertEqual(model.content.mark, .working)
         XCTAssertNil(model.content.panelWidth)
         XCTAssertEqual(announcer.messages, ["Writing it down"])
@@ -301,7 +300,7 @@ final class OverlayModelTests: XCTestCase {
 
         try await waitUntil { self.model.hasLingered }
 
-        XCTAssertEqual(model.content.title, "turning on the microphone")
+        XCTAssertEqual(model.content.title, "Turning on the microphone")
         XCTAssertEqual(announcer.messages, [], "the microphone is opening: nothing is said")
     }
 
@@ -314,7 +313,7 @@ final class OverlayModelTests: XCTestCase {
         try await waitUntil { self.model.hasLingered }
         let after = NSHostingView(rootView: OverlayView(model: model)).fittingSize
 
-        XCTAssertEqual(model.content.title, "writing")
+        XCTAssertEqual(model.content.title, "Writing")
         XCTAssertEqual(after.height, before.height)
         XCTAssertEqual(after.height, Bauspiel.Size.capsuleHeight)
     }
@@ -324,7 +323,7 @@ final class OverlayModelTests: XCTestCase {
         model.show(.transcribing, elapsed: 2)
         model.setWaitingForEngine(true)
 
-        XCTAssertEqual(model.content.title, "getting ready")
+        XCTAssertEqual(model.content.title, "Getting ready")
         XCTAssertEqual(announcer.messages, ["Waiting for the speech model to load"])
     }
 
@@ -451,9 +450,9 @@ final class OverlayModelTests: XCTestCase {
         model.updateInputLevel(0.25)
         model.updateInputLevel(2)
 
-        XCTAssertEqual(model.skyline.levels.count, Skyline.blocks)
-        XCTAssertTrue(model.skyline.levels.allSatisfy { (1...Skyline.blocks).contains($0) })
-        XCTAssertGreaterThan(model.skyline.levels.max() ?? 0, 1, "a voice raises the sign")
+        XCTAssertEqual(model.skyline.levels.count, 3)
+        XCTAssertTrue(zip(model.skyline.levels, Skyline.peak).allSatisfy { (2...$1).contains($0) })
+        XCTAssertNotEqual(model.skyline.levels, Skyline.rest, "a voice raises the sign")
     }
 
     func testScenario025() {
@@ -719,6 +718,16 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertEqual(model.content.waiting, waiting)
     }
 
+    func testLongWaitingTakeKeepsItsActionsReachable() {
+        let words = String(repeating: "Leave the keys on the table. ", count: 250)
+        model.setWaiting(WaitingWords(words: words, cause: .targetChanged))
+        let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
+        XCTAssertEqual(model.content.waiting?.words, words)
+        XCTAssertEqual(size.width, 384)
+        XCTAssertGreaterThan(size.height, 180)
+        XCTAssertLessThan(size.height, 380)
+    }
+
     /// The drawn block is as wide as its content says, in every kind.
     func testTheDrawnBlockMatchesItsWidth() throws {
         model.setWaiting(waiting)
@@ -833,7 +842,8 @@ final class OverlayPanelSizeTests: XCTestCase {
 
         model.show(.listening, elapsed: 2)
         try await settle()
-        XCTAssertEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth, accuracy: 1, "the sign and the clock")
+        XCTAssertGreaterThanOrEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth - 1)
+        XCTAssertLessThan(panel.frame.width, 200, "a short state and its sign")
         XCTAssertEqual(panel.frame.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "a take is one unit tall")
 
         model.hide()

@@ -284,10 +284,10 @@ jobs:
       - name: Test the boundary
         run: swift test --package-path Packages/RambleCoreFFI
 
-      # Both platforms' tokens are generated from one file. A hand edit to
-      # either side fails here rather than drifting quietly apart.
-      - name: The visual language matches on both platforms
-        run: ./scripts/generate-tokens.py --check
+      - name: Verify Paper tokens, contrast and controls
+        run: |
+          ./scripts/generate-tokens.py --check
+          python3 scripts/tests/test_paper.py
 
   conformance:
     name: Core matches macOS
@@ -351,7 +351,7 @@ jobs:
   universal-build:
     name: Apple Silicon and Intel
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -495,7 +495,7 @@ jobs:
             model-manifest.json Sparkle-LICENSE.txt \
             ore-NOTICE.txt \
             Parakeet-CC-BY-4.0.txt \
-            GeologicaBauspiel-Bold.ttf GeologicaBauspiel-ExtraBold.ttf Geologica-OFL.txt
+            GeologicaBauspiel-Light.ttf GeologicaBauspiel-Medium.ttf GeologicaBauspiel-Bold.ttf Geologica-OFL.txt
           do
             test -s "$RESOURCES/$file" || { echo "No required resource: $file" >&2; exit 1; }
           done

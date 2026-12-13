@@ -7,10 +7,8 @@ import SwiftUI
 
 // MARK: - Step 1: the gesture, playing by itself
 
-/// The whole product in one loop: the key goes down, the voice sign listens,
-/// the dots write, and clean words land in a note. Nobody has to press
-/// anything to understand what the app is for. Pressing the real key pushes
-/// the drawn one down, so the first touch already answers.
+/// Play the shortcut once. The result stays readable as the key goes down,
+/// and the first real press takes over from the demonstration.
 struct WelcomeDemoStage: View {
     let hotkeyTitle: String
     let hotkeyShortTitle: String
@@ -22,13 +20,12 @@ struct WelcomeDemoStage: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: Phase = .rest
-    @State private var heardWords = 0
+    @State private var phase: Phase = .done
+    @State private var emphasis: Int?
 
-    private var spokenWords: [String] { OnboardingDemo.spoken().split(separator: " ").map(String.init) }
-
-    /// Reduce Motion shows where the loop ends: everything said, everything typed.
-    private var shown: Phase { reduceMotion ? .done : phase }
+    private var spoken: String { OnboardingDemo.spoken() }
+    private var showingExample: Bool { !reduceMotion && !isKeyDown && !wasPressed }
+    private var shown: Phase { showingExample ? phase : .done }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -58,8 +55,8 @@ struct WelcomeDemoStage: View {
             .frame(minHeight: 20)
             .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: wasPressed)
         }
-        .task(id: reduceMotion) {
-            guard !reduceMotion else { return }
+        .task(id: showingExample) {
+            guard showingExample else { return }
             await play()
         }
     }
@@ -69,8 +66,7 @@ struct WelcomeDemoStage: View {
         VStack(alignment: .leading, spacing: 0) {
             line(
                 label: L10n.tr("You say"),
-                full: OnboardingDemo.spoken(),
-                visible: spokenSoFar,
+                words: highlightedSpeech,
                 role: Bauspiel.Typography.wordsSmall,
                 colour: Bauspiel.Palette.grey
             )
@@ -82,8 +78,7 @@ struct WelcomeDemoStage: View {
 
             line(
                 label: L10n.tr("It types"),
-                full: OnboardingDemo.typed(),
-                visible: shown == .done ? OnboardingDemo.typed() : "",
+                words: Text(verbatim: OnboardingDemo.typed()),
                 role: Bauspiel.Typography.words,
                 colour: Bauspiel.Palette.ink
             )
@@ -96,56 +91,49 @@ struct WelcomeDemoStage: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: shown)
     }
 
-    /// One line of the note. The whole sentence holds its room from the start,
-    /// so nothing below it moves while the words arrive.
     private func line(
         label: String,
-        full: String,
-        visible: String,
+        words: Text,
         role: Bauspiel.Typography.Role,
         colour: Color
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             LabelText(label, role: Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.grey)
-            Text(full)
+            words
                 .bauspiel(role)
+                .foregroundStyle(colour)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .hidden()
-                .overlay(alignment: .topLeading) {
-                    Text(visible)
-                        .bauspiel(role)
-                        .foregroundStyle(colour)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
         }
     }
 
-    private var spokenSoFar: String {
-        switch shown {
-        case .rest: return ""
-        case .listening: return spokenWords.prefix(heardWords).joined(separator: " ")
-        case .writing, .done: return OnboardingDemo.spoken()
+    private var highlightedSpeech: Text {
+        let sentence = spoken
+        let words = sentence.split(whereSeparator: \.isWhitespace)
+        guard shown == .listening, let emphasis, words.indices.contains(emphasis) else {
+            return Text(verbatim: sentence)
         }
+        let word = words[emphasis]
+        let before = Text(verbatim: String(sentence[..<word.startIndex]))
+        let current = Text(verbatim: String(word)).foregroundStyle(Bauspiel.Palette.ink)
+        let after = Text(verbatim: String(sentence[word.endIndex...]))
+        return Text("\(before)\(current)\(after)")
     }
 
     private var capsule: some View {
         HStack(spacing: 10) {
             switch shown {
             case .rest:
-                SkylineSign(levels: Skyline.rest, colour: Bauspiel.Palette.soft3, rests: true)
-                    .scaleEffect(0.75)
-                    .frame(width: 28, height: 18)
+                BrandMarkGlyph(size: 16)
                 LabelText(L10n.tr("Ready"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.grey)
             case .listening:
-                LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                LiveDemoSkyline()
                 LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
             case .writing:
-                WritingDots(dot: 6)
+                WritingSign()
                 LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
             case .done:
@@ -161,58 +149,38 @@ struct WelcomeDemoStage: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: shown)
     }
 
-    /// Rest, listen while the words arrive, write, land, and again.
     private func play() async {
-        let pause: (Double) async -> Bool = { seconds in
-            (try? await Task.sleep(for: .seconds(seconds))) != nil
-        }
-        while !Task.isCancelled {
-            phase = .rest
-            heardWords = 0
-            guard await pause(1.1) else { return }
-            phase = .listening
-            for count in 1...max(1, spokenWords.count) {
-                heardWords = count
-                guard await pause(0.26) else { return }
-            }
-            guard await pause(0.3) else { return }
-            phase = .writing
-            guard await pause(0.9) else { return }
+        phase = .rest
+        defer {
+            emphasis = nil
             phase = .done
-            guard await pause(3.2) else { return }
+        }
+        do {
+            try await Task.sleep(for: .milliseconds(700))
+            phase = .listening
+            for index in spoken.split(whereSeparator: \.isWhitespace).indices {
+                emphasis = index
+                try await Task.sleep(for: .milliseconds(240))
+            }
+            phase = .writing
+            try await Task.sleep(for: .milliseconds(650))
+        } catch {
+            // The real shortcut or a change to Reduce Motion cancels the demo.
         }
     }
 }
 
-/// Gentle animated Bauspiel skyline for interactive onboarding previews.
-/// Honors Reduce Motion with a calm static waveform.
+/// A short sample for the tutorial. Real takes use the input meter.
 struct LiveDemoSkyline: View {
-    let active: Bool
-    let color: Color
-    var scale: CGFloat = 0.72
+    var size: CGFloat = 16
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if reduceMotion || !active {
-            SkylineSign(
-                levels: active ? [2, 4, 5, 3, 2] : Skyline.rest,
-                colour: color,
-                rests: !active
-            )
-            .scaleEffect(scale)
-            .frame(width: 40 * scale, height: 24 * scale)
-        } else {
-            TimelineView(.animation(minimumInterval: 0.14)) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                let levels = (0..<5).map { col -> Int in
-                    let wave = 0.5 + 0.5 * sin(t * 5.2 + Double(col) * 1.15)
-                    return min(5, max(1, 1 + Int((wave * 4).rounded())))
-                }
-                SkylineSign(levels: levels, colour: color)
-                    .scaleEffect(scale)
-                    .frame(width: 40 * scale, height: 24 * scale)
-            }
+        TimelineView(.animation(minimumInterval: 0.18, paused: reduceMotion)) { timeline in
+            let sample = abs(sin(timeline.date.timeIntervalSinceReferenceDate * 4))
+            let levels = Skyline.peak.map { 2 + Int((sample * Double($0 - 2)).rounded()) }
+            BrandMarkGlyph(size: size, pose: .listening, levels: levels, ink: Bauspiel.Palette.ink)
         }
     }
 }
@@ -469,7 +437,7 @@ private struct HandsFreeScene: View {
         SceneBlock {
             VStack(spacing: 18) {
                 HStack(spacing: 10) {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                    LiveDemoSkyline()
                     Text("0:42")
                         .bauspiel(Bauspiel.Typography.timer)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -602,7 +570,7 @@ private struct FlowRows: Layout {
 
 /// Selected text, the shortcut, and what to say to it.
 private struct EditByVoiceScene: View {
-    let shortcut: String
+    let shortcut: String?
 
     var body: some View {
         SceneBlock {
@@ -612,7 +580,7 @@ private struct EditByVoiceScene: View {
                         ForEach([1.0, 0.86, 0.6], id: \.self) { part in
                             GeometryReader { proxy in
                                 RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                    .fill(Bauspiel.Palette.blue.opacity(0.28))
+                                    .fill(Bauspiel.Palette.ink.opacity(0.14))
                                     .frame(width: proxy.size.width * part)
                             }
                             .frame(height: 10)
@@ -620,9 +588,9 @@ private struct EditByVoiceScene: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    KeyCap(title: shortcut, size: .large)
+                    if let shortcut { KeyCap(title: shortcut, size: .large) }
                     HStack(spacing: 8) {
-                        LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                        LiveDemoSkyline()
                         Text(L10n.tr("“Make it shorter.”"))
                             .bauspiel(Bauspiel.Typography.wordsSmall)
                             .foregroundStyle(Bauspiel.Palette.ink)
@@ -659,7 +627,7 @@ struct MeetingsPreviewCanvas: View {
                         .bauspiel(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
-                    miniLevelBars(heights: [4, 9, 12, 7, 5], color: Bauspiel.Palette.red)
+                    BrandMarkGlyph(size: 12, pose: .listening, ink: Bauspiel.Palette.live)
                 }
                 HStack(spacing: 5) {
                     Text(L10n.tr("Others"))
@@ -915,7 +883,7 @@ struct FileImportPreviewCanvas: View {
 
 /// A search, and what it found: dictations, a call, a screen recording.
 private struct HistoryScene: View {
-    let lastTake: String
+    let lastTake: String?
 
     var body: some View {
         SceneBlock {
@@ -941,13 +909,15 @@ private struct HistoryScene: View {
                 row(symbol: "person.2", widths: [90, 110])
                 row(symbol: "display", widths: [140, 40])
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    ToolIcon(symbol: "doc.on.clipboard", size: 14)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                    KeyCap(title: lastTake)
+                if let lastTake {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        ToolIcon(symbol: "doc.on.clipboard", size: 14)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                        KeyCap(title: lastTake)
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
         }
         .accessibilityHidden(true)
@@ -1000,7 +970,7 @@ private struct TerminalScene: View {
                 .environment(\.layoutDirection, .leftToRight)
 
                 HStack(spacing: 8) {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                    LiveDemoSkyline()
                     Text(OnboardingDemo.cleansUp() ? L10n.tr("“Git status. Send it.”") : "“Git status.”")
                         .bauspiel(Bauspiel.Typography.wordsSmall)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -1037,7 +1007,7 @@ struct OnboardingAIConnectButton: View {
                 connect()
             } label: {
                 if isWorking {
-                    WritingDots()
+                    WritingSign()
                 } else {
                     ToolLabel(
                         snapshot.isConnected ? L10n.tr("Connected") : L10n.tr("Set Up Automatically"),

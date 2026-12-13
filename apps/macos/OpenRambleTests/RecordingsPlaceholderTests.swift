@@ -2,6 +2,11 @@ import DictationCore
 import XCTest
 
 final class RecordingsPlaceholderTests: XCTestCase {
+    func testEmptyHistoryDoesNotReferToTheRemovedRedButton() {
+        XCTAssertFalse(RecordingsPlaceholder.emptyLibrary.detail.contains("red button"))
+        XCTAssertTrue(RecordingsPlaceholder.emptyLibrary.detail.contains("audio"))
+    }
+
     func testAnOrdinaryEndingNeedsNoNote() {
         XCTAssertNil(RecordingsPlaceholder.endNote(for: nil))
         XCTAssertNil(RecordingsPlaceholder.endNote(for: .stoppedByUser))

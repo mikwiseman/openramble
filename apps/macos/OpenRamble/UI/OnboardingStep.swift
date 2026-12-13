@@ -361,15 +361,19 @@ enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
         case .languages:
             return L10n.tr("Speak any of them. OpenRamble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
         case .editByVoice:
-            return L10n.tr("Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.", keys.editSelection, language: language)
+            guard let shortcut = keys.editSelection else { return OnboardingTourKeys.setupHint(language: language) }
+            return L10n.tr("Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.", shortcut, language: language)
         case .calls:
-            return L10n.tr("Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call.", keys.recording, language: language)
+            guard let shortcut = keys.recording else { return OnboardingTourKeys.setupHint(language: language) }
+            return L10n.tr("Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call.", shortcut, language: language)
         case .screen:
-            return L10n.tr("Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too.", keys.screenRecording, language: language)
+            guard let shortcut = keys.screenRecording else { return OnboardingTourKeys.setupHint(language: language) }
+            return L10n.tr("Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too.", shortcut, language: language)
         case .files:
             return L10n.tr("Drop any audio or video file into History. Click a word to hear that moment.", language: language)
         case .history:
-            return L10n.tr("Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@.", "⌘K", keys.lastTake, language: language)
+            guard let shortcut = keys.lastTake else { return OnboardingTourKeys.setupHint(language: language) }
+            return L10n.tr("Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@.", "⌘K", shortcut, language: language)
         case .developers:
             // "Send it" is a spoken command, and those exist in English and Russian.
             let connect = L10n.tr("One click lets Claude, Codex or Antigravity learn your names and publish finished recordings.", language: language)
@@ -385,10 +389,22 @@ struct OnboardingTourKeys: Equatable, Sendable {
     var dictation: String
     /// The same key as it is drawn on a key cap.
     var dictationKeyCap: String
-    var editSelection: String
-    var recording: String
-    var screenRecording: String
-    var lastTake: String
+    var editSelection: String?
+    var recording: String?
+    var screenRecording: String?
+    var lastTake: String?
+
+    /// A cleared shortcut is intentionally disabled. Never teach its old
+    /// default in the tour or the feature guide.
+    static func setupHint(language: AppLanguage? = nil) -> String {
+        let selected = language ?? L10n.shared.language
+        let path = [
+            L10n.tr("Settings", language: selected),
+            L10n.tr("General", language: selected),
+            L10n.tr("Shortcuts", language: selected),
+        ].joined(separator: selected.isRightToLeft ? " ← " : " → ")
+        return L10n.mac("Set a shortcut in %@.", path, language: selected)
+    }
 }
 
 /// Where to find the app once the window is closed, for the place the person

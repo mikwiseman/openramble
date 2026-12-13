@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Powiedz cokolwiek.</string>
-    <string name="home_empty_note">Kliknij czerwony przycisk, aby dyktować prywatnie na tym telefonie.</string>
+    <string name="home_empty_note">Kliknij przycisk nagrywania, aby dyktować prywatnie na tym telefonie.</string>
     <string name="home_search_placeholder">Szukaj w dyktowaniach</string>
     <string name="home_close_search">Zamknij wyszukiwanie</string>
     <string name="home_no_matches">Brak pasujących dyktowań.</string>
@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Mów, zamiast pisać, w każdej aplikacji na telefonie.</string>
     <string name="first_run_you_say">Mówisz</string>
     <string name="first_run_it_types">W tekście</string>
-    <string name="first_run_privacy">Twój głos zamienia się w tekst na tym telefonie. Nigdy nie jest nigdzie wysyłany.</string>
-    <string name="first_run_get_started_size">Zaczynamy · %1$d MB</string>
+    <string name="first_run_privacy">Nagrania pozostają na tym telefonie.</string>
     <string name="first_run_get_started">Zaczynamy</string>
-    <string name="first_run_download_note">Model mowy pobiera się tylko raz. Dzięki niemu OpenRamble rozumie Cię bez internetu.</string>
+    <string name="first_run_download_note">Pobierz model mowy raz, aby dyktować bez internetu.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -166,8 +165,8 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Powiadomienia</string>
     <string name="first_run_mic_title">Najpierw mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble słucha tylko między dwoma kliknięciami czerwonego przycisku.</string>
-    <string name="first_run_android_asks">Android zapyta tylko raz. Wybierz „%1$s”.</string>
+    <string name="first_run_mic_why">OpenRamble słucha tylko między dwoma kliknięciami przycisku nagrywania.</string>
+    <string name="first_run_android_asks">Gdy Android poprosi o pozwolenie, wybierz „%1$s”.</string>
     <string name="first_run_mic_question">Zezwolić aplikacji OpenRamble na nagrywanie dźwięku?</string>
     <string name="first_run_mic_while_using">Podczas używania aplikacji</string>
     <string name="first_run_mic_only_once">Tylko tym razem</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Zezwolić aplikacji OpenRamble na wysyłanie powiadomień?</string>
     <string name="first_run_notifications_privacy">Powiadomienie nigdy nie pokazuje Twoich słów.</string>
     <string name="first_run_model_title">Prawie gotowe</string>
-    <string name="first_run_model_downloading">Pobieranie modelu mowy dobiega końca. Dzieje się to tylko raz.</string>
     <string name="first_run_model_needed">Aby Cię rozumieć, OpenRamble potrzebuje modelu mowy. Pobiera się go tylko raz, a potem wszystko działa bez internetu.</string>
     <string name="first_run_model_line">Model mowy: %1$d z %2$d MB</string>
     <string name="first_run_setup_done_title">Wszystko ustawione</string>
@@ -192,14 +190,14 @@
     <string name="first_run_reason_checking">Trwa sprawdzanie pobranych plików.</string>
     <string name="first_run_reason_try">Najpierw powiedz kilka słów albo kliknij „Pomiń”.</string>
     <string name="first_run_try_title">Teraz coś powiedz</string>
-    <string name="first_run_try_gesture">Kliknij czerwony przycisk, mów, a potem kliknij go ponownie.</string>
+    <string name="first_run_try_gesture">Kliknij przycisk nagrywania, mów, a potem kliknij go ponownie.</string>
     <string name="first_run_try_saying">Powiedz na przykład</string>
     <string name="first_run_try_works">Dyktowanie działa</string>
     <string name="first_run_keyboard_title">Dyktuj w każdej aplikacji</string>
-    <string name="first_run_keyboard_why">Włącz klawiaturę OpenRamble Voice, a czerwony przycisk będzie wszędzie, gdzie piszesz.</string>
+    <string name="first_run_keyboard_why">Włącz klawiaturę OpenRamble Voice, a przycisk nagrywania będzie wszędzie, gdzie piszesz.</string>
     <string name="first_run_keyboard_step_open">Kliknij przycisk poniżej. Otworzy się lista klawiatur Androida.</string>
     <string name="first_run_keyboard_step_turn_on">Włącz OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android ostrzeże, że klawiatura może zbierać wpisywany tekst, a potem wyświetli uwagę o ponownym uruchomieniu. OpenRamble niczego nigdzie nie wysyła, więc w obu przypadkach kliknij „OK”.</string>
+    <string name="first_run_keyboard_step_warning">Android ostrzega, że klawiatury mogą odczytywać wpisywany tekst. OpenRamble przetwarza mowę na tym telefonie.</string>
     <string name="first_run_keyboard_step_back">Potem wróć tutaj.</string>
     <string name="first_run_keyboard_pick_title">Teraz ją wybierz</string>
     <string name="first_run_keyboard_pick_body">Kliknij „%1$s”, wybierz OpenRamble Voice i wypróbuj ją tutaj.</string>
@@ -212,7 +210,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Automatyczna interpunkcja</string>
     <string name="first_run_tour_plain_detail">Po prostu mów. Interpunkcja i wielkie litery pojawiają się same, a słowa zostają Twoje.</string>
-    <string name="first_run_tour_keyboard_detail">Przełącz się na nią w dowolnej aplikacji. Ostatnie dyktowania i wstawki czekają nad czerwonym przyciskiem.</string>
+    <string name="first_run_tour_keyboard_detail">Przełącz się na nią w dowolnej aplikacji. Ostatnie dyktowania i wstawki czekają nad przyciskiem nagrywania.</string>
     <string name="first_run_tour_tile_title">Kafelek w Szybkich ustawieniach</string>
     <string name="first_run_tour_tile_detail">Dodaj kafelek „%1$s” do Szybkich ustawień i zaczynaj dyktować z dowolnego ekranu.</string>
     <string name="first_run_tour_widget_title">Na ekranie głównym</string>
@@ -227,14 +225,14 @@
     <string name="first_run_tour_languages_title">25 języków</string>
     <string name="first_run_tour_languages_detail">Mów w dowolnym z nich. OpenRamble rozpoznaje język bez pytania.</string>
     <string name="first_run_ready_title">Wszystko gotowe</string>
-    <string name="first_run_ready_body">Kliknij czerwony przycisk i mów: tutaj albo na klawiaturze OpenRamble Voice w dowolnej aplikacji.</string>
+    <string name="first_run_ready_body">Kliknij przycisk nagrywania i mów: tutaj albo na klawiaturze OpenRamble Voice w dowolnej aplikacji.</string>
     <string name="first_run_signs">Cztery znaki, cztery znaczenia</string>
     <string name="first_run_sign_listening">Słucham</string>
     <string name="first_run_sign_listening_meaning">Mikrofon Cię słyszy.</string>
     <string name="first_run_sign_writing_meaning">Twoja mowa zamienia się w tekst.</string>
     <string name="first_run_sign_done_meaning">Słowa są na miejscu.</string>
     <string name="first_run_sign_needs_you">Wymaga uwagi</string>
-    <string name="first_run_sign_needs_you_meaning">Coś na Ciebie czeka.</string>
+    <string name="first_run_sign_needs_you_meaning">Postępuj zgodnie ze wskazówkami obok symbolu.</string>
     <string name="first_run_replay_note">To wprowadzenie możesz w każdej chwili obejrzeć znowu w Ustawieniach.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

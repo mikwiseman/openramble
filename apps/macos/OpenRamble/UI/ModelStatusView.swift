@@ -143,7 +143,6 @@ struct ModelStatusView: View {
                 .buttonStyle(SoftButtonStyle())
                 .accessibilityHint(status.hint(for: action))
         case .delete:
-            // Delete is an ink word: red is your voice.
             Button(role: .destructive, action: delete) { LabelText(status.title(for: action)) }
                 .buttonStyle(QuietButtonStyle())
                 .accessibilityHint(status.hint(for: action))

@@ -1,17 +1,5 @@
-/* The Bauspiel parts both pages draw with: buttons, the key cap, the switch,
- * the switcher, the chooser, fields, progress, the signs and the tools. Every
- * value comes from tokens.css; sizes are Windows' and a root with `is-linux`
- * takes Linux's.
- *
- * One rule runs through all of them: shape first, colour second. Red, blue,
- * green and yellow only ever fill a sign, and nothing is printed on them. The
- * one main action is ink. A block goes down 1 px when pressed; only the key
- * cap, the thing you push to speak, has a rim.
- *
- * A part that travels or points goes from start to end: left to right, or
- * right to left on a root with dir="rtl". `--toward` is 1 or -1 for what
- * moves, and `--toward-angle` is the way a bar fills.
- */
+/* Paper controls shared by settings, setup and the floating take.
+ * Travel follows the interface direction. The voice mark keeps its geometry. */
 :root { --toward: 1; --toward-angle: 90deg; }
 :root[dir="rtl"] { --toward: -1; --toward-angle: 270deg; }
 
@@ -25,60 +13,60 @@
 .t-words-s { font: var(--t-words-s); }
 .t-body { font: var(--t-body); }
 .t-note { font: var(--t-note); color: var(--grey); }
-.t-meta { font: var(--t-meta); color: var(--grey); font-variant-numeric: tabular-nums; }
+.t-meta { font: var(--t-meta); color: var(--caption); font-variant-numeric: tabular-nums; }
 
 /* ---------- focus: one ring everywhere, ink, never a meaning colour ---------- */
-:is(.btn, .ibtn, .tog, .seg button, .row, .pick select, a):focus-visible {
+:is(.btn, .ibtn, .tog, .seg button, .row, .pick select, .meeting-head, .field, a):focus-visible {
   outline: var(--line-focus-ring) solid var(--ink);
   outline-offset: var(--line-focus-gap);
 }
 
-/* ---------- button: a flat block. ink is the one main action, soft the others, quiet a word on a slab ---------- */
+/* Primary, secondary and quiet actions share one target and press response. */
 .btn {
   appearance: none; border: 0; margin: 0; cursor: pointer; position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--size-button-gap);
-  height: var(--size-control); min-width: var(--size-button-min-width); padding: 0 var(--size-button-padding) 1px;
-  border-radius: var(--r); background: var(--ink); color: var(--on-ink);
-  font: var(--t-label); letter-spacing: var(--t-label-tracking); white-space: nowrap;
+  min-height: var(--size-control); min-width: var(--size-button-min-width); padding: 6px var(--size-button-padding);
+  border-radius: 999px; background: var(--ink); color: var(--on-ink);
+  font: var(--t-label); letter-spacing: var(--t-label-tracking); text-align: center; overflow-wrap: anywhere;
   -webkit-user-select: none; user-select: none;
-  transition: translate var(--release) var(--spring), background-color var(--quick), color var(--quick);
+  transition: scale var(--release) var(--out), background-color var(--quick), color var(--quick);
 }
 .btn:hover { background: var(--ink-2); }
 .btn:active {
-  background: var(--ink-3); translate: 0 var(--flat-travel);
-  transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in);
+  background: var(--ink-3); scale: .97;
+  transition: scale var(--press) var(--press-in), background-color var(--press) var(--press-in);
 }
 .btn.soft { background: var(--soft); color: var(--ink); }
 .btn.soft:hover { background: var(--soft-2); }
 .btn.soft:active { background: var(--soft-3); }
 .btn.quiet {
   background: transparent; color: var(--ink); min-width: 0; padding-inline: var(--size-quiet-padding);
-  text-decoration: underline var(--line-quiet-underline) var(--ink); text-decoration-skip-ink: none;
-  text-underline-position: under; text-underline-offset: 1px;
 }
 .btn.quiet:hover { background: var(--soft); }
 .btn.quiet:active { background: var(--soft-2); }
+.btn.danger { background: var(--danger-tint); color: var(--danger); }
+.btn.danger:hover { box-shadow: inset 0 0 0 1px var(--danger); }
 /* cannot: the block goes and the word stays, in grey. nothing to push, nothing moves */
 .btn:disabled, .btn:disabled:hover, .btn:disabled:active {
-  background: transparent; color: var(--grey); text-decoration-color: transparent; cursor: default; translate: none;
+  background: transparent; color: var(--grey); text-decoration-color: transparent; cursor: default; scale: none;
 }
 
-/* ---------- icon block: a soft square for one tool ---------- */
+/* Tool buttons */
 .ibtn {
   appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; position: relative;
-  width: var(--size-icon-block); height: var(--size-icon-block); border-radius: var(--r);
+  width: var(--size-icon-block); height: var(--size-icon-block); border-radius: 50%;
   display: inline-grid; place-items: center; flex: none;
   background: var(--soft); color: var(--ink);
-  transition: translate var(--release) var(--spring), background-color var(--quick);
+  transition: scale var(--release) var(--out), background-color var(--quick);
 }
 .ibtn:hover { background: var(--soft-2); }
-.ibtn:active { background: var(--soft-3); translate: 0 var(--flat-travel); transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
+.ibtn:active { background: var(--soft-3); scale: .97; transition: scale var(--press) var(--press-in), background-color var(--press) var(--press-in); }
 /* cannot: like a button, the block goes and the sign stays, in grey */
-.ibtn:disabled, .ibtn:disabled:hover, .ibtn:disabled:active { background: transparent; color: var(--grey); cursor: default; translate: none; }
-/* copied: the green done sign stands in the block for a second */
+.ibtn:disabled, .ibtn:disabled:hover, .ibtn:disabled:active { background: transparent; color: var(--grey); cursor: default; scale: none; }
+/* copied: the done sign stands in the block for a second */
 .ibtn > .sg { display: none; width: var(--size-icon); height: var(--size-icon); }
 .ibtn.is-done > :not(.sg) { display: none; }
-.ibtn.is-done > .sg { display: block; animation: done-in var(--done-in) var(--spring) both; }
+.ibtn.is-done > .sg { display: block; animation: done-in var(--done-in) var(--out) both; }
 
 /* ---------- the tools: one colour, drawn by the shipped icon files ---------- */
 .ic {
@@ -105,9 +93,13 @@
 
 /* ---------- the signs: shape first, colour second ---------- */
 .sg { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: middle;
-  --sg-done: var(--green); --sg-edge: var(--yellow-edge); --sg-fill: var(--yellow); --sg-mark: var(--on-yellow); }
-.sg.is-new { animation: done-in var(--done-in) var(--spring) both; }
-@keyframes done-in { from { scale: var(--done-scale); opacity: 0; } }
+  background: var(--ink); -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat;
+}
+.sg.done { --sign: url(icons/sg-done-16.svg); }
+.sg.done:is(.mid, .big), .caps .sg.done { --sign: url(icons/sg-done.svg); }
+.sg.need { --sign: url(icons/sg-need.svg); }
+.sg.is-new { animation: done-in var(--done-in) var(--out) both; }
+@keyframes done-in { from { opacity: 0; } }
 
 /* ---------- key cap: the key you hold to talk. a picture of the key, not a button.
    its rim is the outline's heavier lower edge, and it is how far the key goes down ---------- */
@@ -115,10 +107,10 @@
   --rim: var(--size-key-cap-rim);
   display: inline-flex; align-items: center; justify-content: center; vertical-align: baseline;
   min-width: var(--size-key-cap); height: var(--size-key-cap); padding: 0 var(--size-key-cap-padding) 1px;
-  margin-bottom: var(--rim); border-radius: var(--r); background: var(--key-face); color: var(--ink);
+  margin-bottom: var(--rim); border-radius: calc(1.5 * var(--grid)); background: var(--key-face); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
   font: var(--t-cap); letter-spacing: var(--t-cap-tracking); white-space: nowrap;
-  transition: translate var(--release) var(--spring), box-shadow var(--release) var(--spring);
+  transition: translate var(--release) var(--out), box-shadow var(--release) var(--out);
 }
 .key.is-pressed, .key[data-down] {
   translate: 0 var(--rim); box-shadow: inset 0 0 0 1px var(--key-edge), 0 0 0 var(--key-edge);
@@ -129,34 +121,34 @@
 .tog {
   --w: var(--size-switch-width); --h: var(--size-switch-height); --in: var(--size-switch-inset);
   appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; flex: none; position: relative;
-  width: var(--w); height: var(--h); border-radius: var(--r); background: var(--soft);
+  width: var(--w); height: var(--h); border-radius: 999px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--edge);
   transition: background-color var(--slide);
 }
 .tog::after {
   content: ""; position: absolute; inset-inline-start: var(--in); top: var(--in);
   width: calc(var(--h) - 2 * var(--in)); height: calc(var(--h) - 2 * var(--in));
-  border-radius: var(--r-s); background: var(--grey);
+  border-radius: 999px; background: var(--grey);
   transition: translate var(--slide) var(--out), background-color var(--slide), width var(--press) var(--press-in);
 }
 .tog:hover { background: var(--soft-2); }
 .tog:active::after { width: calc(var(--h) * 1.25 - 2 * var(--in)); }
-.tog:checked { background: var(--ink); }
+.tog:checked { background: var(--ink); box-shadow: none; }
 .tog:checked:hover { background: var(--ink-2); }
 .tog:checked::after { translate: calc(var(--toward) * (var(--w) - var(--h))) 0; background: var(--on-ink); }
 .tog:checked:active::after { translate: calc(var(--toward) * (var(--w) - var(--h) * 1.25)) 0; }
 
 /* ---------- switcher: one soft tray, the chosen segment a page block with an edge ---------- */
-.seg { display: inline-flex; padding: var(--size-tray-inset); border-radius: var(--r); background: var(--soft); flex: none; }
+.seg { display: inline-flex; padding: var(--size-tray-inset); border-radius: 999px; background: var(--soft); flex: none; }
 .seg button {
   appearance: none; border: 0; margin: 0; cursor: pointer;
-  height: var(--size-segment); padding: 0 var(--size-segment-padding) 1px; border-radius: var(--r-s);
+  min-height: var(--size-segment); padding: 4px var(--size-segment-padding); border-radius: 999px;
   background: transparent; color: var(--ink); font: var(--t-label-s); letter-spacing: var(--t-label-s-tracking);
   transition: background-color var(--quick);
 }
 .seg button:hover { background: var(--soft-2); }
 .seg button:active { background: var(--soft-3); }
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] {
-  background: var(--page); box-shadow: inset 0 0 0 var(--line-segment-edge) var(--edge); cursor: default;
+  background: var(--page); box-shadow: inset 0 0 0 1px var(--divider), 0 1px 3px #0001; cursor: default;
 }
 
 /* ---------- chooser: a soft block that opens the system's own list. a block triangle says it opens ---------- */
@@ -175,62 +167,69 @@
   border: 4px solid transparent; border-top-color: var(--ink); pointer-events: none;
 }
 
-/* ---------- field: a soft block with a writing line along its lower edge. in it, the line is 3 px of ink ---------- */
+/* Fields */
 .field {
   appearance: none; border: 0; margin: 0; min-width: 0;
   height: var(--size-control); padding: 0 var(--size-field-padding);
-  border-radius: var(--r) var(--r) 0 0; background: var(--soft); color: var(--ink);
-  box-shadow: inset 0 calc(0px - var(--line-field)) 0 var(--grey);
-  font: var(--t-body); caret-color: var(--ink); outline: 0;
+  border-radius: var(--r); background: var(--page); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: var(--t-body); caret-color: var(--ink); outline: none;
   transition: box-shadow var(--quick);
 }
 .field::placeholder { color: var(--grey); opacity: 1; }
-.field:focus { box-shadow: inset 0 calc(0px - var(--line-field-focus)) 0 var(--ink); }
+.field:focus { box-shadow: inset 0 0 0 1px var(--ink); }
 
 /* ---------- progress: ten blocks. the one in progress fills in proportion, a figure beside ---------- */
-.prog { --fill: var(--blue); display: inline-flex; gap: var(--size-progress-gap); flex: none; }
-.prog i { width: var(--size-progress-block); height: var(--size-progress-block); border-radius: var(--r-s); background: var(--soft-3); }
+.prog { --fill: var(--ink); display: inline-flex; border-radius: 999px; overflow: hidden; flex: none; }
+.prog i { width: calc(var(--size-progress-block) + var(--size-progress-gap)); height: var(--grid); background: var(--divider); }
 .prog i.on { background: var(--fill); }
-.prog i.part { background: linear-gradient(var(--toward-angle), var(--fill) calc(var(--p, 0) * 100%), var(--soft-3) 0); }
+.prog i.part { background: linear-gradient(var(--toward-angle), var(--fill) calc(var(--p, 0) * 100%), var(--divider) 0); }
 /* stalled: nothing for ten seconds, so nothing is working: the filled blocks turn grey */
 .prog.is-stalled { --fill: var(--grey); }
 
-/* ---------- writing dots on a button: the block keeps its size, turns soft, holds three blue dots ---------- */
-.dots3 { display: inline-flex; gap: 4px; align-items: center; }
-.dots3 i { width: 6px; height: 6px; border-radius: 50%; background: var(--blue);
-  animation: dot-hop var(--dots-loop) var(--out) infinite; }
-.dots3 i:nth-child(2) { animation-delay: var(--dots-hop); }
-.dots3 i:nth-child(3) { animation-delay: calc(2 * var(--dots-hop)); }
-@keyframes dot-hop { 0%, 33.3%, 100% { translate: 0 0; } 16.6% { translate: 0 calc(0px - var(--dots-hop-height)); } }
-@keyframes dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pulse-low); } }
+/* The meter, the example and the writing caret share an eight-unit square.
+   Only a real microphone session uses live ink. */
+.sky, .dots3 {
+  --unit: 2.5px;
+  display: inline-flex; flex: none; align-items: center; direction: ltr;
+  height: calc(8 * var(--unit)); gap: var(--unit); color: var(--ink);
+}
+.sky i, .dots3 i {
+  width: calc(2 * var(--unit)); height: calc(2 * var(--unit));
+  background: currentColor; border-radius: 999px;
+}
+.sky i { height: calc(5 * var(--unit)); }
+.sky i:nth-child(2), .dots3 i:nth-child(2) { height: calc(8 * var(--unit)); }
+.sky i:last-child { height: calc(6 * var(--unit)); }
+.sky.is-rest, .dots3 { align-items: flex-end; }
+.sky.is-rest i:not(:nth-child(2)), .dots3 i:not(:nth-child(2)) { opacity: .46; }
+.sky.is-live { color: var(--live); }
 
 /* ---------- Increase Contrast: every soft block gains an edge ---------- */
 @media (prefers-contrast: more) {
   .btn.soft:not(:disabled), .ibtn:not(:disabled), .seg, .tog:not(:checked), .pick select {
     box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge);
   }
-  .field { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field)) 0 var(--grey); }
-  .field:focus { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field-focus)) 0 var(--ink); }
 }
 
-/* ---------- Reduce Motion: nothing travels, a press swaps the face, dots pulse in place ---------- */
+/* ---------- Reduce Motion: nothing travels, a press swaps the face ---------- */
 @media (prefers-reduced-motion: reduce) {
   .btn, .ibtn, .seg button, .tog, .tog::after, .key, .field, .pick select { transition-duration: 1ms !important; }
-  .btn:active, .ibtn:active, .key.is-pressed, .key[data-down] { translate: none !important; }
+  .btn:active, .ibtn:active { scale: none !important; }
+  .key.is-pressed, .key[data-down] { translate: none !important; }
   .key.is-pressed, .key[data-down] {
     background: var(--key-edge); color: var(--on-key-edge);
     box-shadow: inset 0 0 0 1px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
   }
   .sg.is-new, .ibtn.is-done > .sg { animation: none !important; }
-  .dots3 i { animation: dot-pulse var(--dots-pulse) ease-in-out infinite !important; }
 }
 
 /* ---------- forced colours: the system's colours, every shape kept ---------- */
 @media (forced-colors: active) {
-  .ic, .sg, .prog, .dots3, .tog, .key { forced-color-adjust: none; }
+  .ic, .sg, .prog, .sky, .dots3, .tog, .key { forced-color-adjust: none; }
   .ic { background: CanvasText; }
   .btn .ic, .ibtn .ic { background: ButtonText; }
-  .sg { --sg-done: CanvasText; --sg-edge: CanvasText; --sg-fill: Canvas; --sg-mark: CanvasText; }
+  .sg { background: CanvasText; }
   .btn { border: 1px solid ButtonText; }
   .btn.quiet { border: 0; text-decoration-color: ButtonText; }
   .btn:disabled { border-color: GrayText; color: GrayText; }
@@ -240,12 +239,12 @@
   .tog::after { background: CanvasText; }
   .tog:checked { background: Highlight; }
   .tog:checked::after { background: HighlightText; }
-  .field { border-bottom: 2px solid CanvasText; }
+  .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
   .pick::after { border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
-  .dots3 i { background: CanvasText; }
+  .sky i, .dots3 i { background: CanvasText; }
   .key { background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 1px CanvasText, 0 var(--rim) 0 CanvasText; }
 }

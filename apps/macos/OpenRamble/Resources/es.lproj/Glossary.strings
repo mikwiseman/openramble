@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Historial y grabaciones";
-"Search history & recordings" = "Buscar en el historial y las grabaciones";
+"Search history & recordings" = "Buscar en el historial";
 "Filter words or heard-as…" = "Filtrar palabras o variantes…";
 "No matching words" = "No hay palabras que coincidan";
 "Clear filter" = "Borrar filtro";
@@ -34,3 +34,21 @@
 "Screen recording, history, and file imports" = "Grabación de pantalla, historial e importación de archivos";
 "History, audio files, and Spotlight" = "Historial, archivos de audio y Spotlight";
 "Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Abre el historial para buscar en todos los dictados y grabaciones con %@, hacer clic en cualquier palabra para oír ese momento, conservar los dictados que quieras o soltar archivos M4A, MP3, WAV, MP4 y MOV para transcribirlos sin conexión. La búsqueda local con Spotlight es opcional y se activa en Ajustes.";
+"The active app changed." = "Cambió la app activa.";
+
+/* Paper onboarding, History and Voice Lock. */
+"Dictate into any text field on your Mac." = "Dicta en cualquier campo de texto de tu Mac.";
+"OpenRamble uses the microphone while you dictate or record." = "OpenRamble usa el micrófono mientras dictas o grabas.";
+"Click in a text field. Hold %@, speak, then let go." = "Haz clic en un campo de texto. Mantén pulsada la tecla %@, habla y suéltala.";
+"Choose a topic to see how it works." = "Elige un tema para ver cómo funciona.";
+"Set a shortcut in %@." = "Configura un atajo de teclado en %@.";
+"Voice Lock learns your voice on this Mac to filter out other voices." = "Voice Lock aprende a reconocer tu voz en este Mac para filtrar otras voces.";
+"Learning your voice · %@ / %@ s" = "Aprendiendo a reconocer tu voz · %@ de %@ s";
+"Your voice profile" = "Tu perfil de voz";
+"Saved only on this Mac." = "Solo se guarda en este Mac.";
+"Audio unavailable" = "Audio no disponible";
+"Your text and audio are saved on this Mac." = "El texto y el audio se guardan en este Mac.";
+"Try another search or filter." = "Prueba con otra búsqueda u otro filtro.";
+"Allow “%@” to access your microphone?" = "¿Permitir que %@ acceda al micrófono?";
+"Allow" = "Permitir";
+"Don’t Allow" = "No permitir";

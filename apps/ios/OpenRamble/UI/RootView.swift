@@ -44,8 +44,7 @@ struct RootView: View {
     }
 }
 
-/// The first screen: two words, one line, the download, and the red block
-/// already under the thumb. Pressing the block starts what it needs.
+/// After model removal the only primary action here is to download it again.
 struct SetupView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -57,11 +56,13 @@ struct SetupView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 8) {
-                    Text("say anything.")
+                    BrandMarkGlyph(size: 36)
+                        .padding(.bottom, 12)
+                    Text("Say anything.")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("The voice model is downloaded once and stays on this iPhone.")
+                    Text("Download once, then dictate offline.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
@@ -74,14 +75,8 @@ struct SetupView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize)
-            .fadesAtTop()
-
-            RecordBlock(recording: false) { setup.download() }
-                .accessibilityHint("Downloads the voice model.")
-                .padding(.top, 12)
-                .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Bauspiel.Palette.page)
@@ -101,7 +96,7 @@ struct SetupView: View {
     @ViewBuilder private var state: some View {
         switch setup.phase {
         case .checking, .removing, .ready:
-            WritingDots(dot: 6)
+            SignView(sign: .writing, size: 24)
                 .frame(height: Bauspiel.Size.controlWide)
                 .accessibilityLabel("Getting ready")
         case .absent:
@@ -109,8 +104,8 @@ struct SetupView: View {
                 // At the largest sizes the size takes its own line, rather
                 // than leaving the dot at the end of the first.
                 ViewThatFits(in: .horizontal) {
-                    Text("download · \(DownloadPace.size(setup.byteCount))")
-                    Text("download\n\(DownloadPace.size(setup.byteCount))")
+                    Text("Download · \(DownloadPace.size(setup.byteCount))")
+                    Text("Download\n\(DownloadPace.size(setup.byteCount))")
                 }
             }
             .buttonStyle(.ink)
@@ -119,8 +114,8 @@ struct SetupView: View {
             downloading(received: received, total: total)
         case .verifying:
             HStack(spacing: 8) {
-                WritingDots(dot: 6)
-                Text("getting ready")
+                SignView(sign: .writing, size: 24)
+                Text("Getting ready")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -133,7 +128,7 @@ struct SetupView: View {
                     .typeset(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("try again") { setup.download() }
+                Button("Try again") { setup.download() }
                     .buttonStyle(.ink)
                 if let detail {
                     FailureDetail(text: detail)
@@ -161,7 +156,7 @@ struct SetupView: View {
                 .accessibilityLabel("Voice model")
                 .accessibilityValue(spokenSizes(received, total, stalled: stalled))
                 if stalled {
-                    Text("waiting for the network")
+                    Text("Waiting for the network")
                         .typeset(Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else if let left = pace.left(total: total, at: now) {
@@ -184,9 +179,9 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var downloadActions: some View {
-        Button("cancel") { setup.cancel() }
+        Button("Cancel") { setup.cancel() }
             .buttonStyle(.quiet)
-        Button("how it works") { showsGuide = true }
+        Button("How It Works") { showsGuide = true }
             .buttonStyle(.quiet)
     }
 
@@ -213,7 +208,7 @@ struct FailureDetail: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Button(shown ? "hide details" : "details") { shown.toggle() }
+            Button(shown ? "Hide details" : "Details") { shown.toggle() }
                 .buttonStyle(.quiet)
             if shown {
                 Text(text)

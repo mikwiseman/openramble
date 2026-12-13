@@ -196,7 +196,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     func testProtectedTypingAloneDoesNotTurnTheKeyIntoACopy() async throws {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
         let state = try await takeThatWaitsUncopied(.targetChanged)
-        XCTAssertEqual(state.waitingWords?.cause, .notPasted)
+        XCTAssertEqual(state.waitingWords?.cause, .targetChanged)
         XCTAssertEqual(state.waitingWords?.action, .paste)
 
         await harness.inserter.setError(nil)

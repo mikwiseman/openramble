@@ -3,18 +3,17 @@ package com.waiwai.openramble.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +21,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -48,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
@@ -66,52 +67,7 @@ fun InkButton(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     enabled: Boolean = true,
-) {
-    val palette = BauspielPaletteCurrent
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val travel by animateDpAsState(
-        targetValue = if (pressed && enabled) Bauspiel.Motion.flatTravel else 0.dp,
-        animationSpec = tween(
-            durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
-            easing = if (pressed) Bauspiel.Motion.Curves.pressIn else Bauspiel.Motion.Curves.spring,
-        ),
-        label = "inkPress",
-    )
-    val bg = when {
-        !enabled -> Color.Transparent
-        pressed -> palette.ink3
-        else -> palette.ink
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .offset(y = travel)
-            .then(if (wide) Modifier.fillMaxWidth() else Modifier)
-            .defaultMinSize(
-                minWidth = Bauspiel.Size.buttonMinWidth,
-                minHeight = if (wide) Bauspiel.Size.controlWide else Bauspiel.Size.control,
-            )
-            .clip(BlockShape)
-            .background(bg)
-            .clickable(
-                enabled = enabled,
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = if (wide) 24.dp else Bauspiel.Size.buttonPadding),
-    ) {
-        Text(
-            text = labelCase(text),
-            style = Bauspiel.Typography.label.textStyle(),
-            color = if (enabled) palette.onInk else palette.grey,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
+) = PaperButton(text, onClick, modifier, wide, enabled, ButtonStyle.Ink)
 
 @Composable
 fun SoftButton(
@@ -120,52 +76,7 @@ fun SoftButton(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     enabled: Boolean = true,
-) {
-    val palette = BauspielPaletteCurrent
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val travel by animateDpAsState(
-        targetValue = if (pressed && enabled) Bauspiel.Motion.flatTravel else 0.dp,
-        animationSpec = tween(
-            durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
-            easing = if (pressed) Bauspiel.Motion.Curves.pressIn else Bauspiel.Motion.Curves.spring,
-        ),
-        label = "softPress",
-    )
-    val bg = when {
-        !enabled -> palette.soft.copy(alpha = 0.45f)
-        pressed -> palette.soft3
-        else -> palette.soft
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .offset(y = travel)
-            .then(if (wide) Modifier.fillMaxWidth() else Modifier)
-            .defaultMinSize(
-                minWidth = Bauspiel.Size.buttonMinWidth,
-                minHeight = if (wide) Bauspiel.Size.controlWide else Bauspiel.Size.control,
-            )
-            .clip(BlockShape)
-            .background(bg)
-            .clickable(
-                enabled = enabled,
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = if (wide) 24.dp else Bauspiel.Size.buttonPadding),
-    ) {
-        Text(
-            text = labelCase(text),
-            style = Bauspiel.Typography.label.textStyle(),
-            color = if (enabled) palette.ink else palette.grey,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
+) = PaperButton(text, onClick, modifier, wide, enabled, ButtonStyle.Soft)
 
 @Composable
 fun QuietButton(
@@ -173,25 +84,70 @@ fun QuietButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+) = PaperButton(text, onClick, modifier, false, enabled, ButtonStyle.Quiet)
+
+@Composable
+fun DangerButton(text: String, onClick: () -> Unit) =
+    PaperButton(text, onClick, Modifier, false, true, ButtonStyle.Danger)
+
+private enum class ButtonStyle { Ink, Soft, Quiet, Danger }
+
+// Animate the face inside its target. The finger and keyboard focus stay put.
+@Composable
+private fun Modifier.pressFace(pressed: Boolean): Modifier {
+    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return this
+    val amount by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(
+            durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
+            easing = Bauspiel.Motion.Curves.out,
+        ),
+        label = "buttonPress",
+    )
+    return scale(amount)
+}
+
+@Composable
+private fun Modifier.focusRing(interaction: MutableInteractionSource): Modifier {
+    val focused by interaction.collectIsFocusedAsState()
+    return if (focused) border(Bauspiel.Line.focusRing, BauspielPaletteCurrent.ink, CircleShape) else this
+}
+
+@Composable
+private fun PaperButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    wide: Boolean,
+    enabled: Boolean,
+    style: ButtonStyle,
 ) {
     val palette = BauspielPaletteCurrent
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val travel by animateDpAsState(
-        targetValue = if (pressed && enabled) Bauspiel.Motion.flatTravel else 0.dp,
-        animationSpec = tween(
-            durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
-            easing = if (pressed) Bauspiel.Motion.Curves.pressIn else Bauspiel.Motion.Curves.spring,
-        ),
-        label = "quietPress",
-    )
+    val bg = when {
+        !enabled -> Color.Transparent
+        style == ButtonStyle.Ink -> if (pressed) palette.ink3 else palette.ink
+        style == ButtonStyle.Danger -> palette.dangerTint
+        pressed -> palette.soft3
+        style == ButtonStyle.Soft -> palette.soft
+        else -> Color.Transparent
+    }
+    val fg = when {
+        !enabled -> palette.caption
+        style == ButtonStyle.Ink -> palette.onInk
+        style == ButtonStyle.Danger -> palette.danger
+        else -> palette.ink
+    }
+    val padding = when {
+        wide -> 24.dp
+        style == ButtonStyle.Quiet -> Bauspiel.Size.quietPadding
+        else -> Bauspiel.Size.buttonPadding
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .offset(y = travel)
-            .defaultMinSize(minHeight = Bauspiel.Size.control)
-            .clip(BlockShape)
-            .background(if (pressed && enabled) palette.soft2 else Color.Transparent)
+            .focusRing(interaction)
             .clickable(
                 enabled = enabled,
                 interactionSource = interaction,
@@ -199,26 +155,21 @@ fun QuietButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = Bauspiel.Size.quietPadding),
+            .pressFace(pressed && enabled)
+            .then(if (wide) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(
+                minWidth = if (style == ButtonStyle.Quiet) Bauspiel.Size.target else Bauspiel.Size.buttonMinWidth,
+                minHeight = if (wide) Bauspiel.Size.controlWide else Bauspiel.Size.control,
+            )
+            .background(bg, CircleShape)
+            .padding(horizontal = padding, vertical = 6.dp),
     ) {
-        Column(
-            modifier = Modifier.width(IntrinsicSize.Max),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = labelCase(text),
-                style = Bauspiel.Typography.label.textStyle(),
-                color = if (enabled) palette.ink else palette.grey,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(2.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Bauspiel.Line.quietUnderline)
-                    .background(if (enabled) palette.ink else Color.Transparent),
-            )
-        }
+        Text(
+            text = labelCase(text),
+            style = Bauspiel.Typography.label.textStyle(),
+            color = fg,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -234,15 +185,11 @@ fun IconBlock(
     val palette = BauspielPaletteCurrent
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val travel by animateDpAsState(
-        targetValue = if (pressed && enabled) Bauspiel.Motion.flatTravel else 0.dp,
-        animationSpec = tween(if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release),
-        label = "iconBlockPress",
-    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(Bauspiel.Size.target)
+            .focusRing(interaction)
             .clickable(
                 enabled = enabled,
                 interactionSource = interaction,
@@ -255,9 +202,9 @@ fun IconBlock(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .offset(y = travel)
+                .pressFace(pressed && enabled)
                 .size(Bauspiel.Size.iconBlock)
-                .clip(BlockShape)
+                .clip(CircleShape)
                 .background(if (pressed && enabled) palette.soft3 else palette.soft),
         ) {
             Icon(
@@ -281,16 +228,12 @@ fun CircleActionButton(
     val palette = BauspielPaletteCurrent
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val travel by animateDpAsState(
-        targetValue = if (pressed) Bauspiel.Motion.flatTravel else 0.dp,
-        animationSpec = tween(if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release),
-        label = "circlePress",
-    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .offset(y = travel)
             .size(diameter)
+            .focusRing(interaction)
+            .pressFace(pressed)
             .clip(CircleShape)
             .background(if (pressed) palette.soft3 else palette.soft)
             .clickable(
@@ -310,57 +253,24 @@ fun CircleActionButton(
     }
 }
 
-/**
- * The iconic red Bauspiel record/stop block with its 3D rim.
- * Circle (84dp, rim 6dp) when idle -> rounded square (72dp, radius 6dp, rim 5dp) while recording.
- */
+/** Recording changes the centre glyph, never the size or location of the target. */
 @Composable
 fun RecordBlock(
     recording: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentDesc: String? = null,
 ) {
-    val palette = BauspielPaletteCurrent
-    val description = contentDesc
-        ?: stringResource(if (recording) R.string.record_stop else R.string.record_start)
+    val description = stringResource(if (recording) R.string.record_stop else R.string.record_start)
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
 
-    val side by animateDpAsState(
-        targetValue = if (recording) Bauspiel.Size.stop else Bauspiel.Size.record,
-        animationSpec = tween(Bauspiel.Motion.Ms.move, easing = Bauspiel.Motion.Curves.spring),
-        label = "recordSide",
-    )
-    val corner by animateDpAsState(
-        targetValue = if (recording) Bauspiel.Size.stopRadius else Bauspiel.Size.record / 2,
-        animationSpec = tween(Bauspiel.Motion.Ms.move, easing = Bauspiel.Motion.Curves.spring),
-        label = "recordCorner",
-    )
-    val rim by animateDpAsState(
-        targetValue = if (recording) Bauspiel.Size.stopRim else Bauspiel.Size.recordRim,
-        animationSpec = tween(Bauspiel.Motion.Ms.move, easing = Bauspiel.Motion.Curves.spring),
-        label = "recordRim",
-    )
-    val faceOffset by animateDpAsState(
-        targetValue = if (pressed && enabled) rim else 0.dp,
-        animationSpec = tween(
-            durationMillis = if (pressed) Bauspiel.Motion.Ms.press else Bauspiel.Motion.Ms.release,
-            easing = if (pressed) Bauspiel.Motion.Curves.pressIn else Bauspiel.Motion.Curves.spring,
-        ),
-        label = "recordPress",
-    )
-    val shape = RoundedCornerShape(corner)
-    val outerHeight = Bauspiel.Size.record + Bauspiel.Size.recordRim
-
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(width = Bauspiel.Size.record, height = outerHeight)
+            .size(Bauspiel.Size.record)
+            .focusRing(interaction)
             .clickable(
-                enabled = enabled,
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
@@ -371,22 +281,31 @@ fun RecordBlock(
             )
             .semantics { contentDescription = description },
     ) {
-        // 3D rim below face
-        Box(
-            modifier = Modifier
-                .offset(y = rim)
-                .size(side)
-                .clip(shape)
-                .background(palette.redRim),
-        )
-        // Top face
-        Box(
-            modifier = Modifier
-                .offset(y = faceOffset)
-                .size(side)
-                .clip(shape)
-                .background(palette.red),
-        )
+        RecordFace(recording, Modifier.pressFace(pressed))
+    }
+}
+
+@Composable
+internal fun RecordFace(
+    recording: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = Bauspiel.Size.recordFace,
+) {
+    val palette = BauspielPaletteCurrent
+    Box(
+        modifier = modifier.size(size).background(if (recording) palette.live else palette.ink, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (recording) {
+            Box(Modifier.size(size * .375f).background(palette.page, RoundedCornerShape(size / 16)))
+        } else {
+            Icon(
+                painterResource(R.drawable.ic_launcher_monochrome),
+                contentDescription = null,
+                tint = palette.onInk,
+                modifier = Modifier.size(size),
+            )
+        }
     }
 }
 
@@ -403,60 +322,48 @@ fun FieldBlock(
 ) {
     val palette = BauspielPaletteCurrent
     var focused by remember { mutableStateOf(false) }
-    val lineColor by animateColorAsState(
-        targetValue = if (focused) palette.ink else palette.grey,
-        animationSpec = tween(Bauspiel.Motion.Ms.quick),
-        label = "fieldLineColor",
-    )
-    val lineHeight by animateDpAsState(
-        targetValue = if (focused) Bauspiel.Line.fieldFocus else Bauspiel.Line.field,
-        animationSpec = tween(Bauspiel.Motion.Ms.quick),
-        label = "fieldLineHeight",
-    )
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = singleLine,
-            maxLines = maxLines,
-            textStyle = Bauspiel.Typography.body.contentStyle().copy(color = palette.ink),
-            cursorBrush = SolidColor(palette.ink),
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused }
-                .padding(vertical = 10.dp),
-            decorationBox = { inner ->
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        textStyle = Bauspiel.Typography.body.contentStyle().copy(color = palette.ink),
+        cursorBrush = SolidColor(palette.ink),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = placeholder },
+        decorationBox = { inner ->
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .defaultMinSize(minHeight = Bauspiel.Size.control)
+                    .background(palette.card, BlockShape)
+                    .border(
+                        if (focused) Bauspiel.Line.focusRing else 1.dp,
+                        if (focused) palette.ink else palette.edge,
+                        BlockShape,
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.grey,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = palette.caption,
                     )
                 }
                 inner()
-            },
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(lineHeight)
-                .background(lineColor),
-        )
-    }
+            }
+        },
+    )
 }
 
+// The labelled settings row owns the single switch action and its state.
 @Composable
-fun BauspielSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    contentDesc: String = "",
-) {
+fun BauspielSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     val palette = BauspielPaletteCurrent
     val trackColor by animateColorAsState(
         targetValue = if (checked) palette.ink else palette.soft,
@@ -475,21 +382,15 @@ fun BauspielSwitch(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .size(Bauspiel.Size.switchWidth, Bauspiel.Size.switchHeight)
-            .clip(BlockShape)
-            .background(trackColor)
-            .clickable(
-                role = Role.Switch,
-                onClick = { onCheckedChange(!checked) },
-            )
-            .semantics { if (contentDesc.isNotEmpty()) contentDescription = contentDesc }
+            .background(trackColor, CircleShape)
+            .border(1.dp, if (checked) palette.ink else palette.edge, CircleShape)
             .padding(Bauspiel.Size.switchInset),
     ) {
         Box(
             modifier = Modifier
                 .offset(x = knobX)
                 .size(knobSize)
-                .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                .background(if (checked) palette.onInk else palette.page),
+                .background(if (checked) palette.onInk else palette.grey, CircleShape),
         )
     }
 }
@@ -516,7 +417,7 @@ fun BauspielSegment(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .height(Bauspiel.Size.segment)
+                    .defaultMinSize(minHeight = Bauspiel.Size.target)
                     .clip(BlockShape)
                     .background(if (selected) palette.page else Color.Transparent)
                     .then(
@@ -526,47 +427,41 @@ fun BauspielSegment(
                             Modifier
                         },
                     )
-                    .clickable(role = Role.Tab) { onSelect(idx) }
+                    .selectable(selected = selected, role = Role.Tab) { onSelect(idx) }
                     .padding(horizontal = Bauspiel.Size.segmentPadding),
             ) {
                 Text(
                     text = labelCase(label),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = if (selected) palette.ink else palette.grey,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
     }
 }
 
-/**
- * Discrete Bauspiel progress blocks: fill left-to-right in blue, turning grey if stalled.
- */
 @Composable
 fun ProgressBlocks(
     fraction: Float,
     modifier: Modifier = Modifier,
-    count: Int = 10,
     stalled: Boolean = false,
 ) {
     val palette = BauspielPaletteCurrent
     val clamped = fraction.coerceIn(0f, 1f)
-    val filled = (clamped * count).toInt()
-    val fillColor = if (stalled) palette.grey else palette.blue
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(Bauspiel.Size.progressGap),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        modifier = modifier
+            .width(196.dp)
+            .height(4.dp)
+            .progressSemantics(clamped)
+            .clip(CircleShape)
+            .background(palette.divider),
     ) {
-        for (i in 0 until count) {
-            Box(
-                modifier = Modifier
-                    .size(Bauspiel.Size.progressBlock)
-                    .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                    .background(if (i < filled) fillColor else palette.soft3),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .height(4.dp)
+                .fillMaxWidth(clamped)
+                .background(if (stalled) palette.grey else palette.ink),
+        )
     }
 }

@@ -22,6 +22,7 @@ struct IOSOnboardingFlowView: View {
     @Environment(TakeStore.self) private var store
     @Environment(ModelSetup.self) private var setup
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var step: IOSOnboardingStep
@@ -54,13 +55,20 @@ struct IOSOnboardingFlowView: View {
             topBar
             GeometryReader { proxy in
                 ScrollView {
-                    stepContent
-                        .padding(.horizontal, Page.margin)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: proxy.size.height)
+                    VStack(spacing: 16) {
+                        stepContent
+                        // A long hint at accessibility sizes can take up the
+                        // entire viewport. Keep only the action pinned.
+                        if dynamicTypeSize.isAccessibilitySize, footnote != nil {
+                            actionNote
+                        }
+                    }
+                    .padding(.horizontal, Page.margin)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: proxy.size.height)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.automatic)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
             }
@@ -164,12 +172,15 @@ struct IOSOnboardingFlowView: View {
     // MARK: - Around every step
 
     private var topBar: some View {
-        ZStack {
+        let layout = dynamicTypeSize.isAccessibilitySize && step.hasPrevious
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(ZStackLayout())
+        return layout {
             HStack(spacing: 4) {
                 ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
-                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    Capsule()
                         .fill(candidate == step ? Bauspiel.Palette.ink : candidate.rawValue < step.rawValue ? Bauspiel.Palette.grey : Bauspiel.Palette.soft3)
-                        .frame(width: candidate == step ? 16 : 8, height: 8)
+                        .frame(width: candidate == step ? 18 : 6, height: 6)
                 }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: step)
@@ -178,13 +189,13 @@ struct IOSOnboardingFlowView: View {
 
             HStack {
                 if step.hasPrevious {
-                    Button("back") { back() }
+                    Button("Back") { back() }
                         .buttonStyle(.quiet)
                         .disabled(dictation.isRecording)
                 }
                 Spacer()
                 if IOSOnboardingPolicy.offersSkip(step: step, conditions: conditions) {
-                    Button("skip") { skip() }
+                    Button("Skip") { skip() }
                         .buttonStyle(.quiet)
                         .disabled(dictation.isRecording)
                 }
@@ -195,21 +206,17 @@ struct IOSOnboardingFlowView: View {
         .padding(.top, 4)
     }
 
-    /// The one button that matters on each screen, and under it why it is
-    /// dead or what it costs.
+    /// Explain an unavailable action or download size beside the button.
     private var footer: some View {
         VStack(spacing: 8) {
             Button(primaryTitle) { primary() }
                 .buttonStyle(.inkWide)
+                .minimumScaleFactor(0.7)
                 .disabled(blockReason != nil)
                 .accessibilityHint(blockReason ?? "")
-            Text(footnote ?? " ")
-                .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(footnote == nil)
+            if !dynamicTypeSize.isAccessibilitySize {
+                actionNote
+            }
         }
         .padding(.horizontal, Page.margin)
         .padding(.top, 8)
@@ -217,10 +224,20 @@ struct IOSOnboardingFlowView: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: footnote)
     }
 
+    private var actionNote: some View {
+        Text(footnote ?? " ")
+            .typeset(Bauspiel.Typography.note)
+            .foregroundStyle(Bauspiel.Palette.grey)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(footnote == nil)
+    }
+
     private var primaryTitle: String {
         switch step {
         case .setup: return setupAction.title(downloadSize: downloadSize)
-        case .keyboard where !keyboardReady: return String(localized: "open settings")
+        case .keyboard where !keyboardReady: return String(localized: "Open Settings")
         default: return step.primaryTitle(model: modelProgress, downloadSize: downloadSize)
         }
     }
@@ -249,12 +266,14 @@ struct IOSOnboardingFlowView: View {
                 Text(verbatim: "OpenRamble")
                     .typeset(Bauspiel.Typography.heading)
                     .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             }
             .accessibilityElement(children: .combine)
 
             Spacer(minLength: 24)
 
-            Text("tap, speak, tap again")
+            Text("Tap, speak, tap again")
                 .typeset(Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
@@ -262,7 +281,7 @@ struct IOSOnboardingFlowView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Talk instead of typing, in any app on your iPhone.")
+            Text("Turn your voice into text.")
                 .typeset(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -274,7 +293,7 @@ struct IOSOnboardingFlowView: View {
 
             Spacer(minLength: 24)
 
-            promise(text: String(localized: "Speech is recognized on this iPhone. OpenRamble goes online only to download the voice model."))
+            promise(text: String(localized: "Your recordings stay on this iPhone."))
         }
     }
 
@@ -323,7 +342,7 @@ struct IOSOnboardingFlowView: View {
             // says so, so nobody wonders whether it started.
             if task == .microphone, let line = modelLine {
                 HStack(spacing: 8) {
-                    WritingDots(dot: 4)
+                    SignView(sign: .writing, size: 16)
                     Text(line)
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
@@ -341,9 +360,9 @@ struct IOSOnboardingFlowView: View {
     private var modelLine: String? {
         switch setup.phase {
         case let .downloading(received, total):
-            return String(localized: "voice model · \(DownloadPace.sizes(received: received, total: total))")
+            return String(localized: "Voice model · \(DownloadPace.sizes(received: received, total: total))")
         case .verifying:
-            return String(localized: "voice model · \(String(localized: "getting ready"))")
+            return String(localized: "Voice model · \(String(localized: "Getting ready"))")
         default:
             return nil
         }
@@ -353,7 +372,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             if microphone == .denied {
                 StepHeader(
-                    title: "turn the microphone on",
+                    title: "Turn the microphone on",
                     subtitle: "iOS has the microphone turned off for OpenRamble. Turn it on in Settings, then come back."
                 )
                 SettingsSwitchPicture(
@@ -364,7 +383,7 @@ struct IOSOnboardingFlowView: View {
             } else {
                 let question = MicrophoneQuestion.current()
                 StepHeader(
-                    title: "first, your microphone",
+                    title: "First, your microphone",
                     subtitle: "OpenRamble listens only while you record."
                 )
                 MicrophoneAlertPicture(question: question, message: Self.microphonePurpose)
@@ -376,7 +395,7 @@ struct IOSOnboardingFlowView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 14)
             }
-            promise(tool: "ic-microphone", text: String(localized: "Your voice becomes text on this iPhone. It is never sent anywhere."))
+            promise(tool: "ic-microphone", text: String(localized: "Your recordings stay on this iPhone."))
                 .padding(.top, 18)
             Spacer(minLength: 0)
         }
@@ -392,10 +411,10 @@ struct IOSOnboardingFlowView: View {
     private var voiceTask: some View {
         VStack(spacing: 0) {
             StepHeader(
-                title: "almost there",
+                title: "Almost there",
                 subtitle: modelProgress == .downloading || modelProgress == .verifying
                     ? "The voice model is finishing its download. This happens once."
-                    : "OpenRamble needs its voice model to understand you. It downloads once and then works without the internet."
+                    : "Download once, then dictate offline."
             )
             modelStatus
                 .padding(.top, 28)
@@ -415,7 +434,7 @@ struct IOSOnboardingFlowView: View {
                         .typeset(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                     if stalled {
-                        Text("waiting for the network")
+                        Text("Waiting for the network")
                             .typeset(Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.ink)
                     } else if let left = pace.left(total: total, at: now) {
@@ -433,8 +452,8 @@ struct IOSOnboardingFlowView: View {
             }
         case .checking, .verifying, .removing:
             HStack(spacing: 8) {
-                WritingDots(dot: 6)
-                Text("getting ready")
+                SignView(sign: .writing, size: 24)
+                Text("Getting ready")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -460,7 +479,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             SignView(sign: .done, size: 40)
                 .padding(.bottom, 18)
-            StepHeader(title: "everything is set", subtitle: "Next: your first take.")
+            StepHeader(title: "Everything is set", subtitle: "Next: your first take.")
         }
     }
 
@@ -468,7 +487,7 @@ struct IOSOnboardingFlowView: View {
 
     private var tryIt: some View {
         VStack(spacing: 16) {
-            StepHeader(title: "now say something", subtitle: "Tap the red block, talk, then tap it again.")
+            StepHeader(title: "Now say something", subtitle: "Tap Record to start. Tap Stop to finish.")
 
             VStack(alignment: .leading, spacing: 8) {
                 trialState
@@ -491,7 +510,7 @@ struct IOSOnboardingFlowView: View {
             // The meter's place is kept while it is hidden, so the block
             // stays under the finger that taps it again.
             VStack(spacing: 12) {
-                LiveSkyline(levels: dictation.levels)
+                LiveSkyline(levels: dictation.levels, live: dictation.isRecording, showsLabel: false)
                     .opacity(dictation.isRecording ? 1 : 0)
                     .accessibilityHidden(!dictation.isRecording)
                 RecordBlock(recording: dictation.isRecording) {
@@ -507,21 +526,20 @@ struct IOSOnboardingFlowView: View {
         HStack(spacing: 8) {
             if dictation.isRecording {
                 SignView(sign: .listening, size: 16)
-                stateWord("listening")
+                stateWord("Listening")
             } else if let take = activeTrialTake, take.state == .writing {
-                WritingDots(dot: 4)
-                stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
+                WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
             } else if trialSucceeded {
                 SignView(sign: .done, size: 16)
-                    .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                stateWord("it works")
+                    .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                stateWord("It works")
             } else if activeTrialTake?.state == .silent {
-                stateWord("nothing heard", grey: true)
+                stateWord("No speech detected", grey: true)
             } else if case .some(.failed) = activeTrialTake?.state {
                 SignView(sign: .needsYou, size: 16)
-                stateWord("not written")
+                stateWord("Couldn’t transcribe")
             } else {
-                stateWord("try saying", grey: true)
+                stateWord("Try saying", grey: true)
             }
         }
         .frame(minHeight: 20)
@@ -576,8 +594,8 @@ struct IOSOnboardingFlowView: View {
                 SignView(sign: .done, size: 40)
                     .padding(.bottom, 18)
                 StepHeader(
-                    title: "the keyboard is ready",
-                    subtitle: "In any app, touch and hold 🌐 and choose OpenRamble. Then tap its red block and talk."
+                    title: "The keyboard is ready",
+                    subtitle: "In any app, touch and hold 🌐 and choose OpenRamble. Then tap Speak and talk."
                 )
                 if visitedKeyboardSettings {
                     keyboardTrialField
@@ -588,26 +606,27 @@ struct IOSOnboardingFlowView: View {
         } else {
             VStack(spacing: 0) {
                 StepHeader(
-                    title: "now, in any app",
-                    subtitle: "The OpenRamble keyboard writes your words wherever you type: Messages, Mail, Notes and every other app."
+                    title: "Set up the keyboard",
+                    subtitle: "Dictate in Messages, Mail and Notes."
                 )
                 if visitedKeyboardSettings {
                     keyboardTrialField
                         .padding(.top, 20)
+                } else {
+                    SettingsSwitchPicture(
+                        rows: ["OpenRamble", String(localized: "Allow Full Access")],
+                        spoken: String(localized: "In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access.")
+                    )
+                    .padding(.top, 20)
                 }
-                SettingsSwitchPicture(
-                    rows: ["OpenRamble", String(localized: "Allow Full Access")],
-                    spoken: String(localized: "In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access.")
-                )
-                .padding(.top, 20)
                 VStack(alignment: .leading, spacing: 10) {
-                    numbered(1, String(localized: "Tap “open settings” below."))
+                    numbered(1, String(localized: "Tap “Open Settings” below."))
                     numbered(2, String(localized: "Tap Keyboards."))
                     numbered(3, String(localized: "Turn on OpenRamble, then Allow Full Access."))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 20)
-                promise(tool: "ic-key", text: String(localized: "Full Access lets the keyboard hear you. It has no network code, so nothing you type or say leaves this iPhone."))
+                promise(tool: "ic-key", text: String(localized: "Full Access lets the keyboard use the voice model and recent takes on this iPhone."))
                     .padding(.top, 18)
                 Spacer(minLength: 0)
             }
@@ -619,29 +638,24 @@ struct IOSOnboardingFlowView: View {
     /// an overlay is cut to the field's one line; the whole block focuses it.
     private var keyboardTrialField: some View {
         let hint = Text("Tap here, then touch and hold 🌐 and choose OpenRamble.")
-        return ZStack(alignment: .topLeading) {
-            hint
-                .typeset(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .fixedSize(horizontal: false, vertical: true)
-                .opacity(keyboardTrial.isEmpty ? 1 : 0)
-                .accessibilityHidden(true)
-            TextField(text: $keyboardTrial, prompt: Text(verbatim: ""), axis: .vertical) { hint }
-                .typeset(Bauspiel.Typography.body)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1...5)
-                .focused($keyboardTrialFocused)
+        return FieldBlock(focused: keyboardTrialFocused) {
+            ZStack(alignment: .topLeading) {
+                hint
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(keyboardTrial.isEmpty ? 1 : 0)
+                    .accessibilityHidden(true)
+                TextField(text: $keyboardTrial, prompt: Text(verbatim: ""), axis: .vertical) { hint }
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1...5)
+                    .focused($keyboardTrialFocused)
+            }
+            .padding(.vertical, 12)
         }
-        .padding(14)
-        .contentShape(Rectangle())
+        .contentShape(.rect)
         .onTapGesture { keyboardTrialFocused = true }
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Bauspiel.Palette.ink)
-                .frame(height: keyboardTrialFocused ? Bauspiel.Line.fieldFocus : Bauspiel.Line.field)
-                .padding(.horizontal, 2)
-        }
     }
 
     private func numbered(_ number: Int, _ text: String) -> some View {
@@ -664,7 +678,7 @@ struct IOSOnboardingFlowView: View {
 
     private var tour: some View {
         VStack(spacing: 16) {
-            StepHeader(title: "and there’s more", subtitle: "A quick look at the rest. All of it runs on this iPhone.")
+            StepHeader(title: "And there’s more", subtitle: "A quick look at the rest. All of it runs on this iPhone.")
 
             ZStack(alignment: .topLeading) {
                 // Every topic's words, unseen, hold the height of the longest,
@@ -713,7 +727,7 @@ struct IOSOnboardingFlowView: View {
 
             Spacer(minLength: 0)
 
-            Button("open the full guide") {
+            Button("Open the full guide") {
                 tourPlaysByItself = false
                 showsGuide = true
             }
@@ -785,10 +799,10 @@ struct IOSOnboardingFlowView: View {
     private var ready: some View {
         VStack(spacing: 0) {
             StepHeader(
-                title: "you’re all set",
-                subtitle: "Tap the red block and talk, here or on the OpenRamble keyboard in any app."
+                title: "You’re all set",
+                subtitle: "Tap Record to start. Tap Stop to finish."
             )
-            Text("four signs, four meanings")
+            Text("Four signs, four meanings")
                 .typeset(Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -917,7 +931,7 @@ private struct SetupTracker: View {
                 HStack(spacing: 6) {
                     if isDone {
                         SignView(sign: .done, size: 14)
-                            .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                     } else {
                         RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
                             .fill(isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
@@ -937,7 +951,7 @@ private struct SetupTracker: View {
                 )
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(task.title)
-                .accessibilityValue(isDone ? String(localized: "done") : "")
+                .accessibilityValue(isDone ? String(localized: "Done") : "")
                 .accessibilityAddTraits(isCurrent ? .isSelected : [])
             }
         }
@@ -957,11 +971,11 @@ enum IOSFeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .dictation: return String(localized: "dictation")
-        case .everywhere: return String(localized: "any app")
-        case .playbackAndNotes: return String(localized: "voice notes")
-        case .rewriteAndMac: return String(localized: "rewrite and Mac")
-        case .privacy: return String(localized: "privacy")
+        case .dictation: return String(localized: "Dictation")
+        case .everywhere: return String(localized: "Any app")
+        case .playbackAndNotes: return String(localized: "Voice notes")
+        case .rewriteAndMac: return String(localized: "Rewrite and Mac")
+        case .privacy: return String(localized: "Privacy")
         }
     }
 }
@@ -988,7 +1002,7 @@ struct IOSFeatureGuideSheet: View {
             .background(Bauspiel.Palette.page)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("how it works")
+                    Text("How It Works")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -1043,10 +1057,10 @@ struct IOSFeatureGuideContent: View {
 
     private var dictationCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "live words") {
+            IOSGuideCard(title: "Live words") {
                 IOSGuideRow(
                     title: "Words appear while you speak",
-                    detail: "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece."
+                    detail: "Press the record button and talk. Confirmed words appear as you speak, and long recordings write piece by piece."
                 )
                 IOSGuideRow(
                     title: "Keeps listening when locked",
@@ -1065,19 +1079,19 @@ struct IOSFeatureGuideContent: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Switcher(
-                    options: [(false, String(localized: "said")), (true, String(localized: "written"))],
+                    options: [(false, String(localized: "Said")), (true, String(localized: "Written"))],
                     selection: $showCleaned,
                     label: "Comparison"
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
                     iosExampleBox(
-                        label: "correction",
+                        label: "Correction",
                         raw: String(localized: "Um, let's meet Tuesday, scratch that, let's meet Wednesday."),
                         cleaned: String(localized: "Let's meet Wednesday.")
                     )
                     iosExampleBox(
-                        label: "email address",
+                        label: "Email address",
                         raw: String(localized: "Send it to john dot smith at example dot com."),
                         cleaned: String(localized: "Send it to john.smith@example.com.")
                     )
@@ -1090,7 +1104,7 @@ struct IOSFeatureGuideContent: View {
                 }
             }
 
-            IOSGuideCard(title: "spoken commands") {
+            IOSGuideCard(title: "Spoken commands") {
                 IOSGuideRow(
                     title: "“Scratch that” or “отмени последнее”",
                     detail: "Removes the phrase or sentence you said right before it."
@@ -1139,18 +1153,18 @@ struct IOSFeatureGuideContent: View {
 
     private var playbackAndNotesCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "playback") {
+            IOSGuideCard(title: "Playback") {
                 IOSGuideRow(
                     title: "Tap any word to hear it",
                     detail: "Every take keeps its recording. Open a take and tap any word to jump playback straight to that moment."
                 )
                 IOSGuideRow(
                     title: "Search your history and Spotlight",
-                    detail: "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight."
+                    detail: "Press search beside the record button to find any word you said. In Settings, you can also show your takes in Spotlight."
                 )
             }
 
-            IOSGuideCard(title: "voice messages") {
+            IOSGuideCard(title: "Voice messages") {
                 IOSGuideRow(
                     title: "Share from Telegram, WhatsApp, or Files",
                     detail: "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File."
@@ -1167,7 +1181,7 @@ struct IOSFeatureGuideContent: View {
 
     private var rewriteAndMacCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "rewrite") {
+            IOSGuideCard(title: "Rewrite") {
                 IOSGuideRow(
                     title: "Rewrite or summarize any take",
                     detail: "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
@@ -1178,7 +1192,7 @@ struct IOSFeatureGuideContent: View {
                 )
             }
 
-            IOSGuideCard(title: "words and Mac") {
+            IOSGuideCard(title: "Words and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
                     detail: "Teach custom names and spoken triggers in Settings, under Your Words. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
@@ -1194,7 +1208,7 @@ struct IOSFeatureGuideContent: View {
     // MARK: - Topic 5: Privacy
 
     private var privacyCards: some View {
-        IOSGuideCard(title: "zero cloud") {
+        IOSGuideCard(title: "Zero cloud") {
             IOSGuideRow(
                 title: "Everything stays on this iPhone",
                 detail: "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry."
@@ -1215,7 +1229,7 @@ struct IOSFeatureGuideContent: View {
 private struct IOSKeyboardSetupCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("the keyboard")
+            Text("The keyboard")
                 .typeset(Bauspiel.Typography.heading)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -1232,7 +1246,7 @@ private struct IOSKeyboardSetupCard: View {
                 numberedStep(4, "Open OpenRamble in the list and turn on Allow Full Access.")
             }
 
-            Text("iOS requires Allow Full Access so the keyboard can hand off audio to the OpenRamble app on this iPhone. The keyboard has no network code.")
+            Text("Full Access lets the keyboard use the voice model and recent takes on this iPhone.")
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1240,7 +1254,7 @@ private struct IOSKeyboardSetupCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
 
-            Button("open settings") {
+            Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     UIApplication.shared.open(url)
                 }
@@ -1269,7 +1283,7 @@ private struct IOSKeyboardSetupCard: View {
 /// Action button, Control Center, Dynamic Island, and Siri.
 private struct IOSQuickTriggersCard: View {
     var body: some View {
-        IOSGuideCard(title: "from anywhere") {
+        IOSGuideCard(title: "From anywhere") {
             IOSGuideRow(
                 title: "Action button",
                 detail: "Open iOS Settings, tap Action Button, choose Controls, and pick Dictate to start recording with one press."

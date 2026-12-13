@@ -109,9 +109,9 @@ struct TranscriptView: View {
         return MeetingTranscriptFormatter.defaultNames[section.channel] ?? section.channel.rawValue
     }
 
-    /// Red is your voice; every other speaker is told apart by name.
+    /// Recorded speech uses the speaker name and neutral ink.
     private func speakerColor(for section: TranscriptSection) -> Color {
-        section.channel == .microphone ? Bauspiel.Palette.red : Bauspiel.Palette.ink
+        section.channel == .microphone ? Bauspiel.Palette.ink : Bauspiel.Palette.caption
     }
 }
 
@@ -304,7 +304,7 @@ struct ImportStatusLine: View {
             if let fraction {
                 BlockProgress(fraction: fraction)
             } else {
-                WritingDots()
+                WritingSign()
             }
             Text(text)
                 .font(.detail.weight(.medium))

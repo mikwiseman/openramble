@@ -38,7 +38,7 @@ struct TakeView: View {
         if let take = store.take(id) {
             page(take)
         } else {
-            Text("deleted")
+            Text("Deleted")
                 .typeset(Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -145,8 +145,8 @@ struct TakeView: View {
     ) -> some View {
         if workingIntelligence {
             bannerRow {
-                WritingDots(dot: 4)
-                Text("working on this iPhone")
+                SignView(sign: .writing, size: 16)
+                Text("Working on this iPhone")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 0)
@@ -158,7 +158,7 @@ struct TakeView: View {
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
-                Button("try again") {
+                Button("Try again") {
                     Task { await dictation.retryContinuation(take.id) }
                 }
                 .buttonStyle(.quiet)
@@ -170,7 +170,7 @@ struct TakeView: View {
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
-                Button("original") {
+                Button("Original") {
                     text = original
                     previousBeforeRewrite = nil
                     save()
@@ -216,9 +216,9 @@ struct TakeView: View {
 
     @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            let facts = continuing ? [String(localized: "continuing")] : details(take)
+            let facts = continuing ? [String(localized: "Continuing")] : details(take)
             VStack(spacing: 0) {
-                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()).lowercased())
+                Text(take.recordedAt.formatted(.dateTime.weekday(.wide).hour().minute()))
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 // Where the line is too long for the bar, as in Greek or
@@ -247,8 +247,8 @@ struct TakeView: View {
                 }
             }
         }
-        if let audio = store.audioURL(for: take) {
-            ToolbarItem(placement: .bottomBar) {
+        ToolbarItemGroup(placement: .bottomBar) {
+            if let audio = store.audioURL(for: take) {
                 Button {
                     player.toggle(audio)
                 } label: {
@@ -259,10 +259,7 @@ struct TakeView: View {
                     }
                 }
             }
-        }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        if dictation.canContinue(take) {
-            ToolbarItem(placement: .bottomBar) {
+            if dictation.canContinue(take) {
                 Button {
                     startContinuing(take)
                 } label: {
@@ -275,10 +272,10 @@ struct TakeView: View {
                 .accessibilityLabel("Continue recording")
                 .accessibilityHint("Records more audio onto the end of this take.")
             }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
         }
-        ToolbarItemGroup(placement: .bottomBar) {
-            if take.hasWords {
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        if take.hasWords {
+            ToolbarItem(placement: .bottomBar) {
                 Button {
                     var current = take
                     current.text = text
@@ -299,7 +296,13 @@ struct TakeView: View {
                         }
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(Bauspiel.Palette.ink)
+                .foregroundStyle(Bauspiel.Palette.onInk)
             }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
             if take.hasWords || store.audioURL(for: take) != nil {
                 Button {
                     openShare(take)
@@ -339,8 +342,7 @@ struct TakeView: View {
                         }
                         .disabled(workingIntelligence)
                     }
-                    // Delete is an ink word: red here means your voice, never danger.
-                    Button { confirmsDelete = true } label: {
+                    Button(role: .destructive) { confirmsDelete = true } label: {
                         Label { Text("Delete") } icon: { Tool.image("ic-delete") }
                     }
                 }
@@ -349,12 +351,13 @@ struct TakeView: View {
             }
             // Asked where the question was asked: at the button, by the thumb.
             .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take") {
+                Button("Delete Take", role: .destructive) {
                     player.stop()
                     dictation.delete(id)
                     dismiss()
                 }
             } message: {
+                Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
                 Text("Its words and its recording are removed from this iPhone.")
             }
             .confirmationDialog("Write this take again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
@@ -413,13 +416,7 @@ struct TakeView: View {
             case .writing:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            WritingDots(dot: 4)
-                            Text(WritingLine.label(for: dictation.progress[take.id]))
-                                .typeset(Bauspiel.Typography.smallLabel)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .combine)
+                        WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
                                 .typeset(WordsSize.for(draft).role)
@@ -433,7 +430,7 @@ struct TakeView: View {
                 }
             case .silent:
                 status {
-                    Text("nothing heard")
+                    Text("No speech detected")
                         .typeset(Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.grey)
                     Text("No words were heard in this recording.")
@@ -444,7 +441,7 @@ struct TakeView: View {
                 status {
                     HStack(spacing: 8) {
                         SignView(sign: .needsYou, size: 20)
-                        Text("not written")
+                        Text("Couldn’t transcribe")
                             .typeset(Bauspiel.Typography.heading)
                             .foregroundStyle(Bauspiel.Palette.ink)
                     }
@@ -452,7 +449,7 @@ struct TakeView: View {
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("try again") { Task { await dictation.write(take.id) } }
+                    Button("Try again") { Task { await dictation.write(take.id) } }
                         .buttonStyle(.ink)
                         .padding(.top, 8)
                 }
@@ -613,7 +610,7 @@ struct TakeView: View {
         if speakerCount > 1 {
             parts.append(String(localized: "\(speakerCount) speakers"))
         }
-        if take.source == .file { parts.append(String(localized: "from a file")) }
+        if take.source == .file { parts.append(String(localized: "From a file")) }
         if let seconds = take.writtenIn, take.state == .written {
             let took = Duration.milliseconds(Int((seconds * 1000).rounded())).formatted(
                 .units(allowed: [.seconds], width: .condensedAbbreviated, fractionalPart: .show(length: 1)))
@@ -653,14 +650,6 @@ private struct ContinuationReader: View {
                         Text(LivePage.words(settled: settled, tentative: tentative))
                             .typeset(role)
                             .inItsOwnDirection(settled + tentative)
-                    } else {
-                        HStack(spacing: 8) {
-                            SignView(sign: .listening, size: 16)
-                            Text("listening")
-                                .typeset(Bauspiel.Typography.smallLabel)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                        .accessibilityElement(children: .combine)
                     }
                     Color.clear
                         .frame(height: 1)
@@ -702,13 +691,7 @@ private struct ContinuationWritingReader: View {
                         .inItsOwnDirection(existing)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        WritingDots(dot: 4)
-                        Text(progressLabel)
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    }
-                    .accessibilityElement(children: .combine)
+                    WritingStatus(title: progressLabel)
                     if let draft, !draft.isEmpty {
                         Text(draft)
                             .typeset(role)
@@ -978,7 +961,7 @@ private struct TakeSummarySheet: View {
                 VStack(alignment: .leading, spacing: 28) {
                     if !summary.overview.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            heading("overview")
+                            heading("Overview")
                             Text(summary.overview)
                                 .typeset(Bauspiel.Typography.words)
                                 .foregroundStyle(Bauspiel.Palette.ink)
@@ -986,9 +969,9 @@ private struct TakeSummarySheet: View {
                                 .inItsOwnDirection(summary.overview)
                         }
                     }
-                    bulletSection("decisions", items: summary.decisions)
-                    bulletSection("action items", items: summary.actionItems)
-                    bulletSection("open questions", items: summary.openQuestions)
+                    bulletSection("Decisions", items: summary.decisions)
+                    bulletSection("Action items", items: summary.actionItems)
+                    bulletSection("Open questions", items: summary.openQuestions)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, TakeView.margin)
@@ -998,7 +981,7 @@ private struct TakeSummarySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("summary")
+                    Text("Summary")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)

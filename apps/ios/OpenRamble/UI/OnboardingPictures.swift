@@ -10,217 +10,95 @@ private typealias Palette = Bauspiel.Palette
 
 // MARK: - The demo on the first screen
 
-/// A take, playing by itself: the block pressed, the words heard, written, done.
+/// Show the complete correction from the first frame. The only movement
+/// is a single pass of darker ink over what the speaker says.
 struct WelcomeDemoStage: View {
-    enum Phase: Equatable { case rest, listening, writing, done }
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: Phase = .rest
-    @State private var heardWords = 0
+    @State private var emphasis: Int?
 
-    private var spokenWords: [String] { IOSOnboardingDemo.spoken().split(separator: " ").map(String.init) }
-    /// Reduce Motion shows where the loop ends: everything said, everything typed.
-    private var shown: Phase { reduceMotion ? .done : phase }
-
-    var body: some View {
-        VStack(spacing: 16) {
-            DemoNote(
-                spoken: spokenSoFar,
-                spokenFull: IOSOnboardingDemo.spoken(),
-                typed: shown == .done ? IOSOnboardingDemo.typed() : "",
-                typedFull: IOSOnboardingDemo.typed()
-            )
-            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: shown)
-
-            HStack(spacing: 12) {
-                DrawnRecordBlock(recording: shown == .listening, side: 40)
-                state
-                    .frame(minWidth: 96, alignment: .leading)
-            }
-            .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: shown)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            String(localized: "you say") + ": " + IOSOnboardingDemo.spoken() + " "
-                + String(localized: "it types") + ": " + IOSOnboardingDemo.typed()
-        )
-        .task(id: reduceMotion) {
-            guard !reduceMotion else { return }
-            await play()
-        }
-    }
-
-    /// One word at a time: the old one leaves before the new one arrives,
-    /// so two never stand on top of each other.
-    private var state: some View {
-        ZStack(alignment: .leading) {
-            stateWord
-                .id(shown)
-                .transition(.asymmetric(
-                    insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.1)),
-                    removal: .opacity.animation(.easeOut(duration: 0.1))
-                ))
-        }
-        .frame(height: 24)
-    }
-
-    @ViewBuilder private var stateWord: some View {
-        HStack(spacing: 8) {
-            switch shown {
-            case .rest:
-                Text("tap")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.grey)
-            case .listening:
-                DemoSkyline(unit: 5)
-                Text("listening")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            case .writing:
-                WritingDots(dot: 4)
-                Text("writing")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            case .done:
-                SignView(sign: .done, size: 16)
-                Text("done")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            }
-        }
-    }
-
-    private var spokenSoFar: String {
-        switch shown {
-        case .rest: return ""
-        case .listening: return spokenWords.prefix(heardWords).joined(separator: " ")
-        case .writing, .done: return IOSOnboardingDemo.spoken()
-        }
-    }
-
-    /// Rest, listen while the words arrive, write, land, and again.
-    private func play() async {
-        let pause: (Double) async -> Bool = { seconds in
-            (try? await Task.sleep(for: .seconds(seconds))) != nil
-        }
-        while !Task.isCancelled {
-            phase = .rest
-            heardWords = 0
-            guard await pause(1.1) else { return }
-            phase = .listening
-            for count in 1...max(1, spokenWords.count) {
-                heardWords = count
-                guard await pause(0.26) else { return }
-            }
-            guard await pause(0.3) else { return }
-            phase = .writing
-            guard await pause(0.9) else { return }
-            phase = .done
-            guard await pause(3.2) else { return }
-        }
-    }
-}
-
-/// The note the demo's words land in: what was said above, what was typed below.
-private struct DemoNote: View {
-    let spoken: String
-    let spokenFull: String
-    let typed: String
-    let typedFull: String
+    private let spoken = IOSOnboardingDemo.spoken()
+    private let typed = IOSOnboardingDemo.typed()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            line(label: "you say", full: spokenFull, visible: spoken, role: Bauspiel.Typography.wordsSmall, colour: Palette.grey)
-                .padding(16)
-            Rectangle().fill(Palette.soft3).frame(height: 1)
-            line(label: "it types", full: typedFull, visible: typed, role: Bauspiel.Typography.words, colour: Palette.ink)
-                .padding(16)
+            line("You say", example: spoken, words: highlightedSpeech, result: false)
+            Rectangle().fill(Palette.divider).frame(height: 1)
+            line("It types", example: typed, words: Text(verbatim: typed), result: true)
         }
         .background(Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
-    }
-
-    /// The whole sentence holds its room from the start, so nothing below it
-    /// moves while the words arrive.
-    private func line(
-        label: LocalizedStringKey,
-        full: String,
-        visible: String,
-        role: Bauspiel.Typography.Role,
-        colour: Color
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Palette.grey)
-            Text(full)
-                .typeset(role)
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden()
-                .overlay(alignment: .topLeading) {
-                    Text(visible)
-                        .typeset(role)
-                        .foregroundStyle(colour)
-                        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            String(localized: "You say") + ": " + spoken + " "
+                + String(localized: "It types") + ": " + typed
+        )
+        .task(id: reduceMotion) {
+            emphasis = nil
+            guard !reduceMotion else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(700))
+                for index in spoken.split(whereSeparator: \.isWhitespace).indices {
+                    emphasis = index
+                    try await Task.sleep(for: .milliseconds(240))
                 }
-                .inItsOwnDirection(full)
+                emphasis = nil
+            } catch {
+                // Leaving the step or turning on Reduce Motion cancels the pass.
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var highlightedSpeech: Text {
+        let words = spoken.split(whereSeparator: \.isWhitespace)
+        guard !reduceMotion, let emphasis, words.indices.contains(emphasis) else {
+            return Text(verbatim: spoken)
+        }
+        let word = words[emphasis]
+        let before = Text(verbatim: String(spoken[..<word.startIndex]))
+        let current = Text(verbatim: String(word)).foregroundStyle(Palette.ink)
+        let after = Text(verbatim: String(spoken[word.endIndex...]))
+        return Text("\(before)\(current)\(after)")
+    }
+
+    private func line(_ label: LocalizedStringKey, example: String, words: Text, result: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(label)
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Palette.grey)
+                Spacer(minLength: 0)
+                if result {
+                    SignView(sign: .done, size: 16)
+                } else {
+                    BrandMarkGlyph(size: 16)
+                }
+            }
+            words
+                .typeset(result ? Bauspiel.Typography.words : Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(result ? Palette.ink : Palette.grey)
+                .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(example)
+        }
+        .padding(16)
     }
 }
 
-/// The red block, drawn: round at rest, square while it listens, as the real
-/// one is.
-struct DrawnRecordBlock: View {
-    let recording: Bool
-    var side: CGFloat = 40
-
-    var body: some View {
-        let face = recording ? side * 0.86 : side
-        let rim = side * 0.07
-        let shape = RoundedRectangle(cornerRadius: recording ? side * 0.08 : face / 2, style: .continuous)
-        ZStack {
-            shape.fill(Palette.redRim).frame(width: face, height: face).offset(y: rim)
-            shape.fill(Palette.red).frame(width: face, height: face)
-        }
-        .frame(width: side, height: side + rim)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The listening sign, moving by itself: a voice without a microphone.
+/// The walkthrough previews the same three bars without opening the microphone.
 struct DemoSkyline: View {
     var unit: CGFloat = 6
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
-            columns([2, 4, 5, 3, 2])
+            VoiceBars(heights: Skyline.pose, size: unit * 4, live: false)
         } else {
             TimelineView(.animation(minimumInterval: 0.14)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
-                columns((0..<5).map { column in
-                    let wave = 0.5 + 0.5 * sin(t * 5.2 + Double(column) * 1.15)
-                    return min(5, max(1, 1 + Int((wave * 4).rounded())))
-                })
-            }
-        }
-    }
-
-    private func columns(_ heights: [Int]) -> some View {
-        HStack(alignment: .bottom, spacing: unit * 0.28) {
-            ForEach(0..<heights.count, id: \.self) { column in
-                VStack(spacing: unit * 0.2) {
-                    ForEach(0..<heights[column], id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(Palette.red)
-                            .frame(width: unit, height: unit * 0.55)
-                    }
+                let heights = Skyline.pose.indices.map { column in
+                    5 + Int((3 * sin(t * 5.2 + Double(column) * 1.15)).rounded())
                 }
+                VoiceBars(heights: heights, size: unit * 4, live: false)
             }
         }
-        .frame(height: unit * 4.2, alignment: .bottom)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
     }
 }
 
@@ -358,7 +236,7 @@ struct SettingsSwitchPicture: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Palette.soft).frame(height: 1).padding(.leading, 16)
+        Rectangle().fill(Palette.divider).frame(height: 1).padding(.leading, 16)
     }
 
     private func placeholderRow(width: CGFloat) -> some View {
@@ -377,7 +255,7 @@ struct SettingsSwitchPicture: View {
     }
 }
 
-/// The family's switch, drawn only: a block that slides in a slot.
+/// A non-interactive preview of the switch in Settings.
 private struct MiniSwitch: View {
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -385,13 +263,13 @@ private struct MiniSwitch: View {
     var body: some View {
         let width: CGFloat = 40, height: CGFloat = 24, inset: CGFloat = 3
         let side = height - 2 * inset
-        ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                .fill(isOn ? Palette.ink : Palette.soft2)
-            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                .fill(isOn ? Palette.onInk : Palette.grey)
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn ? Palette.ink : Palette.edge)
+            Circle()
+                .fill(Palette.onInk)
                 .frame(width: side, height: side)
-                .offset(x: isOn ? width - inset - side : inset)
+                .padding(inset)
         }
         .frame(width: width, height: height)
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: isOn)
@@ -449,7 +327,7 @@ private struct CleanUpScene: View {
     var body: some View {
         VStack(spacing: 8) {
             SceneCard {
-                Text("you say")
+                Text("You say")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.grey)
                 Text(IOSOnboardingDemo.spoken())
@@ -460,7 +338,7 @@ private struct CleanUpScene: View {
             }
             SignView(sign: .writing, size: 14)
             SceneCard {
-                Text("it types")
+                Text("It types")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.grey)
                 Text(IOSOnboardingDemo.typed())
@@ -489,7 +367,7 @@ private struct LockedScene: View {
                     .typeset(Bauspiel.Typography.timer)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                DrawnRecordBlock(recording: true, side: 24)
+                RecordFace(recording: true, side: 24)
             }
             .padding(.horizontal, 16)
             .frame(height: 52)
@@ -506,7 +384,7 @@ private struct AnywhereScene: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            DrawnRecordBlock(recording: false, side: 44)
+            RecordFace(recording: false, side: 44)
             HStack(spacing: 10) {
                 ForEach(Self.places, id: \.self) { symbol in
                     Image(systemName: symbol)
@@ -533,9 +411,9 @@ private struct VoiceMessagesScene: View {
             .padding(12)
             .background(Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             SceneCard {
-                speaker("1", bars: [150, 90], colour: Palette.blue)
-                speaker("2", bars: [120], colour: Palette.green)
-                speaker("1", bars: [70], colour: Palette.blue)
+                speaker("1", bars: [150, 90], colour: Palette.ink)
+                speaker("2", bars: [120], colour: Palette.secondary)
+                speaker("1", bars: [70], colour: Palette.ink)
             }
         }
         .foregroundStyle(Palette.ink)
@@ -774,12 +652,12 @@ struct SignsLegend: View {
     var body: some View {
         Grid(horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
-                sign(.listening, "listening", "It hears you.")
-                sign(.writing, "writing", "Your speech is becoming text.")
+                sign(.listening, "Listening", "The microphone is on.")
+                sign(.writing, "Writing", "Speech is turning into text.")
             }
             GridRow {
-                sign(.done, "done", "The words are in place.")
-                sign(.needsYou, "needs you", "Something is waiting for you.")
+                sign(.done, "Done", "Your text is ready.")
+                sign(.needsYou, "Action needed", "See what to do next.")
             }
         }
     }

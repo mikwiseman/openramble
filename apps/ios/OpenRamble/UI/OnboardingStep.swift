@@ -33,12 +33,12 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
         switch self {
         case .welcome:
             return downloadsOnContinue(model: model)
-                ? String(localized: "get started · \(downloadSize)")
-                : String(localized: "get started")
+                ? String(localized: "Download · \(downloadSize)")
+                : String(localized: "Get started")
         case .setup, .tryIt, .keyboard, .tour:
-            return String(localized: "continue")
+            return String(localized: "Continue")
         case .ready:
-            return String(localized: "done")
+            return String(localized: "Done")
         }
     }
 
@@ -51,7 +51,7 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
     /// What pressing the button costs, said under it before it is pressed.
     func costNote(model: IOSModelProgress) -> String? {
         guard downloadsOnContinue(model: model) else { return nil }
-        return String(localized: "Downloads the voice model once, so OpenRamble understands you without the internet.")
+        return String(localized: "Download once, then dictate offline.")
     }
 }
 
@@ -109,8 +109,8 @@ enum IOSOnboardingSetupTask: Int, CaseIterable, Identifiable, Sendable {
     /// Its name in the row of what setup needs.
     var title: String {
         switch self {
-        case .microphone: return String(localized: "microphone")
-        case .voice: return String(localized: "voice model")
+        case .microphone: return String(localized: "Microphone")
+        case .voice: return String(localized: "Voice model")
         }
     }
 }
@@ -146,10 +146,10 @@ enum IOSOnboardingSetupAction: Equatable, Sendable {
     /// not a button of ours that looks like it.
     func title(downloadSize: String) -> String {
         switch self {
-        case .askMicrophone, .wait, .next: return String(localized: "continue")
-        case .openSettings: return String(localized: "open settings")
-        case .download: return String(localized: "download · \(downloadSize)")
-        case .retryDownload: return String(localized: "try again")
+        case .askMicrophone, .wait, .next: return String(localized: "Continue")
+        case .openSettings: return String(localized: "Open Settings")
+        case .download: return String(localized: "Download · \(downloadSize)")
+        case .retryDownload: return String(localized: "Try again")
         }
     }
 }
@@ -158,7 +158,7 @@ enum IOSOnboardingSetupAction: Equatable, Sendable {
 enum IOSOnboardingGate {
     static func blockReason(step: IOSOnboardingStep, conditions: IOSOnboardingConditions) -> String? {
         if conditions.isRecording {
-            return String(localized: "Tap the red block to finish the take first.")
+            return String(localized: "Stop recording to continue.")
         }
         guard !conditions.isReplay else { return nil }
         switch step {
@@ -168,7 +168,7 @@ enum IOSOnboardingGate {
                 ? String(localized: "The download is being checked.")
                 : String(localized: "The voice model is still downloading.")
         case .tryIt:
-            return conditions.trialDone ? nil : String(localized: "Say a few words first, or tap “skip”.")
+            return conditions.trialDone ? nil : String(localized: "Say a few words first, or tap “Skip”.")
         case .welcome, .keyboard, .tour, .ready:
             return nil
         }
@@ -186,7 +186,7 @@ enum IOSOnboardingPolicy {
     }
 
     /// Setup moves on by itself a moment after its last item lands, so nobody
-    /// presses "continue" on a screen that only says "done". Never on a replay.
+    /// presses "Continue" on a screen that only says "Done". Never on a replay.
     static func advancesBySelf(step: IOSOnboardingStep, conditions: IOSOnboardingConditions) -> Bool {
         step == .setup && !conditions.isReplay && IOSOnboardingSetupTask.current(conditions) == nil
     }
@@ -272,16 +272,16 @@ enum IOSOnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .cleanUp:
             return IOSOnboardingDemo.cleansUp(L10n.shared.language)
-                ? String(localized: "say it messy")
-                : String(localized: "punctuation by itself")
-        case .locked: return String(localized: "keeps listening when locked")
-        case .anywhere: return String(localized: "start from anywhere")
-        case .voiceMessages: return String(localized: "voice messages into text")
-        case .playback: return String(localized: "tap a word to hear it")
-        case .search: return String(localized: "find what you said")
-        case .words: return String(localized: "teach it your words")
-        case .rewrite: return String(localized: "rewrite a take")
-        case .mac: return String(localized: "with your Mac")
+                ? String(localized: "Say it messy")
+                : String(localized: "Punctuation by itself")
+        case .locked: return String(localized: "Keeps listening when locked")
+        case .anywhere: return String(localized: "Start from anywhere")
+        case .voiceMessages: return String(localized: "Voice messages into text")
+        case .playback: return String(localized: "Tap a word to hear it")
+        case .search: return String(localized: "Find what you said")
+        case .words: return String(localized: "Teach it your words")
+        case .rewrite: return String(localized: "Rewrite a take")
+        case .mac: return String(localized: "With your Mac")
         case .languages: return String(localized: "25 languages")
         }
     }

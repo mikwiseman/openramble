@@ -22,9 +22,11 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -35,16 +37,17 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.ui.components.voiceBarHeight
+import com.waiwai.openramble.ui.theme.Bauspiel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
- * OpenRamble Voice Keyboard: offline Bauspiel dictation directly into any Android app.
+ * OpenRamble Voice Keyboard: offline dictation directly into any Android app.
  *
  * Uses lightweight native views so it attaches in milliseconds with zero Compose
  * WindowRecomposer lifecycle pitfalls across Android OEMs.
@@ -61,7 +64,7 @@ class OpenRambleImeService : InputMethodService() {
     private var statusView: TextView? = null
     private var skylineView: ImeSkylineView? = null
     private var recordButton: FrameLayout? = null
-    private var recordFace: View? = null
+    private var recordFace: ImageView? = null
     private var discardButton: TextView? = null
     private var undoButton: TextView? = null
     private var chipsRow: LinearLayout? = null
@@ -69,7 +72,6 @@ class OpenRambleImeService : InputMethodService() {
 
     /** The keyboard's words: a context in the language chosen in the app. */
     private var strings: Context = this
-    private var locale: Locale = Locale.ENGLISH
     private var builtInLanguage: String? = null
 
     /** The way the keyboard's own sentences run, whatever their first letter is. */
@@ -79,29 +81,24 @@ class OpenRambleImeService : InputMethodService() {
     private fun text(@StringRes id: Int, vararg args: Any): String = strings.getString(id, *args)
 
     /** A key or a state from the strings, written the way the app writes labels. */
-    private fun label(@StringRes id: Int, vararg args: Any): String = LabelCase.text(text(id, *args), locale)
+    private fun label(@StringRes id: Int, vararg args: Any): String = LabelCase.text(text(id, *args))
 
     private fun isDark(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    private fun cPage() = if (isDark()) 0xFF161616.toInt() else 0xFFFBFAF6.toInt()
-    private fun cInk() = if (isDark()) 0xFFFBFAF6.toInt() else 0xFF161616.toInt()
-    private fun cGrey() = if (isDark()) 0xFFA5A29A.toInt() else 0xFF615F59.toInt()
-    private fun cSoft() = if (isDark()) 0xFF302F2B.toInt() else 0xFFE9E5DA.toInt()
-    private fun cRed() = if (isDark()) 0xFFF0503A.toInt() else 0xFFE03A26.toInt()
-    private fun cRedRim() = if (isDark()) 0xFFB5382A.toInt() else 0xFFA82616.toInt()
+    private val palette get() = if (isDark()) Bauspiel.DarkPalette else Bauspiel.LightPalette
 
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     override fun onCreateInputView(): View {
-        val labelFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_bold)
+        val labelFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_medium)
         val textFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light)
 
         // The keyboard appears inside other apps, so it asks for the app's
         // language itself and lays its rows out the way that language runs.
         strings = AppLanguage.localized(this)
-        locale = AppLanguage.locale(strings)
+        val locale = AppLanguage.locale(strings)
         builtInLanguage = AppLanguage.current(this)
         val rightToLeft = TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
         val direction = if (rightToLeft) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -110,7 +107,7 @@ class OpenRambleImeService : InputMethodService() {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = direction
-            setBackgroundColor(cPage())
+            setBackgroundColor(palette.page.toArgb())
             clipChildren = false
             clipToPadding = false
         }
@@ -118,13 +115,13 @@ class OpenRambleImeService : InputMethodService() {
         outer.addView(
             View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1f))
-                setBackgroundColor(cSoft())
+                setBackgroundColor(palette.soft.toArgb())
             },
         )
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(cPage())
+            setBackgroundColor(palette.page.toArgb())
             clipChildren = false
             clipToPadding = false
             setPadding(dp(12f), dp(10f), dp(12f), dp(20f))
@@ -167,7 +164,7 @@ class OpenRambleImeService : InputMethodService() {
         stripRow.addView(scroll)
         root.addView(stripRow)
 
-        // Middle stage: status + skyline + iconic red Record/Stop block + discard
+        // Middle stage: status + skyline + Record/Stop + discard
         val stage = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -179,8 +176,8 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val sky = ImeSkylineView(this, cRed(), rightToLeft).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(26f))
+        val sky = ImeSkylineView(this, palette.live.toArgb(), rightToLeft).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(28f), dp(28f))
             visibility = View.GONE
         }
         skylineView = sky
@@ -189,10 +186,10 @@ class OpenRambleImeService : InputMethodService() {
         val status = TextView(this).apply {
             text = label(R.string.ime_tap_to_speak)
             textDirection = ownTextDirection
-            setTextColor(cGrey())
+            setTextColor(palette.secondary.toArgb())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = textFont
-            // Three lines fit beside the red block; "tap and speak without the
+            // Three lines fit beside Record; "tap and speak without the
             // internet" takes all three in Hungarian and Lithuanian. Anything
             // longer ends in an ellipsis rather than losing its last word.
             maxLines = 3
@@ -204,7 +201,8 @@ class OpenRambleImeService : InputMethodService() {
         stage.addView(leftBox)
 
         val recWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(76f), dp(82f)).apply {
+            val target = dp(Bauspiel.Size.record.value)
+            layoutParams = LinearLayout.LayoutParams(target, target).apply {
                 marginStart = dp(8f)
                 marginEnd = dp(8f)
             }
@@ -213,24 +211,17 @@ class OpenRambleImeService : InputMethodService() {
             contentDescription = text(R.string.tile_label)
             setOnClickListener { onRecordTapped() }
         }
-        val rim = View(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(72f), dp(72f), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = dp(5f)
-            }
+        val face = ImageView(this).apply {
+            val side = dp(Bauspiel.Size.recordFace.value)
+            layoutParams = FrameLayout.LayoutParams(side, side, Gravity.CENTER)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(cRedRim())
+                setColor(palette.ink.toArgb())
             }
-        }
-        val face = View(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(72f), dp(72f), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(cRed())
-            }
+            setImageResource(R.drawable.ic_launcher_monochrome)
+            setColorFilter(palette.onInk.toArgb())
         }
         recordFace = face
-        recWrap.addView(rim)
         recWrap.addView(face)
         recordButton = recWrap
         stage.addView(recWrap)
@@ -241,7 +232,7 @@ class OpenRambleImeService : InputMethodService() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val discard = makeSoftKey(this, label(R.string.action_discard), labelFont, 13f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f))
             setPadding(dp(12f), 0, dp(12f), 0)
             visibility = View.INVISIBLE
             setOnClickListener {
@@ -414,13 +405,24 @@ class OpenRambleImeService : InputMethodService() {
                     skylineView?.visibility = if (rec) View.VISIBLE else View.GONE
                     skylineView?.updateHeights(ui.skylineHeights)
 
-                    val faceDrawable = recordFace?.background as? GradientDrawable
-                    if (faceDrawable != null) {
-                        if (rec) {
-                            faceDrawable.shape = GradientDrawable.RECTANGLE
-                            faceDrawable.cornerRadius = dp(8f).toFloat()
-                        } else {
-                            faceDrawable.shape = GradientDrawable.OVAL
+                    recordFace?.let { face ->
+                        if (face.isSelected != rec) {
+                            face.isSelected = rec
+                            val background = face.background as GradientDrawable
+                            background.setColor((if (rec) palette.live else palette.ink).toArgb())
+                            if (rec) {
+                                face.setImageDrawable(GradientDrawable().apply {
+                                    setSize(dp(24f), dp(24f))
+                                    cornerRadius = dp(4f).toFloat()
+                                    setColor(palette.page.toArgb())
+                                })
+                                face.scaleType = ImageView.ScaleType.CENTER
+                                face.setColorFilter(palette.page.toArgb())
+                            } else {
+                                face.setImageResource(R.drawable.ic_launcher_monochrome)
+                                face.scaleType = ImageView.ScaleType.FIT_CENTER
+                                face.setColorFilter(palette.onInk.toArgb())
+                            }
                         }
                     }
 
@@ -475,7 +477,7 @@ class OpenRambleImeService : InputMethodService() {
             val hint = TextView(this).apply {
                 text = text(if (stripModeSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
                 textDirection = ownTextDirection
-                setTextColor(cGrey())
+                setTextColor(palette.secondary.toArgb())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = textFont
                 setPadding(dp(6f), 0, dp(6f), 0)
@@ -504,14 +506,14 @@ class OpenRambleImeService : InputMethodService() {
     ): TextView = TextView(context).apply {
         text = label
         gravity = Gravity.CENTER
-        setTextColor(cInk())
+        setTextColor(palette.ink.toArgb())
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         typeface = font
         maxLines = 1
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(3f).toFloat()
-            setColor(cSoft())
+            cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
+            setColor(palette.soft.toArgb())
         }
     }
 
@@ -539,21 +541,21 @@ class OpenRambleImeService : InputMethodService() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val cols = Skyline.COLUMNS
-            val rows = Skyline.ROWS
-            val gap = width * 0.08f
-            val colW = (width - gap * (cols - 1)) / cols
-            val rowH = (height - gap * (rows - 1)) / rows
-            val radius = colW * 0.2f
-            for (c in 0 until cols) {
-                val h = heights.getOrElse(c) { 1 }.coerceIn(1, rows)
-                val fromStart = c * (colW + gap)
-                val x = if (rightToLeft) width - fromStart - colW else fromStart
-                for (r in 0 until h) {
-                    val y = height - (r + 1) * rowH - r * gap
-                    rect.set(x, y, x + colW, y + rowH)
-                    canvas.drawRoundRect(rect, radius, radius, paint)
+            val unit = minOf(width, height) / 8f
+            for (i in 0..2) {
+                val h = if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                    voiceBarHeight(heights, i)
+                } else {
+                    when (i) {
+                        0 -> 5f
+                        1 -> 8f
+                        else -> 6f
+                    }
                 }
+                val x = (if (rightToLeft) 2 - i else i) * unit * 3f
+                val y = (height - h * unit) / 2f
+                rect.set(x, y, x + 2 * unit, y + h * unit)
+                canvas.drawRoundRect(rect, unit, unit, paint)
             }
         }
     }

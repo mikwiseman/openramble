@@ -28,23 +28,15 @@ const page = (language, strings, more = {}) => ({
 // Intl puts a no-break space between a number and its unit.
 const plain = (text) => text.replace(/[  ]/g, " ");
 
-test("a label is lowercase, and a name keeps its capitals", () => {
-  assert.equal(labelCase("Download"), "download");
-  assert.equal(labelCase("Start at sign-in"), "start at sign-in");
-  assert.equal(labelCase("Start OpenRamble when you sign in"), "start OpenRamble when you sign in");
-  assert.equal(labelCase("OpenRamble Voice"), "OpenRamble Voice");
-  assert.equal(labelCase("About Clean Verbatim"), "about Clean Verbatim");
-  assert.equal(labelCase("English and Russian"), "English and Russian");
-  assert.equal(labelCase("Start with Windows"), "start with Windows");
-  assert.equal(labelCase("Switch to an X11 session"), "switch to an X11 session");
-  assert.equal(labelCase("Right Ctrl"), "right ctrl");
-  assert.equal(labelCase("Загрузить", "ru"), "загрузить");
-  assert.equal(labelCase("Руководство по OpenRamble", "ru"), "руководство по OpenRamble");
+test("labels keep the translator’s spelling, casing and shortcut names", () => {
+  for (const label of ["Download", "Start at sign-in", "OpenRamble Voice", "Right Ctrl", "Загрузить", "İndir"]) {
+    assert.equal(labelCase(label), label);
+  }
 });
 
 test("a label is a state or an action, so it does not trail off", () => {
-  assert.equal(labelCase("Writing…"), "writing");
-  assert.equal(labelCase(" Writing..."), "writing");
+  assert.equal(labelCase("Writing…"), "Writing");
+  assert.equal(labelCase(" Writing..."), "Writing");
 });
 
 test("a value goes into its named place, as it was written", () => {
@@ -55,11 +47,11 @@ test("a value goes into its named place, as it was written", () => {
   assert.equal(fill("{toString}", {}), "{toString}");
 });
 
-test("a label lowercases its own words and not the values put into it", () => {
+test("a label preserves translated words and inserted values", () => {
   const say = words(page("en", {}));
-  assert.equal(say.label("wizard.getStartedSize", { size: "639 MB" }), "get started · 639 MB");
+  assert.equal(say.label("wizard.downloadSize", { size: "639 MB" }), "Download · 639 MB");
   assert.match(say.label("take.copied", { shortcut: "Ctrl+V" }), /Ctrl\+V/);
-  assert.equal(say.label("take.listening"), "listening");
+  assert.equal(say.label("take.listening"), "Listening");
 });
 
 test("in a right-to-left language each value keeps its own direction", () => {

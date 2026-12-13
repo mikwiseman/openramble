@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Recite bilo što.</string>
-    <string name="home_empty_note">Dodirnite crveni blok i diktirajte privatno, na ovom telefonu.</string>
+    <string name="home_empty_note">Dodirnite gumb za snimanje i diktirajte privatno, na ovom telefonu.</string>
     <string name="home_search_placeholder">Pretraži diktate</string>
     <string name="home_close_search">Zatvori pretraživanje</string>
     <string name="home_no_matches">Nema odgovarajućih diktata.</string>
@@ -149,10 +149,9 @@
     <string name="first_run_subtitle">Govorite umjesto da tipkate, u svakoj aplikaciji na telefonu.</string>
     <string name="first_run_you_say">Kažete</string>
     <string name="first_run_it_types">Upisuje se</string>
-    <string name="first_run_privacy">Vaš glas postaje tekst na ovom telefonu. Nikad se nikamo ne šalje.</string>
-    <string name="first_run_get_started_size">Započni · %1$d MB</string>
+    <string name="first_run_privacy">Snimke ostaju na ovom telefonu.</string>
     <string name="first_run_get_started">Započni</string>
-    <string name="first_run_download_note">Jednom preuzima model govora kako bi vas OpenRamble razumio bez interneta.</string>
+    <string name="first_run_download_note">Jednom preuzmite govorni model za diktiranje bez interneta.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -164,8 +163,8 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Obavijesti</string>
     <string name="first_run_mic_title">Najprije mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble sluša samo između vaša dva dodira crvenog bloka.</string>
-    <string name="first_run_android_asks">Android će pitati samo jednom. Odaberite „%1$s”.</string>
+    <string name="first_run_mic_why">OpenRamble sluša samo između vaša dva dodira gumba za snimanje.</string>
+    <string name="first_run_android_asks">Kada Android zatraži dopuštenje, odaberite „%1$s”.</string>
     <string name="first_run_mic_question">Želite li aplikaciji OpenRamble dopustiti da snima audiozapise?</string>
     <string name="first_run_mic_while_using">Pri upotrebi aplikacije</string>
     <string name="first_run_mic_only_once">Samo ovaj put</string>
@@ -180,7 +179,6 @@
     <string name="first_run_notifications_question">Želite li aplikaciji OpenRamble dopustiti da vam šalje obavijesti?</string>
     <string name="first_run_notifications_privacy">Obavijest nikad ne prikazuje vaše riječi.</string>
     <string name="first_run_model_title">Još malo</string>
-    <string name="first_run_model_downloading">Preuzimanje modela govora upravo završava. To se događa samo jednom.</string>
     <string name="first_run_model_needed">Da bi vas razumio, OpenRamble treba svoj model govora. Preuzima se jednom, a zatim radi bez interneta.</string>
     <string name="first_run_model_line">Model govora: %1$d od %2$d MB</string>
     <string name="first_run_setup_done_title">Sve je postavljeno</string>
@@ -190,14 +188,14 @@
     <string name="first_run_reason_checking">Preuzimanje se provjerava.</string>
     <string name="first_run_reason_try">Najprije recite nekoliko riječi ili dodirnite „Preskoči”.</string>
     <string name="first_run_try_title">Sada recite nešto</string>
-    <string name="first_run_try_gesture">Dodirnite crveni blok, govorite, pa ga ponovno dodirnite.</string>
+    <string name="first_run_try_gesture">Dodirnite gumb za snimanje, govorite, pa ga ponovno dodirnite.</string>
     <string name="first_run_try_saying">Recite, na primjer</string>
     <string name="first_run_try_works">Diktat radi</string>
     <string name="first_run_keyboard_title">Diktirajte u svakoj aplikaciji</string>
-    <string name="first_run_keyboard_why">Uključite tipkovnicu OpenRamble Voice i crveni blok bit će tu gdje god tipkate.</string>
+    <string name="first_run_keyboard_why">Uključite tipkovnicu OpenRamble Voice i gumb za snimanje bit će tu gdje god tipkate.</string>
     <string name="first_run_keyboard_step_open">Dodirnite gumb ispod. Otvorit će se popis tipkovnica na Androidu.</string>
     <string name="first_run_keyboard_step_turn_on">Uključite OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android će upozoriti da tipkovnica može prikupljati ono što tipkate, a zatim dodati napomenu o ponovnom pokretanju. OpenRamble ništa nikamo ne šalje, pa oba puta dodirnite „U redu”.</string>
+    <string name="first_run_keyboard_step_warning">Android upozorava da tipkovnice mogu čitati ono što upisujete. OpenRamble obrađuje govor na ovom telefonu.</string>
     <string name="first_run_keyboard_step_back">Zatim se vratite ovamo.</string>
     <string name="first_run_keyboard_pick_title">Sada je odaberite</string>
     <string name="first_run_keyboard_pick_body">Dodirnite „%1$s”, odaberite OpenRamble Voice i isprobajte je ovdje.</string>
@@ -210,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Interpunkcija sama od sebe</string>
     <string name="first_run_tour_plain_detail">Samo govorite. OpenRamble sam dodaje interpunkciju i velika slova, a riječi ostaju vaše.</string>
-    <string name="first_run_tour_keyboard_detail">Prijeđite na nju u bilo kojoj aplikaciji. Nedavni diktati i isječci čekaju iznad crvenog bloka.</string>
+    <string name="first_run_tour_keyboard_detail">Prijeđite na nju u bilo kojoj aplikaciji. Nedavni diktati i isječci čekaju iznad gumba za snimanje.</string>
     <string name="first_run_tour_tile_title">Pločica u Brzim postavkama</string>
     <string name="first_run_tour_tile_detail">Dodajte pločicu „%1$s” u Brze postavke i počnite diktirati s bilo kojeg zaslona.</string>
     <string name="first_run_tour_widget_title">Na početnom zaslonu</string>
@@ -225,14 +223,14 @@
     <string name="first_run_tour_languages_title">25 jezika</string>
     <string name="first_run_tour_languages_detail">Govorite bilo koji od njih. OpenRamble sam prepoznaje koji je.</string>
     <string name="first_run_ready_title">Sve je spremno</string>
-    <string name="first_run_ready_body">Dodirnite crveni blok i govorite, ovdje ili na tipkovnici OpenRamble Voice u bilo kojoj aplikaciji.</string>
+    <string name="first_run_ready_body">Dodirnite gumb za snimanje i govorite, ovdje ili na tipkovnici OpenRamble Voice u bilo kojoj aplikaciji.</string>
     <string name="first_run_signs">Četiri znaka, četiri značenja</string>
     <string name="first_run_sign_listening">Slušam</string>
     <string name="first_run_sign_listening_meaning">Čuje vas.</string>
     <string name="first_run_sign_writing_meaning">Vaš govor postaje tekst.</string>
     <string name="first_run_sign_done_meaning">Riječi su na mjestu.</string>
-    <string name="first_run_sign_needs_you">Trebam vas</string>
-    <string name="first_run_sign_needs_you_meaning">Nešto čeka na vas.</string>
+    <string name="first_run_sign_needs_you">Potrebna je radnja</string>
+    <string name="first_run_sign_needs_you_meaning">Slijedite upute uz simbol.</string>
     <string name="first_run_replay_note">Uvodni vodič možete ponovno pogledati u Postavkama kad god želite.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

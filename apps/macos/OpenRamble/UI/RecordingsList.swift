@@ -4,7 +4,7 @@ import DictationCore
 import SwiftUI
 
 /// Newest first, grouped by local day. The recording in progress stays pinned
-/// above the archive. Dictations lead with their own serif words; recordings
+/// above the archive. Dictations lead with their own words; recordings
 /// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
     @ObservedObject var state: AppState
@@ -52,7 +52,6 @@ struct RecordingsList: View {
 
                                     Divider()
 
-                                    // Delete is an ink word: red is your voice.
                                     Button {
                                         onDelete([entry.id])
                                     } label: {
@@ -167,11 +166,14 @@ extension View {
     /// A selected row is a soft block with the 3 pt ink bar at its leading
     /// edge, whether or not the window is in front.
     func selectionBlock(_ isSelected: Bool) -> some View {
-        listRowBackground(
-            isSelected
-                ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
-                : nil
-        )
+        // Keep 8 pt clear of the selection bar without shifting a row
+        // when it is selected. Leading follows the sidebar in Hebrew.
+        padding(.leading, 6)
+            .listRowBackground(
+                isSelected
+                    ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
+                    : nil
+            )
     }
 }
 
@@ -187,9 +189,11 @@ private struct SelectionBlock: View {
             // it. In dark the block steps up one.
             .fill(colorScheme == .dark ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
             .overlay(alignment: .leading) {
-                Rectangle()
+                Capsule()
                     .fill(Bauspiel.Palette.ink)
                     .frame(width: Bauspiel.Line.selectionBar)
+                    .padding(.vertical, 10)
+                    .padding(.leading, 3)
             }
             .clipShape(shape)
             .overlay {
@@ -230,8 +234,8 @@ private struct ListPaintsNoSelection: NSViewRepresentable {
     }
 }
 
-/// A dictation in the list: the person's own words, two lines at most, and
-/// under them the time and, when it is kept, the keep tool.
+/// The sentence leads. The second line uses only metadata already saved
+/// with this take. Older entries can have just a date.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -239,33 +243,64 @@ struct DictationRow: View {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
     }
 
-    var body: some View {
-        // The meta line first, then the words on one line.
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(time)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if entry.isKept {
-                    ToolIcon(symbol: "tray", size: 12)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-            }
+    private var appName: String? {
+        guard let name = entry.appName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        return name
+    }
 
+    private var duration: TimeInterval? {
+        guard let seconds = entry.durationSeconds, seconds.isFinite, seconds > 0,
+              seconds < Double(Int.max) else { return nil }
+        return max(1, seconds.rounded())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                 .lineLimit(1)
+
+            HStack(spacing: 5) {
+                Text(time)
+                    .fixedSize()
+                if let duration {
+                    Text("·")
+                    Text(RecordingTime.brief(duration))
+                        .fixedSize()
+                }
+                if entry.isKept {
+                    ToolIcon(symbol: "tray", size: 12)
+                }
+                if let appName {
+                    Text("·")
+                    Text(appName)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .layoutPriority(-1)
+                }
+            }
+            .bauspiel(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 2)
         .help(entry.date.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: L10n.shared.language.locale)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("Dictation"))
-        .accessibilityValue(
-            entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
-                + (entry.isKept ? ", " + L10n.tr("Kept") : "")
-        )
+        .accessibilityValue(accessibilityValue)
+    }
+
+    /// The user is browsing History. Give enough of the sentence to tell
+    /// adjacent takes apart without reading a long transcript on each move.
+    var accessibilityValue: String {
+        let date = entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
+        let words = entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
+        let length = duration.map { RecordingTime.spoken($0) }
+        return [words, date, length, appName, entry.isKept ? L10n.tr("Kept") : nil]
+            .compactMap { $0 }
+            .joined(separator: ", ")
     }
 }
 
@@ -407,17 +442,19 @@ struct LiveLevelMeters: View {
     let showsOthers: Bool
     let othersDegraded: Bool
     var youDegraded: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var you: [Float] = Array(repeating: 0, count: 20)
     @State private var others: [Float] = Array(repeating: 0, count: 20)
 
     var body: some View {
         HStack(spacing: 16) {
-            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.red, degraded: youDegraded)
+            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.live, degraded: youDegraded)
             if showsOthers {
                 meter(L10n.tr("Others"), samples: others, color: Bauspiel.Palette.ink, degraded: othersDegraded)
             }
         }
         .onChange(of: levels) { _, levels in
+            guard !reduceMotion, !isPaused else { return }
             you.removeFirst()
             you.append(levels.microphone)
             others.removeFirst()
@@ -436,8 +473,12 @@ struct LiveLevelMeters: View {
             LabelText(LabelCase.text(title), role: Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
-            RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.soft3 : color, height: 18)
-                .frame(width: 64, height: 18)
+            if reduceMotion {
+                BrandMarkGlyph(size: 16, pose: isPaused ? .ready : .listening, ink: isPaused ? Bauspiel.Palette.caption : color)
+            } else {
+                RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.caption : color, height: 18)
+                    .frame(width: 80, height: 18)
+            }
         }
     }
 }

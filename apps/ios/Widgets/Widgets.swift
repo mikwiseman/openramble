@@ -13,17 +13,16 @@ struct OpenRambleWidgets: WidgetBundle {
 }
 
 /// One press from Control Center, the Lock Screen or the Action button: record
-/// a take without opening the app. A control draws only a system symbol, so
-/// the record sign is the filled circle.
+/// a take without opening the app. The waveform stays legible in a single tint.
 struct DictateControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "is.waiwai.dictation.dictate") {
             ControlWidgetButton(action: DictateIntent()) {
-                Label("dictate", systemImage: "circle.fill")
+                Label("Dictate", systemImage: "waveform")
             }
         }
         .displayName("Dictate")
-        .description("Record a take. The words are written on this device and copied.")
+        .description("Start or stop dictation on this device.")
     }
 }
 
@@ -42,7 +41,7 @@ struct DictationLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Elapsed(state: context.state)
-                        .typeset(Bauspiel.Typography.timer)
+                        .font(.body.monospacedDigit())
                         .foregroundStyle(.white)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.trailing, 8)
@@ -50,11 +49,12 @@ struct DictationLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
                         Text(Self.headline(context.state))
-                            .typeset(Bauspiel.Typography.label)
+                            .font(.headline)
                             .foregroundStyle(.white)
                         Spacer(minLength: 0)
                         if context.state.stage == .listening {
                             StopBlock()
+                                .environment(\.colorScheme, .dark)
                         }
                     }
                     .padding(.horizontal, 8)
@@ -64,8 +64,10 @@ struct DictationLiveActivity: Widget {
             } compactTrailing: {
                 if context.state.stage == .listening {
                     Elapsed(state: context.state)
-                        .typeset(Bauspiel.Typography.timer)
+                        .font(.body.monospacedDigit())
                         .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                         .frame(maxWidth: 52)
                 }
             } minimal: {
@@ -77,10 +79,10 @@ struct DictationLiveActivity: Widget {
     /// A state is a short label: lowercase, no ellipsis.
     static func headline(_ state: DictationActivityAttributes.ContentState) -> String {
         switch state.stage {
-        case .listening: String(localized: "listening")
-        case .writing: String(localized: "writing")
-        case .written: String(localized: "kept")
-        case .failed: String(localized: "not written")
+        case .listening: String(localized: "Listening")
+        case .writing: String(localized: "Writing")
+        case .written: String(localized: "Kept")
+        case .failed: String(localized: "Couldn’t transcribe")
         }
     }
 
@@ -92,10 +94,10 @@ struct DictationLiveActivity: Widget {
         case .written:
             var parts: [String] = []
             if let words = state.wordCount { parts.append(String(localized: "\(words) words")) }
-            if state.copied { parts.append(String(localized: "copied")) }
+            if state.copied { parts.append(String(localized: "Copied")) }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case .failed:
-            return String(localized: "Open OpenRamble to try again.")
+            return String(localized: "Try again in OpenRamble.")
         }
     }
 }
@@ -116,7 +118,7 @@ private struct LockScreenTake: View {
             StageSign(stage: state.stage, size: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(DictationLiveActivity.headline(state))
-                    .typeset(Bauspiel.Typography.label)
+                    .font(.headline)
                     .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
                 if let facts = DictationLiveActivity.facts(state) {
                     Text(facts)
@@ -126,7 +128,7 @@ private struct LockScreenTake: View {
             }
             Spacer(minLength: 8)
             Elapsed(state: state)
-                .typeset(Bauspiel.Typography.timer)
+                .font(.body.monospacedDigit())
                 .foregroundStyle(resolved(Bauspiel.UIPalette.ink))
             if state.stage == .listening {
                 StopBlock()
@@ -134,7 +136,7 @@ private struct LockScreenTake: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .activityBackgroundTint(resolved(Bauspiel.UIPalette.page))
+        .activityBackgroundTint(resolved(Bauspiel.UIPalette.card))
         .activitySystemActionForegroundColor(resolved(Bauspiel.UIPalette.ink))
     }
 
@@ -147,7 +149,7 @@ private struct LockScreenTake: View {
 private struct StopBlock: View {
     var body: some View {
         Button(intent: StopDictationIntent()) {
-            SignView(sign: .stop, size: 32)
+            RecordFace(recording: true, side: Bauspiel.Size.target)
                 .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
                 .contentShape(.rect)
         }

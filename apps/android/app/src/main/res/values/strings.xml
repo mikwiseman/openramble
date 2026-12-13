@@ -45,16 +45,16 @@
     <string name="action_allow">Allow</string>
     <!-- Button on the keyboard and, read by TalkBack, in the app: throws away what is being recorded. -->
     <string name="action_discard">Discard</string>
-    <!-- Read by TalkBack: the red block. -->
+    <!-- Read by TalkBack: the record button. -->
     <string name="record_start">Start recording</string>
-    <!-- Read by TalkBack: the red block while it listens. -->
+    <!-- Read by TalkBack: the record button while it listens. -->
     <string name="record_stop">Stop recording</string>
 
     <!-- ===== First screen and the list of takes ===== -->
     <!-- The big headline on the first screen. -->
     <string name="home_empty_title">Say anything.</string>
     <!-- Under the headline. -->
-    <string name="home_empty_note">Tap the red block to dictate privately on this phone.</string>
+    <string name="home_empty_note">Tap Record to dictate. Your words stay on this phone.</string>
     <!-- Placeholder in the search field. A take is one finished dictation or one opened file. -->
     <string name="home_search_placeholder">Search takes</string>
     <!-- Read by TalkBack. -->
@@ -250,20 +250,18 @@
     <string name="action_open_settings">Open Settings</string>
     <!-- Read by TalkBack for the progress blocks at the bottom. %1$d is this step, %2$d all of them. -->
     <string name="first_run_step">Step %1$d of %2$d</string>
-    <!-- The big headline on the first screen: the gesture in a few words. Tap the red block, talk, tap it again. Short: it is drawn very large. -->
+    <!-- The big headline on the first screen: the gesture in a few words. Tap the record button, talk, tap it again. Short: it is drawn very large. -->
     <string name="first_run_motto">Tap, speak, tap again</string>
     <string name="first_run_subtitle">Talk instead of typing, in any app on your phone.</string>
     <!-- Small label over the example sentence as it is spoken. -->
     <string name="first_run_you_say">You say</string>
     <!-- Small label over the same sentence as it lands in the text. “It” is OpenRamble. -->
     <string name="first_run_it_types">It types</string>
-    <string name="first_run_privacy">Your voice becomes text on this phone. It is never sent anywhere.</string>
-    <!-- Button on the first screen when the speech model still has to be downloaded. %1$d is its size in megabytes. -->
-    <string name="first_run_get_started_size">Get Started · %1$d MB</string>
-    <!-- The same button when the speech model is already there. -->
-    <string name="first_run_get_started">Get Started</string>
-    <!-- Under the button above: what the megabytes are. -->
-    <string name="first_run_download_note">Downloads the speech model once, so OpenRamble understands you without the internet.</string>
+    <string name="first_run_privacy">Your audio stays on this phone.</string>
+    <!-- Welcome action when the model is already available. -->
+    <string name="first_run_get_started">Get started</string>
+    <!-- Under the Download button, which includes the file size. -->
+    <string name="first_run_download_note">Download the speech model once to dictate offline.</string>
 
     <!-- The first run's example, shown only when the app is in English or Russian, where spoken corrections exist. It is speech: messy on purpose. -->
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
@@ -288,9 +286,9 @@
     <string name="first_run_task_notifications">Notifications</string>
     <!-- Title. -->
     <string name="first_run_mic_title">First, your microphone</string>
-    <string name="first_run_mic_why">OpenRamble listens only between your two taps on the red block.</string>
+    <string name="first_run_mic_why">OpenRamble listens from the moment you tap Record until you tap Stop.</string>
     <!-- %1$s is the button to press in Android's own question, as Android words it (the string first_run_mic_while_using or action_allow). -->
-    <string name="first_run_android_asks">Android will ask once. Choose “%1$s”.</string>
+    <string name="first_run_android_asks">When Android asks, choose “%1$s”.</string>
     <!-- Drawn copy of Android's own microphone question: use the words Android uses in your language. -->
     <string name="first_run_mic_question">Allow OpenRamble to record audio?</string>
     <!-- A button in Android's own microphone question: use the words Android uses in your language. -->
@@ -316,7 +314,6 @@
     <string name="first_run_notifications_privacy">The notification never shows your words.</string>
     <!-- Title, while the speech model finishes downloading. -->
     <string name="first_run_model_title">Almost there</string>
-    <string name="first_run_model_downloading">The speech model is finishing its download. This happens once.</string>
     <string name="first_run_model_needed">OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.</string>
     <!-- A small line under the setup questions while the model downloads. %1$d and %2$d are megabytes so far and in all. -->
     <string name="first_run_model_line">Speech model: %1$d of %2$d MB</string>
@@ -334,7 +331,7 @@
 
     <!-- Title of the try-out. -->
     <string name="first_run_try_title">Now say something</string>
-    <string name="first_run_try_gesture">Tap the red block, talk, then tap it again.</string>
+    <string name="first_run_try_gesture">Tap Record, speak, then tap Stop.</string>
     <!-- Small label over a suggested sentence. -->
     <string name="first_run_try_saying">Try saying</string>
     <!-- Small label, after the first dictation landed. -->
@@ -343,13 +340,13 @@
     <!-- Title. -->
     <string name="first_run_keyboard_title">Dictate in any app</string>
     <!-- OpenRamble Voice is the keyboard's name: keep it. -->
-    <string name="first_run_keyboard_why">Turn on the OpenRamble Voice keyboard, and the red block is there wherever you type.</string>
+    <string name="first_run_keyboard_why">Turn on the OpenRamble Voice keyboard, and the record button is there wherever you type.</string>
     <!-- Step 1 of turning on the keyboard. -->
     <string name="first_run_keyboard_step_open">Tap the button below. Android’s list of keyboards opens.</string>
     <!-- Step 2. OpenRamble Voice is the keyboard's name: keep it. -->
     <string name="first_run_keyboard_step_turn_on">Turn on OpenRamble Voice.</string>
-    <!-- Step 3. Android shows a warning, then a note that the keyboard cannot start until the phone is unlocked after a restart. “OK” is the button in both: use the word Android uses in your language. -->
-    <string name="first_run_keyboard_step_warning">Android warns that a keyboard can collect what you type, then adds a note about restarting. OpenRamble sends nothing anywhere, so tap “OK” both times.</string>
+    <!-- Explain the keyboard warning. The exact Android buttons vary by device. -->
+    <string name="first_run_keyboard_step_warning">Android warns that keyboards can read what you type. OpenRamble processes your speech on this phone.</string>
     <!-- Step 4. -->
     <string name="first_run_keyboard_step_back">Then come back here.</string>
     <!-- Title. “It” is the keyboard. -->
@@ -374,7 +371,7 @@
     <string name="first_run_tour_plain_title">Punctuation by itself</string>
     <string name="first_run_tour_plain_detail">Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.</string>
     <!-- Tour sentence about the voice keyboard. -->
-    <string name="first_run_tour_keyboard_detail">Switch to it in any app. Your recent dictations and snippets wait above the red block.</string>
+    <string name="first_run_tour_keyboard_detail">Switch to it in any app. Your recent dictations and snippets wait above the record button.</string>
     <!-- Tour title. Quick Settings is the panel that slides down from the top of the screen: use the name Android uses in your language. -->
     <string name="first_run_tour_tile_title">A tile in Quick Settings</string>
     <!-- %1$s is the tile's name (the string tile_label). -->
@@ -401,19 +398,19 @@
 
     <!-- Title of the last screen. -->
     <string name="first_run_ready_title">You’re all set</string>
-    <string name="first_run_ready_body">Tap the red block and talk, here or on the OpenRamble Voice keyboard in any app.</string>
-    <!-- Small heading over the four coloured signs. -->
+    <string name="first_run_ready_body">Tap Record and speak here or on the OpenRamble Voice keyboard in any app.</string>
+    <!-- Small heading over the four signs. -->
     <string name="first_run_signs">Four signs, four meanings</string>
-    <!-- Beside the red sign: a short label. -->
+    <!-- Beside the listening sign: a short label. -->
     <string name="first_run_sign_listening">Listening</string>
     <string name="first_run_sign_listening_meaning">It hears you.</string>
-    <!-- Under the blue sign. -->
+    <!-- Under the writing sign. -->
     <string name="first_run_sign_writing_meaning">Your speech is becoming text.</string>
-    <!-- Under the green sign. -->
+    <!-- Under the checkmark. -->
     <string name="first_run_sign_done_meaning">The words are in place.</string>
-    <!-- Beside the yellow sign: a short label. -->
-    <string name="first_run_sign_needs_you">Needs you</string>
-    <string name="first_run_sign_needs_you_meaning">Something is waiting for you.</string>
+    <!-- Beside the attention sign: a short label. -->
+    <string name="first_run_sign_needs_you">Action needed</string>
+    <string name="first_run_sign_needs_you_meaning">Follow the instructions next to this symbol.</string>
     <string name="first_run_replay_note">You can see this walkthrough again anytime in Settings.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
@@ -484,11 +481,11 @@
     <string name="ime_snippets">Snippets</string>
     <!-- Key: shows recent takes in the strip above. -->
     <string name="ime_recent">Recent</string>
-    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_to_speak">Tap to speak offline</string>
-    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_download">Tap to download the speech model</string>
-    <!-- Next to the red block. Short: there is room for two short lines. -->
+    <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_allow_mic">Tap to allow the microphone</string>
     <!-- %1$s is the time spoken so far, like 0:05. -->
     <string name="ime_listening">Listening · %1$s</string>
@@ -510,7 +507,7 @@
     <string name="ime_recent_hint">Recent takes appear here. Tap one to insert it.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
-    <!-- Name of the Quick Settings tile, the word on the widget, and what TalkBack reads for the keyboard's red block. -->
+    <!-- Name of the Quick Settings tile, the word on the widget, and what TalkBack reads for the keyboard's record button. -->
     <string name="tile_label">Dictate</string>
     <!-- Name of the home screen widget in Android's list of widgets. -->
     <string name="widget_label">OpenRamble Dictate</string>

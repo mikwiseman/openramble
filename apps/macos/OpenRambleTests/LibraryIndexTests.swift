@@ -57,6 +57,15 @@ final class LibraryIndexTests: XCTestCase {
         }
     }
 
+    func testDeletingFromTheFilteredListKeepsTheNearestRow() {
+        let ids = days().flatMap(\.items).map(\.id)
+        XCTAssertEqual(LibraryIndex.neighbour(to: [ids[1]], in: ids), ids[2])
+        XCTAssertEqual(LibraryIndex.neighbour(to: [ids[4]], in: ids), ids[3])
+        XCTAssertEqual(LibraryIndex.neighbour(to: [ids[1], ids[2]], in: ids), ids[3])
+        XCTAssertNil(LibraryIndex.neighbour(to: Set(ids), in: ids))
+        XCTAssertNil(LibraryIndex.neighbour(to: [UUID()], in: ids))
+    }
+
     func testAScopeShowsOneKind() {
         XCTAssertEqual(days(scope: .dictations).flatMap(\.items).count, 3)
         XCTAssertEqual(days(scope: .recordings).flatMap(\.items).count, 2)

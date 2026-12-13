@@ -2,7 +2,7 @@ import OpenRambleKit
 import SwiftUI
 import UIKit
 
-/// The dictation keyboard: the red block in the middle, return on its left and
+/// The dictation keyboard: the Speak key in the middle, return on its left and
 /// delete on its right, recent takes and snippets above, on the page colour.
 ///
 /// The block listens where the person is typing. Hold it and speak, and the
@@ -116,7 +116,7 @@ final class KeyboardViewController: UIInputViewController {
         state.snippets = snapshot.snippets
     }
 
-    // MARK: - The red block
+    // MARK: - The Speak key
 
     private var standing: PressRule.Standing {
         switch dictation.phase {
@@ -285,7 +285,7 @@ final class KeyboardViewController: UIInputViewController {
     /// voice model, OpenRamble opens at its download.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = String(localized: "Turn on Allow Full Access in Settings, Keyboards.")
+            state.statusBanner = String(localized: "Turn on Allow Full Access in keyboard settings.")
             return
         }
         var responder: UIResponder? = self
@@ -343,12 +343,12 @@ private struct KeyboardBarView: View {
     let onBackspacePressChanged: (Bool) -> Void
     let onNextKeyboard: () -> Void
 
-    /// The red block with its rim, and the space between it and its sign.
-    private static let block = Bauspiel.Size.record + Bauspiel.Size.recordRim
+    /// Keep a full-height touch target even when the key label is short.
+    private static let keyHeight = Bauspiel.Size.record
     private static let gap: CGFloat = 8
     private static let padding: CGFloat = 8
     /// The keyboard: the strip, the block under it, and air at the foot.
-    static let height = padding + Bauspiel.Size.target + gap + block + 2 * padding
+    static let height = padding + Bauspiel.Size.target + gap + keyHeight + 2 * padding
 
     var body: some View {
         let phase = dictation.phase
@@ -357,7 +357,8 @@ private struct KeyboardBarView: View {
             // place to the skyline while a take is heard.
             ZStack {
                 sign
-                    .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.target)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 if phase == .idle {
                     strip
                         .transition(.opacity)
@@ -366,23 +367,22 @@ private struct KeyboardBarView: View {
             .frame(height: Bauspiel.Size.target)
             .padding(.bottom, Self.gap)
 
-            HStack(spacing: 0) {
-                side(HStack(spacing: 8) {
-                    // iPhones whose system draws no globe under the keyboard
-                    // need one here.
-                    if state.showsGlobe { globeKey }
-                    returnKey
-                })
-                RecordBlock(recording: phase == .listening, action: {}, onPress: onBlockPress)
-                    .accessibilityLabel(phase == .listening ? "Stop" : "Speak with OpenRamble")
-                    .accessibilityHint(
-                        phase == .listening
-                            ? "Stops listening and writes your words here."
-                            : "Hold to speak and let go, or press once to start and again to stop."
-                    )
-                    .accessibilityAction { onBlockActivate() }
-                side(deleteKey)
+            GeometryReader { bounds in
+                // Leave room for two 44 pt keys and their gap on either side.
+                let available = bounds.size.width
+                let reserved = 2 * (2 * Bauspiel.Size.target + 2 * Self.gap)
+                let width = max(Bauspiel.Size.target, min(available * 0.44, available - reserved, 240))
+                HStack(spacing: Self.gap) {
+                    side(HStack(spacing: Self.gap) {
+                        if state.showsGlobe { globeKey }
+                        returnKey
+                    })
+                    speakKey(width: width)
+                    side(deleteKey)
+                }
+                .frame(height: Self.keyHeight)
             }
+            .frame(height: Self.keyHeight)
         }
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
@@ -397,20 +397,44 @@ private struct KeyboardBarView: View {
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
     }
 
-    /// What stands over the block while it works: the skyline the voice
-    /// builds, soft until the microphone is open, then the dots while the
-    /// last words are written.
+    /// Keep the same button through the press so lifting a held key still
+    /// reaches the gesture rule if the microphone opened in the meantime.
+    private func speakKey(width: CGFloat) -> some View {
+        let active = dictation.phase == .starting || dictation.phase == .listening
+        let busy = dictation.phase == .writing
+        return Button(action: {}) {
+            Text(active ? "Stop" : "Speak")
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.45)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(busy ? Bauspiel.Palette.secondary : Bauspiel.Palette.onInk)
+                .padding(.horizontal, 8)
+                .frame(width: width, height: 60)
+                .background(busy ? Bauspiel.Palette.soft : Bauspiel.Palette.ink,
+                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large))
+                .frame(height: Self.keyHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(CapturePress(onPress: onBlockPress))
+        .disabled(busy)
+        .accessibilityLabel(active ? "Stop" : "Speak with OpenRamble")
+        .accessibilityHint(active
+            ? "Stops listening and writes your words here."
+            : "Hold to speak and let go, or press once to start and again to stop.")
+        .accessibilityAction { onBlockActivate() }
+    }
+
+    /// The status replaces the strip without changing the keyboard height.
     @ViewBuilder private var sign: some View {
         switch dictation.phase {
         case .idle:
             Color.clear
         case .starting, .listening:
-            LiveSkyline(levels: dictation.levels, live: dictation.phase == .listening, unit: 10)
+            LiveSkyline(levels: dictation.levels, live: dictation.phase == .listening)
                 .transition(.opacity)
         case .writing:
-            WritingDots(dot: 6)
-                .accessibilityElement()
-                .accessibilityLabel("Writing your words")
+            WritingStatus(title: String(localized: "Writing your words"))
                 .transition(.opacity)
         }
     }
@@ -421,7 +445,7 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note(String(localized: "Allow Full Access in Settings, Keyboards, to speak here."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Turn on Allow Full Access in keyboard settings."), in: Bauspiel.Palette.grey)
         } else if !state.hasVoice {
             note(String(localized: "Download the voice model in OpenRamble to speak here."), in: Bauspiel.Palette.grey)
         } else {
@@ -434,8 +458,10 @@ private struct KeyboardBarView: View {
             .typeset(Bauspiel.Typography.note)
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
+            // The extension fixes this strip at 44 pt. Let longer
+            // instructions use both lines even at accessibility sizes.
             .lineLimit(2)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 8)
             .background(Bauspiel.Palette.page)
@@ -460,30 +486,25 @@ private struct KeyboardBarView: View {
                 .accessibilityLabel(state.stripMode == .recent ? "Show voice snippets" : "Show recent takes")
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    if state.stripMode == .recent {
-                        if state.recentTakes.isEmpty {
-                            Text("Your recent takes appear here, one press to insert.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                                .padding(.horizontal, 8)
-                        } else {
+            if state.stripMode == .recent && state.recentTakes.isEmpty {
+                note(String(localized: "Your recent takes appear here, one press to insert."), in: Bauspiel.Palette.grey)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        if state.stripMode == .recent {
                             ForEach(state.recentTakes) { take in
                                 chip(preview(take.text)) { onInsert(take.text) }
                             }
-                        }
-                    } else {
-                        ForEach(state.snippets) { snippet in
-                            chip(snippet.trigger) { onInsert(snippet.expansion) }
+                        } else {
+                            ForEach(state.snippets) { snippet in
+                                chip(snippet.trigger) { onInsert(snippet.expansion) }
+                            }
                         }
                     }
+                    .padding(.horizontal, 2)
                 }
-                .padding(.horizontal, 2)
+                .scrollEdgeEffectHidden()
             }
-            // The system softens what scrolls under a keyboard's upper edge,
-            // which here is the chips themselves.
-            .scrollEdgeEffectHidden()
         }
         .background(Bauspiel.Palette.page)
     }
@@ -494,9 +515,10 @@ private struct KeyboardBarView: View {
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .padding(.horizontal, 12)
                 .frame(height: Bauspiel.Size.iconBlock)
-                .background(Bauspiel.Palette.soft, in: block)
+                .background(Bauspiel.Palette.soft, in: Capsule())
                 .frame(height: Bauspiel.Size.target)
                 .contentShape(.rect)
         }
@@ -548,7 +570,7 @@ private struct KeyboardBarView: View {
         content()
             .font(.system(size: 19, weight: .medium))
             .foregroundStyle(Bauspiel.Palette.ink)
-            .frame(width: Bauspiel.Size.controlWide + 12, height: Bauspiel.Size.controlWide)
+            .frame(minWidth: Bauspiel.Size.target, maxWidth: 64, minHeight: Bauspiel.Size.controlWide)
             .background(Bauspiel.Palette.soft, in: block)
             .contentShape(block)
     }

@@ -1684,6 +1684,11 @@ static int score_span_frames(struct ore_session * s, const float * proj, int T, 
         } else {
             const float * xs[8];
             float *       ys[8];
+#if defined(_MSC_VER) && defined(_M_X64) && !defined(__clang__)
+            // MSVC can emit AVX-512 VPMULLQ for these row offsets even in a
+            // baseline build. Keep the eight pointer pairs scalar.
+#pragma loop(no_vector)
+#endif
             for (int k = 0; k < nb; ++k) {
                 xs[k] = b_act + (size_t) k * (size_t) JH;
                 ys[k] = b_log + (size_t) k * (size_t) m->joint_n;

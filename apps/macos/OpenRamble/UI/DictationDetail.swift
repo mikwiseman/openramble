@@ -2,8 +2,8 @@ import AVFoundation
 import DictationCore
 import SwiftUI
 
-/// One dictation: when, the words in the system face, and the soft blocks
-/// that act on it.
+/// The selected sentence is the focus. Copy stays beside it at any
+/// length. Playback and recognition require the original audio.
 struct DictationDetail: View {
     @ObservedObject var state: AppState
     let entry: HistoryEntry
@@ -11,115 +11,114 @@ struct DictationDetail: View {
 
     @State private var copied = false
 
-    private var audioURL: URL? { state.historyAudioURL(for: entry) }
     private var isPlaying: Bool { player.playingID == entry.id }
+    private var readingRole: Bauspiel.Typography.Role {
+        if entry.text.count <= 140 { return Bauspiel.Typography.wordsLarge }
+        if entry.text.count <= 600 { return Bauspiel.Typography.words }
+        return Bauspiel.Typography.wordsSmall
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6 * Bauspiel.grid) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 12) {
                     Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, locale: L10n.shared.language.locale)))
                         .bauspiel(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                    if entry.isKept {
-                        ToolIcon(symbol: "tray", size: 12)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                    Spacer(minLength: 0)
+                    if !entry.text.isEmpty { copyButton }
                 }
 
-                // What was said, in the system face: the person's words.
-                if entry.text.isEmpty {
-                    Text(L10n.tr("Nothing recognized"))
-                        .bauspiel(Bauspiel.Typography.wordsLarge)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                } else {
-                    Text(entry.text)
-                        .bauspiel(Bauspiel.Typography.wordsLarge)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                    .bauspiel(readingRole)
+                    .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: Bauspiel.Size.buttonGap) {
-                    if let audioURL {
-                        Button {
-                            player.toggle(entry.id, url: audioURL)
-                        } label: {
-                            if isPlaying {
-                                SignView(sign: .stop, size: 12, ink: Bauspiel.Palette.ink)
-                            } else {
-                                ToolIcon(symbol: "play.fill")
-                            }
-                        }
-                        .buttonStyle(IconBlockButtonStyle())
-                        .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
-                        .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
+                BlockDivider(inset: 0)
 
-                        Button(L10n.tr("Recognize again")) {
-                            state.retranscribeHistoryEntry(entry)
-                        }
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(state.isRetranscribing)
-                        .help(L10n.tr("Recognize this recording again"))
-                        .accessibilityLabel(L10n.tr("Recognize this recording again"))
-                    } else {
-                        Text(L10n.tr("Recording no longer on disk"))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        playback
+                        Spacer(minLength: 0)
+                        keepButton
                     }
-
-                    Spacer(minLength: 8)
-
-                    if !entry.text.isEmpty {
-                        Button {
-                            state.copyHistoryEntry(entry)
-                            copied = true
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
-                                copied = false
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                if copied {
-                                    SignView(sign: .done, size: 16)
-                                } else {
-                                    ToolIcon(symbol: "doc.on.doc")
-                                }
-                                Text(copied ? L10n.tr("Copied") : L10n.tr("Copy"))
-                            }
-                        }
-                        .buttonStyle(SoftButtonStyle())
-                        .accessibilityLabel(L10n.tr("Copy this dictation"))
+                    VStack(alignment: .leading, spacing: 12) {
+                        playback
+                        keepButton
                     }
-
-                    Button {
-                        state.setHistoryEntryKept(!entry.isKept, for: entry)
-                    } label: {
-                        HStack(spacing: 6) {
-                            if entry.isKept {
-                                SignView(sign: .done, size: 16)
-                            } else {
-                                ToolIcon(symbol: "tray")
-                            }
-                            Text(entry.isKept ? L10n.tr("Kept") : L10n.tr("Keep"))
-                        }
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                    .help(entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"))
-                    .accessibilityLabel(entry.isKept ? L10n.tr("Kept. Stop keeping") : L10n.tr("Keep this dictation"))
-                }
-                .padding(.top, 4 * Bauspiel.grid)
-                .overlay(alignment: .top) {
-                    BlockDivider()
                 }
             }
             .frame(maxWidth: 620, alignment: .leading)
-            .padding(.horizontal, (13 * Bauspiel.grid))
-            .padding(.top, 42)
-            .padding(.bottom, 100)
+            .padding(32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { player.stopIfPlaying(entry.id) }
+    }
+
+    private var copyButton: some View {
+        Button {
+            state.copyHistoryEntry(entry)
+            copied = true
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
+                copied = false
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if copied {
+                    SignView(sign: .done, size: 16, ink: Bauspiel.Palette.onInk)
+                } else {
+                    ToolIcon(symbol: "doc.on.doc")
+                }
+                Text(copied ? L10n.tr("Copied") : L10n.tr("Copy"))
+            }
+        }
+        .buttonStyle(InkButtonStyle())
+        .accessibilityLabel(copied ? L10n.tr("Copied") : L10n.tr("Copy this dictation"))
+    }
+
+    @ViewBuilder
+    private var playback: some View {
+        if let audioURL = state.historyAudioURL(for: entry) {
+            HStack(spacing: 8) {
+                Button {
+                    player.toggle(entry.id, url: audioURL)
+                } label: {
+                    if isPlaying {
+                        SignView(sign: .stop, size: 12, ink: Bauspiel.Palette.ink)
+                    } else {
+                        ToolIcon(symbol: "play.fill")
+                    }
+                }
+                .buttonStyle(IconBlockButtonStyle())
+                .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
+                .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
+
+                Button(L10n.tr("Recognize again")) { state.retranscribeHistoryEntry(entry) }
+                    .buttonStyle(SoftButtonStyle())
+                    .disabled(state.isRetranscribing)
+                    .help(L10n.tr("Recognize this recording again"))
+                    .accessibilityLabel(L10n.tr("Recognize this recording again"))
+            }
+        } else {
+            Text(L10n.mac("Audio unavailable"))
+                .bauspiel(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.caption)
+        }
+    }
+
+    private var keepButton: some View {
+        let detail = L10n.mac("Your dictations live in history, next to your recordings. Kept ones stay past the limit.")
+        return Button {
+            state.setHistoryEntryKept(!entry.isKept, for: entry)
+        } label: {
+            ToolLabel(entry.isKept ? L10n.tr("Kept") : L10n.tr("Keep"), symbol: "tray", done: entry.isKept)
+        }
+        .buttonStyle(SoftButtonStyle())
+        .help(detail)
+        .accessibilityLabel(entry.isKept ? L10n.tr("Kept. Stop keeping") : L10n.tr("Keep this dictation"))
+        .accessibilityHint(detail)
     }
 }
 
@@ -148,15 +147,10 @@ struct WaitingTakePin: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(alignment: .center, spacing: (3 * Bauspiel.grid)) {
-                if let fix = waiting.lastingFix {
-                    Text(fix)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if let note = waiting.note {
+                if let note = waiting.note ?? waiting.lastingFix {
                     Text(note)
                         .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .foregroundStyle(waiting.isKeptNowhereElse ? Bauspiel.Palette.danger : Bauspiel.Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: (3 * Bauspiel.grid))
@@ -166,9 +160,11 @@ struct WaitingTakePin: View {
                     Button(L10n.tr("Copy")) { state.copyLastDictation() }
                         .buttonStyle(QuietButtonStyle())
                 } else {
-                    Button(L10n.tr("Later")) { state.keepWaitingWordsForLater() }
-                        .buttonStyle(QuietButtonStyle())
-                        .accessibilityHint(L10n.tr("Keeps the words in History"))
+                    if waiting.canKeepForLater {
+                        Button(L10n.tr("Later")) { state.keepWaitingWordsForLater() }
+                            .buttonStyle(QuietButtonStyle())
+                            .accessibilityHint(L10n.tr("Keeps the words in History"))
+                    }
                     Button(L10n.tr("Copy")) { state.copyLastDictation() }
                         .buttonStyle(InkButtonStyle())
                 }

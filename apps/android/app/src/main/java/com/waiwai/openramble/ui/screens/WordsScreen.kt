@@ -235,7 +235,7 @@ fun WordsScreen(
                 )
             }
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
 
             if (tab == 0) {
                 if (entries.isEmpty()) {
@@ -273,7 +273,7 @@ fun WordsScreen(
                                 onClick = { wordBook.removeWord(entry.id) },
                             )
                         }
-                        HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
                     }
                 }
             } else {
@@ -311,7 +311,7 @@ fun WordsScreen(
                                 onClick = { wordBook.removeSnippet(snippet.id) },
                             )
                         }
-                        HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
                     }
                 }
             }
@@ -323,7 +323,7 @@ fun WordsScreen(
     if (showLinkImport) {
         AlertDialog(
             onDismissRequest = { showLinkImport = false },
-            containerColor = palette.page,
+            containerColor = palette.card,
             title = {
                 Text(
                     labelResource(R.string.words_import_link_title),

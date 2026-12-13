@@ -198,9 +198,10 @@ private final class ShareStatus {
     var failure: String?
 }
 
-/// The writing dots and "opening in OpenRamble" while the file is handed
-/// over; the needs-you sign, one sentence and "done" when it cannot be.
+/// The writing sign and "Opening in OpenRamble" while the file is handed
+/// over; the needs-you sign, one sentence and "Done" when it cannot be.
 private struct ShareStatusView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let status: ShareStatus
     let done: () -> Void
 
@@ -214,25 +215,22 @@ private struct ShareStatusView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
-                    Text("done")
-                        .typeset(Bauspiel.Typography.label)
+                    Text("Done")
+                        .font(.headline)
                         .foregroundStyle(Bauspiel.Palette.onInk)
                         .padding(.horizontal, Bauspiel.Size.buttonPadding)
                         .frame(minWidth: Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
-                        .background(
-                            Bauspiel.Palette.ink,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                        )
+                        .background(Bauspiel.Palette.ink, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CapturePress())
             } else {
-                WritingDots(dot: 6)
-                Text("opening in OpenRamble")
+                SignView(sign: .writing, size: 24)
+                Text("Opening in OpenRamble")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Bauspiel.Palette.page)
     }

@@ -11,6 +11,56 @@ final class LibraryLayoutTests: XCTestCase {
     override func setUp() async throws { harness = try AppHarness() }
     override func tearDown() async throws { harness.tearDown() }
 
+    func testFocusedHistoryRowSpeaksAnExcerptAndRetention() {
+        let sentence = "The train leaves at nine."
+        let entry = HistoryEntry(date: Date(), text: sentence, audioFileName: nil, isKept: true)
+        let spoken = DictationRow(entry: entry).accessibilityValue
+        XCTAssertTrue(spoken.hasPrefix(sentence))
+        XCTAssertTrue(spoken.contains(L10n.tr("Kept")))
+        let veryLong = HistoryEntry(date: Date(), text: String(repeating: sentence, count: 40), audioFileName: nil)
+        XCTAssertLessThan(DictationRow(entry: veryLong).accessibilityValue.count, 200)
+        let empty = HistoryEntry(date: Date(), text: "", audioFileName: nil)
+        XCTAssertTrue(DictationRow(entry: empty).accessibilityValue.contains(L10n.tr("Nothing recognized")))
+    }
+
+    func testHistorySpeaksSavedMetadataAndLeavesMissingFieldsOut() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        let optional = HistoryEntry(date: Date(), text: "First", audioFileName: nil, durationSeconds: 0, appName: "  ")
+        let earlier = HistoryEntry(date: optional.date, text: optional.text, audioFileName: nil)
+        XCTAssertEqual(DictationRow(entry: optional).accessibilityValue, DictationRow(entry: earlier).accessibilityValue)
+
+        let name = String(repeating: "A long app name ", count: 8) + "Editor"
+        let entry = HistoryEntry(date: Date(), text: "Second", audioFileName: nil, durationSeconds: 4, appName: name)
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let row = DictationRow(entry: entry)
+            XCTAssertTrue(row.accessibilityValue.contains(RecordingTime.spoken(4)))
+            XCTAssertTrue(row.accessibilityValue.contains(name))
+            let host = NSHostingController(rootView: row.followingInterfaceLanguage())
+            let size = host.sizeThatFits(in: CGSize(width: 212, height: 100))
+            XCTAssertLessThanOrEqual(size.width, 212, "\(language)")
+            XCTAssertLessThanOrEqual(size.height, 60, "\(language)")
+        }
+    }
+
+    func testAllFiltersFitTheNarrowestSidebarInEveryLanguage() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        // The narrowest 248 pt sidebar allows 12 pt on each side.
+        let width: CGFloat = 248 - 2 * 12
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            for scope in LibraryScope.allCases {
+                let view = LibraryScopePicker(selection: .constant(scope)).followingInterfaceLanguage()
+                let host = NSHostingController(rootView: view)
+                let size = host.sizeThatFits(in: CGSize(width: width, height: 100))
+                XCTAssertGreaterThan(size.height, 0)
+                XCTAssertLessThanOrEqual(size.width, width, "\(language) \(scope)")
+            }
+        }
+    }
+
     /// The split view's frame inside a window of the size the app opens,
     /// after the window has laid itself out the way it does on screen.
     private func splitFrame(_ state: AppState) async throws -> (split: CGRect, window: CGRect) {

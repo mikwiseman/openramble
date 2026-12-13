@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Säg något.</string>
-    <string name="home_empty_note">Tryck på det röda blocket för att diktera privat på den här telefonen.</string>
+    <string name="home_empty_note">Tryck på inspelningsknappen för att diktera privat på den här telefonen.</string>
     <string name="home_search_placeholder">Sök i dikteringar</string>
     <string name="home_close_search">Stäng sökningen</string>
     <string name="home_no_matches">Inga dikteringar hittades.</string>
@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Prata i stället för att skriva, i alla appar på din telefon.</string>
     <string name="first_run_you_say">Du säger</string>
     <string name="first_run_it_types">Den skriver</string>
-    <string name="first_run_privacy">Din röst blir till text på den här telefonen. Den skickas aldrig någonstans.</string>
-    <string name="first_run_get_started_size">Kom igång · %1$d MB</string>
+    <string name="first_run_privacy">Dina inspelningar stannar på den här telefonen.</string>
     <string name="first_run_get_started">Kom igång</string>
-    <string name="first_run_download_note">Hämtar talmodellen en gång, så att OpenRamble förstår dig utan internet.</string>
+    <string name="first_run_download_note">Hämta talmodellen en gång för att kunna diktera utan internet.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -162,8 +161,8 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Aviseringar</string>
     <string name="first_run_mic_title">Först din mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble lyssnar bara mellan dina två tryck på det röda blocket.</string>
-    <string name="first_run_android_asks">Android frågar en gång. Välj ”%1$s”.</string>
+    <string name="first_run_mic_why">OpenRamble lyssnar bara mellan dina två tryck på inspelningsknappen.</string>
+    <string name="first_run_android_asks">Välj ”%1$s” när Android frågar.</string>
     <string name="first_run_mic_question">Vill du ge OpenRamble behörighet att spela in ljud?</string>
     <string name="first_run_mic_while_using">När du använder appen</string>
     <string name="first_run_mic_only_once">Bara den här gången</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Vill du ge OpenRamble behörighet att skicka aviseringar?</string>
     <string name="first_run_notifications_privacy">Aviseringen visar aldrig dina ord.</string>
     <string name="first_run_model_title">Nästan framme</string>
-    <string name="first_run_model_downloading">Talmodellen hämtas klart. Det här sker bara en gång.</string>
     <string name="first_run_model_needed">OpenRamble behöver sin talmodell för att förstå dig. Den hämtas en gång och fungerar sedan utan internet.</string>
     <string name="first_run_model_line">Talmodell: %1$d av %2$d MB</string>
     <string name="first_run_setup_done_title">Allt är klart</string>
@@ -188,14 +186,14 @@
     <string name="first_run_reason_checking">Hämtningen kontrolleras.</string>
     <string name="first_run_reason_try">Säg några ord först, eller tryck på ”Hoppa över”.</string>
     <string name="first_run_try_title">Säg något nu</string>
-    <string name="first_run_try_gesture">Tryck på det röda blocket, prata och tryck sedan på det igen.</string>
+    <string name="first_run_try_gesture">Tryck på inspelningsknappen, prata och tryck sedan på den igen.</string>
     <string name="first_run_try_saying">Prova att säga</string>
     <string name="first_run_try_works">Dikteringen fungerar</string>
     <string name="first_run_keyboard_title">Diktera i alla appar</string>
-    <string name="first_run_keyboard_why">Slå på tangentbordet OpenRamble Voice, så finns det röda blocket överallt där du skriver.</string>
+    <string name="first_run_keyboard_why">Slå på tangentbordet OpenRamble Voice, så finns inspelningsknappen överallt där du skriver.</string>
     <string name="first_run_keyboard_step_open">Tryck på knappen nedan. Då öppnas Androids lista över tangentbord.</string>
     <string name="first_run_keyboard_step_turn_on">Slå på OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android varnar för att ett tangentbord kan samla in det du skriver och visar sedan ett meddelande om omstart. OpenRamble skickar ingenting någonstans, så tryck på ”OK” båda gångerna.</string>
+    <string name="first_run_keyboard_step_warning">Android varnar för att tangentbord kan läsa det du skriver. OpenRamble bearbetar ditt tal på den här telefonen.</string>
     <string name="first_run_keyboard_step_back">Kom sedan tillbaka hit.</string>
     <string name="first_run_keyboard_pick_title">Välj det nu</string>
     <string name="first_run_keyboard_pick_body">Tryck på ”%1$s”, välj OpenRamble Voice och prova sedan här.</string>
@@ -208,7 +206,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Skiljetecken av sig själva</string>
     <string name="first_run_tour_plain_detail">Prata bara. Skiljetecken och stora bokstäver kommer av sig själva, och orden förblir dina egna.</string>
-    <string name="first_run_tour_keyboard_detail">Byt till det i valfri app. Dina senaste dikteringar och snuttar väntar ovanför det röda blocket.</string>
+    <string name="first_run_tour_keyboard_detail">Byt till det i valfri app. Dina senaste dikteringar och snuttar väntar ovanför inspelningsknappen.</string>
     <string name="first_run_tour_tile_title">En ruta i Snabbinställningar</string>
     <string name="first_run_tour_tile_detail">Lägg till rutan ”%1$s” i Snabbinställningar och börja diktera från vilken skärm som helst.</string>
     <string name="first_run_tour_widget_title">På startskärmen</string>
@@ -223,14 +221,14 @@
     <string name="first_run_tour_languages_title">25 språk</string>
     <string name="first_run_tour_languages_detail">Prata vilket du vill. OpenRamble hör själv vilket språk det är.</string>
     <string name="first_run_ready_title">Nu är du redo</string>
-    <string name="first_run_ready_body">Tryck på det röda blocket och prata, här eller på tangentbordet OpenRamble Voice i alla appar.</string>
+    <string name="first_run_ready_body">Tryck på inspelningsknappen och prata, här eller på tangentbordet OpenRamble Voice i alla appar.</string>
     <string name="first_run_signs">Fyra symboler, fyra betydelser</string>
     <string name="first_run_sign_listening">Lyssnar</string>
     <string name="first_run_sign_listening_meaning">Den hör dig.</string>
     <string name="first_run_sign_writing_meaning">Det du säger blir till text.</string>
     <string name="first_run_sign_done_meaning">Orden är på plats.</string>
-    <string name="first_run_sign_needs_you">Behöver dig</string>
-    <string name="first_run_sign_needs_you_meaning">Något väntar på dig.</string>
+    <string name="first_run_sign_needs_you">Åtgärd krävs</string>
+    <string name="first_run_sign_needs_you_meaning">Följ anvisningarna vid symbolen.</string>
     <string name="first_run_replay_note">Du kan när som helst visa introduktionen igen i Inställningar.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

@@ -435,7 +435,7 @@ final class Dictation {
             }
             takeDeviceUIDs.removeValue(forKey: take.id)
             liveActivity?.cancel()
-            show(.message(String(localized: "Too short to hear anything.")))
+            show(.message(String(localized: "Recording too short. Try again.")))
             return
         }
         if isContinuation {

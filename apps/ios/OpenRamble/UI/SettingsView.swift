@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(WordBook.self) private var words
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRemoval = false
+    @State private var confirmsVoiceReset = false
     @State private var showsGuide = false
     @State private var showsWalkthrough = false
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
@@ -24,9 +25,9 @@ struct SettingsView: View {
                     }
                     .tint(Self.switchOn)
                 } header: {
-                    header("dictation")
+                    header("Dictation")
                 } footer: {
-                    note("The words are ready to paste the moment they are written. They stay on this iPhone and are not shared with your other devices.")
+                    note("Copy each take as soon as it’s ready. The clipboard stays on this iPhone.")
                 }
 
                 Section {
@@ -38,10 +39,13 @@ struct SettingsView: View {
                     if dictation.voiceLockEnabled && !diarization.isReady {
                         speakers
                     } else if dictation.voiceLockProfile != nil {
-                        Button(role: .destructive) {
-                            dictation.resetVoiceLockProfile()
-                        } label: {
+                        Button { confirmsVoiceReset = true } label: {
                             row("Reset Voiceprint", tool: "ic-delete")
+                        }
+                        .confirmationDialog("Reset Voiceprint", isPresented: $confirmsVoiceReset, titleVisibility: .visible) {
+                            Button("Reset Voiceprint", role: .destructive) {
+                                dictation.resetVoiceLockProfile()
+                            }
                         }
                     }
                 } footer: {
@@ -67,7 +71,7 @@ struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    note("Custom spellings and spoken triggers that expand into links or templates. Moves with the Mac app as one file.")
+                    note("Choose how names are spelled and which phrases expand into text or links.")
                 }
 
                 Section {
@@ -75,7 +79,7 @@ struct SettingsView: View {
                         leaving(row("Dictation Keyboard", tool: "ic-key"))
                     }
                 } footer: {
-                    note("Turn on OpenRamble in Settings, Keyboards, with Allow Full Access, to dictate and insert snippets from any app. The keyboard has no network code.")
+                    note("In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access.")
                 }
 
                 Section {
@@ -113,7 +117,7 @@ struct SettingsView: View {
                     }
                     // On the row, so the question appears beside it.
                     .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                        Button("Remove") {
+                        Button("Remove", role: .destructive) {
                             Task {
                                 await setup.remove()
                                 dismiss()
@@ -123,7 +127,7 @@ struct SettingsView: View {
                         Text("Your takes stay. To write new ones, the model is downloaded again.")
                     }
                 } header: {
-                    header("voice")
+                    header("Voice")
                 } footer: {
                     note("Runs on this iPhone for offline speech recognition and speaker identification.")
                 }
@@ -136,7 +140,7 @@ struct SettingsView: View {
                         row("Replay Walkthrough", tool: "ic-play")
                     }
                 } header: {
-                    header("guide")
+                    header("Guide")
                 }
 
                 Section {
@@ -147,10 +151,10 @@ struct SettingsView: View {
                         leaving(Text("Source on GitHub"))
                     }
                 } header: {
-                    header("privacy")
+                    header("Privacy")
                 } footer: {
                     VStack(alignment: .leading, spacing: 24) {
-                        note("Nothing you say leaves this iPhone. Takes, their recordings, your words and the model are kept in this app only, are not part of iCloud Backup, and are gone when you delete them or the app. The app goes online once, to download the model.")
+                        note("Your takes, recordings, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app.")
                         Text(verbatim: "OpenRamble \(Self.version)")
                             .typeset(Bauspiel.Typography.meta)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -158,16 +162,17 @@ struct SettingsView: View {
                     }
                 }
             }
+            .listRowSeparatorTint(Bauspiel.Palette.divider)
             .listStyle(.insetGrouped)
             // The same air above every section head, after a note or not.
             .listSectionSpacing(24)
             .scrollContentBackground(.hidden)
-            .background(Bauspiel.Palette.page)
+            .background(Bauspiel.Palette.soft)
             .foregroundStyle(Bauspiel.Palette.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("settings")
+                    Text("Settings")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -196,8 +201,8 @@ struct SettingsView: View {
             EmptyView()
         case .checking, .verifying, .removing:
             HStack(spacing: 8) {
-                WritingDots(dot: 4)
-                Text("getting speakers ready")
+                SignView(sign: .writing, size: 16)
+                Text("Getting speakers ready")
                     .typeset(Bauspiel.Typography.smallLabel)
             }
             .accessibilityElement(children: .combine)
@@ -206,10 +211,10 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     ProgressBlocks(fraction: total > 0 ? Double(received) / Double(total) : 0)
                     Spacer(minLength: 0)
-                    Button("cancel") { diarization.cancel() }
+                    Button("Cancel") { diarization.cancel() }
                         .buttonStyle(.quiet)
                 }
-                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "speaker identification"))
+                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "Speaker Identification"))
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }

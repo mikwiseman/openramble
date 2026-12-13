@@ -43,9 +43,7 @@ struct RecordingsWindow: View {
             )
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
-                    BlockSwitcher(options: LibraryScope.allCases, selection: $scope, title: \.title)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(L10n.tr("Show"))
+                    LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
@@ -79,17 +77,18 @@ struct RecordingsWindow: View {
                 detail
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            // The floating record capsule rests cleanly over the content column.
+            // The active transport keeps its own space while browsing.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: (3 * Bauspiel.grid)) {
-                    if state.meetingState == .recording || state.meetingState == .paused {
-                        CaptureHealthStrip(state: state)
+                if state.meetingState != .idle {
+                    VStack(spacing: 12) {
+                        if state.meetingState == .recording || state.meetingState == .paused {
+                            CaptureHealthStrip(state: state)
+                        }
+                        RecordBar(state: state)
                     }
-                    RecordBar(state: state)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
                 }
-                .padding(.horizontal, (6 * Bauspiel.grid))
-                .padding(.top, 6)
-                .padding(.bottom, 16)
             }
             .frame(minWidth: 440)
             .background(Bauspiel.Palette.page)
@@ -103,6 +102,26 @@ struct RecordingsWindow: View {
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History & Recordings"))
         .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    state.startRecording()
+                } label: {
+                    MenuLabel(L10n.tr("Record"), symbol: "mic")
+                }
+                .help(state.systemAudioMode == .enabled ? L10n.tr("Records you and the other side") : L10n.tr("Records your voice"))
+                .accessibilityLabel(L10n.tr("Record"))
+                .disabled(state.meetingState != .idle)
+
+                Button {
+                    state.prepareScreenRecording()
+                } label: {
+                    MenuLabel(L10n.tr("Record Screen…"), symbol: "display")
+                }
+                .help(L10n.tr("Opens screen recording choices"))
+                .accessibilityLabel(L10n.tr("Record Screen…"))
+                .disabled(state.meetingState != .idle)
+            }
+
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isChoosingFiles = true
@@ -354,6 +373,8 @@ struct RecordingsWindow: View {
     }
 
     private func deleteItems(_ ids: Set<UUID>) {
+        let order = listedIDs
+        let previous = selection
         for entry in state.history where ids.contains(entry.id) {
             dictationPlayer.stopIfPlaying(entry.id)
             state.deleteHistoryEntry(entry)
@@ -361,8 +382,16 @@ struct RecordingsWindow: View {
         let deletable = ids.filter { id in
             state.liveRecording?.id != id && state.recordings.contains { $0.id == id }
         }
-        guard !deletable.isEmpty else { return }
-        state.trashRecordings(deletable)
+        if !deletable.isEmpty { state.trashRecordings(deletable) }
+
+        // A failed deletion, a live recording, or a context click outside
+        // the selection should leave the current item alone.
+        guard !previous.isEmpty, previous.isSubset(of: ids) else { return }
+        let removed = ids.subtracting(listedIDs)
+        if previous.isSubset(of: removed), let neighbour = LibraryIndex.neighbour(to: removed, in: order) {
+            player.unload()
+            selection = [neighbour]
+        }
     }
 }
 
@@ -407,7 +436,7 @@ struct ImportDropOverlay: View {
             .padding(.vertical, 32)
             .contentBlock(padding: 0)
             .overlay {
-                RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous)
+                RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                     .strokeBorder(
                         Bauspiel.Palette.ink,
                         style: StrokeStyle(lineWidth: Bauspiel.Line.field, dash: [6, 4])
@@ -417,6 +446,26 @@ struct ImportDropOverlay: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// In a 248 pt sidebar, longer translations still need room for all three
+/// choices. Use the same labels and reduce padding before using a menu.
+struct LibraryScopePicker: View {
+    @Binding var selection: LibraryScope
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            BlockSwitcher(options: LibraryScope.allCases, selection: $selection, title: \.title)
+            BlockSwitcher(options: LibraryScope.allCases, selection: $selection, title: \.title, segmentPadding: 4)
+            Picker(L10n.tr("Show"), selection: $selection) {
+                ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Show"))
     }
 }
 
@@ -446,27 +495,33 @@ struct RecordingsPlaceholderView: View {
                 .frame(maxWidth: 420)
 
             if placeholder == .emptyLibrary {
-                HStack(spacing: 24) {
-                    if let hotkeyTitle {
-                        hintChip(text: L10n.tr("Dictate anywhere")) {
-                            KeyCap(title: hotkeyTitle)
-                        }
-                    }
-                    hintChip(text: L10n.tr("Record audio or screen")) {
-                        SignView(sign: .rec, size: 16)
-                    }
-                    hintChip(text: L10n.tr("Drop audio or video")) {
-                        ToolIcon(symbol: "square.and.arrow.down")
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 20) { hints }
+                    VStack(alignment: .leading, spacing: 12) { hints }
                 }
                 .padding(.top, 12)
-                .accessibilityHidden(true)
             }
         }
         .padding((7 * Bauspiel.grid))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var hints: some View {
+        if let hotkeyTitle {
+            hintChip(text: L10n.tr("Dictate anywhere")) {
+                KeyCap(title: hotkeyTitle)
+            }
+        }
+        hintChip(text: L10n.tr("Record audio or screen")) {
+            ToolIcon(symbol: "mic")
+                .foregroundStyle(Bauspiel.Palette.ink)
+        }
+        hintChip(text: L10n.tr("Drop audio or video")) {
+            ToolIcon(symbol: "square.and.arrow.down")
+                .foregroundStyle(Bauspiel.Palette.ink)
+        }
     }
 
     private func hintChip<Icon: View>(text: String, @ViewBuilder icon: () -> Icon) -> some View {

@@ -1,0 +1,45 @@
+# WAI Paper in OpenRamble
+
+The first job of the interface is to make it clear when a microphone is live and where the words will go. Leave the editor in front. Keep the last sentence readable, even when insertion fails.
+
+## Shared source
+
+Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from the repository root and include its Swift, Kotlin and CSS outputs. The internal `Bauspiel` names preserve existing call sites and font registration. The system uses Geologica Light for reading and display, Medium for emphasis, and platform text styles for controls and details. Respect sentence case, user text, shortcut names and writing direction.
+
+| Role | Use |
+| --- | --- |
+| page, card, soft | Solid canvas, raised content, grouped rows |
+| soft2, soft3 | Hover and press |
+| divider, edge | Decorative rule and identifiable control boundary |
+| ink, secondary, caption | Text by prominence. Use secondary on pressed fills. |
+| live | Confirmed microphone input |
+| danger, dangerTint | Destructive action on its own background |
+
+Place floating controls over system material where available. Keep a solid fallback for reduced transparency. Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
+
+## Dictation
+
+| State | Visible response | Check |
+| --- | --- | --- |
+| Ready | Three bars share a baseline. The outer two are dimmer. | The shortcut or Record action is discoverable. |
+| Preparing | Acknowledge the press without live color. | Cancel before the microphone opens. |
+| Listening | Center the bars and use actual input levels. | A pause leaves the microphone open. On Mac the timer waits ten seconds. |
+| Writing | The center bar becomes a caret. | Quick results skip the working indication. It appears after half a second on longer waits. |
+| Result | The text appears at its destination. | A completed take returns to ready. |
+| Recovery | Explain why insertion failed. Keep the text selectable. | Try a changed application, protected typing, a long sentence and a take that could not be saved. |
+
+A quiet level alone cannot diagnose a failed microphone. Keep the menu bar still. Pair status with an accessible label, avoid repeated announcements of elapsed seconds and honor Reduce Motion. The existing app identity check does not guarantee that the same field inside a single app still has focus.
+
+## Artwork
+
+[Paper.icon](Paper.icon) is the Icon Composer document used by both Apple application targets. The two outer shapes overlap the center stroke. At menu-bar sizes use the [separate poses](marks/states) on an eight-unit grid, with two-unit bars and one-unit gaps. Keep them in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
+
+- Run `python3 design/icons/make.py` to build the active signs at 16 and 24 units for the Apple catalogs, Android vectors and desktop webviews. Source drawings are in [icons/signs](icons/signs).
+- Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop and Android launcher artwork.
+- Run `python3 scripts/tests/test_paper.py` and `python3 scripts/generate-tokens.py --check`. Render the screens as well. Token ratios cannot catch translucent backgrounds, clipping or errors in bundled fonts.
+
+For Mac snapshots, build the shared bridge and generate the Xcode project as in [the release guide](../docs/release.md). With the test command run from the repository root, set `TEST_RUNNER_OPENRAMBLE_RENDER_PAPER_SHOTS` to an absolute output directory and `TEST_RUNNER_OPENRAMBLE_PAPER_FONTS` to the absolute path of `design/fonts`. Run `OpenRambleTests/PaperRenderTests` to exercise the SwiftUI views with sample data in both appearances.
+
+## Release review
+
+Run setup, cancellation, recovery, history and deletion on each supported platform. On iPhone include the keyboard, Live Activity and large text. On Android check the input method and widget in both themes. On Windows and Linux test the tray and fallback text under scaling and with the keyboard alone. Compare light, dark and increased contrast. Record gaps separately from successful checks.

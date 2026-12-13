@@ -20,7 +20,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
-import java.util.Locale
 
 class LanguageTest {
     @get:Rule
@@ -125,19 +124,12 @@ class LanguageTest {
     }
 
     @Test
-    fun labelsAreLowercaseAndNamesKeepTheirCapitals() {
-        val english = Locale.ENGLISH
-        assertEquals("say anything.", LabelCase.text("Say anything.", english))
-        assertEquals("download · 486 MB", LabelCase.text("Download · 486 MB", english))
-        assertEquals("OpenRamble Voice keyboard", LabelCase.text("OpenRamble Voice keyboard", english))
-        assertEquals("Clean Verbatim and commands", LabelCase.text("Clean Verbatim and commands", english))
-        assertEquals("your words and Mac sync", LabelCase.text("Your words and Mac sync", english))
-        assertEquals("import JSON", LabelCase.text("Import JSON", english))
-        assertEquals("writing · 42%", LabelCase.text("Writing · 42%", english))
-        assertEquals("слушаю…", LabelCase.text("Слушаю…", Locale.forLanguageTag("ru")))
-        assertEquals("скачать · 486 МБ", LabelCase.text("Скачать · 486 МБ", Locale.forLanguageTag("ru")))
-        // English read on a Turkish device keeps its dotted i.
-        assertEquals("interface language", LabelCase.text("Interface language", english))
+    fun labelsKeepTranslatedCasingAndTrimTrailingEllipses() {
+        for (text in listOf("Say anything.", "Download · 486 MB", "OpenRamble Voice", "Скачать", "İndir")) {
+            assertEquals(text, LabelCase.text(text))
+        }
+        assertEquals("Слушаю", LabelCase.text("Слушаю…"))
+        assertEquals("Writing", LabelCase.text(" Writing..."))
     }
 
     @Test

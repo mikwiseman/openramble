@@ -12,6 +12,7 @@ import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.system.WavFile
+import com.waiwai.openramble.ui.components.voiceBarHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,15 @@ class PresentationAndStoreTest {
         // Past hold window: columns return to 1
         val settled = skyline.hear(quiet, nowMs = 1250L)
         assertEquals(List(5) { 1 }, settled)
+    }
+
+    @Test
+    fun threeVoiceBarsKeepTheCentreAndPeaksAtEitherEnd() {
+        fun bars(vararg samples: Int) = (0..2).map { voiceBarHeight(samples.toList(), it) }
+        assertEquals(listOf(2f, 2f, 2f), bars())
+        assertEquals(listOf(8f, 2f, 8f), bars(5, 1, 1, 1, 5))
+        assertEquals(listOf(5f, 8f, 3.5f), bars(1, 3, 5, 2, 1))
+        assertEquals(listOf(2f, 8f, 2f), bars(0, -1, 9))
     }
 
     @Test

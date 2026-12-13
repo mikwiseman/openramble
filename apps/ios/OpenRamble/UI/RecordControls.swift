@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Everything the page can do, at the thumb: the red record block in the
+/// Everything the page can do, at the thumb: the record control in the
 /// middle, search and more in the system's glass beside it. While a take
 /// records the block is the stop block, the cross on the left throws the take
 /// away, and the running time stands on the right.
@@ -69,7 +69,7 @@ struct RecordControls: View {
     }
 }
 
-/// The active recording deck: discard on the left, red stop block in the
+/// The active recording deck: discard on the left, stop control in the
 /// middle, and tabular running time on the right. Shared by the home page and
 /// a take being continued.
 struct ListeningControls: View {
@@ -170,8 +170,9 @@ struct SearchBar: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
                 TextField(text: $query) {
-                    Text("search what you said").foregroundStyle(Bauspiel.Palette.grey)
+                    Text("Search takes").foregroundStyle(Bauspiel.Palette.grey)
                 }
+                .accessibilityLabel("Search")
                 .focused(focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -225,7 +226,7 @@ struct NoticeView: View {
         case .copied:
             HStack(spacing: 8) {
                 SignView(sign: .done, size: 16)
-                Text("copied")
+                Text("Copied")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -246,7 +247,7 @@ struct NoticeView: View {
                         .multilineTextAlignment(.center)
                 }
                 .accessibilityElement(children: .combine)
-                Button("open settings") {
+                Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     dictation.dismissNotice()
                 }

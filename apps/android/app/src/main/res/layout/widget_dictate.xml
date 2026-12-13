@@ -8,11 +8,13 @@
     android:orientation="horizontal"
     android:padding="12dp">
 
-    <!-- The word beside the dot says what it does, so the dot itself is silent to TalkBack. -->
+    <!-- The localized text names the action. The mark is decorative. -->
     <ImageView
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:background="@drawable/widget_record_dot"
+        android:src="@drawable/ic_launcher_monochrome"
+        android:tint="@color/paper_page"
         android:importantForAccessibility="no" />
 
     <!-- DictationWidgetProvider sets this word in the language the app is in. -->
@@ -22,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:text="@string/tile_label"
-        android:textColor="#161616"
+        android:textColor="@color/paper_ink"
         android:textSize="16sp"
-        android:textStyle="bold" />
+        android:fontFamily="@font/geologica_bauspiel_medium" />
 </LinearLayout>

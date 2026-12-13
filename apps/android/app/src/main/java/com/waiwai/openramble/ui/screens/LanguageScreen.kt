@@ -94,8 +94,8 @@ fun LanguageScreen(
                 // One line parts the device's own languages from the rest.
                 if (index == ownCount && ownCount > 0) {
                     HorizontalDivider(
-                        thickness = 0.5.dp,
-                        color = palette.edge,
+                        thickness = 1.dp,
+                        color = palette.divider,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }

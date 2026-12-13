@@ -273,9 +273,13 @@ pub fn run() {
                 })
                 .build(&handle)?;
             tray::refresh(&handle);
-            // Settings explains how to use dictation from another session.
-            // Show it on launch even when the Wayland panel has no tray menu.
-            if settings_on_setup.swap(false, Ordering::Relaxed) || !watch_hotkey {
+            // A fresh install needs the model download. Wayland sessions
+            // without a global hotkey need the instructions in Settings.
+            if show_settings_on_launch(
+                settings_on_setup.swap(false, Ordering::Relaxed),
+                watch_hotkey,
+                for_setup.model_is_ready(),
+            ) {
                 present_settings(&handle);
             }
             Ok(())
@@ -333,8 +337,8 @@ pub fn run() {
 /// `page` in design/tokens.json, light and dark.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
-        Some(tauri::Theme::Dark) => tauri::window::Color(0x16, 0x16, 0x16, 0xFF),
-        _ => tauri::window::Color(0xFB, 0xFA, 0xF6, 0xFF),
+        Some(tauri::Theme::Dark) => tauri::window::Color(0x13, 0x11, 0x10, 0xFF),
+        _ => tauri::window::Color(0xFF, 0xFF, 0xFF, 0xFF),
     };
     let _ = window.set_background_color(Some(ground));
 }
@@ -360,5 +364,31 @@ fn present_settings(app: &tauri::AppHandle) {
         .and_then(|()| window.set_focus())
     {
         eprintln!("The settings window could not be shown: {error}");
+    }
+}
+
+fn show_settings_on_launch(requested: bool, watch_hotkey: bool, model_ready: bool) -> bool {
+    requested || !watch_hotkey || !model_ready
+}
+
+#[cfg(test)]
+mod tests {
+    use super::show_settings_on_launch;
+
+    #[test]
+    fn fresh_install_shows_setup_even_when_the_hotkey_works() {
+        assert!(show_settings_on_launch(false, true, false));
+    }
+
+    #[test]
+    fn usable_install_starts_in_the_tray_unless_relaunched() {
+        assert!(!show_settings_on_launch(false, true, true));
+        assert!(show_settings_on_launch(true, true, true));
+    }
+
+    #[test]
+    fn sessions_without_a_hotkey_always_show_settings() {
+        assert!(show_settings_on_launch(false, false, true));
+        assert!(show_settings_on_launch(false, false, false));
     }
 }

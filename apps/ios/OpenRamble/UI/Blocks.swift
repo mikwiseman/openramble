@@ -1,25 +1,11 @@
 import SwiftUI
 
-// Bauspiel's blocks on the iPhone: each control in every state the design
-// system draws. A block is 44 tall; one press for every flat block (1 pt
-// down in 90 ms, the fill one step further from the page, back on a 150 ms
-// spring); under Reduce Motion nothing travels and only the fill changes.
+// The solid paper controls use native type. Glass is reserved for tools
+// that float above the page. Every control has a 44 pt minimum target.
 
 private typealias Palette = Bauspiel.Palette
 private typealias Size = Bauspiel.Size
 private typealias Motion = Bauspiel.Motion
-
-/// The one press every flat block shares.
-private struct FlatPress: ViewModifier {
-    let pressed: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .offset(y: pressed && !reduceMotion ? Motion.flatTravel : 0)
-            .animation(pressed ? Motion.press : Motion.release, value: pressed)
-    }
-}
 
 /// With Increase Contrast every soft block gains a 1 pt edge.
 private struct ContrastEdge<S: InsettableShape>: ViewModifier {
@@ -46,7 +32,7 @@ struct InkButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .typeset(Bauspiel.Typography.label)
+            .font(.headline)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -54,9 +40,9 @@ struct InkButtonStyle: ButtonStyle {
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : .clear, in: block)
-            .contentShape(block)
-            .modifier(FlatPress(pressed: configuration.isPressed && isEnabled))
+            .background(isEnabled ? (configuration.isPressed ? Palette.ink3 : Palette.ink) : Palette.soft, in: Capsule())
+            .contentShape(Capsule())
+            .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
 
@@ -67,7 +53,7 @@ struct SoftButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .typeset(Bauspiel.Typography.label)
+            .font(.headline)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -75,36 +61,29 @@ struct SoftButtonStyle: ButtonStyle {
             .padding(.horizontal, wide ? 24 : Size.buttonPadding)
             .frame(minWidth: Size.buttonMinWidth, maxWidth: wide ? .infinity : nil,
                    minHeight: wide ? Size.controlWide : Size.control)
-            .background(isEnabled ? (configuration.isPressed ? Palette.soft3 : Palette.soft) : .clear, in: block)
-            .modifier(ContrastEdge(shape: block, shown: isEnabled))
-            .contentShape(block)
-            .modifier(FlatPress(pressed: configuration.isPressed && isEnabled))
+            .background(isEnabled && configuration.isPressed ? Palette.soft3 : Palette.soft, in: Capsule())
+            .modifier(ContrastEdge(shape: Capsule(), shown: isEnabled))
+            .contentShape(Capsule())
+            .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
 
-/// A quiet action: a bold ink word standing on a 2 pt ink slab as wide as
-/// the word. Delete is one too, never red.
+/// Keep the entire height tappable even when only the title is visible.
 struct QuietButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .typeset(Bauspiel.Typography.label)
+            .font(.headline)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? Palette.ink : Palette.grey)
-            .padding(.bottom, 2)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(isEnabled ? Palette.ink : .clear)
-                    .frame(height: Bauspiel.Line.quietUnderline)
-            }
             .padding(.horizontal, Size.quietPadding)
-            .frame(minHeight: Size.control)
+            .frame(minWidth: Size.target, minHeight: Size.control)
             .background(configuration.isPressed ? Palette.soft2 : .clear, in: block)
             .contentShape(block)
-            .modifier(FlatPress(pressed: configuration.isPressed && isEnabled))
+            .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
 
@@ -120,12 +99,11 @@ struct IconBlockStyle: ButtonStyle {
             .modifier(ContrastEdge(shape: block, shown: isEnabled))
             .frame(width: Size.target, height: Size.target)
             .contentShape(.rect)
-            .modifier(FlatPress(pressed: configuration.isPressed && isEnabled))
+            .modifier(PaperPress(pressed: configuration.isPressed && isEnabled))
     }
 }
 
-/// A tool's drawing. One family on every platform: search, copy, share and
-/// delete are Bauspiel's here too, the known signs made into blocks.
+/// The shared drawings used in menus and toolbars.
 enum Tool {
     /// For a menu or a list row, where the system sizes it.
     static func image(_ name: String) -> Image {
@@ -165,69 +143,49 @@ struct GlassCircle: View {
     }
 }
 
-/// Ten blocks; the one in progress fills in proportion. Blue while bytes
-/// arrive, grey while the network is quiet. Like the system's progress bars,
-/// they fill from the right in Hebrew.
+/// A determinate download. The leading edge follows the reading direction.
 struct ProgressBlocks: View {
     let fraction: Double
     var stalled = false
 
     var body: some View {
-        let fill = stalled ? Palette.grey : Palette.blue
-        HStack(spacing: Size.progressGap) {
-            ForEach(0..<10, id: \.self) { index in
-                let part = min(1, max(0, fraction * 10 - Double(index)))
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Palette.soft3)
-                        Rectangle().fill(fill).frame(width: geometry.size.width * part)
-                    }
-                }
-                .frame(width: Size.progressBlock, height: Size.progressBlock)
-                .clipShape(block)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Voice model")
-        .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
+        ProgressView(value: min(1, max(0, fraction)))
+            .progressViewStyle(.linear)
+            .tint(stalled ? Palette.grey : Palette.ink)
+            .frame(maxWidth: 240, minHeight: 16)
+            .accessibilityLabel("Voice model")
     }
 }
 
-/// A field: a soft block with a writing line along its lower edge, 3 pt of
-/// ink while you are in it.
+/// A writing surface with the focus ring outside its edge.
 struct FieldBlock<Content: View>: View {
     let focused: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
-        let top = UnevenRoundedRectangle(
-            topLeadingRadius: Bauspiel.Radius.block, bottomLeadingRadius: 0,
-            bottomTrailingRadius: 0, topTrailingRadius: Bauspiel.Radius.block, style: .continuous
-        )
         HStack(spacing: 8) { content }
             .typeset(Bauspiel.Typography.body)
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, Size.fieldPadding)
             .frame(minHeight: Size.control)
-            .background(Palette.soft, in: top)
-            .modifier(ContrastEdge(shape: top))
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(focused ? Palette.ink : Palette.grey)
-                    .frame(height: focused ? Bauspiel.Line.fieldFocus : Bauspiel.Line.field)
+            .background(Palette.soft, in: block)
+            .overlay {
+                block.strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                if focused {
+                    block.inset(by: -Bauspiel.Line.focusGap)
+                        .strokeBorder(Palette.ink, lineWidth: Bauspiel.Line.focusRing)
+                }
             }
             .animation(Motion.quick, value: focused)
     }
 }
 
-/// One soft tray of touching segments; the chosen one is a page block with a
-/// 1 pt edge, and it slides. Never ink: ink is the one main action.
+/// The chosen segment uses the card surface and an inset corner radius.
 struct Switcher<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
     var label: LocalizedStringKey
     @Namespace private var chosen
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -238,7 +196,7 @@ struct Switcher<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     Text(option.title)
-                        .typeset(Bauspiel.Typography.labelCompact)
+                        .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(Palette.ink)
@@ -246,12 +204,13 @@ struct Switcher<Value: Hashable>: View {
                         .frame(maxWidth: .infinity, minHeight: Size.segment)
                         .background {
                             if isChosen {
-                                RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                    .fill(Palette.page)
+                                let segment = RoundedRectangle(cornerRadius: Bauspiel.Radius.block - Size.trayInset)
+                                segment
+                                    .fill(Palette.card)
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                            .strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.segmentEdge)
+                                        segment.strokeBorder(Palette.divider, lineWidth: Bauspiel.Line.segmentEdge)
                                     }
+                                    .modifier(ContrastEdge(shape: segment))
                                     .matchedGeometryEffect(id: "chosen", in: chosen)
                             }
                         }
@@ -279,7 +238,7 @@ struct RowStyle: ButtonStyle {
         configuration.label
             .background(configuration.isPressed ? Palette.soft2 : .clear, in: block)
             .contentShape(.rect)
-            .modifier(FlatPress(pressed: configuration.isPressed))
+            .animation(Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -301,18 +260,6 @@ extension ButtonStyle where Self == IconBlockStyle {
 }
 
 extension View {
-    /// Scrolled words fade out at the top instead of running under the
-    /// status bar's clock.
-    func fadesAtTop() -> some View {
-        mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 28)
-                Color.black
-            }
-        }
-    }
-
     /// A person's own words, across the width and aligned by their language
     /// rather than the interface's: an English take stays at the left when
     /// the app is in Hebrew.

@@ -18,15 +18,7 @@
     </script>
     <style>
       .sg-definitions { position: absolute; }
-      /* The settings window: welcome, settings and the guide.
-       *
-       * The app draws itself here in Bauspiel. Bold lowercase Geologica is the
-       * app talking, in short labels and titles; the platform's own face sets
-       * every sentence, every fact and every word a person said. Colour only
-       * fills a sign: green done, yellow needs you, blue working. Everything
-       * stands on one edge: the left one, or the right one in a language read
-       * from the right, so sides here are named start and end.
-       */
+      /* Paper uses the same controls on setup, settings and the guide. */
       :root { color-scheme: light dark; --top-inset: calc(5 * var(--grid)); }
       :root.is-macos { --top-inset: calc(10 * var(--grid)); }
       * { box-sizing: border-box; }
@@ -45,10 +37,11 @@
       p, h1, h2, h3, ul { margin: 0; }
       ::selection { background: var(--ink); color: var(--on-ink); }
 
-      ::-webkit-scrollbar { width: 12px; }
-      ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: var(--soft-3); border: 4px solid var(--page); border-radius: var(--r-l); }
-      ::-webkit-scrollbar-thumb:hover { background: var(--edge); }
+      /* WebKitGTK leaves a white gutter when scrolling RTL pages with a custom thumb. */
+      :root:not(.is-linux)::-webkit-scrollbar { width: 12px; }
+      :root:not(.is-linux)::-webkit-scrollbar-track { background: transparent; }
+      :root:not(.is-linux)::-webkit-scrollbar-thumb { background: var(--soft-3); border: 4px solid var(--page); border-radius: var(--r-l); }
+      :root:not(.is-linux)::-webkit-scrollbar-thumb:hover { background: var(--edge); }
 
       .drag { position: fixed; inset: 0 0 auto 0; height: calc(8 * var(--grid)); -webkit-app-region: drag; z-index: 10; }
 
@@ -58,19 +51,15 @@
       .top { display: flex; align-items: center; gap: calc(6 * var(--grid)); min-height: calc(9 * var(--grid)); }
       .top .grow { flex: 1; }
       .mark { display: block; width: 28px; height: 28px; }
-      /* one disc: the voice, solid red, and the words it becomes, three ink bars */
-      .mark .voice { fill: var(--red); }
-      .mark .bars { fill: var(--ink); }
-
       /* ---------- type in place ---------- */
-      .lead { font: var(--t-words-s); color: var(--grey); max-width: 46ch; }
+      .lead { font: var(--t-words-s); color: var(--secondary); max-width: 46ch; }
       .say { font: var(--t-words-s); max-width: 50ch; }
       h1 .key, .say .key { vertical-align: 0.1em; margin-inline: 2px; }
 
       /* ---------- groups: a head, then what it is about ---------- */
-      .groups { display: grid; gap: calc(8 * var(--grid)); padding-bottom: calc(10 * var(--grid)); align-content: start; }
-      .group { display: grid; gap: calc(3 * var(--grid)); align-content: start; }
-      .group > h2 { display: flex; align-items: center; gap: calc(2 * var(--grid)); padding-bottom: calc(2 * var(--grid)); border-bottom: 1px solid var(--soft-3); }
+      .groups { display: grid; gap: calc(6 * var(--grid)); padding-bottom: calc(10 * var(--grid)); align-content: start; }
+      .group { display: grid; min-width: 0; gap: calc(4 * var(--grid)); align-content: start; }
+      .group > h2 { display: flex; align-items: center; gap: calc(2 * var(--grid)); padding-bottom: calc(2 * var(--grid)); border-bottom: 1px solid var(--divider); }
       .line { display: flex; align-items: center; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
 
       /* a state: one sign and one sentence, the sign beside the first line */
@@ -92,9 +81,9 @@
       .limits .ic { margin-top: 1px; color: var(--grey); }
 
       /* ---------- your terms ---------- */
-      .terms { width: 100%; border-collapse: collapse; }
+      .terms { width: 100%; overflow-wrap: anywhere; border-collapse: collapse; }
       .terms th { text-align: start; padding: 0 var(--size-row-padding-horizontal) calc(2 * var(--grid)); }
-      .terms td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--soft-2); }
+      .terms td { padding: var(--size-row-padding-vertical) var(--size-row-padding-horizontal); font: var(--t-body); border-top: 1px solid var(--divider); }
       .terms td:last-child { width: 1%; padding-block: 2px; padding-inline-end: 0; text-align: end; }
       .terms :is(th, td):first-child { padding-inline-start: 0; }
       .terms tbody:empty { display: none; }
@@ -105,21 +94,21 @@
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: calc(0px - var(--size-row-padding-horizontal)); }
       .history li {
-        display: grid; grid-template-columns: 1fr auto; gap: 2px calc(3 * var(--grid)); align-items: start;
-        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: start;
+        padding: calc(4 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
       }
-      .history li:hover { background: var(--soft); }
+      .history li:is(:hover, :focus-within) { background: var(--soft); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
-      .history li:hover .ibtn:not(:hover, :active) { background: var(--page); }
+      .history li:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background: var(--page); }
       .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
-      .history .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 2px; margin-top: -4px; }
+      .history .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px; }
 
       /* ---------- meetings: dual-track local recordings ---------- */
-      .meeting-live { display: inline-flex; align-items: center; gap: calc(3 * var(--grid)); }
+      .meeting-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--grid)); }
       .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: calc(0px - var(--size-row-padding-horizontal)); }
       .meetings > li {
-        display: grid; grid-template-columns: 1fr auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
-        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
+        padding: calc(4 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
       }
       .meetings > li:hover, .meetings > li.is-open { background: var(--soft); }
       .meetings > li:is(:hover, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
@@ -129,10 +118,10 @@
       }
       .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
       .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .meetings .acts { grid-column: 2; display: flex; gap: 2px; margin-top: -4px; }
+      .meetings .acts { grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px; }
       .meeting-transcript {
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
-        padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--soft-3);
+        padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
@@ -149,7 +138,7 @@
       .promise .ic { margin-top: 1px; color: var(--grey); }
 
       /* pictures are drawn from the page's own blocks, never shot from a screen */
-      .pic { background: var(--soft); border-radius: var(--r-l); }
+      .pic { background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
       .ic.big { width: 40px; height: 40px; }
       .ic.big.ic-microphone { --icon: url(icons/ic-microphone.svg); }
       .ic.big.ic-snippets { --icon: url(icons/ic-snippets.svg); }
@@ -162,33 +151,23 @@
       .sg.mid { width: 20px; height: 20px; }
       .sg.big { width: 44px; height: 44px; }
 
-      /* the red skyline while it hears: five columns, rising with the voice */
-      .sky { display: inline-flex; align-items: flex-end; gap: 2px; height: 20px; flex: none; }
-      .sky i { width: 4px; height: 100%; border-radius: var(--r-s); background: var(--red); transform-origin: bottom; scale: 1 var(--level); }
-      .sky i:nth-child(1) { --level: 0.4; } .sky i:nth-child(2) { --level: 0.85; } .sky i:nth-child(3) { --level: 1; }
-      .sky i:nth-child(4) { --level: 0.6; } .sky i:nth-child(5) { --level: 0.3; }
-      .sky.is-live i { animation: sky-rise 560ms var(--ease-colour) infinite alternate; }
-      .sky.is-live i:nth-child(2) { animation-delay: -180ms; } .sky.is-live i:nth-child(3) { animation-delay: -420ms; }
-      .sky.is-live i:nth-child(4) { animation-delay: -90ms; } .sky.is-live i:nth-child(5) { animation-delay: -300ms; }
-      .sky.is-rest i { background: var(--soft-3); --level: 0.2; }
-      @keyframes sky-rise { from { scale: 1 0.2; } to { scale: 1 var(--level); } }
-
-      /* welcome: the gesture, and a dictation that plays by itself */
-      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: calc(4 * var(--grid)) calc(5 * var(--grid)) calc(2 * var(--grid)); background: var(--soft); border-radius: var(--r-l); }
-      .demo-state { display: flex; align-items: center; gap: calc(2 * var(--grid)); height: 24px; color: var(--ink); }
-      .demo-state b { color: var(--ink); }
-      .demo-state b:empty { display: none; }
-      .demo-line { display: grid; gap: var(--grid); padding-block: calc(3 * var(--grid)); }
-      .demo-line + .demo-line { border-top: 1px solid var(--soft-3); }
-      /* each line holds the room of its whole sentence, so nothing moves while words arrive */
-      .demo-text { display: grid; }
-      .demo-text > * { grid-area: 1 / 1; }
-      .demo-text .room { visibility: hidden; }
+      /* The complete example is visible even before the first word is emphasized. */
+      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: 0 calc(5 * var(--grid)); background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
+      .demo-line { display: grid; gap: calc(1.5 * var(--grid)); padding-block: calc(4 * var(--grid)); }
+      .demo-line + .demo-line { border-top: 1px solid var(--divider); }
+      .demo-label { display: flex; align-items: center; justify-content: space-between; min-height: 22px; color: var(--grey); }
       .demo-said { font: var(--t-words-s); color: var(--grey); }
       .demo-typed { font: var(--t-words); color: var(--ink); }
-      .demo-typed .shown { transition: opacity var(--move) var(--out); }
-      .demo-typed .shown:empty { opacity: 0; }
+      @media (prefers-reduced-motion: no-preference) {
+        .demo-said span { animation: demo-word 240ms step-end calc(700ms + var(--word) * 240ms); }
+        @keyframes demo-word { from { color: var(--ink); } }
+      }
       .demo-after { display: grid; gap: calc(5 * var(--grid)); }
+      @media (max-height: 600px) {
+        #step-welcome { gap: calc(3 * var(--grid)); }
+        .demo-line { padding-block: calc(3 * var(--grid)); }
+        .demo-after { gap: calc(3 * var(--grid)); }
+      }
 
       /* setup: what is done, what is now, what comes later; then the one thing asked */
       .tracker { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: calc(2 * var(--grid)) calc(6 * var(--grid)); }
@@ -203,18 +182,17 @@
       #step-setup { gap: calc(6 * var(--grid)); }
       .wizard-step .lead { max-width: 60ch; }
       .task-done { gap: calc(3 * var(--grid)); padding-top: calc(4 * var(--grid)); justify-items: start; }
-      .setup-download { display: flex; align-items: center; gap: calc(2 * var(--grid)); }
 
       /* Windows' microphone switch, turning on */
       .pic-switch { display: flex; align-items: center; gap: calc(5 * var(--grid)); padding: calc(5 * var(--grid)) calc(6 * var(--grid)); width: 100%; max-width: 420px; }
       .pic-lines { flex: 1; display: grid; gap: calc(2 * var(--grid)); }
       .pic-lines i { height: 8px; border-radius: var(--r-s); background: var(--soft-3); }
       .pic-lines i + i { width: 60%; }
-      .pic-tog { position: relative; width: var(--size-switch-width); height: var(--size-switch-height); border-radius: var(--r); background: var(--soft-3); flex: none; animation: tog-face 3.2s var(--ease-colour) infinite; }
+      .pic-tog { position: relative; width: var(--size-switch-width); height: var(--size-switch-height); border-radius: 999px; background: var(--soft-3); flex: none; animation: tog-face 3.2s var(--ease-colour) infinite; }
       .pic-tog::after {
         content: ""; position: absolute; top: var(--size-switch-inset); inset-inline-start: var(--size-switch-inset);
         width: calc(var(--size-switch-height) - 2 * var(--size-switch-inset)); height: calc(var(--size-switch-height) - 2 * var(--size-switch-inset));
-        border-radius: var(--r-s); background: var(--grey); animation: tog-knob 3.2s var(--out) infinite;
+        border-radius: 50%; background: var(--grey); animation: tog-knob 3.2s var(--out) infinite;
       }
       @keyframes tog-face { 0%, 30% { background: var(--soft-3); } 40%, 100% { background: var(--ink); } }
       @keyframes tog-knob {
@@ -247,16 +225,17 @@
       .manuscript-top .btn { pointer-events: auto; margin-inline-end: calc(0px - var(--size-quiet-padding)); }
       .pad-state { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--ink); }
       .pad-state:not(.is-rest) .t-cap { color: var(--ink); }
+      .pad-state .sky { color: var(--live); }
       .pad-state > :first-child:empty { display: none; }
       .manuscript textarea {
         appearance: none; border: 0; outline: 0; resize: none; margin: 0;
         min-height: 148px; padding: calc(11 * var(--grid)) calc(4 * var(--grid)) calc(4 * var(--grid));
-        border-radius: var(--r) var(--r) 0 0; background: var(--soft); color: var(--ink);
-        box-shadow: inset 0 calc(0px - var(--line-field)) 0 var(--grey);
+        border-radius: calc(4 * var(--grid)); background: var(--card); color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--edge);
         font: var(--t-words); caret-color: var(--ink); transition: box-shadow var(--quick);
       }
       .manuscript textarea::placeholder { color: var(--grey); opacity: 1; }
-      .manuscript textarea:focus { box-shadow: inset 0 calc(0px - var(--line-field-focus)) 0 var(--ink); }
+      .manuscript textarea:focus { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       .try-after { display: grid; gap: calc(3 * var(--grid)); }
 
       /* the tour: one ability at a time, a picture, a title, a sentence */
@@ -289,7 +268,7 @@
         position: sticky; bottom: 0; z-index: 2;
         display: grid; gap: calc(2 * var(--grid));
         margin-inline: calc(-8 * var(--grid)); padding: calc(4 * var(--grid)) calc(8 * var(--grid)) calc(4 * var(--grid));
-        background: var(--page); border-top: 1px solid var(--soft-3);
+        background: var(--page); border-top: 1px solid var(--divider);
       }
       .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); }
       .foot-end { display: flex; justify-content: flex-end; align-items: center; gap: calc(2 * var(--grid)); }
@@ -333,9 +312,9 @@
       .item p .key { height: 20px; min-width: 20px; padding-inline: 5px; margin-block: -3px; vertical-align: 0; }
       .item code { font: 0.95em ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; background: var(--soft); padding: 1px 4px; border-radius: var(--r-s); }
 
-      .compare { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(4 * var(--grid)); }
+      .compare { display: grid; justify-items: start; gap: calc(4 * var(--grid)); }
       .examples { display: grid; gap: 0; }
-      .example { display: grid; gap: var(--grid); padding: calc(3 * var(--grid)) 0; border-top: 1px solid var(--soft-2); }
+      .example { display: grid; gap: var(--grid); padding: calc(3 * var(--grid)) 0; border-top: 1px solid var(--divider); }
       .example .quote { font: var(--t-words-s); }
       .example.is-raw .quote { color: var(--grey); }
 
@@ -343,6 +322,12 @@
         body { padding-inline: calc(5 * var(--grid)); }
         .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
         .guide { grid-template-columns: 1fr; }
+        .foot-row { grid-template-columns: auto 1fr; }
+        .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+        .foot-end { flex-wrap: wrap; }
+        .foot-end > .btn { flex: 0 1 auto; }
+        .add-term { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .add-term .btn { grid-column: 1 / -1; justify-self: end; }
         .rail { position: static; }
         .key-fix { grid-template-columns: 1fr; }
         .pic-signin { display: none; }
@@ -352,7 +337,6 @@
 
       @media (prefers-contrast: more) {
         .group > h2, .wizard-footer, .terms td, .example, .demo-line + .demo-line { border-color: var(--edge); }
-        .manuscript textarea { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset 0 calc(0px - var(--line-field)) 0 var(--grey); }
         .row[aria-selected="true"] { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset var(--bar) 0 0 var(--ink); }
         .pic, .demo { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
       }
@@ -360,13 +344,13 @@
       @media (prefers-reduced-motion: reduce) {
         .row, .steps button::before, .manuscript textarea { transition-duration: 1ms !important; }
         .row:active { translate: none; }
-        .sky.is-live i, .tour-card.is-turning, .pic-tog, .pic-tog::after { animation: none !important; }
+        .tour-card.is-turning, .pic-tog, .pic-tog::after { animation: none !important; }
         .pic-tog { background: var(--ink); }
         .pic-tog::after { translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; background: var(--on-ink); }
       }
       @media (forced-colors: active) {
         .mark, .steps, .sky, .pic, .demo { forced-color-adjust: none; }
-        .mark .voice, .mark .bars { fill: CanvasText; }
+        .mark { color: CanvasText; }
         .steps button::before { background: Canvas; border: 1px solid CanvasText; }
         .steps button.on::before { background: CanvasText; }
         .sky i { background: CanvasText; }
@@ -378,36 +362,17 @@
   </head>
   <body>
     <svg class="sg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <clipPath id="done-cut-16"><path d="M-4 -4V20H20V-4ZM4 6L7 9L12 4L12 7L7 12L4 9Z" /></clipPath>
-        <clipPath id="done-cut"><path d="M-4 -4H28V28H-4ZM9.805 16.566A0.5 0.5 0 0 0 10.513 16.566L16.523 10.555A0.5 0.5 0 0 0 16.523 9.848L15.109 8.434A0.5 0.5 0 0 0 14.402 8.434L10.159 12.677L9.098 11.616A0.5 0.5 0 0 0 8.391 11.616L6.977 13.03A0.5 0.5 0 0 0 6.977 13.737Z" /></clipPath>
-      </defs>
-      <symbol id="sg-done-16" viewBox="0 0 16 16"><g clip-path="url(#done-cut-16)"><path d="M2 8A6 6 0 1 0 14 8A6 6 0 1 0 2 8Z" fill="var(--sg-done)" /></g></symbol>
-      <symbol id="sg-done" viewBox="0 0 24 24"><g clip-path="url(#done-cut)"><path d="M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z" fill="var(--sg-done)" /></g></symbol>
-      <symbol id="sg-need-16" viewBox="0 0 16 16">
-        <path d="M6.698 3.279A1.5 1.5 0 0 1 9.302 3.279L14.718 12.756A1.5 1.5 0 0 1 13.415 15L2.585 15A1.5 1.5 0 0 1 1.282 12.756Z" fill="var(--sg-edge)" />
-        <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" fill="var(--sg-fill)" />
-        <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" fill="var(--sg-mark)" />
-      </symbol>
-      <symbol id="sg-need" viewBox="0 0 24 24">
-        <path d="M10.246 4.203A2 2 0 0 1 13.754 4.203L21.879 19.039A2 2 0 0 1 20.125 22L3.875 22A2 2 0 0 1 2.121 19.039Z" fill="var(--sg-edge)" />
-        <path d="M11.561 4.924A0.5 0.5 0 0 1 12.439 4.924L20.563 19.76A0.5 0.5 0 0 1 20.125 20.5L3.875 20.5A0.5 0.5 0 0 1 3.437 19.76Z" fill="var(--sg-fill)" />
-        <path d="M10.5 9.5A0.5 0.5 0 0 1 11 9L13 9A0.5 0.5 0 0 1 13.5 9.5L13.5 14A0.5 0.5 0 0 1 13 14.5L11 14.5A0.5 0.5 0 0 1 10.5 14ZM10.5 18A1.5 1.5 0 1 0 13.5 18A1.5 1.5 0 1 0 10.5 18Z" fill="var(--sg-mark)" />
-      </symbol>
-      <!-- the mark, as the tray shows it -->
-      <symbol id="brand" viewBox="0 0 28 28">
-        <path d="M13 27.36V0.64A0.55 0.55 0 0 0 12.38 0.09A14 14 0 0 0 12.38 27.91A0.55 0.55 0 0 0 13 27.36Z" fill="var(--red)" />
-        <path d="M15 0.64A0.55 0.55 0 0 1 15.62 0.09A14 14 0 0 1 26.23 7.18A0.55 0.55 0 0 1 25.74 8H15.55A0.55 0.55 0 0 1 15 7.45ZM15 10.55A0.55 0.55 0 0 1 15.55 10H27A0.55 0.55 0 0 1 27.53 10.41A14 14 0 0 1 27.53 17.59A0.55 0.55 0 0 1 27 18H15.55A0.55 0.55 0 0 1 15 17.45ZM15 20.55A0.55 0.55 0 0 1 15.55 20H25.74A0.55 0.55 0 0 1 26.23 20.82A14 14 0 0 1 15.62 27.91A0.55 0.55 0 0 1 15 27.36Z" fill="var(--ink)" />
+      <symbol id="brand" viewBox="0 0 8 8" fill="currentColor">
+        <rect y="3" width="2" height="5" rx="1" opacity=".46" />
+        <rect x="3" width="2" height="8" rx="1" />
+        <rect x="6" y="2" width="2" height="6" rx="1" opacity=".46" />
       </symbol>
     </svg>
 
     <div class="drag"></div>
     <main class="page">
       <header class="top">
-        <svg class="mark" viewBox="0 0 28 28" role="img" aria-label="OpenRamble">
-          <path class="voice" d="M13 27.36V0.64A0.55 0.55 0 0 0 12.38 0.09A14 14 0 0 0 12.38 27.91A0.55 0.55 0 0 0 13 27.36Z" />
-          <path class="bars" d="M15 0.64A0.55 0.55 0 0 1 15.62 0.09A14 14 0 0 1 26.23 7.18A0.55 0.55 0 0 1 25.74 8H15.55A0.55 0.55 0 0 1 15 7.45ZM15 10.55A0.55 0.55 0 0 1 15.55 10H27A0.55 0.55 0 0 1 27.53 10.41A14 14 0 0 1 27.53 17.59A0.55 0.55 0 0 1 27 18H15.55A0.55 0.55 0 0 1 15 17.45ZM15 20.55A0.55 0.55 0 0 1 15.55 20H25.74A0.55 0.55 0 0 1 26.23 20.82A14 14 0 0 1 15.62 27.91A0.55 0.55 0 0 1 15 27.36Z" />
-        </svg>
+        <svg class="mark" role="img" aria-label="OpenRamble"><use href="#brand" /></svg>
         <span class="grow"></span>
         <button type="button" class="btn quiet" id="wizard-skip" data-label="wizard.skip" hidden></button>
         <nav class="seg" id="main-nav" data-say-aria-label="views" hidden>
@@ -422,19 +387,18 @@
           <!-- 1. welcome: the gesture, and a dictation that plays by itself -->
           <div id="step-welcome" class="wizard-step">
             <div class="hero">
-              <h1 class="t-display" data-label="welcome.gesture"></h1>
-              <p class="lead" data-say="welcome.instead"></p>
+              <h1 class="t-display" id="welcome-title"></h1>
+              <p class="lead" id="welcome-intro"></p>
             </div>
             <div class="demo-after">
               <figure class="demo" id="demo" role="img">
-                <div class="demo-state" aria-hidden="true"><span id="demo-sign"></span><b class="t-cap" id="demo-state"></b></div>
                 <div class="demo-line" aria-hidden="true">
-                  <span class="t-cap" data-label="guide.said"></span>
-                  <p class="demo-text demo-said"><bdi class="room" id="demo-said-room"></bdi><bdi class="shown" id="demo-said"></bdi></p>
+                  <span class="demo-label t-cap" data-label="guide.said"></span>
+                  <p class="demo-said" id="demo-said" dir="auto"></p>
                 </div>
                 <div class="demo-line" aria-hidden="true">
-                  <span class="t-cap" data-label="demo.types"></span>
-                  <p class="demo-text demo-typed"><bdi class="room" id="demo-typed-room"></bdi><bdi class="shown" id="demo-typed"></bdi></p>
+                  <span class="demo-label t-cap"><span data-label="demo.types"></span><i class="sg mid done"></i></span>
+                  <p class="demo-typed" id="demo-typed" dir="auto"></p>
                 </div>
               </figure>
               <p class="t-note" id="demo-note"></p>
@@ -445,9 +409,9 @@
           <!-- 2. setup: one thing at a time, in the order each needs the one before -->
           <div id="step-setup" class="wizard-step" hidden>
             <ol class="tracker" id="tracker">
-              <li data-task="microphone"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.microphone"></b></li>
-              <li data-task="key"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.key"></b></li>
-              <li data-task="model"><span class="dot" aria-hidden="true"></span><svg class="sg" aria-hidden="true"><use href="#sg-done-16" /></svg><b class="t-label" data-label="setup.model"></b></li>
+              <li data-task="microphone"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.microphone"></b></li>
+              <li data-task="key"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.key"></b></li>
+              <li data-task="model"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.model"></b></li>
             </ol>
 
             <!-- Windows keeps desktop apps off the microphone -->
@@ -472,7 +436,7 @@
               </div>
               <div class="pic pic-mic" aria-hidden="true">
                 <span class="ic big ic-microphone"></span>
-                <svg class="sg mid"><use href="#sg-need" /></svg>
+                <i class="sg mid need"></i>
               </div>
               <p class="promise t-note"><span class="ic ic-microphone" aria-hidden="true"></span><span data-say="setup.privacy"></span></p>
             </div>
@@ -502,31 +466,27 @@
             <!-- the speech model, last -->
             <div class="task" id="task-model" hidden>
               <div class="hero">
-                <h1 class="t-title" data-label="setup.modelTitle"></h1>
+                <h1 class="t-title" data-label="setup.model"></h1>
                 <p class="lead" id="model-lead"></p>
               </div>
-              <div class="line progress-row" id="setup-progress-row" hidden>
-                <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                <span id="setup-progress-text" class="t-meta"></span>
-                <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-                <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
-              </div>
-              <p class="state" id="setup-model-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+              <p class="state" id="setup-model-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
 
             <!-- all of it in place -->
             <div class="task task-done" id="task-done" hidden>
-              <svg class="sg big" id="setup-done-sign" aria-hidden="true"><use href="#sg-done" /></svg>
+              <i class="sg big done" id="setup-done-sign" aria-hidden="true"></i>
               <h1 class="t-title" data-label="setup.doneTitle"></h1>
               <p class="lead" data-say="setup.doneText"></p>
             </div>
 
-            <!-- the download keeps going under the questions, and says so -->
-            <p class="setup-download t-note" id="setup-download" hidden>
-              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span data-say="voice.downloading"></span>
-              <span class="t-meta" id="setup-download-figure"></span>
-            </p>
+            <!-- A download remains cancellable during the microphone and key steps. -->
+            <div class="line progress-row" id="setup-progress-row" hidden>
+              <span id="setup-download" class="t-note" data-say="voice.downloading" hidden></span>
+              <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="setup-progress-text" class="t-meta"></span>
+              <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+              <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
+            </div>
           </div>
 
           <!-- 3. try it: the first real dictation -->
@@ -584,10 +544,10 @@
             <section class="signs">
               <h2 class="t-cap" data-label="ready.signs"></h2>
               <ul class="legend">
-                <li><span class="face" aria-hidden="true"><span class="sky is-live"><i></i><i></i><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
+                <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
                 <li><span class="face" aria-hidden="true"><span class="dots3"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
-                <li><span class="face" aria-hidden="true"><svg class="sg mid"><use href="#sg-done" /></svg></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
-                <li><span class="face" aria-hidden="true"><svg class="sg mid"><use href="#sg-need" /></svg></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
+                <li><span class="face" aria-hidden="true"><i class="sg mid done"></i></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
+                <li><span class="face" aria-hidden="true"><i class="sg mid need"></i></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
               </ul>
             </section>
             <p class="t-note" data-say="ready.replay"></p>
@@ -625,7 +585,7 @@
             <b class="t-label" data-sign-in></b>
             <input type="checkbox" class="tog" id="start-at-login" />
           </label>
-          <p class="state" data-login-problem hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <label class="switch-row">
             <span>
               <b class="t-label" data-label="voiceLock.toggle"></b>
@@ -633,7 +593,7 @@
             </span>
             <input type="checkbox" class="tog" id="voice-lock" />
           </label>
-          <p class="state" id="voice-lock-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <div class="line" id="voice-lock-reset-row" hidden>
             <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
           </div>
@@ -648,8 +608,8 @@
         <section class="group">
           <h2 class="t-head" data-label="voice.title"></h2>
           <p class="state" id="model-state">
-            <svg class="sg" id="model-done" aria-hidden="true" hidden><use href="#sg-done-16" /></svg>
-            <svg class="sg" id="model-need" aria-hidden="true" hidden><use href="#sg-need-16" /></svg>
+            <i class="sg done" id="model-done" aria-hidden="true" hidden></i>
+            <i class="sg need" id="model-need" aria-hidden="true" hidden></i>
             <span id="model-detail"></span>
           </p>
           <div class="line" id="model-actions" hidden>
@@ -670,7 +630,7 @@
           <div class="line">
             <span class="pick"><select id="language" data-say-aria-label="language.title"></select></span>
           </div>
-          <p class="state" id="language-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <p class="t-note" data-say="language.note"></p>
           <ul class="limits" id="language-hebrew" hidden>
             <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
@@ -698,7 +658,7 @@
           <div class="line">
             <button type="button" class="btn" id="meeting-start"><span class="ic ic-meeting" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
             <div class="meeting-live" id="meeting-live" hidden>
-              <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
               <b class="t-label" data-label="meetings.recording"></b>
               <span class="t-meta" id="meeting-timer">00:00</span>
               <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
@@ -708,7 +668,7 @@
               <b class="t-label" data-label="meetings.transcribing"></b>
             </div>
           </div>
-          <p class="state" id="meeting-problem" hidden><svg class="sg" aria-hidden="true"><use href="#sg-need-16" /></svg><span></span></p>
+          <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <p id="meetings-empty" class="t-note" data-say="meetings.empty"></p>
           <ul id="meetings-list" class="meetings"></ul>
         </section>
@@ -722,7 +682,7 @@
             <span class="t-meta" id="history-kept" data-say="history.local"></span>
           </div>
           <div class="line" id="history-confirm" hidden>
-            <button type="button" class="btn" id="clear-history-yes" data-label="history.deleteAll"></button>
+            <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
             <button type="button" class="btn quiet" id="clear-history-no" data-label="cancel"></button>
             <span class="t-note" data-say="history.deleteAllWarning"></span>
           </div>
@@ -1004,13 +964,12 @@
       // ---------- the first run ----------
       const onboarding = () => !el("view-onboarding").hidden;
 
-      // A sign, drawn: the red skyline while it hears (grey at rest), the
-      // blue dots while it writes, green done, yellow when it needs you.
+      // A listening example stays in ink. Reserve live for a real capture.
       function signNode(kind) {
         if (kind === "listening" || kind === "rest") {
           const sky = document.createElement("span");
-          sky.className = kind === "rest" ? "sky is-rest" : "sky is-live";
-          for (let i = 0; i < 5; i++) sky.appendChild(document.createElement("i"));
+          sky.className = kind === "rest" ? "sky is-rest" : "sky";
+          for (let i = 0; i < 3; i++) sky.appendChild(document.createElement("i"));
           return sky;
         }
         if (kind === "writing") {
@@ -1019,12 +978,9 @@
           for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
           return dots;
         }
-        const sign = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        sign.setAttribute("class", "sg mid is-new");
+        const sign = document.createElement("i");
+        sign.className = "sg mid is-new " + (kind === "done" ? "done" : "need");
         sign.setAttribute("aria-hidden", "true");
-        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-        use.setAttribute("href", kind === "done" ? "#sg-done" : "#sg-need");
-        sign.appendChild(use);
         return sign;
       }
       // A sign drawn again starts its motion again, so one already in place stays.
@@ -1085,7 +1041,7 @@
         const panel = task === "microphone" ? ({ off: "mic-off", missing: "mic-missing" }[c.microphone] ?? null) : (task ?? "done");
         for (const name of ["mic-off", "mic-missing", "key", "model", "done"]) show(el(`task-${name}`), name === panel);
 
-        el("model-lead").textContent = say.say(downloading ? "setup.modelDownloading" : "setup.modelNeeded");
+        el("model-lead").textContent = say.say(downloading ? "voice.downloading" : "setup.modelNeeded");
         show(el("setup-progress-row"), downloading);
         const problem = Boolean(modelReport.problem) && !downloading;
         el("setup-model-problem").querySelector("span").textContent = problem ? line(modelReport.detail) : "";
@@ -1233,42 +1189,23 @@
       el("tour").addEventListener("keydown", touchTour);
       el("tour-guide").addEventListener("click", () => finishOnboarding("guide"));
 
-      // The welcome's dictation plays by itself: rest, listen while the
-      // words arrive, write, land, and again. With motion reduced it shows
-      // where the loop ends.
-      let demoTimer = null;
-      function playDemo() {
-        clearTimeout(demoTimer);
-        demoTimer = null;
-        if (!say) return;
+      // Only ink changes, once per word. Assistive technology reads the pair once.
+      function renderDemo() {
         const shown = first.demo(say.language);
         const spoken = say.say(shown.spoken);
         const typed = say.say(shown.typed);
-        el("demo-said-room").textContent = spoken;
-        el("demo-typed-room").textContent = typed;
+        const line = el("demo-said");
+        line.replaceChildren();
+        spoken.split(" ").forEach((word, index) => {
+          const part = document.createElement("span");
+          part.style.setProperty("--word", String(index));
+          part.textContent = word;
+          if (index) line.append(" ");
+          line.append(part);
+        });
+        el("demo-typed").textContent = typed;
         el("demo-note").textContent = say.say(shown.note);
-        el("demo").setAttribute("aria-label", `${say.say("guide.said")}: ${spoken} ${say.say("demo.types")}: ${typed}`);
-        const spokenWords = spoken.split(" ");
-        const STATES = { listening: "take.listening", writing: "take.writing", done: "take.pasted" };
-        const frame = ([state, heard, landed]) => {
-          placeSign(el("demo-sign"), state);
-          el("demo-state").textContent = STATES[state] ? say.label(STATES[state]) : "";
-          el("demo-said").textContent = spokenWords.slice(0, heard).join(" ");
-          el("demo-typed").textContent = landed ? typed : "";
-        };
-        const last = spokenWords.length;
-        if (still.matches) return frame(["done", last, true]);
-        const beats = [["rest", 0, false, 1100]];
-        spokenWords.forEach((_, index) => beats.push(["listening", index + 1, false, index + 1 === last ? 560 : 260]));
-        beats.push(["writing", last, false, 900], ["done", last, true, 3200]);
-        let at = 0;
-        const tick = () => {
-          if (!onboarding() || step !== "welcome") return (demoTimer = null);
-          frame(beats[at]);
-          demoTimer = setTimeout(tick, beats[at][3]);
-          at = (at + 1) % beats.length;
-        };
-        tick();
+        el("demo").setAttribute("aria-label", `${say.say("guide.said")}. ${spoken}\n${say.say("demo.types")}. ${typed}`);
       }
 
       function goTo(name) {
@@ -1280,7 +1217,6 @@
         if (name === "tour") startTour();
         else stopTour();
         renderWizard();
-        if (name === "welcome") playDemo();
         scrollTo(0, 0);
         if (name === "try") setTimeout(() => el("try-input").focus(), 40);
       }
@@ -1392,7 +1328,6 @@
           el(`${prefix}progress-text`).textContent = progress;
           if (progress) bar.setAttribute("aria-valuetext", stalled ? say.say("voice.stalledProgress", { progress }) : progress);
         }
-        el("setup-download-figure").textContent = progress;
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
       setInterval(() => say && paintStalled(), 1000);
@@ -1427,12 +1362,18 @@
       });
 
       listen("model-finished", async ({ payload }) => {
+        const lastFocus = document.activeElement;
         downloading = false;
         paintStalled();
         await refresh();
         if (payload) {
           modelReport = { ...modelReport, problem: true, detail: payload };
           syncModelUI();
+        }
+        // If a download was cancelled from the keyboard, return to its next action.
+        if (document.activeElement === document.body || document.activeElement === lastFocus) {
+          if (lastFocus === el("cancel")) el("install").focus();
+          if (lastFocus === el("setup-cancel")) el("wizard-next").focus();
         }
       });
 
@@ -1730,12 +1671,9 @@
           }
 
           const copy = toolButton("copy", say.say("meetings.copy"));
-          const done = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          done.setAttribute("class", "sg");
+          const done = document.createElement("i");
+          done.className = "sg done";
           done.setAttribute("aria-hidden", "true");
-          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-          use.setAttribute("href", "#sg-done-16");
-          done.appendChild(use);
           copy.appendChild(done);
           copy.addEventListener("click", async () => {
             try {
@@ -1872,12 +1810,9 @@
           said.textContent = row.text;
 
           const copy = toolButton("copy", say.say("history.copy"));
-          const done = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          done.setAttribute("class", "sg");
+          const done = document.createElement("i");
+          done.className = "sg done";
           done.setAttribute("aria-hidden", "true");
-          const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-          use.setAttribute("href", "#sg-done-16");
-          done.appendChild(use);
           copy.appendChild(done);
           copy.addEventListener("click", async () => {
             try {
@@ -1915,6 +1850,9 @@
         el(asking ? "clear-history-no" : "clear-history").focus();
       }
       el("clear-history").addEventListener("click", () => confirmClear(true));
+      el("history-confirm").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") confirmClear(false);
+      });
       el("clear-history-no").addEventListener("click", () => confirmClear(false));
       el("clear-history-yes").addEventListener("click", async () => {
         await invoke("clear_history");
@@ -1955,6 +1893,9 @@
 
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         document.querySelectorAll("[data-sign-in]").forEach((node) => (node.textContent = startLabel()));
+        const keyBlocked = notices.includes("notice.noKey");
+        el("welcome-title").textContent = say.label(keyBlocked ? "setup.keyTitle" : "welcome.gesture");
+        el("welcome-intro").textContent = say.say(keyBlocked ? "notice.noKey" : "welcome.instead");
         el("dictating-heading").textContent = say.label(hotkey ? "dictating.title" : "startup.title");
 
         // Sentences with something drawn or named inside them.
@@ -1982,7 +1923,7 @@
         paintStalled();
         renderExamples();
         syncModelUI();
-        playDemo();
+        renderDemo();
         refreshTerms();
         if (!el("view-settings").hidden) {
           refreshHistory();

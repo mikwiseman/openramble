@@ -219,7 +219,7 @@ final class ModelSetup {
         case .download:
             return String(localized: "The download stopped. Try again when you’re online.")
         case .verification:
-            return String(localized: "The download arrived damaged and was thrown away. Try again.")
+            return String(localized: "The download was damaged. Download the model again.")
         case .manifest, .install, .repairRequired, .importSource:
             return String(localized: "The model could not be installed. Try again.")
         case .cancelled:

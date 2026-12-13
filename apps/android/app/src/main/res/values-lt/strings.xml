@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Sakykite ką norite.</string>
-    <string name="home_empty_note">Palieskite raudoną mygtuką ir diktuokite privačiai šiame telefone.</string>
+    <string name="home_empty_note">Palieskite įrašymo mygtuką ir diktuokite privačiai šiame telefone.</string>
     <string name="home_search_placeholder">Ieškoti diktavimų</string>
     <string name="home_close_search">Uždaryti paiešką</string>
     <string name="home_no_matches">Tokių diktavimų nerasta.</string>
@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Užuot rašę, kalbėkite bet kurioje telefono programoje.</string>
     <string name="first_run_you_say">Jūs sakote</string>
     <string name="first_run_it_types">Užrašoma</string>
-    <string name="first_run_privacy">Jūsų balsas virsta tekstu šiame telefone. Jis niekur nesiunčiamas.</string>
-    <string name="first_run_get_started_size">Pradėti · %1$d MB</string>
+    <string name="first_run_privacy">Įrašai lieka šiame telefone.</string>
     <string name="first_run_get_started">Pradėti</string>
-    <string name="first_run_download_note">Vieną kartą atsisiunčia kalbos modelį, kad OpenRamble suprastų jus be interneto.</string>
+    <string name="first_run_download_note">Vieną kartą atsisiųskite kalbos modelį ir galėsite diktuoti be interneto.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -166,8 +165,8 @@
     <string name="first_run_task_microphone">Mikrofonas</string>
     <string name="first_run_task_notifications">Pranešimai</string>
     <string name="first_run_mic_title">Pirmiausia – mikrofonas</string>
-    <string name="first_run_mic_why">OpenRamble klausosi tik tarp dviejų raudono mygtuko palietimų.</string>
-    <string name="first_run_android_asks">Android paklaus vieną kartą. Pasirinkite „%1$s“.</string>
+    <string name="first_run_mic_why">OpenRamble klausosi tik tarp dviejų įrašymo mygtuko palietimų.</string>
+    <string name="first_run_android_asks">Kai „Android“ paprašys leidimo, pasirinkite „%1$s“.</string>
     <string name="first_run_mic_question">Leisti OpenRamble įrašyti garsą?</string>
     <string name="first_run_mic_while_using">Naudojant programą</string>
     <string name="first_run_mic_only_once">Tik šį kartą</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Leisti OpenRamble siųsti jums pranešimus?</string>
     <string name="first_run_notifications_privacy">Pranešime niekada nerodomi jūsų žodžiai.</string>
     <string name="first_run_model_title">Beveik baigta</string>
-    <string name="first_run_model_downloading">Kalbos modelio atsisiuntimas netrukus baigsis. Tai vyksta tik kartą.</string>
     <string name="first_run_model_needed">Kad jus suprastų, programai OpenRamble reikia kalbos modelio. Jis atsisiunčiamas vieną kartą ir tada veikia be interneto.</string>
     <string name="first_run_model_line">Kalbos modelis: %1$d iš %2$d MB</string>
     <string name="first_run_setup_done_title">Viskas nustatyta</string>
@@ -192,14 +190,14 @@
     <string name="first_run_reason_checking">Atsisiuntimas tikrinamas.</string>
     <string name="first_run_reason_try">Pirmiausia pasakykite kelis žodžius arba palieskite „Praleisti“.</string>
     <string name="first_run_try_title">Dabar ką nors pasakykite</string>
-    <string name="first_run_try_gesture">Palieskite raudoną mygtuką, kalbėkite, tada palieskite jį dar kartą.</string>
+    <string name="first_run_try_gesture">Palieskite įrašymo mygtuką, kalbėkite, tada palieskite jį dar kartą.</string>
     <string name="first_run_try_saying">Pabandykite pasakyti</string>
     <string name="first_run_try_works">Diktavimas veikia</string>
     <string name="first_run_keyboard_title">Diktuokite visose programose</string>
-    <string name="first_run_keyboard_why">Įjunkite klaviatūrą OpenRamble Voice, ir raudonas mygtukas bus visur, kur rašote.</string>
+    <string name="first_run_keyboard_why">Įjunkite klaviatūrą OpenRamble Voice, ir įrašymo mygtukas bus visur, kur rašote.</string>
     <string name="first_run_keyboard_step_open">Palieskite mygtuką žemiau. Atsidarys Android klaviatūrų sąrašas.</string>
     <string name="first_run_keyboard_step_turn_on">Įjunkite OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android įspės, kad klaviatūra gali rinkti tai, ką rašote, o tada parodys pastabą apie paleidimą iš naujo. OpenRamble niekur nieko nesiunčia, todėl abu kartus palieskite „Gerai“.</string>
+    <string name="first_run_keyboard_step_warning">„Android“ įspėja, kad klaviatūros gali skaityti įvedamą tekstą. „OpenRamble“ apdoroja kalbą šiame telefone.</string>
     <string name="first_run_keyboard_step_back">Tada grįžkite čia.</string>
     <string name="first_run_keyboard_pick_title">Dabar ją pasirinkite</string>
     <string name="first_run_keyboard_pick_body">Palieskite „%1$s“, pasirinkite OpenRamble Voice ir išbandykite čia.</string>
@@ -212,7 +210,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Skyryba atsiranda pati</string>
     <string name="first_run_tour_plain_detail">Tiesiog kalbėkite. Skyrybos ženklai ir didžiosios raidės atsiranda savaime, o žodžiai lieka jūsų.</string>
-    <string name="first_run_tour_keyboard_detail">Perjunkite į ją bet kurioje programoje. Virš raudono mygtuko laukia naujausi diktavimai ir trumpiniai.</string>
+    <string name="first_run_tour_keyboard_detail">Perjunkite į ją bet kurioje programoje. Virš įrašymo mygtuko laukia naujausi diktavimai ir trumpiniai.</string>
     <string name="first_run_tour_tile_title">Sparčiųjų nustatymų išklotinė</string>
     <string name="first_run_tour_tile_detail">Pridėkite išklotinę „%1$s“ prie sparčiųjų nustatymų ir pradėkite diktuoti iš bet kurio ekrano.</string>
     <string name="first_run_tour_widget_title">Pagrindiniame ekrane</string>
@@ -227,14 +225,14 @@
     <string name="first_run_tour_languages_title">25 kalbos</string>
     <string name="first_run_tour_languages_detail">Kalbėkite bet kuria iš jų. OpenRamble pats supranta, kuria kalba kalbate.</string>
     <string name="first_run_ready_title">Viskas paruošta</string>
-    <string name="first_run_ready_body">Palieskite raudoną mygtuką ir kalbėkite čia arba OpenRamble Voice klaviatūroje visose programose.</string>
+    <string name="first_run_ready_body">Palieskite įrašymo mygtuką ir kalbėkite čia arba OpenRamble Voice klaviatūroje visose programose.</string>
     <string name="first_run_signs">Keturi ženklai, keturios reikšmės</string>
     <string name="first_run_sign_listening">Klausausi</string>
     <string name="first_run_sign_listening_meaning">Girdi jus.</string>
     <string name="first_run_sign_writing_meaning">Jūsų kalba virsta tekstu.</string>
     <string name="first_run_sign_done_meaning">Žodžiai jau vietoje.</string>
-    <string name="first_run_sign_needs_you">Reikia jūsų</string>
-    <string name="first_run_sign_needs_you_meaning">Kažkas laukia jūsų dėmesio.</string>
+    <string name="first_run_sign_needs_you">Reikia veiksmo</string>
+    <string name="first_run_sign_needs_you_meaning">Vadovaukitės šalia simbolio pateiktais nurodymais.</string>
     <string name="first_run_replay_note">Susipažinimą bet kada galite pakartoti Nustatymuose.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

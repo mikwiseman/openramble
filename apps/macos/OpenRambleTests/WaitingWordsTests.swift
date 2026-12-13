@@ -40,10 +40,22 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(waiting.reason(key: "Right ⌥"), "No text field. Click one, then tap Right ⌥.")
     }
 
+    func testAppChangeDoesNotClaimTheCursorMovedOrPasteByItself() {
+        var waiting = WaitingWords(words: words, cause: .init(.targetChanged))
+        XCTAssertEqual(waiting.cause, .targetChanged)
+        XCTAssertEqual(waiting.action, .paste)
+        XCTAssertTrue(waiting.canKeepForLater)
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Not pasted.")
+        waiting.isCopied = true
+        XCTAssertFalse(waiting.canKeepForLater)
+        XCTAssertEqual(waiting.copiedDetail, "The active app changed.")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "The active app changed. Copied. Press ⌘V to paste.")
+    }
+
     /// Every other failure has the same answer: try the paste again.
     func testAnyOtherFailureIsAPasteToTryAgain() {
         for failure in [
-            TextInsertionError.targetChanged, .targetUnavailable, .modifiersStillHeld,
+            TextInsertionError.targetUnavailable, .modifiersStillHeld,
             .clipboardWriteFailed, .insertionInProgress, .accessibilityPermissionDenied,
         ] {
             let waiting = WaitingWords(words: words, cause: .init(failure))
@@ -139,6 +151,7 @@ final class WaitingWordsTests: XCTestCase {
     func testATakeHistoryCouldNotKeepIsNotCalledKept() {
         let waiting = WaitingWords(words: words, cause: .notPasted, isKeptNowhereElse: true)
         XCTAssertEqual(waiting.note, "This dictation couldn't be saved to History.")
+        XCTAssertFalse(waiting.canKeepForLater)
         XCTAssertNil(WaitingWords(words: words, cause: .notPasted).note)
         XCTAssertEqual(
             TakeOutcome.kept(inHistory: false, chord: "⌃⌘V").message,

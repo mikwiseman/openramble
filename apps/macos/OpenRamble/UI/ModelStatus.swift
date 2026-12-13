@@ -530,7 +530,7 @@ struct ModelStatus: Equatable {
 
     /// Inline completion row inside the main OpenRamble Voice card when speaker identification
     /// is missing, downloading, or failed. Keeps Settings -> Setup down to a single Voice card.
-    private static func speakerSupplement(for speakerState: ModelState?, megabytes: Int) -> Supplement? {
+    static func speakerSupplement(for speakerState: ModelState?, megabytes: Int) -> Supplement? {
         guard let speakerState else { return nil }
         switch speakerState {
         case .ready, .deleting:

@@ -1,28 +1,19 @@
 package com.waiwai.openramble.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,12 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,14 +52,11 @@ import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.sin
 
 enum class BauspielSign {
     DONE,
     NEEDS_YOU,
     RECORD,
-    STOP,
     SKYLINE,
     DOTS,
 }
@@ -72,100 +66,65 @@ fun SignView(
     sign: BauspielSign,
     modifier: Modifier = Modifier,
     size: Dp = 20.dp,
+    tint: Color = BauspielPaletteCurrent.ink,
 ) {
     val res = when (sign) {
         BauspielSign.DONE -> if (size <= 16.dp) R.drawable.bs_sg_done_16 else R.drawable.bs_sg_done
-        BauspielSign.NEEDS_YOU -> if (size <= 16.dp) R.drawable.bs_sg_need_16 else R.drawable.bs_sg_need
-        BauspielSign.RECORD -> if (size <= 16.dp) R.drawable.bs_sg_rec_16 else R.drawable.bs_sg_rec
-        BauspielSign.STOP -> if (size <= 16.dp) R.drawable.bs_sg_stop_16 else R.drawable.bs_sg_stop
-        BauspielSign.SKYLINE -> if (size <= 16.dp) R.drawable.bs_sg_sky_16 else R.drawable.bs_sg_sky
-        BauspielSign.DOTS -> if (size <= 16.dp) R.drawable.bs_sg_dots_16 else R.drawable.bs_sg_dots
+        BauspielSign.NEEDS_YOU -> R.drawable.bs_sg_need
+        BauspielSign.RECORD -> R.drawable.bs_sg_rec
+        BauspielSign.SKYLINE -> R.drawable.bs_sg_sky
+        BauspielSign.DOTS -> R.drawable.bs_sg_dots
     }
-    Image(
+    Icon(
         painter = painterResource(res),
         contentDescription = null,
         modifier = modifier.size(size),
+        tint = tint,
     )
 }
 
-/**
- * Three blue Bauspiel writing dots hopping left-to-right in a 900 ms loop.
- */
 @Composable
-fun WritingDots(
-    modifier: Modifier = Modifier,
-    dotSize: Dp = 6.dp,
-) {
-    val palette = BauspielPaletteCurrent
-    val transition = rememberInfiniteTransition(label = "writingDots")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(Bauspiel.Motion.Ms.dotsLoop, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "dotsPhase",
-    )
+fun WritingDots(modifier: Modifier = Modifier, dotSize: Dp = 6.dp) =
+    SignView(BauspielSign.DOTS, modifier, size = dotSize * 4)
 
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(dotSize * 0.75f),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (i in 0 until 3) {
-            val local = ((phase * 3f) - i).coerceIn(0f, 1f)
-            val hop = if (local > 0f && local < 1f) sin(local * PI).toFloat() else 0f
-            val yOffset = -Bauspiel.Motion.dotsHopHeight * hop
-            Box(
-                modifier = Modifier
-                    .offset(y = yOffset)
-                    .size(dotSize)
-                    .clip(CircleShape)
-                    .background(palette.blue),
+/** Fold the five audio samples into three bars, keeping the centre peak. */
+@Composable
+fun SkylineView(
+    heights: List<Int>,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+) {
+    val live = BauspielPaletteCurrent.live
+    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        SignView(BauspielSign.SKYLINE, modifier, size, tint = live)
+        return
+    }
+    Canvas(modifier.size(size)) {
+        val unit = this.size.minDimension / 8f
+        for (i in 0..2) {
+            val h = voiceBarHeight(heights, i) * unit
+            drawRoundRect(
+                live,
+                topLeft = Offset(i * 3f * unit, (this.size.height - h) / 2),
+                size = Size(2 * unit, h),
+                cornerRadius = CornerRadius(unit),
             )
         }
     }
 }
 
-/**
- * Live 5-column × 5-row red block meter representing the user's voice.
- */
-@Composable
-fun SkylineView(
-    heights: List<Int>,
-    modifier: Modifier = Modifier,
-    blockSize: Dp = 8.dp,
-    gap: Dp = 3.dp,
-) {
-    val palette = BauspielPaletteCurrent
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        for (col in 0 until Skyline.COLUMNS) {
-            val h = heights.getOrElse(col) { 1 }.coerceIn(1, Skyline.ROWS)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(gap, Alignment.Bottom),
-                modifier = Modifier.height(blockSize * Skyline.ROWS + gap * (Skyline.ROWS - 1)),
-            ) {
-                for (row in Skyline.ROWS downTo 1) {
-                    val active = row <= h
-                    Box(
-                        modifier = Modifier
-                            .size(blockSize)
-                            .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                            .background(if (active) palette.red else palette.soft.copy(alpha = 0.35f)),
-                    )
-                }
-            }
-        }
-    }
+internal fun voiceBarHeight(heights: List<Int>, index: Int): Float {
+    fun sample(i: Int) = heights.getOrElse(i) { 1 }
+    val peak = when (index) {
+        0 -> maxOf(sample(0), sample(1))
+        1 -> sample(2)
+        else -> maxOf(sample(3), sample(4))
+    }.coerceIn(1, Skyline.ROWS)
+    return 2f + 6f * (peak - 1) / (Skyline.ROWS - 1)
 }
 
 /**
- * Copies text with haptic confirmation and swaps the copy icon to the green done sign for 1 second.
+ * Copies text with haptic confirmation and swaps the copy icon to the done sign for 1 second.
  */
 @Composable
 fun CopyBlock(
@@ -204,14 +163,13 @@ fun CopyBlock(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(Bauspiel.Size.iconBlock)
-                .clip(RoundedCornerShape(Bauspiel.Radius.block))
+                .clip(CircleShape)
                 .background(palette.soft),
         ) {
             AnimatedContent(
                 targetState = copied,
                 transitionSpec = {
-                    (fadeIn(tween(120)) + scaleIn(tween(150), initialScale = Bauspiel.Motion.doneScale)) togetherWith
-                        fadeOut(tween(100))
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                 },
                 label = "copyBlock",
             ) { isDone ->
@@ -243,7 +201,8 @@ fun NoticeCapsule(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .defaultMinSize(minHeight = Bauspiel.Size.capsuleHeight)
+            .defaultMinSize(minHeight = Bauspiel.Size.target)
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .clip(RoundedCornerShape(Bauspiel.Size.capsuleRadius))
             .background(palette.ink)
             .clickable(onClick = onDismiss)
@@ -251,7 +210,7 @@ fun NoticeCapsule(
     ) {
         when (notice) {
             Notice.Copied -> {
-                SignView(BauspielSign.DONE, size = 16.dp)
+                SignView(BauspielSign.DONE, size = 16.dp, tint = palette.onInk)
                 Text(
                     text = labelResource(R.string.action_copied),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
@@ -259,7 +218,7 @@ fun NoticeCapsule(
                 )
             }
             Notice.Kept -> {
-                SignView(BauspielSign.DONE, size = 16.dp)
+                SignView(BauspielSign.DONE, size = 16.dp, tint = palette.onInk)
                 Text(
                     text = labelResource(R.string.state_kept),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
@@ -267,9 +226,10 @@ fun NoticeCapsule(
                 )
             }
             Notice.MicrophoneDenied -> {
-                SignView(BauspielSign.NEEDS_YOU, size = 16.dp)
+                SignView(BauspielSign.NEEDS_YOU, size = 16.dp, tint = palette.onInk)
                 Text(
                     text = labelResource(R.string.notice_microphone_off),
+                    modifier = Modifier.weight(1f, fill = false),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.onInk,
                 )
@@ -278,8 +238,11 @@ fun NoticeCapsule(
                     Text(
                         text = labelCase(actionLabel),
                         style = Bauspiel.Typography.labelCompact.textStyle(),
-                        color = palette.yellow,
-                        modifier = Modifier.clickable(onClick = onAction),
+                        color = palette.ink,
+                        modifier = Modifier
+                            .background(palette.page, CircleShape)
+                            .clickable(onClick = onAction)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -291,7 +254,7 @@ fun NoticeCapsule(
                 )
             }
             is Notice.Error -> {
-                SignView(BauspielSign.NEEDS_YOU, size = 16.dp)
+                SignView(BauspielSign.NEEDS_YOU, size = 16.dp, tint = palette.onInk)
                 Text(
                     text = notice.text,
                     style = Bauspiel.Typography.labelCompact.textStyle(),

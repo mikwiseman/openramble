@@ -184,7 +184,7 @@ struct RecordingDetail: View {
                    state.recordingAudioURL(recording.id) != nil {
                     if state.diarizingRecordingID == recording.id {
                         HStack(spacing: 8) {
-                            WritingDots()
+                            WritingSign()
                             LabelText(L10n.tr("Identifying speakers"))
                                 .foregroundStyle(Bauspiel.Palette.ink)
                         }
@@ -203,7 +203,7 @@ struct RecordingDetail: View {
                 if state.isOnDeviceIntelligenceAvailable, !state.transcript(for: recording.id).isEmpty {
                     if state.summarizingRecordingID == recording.id {
                         HStack(spacing: 8) {
-                            WritingDots()
+                            WritingSign()
                             LabelText(L10n.tr("Summarizing"))
                                 .foregroundStyle(Bauspiel.Palette.ink)
                         }

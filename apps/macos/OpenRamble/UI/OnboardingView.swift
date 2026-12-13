@@ -156,7 +156,7 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(L10n.tr("Talk instead of typing, in any app on your Mac."))
+            Text(L10n.mac("Dictate into any text field on your Mac."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -226,7 +226,7 @@ struct OnboardingView: View {
             if task == .microphone || task == .typing, let line = modelCard.setupLine {
                 HStack(spacing: 8) {
                     if isDownloadInMotion {
-                        WritingDots(dot: 5)
+                        WritingSign()
                     }
                     Text(line)
                         .bauspiel(Bauspiel.Typography.note)
@@ -257,7 +257,7 @@ struct OnboardingView: View {
             } else {
                 OnboardingStepHeader(
                     title: L10n.tr("First, your microphone"),
-                    subtitle: L10n.tr("OpenRamble listens only while you hold your key, or while a recording you started is running.")
+                    subtitle: L10n.mac("OpenRamble uses the microphone while you dictate or record.")
                 )
                 let question = MicrophoneQuestion.current()
                 Spacer(minLength: 24)
@@ -341,7 +341,7 @@ struct OnboardingView: View {
         case .waitingForSettings:
             VStack(spacing: 4) {
                 HStack(spacing: 8) {
-                    WritingDots(dot: 5)
+                    WritingSign()
                     Text(L10n.tr("Waiting for you in System Settings"))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -387,7 +387,7 @@ struct OnboardingView: View {
     private var voiceTask: some View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
-                title: L10n.tr("Almost there"),
+                title: L10n.tr("Speech model"),
                 subtitle: isDownloadInMotion
                     ? L10n.tr("The speech model is finishing its download. This happens once.")
                     : L10n.tr("OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.")
@@ -521,14 +521,14 @@ struct OnboardingView: View {
     private var tryIt: some View {
         VStack(spacing: 14) {
             OnboardingStepHeader(
-                title: L10n.tr("Now say something"),
+                title: L10n.tr("Try dictating"),
                 subtitle: L10n.tr("Hold %@, talk, then let go.", state.hotkey.titleInSentence)
             )
 
             if let line = modelCard.setupLine {
                 HStack(spacing: 8) {
                     if state.isPreparingEngine {
-                        WritingDots(dot: 5)
+                        WritingSign()
                     }
                     Text(line)
                         .bauspiel(Bauspiel.Typography.note)
@@ -553,7 +553,7 @@ struct OnboardingView: View {
             HStack(alignment: .center, spacing: 4 * Bauspiel.grid) {
                 DictationKeyMenu(
                     hotkey: $state.hotkey,
-                    isPressed: isListening && !state.isHandsFreeActive
+                    isPressed: (state.dictationState == .preparing || isListening) && !state.isHandsFreeActive
                 )
                 .disabled(isDictationBusy)
 
@@ -582,15 +582,19 @@ struct OnboardingView: View {
                         .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                     LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
+                } else if state.dictationState == .preparing {
+                    BrandMarkGlyph(size: 16, pose: .preparing)
+                    LabelText(L10n.tr("Turning on the microphone"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
                 } else if isListening {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.65)
+                    StateGlyphView(glyph: .listening, size: 16)
                     LabelText(
                         state.isHandsFreeActive ? L10n.tr("Hands-free · press key to finish") : L10n.tr("Listening"),
                         role: Bauspiel.Typography.smallLabel
                     )
                     .foregroundStyle(Bauspiel.Palette.ink)
                 } else if state.dictationState == .transcribing {
-                    WritingDots(dot: 5)
+                    WritingSign()
                     LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else {
@@ -662,14 +666,7 @@ struct OnboardingView: View {
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             } else if isDictationBusy {
-                HStack(spacing: 8) {
-                    StateGlyphView(glyph: isListening ? .listening : .working, size: 16)
-                    LabelText(isListening ? L10n.tr("Listening") : L10n.mac("Writing"), role: Bauspiel.Typography.heading)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(isListening ? L10n.tr("Recording") : L10n.mac("Writing"))
-                Text(L10n.tr("Press Escape to cancel, or let go when you finish speaking."))
+                Text(trialInstruction)
                     .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
@@ -712,8 +709,8 @@ struct OnboardingView: View {
     private var tour: some View {
         VStack(spacing: 16) {
             OnboardingStepHeader(
-                title: L10n.tr("And there’s more"),
-                subtitle: L10n.tr("A quick look at the rest. All of it runs on this Mac.")
+                title: L10n.tr("What else it does"),
+                subtitle: L10n.mac("Choose a topic to see how it works.")
             )
 
             HStack(alignment: .top, spacing: 18) {
@@ -880,10 +877,10 @@ struct OnboardingView: View {
         OnboardingTourKeys(
             dictation: state.hotkey.titleInSentence,
             dictationKeyCap: state.hotkey.shortTitle,
-            editSelection: shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E"),
-            recording: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R"),
-            screenRecording: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R"),
-            lastTake: shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V")
+            editSelection: state.editSelectionShortcut?.displayString,
+            recording: state.recordingShortcut?.displayString,
+            screenRecording: state.screenRecordingShortcut?.displayString,
+            lastTake: state.lastTakeShortcut?.displayString
         )
     }
 
@@ -893,7 +890,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
                 title: L10n.tr("You’re all set"),
-                subtitle: L10n.tr("Put the cursor anywhere, hold %@ and talk.", state.hotkey.titleInSentence)
+                subtitle: L10n.mac("Click in a text field. Hold %@, speak, then let go.", state.hotkey.titleInSentence)
             )
 
             Spacer(minLength: 24)
@@ -1038,8 +1035,14 @@ struct OnboardingView: View {
         )
     }
 
-    private var isListening: Bool {
-        state.dictationState == .preparing || state.dictationState == .listening
+    private var isListening: Bool { state.dictationState == .listening }
+
+    private var trialInstruction: String {
+        if isListening && state.isHandsFreeActive {
+            return L10n.mac("Listening. Press %@ to finish.", state.hotkey.shortTitle)
+        }
+        if isListening { return L10n.tr("Press Escape to cancel, or let go when you finish speaking.") }
+        return L10n.mac("Press Escape to cancel")
     }
 
     private var trialSucceeded: Bool {
@@ -1090,10 +1093,6 @@ struct OnboardingView: View {
         guard !isDictationBusy else { return }
         onFinish()
         dismiss()
-    }
-
-    private func shortcutLabel(_ shortcut: KeyCombination?, fallback: String) -> String {
-        shortcut?.displayString ?? fallback
     }
 }
 
@@ -1166,8 +1165,8 @@ private struct SetupTracker: View {
                         SignView(sign: .done, size: 14)
                             .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                     } else {
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
+                        Circle()
+                            .fill(isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.edge)
                             .frame(width: 8, height: 8)
                             .frame(width: 14, height: 14)
                     }
@@ -1201,7 +1200,7 @@ private struct OnboardingProgressBlocks: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(OnboardingStep.allCases) { candidate in
                 let isCurrent = candidate == currentStep
                 let isPast = candidate.rawValue < currentStep.rawValue
@@ -1212,10 +1211,10 @@ private struct OnboardingProgressBlocks: View {
 
                 if isCurrent {
                     // Render the active block directly so it stays pure ink instead of taking disabled button dimming.
-                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    Capsule()
                         .fill(Bauspiel.Palette.ink)
                         .frame(width: 24, height: 6)
-                        .padding(.vertical, 8)
+                        .frame(width: 28, height: 28)
                         .help(tooltip)
                         .accessibilityLabel(spoken)
                         .accessibilityAddTraits(.isSelected)
@@ -1223,10 +1222,10 @@ private struct OnboardingProgressBlocks: View {
                     Button {
                         onSelect(candidate)
                     } label: {
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                        Capsule()
                             .fill(blockColor(isPast: isPast, jumpable: jumpable))
-                            .frame(width: 8, height: 6)
-                            .padding(.vertical, 8)
+                            .frame(width: 6, height: 6)
+                            .frame(width: 28, height: 28)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

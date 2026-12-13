@@ -53,7 +53,7 @@ struct TakeShareSheet: View {
                     }
 
                     if isLong {
-                        Text("Over \(TakeShare.inlineTextLimit) characters. Sharing as a .txt file works reliably in Telegram and chat apps.")
+                        Text("For long messages, share a .txt file to keep the full text.")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
@@ -96,7 +96,7 @@ struct TakeShareSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("share")
+                    Text("Share")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -128,13 +128,13 @@ struct TakeShareSheet: View {
     private func title(for format: TakeShare.Format) -> String {
         switch format {
         case .text:
-            isLong ? String(localized: "plain text") : String(localized: "text")
+            isLong ? String(localized: "Plain text") : String(localized: "Text")
         case .textFile:
-            String(localized: "text file")
+            String(localized: "Text file")
         case .audio:
-            String(localized: "audio")
+            String(localized: "Audio")
         case .textFileAndAudio:
-            String(localized: "text file & audio")
+            String(localized: "Text file & audio")
         }
     }
 

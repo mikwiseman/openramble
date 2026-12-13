@@ -112,6 +112,30 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func testMacCopyHasNoMissingArgumentsOrEnglishFallbacks() throws {
+        for language in AppLanguage.allCases where language != .english {
+            for (key, translation) in try strings("Glossary", in: language) {
+                XCTAssertFalse(translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(language): \(key)")
+                XCTAssertEqual(
+                    key.components(separatedBy: "%@").count,
+                    translation.components(separatedBy: "%@").count,
+                    "\(language): \(key)"
+                )
+            }
+            let question = MicrophoneQuestion.own(appName: "OpenRamble", language: language)
+            XCTAssertTrue(question.question.contains("OpenRamble"))
+            XCTAssertNotEqual(question.question, MicrophoneQuestion.own(appName: "OpenRamble", language: .english).question)
+            XCTAssertNotEqual(question.allow, "Allow")
+            XCTAssertNotEqual(question.deny, "Don’t Allow")
+            let progress = L10n.mac("Learning your voice · %@ / %@ s", "7", "12", language: language)
+            XCTAssertTrue(progress.contains("7") && progress.contains("12"))
+            XCTAssertFalse(progress.contains("Learning your voice"))
+            let instruction = L10n.mac("Click in a text field. Hold %@, speak, then let go.", "KEY", language: language)
+            XCTAssertTrue(instruction.contains("KEY"))
+            XCTAssertFalse(instruction.contains("Click in a text field"))
+        }
+    }
+
     private func strings(_ table: String, in language: AppLanguage) throws -> [String: String] {
         let folder = try XCTUnwrap(
             Bundle(for: Self.self).path(forResource: language.rawValue, ofType: "lproj"), "\(language) is not in the app"

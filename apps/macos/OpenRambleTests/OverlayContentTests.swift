@@ -31,10 +31,9 @@ final class OverlayContentTests: XCTestCase {
     /// the wait, and the wait can reach the preparation deadline.
     func testWaitingForTheModelIsNotCalledTranscribing() {
         let waiting = content(.transcribing, isWaitingForEngine: true)
-        XCTAssertEqual(waiting.title, "getting ready", "said at once, not after the delay")
+        XCTAssertEqual(waiting.title, "Getting ready", "said at once, not after the delay")
         XCTAssertNotEqual(waiting.title, content(.transcribing, hasLingered: true).title)
         // Not writing yet, and not a failure: the words are safe either way.
-        // Blue means writing and nothing else, so the wait wears no colour.
         XCTAssertEqual(waiting.mark, .loading)
         XCTAssertNil(waiting.mark?.colorRole)
         XCTAssertNil(waiting.tone)
@@ -72,25 +71,20 @@ final class OverlayContentTests: XCTestCase {
 
     // MARK: - States
 
-    /// The take's first half second has no words at all; past it, the two
-    /// waits that can run long say what they are.
+    /// Listening appears immediately. Preparation and writing wait half a second.
     func testScenario001() {
         XCTAssertNil(content(.preparing).title)
-        XCTAssertNil(content(.listening).title)
+        XCTAssertEqual(content(.listening).title, "Listening")
         XCTAssertNil(content(.transcribing).title)
-        XCTAssertEqual(content(.preparing, hasLingered: true).title, "turning on the microphone")
-        XCTAssertNil(content(.listening, hasLingered: true).title, "the voice sign is the title")
-        XCTAssertEqual(content(.transcribing, hasLingered: true).title, "writing")
-        XCTAssertTrue(content(.transcribing, hasLingered: true).titleIsLabel, "a state is a label: lowercase, no ellipsis")
+        XCTAssertEqual(content(.preparing, hasLingered: true).title, "Turning on the microphone")
+        XCTAssertEqual(content(.listening, hasLingered: true).title, "Listening")
+        XCTAssertEqual(content(.transcribing, hasLingered: true).title, "Writing")
+        XCTAssertTrue(content(.transcribing, hasLingered: true).titleIsLabel, "a state is a label")
         XCTAssertNil(content(.idle).title)
         XCTAssertNil(content(.inserting).title)
     }
 
-    /// Grey, then red, then grey again — the sign is the only thing that
-    /// moves. After release there is no colour for half a second: blue comes
-    /// only when the writing outlasts the delay. Nine takes in ten are done
-    /// by then, and a colour that flashed for them said nothing anyone could
-    /// read.
+    /// Live input is the only accent. A quick release skips the writing pose.
     func testScenario002() {
         XCTAssertEqual(content(.preparing).mark, .starting)
         XCTAssertEqual(content(.listening).mark, .recording)
@@ -100,10 +94,8 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(OverlayContent.Mark.loading.colorRole)
         XCTAssertNil(OverlayContent.Mark.closed.colorRole)
         XCTAssertEqual(OverlayContent.Mark.closed.glyph, .silent)
-        // No words while the microphone is open: the red disc, the moving
-        // meter and the running clock already say it works.
-        XCTAssertNil(content(.listening).title)
-        XCTAssertNil(content(.listening, hasLingered: true).title)
+        XCTAssertEqual(content(.listening).title, "Listening")
+        XCTAssertEqual(content(.listening, hasLingered: true).title, "Listening")
         XCTAssertNil(OverlayContent.Mark.starting.colorRole)
         XCTAssertEqual(OverlayContent.Mark.recording.colorRole, .recording)
         XCTAssertEqual(OverlayContent.Mark.working.colorRole, .processing)
@@ -127,7 +119,7 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(OverlayContent.Mark.handsFree.colorRole, .recording)
         XCTAssertTrue(handsFree.showsKeyCap)
         XCTAssertFalse(content(.listening, elapsed: 3).showsKeyCap, "a held key needs no way out")
-        XCTAssertNil(handsFree.title)
+        XCTAssertEqual(handsFree.title, "Listening")
         XCTAssertEqual(
             handsFree.accessibilityLabel,
             "Recording hands-free, 3 seconds. Press Right Command to finish."
@@ -221,7 +213,7 @@ final class OverlayContentTests: XCTestCase {
         let notice = DictationNotice(kind: .failure, message: "No microphone")
         let content = content(.idle, notice: notice)
 
-        XCTAssertEqual(content.title, "no microphone")
+        XCTAssertEqual(content.title, "No microphone")
         XCTAssertTrue(content.titleIsLabel)
         XCTAssertNil(content.panelWidth)
         XCTAssertFalse(content.usesPanel)
@@ -281,7 +273,7 @@ final class OverlayContentTests: XCTestCase {
     /// what VoiceOver hears.
     func testAKeptTakeSaysKept() {
         let kept = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .kept(chord: "⌃⌘V"))
-        XCTAssertEqual(kept.title, "kept")
+        XCTAssertEqual(kept.title, "Kept")
         XCTAssertTrue(kept.titleIsLabel)
         XCTAssertEqual(kept.glyph, .kept)
         XCTAssertNil(kept.panelWidth)

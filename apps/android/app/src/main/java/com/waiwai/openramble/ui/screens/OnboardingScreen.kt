@@ -21,6 +21,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -361,7 +363,7 @@ private fun primaryTitle(step: FirstRunStep, conditions: FirstRunConditions, mic
     when (step) {
         FirstRunStep.WELCOME ->
             if (step.downloadsOnContinue(conditions.model)) {
-                stringResource(R.string.first_run_get_started_size, megabytes)
+                stringResource(R.string.setup_download, megabytes)
             } else {
                 stringResource(R.string.first_run_get_started)
             }
@@ -451,7 +453,7 @@ private fun WelcomeStep(languageTag: String, animate: Boolean) {
     Spacer(Modifier.height(28.dp))
     Text(
         text = labelResource(R.string.first_run_motto),
-        style = Bauspiel.Typography.display.textStyle(),
+        style = Bauspiel.Typography.display.textStyle().copy(lineBreak = LineBreak.Heading),
         color = palette.ink,
     )
     Spacer(Modifier.height(14.dp))
@@ -502,22 +504,25 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
 
     // What setup needs, and how far it has come.
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
         SetupTask.shown(conditions).forEach { task ->
             val done = task.isDone(conditions)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (done) {
-                    SignView(BauspielSign.DONE, size = 14.dp)
-                } else {
-                    Box(
-                        Modifier
-                            .size(10.dp)
-                            .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                            .background(if (task == current) palette.ink else palette.soft3),
-                    )
+                // Leave room for the check so finishing a step never reflows the header.
+                Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                    if (done) {
+                        SignView(BauspielSign.DONE, size = 14.dp)
+                    } else {
+                        Box(
+                            Modifier
+                                .size(10.dp)
+                                .clip(RoundedCornerShape(Bauspiel.Radius.small))
+                                .background(if (task == current) palette.ink else palette.soft3),
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -581,7 +586,7 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
                     if (model is ModelPhase.Absent || model is ModelPhase.Failed) {
                         R.string.first_run_model_needed
                     } else {
-                        R.string.first_run_model_downloading
+                        R.string.setup_note
                     },
                 ),
             )
@@ -635,8 +640,9 @@ private fun ColumnScope.TryItStep(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 168.dp)
-            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.soft)
+            .clip(RoundedCornerShape(Bauspiel.Radius.large))
+            .background(palette.card)
+            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.large))
             .padding(20.dp),
     ) {
         when (trial.state) {
@@ -650,7 +656,7 @@ private fun ColumnScope.TryItStep(
                 )
             }
             TrialState.LISTENING -> {
-                SkylineView(heights = heights, blockSize = 8.dp, gap = 3.dp)
+                SkylineView(heights = heights)
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = liveDraft.ifBlank { labelResource(R.string.state_listening) },

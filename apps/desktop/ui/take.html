@@ -6,27 +6,13 @@
     <title>OpenRamble</title>
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="blocks.css" />
     <script>
       // Linux takes its own sizes from tokens.css. Set before the first paint.
       document.documentElement.classList.toggle("is-linux", /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent));
     </script>
     <style>
-      .sg-definitions { position: absolute; }
-      /* The capsule: what a person sees from key-down to text, over another
-       * app. It cannot be clicked; it only shows.
-       *
-       *   listening  five red columns that move with the voice, and a clock
-       *   let go     no colour for half a second: the columns go grey and drop
-       *   writing    three blue dots, only on a long wait
-       *   kept       the green disc, only when the cursor cannot show it
-       *   needs you  the yellow sign and "no microphone"
-       *
-       * Words that could not land grow it into a panel: the reason, the
-       * words, one action on the dictation key, and a way out.
-       *
-       * Windows: a solid soft block above the taskbar. Linux: flat, the page
-       * colour inside one line. Both follow light and dark.
-       */
+      /* The passive capsule becomes interactive only when text needs a home. */
       :root { color-scheme: light dark; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
@@ -48,20 +34,22 @@
 
       /* ---------- the capsule ---------- */
       .caps {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto auto;
         align-items: center;
         gap: calc(3 * var(--grid));
-        height: var(--size-capsule-height);
+        justify-content: center;
+        min-height: var(--size-capsule-height);
         min-width: var(--size-capsule-min-width);
         max-width: var(--size-capsule-max-width);
         padding-block: 0;
         padding-inline: 14px calc(4 * var(--grid));
-        border-radius: var(--size-capsule-radius);
-        background: var(--soft);
+        border-radius: var(--r-l);
+        background: var(--card);
         box-shadow:
-          inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+          inset 0 0 0 1px var(--edge),
           0 8px 20px color-mix(in srgb, #000 12%, transparent);
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         animation: caps-in var(--capsule-in) var(--out) both;
       }
       :root.is-linux .caps { background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
@@ -70,48 +58,31 @@
       .caps.is-leaving, .panel.is-leaving { animation: caps-out var(--capsule-out) var(--out) forwards; }
       @keyframes caps-out { to { opacity: 0; translate: 0 var(--capsule-travel); } }
 
+      /* The label and clock reserve the same slot. A long take never shifts
+         the meter when Listening gives way to the timer. */
+      .word, .clock { grid-area: 1 / 2; justify-self: center; }
+      .caps.has-time .word, .caps:not(.has-time) .clock { visibility: hidden; }
       .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
-      .clock { font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
+      .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
 
-      /* ---------- the skyline: five columns of whole blocks ---------- */
-      .sky { display: inline-flex; align-items: flex-end; gap: 2px; height: 28px; flex: none; transition: opacity 60ms linear; }
-      .sky u { display: flex; flex-direction: column-reverse; gap: 2px; text-decoration: none; }
-      .sky i {
-        display: block; width: 8px; height: 4px; border-radius: var(--r-s); background: var(--red);
-        transform-origin: bottom; scale: 1 0; transition: scale 240ms cubic-bezier(.4, 0, 1, 1);
-      }
-      .sky i.on { scale: 1 1; transition: scale 80ms cubic-bezier(0, 0, .2, 1); }
-      .sky u i:first-child { scale: 1 1; }
-      /* the microphone is not open yet, or has just closed: no colour */
-      .sky.is-grey i { background: var(--soft-3); }
-      :root.is-linux .sky.is-grey i { background: var(--soft-2); }
-      .sky.is-grey.is-packing i { transition: scale 100ms cubic-bezier(.4, 0, 1, 1); }
-      .sky.is-gone { opacity: 0; }
-
-      /* ---------- writing: three blue dots ---------- */
-      .dots { display: inline-flex; gap: 4px; align-items: center; flex: none; }
-      .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
-      .dots i { animation: dot-land var(--dots-land) var(--press-in) backwards, dot-hop var(--dots-loop) var(--out) 240ms infinite; }
-      .dots i:nth-child(2) { animation-delay: 60ms, 540ms; }
-      .dots i:nth-child(3) { animation-delay: 120ms, 840ms; }
-      @keyframes dot-land { from { translate: 0 calc(0px - var(--dots-drop)); opacity: 0; } }
-      @keyframes dot-hop { 0%, 33.3%, 100% { translate: 0 0; } 16.6% { translate: 0 calc(0px - var(--dots-hop-height)); } }
-      @keyframes dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pulse-low); } }
-
-      /* ---------- the signs ---------- */
-      .sg { flex: none; display: block; --sg-done: var(--green); --sg-edge: var(--yellow-edge); --sg-fill: var(--yellow); --sg-mark: var(--on-yellow); }
+      /* Start flat, then respond only to actual microphone levels. On key
+         release hold the last sample in ink until the next state arrives. */
+      .caps .sky, .caps .dots3 { --unit: 3px; }
+      .caps .sky:not(.is-live) { grid-column: 1 / -1; justify-self: center; }
+      .caps .sky i { height: calc(6px + 9px * var(--level, 0)); transition: height 90ms ease-out; }
+      .caps .sky i:nth-child(2) { height: calc(6px + 18px * var(--level, 0)); }
+      .caps .sky i:last-child { height: calc(6px + 12px * var(--level, 0)); }
+      .caps .sky:not(.is-live) i { transition: none; }
       .caps .sg { width: 18px; height: 18px; }
       .caps .sg.need { width: 20px; height: 20px; }
-      .sg.is-new { animation: done-in var(--done-in) var(--spring) both; }
-      @keyframes done-in { from { scale: var(--done-scale); opacity: 0; } }
 
       /* ---------- words that wait ---------- */
       .panel {
         width: var(--size-capsule-max-width);
-        border-radius: var(--size-capsule-radius);
-        background: var(--soft);
+        border-radius: var(--r-l);
+        background: var(--card);
         box-shadow:
-          inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+          inset 0 0 0 1px var(--edge),
           0 8px 20px color-mix(in srgb, #000 12%, transparent);
         padding: calc(4 * var(--grid));
         display: grid;
@@ -119,8 +90,6 @@
         animation: caps-in var(--capsule-in) var(--out) both;
       }
       :root.is-linux .panel { border-radius: var(--r-box); background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
-      /* the reason comes first, in ink, beside its sign: yellow when the
-         words still need you, green when they are on the clipboard */
       .say { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); margin: 0; font: var(--t-body); }
       .say .sg { width: 16px; height: 16px; margin-top: 0.5px; }
       .said { display: grid; gap: 6px; }
@@ -129,44 +98,25 @@
         font: var(--t-words-s);
         color: var(--ink);
         overflow-wrap: anywhere;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-        overflow: hidden;
+        white-space: pre-wrap;
+        max-height: 9em;
+        overflow: auto;
+        cursor: text;
+        -webkit-user-select: text;
+        user-select: text;
       }
       /* what else you must know, in ink: it is not a footnote */
       .note { margin: 0; font: var(--t-note); color: var(--ink); }
       /* the action, then the way out beside it, where the panel's lines begin */
-      .actions { display: flex; align-items: center; gap: var(--size-button-gap); }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-button-gap); }
       #act[hidden] + .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
-
-      /* one flat block for the one action; a word on a slab for the way out */
-      .btn {
-        appearance: none; border: 0; margin: 0; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center; gap: var(--size-button-gap);
-        height: var(--size-control); min-width: var(--size-button-min-width); padding: 0 var(--size-button-padding) 1px;
-        border-radius: var(--r); background: var(--ink); color: var(--on-ink);
-        font: var(--t-label); letter-spacing: var(--t-label-tracking); white-space: nowrap;
-        transition: translate var(--release) var(--spring), background-color var(--quick), color var(--quick);
-      }
-      .btn:hover { background: var(--ink-2); }
-      .btn:active { background: var(--ink-3); translate: 0 var(--flat-travel); transition: translate var(--press) var(--press-in), background-color var(--press) var(--press-in); }
-      .btn.quiet {
-        background: transparent; color: var(--ink); min-width: 0; padding-inline: var(--size-quiet-padding);
-        text-decoration: underline var(--line-quiet-underline) var(--ink); text-decoration-skip-ink: none;
-        text-underline-position: under; text-underline-offset: 1px;
-      }
-      .btn.quiet:hover { background: var(--soft-2); }
-      :root.is-linux .btn.quiet:hover { background: var(--soft); }
-      .btn.quiet:active { background: var(--soft-3); }
-      .btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
 
       /* the dictation key, drawn on the action. On ink its rim would vanish,
          so it has none, and when the real key goes down its face goes dark */
       kbd {
         display: inline-flex; align-items: center; justify-content: center;
         min-width: var(--size-key-cap); height: var(--size-key-cap); padding: 0 var(--size-key-cap-padding) 1px;
-        border-radius: var(--r); background: var(--key-face); color: var(--ink);
+        border-radius: calc(1.5 * var(--grid)); background: var(--key-face); color: var(--ink);
         box-shadow: inset 0 0 0 1px var(--key-edge);
         font: var(--t-cap); letter-spacing: var(--t-cap-tracking);
         transition: background-color var(--release), color var(--release);
@@ -180,19 +130,15 @@
       @media (prefers-contrast: more) {
         .caps, .panel { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), 0 8px 20px color-mix(in srgb, #000 12%, transparent); }
         :root.is-linux .caps, :root.is-linux .panel { box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
-        .btn.quiet { text-decoration-color: var(--ink); }
       }
 
       /* ---------- Reduce Motion: nothing travels ---------- */
       @media (prefers-reduced-motion: reduce) {
         .caps, .panel { animation: fade-in var(--cross-fade) linear both; }
         .caps.is-leaving, .panel.is-leaving { animation: fade-out var(--cross-fade) linear forwards; }
-        .sky i, .sky i.on, .sky.is-grey.is-packing i { transition: none; }
-        .dots i { animation: dot-pulse var(--dots-pulse) ease-in-out infinite !important; }
-        .dots i:nth-child(2) { animation-delay: 333ms !important; }
-        .dots i:nth-child(3) { animation-delay: 666ms !important; }
-        .sg.is-new { animation: none; }
-        .btn, .btn:active, kbd, kbd[data-down] { transition: none; translate: none; }
+        .caps .sky.is-live { --level: 1 !important; }
+        .caps .sky i { transition: none; }
+        kbd, kbd[data-down] { transition: none; }
       }
       @keyframes fade-in { from { opacity: 0; } }
       @keyframes fade-out { to { opacity: 0; } }
@@ -200,53 +146,28 @@
       /* ---------- a forced-colours theme: the system's two colours, every shape kept ---------- */
       @media (forced-colors: active) {
         .caps, .panel { border: 1px solid CanvasText; box-shadow: none; }
-        .sky, .dots, .sg { forced-color-adjust: none; }
-        .sky i, .dots i { background: CanvasText; }
-        .sky.is-grey i { background: GrayText; }
-        .sg { --sg-done: CanvasText; --sg-edge: CanvasText; --sg-fill: Canvas; --sg-mark: CanvasText; }
-        .btn { border: 1px solid ButtonText; }
-        .btn.quiet { border: 0; text-decoration-color: ButtonText; }
         kbd { border: 1px solid ButtonText; }
         kbd[data-down] { forced-color-adjust: none; background: ButtonText; color: ButtonFace; }
       }
     </style>
   </head>
   <body>
-    <svg class="sg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <clipPath id="done-cut"><path d="M-4 -4H28V28H-4ZM9.805 16.566A0.5 0.5 0 0 0 10.513 16.566L16.523 10.555A0.5 0.5 0 0 0 16.523 9.848L15.109 8.434A0.5 0.5 0 0 0 14.402 8.434L10.159 12.677L9.098 11.616A0.5 0.5 0 0 0 8.391 11.616L6.977 13.03A0.5 0.5 0 0 0 6.977 13.737Z"/></clipPath>
-        <clipPath id="done-cut-16"><path d="M-4 -4V20H20V-4ZM4 6L7 9L12 4L12 7L7 12L4 9Z"/></clipPath>
-      </defs>
-      <symbol id="sg-done" viewBox="0 0 24 24"><g clip-path="url(#done-cut)"><path d="M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z" fill="var(--sg-done)"/></g></symbol>
-      <symbol id="sg-done-16" viewBox="0 0 16 16"><g clip-path="url(#done-cut-16)"><path d="M2 8A6 6 0 1 0 14 8A6 6 0 1 0 2 8Z" fill="var(--sg-done)"/></g></symbol>
-      <symbol id="sg-need" viewBox="0 0 24 24">
-        <path d="M10.246 4.203A2 2 0 0 1 13.754 4.203L21.879 19.039A2 2 0 0 1 20.125 22L3.875 22A2 2 0 0 1 2.121 19.039Z" fill="var(--sg-edge)"/>
-        <path d="M11.561 4.924A0.5 0.5 0 0 1 12.439 4.924L20.563 19.76A0.5 0.5 0 0 1 20.125 20.5L3.875 20.5A0.5 0.5 0 0 1 3.437 19.76Z" fill="var(--sg-fill)"/>
-        <path d="M10.5 9.5A0.5 0.5 0 0 1 11 9L13 9A0.5 0.5 0 0 1 13.5 9.5L13.5 14A0.5 0.5 0 0 1 13 14.5L11 14.5A0.5 0.5 0 0 1 10.5 14ZM10.5 18A1.5 1.5 0 1 0 13.5 18A1.5 1.5 0 1 0 10.5 18Z" fill="var(--sg-mark)"/>
-      </symbol>
-      <symbol id="sg-need-16" viewBox="0 0 16 16">
-        <path d="M6.698 3.279A1.5 1.5 0 0 1 9.302 3.279L14.718 12.756A1.5 1.5 0 0 1 13.415 15L2.585 15A1.5 1.5 0 0 1 1.282 12.756Z" fill="var(--sg-edge)"/>
-        <path d="M7.566 3.775A0.5 0.5 0 0 1 8.434 3.775L13.849 13.252A0.5 0.5 0 0 1 13.415 14L2.585 14A0.5 0.5 0 0 1 2.151 13.252Z" fill="var(--sg-fill)"/>
-        <path d="M7 6.5A0.5 0.5 0 0 1 7.5 6L8.5 6A0.5 0.5 0 0 1 9 6.5L9 9.5A0.5 0.5 0 0 1 8.5 10L7.5 10A0.5 0.5 0 0 1 7 9.5ZM7 11.5A0.5 0.5 0 0 1 7.5 11L8.5 11A0.5 0.5 0 0 1 9 11.5L9 12.5A0.5 0.5 0 0 1 8.5 13L7.5 13A0.5 0.5 0 0 1 7 12.5Z" fill="var(--sg-mark)"/>
-      </symbol>
-    </svg>
-
     <main id="stage">
       <!-- a take, and how it ended: one line -->
       <div class="caps" id="caps" role="status" hidden>
-        <span class="sky" id="sky" aria-hidden="true"></span>
-        <span class="dots" id="dots" aria-hidden="true" hidden><i></i><i></i><i></i></span>
-        <svg class="sg done" id="done" aria-hidden="true" hidden><use href="#sg-done" /></svg>
-        <svg class="sg need" id="need" aria-hidden="true" hidden><use href="#sg-need" /></svg>
+        <span class="sky" id="sky" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="dots3" id="dots" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+        <i class="sg done" id="done" aria-hidden="true" hidden></i>
+        <i class="sg need" id="need" aria-hidden="true" hidden></i>
         <span class="word" id="word"></span>
-        <span class="clock" id="clock"></span>
+        <span class="clock" id="clock" aria-hidden="true"></span>
       </div>
 
       <!-- words that wait -->
       <div class="panel" id="panel" hidden>
         <p class="say" role="status">
-          <svg class="sg need" id="reason-need" aria-hidden="true"><use href="#sg-need-16" /></svg>
-          <svg class="sg done" id="reason-done" aria-hidden="true" hidden><use href="#sg-done-16" /></svg>
+          <i class="sg need" id="reason-need" aria-hidden="true"></i>
+          <i class="sg done" id="reason-done" aria-hidden="true" hidden></i>
           <span id="reason"></span>
         </p>
         <div class="said">
@@ -254,7 +175,7 @@
           <p class="note" id="note" hidden></p>
         </div>
         <div class="actions">
-          <button class="btn" id="act"><kbd id="key"></kbd><span id="verb"></span></button>
+          <button class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
           <button class="btn quiet" id="later"></button>
         </div>
       </div>
@@ -269,80 +190,14 @@
       const el = (id) => document.getElementById(id);
       const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-      // Every word the block says comes from the language tables, by its id
-      // (ui/l10n.mjs). The app's own words are drawn as labels, in lowercase;
-      // sentences, names and the keys' own legends keep their capitals. Until
-      // the words arrive, a block that came first waits in `latest`.
+      // A take can arrive before the language table.
       let say = null;
       let latest = null;
 
-      // ---------- the skyline ----------
-      // Five columns of five blocks, moved by the microphone's level. A block
-      // that appears stays at least 180 ms and one that leaves stays away as
-      // long, so nothing flickers; a column grows and shrinks only at its top.
-      // Silence is one flat row. With Reduce Motion it steps four times a second.
-      const COLS = 5, ROWS = 5, HOLD = 180;
       const sky = el("sky");
-      for (let c = 0; c < COLS; c++) {
-        const u = document.createElement("u");
-        for (let r = 0; r < ROWS; r++) u.appendChild(document.createElement("i"));
-        sky.appendChild(u);
-      }
-      const cells = [...sky.children].map((u) => [...u.children]);
-      const since = cells.map((col) => col.map(() => -1e9));
-      const height = cells.map(() => 1);
-      // The centre stands tallest, as a voice sounds in its middle.
-      const shape = cells.map((_, c) => 0.35 + 0.65 * Math.sin(((c + 1) / (COLS + 1)) * Math.PI));
-      let level = 0, heard = 0, wobble = cells.map(() => 1), wobbleAt = 0, timer, after = [];
-
       function rest() {
-        clearInterval(timer);
-        after.forEach(clearTimeout);
-        after = [];
-        sky.classList.remove("is-gone", "is-packing");
-        cells.forEach((col, c) => {
-          height[c] = 1;
-          col.forEach((b, r) => { b.classList.toggle("on", r === 0); since[c][r] = -1e9; });
-        });
-        level = heard = 0;
-      }
-      function grow(c, want, now) {
-        while (height[c] < want && now - since[c][height[c]] >= HOLD) {
-          cells[c][height[c]].classList.add("on");
-          since[c][height[c]] = now;
-          height[c]++;
-        }
-        while (height[c] > want && now - since[c][height[c] - 1] >= HOLD) {
-          height[c]--;
-          cells[c][height[c]].classList.remove("on");
-          since[c][height[c]] = now;
-        }
-      }
-      function listenToVoice() {
-        if (timer !== undefined && sky.dataset.live) return;
-        sky.dataset.live = "1";
-        clearInterval(timer);
-        timer = setInterval(() => {
-          const now = performance.now();
-          // Rises at once, falls over a few frames: a word's tail still shows.
-          level = Math.max(heard, level * 0.8);
-          if (now - wobbleAt >= HOLD) {
-            wobble = cells.map(() => 0.6 + 0.4 * Math.random());
-            wobbleAt = now;
-          }
-          cells.forEach((_, c) => grow(c, 1 + Math.round(level * (ROWS - 1) * shape[c] * wobble[c]), now));
-        }, still.matches ? 250 : 40);
-      }
-      // After the key comes up: no colour at once, the columns drop from the
-      // last back to the first 20 ms apart, and the row goes by 240 ms.
-      function packAway() {
-        clearInterval(timer);
-        delete sky.dataset.live;
-        sky.classList.add("is-grey", "is-packing");
-        cells.forEach((col, c) =>
-          after.push(setTimeout(() => col.forEach((b, r) => r && b.classList.remove("on")), still.matches ? 0 : (COLS - 1 - c) * 20)),
-        );
-        after.push(setTimeout(() => sky.classList.add("is-gone"), still.matches ? 0 : 240));
+        sky.classList.remove("is-live");
+        sky.style.removeProperty("--level");
       }
 
       // ---------- the clock ----------
@@ -357,9 +212,16 @@
         clearInterval(ticking);
         ticking = undefined;
       }
+      function paintClock(elapsed) {
+        const clock = el("clock");
+        const time = minutes(elapsed);
+        if (time !== clock.textContent) clock.textContent = time;
+        el("caps").classList.toggle("has-time", elapsed >= 10_000);
+      }
       function runClock(elapsed) {
         const began = performance.now() - elapsed;
-        ticking = setInterval(() => (el("clock").textContent = minutes(performance.now() - began)), 250);
+        paintClock(elapsed);
+        ticking = setInterval(() => paintClock(performance.now() - began), 250);
       }
 
       // ---------- drawing ----------
@@ -371,9 +233,11 @@
       // What a block says, apart from what it draws. Said when the block
       // arrives and again, on its own, when the language changes.
       function sayTake({ mark }) {
-        const word = say.label(mark === "working" ? "take.writing" : "take.listening");
-        el("word").textContent = mark === "working" ? word : "";
-        el("caps").setAttribute("aria-label", word);
+        const label = mark === "working" ? "take.writing" : mark === "recording" ? "take.listening" : null;
+        const word = label ? say.label(label) : "";
+        el("word").textContent = word;
+        if (word) el("caps").setAttribute("aria-label", word);
+        else el("caps").removeAttribute("aria-label");
       }
 
       function sayEnding({ ending }) {
@@ -382,18 +246,22 @@
         el("caps").setAttribute("aria-label", word);
       }
 
-      function sayWaiting({ copied, job, key }) {
+      function sayWaiting({ copied, job, key, keptNowhereElse }) {
         el("note").textContent = say.say("take.notKept");
         el("reason").textContent = copied
           ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
           : say.say("take.notPasted");
-        el("act").setAttribute("aria-label", say.say(job === "copy" ? "take.copy" : "take.paste"));
+        el("verb").textContent = say.label(job === "copy" ? "take.copy" : "take.paste");
         // The key as it is drawn on its cap: its side in the language in
         // use, then the legend printed on the key.
         el("key").textContent = say.say(`key.${key}`);
-        el("verb").textContent = say.label(job === "copy" ? "take.copies" : "take.pastes");
-        el("later").textContent = say.label("take.later");
-        el("later").title = say.say("take.laterKeeps");
+
+        // release_waiting copies the only remaining text before dismissing.
+        // Never promise History or show two Copy buttons in that case.
+        const later = el("later");
+        later.hidden = keptNowhereElse && !copied && job === "copy";
+        later.textContent = say.label(keptNowhereElse ? (copied ? "wizard.done" : "take.copy") : "take.later");
+        later.title = keptNowhereElse ? "" : say.say("take.laterKeeps");
       }
 
       function sayBlock(block) {
@@ -405,31 +273,15 @@
       let mark = "";
       function drawTake({ mark: next, elapsedMs }) {
         if (next === "working") {
-          // Still writing after half a second: the blue dots land, and the word.
+          // The app sends this only after half a second.
+          rest();
           only("dots", "word");
-          const dots = el("dots");
-          dots.style.animation = "none";
-          void dots.offsetWidth;
-          dots.style.animation = "";
         } else {
-          only("sky", "clock");
-          el("clock").textContent = minutes(elapsedMs);
-          if (next === "starting") {
-            rest();
-            sky.classList.add("is-grey");
-          } else if (next === "recording") {
-            if (mark !== "recording") {
-              if (mark !== "starting") rest();
-              sky.classList.remove("is-grey");
-            }
-            runClock(elapsedMs);
-            listenToVoice();
-          } else if (next === "closed" && mark === "recording") {
-            packAway();
-          } else if (next === "closed") {
-            rest();
-            sky.classList.add("is-grey", "is-gone");
-          }
+          if (next === "recording") only("sky", "word", "clock");
+          else only("sky");
+          if (next === "starting" || (next === "recording" && mark !== next)) rest();
+          sky.classList.toggle("is-live", next === "recording");
+          if (next === "recording") runClock(elapsedMs);
         }
         mark = next;
       }
@@ -449,8 +301,6 @@
         // textContent, never innerHTML: these are dictated words.
         el("words").textContent = said;
         el("note").hidden = !keptNowhereElse;
-        // On the clipboard the words are safe: the green sign, and only the
-        // way out. Otherwise the yellow one, and the key that lands them.
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
         el("act").hidden = copied;
@@ -494,11 +344,9 @@
         latest = block;
         if (!say) return;
         stopClock();
+        el("caps").classList.remove("has-time");
         const kind = block.kind;
-        if (kind !== "take") {
-          clearInterval(timer);
-          delete sky.dataset.live;
-        }
+        if (kind !== "take") rest();
         if (kind === "hidden") {
           leave();
           return;
@@ -549,7 +397,9 @@
 
       // How loud the microphone is, while it is open. Only drawn, never kept.
       listen("take-level", ({ payload }) => {
-        heard = Math.min(1, Math.max(0, Number(payload) || 0));
+        if (mark !== "recording") return;
+        const level = Math.min(1, Math.max(0, Number(payload) || 0));
+        sky.style.setProperty("--level", String(level));
       });
 
       // What the block shows arrives as it changes. A take that began before

@@ -426,7 +426,7 @@ mod tests {
         );
         assert_eq!(
             tip("en", TrayState::NeedsYou, true, false),
-            "OpenRamble: your words are waiting"
+            "OpenRamble: couldn’t paste the text"
         );
     }
 

@@ -48,7 +48,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
             // word and the side the dot sits on are set here, so they follow
             // the language chosen in the app.
             val strings = AppLanguage.localized(context)
-            val label = LabelCase.text(strings.getString(R.string.tile_label), AppLanguage.locale(strings))
+            val label = LabelCase.text(strings.getString(R.string.tile_label))
             val direction = strings.resources.configuration.layoutDirection
             for (widgetId in ids) {
                 val views = RemoteViews(context.packageName, R.layout.widget_dictate)

@@ -13,6 +13,9 @@ struct ScreenRecordingSetup: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    if let issue = permissionIssue {
+                        permissionRow(issue)
+                    }
                     displaySelection
                     captureControls
                 }
@@ -145,11 +148,6 @@ struct ScreenRecordingSetup: View {
                 .padding(.top, 4)
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
-
-            if let issue = permissionIssue {
-                permissionRow(issue)
-                    .padding(.top, 4)
-            }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.capsuleIn), value: state.screenRecordingOptions.cameraEnabled)
     }
@@ -167,6 +165,7 @@ struct ScreenRecordingSetup: View {
             }
             .buttonStyle(RecordButtonStyle())
             .disabled(!canStart)
+            .opacity(canStart ? 1 : 0.45)
             .keyboardShortcut(.defaultAction)
             .help(L10n.tr("Record"))
             .accessibilityLabel(L10n.tr("Record"))

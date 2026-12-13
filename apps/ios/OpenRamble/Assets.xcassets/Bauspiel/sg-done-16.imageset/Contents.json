@@ -13,30 +13,6 @@
       ],
       "filename": "sg-done-16-dark.svg",
       "idiom": "universal"
-    },
-    {
-      "appearances": [
-        {
-          "appearance": "contrast",
-          "value": "high"
-        }
-      ],
-      "filename": "sg-done-16-contrast.svg",
-      "idiom": "universal"
-    },
-    {
-      "appearances": [
-        {
-          "appearance": "luminosity",
-          "value": "dark"
-        },
-        {
-          "appearance": "contrast",
-          "value": "high"
-        }
-      ],
-      "filename": "sg-done-16-dark-contrast.svg",
-      "idiom": "universal"
     }
   ],
   "info": {
