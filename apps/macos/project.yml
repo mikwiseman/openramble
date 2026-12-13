@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.56.0"
-    CURRENT_PROJECT_VERSION: "116"
+    MARKETING_VERSION: "0.56.1"
+    CURRENT_PROJECT_VERSION: "117"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -72,6 +72,9 @@ targets:
     type: application
     platform: macOS
     sources:
+      - path: ../../design/Paper.icon
+        type: file
+        buildPhase: resources
       - path: OpenRamble
       - path: ../../LICENSE
         buildPhase: resources
@@ -125,10 +128,7 @@ targets:
         # applications were assembled without a gate, and three isolation violations once
         # were already hiding behind exactly such a hole.
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
-        # From Assets.xcassets, which also writes AppIcon.icns and the
-        # Info.plist keys. A bare .icns is taken for a legacy icon on macOS
-        # 26 and later and darkened wrongly under the dark icon style.
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: Paper
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev

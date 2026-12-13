@@ -28,8 +28,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
-    MARKETING_VERSION: "1.5"
-    CURRENT_PROJECT_VERSION: "22"
+    MARKETING_VERSION: "1.5.1"
+    CURRENT_PROJECT_VERSION: "23"
     # Mik's team is set when the app is signed for a device or the App Store;
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
@@ -48,6 +48,9 @@ targets:
     type: application
     platform: iOS
     sources:
+      - path: ../../design/Paper.icon
+        type: file
+        buildPhase: resources
       - path: OpenRamble
       - path: ../../LICENSE
         buildPhase: resources
@@ -88,7 +91,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: OpenRamble/Info.plist
         CODE_SIGN_ENTITLEMENTS: OpenRamble/OpenRamble.entitlements
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: Paper
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug:

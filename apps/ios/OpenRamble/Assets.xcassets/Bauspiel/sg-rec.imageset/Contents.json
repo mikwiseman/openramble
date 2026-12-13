@@ -13,30 +13,6 @@
       ],
       "filename": "sg-rec-dark.svg",
       "idiom": "universal"
-    },
-    {
-      "appearances": [
-        {
-          "appearance": "contrast",
-          "value": "high"
-        }
-      ],
-      "filename": "sg-rec-contrast.svg",
-      "idiom": "universal"
-    },
-    {
-      "appearances": [
-        {
-          "appearance": "luminosity",
-          "value": "dark"
-        },
-        {
-          "appearance": "contrast",
-          "value": "high"
-        }
-      ],
-      "filename": "sg-rec-dark-contrast.svg",
-      "idiom": "universal"
     }
   ],
   "info": {
