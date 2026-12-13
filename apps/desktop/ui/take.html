@@ -175,7 +175,7 @@
           <p class="note" id="note" hidden></p>
         </div>
         <div class="actions">
-          <button class="btn" id="act"><kbd id="key"></kbd><span id="verb"></span></button>
+          <button class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
           <button class="btn quiet" id="later"></button>
         </div>
       </div>
@@ -246,18 +246,22 @@
         el("caps").setAttribute("aria-label", word);
       }
 
-      function sayWaiting({ copied, job, key }) {
+      function sayWaiting({ copied, job, key, keptNowhereElse }) {
         el("note").textContent = say.say("take.notKept");
         el("reason").textContent = copied
           ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
           : say.say("take.notPasted");
-        el("act").setAttribute("aria-label", say.say(job === "copy" ? "take.copy" : "take.paste"));
+        el("verb").textContent = say.label(job === "copy" ? "take.copy" : "take.paste");
         // The key as it is drawn on its cap: its side in the language in
         // use, then the legend printed on the key.
         el("key").textContent = say.say(`key.${key}`);
-        el("verb").textContent = say.label(job === "copy" ? "take.copies" : "take.pastes");
-        el("later").textContent = say.label("take.later");
-        el("later").title = el("note").hidden ? say.say("take.laterKeeps") : say.say("take.notKept");
+
+        // release_waiting copies the only remaining text before dismissing.
+        // Never promise History or show two Copy buttons in that case.
+        const later = el("later");
+        later.hidden = keptNowhereElse && !copied && job === "copy";
+        later.textContent = say.label(keptNowhereElse ? (copied ? "wizard.done" : "take.copy") : "take.later");
+        later.title = keptNowhereElse ? "" : say.say("take.laterKeeps");
       }
 
       function sayBlock(block) {

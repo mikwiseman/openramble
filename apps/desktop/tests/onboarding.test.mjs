@@ -84,7 +84,7 @@ test("the setup button is the task in hand", () => {
 });
 
 test("the button says what it does, and what it costs", () => {
-  assert.deepEqual(primary("welcome", fresh()), { id: "wizard.getStartedSize", size: 639_000_000 });
+  assert.deepEqual(primary("welcome", fresh()), { id: "wizard.downloadSize", size: 639_000_000 });
   assert.deepEqual(primary("welcome", downloading()), { id: "wizard.getStarted" });
   assert.deepEqual(primary("welcome", ready()), { id: "wizard.getStarted" });
   assert.deepEqual(primary("setup", fresh({ microphone: "off" })), { id: "setup.openSettings" });
@@ -96,6 +96,14 @@ test("the button says what it does, and what it costs", () => {
   assert.deepEqual(primary("try", ready()), { id: "wizard.continue" });
   assert.deepEqual(primary("tour", ready()), { id: "wizard.continue" });
   assert.deepEqual(primary("ready", ready()), { id: "wizard.done" });
+});
+
+test("a session without a dictation key explains the limit before offering a download", () => {
+  const wayland = fresh({ keyBlocked: true });
+  assert.equal(downloadsOnStart(wayland), false);
+  assert.deepEqual(primary("welcome", wayland), { id: "wizard.continue" });
+  assert.equal(footnote("welcome", wayland), null);
+  assert.deepEqual(primary("welcome", fresh()), { id: "wizard.downloadSize", size: wayland.model.downloadBytes });
 });
 
 test("the welcome's button starts the download, which then runs under the next screens", () => {

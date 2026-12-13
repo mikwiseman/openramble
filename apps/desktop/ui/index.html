@@ -180,7 +180,6 @@
       #step-setup { gap: calc(6 * var(--grid)); }
       .wizard-step .lead { max-width: 60ch; }
       .task-done { gap: calc(3 * var(--grid)); padding-top: calc(4 * var(--grid)); justify-items: start; }
-      .setup-download { display: flex; align-items: center; gap: calc(2 * var(--grid)); }
 
       /* Windows' microphone switch, turning on */
       .pic-switch { display: flex; align-items: center; gap: calc(5 * var(--grid)); padding: calc(5 * var(--grid)) calc(6 * var(--grid)); width: 100%; max-width: 420px; }
@@ -311,7 +310,7 @@
       .item p .key { height: 20px; min-width: 20px; padding-inline: 5px; margin-block: -3px; vertical-align: 0; }
       .item code { font: 0.95em ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; background: var(--soft); padding: 1px 4px; border-radius: var(--r-s); }
 
-      .compare { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(4 * var(--grid)); }
+      .compare { display: grid; justify-items: start; gap: calc(4 * var(--grid)); }
       .examples { display: grid; gap: 0; }
       .example { display: grid; gap: var(--grid); padding: calc(3 * var(--grid)) 0; border-top: 1px solid var(--divider); }
       .example .quote { font: var(--t-words-s); }
@@ -386,8 +385,8 @@
           <!-- 1. welcome: the gesture, and a dictation that plays by itself -->
           <div id="step-welcome" class="wizard-step">
             <div class="hero">
-              <h1 class="t-display" data-label="welcome.gesture"></h1>
-              <p class="lead" data-say="welcome.instead"></p>
+              <h1 class="t-display" id="welcome-title"></h1>
+              <p class="lead" id="welcome-intro"></p>
             </div>
             <div class="demo-after">
               <figure class="demo" id="demo" role="img">
@@ -466,14 +465,8 @@
             <!-- the speech model, last -->
             <div class="task" id="task-model" hidden>
               <div class="hero">
-                <h1 class="t-title" data-label="setup.modelTitle"></h1>
+                <h1 class="t-title" data-label="setup.model"></h1>
                 <p class="lead" id="model-lead"></p>
-              </div>
-              <div class="line progress-row" id="setup-progress-row" hidden>
-                <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                <span id="setup-progress-text" class="t-meta"></span>
-                <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-                <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
               </div>
               <p class="state" id="setup-model-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
@@ -485,12 +478,14 @@
               <p class="lead" data-say="setup.doneText"></p>
             </div>
 
-            <!-- the download keeps going under the questions, and says so -->
-            <p class="setup-download t-note" id="setup-download" hidden>
-              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span data-say="voice.downloading"></span>
-              <span class="t-meta" id="setup-download-figure"></span>
-            </p>
+            <!-- A download remains cancellable during the microphone and key steps. -->
+            <div class="line progress-row" id="setup-progress-row" hidden>
+              <span id="setup-download" class="t-note" data-say="voice.downloading" hidden></span>
+              <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="setup-progress-text" class="t-meta"></span>
+              <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+              <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
+            </div>
           </div>
 
           <!-- 3. try it: the first real dictation -->
@@ -1045,7 +1040,7 @@
         const panel = task === "microphone" ? ({ off: "mic-off", missing: "mic-missing" }[c.microphone] ?? null) : (task ?? "done");
         for (const name of ["mic-off", "mic-missing", "key", "model", "done"]) show(el(`task-${name}`), name === panel);
 
-        el("model-lead").textContent = say.say(downloading ? "setup.modelDownloading" : "setup.modelNeeded");
+        el("model-lead").textContent = say.say(downloading ? "voice.downloading" : "setup.modelNeeded");
         show(el("setup-progress-row"), downloading);
         const problem = Boolean(modelReport.problem) && !downloading;
         el("setup-model-problem").querySelector("span").textContent = problem ? line(modelReport.detail) : "";
@@ -1352,7 +1347,6 @@
           el(`${prefix}progress-text`).textContent = progress;
           if (progress) bar.setAttribute("aria-valuetext", stalled ? say.say("voice.stalledProgress", { progress }) : progress);
         }
-        el("setup-download-figure").textContent = progress;
         document.querySelectorAll("[data-stalled]").forEach((node) => show(node, stalled));
       }
       setInterval(() => say && paintStalled(), 1000);
@@ -1387,12 +1381,18 @@
       });
 
       listen("model-finished", async ({ payload }) => {
+        const lastFocus = document.activeElement;
         downloading = false;
         paintStalled();
         await refresh();
         if (payload) {
           modelReport = { ...modelReport, problem: true, detail: payload };
           syncModelUI();
+        }
+        // If a download was cancelled from the keyboard, return to its next action.
+        if (document.activeElement === document.body || document.activeElement === lastFocus) {
+          if (lastFocus === el("cancel")) el("install").focus();
+          if (lastFocus === el("setup-cancel")) el("wizard-next").focus();
         }
       });
 
@@ -1912,6 +1912,9 @@
 
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         document.querySelectorAll("[data-sign-in]").forEach((node) => (node.textContent = startLabel()));
+        const keyBlocked = notices.includes("notice.noKey");
+        el("welcome-title").textContent = say.label(keyBlocked ? "setup.keyTitle" : "welcome.gesture");
+        el("welcome-intro").textContent = say.say(keyBlocked ? "notice.noKey" : "welcome.instead");
         el("dictating-heading").textContent = say.label(hotkey ? "dictating.title" : "startup.title");
 
         // Sentences with something drawn or named inside them.

@@ -84,16 +84,17 @@ export function setupAction(c) {
   }
 }
 
-/** The welcome's button fetches the model, which then downloads under setup. */
+/** Explain an unavailable dictation key before offering a large download. */
 export function downloadsOnStart(c) {
-  return !c.model.ready && !c.model.downloading && c.model.downloadBytes > 0;
+  return !c.keyBlocked && !c.model.ready && !c.model.downloading && c.model.downloadBytes > 0;
 }
 
 /** The one main button: its words, and the size it costs where it costs one. */
 export function primary(step, c) {
   switch (step) {
     case "welcome":
-      return downloadsOnStart(c) ? { id: "wizard.getStartedSize", size: c.model.downloadBytes } : { id: "wizard.getStarted" };
+      if (c.keyBlocked) return { id: "wizard.continue" };
+      return downloadsOnStart(c) ? { id: "wizard.downloadSize", size: c.model.downloadBytes } : { id: "wizard.getStarted" };
     case "setup":
       switch (setupAction(c)) {
         case "openMicrophoneSettings":
