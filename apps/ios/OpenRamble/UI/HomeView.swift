@@ -2,10 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The one page: your history, newest at the bottom by your thumb, and the
-/// red record block under it.
+/// record control under it.
 ///
 /// While you speak, the take is the newest line of the history and the voice
-/// builds red columns above the stop block. While you search, only what was
+/// moves the meter above the stop block. While you search, only what was
 /// found is on the page.
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
@@ -178,7 +178,7 @@ struct TakeList: View {
         let live = dictation.live
         let continuingTake = dictation.isRecording ? dictation.continuingID.flatMap { store.take($0) } : nil
         let hasLiveWords = !(live?.settled ?? "").isEmpty || !(live?.tentative ?? "").isEmpty
-        let showsLiveRow = dictation.isRecording && (hasLiveWords || continuingTake != nil)
+        let showsLiveRow = dictation.isRecording && (hasLiveWords || continuingTake != nil || takes.isEmpty)
         if takes.isEmpty, !showsLiveRow {
             EmptyPage()
         } else {
@@ -224,8 +224,8 @@ struct TakeList: View {
             // kept across the change, the lazy stack's old row heights left
             // it scrolled past its end, a blank page.
             .id(dynamicTypeSize)
-            // Older takes slide up under the status bar.
-            .fadesAtTop()
+            // The first heading stays legible at the top scroll limit.
+            .contentMargins(.top, 8, for: .scrollContent)
         }
     }
 
@@ -294,15 +294,6 @@ private struct LiveRow: View {
                     .typeset(Bauspiel.Typography.wordsSmall)
                     .inItsOwnDirection(settled + tentative)
                     .padding(.top, existingPreview.isEmpty ? 4 : 12)
-            } else if continuingTake != nil {
-                HStack(spacing: 8) {
-                    SignView(sign: .listening, size: 16)
-                    Text("listening")
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-                .padding(.top, existingPreview.isEmpty ? 4 : 12)
-                .accessibilityElement(children: .combine)
             }
         }
         .padding(.top, 8)
@@ -454,6 +445,8 @@ struct EmptyPage: View {
     var body: some View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
+            BrandMarkGlyph(size: 36)
+                .padding(.bottom, 12)
             Text("say anything.")
                 .typeset(Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.ink)
@@ -552,8 +545,7 @@ struct TakeRow: View {
     /// What the take is doing, beside its facts.
     @ViewBuilder private var state: some View {
         if dictation.isWritingContinuation(of: take.id) {
-            WritingDots(dot: sign / 4)
-            stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
+            WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
         } else if take.pendingContinuation != nil {
             SignView(sign: .needsYou, size: sign)
             stateWord("new part kept")
@@ -564,8 +556,7 @@ struct TakeRow: View {
                     .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                 stateWord("kept")
             case .writing:
-                WritingDots(dot: sign / 4)
-                stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
+                WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
             case .silent:
                 stateWord("nothing heard", grey: true)
             case .failed:
@@ -603,7 +594,7 @@ struct TakeRow: View {
             if let draft = dictation.drafts[take.id], !draft.isEmpty {
                 Text(draft)
                     .typeset(Bauspiel.Typography.wordsSmall)
-                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .lineLimit(8)
                     .multilineTextAlignment(.leading)
                     .inItsOwnDirection(draft)
@@ -624,7 +615,7 @@ struct TakeRow: View {
     }
 }
 
-/// Continues recording onto the just-kept take: Bauspiel's red record sign
+/// Continues recording onto the just-kept take: the record sign
 /// inside a matching soft square beside Copy.
 struct ContinueBlock: View {
     let action: () -> Void
@@ -639,7 +630,7 @@ struct ContinueBlock: View {
     }
 }
 
-/// Copies a take's words; the green done sign stands in the block for a
+/// Copies a take's words; the done sign stands in the block for a
 /// second after.
 struct CopyBlock: View {
     let text: String

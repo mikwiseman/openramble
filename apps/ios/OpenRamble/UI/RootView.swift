@@ -44,8 +44,7 @@ struct RootView: View {
     }
 }
 
-/// The first screen: two words, one line, the download, and the red block
-/// already under the thumb. Pressing the block starts what it needs.
+/// After model removal the only primary action here is to download it again.
 struct SetupView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -57,6 +56,8 @@ struct SetupView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 8) {
+                    BrandMarkGlyph(size: 36)
+                        .padding(.bottom, 12)
                     Text("say anything.")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -74,14 +75,8 @@ struct SetupView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize)
-            .fadesAtTop()
-
-            RecordBlock(recording: false) { setup.download() }
-                .accessibilityHint("Downloads the voice model.")
-                .padding(.top, 12)
-                .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Bauspiel.Palette.page)
@@ -101,7 +96,7 @@ struct SetupView: View {
     @ViewBuilder private var state: some View {
         switch setup.phase {
         case .checking, .removing, .ready:
-            WritingDots(dot: 6)
+            SignView(sign: .writing, size: 24)
                 .frame(height: Bauspiel.Size.controlWide)
                 .accessibilityLabel("Getting ready")
         case .absent:
@@ -119,7 +114,7 @@ struct SetupView: View {
             downloading(received: received, total: total)
         case .verifying:
             HStack(spacing: 8) {
-                WritingDots(dot: 6)
+                SignView(sign: .writing, size: 24)
                 Text("getting ready")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)

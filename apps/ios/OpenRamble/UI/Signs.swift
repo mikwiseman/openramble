@@ -1,8 +1,7 @@
 import SwiftUI
 
-// The parts of Bauspiel the app shares with its keyboard, share and widget
-// extensions: the two faces set at their roles, the six signs, and the
-// record block.
+// Paper typography, state signs and the capture control are shared by the
+// app, keyboard, share extension and Live Activity.
 
 extension View {
     /// Sets text in one of Bauspiel's roles: its face, size, tracking and
@@ -33,11 +32,11 @@ enum Sign: String {
     case record = "rec"
     /// Press to finish the take.
     case stop
-    /// The app hears you: five columns.
+    /// The app hears you.
     case listening = "sky"
-    /// Your words are on the way: three blue dots.
+    /// The two outside bars settle into dots.
     case writing = "dots"
-    /// The words are in place: a green disc with a tick cut through it.
+    /// The words are in place.
     case done
     /// Something stopped. Look here.
     case needsYou = "need"
@@ -66,110 +65,89 @@ struct SignView: View {
     }
 }
 
-/// The writing sign while it runs: the dots land left to right, then one at a
-/// time hops; under Reduce Motion they pulse in place instead.
-struct WritingDots: View {
-    /// A dot's width.
-    var dot: CGFloat = 6
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var start = Date.now
-
-    private typealias Seconds = Bauspiel.Motion.Seconds
+/// Reserve the line as soon as the microphone closes. A quick result
+/// replaces it before a “Writing” label has a chance to flash.
+struct WritingStatus: View {
+    let title: String
+    @State private var visible = false
 
     var body: some View {
-        TimelineView(.animation) { context in
-            let elapsed = context.date.timeIntervalSince(start)
-            HStack(spacing: dot * 0.5) {
-                ForEach(0..<3, id: \.self) { index in
-                    let place = Self.place(of: index, at: elapsed, reduceMotion: reduceMotion)
-                    Circle()
-                        .fill(Bauspiel.Palette.blue)
-                        .frame(width: dot, height: dot)
-                        .offset(y: place.offset)
-                        .opacity(place.opacity)
-                }
-            }
-            .frame(height: dot + Bauspiel.Motion.dotsDrop)
+        HStack(spacing: 8) {
+            SignView(sign: .writing, size: 16)
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Bauspiel.Palette.ink)
         }
-        .onAppear { start = .now }
-        .accessibilityHidden(true)
-    }
-
-    /// Where one dot is, `elapsed` seconds after the dots appeared.
-    static func place(of index: Int, at elapsed: TimeInterval, reduceMotion: Bool) -> (offset: CGFloat, opacity: Double) {
-        if reduceMotion {
-            let phase = (elapsed + Double(index) * Seconds.dotsPulse / 3)
-                .truncatingRemainder(dividingBy: Seconds.dotsPulse) / Seconds.dotsPulse
-            let low = Double(Bauspiel.Motion.pulseLow)
-            return (0, low + (1 - low) * (0.5 + 0.5 * cos(phase * 2 * .pi)))
+        .accessibilityElement(children: .combine)
+        .accessibilityHidden(!visible)
+        .opacity(visible ? 1 : 0)
+        .task {
+            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.settle))
+            guard !Task.isCancelled else { return }
+            visible = true
         }
-        let landsAt = Double(index) * Seconds.dotsStagger
-        if elapsed < landsAt { return (-Bauspiel.Motion.dotsDrop, 0) }
-        if elapsed < landsAt + Seconds.dotsLand {
-            let t = (elapsed - landsAt) / Seconds.dotsLand
-            let eased = 1 - pow(1 - t, 3)
-            return (-Bauspiel.Motion.dotsDrop * (1 - eased), eased)
-        }
-        // After landing, each dot hops in its own third of the loop.
-        let loopStart = 2 * Seconds.dotsStagger + Seconds.dotsLand
-        guard elapsed > loopStart else { return (0, 1) }
-        let inLoop = (elapsed - loopStart).truncatingRemainder(dividingBy: Seconds.dotsLoop)
-        let hopStart = Double(index) * Seconds.dotsHop
-        guard inLoop >= hopStart, inLoop < hopStart + Seconds.dotsHop else { return (0, 1) }
-        let t = (inLoop - hopStart) / Seconds.dotsHop
-        return (-Bauspiel.Motion.dotsHopHeight * sin(t * .pi), 1)
     }
 }
 
-/// The record block: the thing you push to speak. A red disc on a darker rim
-/// that is how far it travels; while you speak it is the stop block, the same
-/// block squared at 6/7 the size. It never greys out: when something stands
-/// in the way, pressing it starts the fix.
-///
-/// `onPress` hears the block go down and come up, for the keyboard, where
-/// holding it is a way to speak.
+/// One face for the real button, its walkthrough and the Lock Screen.
+/// The stop square has the same centre as the record disc.
+struct RecordFace: View {
+    let recording: Bool
+    var side: CGFloat = Bauspiel.Size.recordFace
+
+    var body: some View {
+        let inset = side * 26 / 64
+        Circle()
+            .fill(Bauspiel.Palette.ink)
+            .frame(width: side, height: side)
+            .overlay {
+                RoundedRectangle(cornerRadius: recording ? side * 5 / 64 : inset / 2)
+                    .fill(Bauspiel.Palette.onInk)
+                    .frame(width: inset, height: inset)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The hit area is always 84 pt, including the space around the ink disc.
 struct RecordBlock: View {
     let recording: Bool
     let action: () -> Void
-    var onPress: ((Bool) -> Void)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            // The style draws the block; the label only gives it its size.
-            Color.clear.frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record + Bauspiel.Size.recordRim)
+            RecordFace(recording: recording)
+                .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: recording)
+                .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
+                .contentShape(.rect)
         }
-        .buttonStyle(RecordBlockStyle(recording: recording, onPress: onPress))
+        .buttonStyle(CapturePress())
         .accessibilityLabel(recording ? "Stop" : "Record")
         .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
     }
 }
 
-private struct RecordBlockStyle: ButtonStyle {
-    let recording: Bool
-    let onPress: ((Bool) -> Void)?
+/// Keep the face in place under Reduce Motion.
+struct PaperPress: ViewModifier {
+    let pressed: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    func body(content: Content) -> some View {
+        content
+            .opacity(pressed && reduceMotion ? 0.8 : 1)
+            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+            .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
+    }
+}
+
+/// The keyboard also needs the down and up edges to distinguish tap from hold.
+struct CapturePress: ButtonStyle {
+    var onPress: ((Bool) -> Void)?
+
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let side = recording ? Bauspiel.Size.stop : Bauspiel.Size.record
-        let rim = recording ? Bauspiel.Size.stopRim : Bauspiel.Size.recordRim
-        let radius = recording ? Bauspiel.Size.stopRadius : Bauspiel.Size.record / 2
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        // Under Reduce Motion the face stays and takes the rim's colour.
-        let travel = pressed && !reduceMotion ? rim : 0
-        ZStack {
-            shape.fill(Bauspiel.Palette.redRim)
-                .frame(width: side, height: side)
-                .offset(y: rim)
-            shape.fill(pressed && reduceMotion ? Bauspiel.Palette.redRim : Bauspiel.Palette.red)
-                .frame(width: side, height: side)
-                .offset(y: travel)
-        }
-        .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
-        .padding(.bottom, Bauspiel.Size.recordRim)
-        .contentShape(.rect)
-        .animation(pressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: pressed)
-        .animation(reduceMotion ? .linear(duration: Bauspiel.Motion.Seconds.crossFade) : Bauspiel.Motion.move, value: recording)
-        .onChange(of: pressed) { _, pressed in onPress?(pressed) }
+        configuration.label
+            .modifier(PaperPress(pressed: configuration.isPressed))
+            .onChange(of: configuration.isPressed) { _, down in onPress?(down) }
     }
 }

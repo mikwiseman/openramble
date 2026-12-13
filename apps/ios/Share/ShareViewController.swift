@@ -198,7 +198,7 @@ private final class ShareStatus {
     var failure: String?
 }
 
-/// The writing dots and "opening in OpenRamble" while the file is handed
+/// The writing sign and "opening in OpenRamble" while the file is handed
 /// over; the needs-you sign, one sentence and "done" when it cannot be.
 private struct ShareStatusView: View {
     let status: ShareStatus
@@ -215,18 +215,15 @@ private struct ShareStatusView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
                     Text("done")
-                        .typeset(Bauspiel.Typography.label)
+                        .font(.headline)
                         .foregroundStyle(Bauspiel.Palette.onInk)
                         .padding(.horizontal, Bauspiel.Size.buttonPadding)
                         .frame(minWidth: Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
-                        .background(
-                            Bauspiel.Palette.ink,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                        )
+                        .background(Bauspiel.Palette.ink, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CapturePress())
             } else {
-                WritingDots(dot: 6)
+                SignView(sign: .writing, size: 24)
                 Text("opening in OpenRamble")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)

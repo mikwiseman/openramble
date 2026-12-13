@@ -33,7 +33,7 @@ struct WelcomeDemoStage: View {
             .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: shown)
 
             HStack(spacing: 12) {
-                DrawnRecordBlock(recording: shown == .listening, side: 40)
+                RecordFace(recording: shown == .listening, side: 40)
                 state
                     .frame(minWidth: 96, alignment: .leading)
             }
@@ -77,7 +77,7 @@ struct WelcomeDemoStage: View {
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.ink)
             case .writing:
-                WritingDots(dot: 4)
+                SignView(sign: .writing, size: 16)
                 Text("writing")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.ink)
@@ -168,59 +168,23 @@ private struct DemoNote: View {
     }
 }
 
-/// The red block, drawn: round at rest, square while it listens, as the real
-/// one is.
-struct DrawnRecordBlock: View {
-    let recording: Bool
-    var side: CGFloat = 40
-
-    var body: some View {
-        let face = recording ? side * 0.86 : side
-        let rim = side * 0.07
-        let shape = RoundedRectangle(cornerRadius: recording ? side * 0.08 : face / 2, style: .continuous)
-        ZStack {
-            shape.fill(Palette.redRim).frame(width: face, height: face).offset(y: rim)
-            shape.fill(Palette.red).frame(width: face, height: face)
-        }
-        .frame(width: side, height: side + rim)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The listening sign, moving by itself: a voice without a microphone.
+/// The walkthrough previews the same three bars without opening the microphone.
 struct DemoSkyline: View {
     var unit: CGFloat = 6
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
-            columns([2, 4, 5, 3, 2])
+            VoiceBars(heights: Skyline.pose, size: unit * 4, live: false)
         } else {
             TimelineView(.animation(minimumInterval: 0.14)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
-                columns((0..<5).map { column in
-                    let wave = 0.5 + 0.5 * sin(t * 5.2 + Double(column) * 1.15)
-                    return min(5, max(1, 1 + Int((wave * 4).rounded())))
-                })
-            }
-        }
-    }
-
-    private func columns(_ heights: [Int]) -> some View {
-        HStack(alignment: .bottom, spacing: unit * 0.28) {
-            ForEach(0..<heights.count, id: \.self) { column in
-                VStack(spacing: unit * 0.2) {
-                    ForEach(0..<heights[column], id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(Palette.red)
-                            .frame(width: unit, height: unit * 0.55)
-                    }
+                let heights = Skyline.pose.indices.map { column in
+                    5 + Int((3 * sin(t * 5.2 + Double(column) * 1.15)).rounded())
                 }
+                VoiceBars(heights: heights, size: unit * 4, live: false)
             }
         }
-        .frame(height: unit * 4.2, alignment: .bottom)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
     }
 }
 
@@ -358,7 +322,7 @@ struct SettingsSwitchPicture: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Palette.soft).frame(height: 1).padding(.leading, 16)
+        Rectangle().fill(Palette.divider).frame(height: 1).padding(.leading, 16)
     }
 
     private func placeholderRow(width: CGFloat) -> some View {
@@ -377,7 +341,7 @@ struct SettingsSwitchPicture: View {
     }
 }
 
-/// The family's switch, drawn only: a block that slides in a slot.
+/// A non-interactive preview of the switch in Settings.
 private struct MiniSwitch: View {
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -385,13 +349,13 @@ private struct MiniSwitch: View {
     var body: some View {
         let width: CGFloat = 40, height: CGFloat = 24, inset: CGFloat = 3
         let side = height - 2 * inset
-        ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                .fill(isOn ? Palette.ink : Palette.soft2)
-            RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                .fill(isOn ? Palette.onInk : Palette.grey)
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn ? Palette.ink : Palette.edge)
+            Circle()
+                .fill(Palette.onInk)
                 .frame(width: side, height: side)
-                .offset(x: isOn ? width - inset - side : inset)
+                .padding(inset)
         }
         .frame(width: width, height: height)
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: isOn)
@@ -489,7 +453,7 @@ private struct LockedScene: View {
                     .typeset(Bauspiel.Typography.timer)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                DrawnRecordBlock(recording: true, side: 24)
+                RecordFace(recording: true, side: 24)
             }
             .padding(.horizontal, 16)
             .frame(height: 52)
@@ -506,7 +470,7 @@ private struct AnywhereScene: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            DrawnRecordBlock(recording: false, side: 44)
+            RecordFace(recording: false, side: 44)
             HStack(spacing: 10) {
                 ForEach(Self.places, id: \.self) { symbol in
                     Image(systemName: symbol)
@@ -533,9 +497,9 @@ private struct VoiceMessagesScene: View {
             .padding(12)
             .background(Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
             SceneCard {
-                speaker("1", bars: [150, 90], colour: Palette.blue)
-                speaker("2", bars: [120], colour: Palette.green)
-                speaker("1", bars: [70], colour: Palette.blue)
+                speaker("1", bars: [150, 90], colour: Palette.ink)
+                speaker("2", bars: [120], colour: Palette.secondary)
+                speaker("1", bars: [70], colour: Palette.ink)
             }
         }
         .foregroundStyle(Palette.ink)

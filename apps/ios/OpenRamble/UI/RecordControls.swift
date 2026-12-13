@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Everything the page can do, at the thumb: the red record block in the
+/// Everything the page can do, at the thumb: the record control in the
 /// middle, search and more in the system's glass beside it. While a take
 /// records the block is the stop block, the cross on the left throws the take
 /// away, and the running time stands on the right.
@@ -69,7 +69,7 @@ struct RecordControls: View {
     }
 }
 
-/// The active recording deck: discard on the left, red stop block in the
+/// The active recording deck: discard on the left, stop control in the
 /// middle, and tabular running time on the right. Shared by the home page and
 /// a take being continued.
 struct ListeningControls: View {
@@ -172,6 +172,7 @@ struct SearchBar: View {
                 TextField(text: $query) {
                     Text("search what you said").foregroundStyle(Bauspiel.Palette.grey)
                 }
+                .accessibilityLabel("Search")
                 .focused(focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()

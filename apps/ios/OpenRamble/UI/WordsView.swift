@@ -139,9 +139,13 @@ struct WordsView: View {
                     .textInputAutocapitalization(.never)
                     .onSubmit(addWord)
             }
-            Button("add", action: addWord)
-                .buttonStyle(.soft)
-                .disabled(written.trimmingCharacters(in: .whitespaces).isEmpty)
+            let spelling = written.trimmingCharacters(in: .whitespacesAndNewlines)
+            let heard = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+            let phrase = heard.isEmpty ? spelling : heard
+            let current = book.entries.first { $0.spoken.lowercased() == phrase.lowercased() }
+            saveButton(existing: current?.written,
+                       unchanged: current?.spoken == phrase && current?.written == spelling,
+                       empty: spelling.isEmpty, action: addWord)
         }
         .tint(Bauspiel.Palette.ink)
     }
@@ -164,11 +168,30 @@ struct WordsView: View {
                     .textInputAutocapitalization(.never)
                     .padding(.vertical, 11)
             }
-            Button("add", action: addSnippet)
-                .buttonStyle(.soft)
-                .disabled(trigger.trimmingCharacters(in: .whitespaces).isEmpty || expansion.isEmpty)
+            let phrase = trigger.trimmingCharacters(in: .whitespacesAndNewlines)
+            let current = book.snippets.first { $0.trigger.lowercased() == phrase.lowercased() }
+            saveButton(existing: current?.expansion,
+                       unchanged: current?.trigger == phrase && current?.expansion == expansion,
+                       empty: phrase.isEmpty || expansion.isEmpty, action: addSnippet)
         }
         .tint(Bauspiel.Palette.ink)
+    }
+
+    /// DictionaryTransfer updates an existing phrase case-insensitively.
+    /// Show its current result before replacing it and explain an exact match.
+    @ViewBuilder private func saveButton(
+        existing: String?, unchanged: Bool, empty: Bool, action: @escaping () -> Void
+    ) -> some View {
+        if let existing, !unchanged {
+            Text("“\(existing)”")
+                .typeset(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                .lineLimit(3)
+        }
+        let title: LocalizedStringKey = unchanged ? "Already saved" : existing == nil ? "add" : "Update"
+        Button(title, action: action)
+            .buttonStyle(.ink)
+            .disabled(empty || unchanged)
     }
 
     @ViewBuilder
@@ -205,8 +228,7 @@ struct WordsView: View {
                 ForEach(book.snippets.reversed()) { snippet in
                     ListRow(remove: "Remove \(snippet.trigger)", action: { book.removeSnippet(snippet.id) }) {
                         Text("“\(snippet.trigger)”")
-                            .typeset(Bauspiel.Typography.body)
-                            .fontWeight(.semibold)
+                            .typeset(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.ink)
                         Text(snippet.expansion)
                             .typeset(Bauspiel.Typography.note)

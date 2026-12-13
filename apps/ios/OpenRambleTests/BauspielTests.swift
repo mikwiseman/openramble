@@ -69,35 +69,33 @@ final class SkylineTests: XCTestCase {
         Array(repeating: rest, count: 52) + Array(repeating: window, count: 4)
     }
 
-    func testSilenceIsOneFlatRow() {
+    func testSilenceIsThreeCentredDots() {
         var sky = Skyline()
-        sky.hear(Array(repeating: 0, count: 56), at: 0)
-        XCTAssertEqual(sky.heights, [1, 1, 1, 1, 1])
+        sky.hear(levels(newest: 0), at: 0)
+        XCTAssertEqual(sky.heights, [2, 2, 2])
     }
 
     func testTheNewestVoiceRisesOnTheRight() {
         var sky = Skyline()
         sky.hear(levels(newest: 1), at: 0)
-        XCTAssertEqual(sky.heights, [1, 1, 1, 1, 5])
+        XCTAssertEqual(sky.heights, [2, 2, 8])
     }
 
-    func testABlockThatAppearsStaysAWhile() {
+    func testThePeakStaysVisibleForTheIndicationInterval() {
         var sky = Skyline()
         sky.hear(levels(newest: 1), at: 0)
-        sky.hear(Array(repeating: 0, count: 56), at: 0.1)
-        XCTAssertEqual(sky.heights.last, 5, "a block stays at least 180 ms")
-        sky.hear(Array(repeating: 0, count: 56), at: 0.2)
-        XCTAssertEqual(sky.heights.last, 1)
+        sky.hear(levels(newest: 0), at: 0.1)
+        XCTAssertEqual(sky.heights.last, 8)
+        sky.hear(levels(newest: 0), at: 0.2)
+        XCTAssertEqual(sky.heights.last, 2)
     }
 
-    func testUnderReduceMotionAColumnChangesFourTimesASecondAtMost() {
+    func testReduceMotionKeepsTheListeningPoseStillEvenInSilence() {
         var sky = Skyline(reduceMotion: true)
         sky.hear(levels(newest: 1), at: 0)
-        XCTAssertEqual(sky.heights.last, 5)
-        sky.hear(levels(newest: 0.5), at: 0.1)
-        XCTAssertEqual(sky.heights.last, 5, "too soon to change again")
-        sky.hear(levels(newest: 0.5), at: 0.3)
-        XCTAssertEqual(sky.heights.last, 3)
+        XCTAssertEqual(sky.heights, [5, 8, 6])
+        sky.hear(levels(newest: 0), at: 1)
+        XCTAssertEqual(sky.heights, [5, 8, 6])
     }
 }
 

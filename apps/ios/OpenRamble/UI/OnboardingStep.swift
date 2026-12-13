@@ -158,7 +158,7 @@ enum IOSOnboardingSetupAction: Equatable, Sendable {
 enum IOSOnboardingGate {
     static func blockReason(step: IOSOnboardingStep, conditions: IOSOnboardingConditions) -> String? {
         if conditions.isRecording {
-            return String(localized: "Tap the red block to finish the take first.")
+            return String(localized: "Tap the record button to finish the take first.")
         }
         guard !conditions.isReplay else { return nil }
         switch step {

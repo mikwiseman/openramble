@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(WordBook.self) private var words
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRemoval = false
+    @State private var confirmsVoiceReset = false
     @State private var showsGuide = false
     @State private var showsWalkthrough = false
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
@@ -38,10 +39,13 @@ struct SettingsView: View {
                     if dictation.voiceLockEnabled && !diarization.isReady {
                         speakers
                     } else if dictation.voiceLockProfile != nil {
-                        Button(role: .destructive) {
-                            dictation.resetVoiceLockProfile()
-                        } label: {
+                        Button { confirmsVoiceReset = true } label: {
                             row("Reset Voiceprint", tool: "ic-delete")
+                        }
+                        .confirmationDialog("Reset Voiceprint", isPresented: $confirmsVoiceReset, titleVisibility: .visible) {
+                            Button("Reset Voiceprint", role: .destructive) {
+                                dictation.resetVoiceLockProfile()
+                            }
                         }
                     }
                 } footer: {
@@ -113,7 +117,7 @@ struct SettingsView: View {
                     }
                     // On the row, so the question appears beside it.
                     .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                        Button("Remove") {
+                        Button("Remove", role: .destructive) {
                             Task {
                                 await setup.remove()
                                 dismiss()
@@ -158,11 +162,12 @@ struct SettingsView: View {
                     }
                 }
             }
+            .listRowSeparatorTint(Bauspiel.Palette.divider)
             .listStyle(.insetGrouped)
             // The same air above every section head, after a note or not.
             .listSectionSpacing(24)
             .scrollContentBackground(.hidden)
-            .background(Bauspiel.Palette.page)
+            .background(Bauspiel.Palette.soft)
             .foregroundStyle(Bauspiel.Palette.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -196,7 +201,7 @@ struct SettingsView: View {
             EmptyView()
         case .checking, .verifying, .removing:
             HStack(spacing: 8) {
-                WritingDots(dot: 4)
+                SignView(sign: .writing, size: 16)
                 Text("getting speakers ready")
                     .typeset(Bauspiel.Typography.smallLabel)
             }

@@ -145,7 +145,7 @@ struct TakeView: View {
     ) -> some View {
         if workingIntelligence {
             bannerRow {
-                WritingDots(dot: 4)
+                SignView(sign: .writing, size: 16)
                 Text("working on this iPhone")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
@@ -277,8 +277,8 @@ struct TakeView: View {
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
         }
-        ToolbarItemGroup(placement: .bottomBar) {
-            if take.hasWords {
+        if take.hasWords {
+            ToolbarItem(placement: .bottomBar) {
                 Button {
                     var current = take
                     current.text = text
@@ -299,7 +299,12 @@ struct TakeView: View {
                         }
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(Bauspiel.Palette.ink)
+                .foregroundStyle(Bauspiel.Palette.onInk)
             }
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
             if take.hasWords || store.audioURL(for: take) != nil {
                 Button {
                     openShare(take)
@@ -339,8 +344,7 @@ struct TakeView: View {
                         }
                         .disabled(workingIntelligence)
                     }
-                    // Delete is an ink word: red here means your voice, never danger.
-                    Button { confirmsDelete = true } label: {
+                    Button(role: .destructive) { confirmsDelete = true } label: {
                         Label { Text("Delete") } icon: { Tool.image("ic-delete") }
                     }
                 }
@@ -349,12 +353,13 @@ struct TakeView: View {
             }
             // Asked where the question was asked: at the button, by the thumb.
             .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take") {
+                Button("Delete Take", role: .destructive) {
                     player.stop()
                     dictation.delete(id)
                     dismiss()
                 }
             } message: {
+                Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
                 Text("Its words and its recording are removed from this iPhone.")
             }
             .confirmationDialog("Write this take again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
@@ -413,13 +418,7 @@ struct TakeView: View {
             case .writing:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            WritingDots(dot: 4)
-                            Text(WritingLine.label(for: dictation.progress[take.id]))
-                                .typeset(Bauspiel.Typography.smallLabel)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        .accessibilityElement(children: .combine)
+                        WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
                         if let draft = dictation.drafts[take.id], !draft.isEmpty {
                             Text(draft)
                                 .typeset(WordsSize.for(draft).role)
@@ -653,14 +652,6 @@ private struct ContinuationReader: View {
                         Text(LivePage.words(settled: settled, tentative: tentative))
                             .typeset(role)
                             .inItsOwnDirection(settled + tentative)
-                    } else {
-                        HStack(spacing: 8) {
-                            SignView(sign: .listening, size: 16)
-                            Text("listening")
-                                .typeset(Bauspiel.Typography.smallLabel)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                        .accessibilityElement(children: .combine)
                     }
                     Color.clear
                         .frame(height: 1)
@@ -702,13 +693,7 @@ private struct ContinuationWritingReader: View {
                         .inItsOwnDirection(existing)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        WritingDots(dot: 4)
-                        Text(progressLabel)
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    }
-                    .accessibilityElement(children: .combine)
+                    WritingStatus(title: progressLabel)
                     if let draft, !draft.isEmpty {
                         Text(draft)
                             .typeset(role)

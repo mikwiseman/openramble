@@ -1,99 +1,89 @@
 import SwiftUI
 
-// What the app shows while it listens: the skyline the voice builds, and the
-// words as they are heard. Shared with the dictation keyboard, which listens
-// too.
-
-/// The listening sign while you speak: five columns of red blocks, the newest
-/// fifth of a second on the right. Silence is one flat row; a block that
-/// appears stays at least `Seconds.skylineHold`; under Reduce Motion a column
-/// changes at most once every `Seconds.skylineStep`.
+/// Input history in three windows of 200 ms. Heights use the same eight-unit
+/// grid as the mark. With Reduce Motion the listening pose remains still.
 struct Skyline: Equatable {
-    static let columns = 5
-    static let rows = 5
-    /// Samples (at twenty a second) behind each column: a fifth of a second.
+    static let pose = [5, 8, 6]
+    static let columns = pose.count
     static let window = 4
+    static let quiet = Array(repeating: 2, count: columns)
 
-    private(set) var heights = Array(repeating: 1, count: Skyline.columns)
+    private(set) var heights: [Int]
     private var risenAt = Array(repeating: -TimeInterval.infinity, count: Skyline.columns)
-    private var steppedAt = -TimeInterval.infinity
     let reduceMotion: Bool
 
     init(reduceMotion: Bool = false) {
         self.reduceMotion = reduceMotion
+        heights = reduceMotion ? Self.pose : Self.quiet
     }
 
-    /// `levels` is the voice's loudness, 0 to 1, newest last.
+    /// The newest sample is last. Keep peaks long enough to read them.
     mutating func hear(_ levels: [Float], at now: TimeInterval) {
-        if reduceMotion {
-            guard now - steppedAt >= Bauspiel.Motion.Seconds.skylineStep else { return }
-        }
-        let targets = Self.targets(levels)
-        var changed = false
+        guard !reduceMotion else { return }
         for column in 0..<Self.columns {
-            let target = targets[column]
+            let end = levels.count - (Self.columns - 1 - column) * Self.window
+            let start = max(0, end - Self.window)
+            let peak = end > start ? levels[start..<end].max() ?? 0 : 0
+            let target = 2 + Int((min(0.6, max(0, peak - 0.2)) * 10).rounded())
             if target > heights[column] {
                 heights[column] = target
                 risenAt[column] = now
-                changed = true
-            } else if target < heights[column],
-                      reduceMotion || now - risenAt[column] >= Bauspiel.Motion.Seconds.skylineHold {
+            } else if now - risenAt[column] >= Bauspiel.Motion.Seconds.skylineHold {
                 heights[column] = target
-                changed = true
             }
-        }
-        if changed { steppedAt = now }
-    }
-
-    /// The height each column's window of samples asks for: room noise stays
-    /// at one block, a raised voice reaches the top.
-    static func targets(_ levels: [Float]) -> [Int] {
-        (0..<columns).map { column in
-            let end = levels.count - (columns - 1 - column) * window
-            let start = max(0, end - window)
-            guard end > start else { return 1 }
-            let loudest = levels[start..<end].max() ?? 0
-            let reach = (Double(loudest) - 0.2) / 0.6
-            return 1 + min(rows - 1, max(0, Int((reach * Double(rows - 1)).rounded())))
         }
     }
 }
 
-/// The listening sign while you speak: five columns of red blocks that the
-/// voice builds. Before the microphone is live the row is soft.
+/// The brand, the live level and the practice illustration share one grid.
+struct VoiceBars: View {
+    let heights: [Int]
+    let size: CGFloat
+    let live: Bool
+    var resting = false
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let unit = size / 8
+        HStack(alignment: resting ? .bottom : .center, spacing: unit) {
+            ForEach(heights.indices, id: \.self) { column in
+                Capsule()
+                    .fill(live ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
+                    .opacity(resting && column != 1 && contrast != .increased ? 0.46 : 1)
+                    .frame(width: unit * 2, height: unit * CGFloat(heights[column]))
+            }
+        }
+        .frame(width: size, height: size)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Keep the level flat and neutral until input really starts.
 struct LiveSkyline: View {
     let levels: [Float]
     var live = true
-    /// A block's width.
-    var unit: CGFloat = 12
+    var showsLabel = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sky = Skyline()
 
     var body: some View {
-        let blockHeight = unit * 0.55
-        HStack(alignment: .bottom, spacing: unit * 0.28) {
-            ForEach(0..<Skyline.columns, id: \.self) { column in
-                VStack(spacing: unit * 0.2) {
-                    ForEach(0..<sky.heights[column], id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                            .fill(live ? Bauspiel.Palette.red : Bauspiel.Palette.soft3)
-                            .frame(width: unit, height: blockHeight)
-                    }
-                }
+        HStack(spacing: 10) {
+            VoiceBars(heights: live ? sky.heights : Skyline.quiet, size: 24, live: live)
+                .animation(reduceMotion ? nil : Bauspiel.Motion.press, value: sky.heights)
+            if live && showsLabel {
+                Text("Listening")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Bauspiel.Palette.ink)
             }
         }
-        .frame(height: unit * 4.2, alignment: .bottom)
-        // A voice in time, not text: the newest sound is on the right in
-        // Hebrew too.
-        .environment(\.layoutDirection, .leftToRight)
-        .onAppear { sky = Skyline(reduceMotion: reduceMotion) }
-        .onChange(of: reduceMotion) { _, reduce in sky = Skyline(reduceMotion: reduce) }
+        .onChange(of: reduceMotion, initial: true) { _, reduced in
+            sky = Skyline(reduceMotion: reduced)
+        }
         .onChange(of: levels) { _, levels in
             guard live else { return }
             sky.hear(levels, at: Date.timeIntervalSinceReferenceDate)
         }
-        .accessibilityElement()
-        .accessibilityLabel("Listening")
     }
 }
 
@@ -104,7 +94,7 @@ enum LivePage {
         var kept = AttributedString(settled)
         kept.foregroundColor = Bauspiel.Palette.ink
         var heard = AttributedString((settled.isEmpty || tentative.isEmpty ? "" : " ") + tentative)
-        heard.foregroundColor = Bauspiel.Palette.grey
+        heard.foregroundColor = Bauspiel.Palette.secondary
         return kept + heard
     }
 }

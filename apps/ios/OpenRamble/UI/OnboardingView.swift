@@ -167,9 +167,9 @@ struct IOSOnboardingFlowView: View {
         ZStack {
             HStack(spacing: 4) {
                 ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
-                    RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                    Capsule()
                         .fill(candidate == step ? Bauspiel.Palette.ink : candidate.rawValue < step.rawValue ? Bauspiel.Palette.grey : Bauspiel.Palette.soft3)
-                        .frame(width: candidate == step ? 16 : 8, height: 8)
+                        .frame(width: candidate == step ? 18 : 6, height: 6)
                 }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: step)
@@ -195,8 +195,7 @@ struct IOSOnboardingFlowView: View {
         .padding(.top, 4)
     }
 
-    /// The one button that matters on each screen, and under it why it is
-    /// dead or what it costs.
+    /// Explain an unavailable action or download size beside the button.
     private var footer: some View {
         VStack(spacing: 8) {
             Button(primaryTitle) { primary() }
@@ -323,7 +322,7 @@ struct IOSOnboardingFlowView: View {
             // says so, so nobody wonders whether it started.
             if task == .microphone, let line = modelLine {
                 HStack(spacing: 8) {
-                    WritingDots(dot: 4)
+                    SignView(sign: .writing, size: 16)
                     Text(line)
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
@@ -433,7 +432,7 @@ struct IOSOnboardingFlowView: View {
             }
         case .checking, .verifying, .removing:
             HStack(spacing: 8) {
-                WritingDots(dot: 6)
+                SignView(sign: .writing, size: 24)
                 Text("getting ready")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
@@ -468,7 +467,7 @@ struct IOSOnboardingFlowView: View {
 
     private var tryIt: some View {
         VStack(spacing: 16) {
-            StepHeader(title: "now say something", subtitle: "Tap the red block, talk, then tap it again.")
+            StepHeader(title: "now say something", subtitle: "Tap the record button, talk, then tap it again.")
 
             VStack(alignment: .leading, spacing: 8) {
                 trialState
@@ -491,7 +490,7 @@ struct IOSOnboardingFlowView: View {
             // The meter's place is kept while it is hidden, so the block
             // stays under the finger that taps it again.
             VStack(spacing: 12) {
-                LiveSkyline(levels: dictation.levels)
+                LiveSkyline(levels: dictation.levels, live: dictation.isRecording, showsLabel: false)
                     .opacity(dictation.isRecording ? 1 : 0)
                     .accessibilityHidden(!dictation.isRecording)
                 RecordBlock(recording: dictation.isRecording) {
@@ -509,11 +508,10 @@ struct IOSOnboardingFlowView: View {
                 SignView(sign: .listening, size: 16)
                 stateWord("listening")
             } else if let take = activeTrialTake, take.state == .writing {
-                WritingDots(dot: 4)
-                stateWord(Text(WritingLine.label(for: dictation.progress[take.id])))
+                WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
             } else if trialSucceeded {
                 SignView(sign: .done, size: 16)
-                    .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                 stateWord("it works")
             } else if activeTrialTake?.state == .silent {
                 stateWord("nothing heard", grey: true)
@@ -577,7 +575,7 @@ struct IOSOnboardingFlowView: View {
                     .padding(.bottom, 18)
                 StepHeader(
                     title: "the keyboard is ready",
-                    subtitle: "In any app, touch and hold 🌐 and choose OpenRamble. Then tap its red block and talk."
+                    subtitle: "In any app, touch and hold 🌐 and choose OpenRamble. Then tap Speak and talk."
                 )
                 if visitedKeyboardSettings {
                     keyboardTrialField
@@ -786,7 +784,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             StepHeader(
                 title: "you’re all set",
-                subtitle: "Tap the red block and talk, here or on the OpenRamble keyboard in any app."
+                subtitle: "Tap the record button and talk, here or on the OpenRamble keyboard in any app."
             )
             Text("four signs, four meanings")
                 .typeset(Bauspiel.Typography.smallLabel)
@@ -917,7 +915,7 @@ private struct SetupTracker: View {
                 HStack(spacing: 6) {
                     if isDone {
                         SignView(sign: .done, size: 14)
-                            .transition(.scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
                     } else {
                         RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
                             .fill(isCurrent ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
@@ -1046,7 +1044,7 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "live words") {
                 IOSGuideRow(
                     title: "Words appear while you speak",
-                    detail: "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece."
+                    detail: "Press the record button and talk. Confirmed words appear as you speak, and long recordings write piece by piece."
                 )
                 IOSGuideRow(
                     title: "Keeps listening when locked",
@@ -1146,7 +1144,7 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Search your history and Spotlight",
-                    detail: "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight."
+                    detail: "Press search beside the record button to find any word you said. In Settings, you can also show your takes in Spotlight."
                 )
             }
 

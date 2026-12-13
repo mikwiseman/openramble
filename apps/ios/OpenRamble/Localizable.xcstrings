@@ -5910,6 +5910,160 @@
         }
       }
     },
+    "Already saved" : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вече е запазено"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Již uloženo"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allerede gemt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits gespeichert"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έχει ήδη αποθηκευτεί"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya guardado"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juba salvestatud"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jo tallennettu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà enregistré"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כבר נשמר"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Već spremljeno"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Már mentve"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già salvato"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jau išsaugota"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jau saglabāts"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diġà ssejvjat"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al opgeslagen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Już zapisano"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já salvo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja salvat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже сохранено"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už uložené"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Že shranjeno"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redan sparat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже збережено"
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "bg" : {
@@ -14078,156 +14232,156 @@
         }
       }
     },
-    "In any app, touch and hold 🌐 and choose OpenRamble. Then tap its red block and talk." : {
+    "In any app, touch and hold 🌐 and choose OpenRamble. Then tap Speak and talk." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Във всяко приложение докоснете и задръжте 🌐, а после изберете OpenRamble. Докоснете червения блок и говорете."
+            "value" : "Във всяко приложение докоснете и задръжте 🌐, а после изберете OpenRamble. Докоснете “Говорете” и говорете."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "V jakékoli aplikaci podržte prst na 🌐 a vyberte OpenRamble. Pak klepněte na její červený blok a mluvte."
+            "value" : "V jakékoli aplikaci podržte prst na 🌐 a vyberte OpenRamble. Pak klepněte na “Mluvit” a mluvte."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold fingeren på 🌐 i en hvilken som helst app, og vælg OpenRamble. Tryk så på den røde blok, og tal."
+            "value" : "Hold fingeren på 🌐 i en hvilken som helst app, og vælg OpenRamble. Tryk så på “Tal”, og tal."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halte in jeder App 🌐 gedrückt und wähle OpenRamble. Tippe dann auf den roten Block und sprich."
+            "value" : "Halte in jeder App 🌐 gedrückt und wähle OpenRamble. Tippe dann auf „Sprechen“ und sprich."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Σε οποιαδήποτε εφαρμογή, αγγίξτε παρατεταμένα το 🌐 και επιλέξτε OpenRamble. Μετά πατήστε το κόκκινο κουμπί του και μιλήστε."
+            "value" : "Σε οποιαδήποτε εφαρμογή, αγγίξτε παρατεταμένα το 🌐 και επιλέξτε OpenRamble. Μετά πατήστε «Μιλήστε» και μιλήστε."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En cualquier app, mantén pulsada la tecla 🌐 y elige OpenRamble. Luego toca su bloque rojo y habla."
+            "value" : "En cualquier app, mantén pulsada la tecla 🌐 y elige OpenRamble. Luego toca “Hablar” y habla."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoidke mis tahes rakenduses sõrme klahvil 🌐 ja valige OpenRamble. Siis puudutage selle punast plokki ja rääkige."
+            "value" : "Hoidke mis tahes rakenduses sõrme klahvil 🌐 ja valige OpenRamble. Siis puudutage “Rääkige” ja rääkige."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pidä 🌐 painettuna missä tahansa apissa ja valitse OpenRamble. Napauta sitten sen punaista painiketta ja puhu."
+            "value" : "Pidä 🌐 painettuna missä tahansa apissa ja valitse OpenRamble. Napauta sitten ”Puhu” ja puhu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans n’importe quelle app, maintenez le doigt sur 🌐 et choisissez OpenRamble. Touchez ensuite son bloc rouge et parlez."
+            "value" : "Dans n’importe quelle app, maintenez le doigt sur 🌐 et choisissez OpenRamble. Touchez ensuite « Parler » et parlez."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בכל יישום, נוגעים ממושכות ב-🌐 ובוחרים ב-OpenRamble. אחר כך מקישים על הכפתור האדום שלה ומדברים."
+            "value" : "בכל יישום, נוגעים ממושכות ב-🌐 ובוחרים ב-OpenRamble. אחר כך מקישים על ״דיבור״ ומדברים."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "U bilo kojoj aplikaciji dodirnite i držite 🌐 te odaberite OpenRamble. Zatim dodirnite crveni blok i govorite."
+            "value" : "U bilo kojoj aplikaciji dodirnite i držite 🌐 te odaberite OpenRamble. Zatim dodirnite “Govorite” i govorite."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bármely alkalmazásban tartsa megérintve a 🌐 gombot, és válassza az OpenRamble-t. Ezután koppintson a piros gombjára, és beszéljen."
+            "value" : "Bármely alkalmazásban tartsa megérintve a 🌐 gombot, és válassza az OpenRamble-t. Ezután koppintson a „Beszéd” gombra, és beszéljen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In qualsiasi app, tieni premuto 🌐 e scegli OpenRamble. Poi tocca il blocco rosso e parla."
+            "value" : "In qualsiasi app, tieni premuto 🌐 e scegli OpenRamble. Poi tocca “Parla” e parla."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bet kurioje programoje palieskite ir palaikykite 🌐, tada pasirinkite OpenRamble. Palieskite raudoną mygtuką ir kalbėkite."
+            "value" : "Bet kurioje programoje palieskite ir palaikykite 🌐, tada pasirinkite OpenRamble. Palieskite “Kalbėkite” ir kalbėkite."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jebkurā lietotnē turiet 🌐 un izvēlieties OpenRamble. Pēc tam pieskarieties sarkanajam blokam un runājiet."
+            "value" : "Jebkurā lietotnē turiet 🌐 un izvēlieties OpenRamble. Pēc tam pieskarieties “Runājiet” un runājiet."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "F'kull app, żomm subgħajk fuq 🌐 u agħżel OpenRamble. Imbagħad agħfas il-blokk l-aħmar tagħha u tkellem."
+            "value" : "F'kull app, żomm subgħajk fuq 🌐 u agħżel OpenRamble. Imbagħad agħfas “Tkellem” u tkellem."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Houd in elke app 🌐 ingedrukt en kies OpenRamble. Tik dan op het rode blok en praat."
+            "value" : "Houd in elke app 🌐 ingedrukt en kies OpenRamble. Tik dan op “Spreek” en praat."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W dowolnej aplikacji dotknij i przytrzymaj 🌐, a następnie wybierz OpenRamble. Potem stuknij czerwony przycisk i mów."
+            "value" : "W dowolnej aplikacji dotknij i przytrzymaj 🌐, a następnie wybierz OpenRamble. Potem stuknij „Mów” i mów."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em qualquer app, mantenha a tecla 🌐 pressionada e escolha OpenRamble. Depois, toque no bloco vermelho e fale."
+            "value" : "Em qualquer app, mantenha a tecla 🌐 pressionada e escolha OpenRamble. Depois, toque em “Falar” e fale."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "În orice aplicație, țineți apăsat 🌐 și alegeți OpenRamble. Apoi apăsați blocul roșu și vorbiți."
+            "value" : "În orice aplicație, țineți apăsat 🌐 și alegeți OpenRamble. Apoi apăsați “Vorbiți” și vorbiți."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В любом приложении коснитесь 🌐 и удерживайте, затем выберите OpenRamble. Нажмите красный блок и говорите."
+            "value" : "В любом приложении коснитесь 🌐 и удерживайте, затем выберите OpenRamble. Нажмите «Говорить» и говорите."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "V ľubovoľnej aplikácii podržte 🌐 a vyberte OpenRamble. Potom klepnite na červený blok a hovorte."
+            "value" : "V ľubovoľnej aplikácii podržte 🌐 a vyberte OpenRamble. Potom klepnite na “Hovoriť” a hovorte."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "V kateri koli aplikaciji pridržite 🌐 in izberite OpenRamble. Nato tapnite rdeči gumb in govorite."
+            "value" : "V kateri koli aplikaciji pridržite 🌐 in izberite OpenRamble. Nato tapnite “Govorite” in govorite."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Håll fingret på 🌐 i valfri app och välj OpenRamble. Tryck sedan på det röda blocket och prata."
+            "value" : "Håll fingret på 🌐 i valfri app och välj OpenRamble. Tryck sedan på “Tala” och prata."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У будь-якій програмі натисніть і утримуйте 🌐, а потім виберіть OpenRamble. Далі натисніть червоний блок і говоріть."
+            "value" : "У будь-якій програмі натисніть і утримуйте 🌐, а потім виберіть OpenRamble. Далі натисніть «Говорити» і говоріть."
           }
         }
       }
@@ -20558,310 +20712,310 @@
         }
       }
     },
-    "Press search beside the red block to find any word you said. In Settings, you can also show your takes in Spotlight." : {
+    "Press search beside the record button to find any word you said. In Settings, you can also show your takes in Spotlight." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натиснете бутона за търсене до червения блок, за да намерите всяка казана дума. В настройките можете също да показвате диктовките си в Spotlight."
+            "value" : "Натиснете бутона за търсене до бутона за запис, за да намерите всяка казана дума. В настройките можете също да показвате диктовките си в Spotlight."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepnutím na hledání vedle červeného bloku najdete jakékoli slovo, které jste řekli. V Nastavení můžete diktování zobrazovat i ve Spotlightu."
+            "value" : "Klepnutím na hledání vedle tlačítka záznamu najdete jakékoli slovo, které jste řekli. V Nastavení můžete diktování zobrazovat i ve Spotlightu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryk på Søg ved siden af den røde blok for at finde et hvilket som helst ord, du har sagt. I Indstillinger kan du også vise dine dikteringer i Spotlight."
+            "value" : "Tryk på Søg ved siden af optageknappen for at finde et hvilket som helst ord, du har sagt. I Indstillinger kan du også vise dine dikteringer i Spotlight."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe neben dem roten Block auf die Suche, um jedes Wort zu finden, das du gesagt hast. In den Einstellungen kannst du deine Diktate auch in Spotlight zeigen."
+            "value" : "Tippe neben der Aufnahmetaste auf die Suche, um jedes Wort zu finden, das du gesagt hast. In den Einstellungen kannst du deine Diktate auch in Spotlight zeigen."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πατήστε την αναζήτηση δίπλα στο κόκκινο κουμπί για να βρείτε όποια λέξη είπατε. Στις Ρυθμίσεις μπορείτε επίσης να εμφανίζετε τις υπαγορεύσεις σας στο Spotlight."
+            "value" : "Πατήστε την αναζήτηση δίπλα στο κουμπί εγγραφής για να βρείτε όποια λέξη είπατε. Στις Ρυθμίσεις μπορείτε επίσης να εμφανίζετε τις υπαγορεύσεις σας στο Spotlight."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pulsa el botón de búsqueda junto al bloque rojo para encontrar cualquier palabra que hayas dicho. En Ajustes también puedes mostrar tus dictados en Spotlight."
+            "value" : "Pulsa el botón de búsqueda junto al botón de grabación para encontrar cualquier palabra que hayas dicho. En Ajustes también puedes mostrar tus dictados en Spotlight."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vajutage punase ploki kõrval olevat otsingut, et leida mis tahes öeldud sõna. Seadetes saate dikteerimisi näidata ka Spotlightis."
+            "value" : "Vajutage salvestusnupu kõrval olevat otsingut, et leida mis tahes öeldud sõna. Seadetes saate dikteerimisi näidata ka Spotlightis."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paina hakua punaisen painikkeen vieressä, niin löydät minkä tahansa sanomasi sanan. Asetuksissa voit myös näyttää sanelusi Spotlightissa."
+            "value" : "Paina hakua tallennuspainikkeen vieressä, niin löydät minkä tahansa sanomasi sanan. Asetuksissa voit myös näyttää sanelusi Spotlightissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuyez sur Rechercher, à côté du bloc rouge, pour retrouver n’importe quel mot prononcé. Dans les réglages, vous pouvez aussi afficher vos dictées dans Spotlight."
+            "value" : "Appuyez sur Rechercher, à côté du bouton d’enregistrement, pour retrouver n’importe quel mot prononcé. Dans les réglages, vous pouvez aussi afficher vos dictées dans Spotlight."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לוחצים על החיפוש שליד הכפתור האדום כדי למצוא כל מילה שנאמרה. בהגדרות אפשר גם להציג את ההכתבות ב-Spotlight."
+            "value" : "לוחצים על החיפוש שליד כפתור ההקלטה כדי למצוא כל מילה שנאמרה. בהגדרות אפשר גם להציג את ההכתבות ב-Spotlight."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pritisnite „Pretraživanje” pokraj crvenog bloka da biste pronašli bilo koju riječ koju ste izgovorili. U Postavkama možete i prikazati diktate u Spotlightu."
+            "value" : "Pritisnite „Pretraživanje” pokraj gumba za snimanje da biste pronašli bilo koju riječ koju ste izgovorili. U Postavkama možete i prikazati diktate u Spotlightu."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nyomja meg a piros gomb melletti Keresés gombot, és bármelyik kimondott szavát megtalálja. A Beállításokban azt is bekapcsolhatja, hogy a diktálások a Spotlightban is megjelenjenek."
+            "value" : "Nyomja meg a felvételgomb melletti Keresés gombot, és bármelyik kimondott szavát megtalálja. A Beállításokban azt is bekapcsolhatja, hogy a diktálások a Spotlightban is megjelenjenek."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premi Cerca accanto al blocco rosso per trovare qualsiasi parola che hai detto. In Impostazioni puoi anche mostrare le dettature in Spotlight."
+            "value" : "Premi Cerca accanto al pulsante di registrazione per trovare qualsiasi parola che hai detto. In Impostazioni puoi anche mostrare le dettature in Spotlight."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paspauskite paiešką šalia raudono mygtuko ir raskite bet kurį pasakytą žodį. Nustatymuose taip pat galite rodyti diktavimus Spotlight."
+            "value" : "Paspauskite paiešką šalia įrašymo mygtuko ir raskite bet kurį pasakytą žodį. Nustatymuose taip pat galite rodyti diktavimus Spotlight."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nospiediet meklēšanas pogu blakus sarkanajam blokam, lai atrastu jebkuru teikto vārdu. Iestatījumos diktātus var rādīt arī Spotlight meklēšanā."
+            "value" : "Nospiediet meklēšanas pogu blakus ieraksta pogai, lai atrastu jebkuru teikto vārdu. Iestatījumos diktātus var rādīt arī Spotlight meklēšanā."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agħfas “Fittex” ħdejn il-blokk l-aħmar biex issib kwalunkwe kelma li għidt. Fl-Issettjar tista' wkoll turi d-dettaturi tiegħek fi Spotlight."
+            "value" : "Agħfas “Fittex” ħdejn il-buttuna tar-reġistrazzjoni biex issib kwalunkwe kelma li għidt. Fl-Issettjar tista' wkoll turi d-dettaturi tiegħek fi Spotlight."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Druk op zoeken naast het rode blok om elk woord te vinden dat je hebt gezegd. In Instellingen kun je je dictaten ook in Spotlight laten zien."
+            "value" : "Druk op zoeken naast de opnameknop om elk woord te vinden dat je hebt gezegd. In Instellingen kun je je dictaten ook in Spotlight laten zien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naciśnij „Szukaj” obok czerwonego przycisku, aby znaleźć każde wypowiedziane słowo. W Ustawieniach możesz też włączyć pokazywanie dyktowań w Spotlight."
+            "value" : "Naciśnij „Szukaj” obok przycisku nagrywania, aby znaleźć każde wypowiedziane słowo. W Ustawieniach możesz też włączyć pokazywanie dyktowań w Spotlight."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em Buscar, ao lado do bloco vermelho, para encontrar qualquer palavra que você disse. Nos Ajustes, você também pode mostrar seus ditados no Spotlight."
+            "value" : "Toque em Buscar, ao lado do botão de gravação, para encontrar qualquer palavra que você disse. Nos Ajustes, você também pode mostrar seus ditados no Spotlight."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apăsați pe căutare, lângă blocul roșu, ca să găsiți orice cuvânt spus. În Configurări puteți afișa dictările și în Spotlight."
+            "value" : "Apăsați pe căutare, lângă butonul de înregistrare, ca să găsiți orice cuvânt spus. În Configurări puteți afișa dictările și în Spotlight."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите поиск рядом с красным блоком, чтобы найти любое сказанное слово. В Настройках можно также показывать записи в Spotlight."
+            "value" : "Нажмите поиск рядом с кнопкой записи, чтобы найти любое сказанное слово. В Настройках можно также показывать записи в Spotlight."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stlačte tlačidlo vyhľadávania vedľa červeného bloku a nájdite akékoľvek slovo, ktoré ste povedali. V Nastaveniach môžete diktáty zobrazovať aj v Spotlighte."
+            "value" : "Stlačte tlačidlo vyhľadávania vedľa tlačidla nahrávania a nájdite akékoľvek slovo, ktoré ste povedali. V Nastaveniach môžete diktáty zobrazovať aj v Spotlighte."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tapnite iskanje poleg rdečega gumba in poiščite katero koli besedo, ki ste jo izrekli. V Nastavitvah lahko nareke prikažete tudi v Spotlightu."
+            "value" : "Tapnite iskanje poleg gumba za snemanje in poiščite katero koli besedo, ki ste jo izrekli. V Nastavitvah lahko nareke prikažete tudi v Spotlightu."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck på Sök bredvid det röda blocket för att hitta vilket ord du än har sagt. I Inställningar kan du också visa dikteringarna i Spotlight."
+            "value" : "Tryck på Sök bredvid inspelningsknappen för att hitta vilket ord du än har sagt. I Inställningar kan du också visa dikteringarna i Spotlight."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть кнопку пошуку біля червоного блока, щоб знайти будь-яке сказане слово. У Параметрах можна також показувати диктування в Spotlight."
+            "value" : "Натисніть кнопку пошуку біля кнопки запису, щоб знайти будь-яке сказане слово. У Параметрах можна також показувати диктування в Spotlight."
           }
         }
       }
     },
-    "Press the red block and talk. Settled words turn dark as you go, and long recordings write piece by piece." : {
+    "Press the record button and talk. Confirmed words appear as you speak, and long recordings write piece by piece." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натиснете червения блок и говорете. Окончателните думи потъмняват постепенно, а дългите записи се изписват на части."
+            "value" : "Натиснете бутона за запис и говорете. Окончателните думи потъмняват постепенно, а дългите записи се изписват на части."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepněte na červený blok a mluvte. Ustálená slova průběžně ztmavnou a dlouhé nahrávky se zapisují po částech."
+            "value" : "Klepněte na tlačítko záznamu a mluvte. Ustálená slova průběžně ztmavnou a dlouhé nahrávky se zapisují po částech."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryk på den røde blok, og tal. Ord, der er på plads, bliver mørke undervejs, og lange optagelser skrives ned bid for bid."
+            "value" : "Tryk på optageknappen, og tal. Ord, der er på plads, bliver mørke undervejs, og lange optagelser skrives ned bid for bid."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf den roten Block und sprich. Feststehende Wörter werden nach und nach dunkel, und lange Aufnahmen werden Stück für Stück aufgeschrieben."
+            "value" : "Tippe auf die Aufnahmetaste und sprich. Feststehende Wörter werden nach und nach dunkel, und lange Aufnahmen werden Stück für Stück aufgeschrieben."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πατήστε το κόκκινο κουμπί και μιλήστε. Οι λέξεις που έχουν οριστικοποιηθεί σκουραίνουν στην πορεία και οι μεγάλες εγγραφές γράφονται κομμάτι κομμάτι."
+            "value" : "Πατήστε το κουμπί εγγραφής και μιλήστε. Οι λέξεις που έχουν οριστικοποιηθεί σκουραίνουν στην πορεία και οι μεγάλες εγγραφές γράφονται κομμάτι κομμάτι."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pulsa el bloque rojo y habla. Las palabras ya definitivas se oscurecen sobre la marcha, y las grabaciones largas se escriben por partes."
+            "value" : "Pulsa el botón de grabación y habla. Las palabras ya definitivas se oscurecen sobre la marcha, y las grabaciones largas se escriben por partes."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vajutage punast plokki ja rääkige. Lõplikuks saanud sõnad muutuvad jooksvalt tumedaks ja pikad dikteerimised kirjutatakse osade kaupa."
+            "value" : "Vajutage salvestusnuppu ja rääkige. Lõplikuks saanud sõnad muutuvad jooksvalt tumedaks ja pikad dikteerimised kirjutatakse osade kaupa."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paina punaista painiketta ja puhu. Valmiit sanat tummuvat sitä mukaa, ja pitkät tallenteet kirjoitetaan pala kerrallaan."
+            "value" : "Paina tallennuspainiketta ja puhu. Valmiit sanat tummuvat sitä mukaa, ja pitkät tallenteet kirjoitetaan pala kerrallaan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuyez sur le bloc rouge et parlez. Les mots confirmés s’assombrissent au fur et à mesure, et les longues dictées sont transcrites morceau par morceau."
+            "value" : "Appuyez sur le bouton d’enregistrement et parlez. Les mots confirmés s’assombrissent au fur et à mesure, et les longues dictées sont transcrites morceau par morceau."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לוחצים על הכפתור האדום ומדברים. מילים שכבר התייצבו מתכהות תוך כדי, והקלטות ארוכות נכתבות חלק אחרי חלק."
+            "value" : "לוחצים על כפתור ההקלטה ומדברים. מילים שכבר התייצבו מתכהות תוך כדי, והקלטות ארוכות נכתבות חלק אחרי חלק."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pritisnite crveni blok i govorite. Riječi koje se više neće mijenjati potamne dok govorite, a duge snimke zapisuju se dio po dio."
+            "value" : "Pritisnite gumb za snimanje i govorite. Riječi koje se više neće mijenjati potamne dok govorite, a duge snimke zapisuju se dio po dio."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nyomja meg a piros gombot, és beszéljen. A véglegesült szavak menet közben besötétednek, a hosszú felvételek pedig darabonként készülnek el."
+            "value" : "Nyomja meg a felvételgombot, és beszéljen. A véglegesült szavak menet közben besötétednek, a hosszú felvételek pedig darabonként készülnek el."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premi il blocco rosso e parla. Le parole definitive diventano scure man mano, e le registrazioni lunghe vengono trascritte un pezzo alla volta."
+            "value" : "Premi il pulsante di registrazione e parla. Le parole definitive diventano scure man mano, e le registrazioni lunghe vengono trascritte un pezzo alla volta."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paspauskite raudoną mygtuką ir kalbėkite. Kai žodis nebesikeičia, jis patamsėja, o ilgi įrašai užrašomi dalimis."
+            "value" : "Paspauskite įrašymo mygtuką ir kalbėkite. Kai žodis nebesikeičia, jis patamsėja, o ilgi įrašai užrašomi dalimis."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nospiediet sarkano bloku un runājiet. Galīgie vārdi runājot satumst, un gari ieraksti tiek pierakstīti pa daļām."
+            "value" : "Nospiediet ieraksta pogu un runājiet. Galīgie vārdi runājot satumst, un gari ieraksti tiek pierakstīti pa daļām."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agħfas il-blokk l-aħmar u tkellem. Il-kliem finali jiskura hekk kif tkompli titkellem, u r-reġistrazzjonijiet twal jinkitbu biċċa biċċa."
+            "value" : "Agħfas il-buttuna tar-reġistrazzjoni u tkellem. Il-kliem finali jiskura hekk kif tkompli titkellem, u r-reġistrazzjonijiet twal jinkitbu biċċa biċċa."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Druk op het rode blok en praat. Woorden die vaststaan, worden gaandeweg donker, en lange opnamen worden stukje bij beetje opgeschreven."
+            "value" : "Druk op de opnameknop en praat. Woorden die vaststaan, worden gaandeweg donker, en lange opnamen worden stukje bij beetje opgeschreven."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naciśnij czerwony przycisk i mów. Ustalone słowa na bieżąco ciemnieją, a długie nagrania są zapisywane fragment po fragmencie."
+            "value" : "Naciśnij przycisk nagrywania i mów. Ustalone słowa na bieżąco ciemnieją, a długie nagrania są zapisywane fragment po fragmencie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no bloco vermelho e fale. As palavras confirmadas escurecem enquanto você fala, e as gravações longas são escritas por partes."
+            "value" : "Toque no botão de gravação e fale. As palavras confirmadas escurecem enquanto você fala, e as gravações longas são escritas por partes."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apăsați blocul roșu și vorbiți. Cuvintele confirmate se întunecă pe măsură ce vorbiți, iar înregistrările lungi se transcriu bucată cu bucată."
+            "value" : "Apăsați butonul de înregistrare și vorbiți. Cuvintele confirmate se întunecă pe măsură ce vorbiți, iar înregistrările lungi se transcriu bucată cu bucată."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите красный блок и говорите. Устоявшиеся слова темнеют по ходу, а длинные записи пишутся по частям."
+            "value" : "Нажмите кнопку записи и говорите. Устоявшиеся слова темнеют по ходу, а длинные записи пишутся по частям."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stlačte červený blok a hovorte. Slová, ktoré sa už nezmenia, priebežne stmavnú a dlhé záznamy sa zapisujú po častiach."
+            "value" : "Stlačte tlačidlo nahrávania a hovorte. Slová, ktoré sa už nezmenia, priebežne stmavnú a dlhé záznamy sa zapisujú po častiach."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tapnite rdeči gumb in govorite. Dokončne besede sproti potemnijo, dolgi posnetki pa se zapisujejo po delih."
+            "value" : "Tapnite gumb za snemanje in govorite. Dokončne besede sproti potemnijo, dolgi posnetki pa se zapisujejo po delih."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck på det röda blocket och prata. Ord som är klara blir mörka efter hand, och långa inspelningar skrivs ner bit för bit."
+            "value" : "Tryck på inspelningsknappen och prata. Ord som är klara blir mörka efter hand, och långa inspelningar skrivs ner bit för bit."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть червоний блок і говоріть. Усталені слова темнішають по ходу, а довгі записи розпізнаються частинами."
+            "value" : "Натисніть кнопку запису і говоріть. Усталені слова темнішають по ходу, а довгі записи розпізнаються частинами."
           }
         }
       }
@@ -30737,464 +30891,464 @@
         }
       }
     },
-    "Tap the red block and talk, here or on the OpenRamble keyboard in any app." : {
+    "Tap the record button and talk, here or on the OpenRamble keyboard in any app." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Докоснете червения блок и говорете тук или на клавиатурата OpenRamble във всяко приложение."
+            "value" : "Докоснете бутона за запис и говорете тук или на клавиатурата OpenRamble във всяко приложение."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepněte na červený blok a mluvte, tady nebo na klávesnici OpenRamble v jakékoli aplikaci."
+            "value" : "Klepněte na tlačítko záznamu a mluvte, tady nebo na klávesnici OpenRamble v jakékoli aplikaci."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryk på den røde blok, og tal, her eller på OpenRamble-tastaturet i alle apps."
+            "value" : "Tryk på optageknappen, og tal, her eller på OpenRamble-tastaturet i alle apps."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf den roten Block und sprich, hier oder mit der Tastatur von OpenRamble in jeder App."
+            "value" : "Tippe auf die Aufnahmetaste und sprich, hier oder mit der Tastatur von OpenRamble in jeder App."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πατήστε το κόκκινο κουμπί και μιλήστε, εδώ ή στο πληκτρολόγιο OpenRamble σε κάθε εφαρμογή."
+            "value" : "Πατήστε το κουμπί εγγραφής και μιλήστε, εδώ ή στο πληκτρολόγιο OpenRamble σε κάθε εφαρμογή."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el bloque rojo y habla, aquí o en el teclado de OpenRamble en cualquier app."
+            "value" : "Toca el botón de grabación y habla, aquí o en el teclado de OpenRamble en cualquier app."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puudutage punast plokki ja rääkige, siin või OpenRamble'i klaviatuuril mis tahes rakenduses."
+            "value" : "Puudutage salvestusnuppu ja rääkige, siin või OpenRamble'i klaviatuuril mis tahes rakenduses."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Napauta punaista painiketta ja puhu täällä tai OpenRamble-näppäimistöllä missä tahansa apissa."
+            "value" : "Napauta tallennuspainiketta ja puhu täällä tai OpenRamble-näppäimistöllä missä tahansa apissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le bloc rouge et parlez, ici ou sur le clavier OpenRamble dans n’importe quelle app."
+            "value" : "Touchez le bouton d’enregistrement et parlez, ici ou sur le clavier OpenRamble dans n’importe quelle app."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מקישים על הכפתור האדום ומדברים, כאן או במקלדת של OpenRamble בכל יישום."
+            "value" : "מקישים על כפתור ההקלטה ומדברים, כאן או במקלדת של OpenRamble בכל יישום."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodirnite crveni blok i govorite, ovdje ili na tipkovnici OpenRamble u bilo kojoj aplikaciji."
+            "value" : "Dodirnite gumb za snimanje i govorite, ovdje ili na tipkovnici OpenRamble u bilo kojoj aplikaciji."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koppintson a piros gombra, és beszéljen: itt vagy bármely alkalmazásban az OpenRamble billentyűzeten."
+            "value" : "Koppintson a felvételgombra, és beszéljen: itt vagy bármely alkalmazásban az OpenRamble billentyűzeten."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il blocco rosso e parla, qui o sulla tastiera OpenRamble in qualsiasi app."
+            "value" : "Tocca il pulsante di registrazione e parla, qui o sulla tastiera OpenRamble in qualsiasi app."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Palieskite raudoną mygtuką ir kalbėkite čia arba OpenRamble klaviatūroje bet kurioje programoje."
+            "value" : "Palieskite įrašymo mygtuką ir kalbėkite čia arba OpenRamble klaviatūroje bet kurioje programoje."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pieskarieties sarkanajam blokam un runājiet: šeit vai OpenRamble tastatūrā jebkurā lietotnē."
+            "value" : "Pieskarieties ieraksta pogai un runājiet: šeit vai OpenRamble tastatūrā jebkurā lietotnē."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agħfas il-blokk l-aħmar u tkellem, hawn jew fuq it-tastiera ta' OpenRamble f'kull app."
+            "value" : "Agħfas il-buttuna tar-reġistrazzjoni u tkellem, hawn jew fuq it-tastiera ta' OpenRamble f'kull app."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik op het rode blok en praat, hier of op het OpenRamble-toetsenbord in elke app."
+            "value" : "Tik op de opnameknop en praat, hier of op het OpenRamble-toetsenbord in elke app."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij czerwony przycisk i mów: tutaj albo na klawiaturze OpenRamble w dowolnej aplikacji."
+            "value" : "Stuknij przycisk nagrywania i mów: tutaj albo na klawiaturze OpenRamble w dowolnej aplikacji."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no bloco vermelho e fale, aqui ou no teclado OpenRamble em qualquer app."
+            "value" : "Toque no botão de gravação e fale, aqui ou no teclado OpenRamble em qualquer app."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apăsați blocul roșu și vorbiți, aici sau pe tastatura OpenRamble, în orice aplicație."
+            "value" : "Apăsați butonul de înregistrare și vorbiți, aici sau pe tastatura OpenRamble, în orice aplicație."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите красный блок и говорите, здесь или на клавиатуре OpenRamble в любом приложении."
+            "value" : "Нажмите кнопку записи и говорите, здесь или на клавиатуре OpenRamble в любом приложении."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepnite na červený blok a hovorte, tu alebo na klávesnici OpenRamble v ľubovoľnej aplikácii."
+            "value" : "Klepnite na tlačidlo nahrávania a hovorte, tu alebo na klávesnici OpenRamble v ľubovoľnej aplikácii."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tapnite rdeči gumb in govorite, tukaj ali na tipkovnici OpenRamble v kateri koli aplikaciji."
+            "value" : "Tapnite gumb za snemanje in govorite, tukaj ali na tipkovnici OpenRamble v kateri koli aplikaciji."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck på det röda blocket och prata, här eller på OpenRamble-tangentbordet i alla appar."
+            "value" : "Tryck på inspelningsknappen och prata, här eller på OpenRamble-tangentbordet i alla appar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть червоний блок і говоріть тут або на клавіатурі OpenRamble в будь-якій програмі."
+            "value" : "Натисніть кнопку запису і говоріть тут або на клавіатурі OpenRamble в будь-якій програмі."
           }
         }
       }
     },
-    "Tap the red block to finish the take first." : {
+    "Tap the record button to finish the take first." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Първо докоснете червения блок, за да завършите диктовката."
+            "value" : "Първо докоснете бутона за запис, за да завършите диктовката."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nejdřív klepnutím na červený blok dokončete diktování."
+            "value" : "Nejdřív klepnutím na tlačítko záznamu dokončete diktování."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryk først på den røde blok for at afslutte dikteringen."
+            "value" : "Tryk først på optageknappen for at afslutte dikteringen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe zuerst auf den roten Block, um das Diktat zu beenden."
+            "value" : "Tippe zuerst auf die Aufnahmetaste, um das Diktat zu beenden."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πατήστε πρώτα το κόκκινο κουμπί για να ολοκληρώσετε την υπαγόρευση."
+            "value" : "Πατήστε πρώτα το κουμπί εγγραφής για να ολοκληρώσετε την υπαγόρευση."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero toca el bloque rojo para terminar el dictado."
+            "value" : "Primero toca el botón de grabación para terminar el dictado."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esmalt lõpetage dikteerimine: puudutage punast plokki."
+            "value" : "Esmalt lõpetage dikteerimine: puudutage salvestusnuppu."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lopeta ensin sanelu napauttamalla punaista painiketta."
+            "value" : "Lopeta ensin sanelu napauttamalla tallennuspainiketta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez d’abord le bloc rouge pour terminer la dictée."
+            "value" : "Touchez d’abord le bouton d’enregistrement pour terminer la dictée."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "יש להקיש קודם על הכפתור האדום כדי לסיים את ההכתבה."
+            "value" : "יש להקיש קודם על כפתור ההקלטה כדי לסיים את ההכתבה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najprije dodirnite crveni blok i završite diktat."
+            "value" : "Najprije dodirnite gumb za snimanje i završite diktat."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Előbb fejezze be a diktálást: koppintson a piros gombra."
+            "value" : "Előbb fejezze be a diktálást: koppintson a felvételgombra."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima tocca il blocco rosso per terminare la dettatura."
+            "value" : "Prima tocca il pulsante di registrazione per terminare la dettatura."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pirmiausia baikite diktavimą: palieskite raudoną mygtuką."
+            "value" : "Pirmiausia baikite diktavimą: palieskite įrašymo mygtuką."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vispirms pieskarieties sarkanajam blokam, lai pabeigtu diktātu."
+            "value" : "Vispirms pieskarieties ieraksta pogai, lai pabeigtu diktātu."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L-ewwel agħfas il-blokk l-aħmar biex ittemm id-dettatura."
+            "value" : "L-ewwel agħfas il-buttuna tar-reġistrazzjoni biex ittemm id-dettatura."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik eerst op het rode blok om het dictaat af te ronden."
+            "value" : "Tik eerst op de opnameknop om het dictaat af te ronden."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najpierw stuknij czerwony przycisk, aby zakończyć dyktowanie."
+            "value" : "Najpierw stuknij przycisk nagrywania, aby zakończyć dyktowanie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primeiro, toque no bloco vermelho para terminar o ditado."
+            "value" : "Primeiro, toque no botão de gravação para terminar o ditado."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mai întâi apăsați blocul roșu ca să încheiați dictarea."
+            "value" : "Mai întâi apăsați butonul de înregistrare ca să încheiați dictarea."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала закончите запись: нажмите красный блок."
+            "value" : "Сначала закончите запись: нажмите кнопку записи."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najprv dokončite diktát klepnutím na červený blok."
+            "value" : "Najprv dokončite diktát klepnutím na tlačidlo nahrávania."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najprej tapnite rdeči gumb, da končate narek."
+            "value" : "Najprej tapnite gumb za snemanje, da končate narek."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck först på det röda blocket för att avsluta dikteringen."
+            "value" : "Tryck först på inspelningsknappen för att avsluta dikteringen."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спершу натисніть червоний блок, щоб завершити диктування."
+            "value" : "Спершу натисніть кнопку запису, щоб завершити диктування."
           }
         }
       }
     },
-    "Tap the red block, talk, then tap it again." : {
+    "Tap the record button, talk, then tap it again." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Докоснете червения блок, говорете и после го докоснете отново."
+            "value" : "Докоснете бутона за запис, говорете и после го докоснете отново."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepněte na červený blok, mluvte a pak na něj klepněte znovu."
+            "value" : "Klepněte na tlačítko záznamu, mluvte a pak na něj klepněte znovu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryk på den røde blok, tal, og tryk på den igen."
+            "value" : "Tryk på optageknappen, tal, og tryk på den igen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf den roten Block, sprich und tippe dann noch einmal darauf."
+            "value" : "Tippe auf die Aufnahmetaste, sprich und tippe dann noch einmal darauf."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πατήστε το κόκκινο κουμπί, μιλήστε και πατήστε το ξανά."
+            "value" : "Πατήστε το κουμπί εγγραφής, μιλήστε και πατήστε το ξανά."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el bloque rojo, habla y vuelve a tocarlo."
+            "value" : "Toca el botón de grabación, habla y vuelve a tocarlo."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puudutage punast plokki, rääkige ja puudutage seda siis uuesti."
+            "value" : "Puudutage salvestusnuppu, rääkige ja puudutage seda siis uuesti."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Napauta punaista painiketta, puhu ja napauta sitä uudelleen."
+            "value" : "Napauta tallennuspainiketta, puhu ja napauta sitä uudelleen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le bloc rouge, parlez, puis touchez-le à nouveau."
+            "value" : "Touchez le bouton d’enregistrement, parlez, puis touchez-le à nouveau."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מקישים על הכפתור האדום, מדברים ומקישים עליו שוב."
+            "value" : "מקישים על כפתור ההקלטה, מדברים ומקישים עליו שוב."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodirnite crveni blok, govorite, pa ga ponovno dodirnite."
+            "value" : "Dodirnite gumb za snimanje, govorite, pa ga ponovno dodirnite."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koppintson a piros gombra, beszéljen, majd koppintson rá újra."
+            "value" : "Koppintson a felvételgombra, beszéljen, majd koppintson rá újra."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il blocco rosso, parla, poi toccalo di nuovo."
+            "value" : "Tocca il pulsante di registrazione, parla, poi toccalo di nuovo."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Palieskite raudoną mygtuką, kalbėkite, tada palieskite jį dar kartą."
+            "value" : "Palieskite įrašymo mygtuką, kalbėkite, tada palieskite jį dar kartą."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pieskarieties sarkanajam blokam, runājiet, tad pieskarieties vēlreiz."
+            "value" : "Pieskarieties ieraksta pogai, runājiet, tad pieskarieties vēlreiz."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agħfas il-blokk l-aħmar, tkellem, imbagħad erġa' agħfsu."
+            "value" : "Agħfas il-buttuna tar-reġistrazzjoni, tkellem, imbagħad erġa' agħfasha."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik op het rode blok, praat en tik er dan nog een keer op."
+            "value" : "Tik op de opnameknop, praat en tik er dan nog een keer op."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij czerwony przycisk, mów, a potem stuknij go ponownie."
+            "value" : "Stuknij przycisk nagrywania, mów, a potem stuknij go ponownie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no bloco vermelho, fale e toque nele de novo."
+            "value" : "Toque no botão de gravação, fale e toque nele de novo."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apăsați blocul roșu, vorbiți, apoi apăsați-l din nou."
+            "value" : "Apăsați butonul de înregistrare, vorbiți, apoi apăsați-l din nou."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите красный блок, говорите, затем нажмите его снова."
+            "value" : "Нажмите кнопку записи, говорите, затем нажмите её снова."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klepnite na červený blok, hovorte a potom naň klepnite znova."
+            "value" : "Klepnite na tlačidlo nahrávania, hovorte a potom naň klepnite znova."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tapnite rdeči gumb, govorite, nato ga tapnite znova."
+            "value" : "Tapnite gumb za snemanje, govorite, nato ga tapnite znova."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck på det röda blocket, prata och tryck sedan på det igen."
+            "value" : "Tryck på inspelningsknappen, prata och tryck sedan på det igen."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть червоний блок, говоріть, а потім натисніть його ще раз."
+            "value" : "Натисніть кнопку запису, говоріть, а потім натисніть її ще раз."
           }
         }
       }
@@ -38285,6 +38439,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday."
+          }
+        }
+      }
+    },
+    "Update" : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновяване"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdater"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενημέρωση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uuenda"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivitä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עדכון"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ažuriraj"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frissítés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atnaujinti"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atjaunināt"
+          }
+        },
+        "mt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aġġorna"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijwerken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizuj"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizovať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posodobi"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppdatera"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновити"
           }
         }
       }
