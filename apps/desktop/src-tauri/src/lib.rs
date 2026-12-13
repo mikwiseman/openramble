@@ -333,8 +333,8 @@ pub fn run() {
 /// `page` in design/tokens.json, light and dark.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
-        Some(tauri::Theme::Dark) => tauri::window::Color(0x16, 0x16, 0x16, 0xFF),
-        _ => tauri::window::Color(0xFB, 0xFA, 0xF6, 0xFF),
+        Some(tauri::Theme::Dark) => tauri::window::Color(0x13, 0x11, 0x10, 0xFF),
+        _ => tauri::window::Color(0xFF, 0xFF, 0xFF, 0xFF),
     };
     let _ = window.set_background_color(Some(ground));
 }
