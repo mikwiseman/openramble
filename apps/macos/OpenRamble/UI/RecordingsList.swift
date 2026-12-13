@@ -234,7 +234,8 @@ private struct ListPaintsNoSelection: NSViewRepresentable {
     }
 }
 
-/// A dictation in the list, with its time and optional pin above the words.
+/// The sentence leads. The second line uses only metadata already saved
+/// with this take. Older entries can have just a date.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -242,23 +243,46 @@ struct DictationRow: View {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
     }
 
-    var body: some View {
-        // The meta line first, then the words on one line.
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(time)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if entry.isKept {
-                    ToolIcon(symbol: "tray", size: 12)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-            }
+    private var appName: String? {
+        guard let name = entry.appName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        return name
+    }
 
+    private var duration: TimeInterval? {
+        guard let seconds = entry.durationSeconds, seconds.isFinite, seconds > 0,
+              seconds < Double(Int.max) else { return nil }
+        return max(1, seconds.rounded())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                 .lineLimit(1)
+
+            HStack(spacing: 5) {
+                Text(time)
+                    .fixedSize()
+                if let duration {
+                    Text("·")
+                    Text(RecordingTime.brief(duration))
+                        .fixedSize()
+                }
+                if entry.isKept {
+                    ToolIcon(symbol: "tray", size: 12)
+                }
+                if let appName {
+                    Text("·")
+                    Text(appName)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .layoutPriority(-1)
+                }
+            }
+            .bauspiel(Bauspiel.Typography.meta)
+            .foregroundStyle(Bauspiel.Palette.grey)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 2)
@@ -273,7 +297,10 @@ struct DictationRow: View {
     var accessibilityValue: String {
         let date = entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
         let words = entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
-        return [words, date, entry.isKept ? L10n.tr("Kept") : nil].compactMap { $0 }.joined(separator: ", ")
+        let length = duration.map { RecordingTime.spoken($0) }
+        return [words, date, length, appName, entry.isKept ? L10n.tr("Kept") : nil]
+            .compactMap { $0 }
+            .joined(separator: ", ")
     }
 }
 

@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "История и записи";
-"Search history & recordings" = "Търсене в историята и записите";
+"Search history & recordings" = "Търсене в историята";
 "Filter words or heard-as…" = "Филтър по думи или „чува се като“…";
 "No matching words" = "Няма съвпадащи думи";
 "Clear filter" = "Изчистване на филтъра";

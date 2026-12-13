@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Cronologia e registrazioni";
-"Search history & recordings" = "Cerca in cronologia e registrazioni";
+"Search history & recordings" = "Cerca nella cronologia";
 "Filter words or heard-as…" = "Filtra parole o “sentito come”…";
 "No matching words" = "Nessuna parola trovata";
 "Clear filter" = "Rimuovi filtro";

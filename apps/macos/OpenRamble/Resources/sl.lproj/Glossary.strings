@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Zgodovina in posnetki";
-"Search history & recordings" = "Iskanje po zgodovini in posnetkih";
+"Search history & recordings" = "Iskanje po zgodovini";
 "Filter words or heard-as…" = "Filtriraj besede ali „slišano kot“ …";
 "No matching words" = "Nobena beseda se ne ujema";
 "Clear filter" = "Počisti filter";

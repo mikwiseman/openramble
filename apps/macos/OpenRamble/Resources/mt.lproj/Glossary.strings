@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Storja u reġistrazzjonijiet";
-"Search history & recordings" = "Fittex fl-istorja u fir-reġistrazzjonijiet";
+"Search history & recordings" = "Fittex fl-istorja";
 "Filter words or heard-as…" = "Iffiltra kliem jew varjanti…";
 "No matching words" = "L-ebda kelma ma taqbel";
 "Clear filter" = "Neħħi l-filtru";

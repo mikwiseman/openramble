@@ -23,6 +23,27 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertTrue(DictationRow(entry: empty).accessibilityValue.contains(L10n.tr("Nothing recognized")))
     }
 
+    func testHistorySpeaksSavedMetadataAndLeavesMissingFieldsOut() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        let optional = HistoryEntry(date: Date(), text: "First", audioFileName: nil, durationSeconds: 0, appName: "  ")
+        let earlier = HistoryEntry(date: optional.date, text: optional.text, audioFileName: nil)
+        XCTAssertEqual(DictationRow(entry: optional).accessibilityValue, DictationRow(entry: earlier).accessibilityValue)
+
+        let name = String(repeating: "A long app name ", count: 8) + "Editor"
+        let entry = HistoryEntry(date: Date(), text: "Second", audioFileName: nil, durationSeconds: 4, appName: name)
+        for language in [AppLanguage.english, .russian, .hebrew] {
+            L10n.shared.language = language
+            let row = DictationRow(entry: entry)
+            XCTAssertTrue(row.accessibilityValue.contains(RecordingTime.spoken(4)))
+            XCTAssertTrue(row.accessibilityValue.contains(name))
+            let host = NSHostingController(rootView: row.followingInterfaceLanguage())
+            let size = host.sizeThatFits(in: CGSize(width: 212, height: 100))
+            XCTAssertLessThanOrEqual(size.width, 212, "\(language)")
+            XCTAssertLessThanOrEqual(size.height, 60, "\(language)")
+        }
+    }
+
     func testAllFiltersFitTheNarrowestSidebarInEveryLanguage() {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }

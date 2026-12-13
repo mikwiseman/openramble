@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Ιστορικό και εγγραφές";
-"Search history & recordings" = "Αναζήτηση στο Ιστορικό και στις εγγραφές";
+"Search history & recordings" = "Αναζήτηση στο ιστορικό";
 "Filter words or heard-as…" = "Φιλτράρισμα λέξεων ή παραλλαγών…";
 "No matching words" = "Καμία λέξη δεν ταιριάζει";
 "Clear filter" = "Καθαρισμός φίλτρου";

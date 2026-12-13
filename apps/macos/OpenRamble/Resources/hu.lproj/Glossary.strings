@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Előzmények és felvételek";
-"Search history & recordings" = "Keresés az előzményekben és felvételekben";
+"Search history & recordings" = "Keresés az előzményekben";
 "Filter words or heard-as…" = "Szűrés szóra vagy hallott alakra…";
 "No matching words" = "Nincs egyező szó";
 "Clear filter" = "Szűrő törlése";

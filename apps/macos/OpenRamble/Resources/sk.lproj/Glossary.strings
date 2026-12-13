@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "História a nahrávky";
-"Search history & recordings" = "Vyhľadať v histórii a nahrávkach";
+"Search history & recordings" = "Vyhľadať v histórii";
 "Filter words or heard-as…" = "Filtrovať slová alebo „znie ako“…";
 "No matching words" = "Nenašli sa žiadne slová";
 "Clear filter" = "Zrušiť filter";

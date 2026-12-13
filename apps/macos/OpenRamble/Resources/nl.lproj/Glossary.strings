@@ -22,7 +22,7 @@
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
 "History & Recordings" = "Geschiedenis en opnamen";
-"Search history & recordings" = "Zoek in geschiedenis en opnamen";
+"Search history & recordings" = "Zoek in geschiedenis";
 "Filter words or heard-as…" = "Filter op woord of “gehoord als”…";
 "No matching words" = "Geen woorden gevonden";
 "Clear filter" = "Wis filter";
