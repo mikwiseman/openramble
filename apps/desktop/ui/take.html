@@ -34,7 +34,8 @@
 
       /* ---------- the capsule ---------- */
       .caps {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto auto;
         align-items: center;
         gap: calc(3 * var(--grid));
         justify-content: center;
@@ -57,12 +58,17 @@
       .caps.is-leaving, .panel.is-leaving { animation: caps-out var(--capsule-out) var(--out) forwards; }
       @keyframes caps-out { to { opacity: 0; translate: 0 var(--capsule-travel); } }
 
+      /* The label and clock reserve the same slot. A long take never shifts
+         the meter when Listening gives way to the timer. */
+      .word, .clock { grid-area: 1 / 2; justify-self: center; }
+      .caps.has-time .word, .caps:not(.has-time) .clock { visibility: hidden; }
       .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
       .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
 
       /* Start flat, then respond only to actual microphone levels. On key
          release hold the last sample in ink until the next state arrives. */
       .caps .sky, .caps .dots3 { --unit: 3px; }
+      .caps .sky:not(.is-live) { grid-column: 1 / -1; justify-self: center; }
       .caps .sky i { height: calc(6px + 9px * var(--level, 0)); transition: height 90ms ease-out; }
       .caps .sky i:nth-child(2) { height: calc(6px + 18px * var(--level, 0)); }
       .caps .sky i:last-child { height: calc(6px + 12px * var(--level, 0)); }
@@ -206,9 +212,16 @@
         clearInterval(ticking);
         ticking = undefined;
       }
+      function paintClock(elapsed) {
+        const clock = el("clock");
+        const time = minutes(elapsed);
+        if (time !== clock.textContent) clock.textContent = time;
+        el("caps").classList.toggle("has-time", elapsed >= 10_000);
+      }
       function runClock(elapsed) {
         const began = performance.now() - elapsed;
-        ticking = setInterval(() => (el("clock").textContent = minutes(performance.now() - began)), 250);
+        paintClock(elapsed);
+        ticking = setInterval(() => paintClock(performance.now() - began), 250);
       }
 
       // ---------- drawing ----------
@@ -222,7 +235,7 @@
       function sayTake({ mark }) {
         const label = mark === "working" ? "take.writing" : mark === "recording" ? "take.listening" : null;
         const word = label ? say.label(label) : "";
-        el("word").textContent = mark === "working" ? word : "";
+        el("word").textContent = word;
         if (word) el("caps").setAttribute("aria-label", word);
         else el("caps").removeAttribute("aria-label");
       }
@@ -260,8 +273,8 @@
           rest();
           only("dots", "word");
         } else {
-          only("sky", "clock");
-          el("clock").textContent = minutes(elapsedMs);
+          if (next === "recording") only("sky", "word", "clock");
+          else only("sky");
           if (next === "starting" || (next === "recording" && mark !== next)) rest();
           sky.classList.toggle("is-live", next === "recording");
           if (next === "recording") runClock(elapsedMs);
@@ -327,6 +340,7 @@
         latest = block;
         if (!say) return;
         stopClock();
+        el("caps").classList.remove("has-time");
         const kind = block.kind;
         if (kind !== "take") rest();
         if (kind === "hidden") {
