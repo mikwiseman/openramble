@@ -1,14 +1,9 @@
 package com.waiwai.openramble.ui.screens
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -48,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -60,7 +57,6 @@ import com.waiwai.openramble.model.TourTopic
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.RecordFace
-import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -95,59 +91,41 @@ private fun Pane(
     )
 }
 
-private enum class DemoPhase { REST, LISTENING, WRITING, DONE }
-
 /**
- * The welcome's demonstration, in a loop: a sentence is said word by word
- * under a sample meter, then written and inserted. Live colour stays off.
- * With animations off it shows the finished take.
+ * Both sentences are readable from the first frame. Once, a quiet change
+ * of emphasis follows the spoken example. TalkBack reads a stable pair.
  */
 @Composable
 internal fun WelcomeDemo(spoken: String, typed: String, animate: Boolean) {
     val palette = BauspielPaletteCurrent
     val words = remember(spoken) { spoken.split(' ') }
-    var phase by remember { mutableStateOf(if (animate) DemoPhase.REST else DemoPhase.DONE) }
-    var said by remember { mutableIntStateOf(if (animate) 0 else words.size) }
-
+    var cursor by remember(spoken, animate) { mutableIntStateOf(-1) }
+    val before = stringResource(R.string.first_run_you_say)
+    val after = stringResource(R.string.first_run_it_types)
     LaunchedEffect(spoken, animate) {
         if (!animate) return@LaunchedEffect
-        while (true) {
-            phase = DemoPhase.REST
-            said = 0
-            delay(1_100L)
-            phase = DemoPhase.LISTENING
-            for (count in 1..words.size) {
-                said = count
-                delay(260L)
-            }
-            delay(300L)
-            phase = DemoPhase.WRITING
-            delay(900L)
-            phase = DemoPhase.DONE
-            delay(3_200L)
+        delay(700L)
+        for (index in words.indices) {
+            cursor = index
+            delay(240L)
         }
+        cursor = -1
     }
 
-    Pane {
+    Pane(Modifier.clearAndSetSemantics {
+        contentDescription = "$before. $spoken\n$after. $typed"
+    }) {
         Column(Modifier.padding(20.dp)) {
-            DemoLabel(R.string.first_run_you_say) {
-                when (phase) {
-                    DemoPhase.REST -> SignView(BauspielSign.RECORD, size = 20.dp)
-                    DemoPhase.LISTENING -> SignView(BauspielSign.SKYLINE, size = 20.dp)
-                    DemoPhase.WRITING, DemoPhase.DONE -> Unit
-                }
-            }
+            DemoLabel(R.string.first_run_you_say) {}
             Spacer(Modifier.height(6.dp))
-            // Every word is laid out from the start, so the pane never jumps
-            // as they appear; the ones not yet said are drawn clear.
             Text(
                 text = buildAnnotatedString {
                     words.forEachIndexed { index, word ->
                         if (index > 0) append(' ')
-                        if (index < said) {
-                            append(word)
+                        if (index == cursor) {
+                            withStyle(SpanStyle(color = palette.ink)) { append(word) }
                         } else {
-                            withStyle(SpanStyle(color = Color.Transparent)) { append(word) }
+                            append(word)
                         }
                     }
                 },
@@ -155,30 +133,17 @@ internal fun WelcomeDemo(spoken: String, typed: String, animate: Boolean) {
                 color = palette.grey,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.divider))
+            Spacer(Modifier.height(16.dp))
             DemoLabel(R.string.first_run_it_types) {
-                AnimatedContent(
-                    targetState = phase,
-                    transitionSpec = { fadeIn(tween(Bauspiel.Motion.Ms.doneIn)) togetherWith fadeOut(tween(100)) },
-                    label = "demoSign",
-                ) { now ->
-                    when (now) {
-                        DemoPhase.WRITING -> WritingDots(dotSize = 5.dp)
-                        DemoPhase.DONE -> SignView(BauspielSign.DONE, size = 20.dp)
-                        DemoPhase.REST, DemoPhase.LISTENING -> Spacer(Modifier.size(20.dp))
-                    }
-                }
+                SignView(BauspielSign.DONE, size = 20.dp)
             }
             Spacer(Modifier.height(6.dp))
-            val shown by animateFloatAsState(
-                targetValue = if (phase == DemoPhase.DONE) 1f else 0f,
-                animationSpec = tween(Bauspiel.Motion.Ms.settle, easing = Bauspiel.Motion.Curves.out),
-                label = "demoTyped",
-            )
             Text(
                 text = typed,
                 style = Bauspiel.Typography.words.contentStyle(),
-                color = palette.ink.copy(alpha = shown),
+                color = palette.ink,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -192,7 +157,7 @@ private fun DemoLabel(label: Int, sign: @Composable () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(22.dp),
+            .heightIn(min = 22.dp),
     ) {
         Text(
             text = labelResource(label),
