@@ -79,6 +79,13 @@ struct LibraryDay: Identifiable, Equatable {
 }
 
 enum LibraryIndex {
+    /// Keep the reading position in the filtered list. Prefer the next
+    /// surviving row, falling back to the row above at the end.
+    static func neighbour(to removed: Set<UUID>, in order: [UUID]) -> UUID? {
+        guard let index = order.firstIndex(where: removed.contains) else { return nil }
+        return order[index...].first { !removed.contains($0) } ?? order[..<index].last
+    }
+
     static func days(
         dictations: [HistoryEntry],
         recordings: [MeetingRecordingMetadata],

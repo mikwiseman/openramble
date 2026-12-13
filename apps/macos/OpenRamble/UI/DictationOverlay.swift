@@ -991,22 +991,21 @@ struct OverlayView: View {
         }
     }
 
-    /// Copied: the done sign and "copied", the key that pastes, a close
-    /// block; then the words, three lines at most.
+    /// Copied, the key that pastes and a close button above the words.
     private func copiedWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 SignView(sign: .done, size: 18)
-                HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     LabelText(L10n.tr("Copied"), role: Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize()
                     if let detail = waiting.copiedDetail {
                         Text(detail)
                             .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -1025,61 +1024,53 @@ struct OverlayView: View {
                 .accessibilityLabel(L10n.tr("Dismiss"))
                 .accessibilityHint(waiting.isKeptNowhereElse ? "" : L10n.tr("Keeps the words on your clipboard and in History"))
             }
-            .padding(.leading, 14)
+            .padding(.leading, 16)
             .padding(.trailing, 8)
+            .padding(.vertical, 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(waiting.words)
-                    .bauspiel(Bauspiel.Typography.wordsSmall)
-                    .lineLimit(3)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Read aloud only on request: the label names the state, and
-                    // the words belong to the person, not to the room.
-                    .accessibilityLabel(L10n.tr("Your words"))
-                    .accessibilityValue(waiting.words)
-
-                if let note = waiting.note {
-                    Text(note)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
+            waitingPreview(waiting)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
         }
         .onHover { hovering in
             model.setWaitingHovered(hovering)
         }
     }
 
-    /// Not pasted: the reason first, in ink, beside the needs-you sign; the
-    /// words, three lines at most; then the one action on the dictation key
-    /// and the quiet way to keep them for later.
+    /// A long take scrolls within the panel so the action stays reachable.
+    /// VoiceOver reads the text only on request.
+    private func waitingPreview(_ waiting: WaitingWords) -> some View {
+        let words = Text(waiting.words)
+            .bauspiel(Bauspiel.Typography.wordsSmall)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(L10n.tr("Your words"))
+            .accessibilityValue(waiting.words)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .vertical) {
+                words
+                ScrollView { words }
+            }
+            .frame(maxHeight: 180)
+
+            if let note = waiting.note {
+                Text(note)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// The reason, the original text and the action attached to the key.
     private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             reasonLine(waiting)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(waiting.words)
-                    .bauspiel(Bauspiel.Typography.wordsSmall)
-                    .lineLimit(3)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Read aloud only on request: the label names the state, and
-                    // the words belong to the person, not to the room.
-                    .accessibilityLabel(L10n.tr("Your words"))
-                    .accessibilityValue(waiting.words)
-
-                if let note = waiting.note {
-                    Text(note)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            waitingPreview(waiting)
 
             HStack(spacing: Bauspiel.Size.buttonGap) {
                 Button {
@@ -1094,7 +1085,7 @@ struct OverlayView: View {
                 .accessibilityLabel(
                     waiting.action == .copy ? L10n.tr("Copy") : L10n.tr("Paste")
                 )
-                if !waiting.isKeptNowhereElse {
+                if waiting.canKeepForLater {
                     laterButton
                 }
                 Spacer(minLength: 0)

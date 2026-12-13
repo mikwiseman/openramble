@@ -14,7 +14,7 @@ struct RecordingsPlaceholder: Equatable {
     static var emptyLibrary: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "mic",
         title: L10n.tr("Nothing said yet"),
-        detail: L10n.tr("Hold your dictation key to dictate, press the red button to record, or drop an audio file here. Everything stays on this Mac.")
+        detail: L10n.tr("Drop any audio or video file into History. Click a word to hear that moment.")
     ) }
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(

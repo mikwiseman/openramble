@@ -4,7 +4,7 @@ import DictationCore
 import SwiftUI
 
 /// Newest first, grouped by local day. The recording in progress stays pinned
-/// above the archive. Dictations lead with their own serif words; recordings
+/// above the archive. Dictations lead with their own words; recordings
 /// wear a quiet rounded-square type emblem and tabular duration.
 struct RecordingsList: View {
     @ObservedObject var state: AppState
@@ -52,7 +52,6 @@ struct RecordingsList: View {
 
                                     Divider()
 
-                                    // Delete is an ink word: red is your voice.
                                     Button {
                                         onDelete([entry.id])
                                     } label: {
@@ -187,9 +186,11 @@ private struct SelectionBlock: View {
             // it. In dark the block steps up one.
             .fill(colorScheme == .dark ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
             .overlay(alignment: .leading) {
-                Rectangle()
+                Capsule()
                     .fill(Bauspiel.Palette.ink)
                     .frame(width: Bauspiel.Line.selectionBar)
+                    .padding(.vertical, 10)
+                    .padding(.leading, 3)
             }
             .clipShape(shape)
             .overlay {
@@ -407,17 +408,19 @@ struct LiveLevelMeters: View {
     let showsOthers: Bool
     let othersDegraded: Bool
     var youDegraded: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var you: [Float] = Array(repeating: 0, count: 20)
     @State private var others: [Float] = Array(repeating: 0, count: 20)
 
     var body: some View {
         HStack(spacing: 16) {
-            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.red, degraded: youDegraded)
+            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.live, degraded: youDegraded)
             if showsOthers {
                 meter(L10n.tr("Others"), samples: others, color: Bauspiel.Palette.ink, degraded: othersDegraded)
             }
         }
         .onChange(of: levels) { _, levels in
+            guard !reduceMotion, !isPaused else { return }
             you.removeFirst()
             you.append(levels.microphone)
             others.removeFirst()
@@ -436,8 +439,12 @@ struct LiveLevelMeters: View {
             LabelText(LabelCase.text(title), role: Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
-            RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.soft3 : color, height: 18)
-                .frame(width: 64, height: 18)
+            if reduceMotion {
+                BrandMarkGlyph(size: 16, pose: isPaused ? .ready : .listening, ink: isPaused ? Bauspiel.Palette.caption : color)
+            } else {
+                RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.caption : color, height: 18)
+                    .frame(width: 80, height: 18)
+            }
         }
     }
 }

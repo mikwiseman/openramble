@@ -64,6 +64,8 @@ final class PaperRenderTests: XCTestCase {
             overlay.hide()
             overlay.setWaiting(WaitingWords(words: sentence, cause: .typingProtected(by: "Terminal")))
             try capsule("protected")
+            overlay.setWaiting(WaitingWords(words: String(repeating: sentence + " ", count: 40), cause: .targetChanged))
+            try capsule("app-changed")
             overlay.setWaiting(WaitingWords(words: sentence, cause: .noTextField, isKeptNowhereElse: true))
             try capsule("unsaved")
             overlay.setWaiting(WaitingWords(words: sentence, cause: .noTextField, isCopied: true))

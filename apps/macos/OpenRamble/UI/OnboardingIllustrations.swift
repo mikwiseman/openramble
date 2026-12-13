@@ -22,7 +22,7 @@ struct WelcomeDemoStage: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: Phase = .rest
+    @State private var phase: Phase = .done
     @State private var heardWords = 0
 
     private var spokenWords: [String] { OnboardingDemo.spoken().split(separator: " ").map(String.init) }
@@ -164,6 +164,8 @@ struct WelcomeDemoStage: View {
         let pause: (Double) async -> Bool = { seconds in
             (try? await Task.sleep(for: .seconds(seconds))) != nil
         }
+        // The static first frame already shows the spoken correction and its result.
+        guard await pause(2.4) else { return }
         while !Task.isCancelled {
             phase = .rest
             heardWords = 0

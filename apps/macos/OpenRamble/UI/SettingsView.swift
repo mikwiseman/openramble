@@ -5,8 +5,7 @@ import LocalASR
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Four focused panes on a serene architectural canvas, navigated by macOS
-/// Tahoe's Liquid Glass segmented toolbar pill.
+/// Four panes share one native toolbar switcher.
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @State private var pane: Pane
@@ -104,7 +103,7 @@ private struct GeneralSettings: View {
                 SetupBlock(reason: waiting, action: showSetup)
             }
 
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .top, spacing: 16) {
                 keyBlock
                 microphoneBlock
             }
@@ -456,7 +455,7 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 166, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
         .contentBlock(padding: 20)
     }
 
@@ -483,9 +482,8 @@ private struct GeneralSettings: View {
             } label: {
                 HStack(alignment: .center, spacing: 10) {
                     Text(microphoneName)
-                        .font(.system(size: 19, weight: .medium))
-                        .tracking(-0.3)
-                        .lineLimit(2)
+                        .bauspiel(Bauspiel.Typography.heading)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -526,7 +524,7 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 166, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
         .contentBlock(padding: 20)
     }
 
@@ -1143,6 +1141,10 @@ private struct DictionarySettings: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+
+                if canAddWord && !spoken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    replacementPreview
+                }
             } accessory: {
                 HStack(spacing: 6) {
                     Button {
@@ -1333,6 +1335,30 @@ private struct DictionarySettings: View {
 
     private func removeWordGroup(_ group: DictionaryWordGroup) {
         state.removeReplacements(ids: Set(group.entries.map(\.id)))
+    }
+
+    /// Preview the exact pair that the Add action will save, without
+    /// requesting microphone access or writing to the dictionary.
+    private var replacementPreview: some View {
+        let heard = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(L10n.tr("You say")).foregroundStyle(Bauspiel.Palette.secondary)
+                Text(heard)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(L10n.tr("It types")).foregroundStyle(Bauspiel.Palette.secondary)
+                Text(result).fontWeight(.medium)
+            }
+        }
+        .font(.body)
+        .foregroundStyle(Bauspiel.Palette.ink)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .accessibilityElement(children: .combine)
     }
 
     private var canAddWord: Bool {

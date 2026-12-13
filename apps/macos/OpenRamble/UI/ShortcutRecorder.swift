@@ -81,7 +81,7 @@ struct ShortcutRecorder: View {
             if let problem {
                 Text(problem)
                     .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .foregroundStyle(Bauspiel.Palette.danger)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -102,7 +102,7 @@ struct ShortcutRecorder: View {
 
     private var pillBorder: Color {
         if isRecording { return Bauspiel.Palette.ink }
-        return contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.soft3
+        return contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider
     }
 
     private var label: String {

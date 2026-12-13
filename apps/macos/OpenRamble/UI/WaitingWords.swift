@@ -20,6 +20,8 @@ struct WaitingWords: Equatable {
         case typingWorksAgain
         /// ⌘V was sent and nothing read it: focus is not in a text field.
         case noTextField
+        /// The app that had focus at the start is no longer in front.
+        case targetChanged
         /// Anything else. Trying the paste again is the whole answer.
         case notPasted
 
@@ -28,6 +30,7 @@ struct WaitingWords: Equatable {
             switch failure {
             case .secureInputActive: self = .typingProtected(by: holder)
             case .pasteNotRead: self = .noTextField
+            case .targetChanged: self = .targetChanged
             default: self = .notPasted
             }
         }
@@ -51,6 +54,9 @@ struct WaitingWords: Equatable {
     /// words are. Said on the block, and Later does not claim otherwise.
     var isKeptNowhereElse = false
 
+    /// Later promises a place in History. Dismiss is separate after Copy.
+    var canKeepForLater: Bool { !isCopied && !isKeptNowhereElse }
+
     /// What else the person must know, or `nil`.
     var note: String? {
         isKeptNowhereElse ? L10n.tr("This dictation couldn't be saved to History.") : nil
@@ -68,6 +74,8 @@ struct WaitingWords: Equatable {
         switch cause {
         case .noTextField:
             return L10n.tr("No text field")
+        case .targetChanged:
+            return L10n.mac("The active app changed.")
         case let .typingProtected(holder?):
             return L10n.tr("%@ protects typing", holder)
         case .typingProtected(nil):
@@ -87,6 +95,8 @@ struct WaitingWords: Equatable {
                 return L10n.tr("Copied. %@ protects typing. Press ⌘V to paste.", holder)
             case .typingProtected(nil):
                 return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
+            case .targetChanged:
+                return L10n.mac("The active app changed.") + " " + L10n.tr("Copied. Press ⌘V to paste.")
             case .typingWorksAgain, .notPasted:
                 return L10n.tr("Copied. Press ⌘V to paste.")
             }
@@ -100,6 +110,8 @@ struct WaitingWords: Equatable {
             return L10n.tr("Typing works again.")
         case .noTextField:
             return L10n.tr("No text field. Click one, then tap %@.", Self.midSentence(key))
+        case .targetChanged:
+            return L10n.mac("The active app changed.") + " " + L10n.tr("Not pasted.")
         case .notPasted:
             return L10n.tr("Not pasted.")
         }
@@ -140,7 +152,7 @@ enum TakeOutcome: Equatable {
     /// History could not keep: then the chord is the only way back.
     case kept(inHistory: Bool = true, chord: String?)
 
-    /// Done is green: pasted, kept. A take history could not keep needs the
+    /// Pasted and kept share the done sign. A take History could not keep needs the
     /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {

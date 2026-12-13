@@ -718,6 +718,16 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertEqual(model.content.waiting, waiting)
     }
 
+    func testLongWaitingTakeKeepsItsActionsReachable() {
+        let words = String(repeating: "Leave the keys on the table. ", count: 250)
+        model.setWaiting(WaitingWords(words: words, cause: .targetChanged))
+        let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
+        XCTAssertEqual(model.content.waiting?.words, words)
+        XCTAssertEqual(size.width, 384)
+        XCTAssertGreaterThan(size.height, 180)
+        XCTAssertLessThan(size.height, 380)
+    }
+
     /// The drawn block is as wide as its content says, in every kind.
     func testTheDrawnBlockMatchesItsWidth() throws {
         model.setWaiting(waiting)
