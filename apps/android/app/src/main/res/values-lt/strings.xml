@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Užuot rašę, kalbėkite bet kurioje telefono programoje.</string>
     <string name="first_run_you_say">Jūs sakote</string>
     <string name="first_run_it_types">Užrašoma</string>
-    <string name="first_run_privacy">Jūsų balsas virsta tekstu šiame telefone. Jis niekur nesiunčiamas.</string>
-    <string name="first_run_get_started_size">Pradėti · %1$d MB</string>
+    <string name="first_run_privacy">Įrašai lieka šiame telefone.</string>
     <string name="first_run_get_started">Pradėti</string>
-    <string name="first_run_download_note">Vieną kartą atsisiunčia kalbos modelį, kad OpenRamble suprastų jus be interneto.</string>
+    <string name="first_run_download_note">Vieną kartą atsisiųskite kalbos modelį ir galėsite diktuoti be interneto.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -167,7 +166,7 @@
     <string name="first_run_task_notifications">Pranešimai</string>
     <string name="first_run_mic_title">Pirmiausia – mikrofonas</string>
     <string name="first_run_mic_why">OpenRamble klausosi tik tarp dviejų įrašymo mygtuko palietimų.</string>
-    <string name="first_run_android_asks">Android paklaus vieną kartą. Pasirinkite „%1$s“.</string>
+    <string name="first_run_android_asks">Kai „Android“ paprašys leidimo, pasirinkite „%1$s“.</string>
     <string name="first_run_mic_question">Leisti OpenRamble įrašyti garsą?</string>
     <string name="first_run_mic_while_using">Naudojant programą</string>
     <string name="first_run_mic_only_once">Tik šį kartą</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Leisti OpenRamble siųsti jums pranešimus?</string>
     <string name="first_run_notifications_privacy">Pranešime niekada nerodomi jūsų žodžiai.</string>
     <string name="first_run_model_title">Beveik baigta</string>
-    <string name="first_run_model_downloading">Kalbos modelio atsisiuntimas netrukus baigsis. Tai vyksta tik kartą.</string>
     <string name="first_run_model_needed">Kad jus suprastų, programai OpenRamble reikia kalbos modelio. Jis atsisiunčiamas vieną kartą ir tada veikia be interneto.</string>
     <string name="first_run_model_line">Kalbos modelis: %1$d iš %2$d MB</string>
     <string name="first_run_setup_done_title">Viskas nustatyta</string>
@@ -199,7 +197,7 @@
     <string name="first_run_keyboard_why">Įjunkite klaviatūrą OpenRamble Voice, ir įrašymo mygtukas bus visur, kur rašote.</string>
     <string name="first_run_keyboard_step_open">Palieskite mygtuką žemiau. Atsidarys Android klaviatūrų sąrašas.</string>
     <string name="first_run_keyboard_step_turn_on">Įjunkite OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android įspės, kad klaviatūra gali rinkti tai, ką rašote, o tada parodys pastabą apie paleidimą iš naujo. OpenRamble niekur nieko nesiunčia, todėl abu kartus palieskite „Gerai“.</string>
+    <string name="first_run_keyboard_step_warning">„Android“ įspėja, kad klaviatūros gali skaityti įvedamą tekstą. „OpenRamble“ apdoroja kalbą šiame telefone.</string>
     <string name="first_run_keyboard_step_back">Tada grįžkite čia.</string>
     <string name="first_run_keyboard_pick_title">Dabar ją pasirinkite</string>
     <string name="first_run_keyboard_pick_body">Palieskite „%1$s“, pasirinkite OpenRamble Voice ir išbandykite čia.</string>
@@ -233,8 +231,8 @@
     <string name="first_run_sign_listening_meaning">Girdi jus.</string>
     <string name="first_run_sign_writing_meaning">Jūsų kalba virsta tekstu.</string>
     <string name="first_run_sign_done_meaning">Žodžiai jau vietoje.</string>
-    <string name="first_run_sign_needs_you">Reikia jūsų</string>
-    <string name="first_run_sign_needs_you_meaning">Kažkas laukia jūsų dėmesio.</string>
+    <string name="first_run_sign_needs_you">Reikia veiksmo</string>
+    <string name="first_run_sign_needs_you_meaning">Vadovaukitės šalia simbolio pateiktais nurodymais.</string>
     <string name="first_run_replay_note">Susipažinimą bet kada galite pakartoti Nustatymuose.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

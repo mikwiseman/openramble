@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Puhu kirjoittamisen sijaan missä tahansa puhelimesi sovelluksessa.</string>
     <string name="first_run_you_say">Sanot</string>
     <string name="first_run_it_types">Se kirjoittaa</string>
-    <string name="first_run_privacy">Äänesi muuttuu tekstiksi tällä puhelimella. Sitä ei koskaan lähetetä minnekään.</string>
-    <string name="first_run_get_started_size">Aloita · %1$d Mt</string>
+    <string name="first_run_privacy">Tallenteesi pysyvät tässä puhelimessa.</string>
     <string name="first_run_get_started">Aloita</string>
-    <string name="first_run_download_note">Lataa puhemallin kerran, jotta OpenRamble ymmärtää sinua ilman internetyhteyttä.</string>
+    <string name="first_run_download_note">Lataa puhemalli kerran, niin voit sanella ilman internetyhteyttä.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Ilmoitukset</string>
     <string name="first_run_mic_title">Ensin mikrofoni</string>
     <string name="first_run_mic_why">OpenRamble kuuntelee vain tallennuspainikkeen kahden napautuksen välillä.</string>
-    <string name="first_run_android_asks">Android kysyy kerran. Valitse ”%1$s”.</string>
+    <string name="first_run_android_asks">Kun Android kysyy lupaa, valitse ”%1$s”.</string>
     <string name="first_run_mic_question">Saako OpenRamble tallentaa audiota?</string>
     <string name="first_run_mic_while_using">Sovellusta käytettäessä</string>
     <string name="first_run_mic_only_once">Vain tämän kerran</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Saako OpenRamble lähettää sinulle ilmoituksia?</string>
     <string name="first_run_notifications_privacy">Ilmoituksessa ei koskaan näy sanojasi.</string>
     <string name="first_run_model_title">Melkein valmista</string>
-    <string name="first_run_model_downloading">Puhemallin lataus on kohta valmis. Tämä tehdään vain kerran.</string>
     <string name="first_run_model_needed">OpenRamble tarvitsee puhemallin ymmärtääkseen sinua. Se ladataan kerran, ja sen jälkeen kaikki toimii ilman internetyhteyttä.</string>
     <string name="first_run_model_line">Puhemalli: %1$d / %2$d Mt</string>
     <string name="first_run_setup_done_title">Kaikki on valmista</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Ota OpenRamble Voice -näppäimistö käyttöön, niin tallennuspainike on mukana aina, kun kirjoitat.</string>
     <string name="first_run_keyboard_step_open">Napauta alla olevaa painiketta. Androidin näppäimistöluettelo avautuu.</string>
     <string name="first_run_keyboard_step_turn_on">Ota OpenRamble Voice käyttöön.</string>
-    <string name="first_run_keyboard_step_warning">Android varoittaa, että näppäimistö voi kerätä kirjoittamasi tekstin, ja kertoo sitten uudelleenkäynnistyksestä. OpenRamble ei lähetä mitään, joten napauta ”OK” molemmilla kerroilla.</string>
+    <string name="first_run_keyboard_step_warning">Android varoittaa, että näppäimistöt voivat lukea kirjoittamasi tekstin. OpenRamble käsittelee puheesi tässä puhelimessa.</string>
     <string name="first_run_keyboard_step_back">Palaa sitten tänne.</string>
     <string name="first_run_keyboard_pick_title">Valitse se nyt</string>
     <string name="first_run_keyboard_pick_body">Napauta ”%1$s”, valitse OpenRamble Voice ja kokeile sitä täällä.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">Mikrofoni kuulee sinut.</string>
     <string name="first_run_sign_writing_meaning">Puheesi muuttuu tekstiksi.</string>
     <string name="first_run_sign_done_meaning">Sanat ovat paikallaan.</string>
-    <string name="first_run_sign_needs_you">Sinua tarvitaan</string>
-    <string name="first_run_sign_needs_you_meaning">Jokin odottaa sinua.</string>
+    <string name="first_run_sign_needs_you">Vaatii toimia</string>
+    <string name="first_run_sign_needs_you_meaning">Noudata symbolin vieressä olevia ohjeita.</string>
     <string name="first_run_replay_note">Voit katsoa tämän opastuksen uudelleen milloin vain asetuksista.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

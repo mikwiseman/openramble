@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Mluvte místo psaní, v jakékoli aplikaci v telefonu.</string>
     <string name="first_run_you_say">Řeknete</string>
     <string name="first_run_it_types">Napíše se</string>
-    <string name="first_run_privacy">Váš hlas se mění v text přímo v tomto telefonu. Nikdy se nikam neodesílá.</string>
-    <string name="first_run_get_started_size">Začít · %1$d MB</string>
+    <string name="first_run_privacy">Nahrávky zůstávají v tomto telefonu.</string>
     <string name="first_run_get_started">Začít</string>
-    <string name="first_run_download_note">Jednou stáhne řečový model a OpenRamble vám pak rozumí i bez internetu.</string>
+    <string name="first_run_download_note">Stačí jednou stáhnout hlasový model a můžete diktovat offline.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -167,7 +166,7 @@
     <string name="first_run_task_notifications">Oznámení</string>
     <string name="first_run_mic_title">Nejdřív váš mikrofon</string>
     <string name="first_run_mic_why">OpenRamble poslouchá jen mezi vašimi dvěma klepnutími na tlačítko nahrávání.</string>
-    <string name="first_run_android_asks">Android se zeptá jednou. Vyberte „%1$s“.</string>
+    <string name="first_run_android_asks">Až se Android zeptá, vyberte „%1$s“.</string>
     <string name="first_run_mic_question">Povolit aplikaci OpenRamble nahrávat zvuk?</string>
     <string name="first_run_mic_while_using">Při používání aplikace</string>
     <string name="first_run_mic_only_once">Pouze tentokrát</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Povolit aplikaci OpenRamble odesílat oznámení?</string>
     <string name="first_run_notifications_privacy">Oznámení nikdy neukazuje vaše slova.</string>
     <string name="first_run_model_title">Skoro hotovo</string>
-    <string name="first_run_model_downloading">Řečový model se dostahuje. Je to potřeba jen jednou.</string>
     <string name="first_run_model_needed">OpenRamble vám rozumí díky řečovému modelu. Stáhne se jednou a pak funguje bez internetu.</string>
     <string name="first_run_model_line">Řečový model: %1$d z %2$d MB</string>
     <string name="first_run_setup_done_title">Vše je nastaveno</string>
@@ -199,7 +197,7 @@
     <string name="first_run_keyboard_why">Zapněte klávesnici OpenRamble Voice a tlačítko nahrávání budete mít všude, kde píšete.</string>
     <string name="first_run_keyboard_step_open">Klepněte na tlačítko níže. Otevře se seznam klávesnic systému Android.</string>
     <string name="first_run_keyboard_step_turn_on">Zapněte OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android upozorní, že klávesnice může shromažďovat, co píšete, a pak přidá poznámku o restartu. OpenRamble nic nikam neposílá, takže v obou případech klepněte na „OK“.</string>
+    <string name="first_run_keyboard_step_warning">Android upozorňuje, že klávesnice mohou číst, co píšete. OpenRamble zpracovává řeč v tomto telefonu.</string>
     <string name="first_run_keyboard_step_back">Pak se sem vraťte.</string>
     <string name="first_run_keyboard_pick_title">Teď ji vyberte</string>
     <string name="first_run_keyboard_pick_body">Klepněte na „%1$s“, vyberte OpenRamble Voice a vyzkoušejte ji tady.</string>
@@ -233,8 +231,8 @@
     <string name="first_run_sign_listening_meaning">Slyší vás.</string>
     <string name="first_run_sign_writing_meaning">Vaše řeč se mění v text.</string>
     <string name="first_run_sign_done_meaning">Slova jsou na místě.</string>
-    <string name="first_run_sign_needs_you">Potřebuji vás</string>
-    <string name="first_run_sign_needs_you_meaning">Něco na vás čeká.</string>
+    <string name="first_run_sign_needs_you">Je potřeba zásah</string>
+    <string name="first_run_sign_needs_you_meaning">Postupujte podle pokynů vedle symbolu.</string>
     <string name="first_run_replay_note">Toto seznámení si můžete kdykoli projít znovu v Nastavení.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 import unittest
+import re
+import xml.etree.ElementTree as ET
 
 TOKENS = json.loads((Path(__file__).resolve().parents[2] / "design/tokens.json").read_text())
 
@@ -43,6 +45,24 @@ class PaperTests(unittest.TestCase):
         for curve in ("pressIn", "spring"):
             for value in motion["curves"][curve]["value"]:
                 self.assertTrue(0 <= value <= 1, f"{curve} overshoots at {value}")
+
+    def test_android_setup_copy(self):
+        res = Path(__file__).resolve().parents[2] / "apps/android/app/src/main/res"
+        def strings(path):
+            return {v.get("name"): v.text for v in ET.parse(path).findall("string")
+                    if v.get("translatable") != "false"}
+
+        base = strings(res / "values/strings.xml")
+        for path in sorted(res.glob("values*/strings.xml")):
+            with self.subTest(locale=path.parent.name):
+                words = strings(path)
+                self.assertEqual(words.keys(), base.keys())
+                for key, text in words.items():
+                    self.assertTrue(text and text.strip(), key)
+                    fmt = r"%[0-9]+\$[sd]"
+                    self.assertEqual(sorted(re.findall(fmt, text)), sorted(re.findall(fmt, base[key])), key)
+                # The wording and number of Android prompts differ between devices.
+                self.assertNotIn("OK", words["first_run_keyboard_step_warning"])
 
     def test_phone_capture_keeps_target(self):
         phone = TOKENS["size"]["iphone"]

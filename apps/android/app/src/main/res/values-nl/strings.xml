@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Praat in plaats van te typen, in elke app op je telefoon.</string>
     <string name="first_run_you_say">Je zegt</string>
     <string name="first_run_it_types">Er staat</string>
-    <string name="first_run_privacy">Je stem wordt tekst op deze telefoon en wordt nooit ergens naartoe gestuurd.</string>
-    <string name="first_run_get_started_size">Aan de slag · %1$d MB</string>
+    <string name="first_run_privacy">Je opnamen blijven op deze telefoon.</string>
     <string name="first_run_get_started">Aan de slag</string>
-    <string name="first_run_download_note">Downloadt het spraakmodel één keer, zodat OpenRamble je zonder internet verstaat.</string>
+    <string name="first_run_download_note">Download het spraakmodel één keer om offline te dicteren.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Meldingen</string>
     <string name="first_run_mic_title">Eerst je microfoon</string>
     <string name="first_run_mic_why">OpenRamble luistert alleen tussen je twee tikken op de opnameknop.</string>
-    <string name="first_run_android_asks">Android vraagt het één keer. Kies “%1$s”.</string>
+    <string name="first_run_android_asks">Kies ‘%1$s’ als Android erom vraagt.</string>
     <string name="first_run_mic_question">Toestaan dat OpenRamble audio opneemt?</string>
     <string name="first_run_mic_while_using">Tijdens gebruik van app</string>
     <string name="first_run_mic_only_once">Alleen deze keer</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Toestaan dat OpenRamble je meldingen stuurt?</string>
     <string name="first_run_notifications_privacy">In de melding staan nooit je woorden.</string>
     <string name="first_run_model_title">Bijna klaar</string>
-    <string name="first_run_model_downloading">Het spraakmodel is bijna gedownload. Dat gebeurt maar één keer.</string>
     <string name="first_run_model_needed">OpenRamble heeft zijn spraakmodel nodig om je te verstaan. Dat wordt één keer gedownload en werkt daarna zonder internet.</string>
     <string name="first_run_model_line">Spraakmodel: %1$d van %2$d MB</string>
     <string name="first_run_setup_done_title">Alles staat klaar</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Zet het OpenRamble Voice-toetsenbord aan, dan staat de opnameknop overal waar je typt.</string>
     <string name="first_run_keyboard_step_open">Tik op de knop hieronder. Android opent de lijst met toetsenborden.</string>
     <string name="first_run_keyboard_step_turn_on">Zet OpenRamble Voice aan.</string>
-    <string name="first_run_keyboard_step_warning">Android waarschuwt dat een toetsenbord alles kan verzamelen wat je typt, en toont daarna een opmerking over opnieuw opstarten. OpenRamble verstuurt niets, dus tik beide keren op “OK”.</string>
+    <string name="first_run_keyboard_step_warning">Android meldt dat toetsenborden kunnen lezen wat je typt. OpenRamble verwerkt je spraak op deze telefoon.</string>
     <string name="first_run_keyboard_step_back">Kom daarna hier terug.</string>
     <string name="first_run_keyboard_pick_title">Kies het nu</string>
     <string name="first_run_keyboard_pick_body">Tik op “%1$s”, kies OpenRamble Voice en probeer het hier uit.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">OpenRamble hoort je.</string>
     <string name="first_run_sign_writing_meaning">Wat je zei, wordt tekst.</string>
     <string name="first_run_sign_done_meaning">De woorden staan op hun plek.</string>
-    <string name="first_run_sign_needs_you">Heeft je nodig</string>
-    <string name="first_run_sign_needs_you_meaning">Er wacht iets op je.</string>
+    <string name="first_run_sign_needs_you">Actie nodig</string>
+    <string name="first_run_sign_needs_you_meaning">Volg de aanwijzingen naast het symbool.</string>
     <string name="first_run_replay_note">Je kunt deze rondleiding altijd opnieuw bekijken in Instellingen.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

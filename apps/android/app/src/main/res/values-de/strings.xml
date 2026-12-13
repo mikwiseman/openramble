@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Sprich, statt zu schreiben, in jeder App auf deinem Smartphone.</string>
     <string name="first_run_you_say">Du sagst</string>
     <string name="first_run_it_types">Daraus wird</string>
-    <string name="first_run_privacy">Deine Stimme wird auf diesem Smartphone zu Text. Sie wird nirgendwohin gesendet.</string>
-    <string name="first_run_get_started_size">Los geht’s · %1$d MB</string>
+    <string name="first_run_privacy">Deine Aufnahmen bleiben auf diesem Smartphone.</string>
     <string name="first_run_get_started">Los geht’s</string>
-    <string name="first_run_download_note">Lädt das Sprachmodell einmal herunter, damit OpenRamble dich ohne Internet versteht.</string>
+    <string name="first_run_download_note">Lade das Sprachmodell einmal herunter, um offline zu diktieren.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Benachrichtigung</string>
     <string name="first_run_mic_title">Zuerst dein Mikrofon</string>
     <string name="first_run_mic_why">OpenRamble hört nur zu, vom ersten bis zum zweiten Tippen auf die Aufnahmetaste.</string>
-    <string name="first_run_android_asks">Android fragt einmal nach. Wähle „%1$s“.</string>
+    <string name="first_run_android_asks">Wähle „%1$s“, wenn Android nachfragt.</string>
     <string name="first_run_mic_question">OpenRamble erlauben, Audioaufnahmen zu machen?</string>
     <string name="first_run_mic_while_using">Bei Nutzung der App</string>
     <string name="first_run_mic_only_once">Nur dieses Mal</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">OpenRamble erlauben, dir Benachrichtigungen zu senden?</string>
     <string name="first_run_notifications_privacy">Die Benachrichtigung zeigt nie, was du sagst.</string>
     <string name="first_run_model_title">Fast geschafft</string>
-    <string name="first_run_model_downloading">Das Sprachmodell wird gerade fertig heruntergeladen. Das passiert nur einmal.</string>
     <string name="first_run_model_needed">OpenRamble braucht sein Sprachmodell, um dich zu verstehen. Es wird einmal heruntergeladen und funktioniert danach ohne Internet.</string>
     <string name="first_run_model_line">Sprachmodell: %1$d von %2$d MB</string>
     <string name="first_run_setup_done_title">Alles eingerichtet</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Aktiviere die Tastatur OpenRamble Voice, dann ist die Aufnahmetaste überall da, wo du schreibst.</string>
     <string name="first_run_keyboard_step_open">Tippe unten auf den Knopf. Die Tastaturliste von Android öffnet sich.</string>
     <string name="first_run_keyboard_step_turn_on">Aktiviere OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android warnt, dass eine Tastatur alles erfassen kann, was du eingibst, und zeigt dann einen Hinweis zum Neustart. Da OpenRamble nichts nach außen sendet, tippe beide Male auf „OK“.</string>
+    <string name="first_run_keyboard_step_warning">Android weist darauf hin, dass Tastaturen deine Eingaben lesen können. OpenRamble verarbeitet deine Sprache auf diesem Smartphone.</string>
     <string name="first_run_keyboard_step_back">Komm dann hierher zurück.</string>
     <string name="first_run_keyboard_pick_title">Jetzt auswählen</string>
     <string name="first_run_keyboard_pick_body">Tippe auf „%1$s“, wähle OpenRamble Voice und probiere es hier aus.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">OpenRamble hört dich.</string>
     <string name="first_run_sign_writing_meaning">Aus deinen Worten wird Text.</string>
     <string name="first_run_sign_done_meaning">Dein Text ist da.</string>
-    <string name="first_run_sign_needs_you">Braucht dich</string>
-    <string name="first_run_sign_needs_you_meaning">Etwas wartet auf dich.</string>
+    <string name="first_run_sign_needs_you">Aktion nötig</string>
+    <string name="first_run_sign_needs_you_meaning">Folge dem Hinweis neben diesem Symbol.</string>
     <string name="first_run_replay_note">Diese Einführung findest du jederzeit wieder in den Einstellungen.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

@@ -257,13 +257,11 @@
     <string name="first_run_you_say">You say</string>
     <!-- Small label over the same sentence as it lands in the text. “It” is OpenRamble. -->
     <string name="first_run_it_types">It types</string>
-    <string name="first_run_privacy">Your voice becomes text on this phone. It is never sent anywhere.</string>
-    <!-- Button on the first screen when the speech model still has to be downloaded. %1$d is its size in megabytes. -->
-    <string name="first_run_get_started_size">Get Started · %1$d MB</string>
-    <!-- The same button when the speech model is already there. -->
-    <string name="first_run_get_started">Get Started</string>
-    <!-- Under the button above: what the megabytes are. -->
-    <string name="first_run_download_note">Downloads the speech model once, so OpenRamble understands you without the internet.</string>
+    <string name="first_run_privacy">Your audio stays on this phone.</string>
+    <!-- Welcome action when the model is already available. -->
+    <string name="first_run_get_started">Get started</string>
+    <!-- Under the Download button, which includes the file size. -->
+    <string name="first_run_download_note">Download the speech model once to dictate offline.</string>
 
     <!-- The first run's example, shown only when the app is in English or Russian, where spoken corrections exist. It is speech: messy on purpose. -->
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
@@ -290,7 +288,7 @@
     <string name="first_run_mic_title">First, your microphone</string>
     <string name="first_run_mic_why">OpenRamble listens from the moment you tap Record until you tap Stop.</string>
     <!-- %1$s is the button to press in Android's own question, as Android words it (the string first_run_mic_while_using or action_allow). -->
-    <string name="first_run_android_asks">Android will ask once. Choose “%1$s”.</string>
+    <string name="first_run_android_asks">When Android asks, choose “%1$s”.</string>
     <!-- Drawn copy of Android's own microphone question: use the words Android uses in your language. -->
     <string name="first_run_mic_question">Allow OpenRamble to record audio?</string>
     <!-- A button in Android's own microphone question: use the words Android uses in your language. -->
@@ -316,7 +314,6 @@
     <string name="first_run_notifications_privacy">The notification never shows your words.</string>
     <!-- Title, while the speech model finishes downloading. -->
     <string name="first_run_model_title">Almost there</string>
-    <string name="first_run_model_downloading">The speech model is finishing its download. This happens once.</string>
     <string name="first_run_model_needed">OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.</string>
     <!-- A small line under the setup questions while the model downloads. %1$d and %2$d are megabytes so far and in all. -->
     <string name="first_run_model_line">Speech model: %1$d of %2$d MB</string>
@@ -348,8 +345,8 @@
     <string name="first_run_keyboard_step_open">Tap the button below. Android’s list of keyboards opens.</string>
     <!-- Step 2. OpenRamble Voice is the keyboard's name: keep it. -->
     <string name="first_run_keyboard_step_turn_on">Turn on OpenRamble Voice.</string>
-    <!-- Step 3. Android shows a warning, then a note that the keyboard cannot start until the phone is unlocked after a restart. “OK” is the button in both: use the word Android uses in your language. -->
-    <string name="first_run_keyboard_step_warning">Android warns that a keyboard can collect what you type, then adds a note about restarting. OpenRamble sends nothing anywhere, so tap “OK” both times.</string>
+    <!-- Explain the keyboard warning. The exact Android buttons vary by device. -->
+    <string name="first_run_keyboard_step_warning">Android warns that keyboards can read what you type. OpenRamble processes your speech on this phone.</string>
     <!-- Step 4. -->
     <string name="first_run_keyboard_step_back">Then come back here.</string>
     <!-- Title. “It” is the keyboard. -->
@@ -412,8 +409,8 @@
     <!-- Under the checkmark. -->
     <string name="first_run_sign_done_meaning">The words are in place.</string>
     <!-- Beside the attention sign: a short label. -->
-    <string name="first_run_sign_needs_you">Needs you</string>
-    <string name="first_run_sign_needs_you_meaning">Something is waiting for you.</string>
+    <string name="first_run_sign_needs_you">Action needed</string>
+    <string name="first_run_sign_needs_you_meaning">Follow the instructions next to this symbol.</string>
     <string name="first_run_replay_note">You can see this walkthrough again anytime in Settings.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

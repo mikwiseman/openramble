@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Hovorte namiesto písania, v každej aplikácii v telefóne.</string>
     <string name="first_run_you_say">Poviete</string>
     <string name="first_run_it_types">Napíše sa</string>
-    <string name="first_run_privacy">Váš hlas sa na text mení priamo v tomto telefóne. Nikam sa neodosiela.</string>
-    <string name="first_run_get_started_size">Začať · %1$d MB</string>
+    <string name="first_run_privacy">Nahrávky zostávajú v tomto telefóne.</string>
     <string name="first_run_get_started">Začať</string>
-    <string name="first_run_download_note">Rečový model stiahne len raz a OpenRamble vám potom rozumie aj bez internetu.</string>
+    <string name="first_run_download_note">Stačí raz stiahnuť rečový model a môžete diktovať aj bez internetu.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -167,7 +166,7 @@
     <string name="first_run_task_notifications">Upozornenia</string>
     <string name="first_run_mic_title">Najprv mikrofón</string>
     <string name="first_run_mic_why">OpenRamble počúva len medzi vašimi dvoma klepnutiami na tlačidlo nahrávania.</string>
-    <string name="first_run_android_asks">Android sa opýta len raz. Vyberte „%1$s“.</string>
+    <string name="first_run_android_asks">Keď sa Android opýta, vyberte „%1$s“.</string>
     <string name="first_run_mic_question">Chcete povoliť aplikácii OpenRamble nahrávať zvuk?</string>
     <string name="first_run_mic_while_using">Počas používania aplikácie</string>
     <string name="first_run_mic_only_once">Iba tentokrát</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Chcete povoliť aplikácii OpenRamble posielať vám upozornenia?</string>
     <string name="first_run_notifications_privacy">V upozornení sa vaše slová nikdy nezobrazia.</string>
     <string name="first_run_model_title">Takmer hotovo</string>
-    <string name="first_run_model_downloading">Sťahovanie rečového modelu sa dokončuje. Deje sa to len raz.</string>
     <string name="first_run_model_needed">OpenRamble vám rozumie vďaka rečovému modelu. Stiahne sa len raz a potom funguje bez internetu.</string>
     <string name="first_run_model_line">Rečový model: %1$d z %2$d MB</string>
     <string name="first_run_setup_done_title">Všetko je nastavené</string>
@@ -199,7 +197,7 @@
     <string name="first_run_keyboard_why">Zapnite klávesnicu OpenRamble Voice a tlačidlo nahrávania budete mať všade, kde píšete.</string>
     <string name="first_run_keyboard_step_open">Klepnite na tlačidlo nižšie. Otvorí sa zoznam klávesníc Androidu.</string>
     <string name="first_run_keyboard_step_turn_on">Zapnite OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android upozorní, že klávesnica môže zhromažďovať to, čo píšete, a potom pridá poznámku o reštartovaní. OpenRamble nikam nič neodosiela, preto v oboch prípadoch klepnite na „OK“.</string>
+    <string name="first_run_keyboard_step_warning">Android upozorňuje, že klávesnice môžu čítať, čo píšete. OpenRamble spracúva reč v tomto telefóne.</string>
     <string name="first_run_keyboard_step_back">Potom sa sem vráťte.</string>
     <string name="first_run_keyboard_pick_title">Teraz ju vyberte</string>
     <string name="first_run_keyboard_pick_body">Klepnite na „%1$s“, vyberte OpenRamble Voice a vyskúšajte ju tu.</string>
@@ -233,8 +231,8 @@
     <string name="first_run_sign_listening_meaning">Počuje vás.</string>
     <string name="first_run_sign_writing_meaning">Vaša reč sa mení na text.</string>
     <string name="first_run_sign_done_meaning">Slová sú na mieste.</string>
-    <string name="first_run_sign_needs_you">Potrebujem vás</string>
-    <string name="first_run_sign_needs_you_meaning">Niečo na vás čaká.</string>
+    <string name="first_run_sign_needs_you">Potrebný zásah</string>
+    <string name="first_run_sign_needs_you_meaning">Postupujte podľa pokynov vedľa symbolu.</string>
     <string name="first_run_replay_note">Úvodného sprievodcu môžete kedykoľvek znova zobraziť v Nastaveniach.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

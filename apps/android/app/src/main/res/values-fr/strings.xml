@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Parlez au lieu de taper, dans n’importe quelle application de votre téléphone.</string>
     <string name="first_run_you_say">Vous dites</string>
     <string name="first_run_it_types">Il écrit</string>
-    <string name="first_run_privacy">Votre voix devient du texte sur ce téléphone. Elle n’est jamais envoyée nulle part.</string>
-    <string name="first_run_get_started_size">Commencer · %1$d Mo</string>
+    <string name="first_run_privacy">Vos enregistrements restent sur ce téléphone.</string>
     <string name="first_run_get_started">Commencer</string>
-    <string name="first_run_download_note">Télécharge le modèle vocal une seule fois, pour qu’OpenRamble vous comprenne sans Internet.</string>
+    <string name="first_run_download_note">Téléchargez une seule fois le modèle vocal pour dicter hors ligne.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Notifications</string>
     <string name="first_run_mic_title">D’abord, votre micro</string>
     <string name="first_run_mic_why">OpenRamble n’écoute qu’entre vos deux appuis sur le bouton d’enregistrement.</string>
-    <string name="first_run_android_asks">Android le demandera une fois. Choisissez « %1$s ».</string>
+    <string name="first_run_android_asks">Quand Android vous le demande, choisissez « %1$s ».</string>
     <string name="first_run_mic_question">Autoriser OpenRamble à enregistrer de l\'audio ?</string>
     <string name="first_run_mic_while_using">Lorsque vous utilisez l\'appli</string>
     <string name="first_run_mic_only_once">Uniquement cette fois-ci</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Autoriser OpenRamble à vous envoyer des notifications ?</string>
     <string name="first_run_notifications_privacy">La notification n’affiche jamais vos mots.</string>
     <string name="first_run_model_title">Vous y êtes presque</string>
-    <string name="first_run_model_downloading">Le modèle vocal finit de se télécharger. Cela n’arrive qu’une fois.</string>
     <string name="first_run_model_needed">OpenRamble a besoin de son modèle vocal pour vous comprendre. Il se télécharge une seule fois, puis fonctionne sans Internet.</string>
     <string name="first_run_model_line">Modèle vocal : %1$d sur %2$d Mo</string>
     <string name="first_run_setup_done_title">Tout est en place</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Activez le clavier OpenRamble Voice : le bouton d’enregistrement sera là partout où vous tapez.</string>
     <string name="first_run_keyboard_step_open">Appuyez sur le bouton ci-dessous. Android ouvre la liste des claviers.</string>
     <string name="first_run_keyboard_step_turn_on">Activez OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android prévient qu’un clavier peut collecter ce que vous tapez, puis ajoute une remarque sur le redémarrage. OpenRamble n’envoie rien nulle part : appuyez sur « OK » les deux fois.</string>
+    <string name="first_run_keyboard_step_warning">Android indique que les claviers peuvent lire ce que vous tapez. OpenRamble traite votre voix sur ce téléphone.</string>
     <string name="first_run_keyboard_step_back">Puis revenez ici.</string>
     <string name="first_run_keyboard_pick_title">Maintenant, choisissez-le</string>
     <string name="first_run_keyboard_pick_body">Appuyez sur « %1$s », choisissez OpenRamble Voice et essayez-le ici.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">Il vous entend.</string>
     <string name="first_run_sign_writing_meaning">Vos paroles deviennent du texte.</string>
     <string name="first_run_sign_done_meaning">Les mots sont en place.</string>
-    <string name="first_run_sign_needs_you">Besoin de vous</string>
-    <string name="first_run_sign_needs_you_meaning">Quelque chose vous attend.</string>
+    <string name="first_run_sign_needs_you">Action requise</string>
+    <string name="first_run_sign_needs_you_meaning">Suivez les indications à côté de ce symbole.</string>
     <string name="first_run_replay_note">Vous pouvez revoir la visite guidée à tout moment dans les paramètres.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

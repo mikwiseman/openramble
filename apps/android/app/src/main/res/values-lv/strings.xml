@@ -149,10 +149,9 @@
     <string name="first_run_subtitle">Jebkurā tālruņa lietotnē runājiet, nevis rakstiet.</string>
     <string name="first_run_you_say">Jūs sakāt</string>
     <string name="first_run_it_types">Tekstā</string>
-    <string name="first_run_privacy">Jūsu balss pārtop tekstā šajā tālrunī. Tā nekad nekur netiek sūtīta.</string>
-    <string name="first_run_get_started_size">Sākt · %1$d MB</string>
+    <string name="first_run_privacy">Ieraksti paliek šajā tālrunī.</string>
     <string name="first_run_get_started">Sākt</string>
-    <string name="first_run_download_note">Vienreiz lejupielādē runas modeli, lai OpenRamble jūs saprastu bez interneta.</string>
+    <string name="first_run_download_note">Lejupielādējiet runas modeli vienreiz, lai diktētu bez interneta.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -165,7 +164,7 @@
     <string name="first_run_task_notifications">Paziņojumi</string>
     <string name="first_run_mic_title">Vispirms mikrofons</string>
     <string name="first_run_mic_why">OpenRamble klausās tikai starp jūsu diviem pieskārieniem ierakstīšanas pogai.</string>
-    <string name="first_run_android_asks">Android pajautās vienreiz. Izvēlieties „%1$s”.</string>
+    <string name="first_run_android_asks">Kad Android pieprasa atļauju, izvēlieties „%1$s”.</string>
     <string name="first_run_mic_question">Vai atļaut lietotnei OpenRamble ierakstīt audio?</string>
     <string name="first_run_mic_while_using">Lietotnes izmantošanas laikā</string>
     <string name="first_run_mic_only_once">Tikai šoreiz</string>
@@ -180,7 +179,6 @@
     <string name="first_run_notifications_question">Vai atļaut lietotnei OpenRamble sūtīt jums paziņojumus?</string>
     <string name="first_run_notifications_privacy">Paziņojumā nekad nav redzami jūsu vārdi.</string>
     <string name="first_run_model_title">Gandrīz gatavs</string>
-    <string name="first_run_model_downloading">Runas modeļa lejupielāde tuvojas beigām. Tas notiek tikai vienreiz.</string>
     <string name="first_run_model_needed">Lai jūs saprastu, lietotnei OpenRamble vajag runas modeli. Tas tiek lejupielādēts vienreiz un pēc tam darbojas bez interneta.</string>
     <string name="first_run_model_line">Runas modelis: %1$d no %2$d MB</string>
     <string name="first_run_setup_done_title">Viss ir iestatīts</string>
@@ -197,7 +195,7 @@
     <string name="first_run_keyboard_why">Ieslēdziet tastatūru OpenRamble Voice, un ierakstīšanas poga būs visur, kur rakstāt.</string>
     <string name="first_run_keyboard_step_open">Pieskarieties pogai zemāk. Atvērsies Android tastatūru saraksts.</string>
     <string name="first_run_keyboard_step_turn_on">Ieslēdziet OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android brīdinās, ka tastatūra var vākt jūsu rakstīto, un parādīs piezīmi par restartēšanu. OpenRamble neko nekur nesūta, tāpēc abas reizes pieskarieties „Labi”.</string>
+    <string name="first_run_keyboard_step_warning">Android brīdina, ka tastatūras var lasīt ievadīto tekstu. OpenRamble apstrādā runu šajā tālrunī.</string>
     <string name="first_run_keyboard_step_back">Pēc tam atgriezieties šeit.</string>
     <string name="first_run_keyboard_pick_title">Tagad izvēlieties to</string>
     <string name="first_run_keyboard_pick_body">Pieskarieties „%1$s”, izvēlieties OpenRamble Voice un izmēģiniet to šeit.</string>
@@ -231,8 +229,8 @@
     <string name="first_run_sign_listening_meaning">OpenRamble jūs dzird.</string>
     <string name="first_run_sign_writing_meaning">Jūsu runa pārtop tekstā.</string>
     <string name="first_run_sign_done_meaning">Vārdi ir vietā.</string>
-    <string name="first_run_sign_needs_you">Gaidu jūs</string>
-    <string name="first_run_sign_needs_you_meaning">Kaut kas prasa jūsu uzmanību.</string>
+    <string name="first_run_sign_needs_you">Jārīkojas</string>
+    <string name="first_run_sign_needs_you_meaning">Izpildiet norādījumus līdzās simbolam.</string>
     <string name="first_run_replay_note">Šo iepazīšanos jebkurā laikā var vēlreiz apskatīt iestatījumos.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

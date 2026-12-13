@@ -149,10 +149,9 @@
     <string name="first_run_subtitle">Vorbiți în loc să tastați, în orice aplicație de pe telefon.</string>
     <string name="first_run_you_say">Spuneți</string>
     <string name="first_run_it_types">Se scrie</string>
-    <string name="first_run_privacy">Vocea dvs. devine text pe acest telefon. Nu este trimisă niciodată nicăieri.</string>
-    <string name="first_run_get_started_size">Începeți · %1$d MB</string>
+    <string name="first_run_privacy">Înregistrările rămân pe acest telefon.</string>
     <string name="first_run_get_started">Începeți</string>
-    <string name="first_run_download_note">Descarcă o singură dată modelul de vorbire, ca OpenRamble să vă înțeleagă fără internet.</string>
+    <string name="first_run_download_note">Descărcați modelul vocal o singură dată pentru a dicta fără internet.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -165,7 +164,7 @@
     <string name="first_run_task_notifications">Notificări</string>
     <string name="first_run_mic_title">Mai întâi, microfonul</string>
     <string name="first_run_mic_why">OpenRamble ascultă doar între cele două atingeri ale butonului de înregistrare.</string>
-    <string name="first_run_android_asks">Android vă va întreba o singură dată. Alegeți „%1$s”.</string>
+    <string name="first_run_android_asks">Când Android vă cere permisiunea, alegeți „%1$s”.</string>
     <string name="first_run_mic_question">Permiți ca OpenRamble să înregistreze audio?</string>
     <string name="first_run_mic_while_using">În timpul folosirii aplicației</string>
     <string name="first_run_mic_only_once">Doar de data aceasta</string>
@@ -180,7 +179,6 @@
     <string name="first_run_notifications_question">Permiți ca OpenRamble să-ți trimită notificări?</string>
     <string name="first_run_notifications_privacy">Notificarea nu vă arată niciodată cuvintele.</string>
     <string name="first_run_model_title">Aproape gata</string>
-    <string name="first_run_model_downloading">Modelul de vorbire mai are puțin de descărcat. Se întâmplă o singură dată.</string>
     <string name="first_run_model_needed">OpenRamble are nevoie de modelul de vorbire ca să vă înțeleagă. Se descarcă o singură dată, apoi funcționează fără internet.</string>
     <string name="first_run_model_line">Model de vorbire: %1$d din %2$d MB</string>
     <string name="first_run_setup_done_title">Totul este configurat</string>
@@ -197,7 +195,7 @@
     <string name="first_run_keyboard_why">Activați tastatura OpenRamble Voice și butonul de înregistrare va fi acolo oriunde tastați.</string>
     <string name="first_run_keyboard_step_open">Atingeți butonul de mai jos. Se deschide lista de tastaturi Android.</string>
     <string name="first_run_keyboard_step_turn_on">Activați OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android avertizează că o tastatură poate colecta ce tastați, apoi arată o notă despre repornire. OpenRamble nu trimite nimic nicăieri, deci atingeți „OK” de ambele ori.</string>
+    <string name="first_run_keyboard_step_warning">Android avertizează că tastaturile pot citi ce tastați. OpenRamble procesează vocea pe acest telefon.</string>
     <string name="first_run_keyboard_step_back">Apoi reveniți aici.</string>
     <string name="first_run_keyboard_pick_title">Acum alegeți-o</string>
     <string name="first_run_keyboard_pick_body">Atingeți „%1$s”, alegeți OpenRamble Voice, apoi încercați-o aici.</string>
@@ -231,8 +229,8 @@
     <string name="first_run_sign_listening_meaning">Vă aude.</string>
     <string name="first_run_sign_writing_meaning">Ce spuneți devine text.</string>
     <string name="first_run_sign_done_meaning">Cuvintele sunt la locul lor.</string>
-    <string name="first_run_sign_needs_you">Vă aștept</string>
-    <string name="first_run_sign_needs_you_meaning">Ceva vă așteaptă.</string>
+    <string name="first_run_sign_needs_you">Acțiune necesară</string>
+    <string name="first_run_sign_needs_you_meaning">Urmați instrucțiunile de lângă simbol.</string>
     <string name="first_run_replay_note">Puteți relua oricând prezentarea inițială din Setări.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

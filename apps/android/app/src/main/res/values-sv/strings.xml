@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Prata i stället för att skriva, i alla appar på din telefon.</string>
     <string name="first_run_you_say">Du säger</string>
     <string name="first_run_it_types">Den skriver</string>
-    <string name="first_run_privacy">Din röst blir till text på den här telefonen. Den skickas aldrig någonstans.</string>
-    <string name="first_run_get_started_size">Kom igång · %1$d MB</string>
+    <string name="first_run_privacy">Dina inspelningar stannar på den här telefonen.</string>
     <string name="first_run_get_started">Kom igång</string>
-    <string name="first_run_download_note">Hämtar talmodellen en gång, så att OpenRamble förstår dig utan internet.</string>
+    <string name="first_run_download_note">Hämta talmodellen en gång för att kunna diktera utan internet.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Aviseringar</string>
     <string name="first_run_mic_title">Först din mikrofon</string>
     <string name="first_run_mic_why">OpenRamble lyssnar bara mellan dina två tryck på inspelningsknappen.</string>
-    <string name="first_run_android_asks">Android frågar en gång. Välj ”%1$s”.</string>
+    <string name="first_run_android_asks">Välj ”%1$s” när Android frågar.</string>
     <string name="first_run_mic_question">Vill du ge OpenRamble behörighet att spela in ljud?</string>
     <string name="first_run_mic_while_using">När du använder appen</string>
     <string name="first_run_mic_only_once">Bara den här gången</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Vill du ge OpenRamble behörighet att skicka aviseringar?</string>
     <string name="first_run_notifications_privacy">Aviseringen visar aldrig dina ord.</string>
     <string name="first_run_model_title">Nästan framme</string>
-    <string name="first_run_model_downloading">Talmodellen hämtas klart. Det här sker bara en gång.</string>
     <string name="first_run_model_needed">OpenRamble behöver sin talmodell för att förstå dig. Den hämtas en gång och fungerar sedan utan internet.</string>
     <string name="first_run_model_line">Talmodell: %1$d av %2$d MB</string>
     <string name="first_run_setup_done_title">Allt är klart</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Slå på tangentbordet OpenRamble Voice, så finns inspelningsknappen överallt där du skriver.</string>
     <string name="first_run_keyboard_step_open">Tryck på knappen nedan. Då öppnas Androids lista över tangentbord.</string>
     <string name="first_run_keyboard_step_turn_on">Slå på OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android varnar för att ett tangentbord kan samla in det du skriver och visar sedan ett meddelande om omstart. OpenRamble skickar ingenting någonstans, så tryck på ”OK” båda gångerna.</string>
+    <string name="first_run_keyboard_step_warning">Android varnar för att tangentbord kan läsa det du skriver. OpenRamble bearbetar ditt tal på den här telefonen.</string>
     <string name="first_run_keyboard_step_back">Kom sedan tillbaka hit.</string>
     <string name="first_run_keyboard_pick_title">Välj det nu</string>
     <string name="first_run_keyboard_pick_body">Tryck på ”%1$s”, välj OpenRamble Voice och prova sedan här.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">Den hör dig.</string>
     <string name="first_run_sign_writing_meaning">Det du säger blir till text.</string>
     <string name="first_run_sign_done_meaning">Orden är på plats.</string>
-    <string name="first_run_sign_needs_you">Behöver dig</string>
-    <string name="first_run_sign_needs_you_meaning">Något väntar på dig.</string>
+    <string name="first_run_sign_needs_you">Åtgärd krävs</string>
+    <string name="first_run_sign_needs_you_meaning">Följ anvisningarna vid symbolen.</string>
     <string name="first_run_replay_note">Du kan när som helst visa introduktionen igen i Inställningar.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

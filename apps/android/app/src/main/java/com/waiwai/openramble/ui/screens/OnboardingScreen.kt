@@ -363,7 +363,7 @@ private fun primaryTitle(step: FirstRunStep, conditions: FirstRunConditions, mic
     when (step) {
         FirstRunStep.WELCOME ->
             if (step.downloadsOnContinue(conditions.model)) {
-                stringResource(R.string.first_run_get_started_size, megabytes)
+                stringResource(R.string.setup_download, megabytes)
             } else {
                 stringResource(R.string.first_run_get_started)
             }
@@ -583,7 +583,7 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
                     if (model is ModelPhase.Absent || model is ModelPhase.Failed) {
                         R.string.first_run_model_needed
                     } else {
-                        R.string.first_run_model_downloading
+                        R.string.setup_note
                     },
                 ),
             )

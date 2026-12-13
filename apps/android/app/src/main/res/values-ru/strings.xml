@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Говорите вместо того, чтобы печатать, в любом приложении на телефоне.</string>
     <string name="first_run_you_say">Вы говорите</string>
     <string name="first_run_it_types">В тексте</string>
-    <string name="first_run_privacy">Голос превращается в текст на этом телефоне. Он никуда не отправляется.</string>
-    <string name="first_run_get_started_size">Начать · %1$d МБ</string>
+    <string name="first_run_privacy">Аудиозаписи остаются на телефоне.</string>
     <string name="first_run_get_started">Начать</string>
-    <string name="first_run_download_note">Один раз скачивает речевую модель, чтобы OpenRamble понимал вас без интернета.</string>
+    <string name="first_run_download_note">Скачайте речевую модель один раз, чтобы диктовать без интернета.</string>
 
     <string name="demo_spoken_clean">Ээ, встретимся во вторник. Отмени последнее. Встретимся в среду.</string>
     <string name="demo_typed_clean">Встретимся в среду.</string>
@@ -169,7 +168,7 @@
     <string name="first_run_task_notifications">Уведомления</string>
     <string name="first_run_mic_title">Сначала микрофон</string>
     <string name="first_run_mic_why">OpenRamble слушает только между двумя нажатиями на кнопку записи.</string>
-    <string name="first_run_android_asks">Android спросит один раз. Выберите «%1$s».</string>
+    <string name="first_run_android_asks">Когда Android запросит доступ, выберите «%1$s».</string>
     <string name="first_run_mic_question">Разрешить приложению OpenRamble записывать аудио?</string>
     <string name="first_run_mic_while_using">При использовании приложения</string>
     <string name="first_run_mic_only_once">Только в этот раз</string>
@@ -184,7 +183,6 @@
     <string name="first_run_notifications_question">Разрешить приложению OpenRamble отправлять уведомления?</string>
     <string name="first_run_notifications_privacy">В уведомлении никогда нет ваших слов.</string>
     <string name="first_run_model_title">Почти готово</string>
-    <string name="first_run_model_downloading">Речевая модель докачивается. Это нужно один раз.</string>
     <string name="first_run_model_needed">Чтобы понимать вас, OpenRamble нужна речевая модель. Она скачивается один раз, а дальше всё работает без интернета.</string>
     <string name="first_run_model_line">Речевая модель: %1$d из %2$d МБ</string>
     <string name="first_run_setup_done_title">Всё настроено</string>
@@ -203,7 +201,7 @@
     <string name="first_run_keyboard_why">Включите клавиатуру OpenRamble Voice, и кнопка записи будет везде, где вы печатаете.</string>
     <string name="first_run_keyboard_step_open">Нажмите кнопку ниже. Откроется список клавиатур Android.</string>
     <string name="first_run_keyboard_step_turn_on">Включите OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android предупредит, что клавиатура может собирать то, что вы печатаете, а затем покажет заметку о перезагрузке. OpenRamble ничего никуда не отправляет, поэтому оба раза нажмите «ОК».</string>
+    <string name="first_run_keyboard_step_warning">Android предупредит, что клавиатуры могут читать вводимый текст. OpenRamble распознаёт речь на этом телефоне.</string>
     <string name="first_run_keyboard_step_back">Затем вернитесь сюда.</string>
     <string name="first_run_keyboard_pick_title">Теперь выберите её</string>
     <string name="first_run_keyboard_pick_body">Нажмите «%1$s», выберите OpenRamble Voice и попробуйте здесь.</string>
@@ -239,8 +237,8 @@
     <string name="first_run_sign_listening_meaning">Слышит вас.</string>
     <string name="first_run_sign_writing_meaning">Речь превращается в текст.</string>
     <string name="first_run_sign_done_meaning">Слова на месте.</string>
-    <string name="first_run_sign_needs_you">Нужны вы</string>
-    <string name="first_run_sign_needs_you_meaning">Что-то ждёт вашего ответа.</string>
+    <string name="first_run_sign_needs_you">Нужно действие</string>
+    <string name="first_run_sign_needs_you_meaning">Подсказка рядом со значком объяснит, что делать.</string>
     <string name="first_run_replay_note">Знакомство можно показать ещё раз в настройках.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

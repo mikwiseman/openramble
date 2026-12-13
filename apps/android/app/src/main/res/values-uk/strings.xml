@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Говоріть, а не друкуйте, у будь-якому додатку на телефоні.</string>
     <string name="first_run_you_say">Ви кажете</string>
     <string name="first_run_it_types">У тексті</string>
-    <string name="first_run_privacy">Ваш голос стає текстом на цьому телефоні. Він нікуди не надсилається.</string>
-    <string name="first_run_get_started_size">Почати · %1$d МБ</string>
+    <string name="first_run_privacy">Ваші записи залишаються на цьому телефоні.</string>
     <string name="first_run_get_started">Почати</string>
-    <string name="first_run_download_note">OpenRamble один раз викачає модель мовлення, щоб розуміти вас без інтернету.</string>
+    <string name="first_run_download_note">Завантажте модель розпізнавання один раз, щоб диктувати без інтернету.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -167,7 +166,7 @@
     <string name="first_run_task_notifications">Сповіщення</string>
     <string name="first_run_mic_title">Спершу мікрофон</string>
     <string name="first_run_mic_why">OpenRamble слухає лише між двома натисканнями кнопки запису.</string>
-    <string name="first_run_android_asks">Android запитає один раз. Виберіть «%1$s».</string>
+    <string name="first_run_android_asks">Коли Android запитає дозвіл, виберіть «%1$s».</string>
     <string name="first_run_mic_question">Дозволити додатку OpenRamble записувати аудіо?</string>
     <string name="first_run_mic_while_using">Коли додаток використовується</string>
     <string name="first_run_mic_only_once">Лише цього разу</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Дозволити додатку OpenRamble надсилати вам сповіщення?</string>
     <string name="first_run_notifications_privacy">Сповіщення ніколи не показує ваших слів.</string>
     <string name="first_run_model_title">Майже готово</string>
-    <string name="first_run_model_downloading">Викачування моделі мовлення завершується. Це відбувається лише раз.</string>
     <string name="first_run_model_needed">Щоб розуміти вас, OpenRamble потрібна модель мовлення. Вона викачується один раз, а далі працює без інтернету.</string>
     <string name="first_run_model_line">Модель мовлення: %1$d з %2$d МБ</string>
     <string name="first_run_setup_done_title">Усе налаштовано</string>
@@ -199,7 +197,7 @@
     <string name="first_run_keyboard_why">Увімкніть клавіатуру OpenRamble Voice, і кнопка запису буде скрізь, де ви друкуєте.</string>
     <string name="first_run_keyboard_step_open">Натисніть кнопку нижче. Відкриється список клавіатур Android.</string>
     <string name="first_run_keyboard_step_turn_on">Увімкніть OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android попередить, що клавіатура може збирати все, що ви вводите, а потім покаже примітку про перезапуск. OpenRamble нічого нікуди не надсилає, тож обидва рази натисніть «OK».</string>
+    <string name="first_run_keyboard_step_warning">Android попередить, що клавіатури можуть читати введений текст. OpenRamble розпізнає мовлення на цьому телефоні.</string>
     <string name="first_run_keyboard_step_back">Потім поверніться сюди.</string>
     <string name="first_run_keyboard_pick_title">Тепер виберіть її</string>
     <string name="first_run_keyboard_pick_body">Натисніть «%1$s», виберіть OpenRamble Voice і спробуйте тут.</string>
@@ -233,8 +231,8 @@
     <string name="first_run_sign_listening_meaning">Чує вас.</string>
     <string name="first_run_sign_writing_meaning">Ваші слова стають текстом.</string>
     <string name="first_run_sign_done_meaning">Слова на місці.</string>
-    <string name="first_run_sign_needs_you">Потрібні ви</string>
-    <string name="first_run_sign_needs_you_meaning">Щось чекає на вас.</string>
+    <string name="first_run_sign_needs_you">Потрібна дія</string>
+    <string name="first_run_sign_needs_you_meaning">Виконайте вказівки поруч із цим значком.</string>
     <string name="first_run_replay_note">Знайомство можна будь-коли показати ще раз у Налаштуваннях.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

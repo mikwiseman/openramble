@@ -151,10 +151,9 @@
     <string name="first_run_subtitle">Govorite namesto tipkanja, v kateri koli aplikaciji na telefonu.</string>
     <string name="first_run_you_say">Vi rečete</string>
     <string name="first_run_it_types">Zapiše se</string>
-    <string name="first_run_privacy">Vaš glas se spremeni v besedilo na tem telefonu. Nikoli se nikamor ne pošlje.</string>
-    <string name="first_run_get_started_size">Začni · %1$d MB</string>
+    <string name="first_run_privacy">Posnetki ostanejo v tem telefonu.</string>
     <string name="first_run_get_started">Začni</string>
-    <string name="first_run_download_note">Enkrat prenese govorni model, da vas OpenRamble razume brez interneta.</string>
+    <string name="first_run_download_note">Enkrat prenesite govorni model, da boste lahko narekovali brez povezave.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -167,7 +166,7 @@
     <string name="first_run_task_notifications">Obvestila</string>
     <string name="first_run_mic_title">Najprej mikrofon</string>
     <string name="first_run_mic_why">OpenRamble posluša samo med prvim in drugim dotikom gumba za snemanje.</string>
-    <string name="first_run_android_asks">Android vpraša samo enkrat. Izberite „%1$s“.</string>
+    <string name="first_run_android_asks">Ko Android vpraša za dovoljenje, izberite »%1$s«.</string>
     <string name="first_run_mic_question">Dovolite aplikaciji OpenRamble snemanje zvoka?</string>
     <string name="first_run_mic_while_using">Med uporabo aplikacije</string>
     <string name="first_run_mic_only_once">Samo tokrat</string>
@@ -182,7 +181,6 @@
     <string name="first_run_notifications_question">Želite aplikaciji OpenRamble dovoliti, da vam pošilja obvestila?</string>
     <string name="first_run_notifications_privacy">Obvestilo nikoli ne prikaže vaših besed.</string>
     <string name="first_run_model_title">Še malo</string>
-    <string name="first_run_model_downloading">Prenos govornega modela se končuje. To se zgodi le enkrat.</string>
     <string name="first_run_model_needed">OpenRamble potrebuje govorni model, da vas razume. Prenese se enkrat, nato deluje brez interneta.</string>
     <string name="first_run_model_line">Govorni model: %1$d od %2$d MB</string>
     <string name="first_run_setup_done_title">Vse je nastavljeno</string>
@@ -199,7 +197,7 @@
     <string name="first_run_keyboard_why">Vklopite tipkovnico OpenRamble Voice in gumb za snemanje bo povsod, kjer tipkate.</string>
     <string name="first_run_keyboard_step_open">Tapnite spodnji gumb. Odpre se seznam tipkovnic v Androidu.</string>
     <string name="first_run_keyboard_step_turn_on">Vklopite OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android opozori, da lahko tipkovnica zbira, kar tipkate, nato pa doda še opombo o vnovičnem zagonu. OpenRamble ničesar nikamor ne pošilja, zato obakrat tapnite „V redu“.</string>
+    <string name="first_run_keyboard_step_warning">Android opozarja, da lahko tipkovnice berejo vneseno besedilo. OpenRamble obdela govor v tem telefonu.</string>
     <string name="first_run_keyboard_step_back">Nato se vrnite sem.</string>
     <string name="first_run_keyboard_pick_title">Zdaj jo izberite</string>
     <string name="first_run_keyboard_pick_body">Tapnite „%1$s“, izberite OpenRamble Voice in jo preizkusite tukaj.</string>
@@ -233,8 +231,8 @@
     <string name="first_run_sign_listening_meaning">Sliši vas.</string>
     <string name="first_run_sign_writing_meaning">Vaš govor postaja besedilo.</string>
     <string name="first_run_sign_done_meaning">Besede so na mestu.</string>
-    <string name="first_run_sign_needs_you">Potrebujem vas</string>
-    <string name="first_run_sign_needs_you_meaning">Nekaj čaka na vas.</string>
+    <string name="first_run_sign_needs_you">Potrebno je dejanje</string>
+    <string name="first_run_sign_needs_you_meaning">Sledite navodilom ob simbolu.</string>
     <string name="first_run_replay_note">Ta uvod si lahko kadar koli znova ogledate v Nastavitvah.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

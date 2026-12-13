@@ -147,10 +147,9 @@
     <string name="first_run_subtitle">Rääkige kirjutamise asemel, igas rakenduses oma telefonis.</string>
     <string name="first_run_you_say">Teie ütlete</string>
     <string name="first_run_it_types">Kirja läheb</string>
-    <string name="first_run_privacy">Teie hääl muutub tekstiks selles telefonis. Seda ei saadeta kunagi kuhugi.</string>
-    <string name="first_run_get_started_size">Alusta · %1$d MB</string>
+    <string name="first_run_privacy">Salvestised jäävad sellesse telefoni.</string>
     <string name="first_run_get_started">Alusta</string>
-    <string name="first_run_download_note">Laadib kõnemudeli ühe korra alla, et OpenRamble mõistaks teid ilma internetita.</string>
+    <string name="first_run_download_note">Laadige kõnemudel üks kord alla, et dikteerida ilma internetita.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -163,7 +162,7 @@
     <string name="first_run_task_notifications">Märguanded</string>
     <string name="first_run_mic_title">Kõigepealt mikrofon</string>
     <string name="first_run_mic_why">OpenRamble kuulab ainult salvestusnupu kahe puudutuse vahel.</string>
-    <string name="first_run_android_asks">Android küsib ühe korra. Valige „%1$s“.</string>
+    <string name="first_run_android_asks">Kui Android küsib luba, valige „%1$s“.</string>
     <string name="first_run_mic_question">Kas lubada rakendusel OpenRamble salvestada heli?</string>
     <string name="first_run_mic_while_using">Rakenduse kasutamise ajal</string>
     <string name="first_run_mic_only_once">Ainult see kord</string>
@@ -178,7 +177,6 @@
     <string name="first_run_notifications_question">Kas lubada rakendusel OpenRamble teile märguandeid saata?</string>
     <string name="first_run_notifications_privacy">Märguanne ei näita kunagi teie sõnu.</string>
     <string name="first_run_model_title">Peaaegu valmis</string>
-    <string name="first_run_model_downloading">Kõnemudeli allalaadimine on lõppemas. See juhtub üks kord.</string>
     <string name="first_run_model_needed">Et teid mõista, vajab OpenRamble kõnemudelit. See laaditakse alla üks kord ja töötab seejärel ilma internetita.</string>
     <string name="first_run_model_line">Kõnemudel: %1$d / %2$d MB</string>
     <string name="first_run_setup_done_title">Kõik on paigas</string>
@@ -195,7 +193,7 @@
     <string name="first_run_keyboard_why">Lülitage sisse klaviatuur OpenRamble Voice ja salvestusnupp on teiega kõikjal, kus kirjutate.</string>
     <string name="first_run_keyboard_step_open">Puudutage allolevat nuppu. Avaneb Androidi klaviatuuride loend.</string>
     <string name="first_run_keyboard_step_turn_on">Lülitage sisse OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android hoiatab, et klaviatuur võib koguda teie sisestatud teksti, ja lisab seejärel märkuse taaskäivitamise kohta. OpenRamble ei saada midagi kuhugi, seega puudutage mõlemal korral „OK“.</string>
+    <string name="first_run_keyboard_step_warning">Android hoiatab, et klaviatuurid võivad lugeda sisestatud teksti. OpenRamble töötleb kõnet selles telefonis.</string>
     <string name="first_run_keyboard_step_back">Seejärel tulge siia tagasi.</string>
     <string name="first_run_keyboard_pick_title">Nüüd valige see</string>
     <string name="first_run_keyboard_pick_body">Puudutage nuppu „%1$s“, valige OpenRamble Voice ja proovige seda siin.</string>
@@ -229,8 +227,8 @@
     <string name="first_run_sign_listening_meaning">Kuuleb teid.</string>
     <string name="first_run_sign_writing_meaning">Teie kõne muutub tekstiks.</string>
     <string name="first_run_sign_done_meaning">Sõnad on kohal.</string>
-    <string name="first_run_sign_needs_you">Vajab teid</string>
-    <string name="first_run_sign_needs_you_meaning">Miski ootab teie järel.</string>
+    <string name="first_run_sign_needs_you">Vajalik toiming</string>
+    <string name="first_run_sign_needs_you_meaning">Järgige sümboli kõrval olevaid juhiseid.</string>
     <string name="first_run_replay_note">Seda tutvustust saab seadetes igal ajal uuesti vaadata.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->

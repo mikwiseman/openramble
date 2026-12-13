@@ -153,10 +153,9 @@
     <string name="first_run_subtitle">Tkellem minflok tittajpja, f\'kull app fuq it-telefon tiegħek.</string>
     <string name="first_run_you_say">Int tgħid</string>
     <string name="first_run_it_types">Hu jikteb</string>
-    <string name="first_run_privacy">Leħnek isir test fuq dan it-telefon. Qatt ma jintbagħat imkien.</string>
-    <string name="first_run_get_started_size">Ibda · %1$d MB</string>
+    <string name="first_run_privacy">Ir-reġistrazzjonijiet jibqgħu fuq dan it-telefon.</string>
     <string name="first_run_get_started">Ibda</string>
-    <string name="first_run_download_note">Iniżżel il-mudell tad-diskors darba biss, biex OpenRamble jifhmek mingħajr internet.</string>
+    <string name="first_run_download_note">Niżżel il-mudell tad-diskors darba biex tiddetta mingħajr internet.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -169,7 +168,7 @@
     <string name="first_run_task_notifications">Notifiki</string>
     <string name="first_run_mic_title">L-ewwel, il-mikrofonu tiegħek</string>
     <string name="first_run_mic_why">OpenRamble jisma\' biss bejn iż-żewġ għafsiet tiegħek fuq il-buttuna tar-reġistrazzjoni.</string>
-    <string name="first_run_android_asks">Android se jistaqsik darba biss. Agħżel “%1$s”.</string>
+    <string name="first_run_android_asks">Meta Android jitolbok permess, agħżel “%1$s”.</string>
     <string name="first_run_mic_question">Allow OpenRamble to record audio?</string>
     <string name="first_run_mic_while_using">While using the app</string>
     <string name="first_run_mic_only_once">Only this time</string>
@@ -184,7 +183,6 @@
     <string name="first_run_notifications_question">Allow OpenRamble to send you notifications?</string>
     <string name="first_run_notifications_privacy">In-notifika qatt ma turi kliemek.</string>
     <string name="first_run_model_title">Kważi wasalna</string>
-    <string name="first_run_model_downloading">Il-mudell tad-diskors qed jispiċċa jitniżżel. Dan jiġri darba biss.</string>
     <string name="first_run_model_needed">OpenRamble jeħtieġ il-mudell tad-diskors tiegħu biex jifhmek. Jitniżżel darba biss, u mbagħad jaħdem mingħajr internet.</string>
     <string name="first_run_model_line">Mudell tad-diskors: %1$d minn %2$d MB</string>
     <string name="first_run_setup_done_title">Kollox imħejji</string>
@@ -201,7 +199,7 @@
     <string name="first_run_keyboard_why">Ixgħel it-tastiera OpenRamble Voice, u l-buttuna tar-reġistrazzjoni tkun hemm kullimkien fejn tittajpja.</string>
     <string name="first_run_keyboard_step_open">Agħfas il-buttuna t\'hawn taħt. Android jiftaħ il-lista tat-tastieri.</string>
     <string name="first_run_keyboard_step_turn_on">Ixgħel OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android iwissik li tastiera tista\' tiġbor dak li tittajpja, imbagħad iżid nota dwar meta terġa\' tixgħel it-telefon. OpenRamble ma jibgħat xejn imkien, għalhekk agħfas “OK” iż-żewġ darbiet.</string>
+    <string name="first_run_keyboard_step_warning">Android iwissik li t-tastieri jistgħu jaqraw dak li tittajpja. OpenRamble jipproċessa d-diskors tiegħek fuq dan it-telefon.</string>
     <string name="first_run_keyboard_step_back">Imbagħad erġa\' lura hawn.</string>
     <string name="first_run_keyboard_pick_title">Issa agħżilha</string>
     <string name="first_run_keyboard_pick_body">Agħfas “%1$s”, agħżel OpenRamble Voice, imbagħad ippruvaha hawn.</string>
@@ -235,8 +233,8 @@
     <string name="first_run_sign_listening_meaning">Qed jismagħk.</string>
     <string name="first_run_sign_writing_meaning">Kliemek qed isir test.</string>
     <string name="first_run_sign_done_meaning">Il-kliem qiegħed f\'postu.</string>
-    <string name="first_run_sign_needs_you">Hemm bżonnok</string>
-    <string name="first_run_sign_needs_you_meaning">Xi ħaġa qed tistenniek.</string>
+    <string name="first_run_sign_needs_you">Jeħtieġ azzjoni</string>
+    <string name="first_run_sign_needs_you_meaning">Segwi l-istruzzjonijiet ħdejn is-simbolu.</string>
     <string name="first_run_replay_note">Tista\' terġa\' tara l-introduzzjoni meta trid, fl-Issettjar.</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
