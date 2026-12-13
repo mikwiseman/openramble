@@ -102,7 +102,7 @@ struct DictationDetail: View {
                     .accessibilityLabel(L10n.tr("Recognize this recording again"))
             }
         } else {
-            Text(L10n.tr("Recording no longer on disk"))
+            Text(L10n.mac("Audio unavailable"))
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.caption)
         }

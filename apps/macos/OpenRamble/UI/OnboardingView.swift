@@ -156,7 +156,7 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(L10n.tr("Talk instead of typing, in any app on your Mac."))
+            Text(L10n.mac("Dictate into any text field on your Mac."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -257,7 +257,7 @@ struct OnboardingView: View {
             } else {
                 OnboardingStepHeader(
                     title: L10n.tr("First, your microphone"),
-                    subtitle: L10n.tr("OpenRamble listens only while you hold your key, or while a recording you started is running.")
+                    subtitle: L10n.mac("OpenRamble uses the microphone while you dictate or record.")
                 )
                 let question = MicrophoneQuestion.current()
                 Spacer(minLength: 24)
@@ -387,7 +387,7 @@ struct OnboardingView: View {
     private var voiceTask: some View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
-                title: L10n.tr("Almost there"),
+                title: L10n.tr("Speech model"),
                 subtitle: isDownloadInMotion
                     ? L10n.tr("The speech model is finishing its download. This happens once.")
                     : L10n.tr("OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.")
@@ -521,7 +521,7 @@ struct OnboardingView: View {
     private var tryIt: some View {
         VStack(spacing: 14) {
             OnboardingStepHeader(
-                title: L10n.tr("Now say something"),
+                title: L10n.tr("Try dictating"),
                 subtitle: L10n.tr("Hold %@, talk, then let go.", state.hotkey.titleInSentence)
             )
 
@@ -709,8 +709,8 @@ struct OnboardingView: View {
     private var tour: some View {
         VStack(spacing: 16) {
             OnboardingStepHeader(
-                title: L10n.tr("And there’s more"),
-                subtitle: L10n.tr("A quick look at the rest. All of it runs on this Mac.")
+                title: L10n.tr("What else it does"),
+                subtitle: L10n.mac("Choose a topic to see how it works.")
             )
 
             HStack(alignment: .top, spacing: 18) {
@@ -877,10 +877,10 @@ struct OnboardingView: View {
         OnboardingTourKeys(
             dictation: state.hotkey.titleInSentence,
             dictationKeyCap: state.hotkey.shortTitle,
-            editSelection: shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E"),
-            recording: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R"),
-            screenRecording: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R"),
-            lastTake: shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V")
+            editSelection: state.editSelectionShortcut?.displayString,
+            recording: state.recordingShortcut?.displayString,
+            screenRecording: state.screenRecordingShortcut?.displayString,
+            lastTake: state.lastTakeShortcut?.displayString
         )
     }
 
@@ -890,7 +890,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
                 title: L10n.tr("You’re all set"),
-                subtitle: L10n.tr("Put the cursor anywhere, hold %@ and talk.", state.hotkey.titleInSentence)
+                subtitle: L10n.mac("Click in a text field. Hold %@, speak, then let go.", state.hotkey.titleInSentence)
             )
 
             Spacer(minLength: 24)
@@ -1093,10 +1093,6 @@ struct OnboardingView: View {
         guard !isDictationBusy else { return }
         onFinish()
         dismiss()
-    }
-
-    private func shortcutLabel(_ shortcut: KeyCombination?, fallback: String) -> String {
-        shortcut?.displayString ?? fallback
     }
 }
 

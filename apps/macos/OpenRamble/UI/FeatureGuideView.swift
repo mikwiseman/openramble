@@ -220,8 +220,8 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "arrow.uturn.backward",
                     title: L10n.tr("Last three takes one click away"),
-                    detail: L10n.tr("Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take.", shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V")),
-                    badge: shortcutLabel(state.lastTakeShortcut, fallback: "⌃⌘V")
+                    detail: state.lastTakeShortcut.map { L10n.tr("Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    badge: state.lastTakeShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -391,15 +391,17 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "wand.and.stars",
                     title: L10n.tr("Rewrite selected text by voice"),
-                    detail: L10n.tr("Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". OpenRamble replaces the selection using Apple's on-device Foundation Models and never sends your text online.", shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E")),
-                    badge: shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E")
+                    detail: state.editSelectionShortcut.map { L10n.tr("Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". OpenRamble replaces the selection using Apple's on-device Foundation Models and never sends your text online.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    badge: state.editSelectionShortcut?.displayString
                 )
-                BlockDivider(inset: 44)
-                GuideFeatureRow(
-                    symbol: "checkmark.seal",
-                    title: L10n.tr("Regular dictation never uses an AI writer"),
-                    detail: L10n.tr("Edit Mode runs only when you press %@. Ordinary dictation always stays Clean Verbatim.", shortcutLabel(state.editSelectionShortcut, fallback: "⌃⌘E"))
-                )
+                if let shortcut = state.editSelectionShortcut {
+                    BlockDivider(inset: 44)
+                    GuideFeatureRow(
+                        symbol: "checkmark.seal",
+                        title: L10n.tr("Regular dictation never uses an AI writer"),
+                        detail: L10n.tr("Edit Mode runs only when you press %@. Ordinary dictation always stays Clean Verbatim.", shortcut.displayString)
+                    )
+                }
             }
             .groupedCardSurface(cornerRadius: 16)
         }
@@ -453,8 +455,8 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "record.circle",
                     title: L10n.tr("Record both sides of a call locally"),
-                    detail: L10n.tr("Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others.", shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R")),
-                    badge: shortcutLabel(state.recordingShortcut, fallback: "⌃⌘R")
+                    detail: state.recordingShortcut.map { L10n.tr("Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    badge: state.recordingShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -474,8 +476,8 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "rectangle.inset.filled",
                     title: L10n.tr("Record your screen with a camera bubble"),
-                    detail: L10n.tr("Press %@ to record a display with optional audio and a movable camera bubble. OpenRamble saves a local MP4 video alongside the audio and transcript with zero uploads.", shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R")),
-                    badge: shortcutLabel(state.screenRecordingShortcut, fallback: "⌃⇧⌘R")
+                    detail: state.screenRecordingShortcut.map { L10n.tr("Press %@ to record a display with optional audio and a movable camera bubble. OpenRamble saves a local MP4 video alongside the audio and transcript with zero uploads.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    badge: state.screenRecordingShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -533,10 +535,6 @@ struct FeatureGuideView: View {
                 )
             }
         }
-    }
-
-    private func shortcutLabel(_ shortcut: KeyCombination?, fallback: String) -> String {
-        shortcut?.displayString ?? fallback
     }
 }
 

@@ -166,11 +166,14 @@ extension View {
     /// A selected row is a soft block with the 3 pt ink bar at its leading
     /// edge, whether or not the window is in front.
     func selectionBlock(_ isSelected: Bool) -> some View {
-        listRowBackground(
-            isSelected
-                ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
-                : nil
-        )
+        // Keep 8 pt clear of the selection bar without shifting a row
+        // when it is selected. Leading follows the sidebar in Hebrew.
+        padding(.leading, 6)
+            .listRowBackground(
+                isSelected
+                    ? SelectionBlock().padding(.horizontal, 10).padding(.vertical, 1)
+                    : nil
+            )
     }
 }
 
@@ -231,8 +234,7 @@ private struct ListPaintsNoSelection: NSViewRepresentable {
     }
 }
 
-/// A dictation in the list: the person's own words, two lines at most, and
-/// under them the time and, when it is kept, the keep tool.
+/// A dictation in the list, with its time and optional pin above the words.
 struct DictationRow: View {
     let entry: HistoryEntry
 
@@ -263,10 +265,15 @@ struct DictationRow: View {
         .help(entry.date.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: L10n.shared.language.locale)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("Dictation"))
-        .accessibilityValue(
-            entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
-                + (entry.isKept ? ", " + L10n.tr("Kept") : "")
-        )
+        .accessibilityValue(accessibilityValue)
+    }
+
+    /// The user is browsing History. Give enough of the sentence to tell
+    /// adjacent takes apart without reading a long transcript on each move.
+    var accessibilityValue: String {
+        let date = entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
+        let words = entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
+        return [words, date, entry.isKept ? L10n.tr("Kept") : nil].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

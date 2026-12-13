@@ -420,6 +420,23 @@ final class OnboardingStepTests: XCTestCase {
         }
     }
 
+    func testClearedShortcutsLeadToSettingsInsteadOfShowingInactiveKeys() {
+        var cleared = keys
+        cleared.editSelection = nil
+        cleared.recording = nil
+        cleared.screenRecording = nil
+        cleared.lastTake = nil
+        for language in AppLanguage.allCases {
+            for topic in [OnboardingTourTopic.calls, .screen, .history, .editByVoice] {
+                let hint = topic.detail(cleared, language: language)
+                XCTAssertTrue(hint.contains(L10n.tr("Shortcuts", language: language)), "\(language) \(topic)")
+                XCTAssertTrue(hint.contains(language.isRightToLeft ? "←" : "→"))
+                XCTAssertFalse(hint.contains("KEY-"))
+                XCTAssertFalse(hint.contains("%@"))
+            }
+        }
+    }
+
     /// "Send it" and "scratch that" are spoken commands, and those exist for
     /// English and Russian speech only. The tour says so by not saying it.
     func testTheTourPromisesSpokenCommandsOnlyWhereTheyExist() {

@@ -584,7 +584,7 @@ private struct FlowRows: Layout {
 
 /// Selected text, the shortcut, and what to say to it.
 private struct EditByVoiceScene: View {
-    let shortcut: String
+    let shortcut: String?
 
     var body: some View {
         SceneBlock {
@@ -602,7 +602,7 @@ private struct EditByVoiceScene: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    KeyCap(title: shortcut, size: .large)
+                    if let shortcut { KeyCap(title: shortcut, size: .large) }
                     HStack(spacing: 8) {
                         LiveDemoSkyline()
                         Text(L10n.tr("“Make it shorter.”"))
@@ -897,7 +897,7 @@ struct FileImportPreviewCanvas: View {
 
 /// A search, and what it found: dictations, a call, a screen recording.
 private struct HistoryScene: View {
-    let lastTake: String
+    let lastTake: String?
 
     var body: some View {
         SceneBlock {
@@ -923,13 +923,15 @@ private struct HistoryScene: View {
                 row(symbol: "person.2", widths: [90, 110])
                 row(symbol: "display", widths: [140, 40])
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    ToolIcon(symbol: "doc.on.clipboard", size: 14)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                    KeyCap(title: lastTake)
+                if let lastTake {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        ToolIcon(symbol: "doc.on.clipboard", size: 14)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                        KeyCap(title: lastTake)
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
         }
         .accessibilityHidden(true)

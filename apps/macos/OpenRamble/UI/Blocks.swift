@@ -664,6 +664,7 @@ struct BlockSwitcher<Option: Hashable>: View {
     let options: [Option]
     @Binding var selection: Option
     let title: (Option) -> String
+    var segmentPadding: CGFloat = Bauspiel.Size.segmentPadding
     var onChoose: () -> Void = {}
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -686,7 +687,7 @@ struct BlockSwitcher<Option: Hashable>: View {
                         .foregroundStyle(isEnabled && chosen ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.horizontal, Bauspiel.Size.segmentPadding)
+                        .padding(.horizontal, segmentPadding)
                         .frame(height: Bauspiel.Size.segment)
                         .background {
                             if chosen {

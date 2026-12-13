@@ -14,7 +14,7 @@ struct RecordingsPlaceholder: Equatable {
     static var emptyLibrary: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "mic",
         title: L10n.tr("Nothing said yet"),
-        detail: L10n.tr("Drop any audio or video file into History. Click a word to hear that moment.")
+        detail: L10n.mac("Your text and audio are saved on this Mac.")
     ) }
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
@@ -27,7 +27,7 @@ struct RecordingsPlaceholder: Equatable {
     static var nothingFound: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "magnifyingglass",
         title: L10n.tr("Nothing found"),
-        detail: L10n.tr("No dictation or recording matches.")
+        detail: L10n.mac("Try another search or filter.")
     ) }
 
     static var listening: RecordingsPlaceholder { RecordingsPlaceholder(

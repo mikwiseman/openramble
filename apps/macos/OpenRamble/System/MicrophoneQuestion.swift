@@ -25,9 +25,9 @@ struct MicrophoneQuestion: Equatable, Sendable {
 
     static func own(appName: String, language: AppLanguage? = nil) -> MicrophoneQuestion {
         MicrophoneQuestion(
-            question: L10n.tr("Allow “%@” to access your microphone?", appName, language: language),
-            allow: L10n.tr("Allow", language: language),
-            deny: L10n.tr("Don’t Allow", language: language),
+            question: L10n.mac("Allow “%@” to access your microphone?", appName, language: language),
+            allow: L10n.mac("Allow", language: language),
+            deny: L10n.mac("Don’t Allow", language: language),
             isRightToLeft: (language ?? L10n.shared.language).isRightToLeft
         )
     }

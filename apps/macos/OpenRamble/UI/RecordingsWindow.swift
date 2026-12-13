@@ -43,9 +43,7 @@ struct RecordingsWindow: View {
             )
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
-                    BlockSwitcher(options: LibraryScope.allCases, selection: $scope, title: \.title)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(L10n.tr("Show"))
+                    LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
@@ -448,6 +446,26 @@ struct ImportDropOverlay: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// In a 248 pt sidebar, longer translations still need room for all three
+/// choices. Use the same labels and reduce padding before using a menu.
+struct LibraryScopePicker: View {
+    @Binding var selection: LibraryScope
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            BlockSwitcher(options: LibraryScope.allCases, selection: $selection, title: \.title)
+            BlockSwitcher(options: LibraryScope.allCases, selection: $selection, title: \.title, segmentPadding: 4)
+            Picker(L10n.tr("Show"), selection: $selection) {
+                ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Show"))
     }
 }
 
