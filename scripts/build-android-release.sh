@@ -44,6 +44,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 AAB="$ROOT/apps/android/app/build/outputs/bundle/release/app-release.aab"
 APK="$ROOT/apps/android/app/build/outputs/apk/release/app-release.apk"
 
-jarsigner -verify -strict "$AAB" >/dev/null
+# Play upload certificates are self-signed. Verify against the expected
+# keystore alias rather than the JDK's public CA list.
+jarsigner -verify -strict -keystore "$KEYSTORE" -storepass:file "$PASS_FILE" "$AAB" "$ALIAS" >/dev/null
 echo "✓ Signed AAB verified: $AAB ($(du -h "$AAB" | awk '{print $1}'))"
 echo "✓ Signed APK ready:    $APK ($(du -h "$APK" | awk '{print $1}'))"
