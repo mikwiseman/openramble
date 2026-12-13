@@ -708,7 +708,17 @@ final class OnboardingStepTests: XCTestCase {
     /// unless they say otherwise, and the mark in the window has to be the one
     /// on the Dock.
     func testTheMarkIsTheSameInEveryLanguage() {
-        XCTAssertEqual(BrandMarkShape(part: .voice).layoutDirectionBehavior, .fixed)
-        XCTAssertEqual(BrandMarkShape(part: .words).layoutDirectionBehavior, .fixed)
+        let rect = CGRect(x: 0, y: 0, width: 16, height: 16)
+        for (index, height) in Skyline.peak.enumerated() {
+            let bar = BrandMarkShape(column: index, height: CGFloat(height))
+            XCTAssertEqual(bar.layoutDirectionBehavior, .fixed)
+            let bounds = bar.path(in: rect).boundingRect
+            XCTAssertEqual(bounds.minX, CGFloat(index * 6))
+            XCTAssertEqual(bounds.maxY, 16)
+            XCTAssertEqual(bounds.width, 4)
+            XCTAssertEqual(bounds.height, CGFloat(height * 2))
+            let listening = BrandMarkShape(column: index, height: CGFloat(height), centered: true)
+            XCTAssertEqual(listening.path(in: rect).boundingRect.midY, 8)
+        }
     }
 }

@@ -226,7 +226,7 @@ struct OnboardingView: View {
             if task == .microphone || task == .typing, let line = modelCard.setupLine {
                 HStack(spacing: 8) {
                     if isDownloadInMotion {
-                        WritingDots(dot: 5)
+                        WritingSign()
                     }
                     Text(line)
                         .bauspiel(Bauspiel.Typography.note)
@@ -341,7 +341,7 @@ struct OnboardingView: View {
         case .waitingForSettings:
             VStack(spacing: 4) {
                 HStack(spacing: 8) {
-                    WritingDots(dot: 5)
+                    WritingSign()
                     Text(L10n.tr("Waiting for you in System Settings"))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -528,7 +528,7 @@ struct OnboardingView: View {
             if let line = modelCard.setupLine {
                 HStack(spacing: 8) {
                     if state.isPreparingEngine {
-                        WritingDots(dot: 5)
+                        WritingSign()
                     }
                     Text(line)
                         .bauspiel(Bauspiel.Typography.note)
@@ -583,14 +583,14 @@ struct OnboardingView: View {
                     LabelText(L10n.mac("Dictation works"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else if isListening {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.65)
+                    LiveDemoSkyline()
                     LabelText(
                         state.isHandsFreeActive ? L10n.tr("Hands-free · press key to finish") : L10n.tr("Listening"),
                         role: Bauspiel.Typography.smallLabel
                     )
                     .foregroundStyle(Bauspiel.Palette.ink)
                 } else if state.dictationState == .transcribing {
-                    WritingDots(dot: 5)
+                    WritingSign()
                     LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else {

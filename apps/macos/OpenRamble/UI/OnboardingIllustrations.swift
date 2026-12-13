@@ -135,17 +135,15 @@ struct WelcomeDemoStage: View {
         HStack(spacing: 10) {
             switch shown {
             case .rest:
-                SkylineSign(levels: Skyline.rest, colour: Bauspiel.Palette.soft3, rests: true)
-                    .scaleEffect(0.75)
-                    .frame(width: 28, height: 18)
+                BrandMarkGlyph(size: 16)
                 LabelText(L10n.tr("Ready"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.grey)
             case .listening:
-                LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                LiveDemoSkyline()
                 LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
             case .writing:
-                WritingDots(dot: 6)
+                WritingSign()
                 LabelText(L10n.mac("Writing"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
             case .done:
@@ -184,35 +182,17 @@ struct WelcomeDemoStage: View {
     }
 }
 
-/// Gentle animated Bauspiel skyline for interactive onboarding previews.
-/// Honors Reduce Motion with a calm static waveform.
+/// A short sample for the tutorial. Real takes use the input meter.
 struct LiveDemoSkyline: View {
-    let active: Bool
-    let color: Color
-    var scale: CGFloat = 0.72
+    var size: CGFloat = 16
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if reduceMotion || !active {
-            SkylineSign(
-                levels: active ? [2, 4, 5, 3, 2] : Skyline.rest,
-                colour: color,
-                rests: !active
-            )
-            .scaleEffect(scale)
-            .frame(width: 40 * scale, height: 24 * scale)
-        } else {
-            TimelineView(.animation(minimumInterval: 0.14)) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                let levels = (0..<5).map { col -> Int in
-                    let wave = 0.5 + 0.5 * sin(t * 5.2 + Double(col) * 1.15)
-                    return min(5, max(1, 1 + Int((wave * 4).rounded())))
-                }
-                SkylineSign(levels: levels, colour: color)
-                    .scaleEffect(scale)
-                    .frame(width: 40 * scale, height: 24 * scale)
-            }
+        TimelineView(.animation(minimumInterval: 0.18, paused: reduceMotion)) { timeline in
+            let sample = abs(sin(timeline.date.timeIntervalSinceReferenceDate * 4))
+            let levels = Skyline.peak.map { 2 + Int((sample * Double($0 - 2)).rounded()) }
+            BrandMarkGlyph(size: size, pose: .listening, levels: levels, ink: Bauspiel.Palette.live)
         }
     }
 }
@@ -469,7 +449,7 @@ private struct HandsFreeScene: View {
         SceneBlock {
             VStack(spacing: 18) {
                 HStack(spacing: 10) {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red)
+                    LiveDemoSkyline()
                     Text("0:42")
                         .bauspiel(Bauspiel.Typography.timer)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -612,7 +592,7 @@ private struct EditByVoiceScene: View {
                         ForEach([1.0, 0.86, 0.6], id: \.self) { part in
                             GeometryReader { proxy in
                                 RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
-                                    .fill(Bauspiel.Palette.blue.opacity(0.28))
+                                    .fill(Bauspiel.Palette.ink.opacity(0.14))
                                     .frame(width: proxy.size.width * part)
                             }
                             .frame(height: 10)
@@ -622,7 +602,7 @@ private struct EditByVoiceScene: View {
                 HStack(spacing: 10) {
                     KeyCap(title: shortcut, size: .large)
                     HStack(spacing: 8) {
-                        LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                        LiveDemoSkyline()
                         Text(L10n.tr("“Make it shorter.”"))
                             .bauspiel(Bauspiel.Typography.wordsSmall)
                             .foregroundStyle(Bauspiel.Palette.ink)
@@ -659,7 +639,7 @@ struct MeetingsPreviewCanvas: View {
                         .bauspiel(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
-                    miniLevelBars(heights: [4, 9, 12, 7, 5], color: Bauspiel.Palette.red)
+                    BrandMarkGlyph(size: 12, pose: .listening, ink: Bauspiel.Palette.live)
                 }
                 HStack(spacing: 5) {
                     Text(L10n.tr("Others"))
@@ -1000,7 +980,7 @@ private struct TerminalScene: View {
                 .environment(\.layoutDirection, .leftToRight)
 
                 HStack(spacing: 8) {
-                    LiveDemoSkyline(active: true, color: Bauspiel.Palette.red, scale: 0.6)
+                    LiveDemoSkyline()
                     Text(OnboardingDemo.cleansUp() ? L10n.tr("“Git status. Send it.”") : "“Git status.”")
                         .bauspiel(Bauspiel.Typography.wordsSmall)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -1037,7 +1017,7 @@ struct OnboardingAIConnectButton: View {
                 connect()
             } label: {
                 if isWorking {
-                    WritingDots()
+                    WritingSign()
                 } else {
                     ToolLabel(
                         snapshot.isConnected ? L10n.tr("Connected") : L10n.tr("Set Up Automatically"),

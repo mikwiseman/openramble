@@ -48,7 +48,7 @@ struct AIWorkflowSettings: View {
                             connectAll()
                         } label: {
                             if isWorking {
-                                WritingDots()
+                                WritingSign()
                             } else {
                                 Text(snapshot.isConnected ? L10n.tr("Reconnect") : L10n.tr("Set Up Automatically"))
                                     .fixedSize(horizontal: true, vertical: false)
@@ -176,7 +176,7 @@ struct AIWorkflowSettings: View {
                         } label: {
                             if isTestingPublish {
                                 HStack(spacing: 6) {
-                                    WritingDots()
+                                    WritingSign()
                                     LabelText(L10n.tr("Publishing latest"))
                                 }
                             } else {
@@ -350,7 +350,7 @@ struct AIQuickConnectRow: View {
                     }
                 } label: {
                     if isWorking {
-                        WritingDots()
+                        WritingSign()
                     } else {
                         ToolLabel(
                             snapshot.isConnected ? L10n.tr("Connected to AI apps") : L10n.tr("Set Up Automatically"),

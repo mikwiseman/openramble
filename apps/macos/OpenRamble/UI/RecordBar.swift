@@ -21,7 +21,7 @@ struct RecordBar: View {
         HStack(alignment: .center, spacing: 12) {
             HStack(spacing: 12) {
                 if state.meetingState == .stopping {
-                    WritingDots()
+                    WritingSign()
                 } else {
                     StateGlyphView(glyph: state.meetingState == .recording ? .listening : .silent, size: 20)
                 }

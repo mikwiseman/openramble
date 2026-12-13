@@ -304,7 +304,7 @@ struct ImportStatusLine: View {
             if let fraction {
                 BlockProgress(fraction: fraction)
             } else {
-                WritingDots()
+                WritingSign()
             }
             Text(text)
                 .font(.detail.weight(.medium))

@@ -7,13 +7,9 @@ import Foundation
 /// window of its own at that moment. Therefore its contents are collected as a
 /// separate type and checked by the state table, not by looking at the screen.
 ///
-/// A take has one shape from key-down to text: the capsule with a sign and a
-/// clock, and no words. Its job is to show that dictation is working without
-/// asking to be read. The sign carries the state: the five-column voice sign
-/// lying grey while the microphone starts, moving in red while it records,
-/// grey again after release, three blue dots while the words are written
-/// down. Colour only confirms it. Most takes finish inside half a second of
-/// release, so a word appears only when a state outlasts that.
+/// A take has one compact shape. The listening label and three bars
+/// appear together when the microphone opens. Short waits at either
+/// end of the take use only a mark, without a flash of text.
 ///
 /// When the words cannot land the capsule grows into a panel to hold them, in
 /// full, with the reason and the one action that works now. See `WaitingWords`.
@@ -51,19 +47,12 @@ struct OverlayContent: Equatable {
         /// here, so no colour announces work that is over before it could be
         /// read.
         case closed
-        /// Grey resting row: the microphone has closed and the speech model
-        /// is still loading. Nothing is being written yet, and blue means
-        /// writing, so the wait wears no colour.
+        /// The speech model is still loading.
         case loading
-        /// Three blue dots: the words are being written down, and it is
-        /// taking a while.
+        /// Writing has outlasted the short wait.
         case working
 
         var colorRole: StatusColorRole? { glyph.colorRole }
-
-        /// The voice sign lies flat on the capsule's axis: no sound has
-        /// arrived yet, or the take waits for the model.
-        var rests: Bool { self == .starting || self == .loading }
 
         /// The sign this state wears.
         var glyph: StateGlyph {
@@ -76,8 +65,7 @@ struct OverlayContent: Equatable {
         }
     }
 
-    /// Words on the capsule, or `nil` while the take's sign says enough. A
-    /// label is already lowercase; a sentence keeps its case.
+    /// Words on the capsule, or `nil` during brief waits.
     var title: String?
     /// Notices only.
     var tone: Tone?
@@ -102,7 +90,7 @@ struct OverlayContent: Equatable {
     /// past 10:00 with zero cap.
     var elapsedTimer: String?
 
-    /// Takes shorter than or equal to this stay visually minimal (voice sign only);
+    /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
     static let elapsedTimerThreshold: TimeInterval = 10
 
@@ -257,6 +245,7 @@ struct OverlayContent: Equatable {
                 // reads it on demand: said aloud it would be said into the
                 // open microphone.
                 return OverlayContent(
+                    title: L10n.tr("Listening"),
                     mark: .handsFree,
                     accessibilityLabel: L10n.tr(
                         "Recording hands-free, %@. Press %@ to finish.",
@@ -269,6 +258,7 @@ struct OverlayContent: Equatable {
                 )
             }
             return OverlayContent(
+                title: L10n.tr("Listening"),
                 mark: .recording,
                 accessibilityLabel: L10n.tr("Recording, %@.", String(describing: spokenDuration)),
                 // The main cue throughout the application: without it, a blind
