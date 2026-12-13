@@ -4631,7 +4631,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grafia pretendida"
+            "value" : "Grafia desejada"
           }
         },
         "ro" : {
@@ -8795,7 +8795,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha como escrever os nomes e que frases se transformam em texto ou ligações."
+            "value" : "Escolha a grafia dos nomes e as frases que viram textos ou links."
           }
         },
         "ro" : {
@@ -20055,7 +20055,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe mensagens longas como ficheiros .txt para manter o texto completo."
+            "value" : "Compartilhe mensagens longas como arquivos .txt para manter o texto completo."
           }
         },
         "ro" : {
@@ -31158,7 +31158,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarde nomes e termos com a grafia que preferir."
+            "value" : "Salve nomes e termos com a grafia que preferir."
           }
         },
         "ro" : {
@@ -33930,7 +33930,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gravação guardada."
+            "value" : "Gravação salva."
           }
         },
         "ro" : {
@@ -40878,7 +40878,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A voz está a ser convertida em texto."
+            "value" : "Sua voz está sendo convertida em texto."
           }
         },
         "ro" : {
