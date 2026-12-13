@@ -26,7 +26,7 @@ ANDROID_KT = ROOT / "apps/android/app/src/main/java/com/waiwai/openramble/ui/the
 
 BANNER = "Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit."
 
-# The iPhone's Dynamic Type sizes at the default setting. A text-face role is the
+# The iPhone's Dynamic Type sizes at the default setting. A system role uses the
 # system font at its text style, so its size must be that style's own.
 IOS_TEXT_STYLE_SIZE = {
     "largeTitle": 34, "title": 28, "title2": 22, "title3": 20, "headline": 17, "body": 17,
@@ -181,8 +181,8 @@ enum Bauspiel {{
     # type
     faces = tokens["type"]["faces"]
     label = faces["label"]
-    text = faces["text"]["iphone"]
-    text_faces = "" if text is None else f"""        /// {text["family"]} Light, the text face: one family for the app's words and the person's.
+    text = faces["text"]
+    text_faces = f"""        /// {text["family"]} Light, the text face: one family for the app's words and the person's.
         static let textFace = "{text["postscript"]}"
         /// {text["family"]} Medium: the text face when Bold Text is on.
         static let textFaceBoldText = "{text["postscriptBoldText"]}"
@@ -195,7 +195,7 @@ enum Bauspiel {{
         static let labelFaceBoldText = "{label["postscriptBoldText"]}"
 {text_faces}
         struct Role: Sendable {{
-            enum Face: Sendable {{ case label, text }}
+            enum Face: Sendable {{ case label, text, system }}
 
             let face: Face
             /// Points.
@@ -217,6 +217,7 @@ enum Bauspiel {{
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label: .custom(boldText ? Typography.labelFaceBoldText : Typography.labelFace, size: size)
+                case .system: .system(size: size)
                 case .text: .custom(boldText ? Typography.textFaceBoldText : Typography.textFace, size: size)
                 }
                 return tabular ? font.monospacedDigit() : font
@@ -226,7 +227,7 @@ enum Bauspiel {{
         body = """
             /// The font, scaled with Dynamic Type. `boldText` is
             /// `legibilityWeight == .bold`: the label face turns Bold, and the
-            /// text face BOLD_TEXT.
+            /// text face turns Medium.
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
                 case .label:
@@ -234,21 +235,22 @@ enum Bauspiel {{
                         boldText ? Typography.labelFaceBoldText : Typography.labelFace,
                         size: size, relativeTo: textStyle
                     )
-                case .text:TEXT_CASE
-                }
-                return tabular ? font.monospacedDigit() : font
-            }
-""".replace("TEXT_CASE", " .system(textStyle)" if text is None else """
+                case .system: .system(textStyle)
+                case .text:
                     .custom(
                         boldText ? Typography.textFaceBoldText : Typography.textFace,
                         size: size, relativeTo: textStyle
-                    )""").replace("BOLD_TEXT", "follows Bold Text by itself" if text is None else "turns Medium")
+                    )
+                }
+                return tabular ? font.monospacedDigit() : font
+            }
+"""
     w(body)
     w("        }\n\n")
     key = "mac" if mac else "iphone"
     for name, role in entries(tokens["type"]["roles"]):
         size, line, tracking = role[key]
-        if not mac and role["face"] == "text" and IOS_TEXT_STYLE_SIZE[role["textStyle"]] != size:
+        if not mac and role["face"] == "system" and IOS_TEXT_STYLE_SIZE[role["textStyle"]] != size:
             raise SystemExit(f"type role {name}: the iPhone's {role['textStyle']} is "
                              f"{IOS_TEXT_STYLE_SIZE[role['textStyle']]}, not {size}")
         args = [f"face: .{role['face']}", f"size: {number(size)}", f"lineHeight: {number(line)}",
@@ -294,7 +296,7 @@ def css(tokens: dict) -> str:
     w = out.append
     colours = entries(tokens["colour"])
     label = tokens["type"]["faces"]["label"]
-    reading = tokens["type"]["faces"]["text"]["iphone"]
+    reading = tokens["type"]["faces"]["text"]
 
     w(f"""/* {BANNER}
  *
@@ -347,7 +349,7 @@ def css(tokens: dict) -> str:
         w(f"  --line-{kebab(name)}: {number(l['value'])}px;\n")
 
     w("\n  /* faces */\n")
-    for face in ("label", "text"):
+    for face in ("label", "text", "system"):
         f = tokens["type"]["faces"][face]
         w(f"  --{f['css']}: {f['stack']};\n")
 
@@ -468,7 +470,7 @@ data class BauspielPalette(
     w("    }\n\n")
 
     w("""    object Typography {
-        enum class Face { Label, Text }
+        enum class Face { Label, Text, System }
 
         @Immutable
         data class Role(
@@ -482,7 +484,7 @@ data class BauspielPalette(
 """)
     for name, role in entries(tokens["type"]["roles"]):
         size, line, tracking = role["iphone"]
-        face_enum = "Face.Label" if role["face"] == "label" else "Face.Text"
+        face_enum = "Face." + role["face"].capitalize()
         tab = "true" if role.get("tabular") else "false"
         w(
             f"        val {name} = Role({face_enum}, {number(size)}.sp, {number(line)}.sp, "

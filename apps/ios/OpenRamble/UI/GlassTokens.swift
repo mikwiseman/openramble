@@ -176,7 +176,7 @@ enum Bauspiel {
         static let textFaceBoldText = "GeologicaBauspiel-Medium"
 
         struct Role: Sendable {
-            enum Face: Sendable { case label, text }
+            enum Face: Sendable { case label, text, system }
 
             let face: Face
             /// Points.
@@ -200,6 +200,7 @@ enum Bauspiel {
                         boldText ? Typography.labelFaceBoldText : Typography.labelFace,
                         size: size, relativeTo: textStyle
                     )
+                case .system: .system(textStyle)
                 case .text:
                     .custom(
                         boldText ? Typography.textFaceBoldText : Typography.textFace,
@@ -211,9 +212,9 @@ enum Bauspiel {
         }
 
         /// Say anything.
-        static let display = Role(face: .label, size: 40, lineHeight: 42, tracking: -0.02, tabular: false, textStyle: .largeTitle)
+        static let display = Role(face: .text, size: 40, lineHeight: 42, tracking: -0.02, tabular: false, textStyle: .largeTitle)
         /// Your words.
-        static let title = Role(face: .label, size: 28, lineHeight: 32, tracking: -0.02, tabular: false, textStyle: .title)
+        static let title = Role(face: .text, size: 28, lineHeight: 32, tracking: -0.02, tabular: false, textStyle: .title)
         /// This week.
         static let heading = Role(face: .label, size: 20, lineHeight: 24, tracking: 0, tabular: false, textStyle: .title3)
         /// A button's word.
@@ -231,11 +232,11 @@ enum Bauspiel {
         /// Words, long takes and transcripts.
         static let wordsSmall = Role(face: .text, size: 17, lineHeight: 26, tracking: 0, tabular: false, textStyle: .body)
         /// A field's text, a pop-up's value, a list row, the needs-you sentence.
-        static let body = Role(face: .text, size: 17, lineHeight: 22, tracking: 0, tabular: false, textStyle: .body)
+        static let body = Role(face: .system, size: 17, lineHeight: 22, tracking: 0, tabular: false, textStyle: .body)
         /// The app's sentences, in grey.
-        static let note = Role(face: .text, size: 15, lineHeight: 20, tracking: 0, tabular: false, textStyle: .subheadline)
+        static let note = Role(face: .system, size: 15, lineHeight: 20, tracking: 0, tabular: false, textStyle: .subheadline)
         /// Times, sizes, counts, in grey, tabular.
-        static let meta = Role(face: .text, size: 13, lineHeight: 18, tracking: 0, tabular: true, textStyle: .footnote)
+        static let meta = Role(face: .system, size: 13, lineHeight: 18, tracking: 0, tabular: true, textStyle: .footnote)
     }
 
     /// Short and physical: no single move is longer than 300 ms. Under Reduce
@@ -243,7 +244,7 @@ enum Bauspiel {
     /// cross-fade in `Seconds.crossFade`, and the writing dots pulse in place.
     enum Motion {
         /// A block goes down: 1 pt for a flat block, its rim for record, stop and the key cap.
-        static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: 0.12)
+        static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: 0.09)
         /// And comes back.
         static let release = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.15)
         /// A fill changing under the pointer.
@@ -261,7 +262,7 @@ enum Bauspiel {
 
         /// Every duration, in seconds, for timers and for animations built by hand.
         enum Seconds {
-            static let press: TimeInterval = 0.12
+            static let press: TimeInterval = 0.09
             static let release: TimeInterval = 0.15
             static let quick: TimeInterval = 0.18
             static let slide: TimeInterval = 0.15

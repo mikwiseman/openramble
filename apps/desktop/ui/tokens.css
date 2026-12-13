@@ -91,12 +91,13 @@
   /* faces */
   --face: 'Geologica Bauspiel', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   --text: 'Geologica Bauspiel', system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', 'Adwaita Sans', 'Cantarell', sans-serif;
+  --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* type: `font: var(--t-label)` and `letter-spacing: var(--t-label-tracking)`.
      rem, so text follows the system's text size. */
-  --t-display: 500 1.8125rem/1.1379 var(--face);
+  --t-display: 300 1.8125rem/1.1379 var(--text);
   --t-display-tracking: -0.02em;
-  --t-title: 500 1.4375rem/1.1739 var(--face);
+  --t-title: 300 1.4375rem/1.1739 var(--text);
   --t-title-tracking: 0em;
   --t-head: 500 1rem/1.3125 var(--face);
   --t-head-tracking: 0em;
@@ -114,11 +115,11 @@
   --t-words-tracking: 0em;
   --t-words-s: 300 1rem/1.5 var(--text);
   --t-words-s-tracking: 0em;
-  --t-body: 300 0.875rem/1.2143 var(--text);
+  --t-body: 400 0.875rem/1.2143 var(--system);
   --t-body-tracking: 0em;
-  --t-note: 300 0.8125rem/1.3077 var(--text);
+  --t-note: 400 0.8125rem/1.3077 var(--system);
   --t-note-tracking: 0em;
-  --t-meta: 300 0.75rem/1.25 var(--text);
+  --t-meta: 400 0.75rem/1.25 var(--system);
   --t-meta-tracking: 0em;
 
   /* size, Windows */
@@ -161,7 +162,7 @@
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-colour: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --press: 120ms;
+  --press: 90ms;
   --release: 150ms;
   --quick: 180ms;
   --slide: 150ms;

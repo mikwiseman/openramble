@@ -229,7 +229,7 @@ object Bauspiel {
     }
 
     object Typography {
-        enum class Face { Label, Text }
+        enum class Face { Label, Text, System }
 
         @Immutable
         data class Role(
@@ -240,8 +240,8 @@ object Bauspiel {
             val tabular: Boolean,
         )
 
-        val display = Role(Face.Label, 40.sp, 42.sp, -0.02f, false)
-        val title = Role(Face.Label, 28.sp, 32.sp, -0.02f, false)
+        val display = Role(Face.Text, 40.sp, 42.sp, -0.02f, false)
+        val title = Role(Face.Text, 28.sp, 32.sp, -0.02f, false)
         val heading = Role(Face.Label, 20.sp, 24.sp, 0f, false)
         val label = Role(Face.Label, 17.sp, 22.sp, 0f, false)
         val labelCompact = Role(Face.Label, 15.sp, 20.sp, 0f, false)
@@ -250,9 +250,9 @@ object Bauspiel {
         val wordsLarge = Role(Face.Text, 28.sp, 36.sp, 0f, false)
         val words = Role(Face.Text, 20.sp, 28.sp, 0f, false)
         val wordsSmall = Role(Face.Text, 17.sp, 26.sp, 0f, false)
-        val body = Role(Face.Text, 17.sp, 22.sp, 0f, false)
-        val note = Role(Face.Text, 15.sp, 20.sp, 0f, false)
-        val meta = Role(Face.Text, 13.sp, 18.sp, 0f, true)
+        val body = Role(Face.System, 17.sp, 22.sp, 0f, false)
+        val note = Role(Face.System, 15.sp, 20.sp, 0f, false)
+        val meta = Role(Face.System, 13.sp, 18.sp, 0f, true)
     }
 
     object Motion {
@@ -264,7 +264,7 @@ object Bauspiel {
         }
 
         object Ms {
-            const val press: Int = 120
+            const val press: Int = 90
             const val release: Int = 150
             const val quick: Int = 180
             const val slide: Int = 150
