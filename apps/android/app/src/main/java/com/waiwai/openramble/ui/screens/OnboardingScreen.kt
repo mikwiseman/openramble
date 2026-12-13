@@ -504,22 +504,25 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
 
     // What setup needs, and how far it has come.
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
         SetupTask.shown(conditions).forEach { task ->
             val done = task.isDone(conditions)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (done) {
-                    SignView(BauspielSign.DONE, size = 14.dp)
-                } else {
-                    Box(
-                        Modifier
-                            .size(10.dp)
-                            .clip(RoundedCornerShape(Bauspiel.Radius.small))
-                            .background(if (task == current) palette.ink else palette.soft3),
-                    )
+                // Leave room for the check so finishing a step never reflows the header.
+                Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                    if (done) {
+                        SignView(BauspielSign.DONE, size = 14.dp)
+                    } else {
+                        Box(
+                            Modifier
+                                .size(10.dp)
+                                .clip(RoundedCornerShape(Bauspiel.Radius.small))
+                                .background(if (task == current) palette.ink else palette.soft3),
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
