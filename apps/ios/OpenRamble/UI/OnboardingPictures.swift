@@ -10,154 +10,75 @@ private typealias Palette = Bauspiel.Palette
 
 // MARK: - The demo on the first screen
 
-/// A take, playing by itself: the block pressed, the words heard, written, done.
+/// Show the complete correction from the first frame. The only movement
+/// is a single pass of darker ink over what the speaker says.
 struct WelcomeDemoStage: View {
-    enum Phase: Equatable { case listening, writing, done }
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: Phase = .done
-    @State private var heardWords = 0
+    @State private var emphasis: Int?
 
-    private var spokenWords: [String] { IOSOnboardingDemo.spoken().split(separator: " ").map(String.init) }
-    /// Reduce Motion shows where the loop ends: everything said, everything typed.
-    private var shown: Phase { reduceMotion ? .done : phase }
-
-    var body: some View {
-        VStack(spacing: 16) {
-            DemoNote(
-                spoken: spokenSoFar,
-                spokenFull: IOSOnboardingDemo.spoken(),
-                typed: shown == .done ? IOSOnboardingDemo.typed() : "",
-                typedFull: IOSOnboardingDemo.typed()
-            )
-            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: shown)
-
-            HStack(spacing: 12) {
-                RecordFace(recording: shown == .listening, side: 40)
-                state
-                    .frame(minWidth: 96, alignment: .leading)
-            }
-            .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: shown)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            String(localized: "You say") + ": " + IOSOnboardingDemo.spoken() + " "
-                + String(localized: "It types") + ": " + IOSOnboardingDemo.typed()
-        )
-        .task(id: reduceMotion) {
-            guard !reduceMotion else { return }
-            await play()
-        }
-    }
-
-    /// One word at a time: the old one leaves before the new one arrives,
-    /// so two never stand on top of each other.
-    private var state: some View {
-        ZStack(alignment: .leading) {
-            stateWord
-                .id(shown)
-                .transition(.asymmetric(
-                    insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.1)),
-                    removal: .opacity.animation(.easeOut(duration: 0.1))
-                ))
-        }
-        .frame(minHeight: 24)
-    }
-
-    @ViewBuilder private var stateWord: some View {
-        HStack(spacing: 8) {
-            switch shown {
-            case .listening:
-                DemoSkyline(unit: 5)
-                Text("Listening")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            case .writing:
-                SignView(sign: .writing, size: 16)
-                Text("Writing")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            case .done:
-                SignView(sign: .done, size: 16)
-                Text("Done")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.ink)
-            }
-        }
-    }
-
-    private var spokenSoFar: String {
-        switch shown {
-        case .listening: return spokenWords.prefix(heardWords).joined(separator: " ")
-        case .writing, .done: return IOSOnboardingDemo.spoken()
-        }
-    }
-
-    /// The finished example is visible immediately, even when the animation never starts.
-    private func play() async {
-        let pause: (Double) async -> Bool = { seconds in
-            (try? await Task.sleep(for: .seconds(seconds))) != nil
-        }
-        while !Task.isCancelled {
-            phase = .done
-            guard await pause(3.2) else { return }
-            heardWords = 1
-            phase = .listening
-            for count in 1...max(1, spokenWords.count) {
-                heardWords = count
-                guard await pause(0.26) else { return }
-            }
-            guard await pause(0.3) else { return }
-            phase = .writing
-            guard await pause(0.9) else { return }
-        }
-    }
-}
-
-/// The note the demo's words land in: what was said above, what was typed below.
-private struct DemoNote: View {
-    let spoken: String
-    let spokenFull: String
-    let typed: String
-    let typedFull: String
+    private let spoken = IOSOnboardingDemo.spoken()
+    private let typed = IOSOnboardingDemo.typed()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            line(label: "You say", full: spokenFull, visible: spoken, role: Bauspiel.Typography.wordsSmall, colour: Palette.grey)
-                .padding(16)
-            Rectangle().fill(Palette.soft3).frame(height: 1)
-            line(label: "It types", full: typedFull, visible: typed, role: Bauspiel.Typography.words, colour: Palette.ink)
-                .padding(16)
+            line("You say", example: spoken, words: highlightedSpeech, result: false)
+            Rectangle().fill(Palette.divider).frame(height: 1)
+            line("It types", example: typed, words: Text(verbatim: typed), result: true)
         }
         .background(Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            String(localized: "You say") + ": " + spoken + " "
+                + String(localized: "It types") + ": " + typed
+        )
+        .task(id: reduceMotion) {
+            emphasis = nil
+            guard !reduceMotion else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(700))
+                for index in spoken.split(whereSeparator: \.isWhitespace).indices {
+                    emphasis = index
+                    try await Task.sleep(for: .milliseconds(240))
+                }
+                emphasis = nil
+            } catch {
+                // Leaving the step or turning on Reduce Motion cancels the pass.
+            }
+        }
     }
 
-    /// The whole sentence holds its room from the start, so nothing below it
-    /// moves while the words arrive.
-    private func line(
-        label: LocalizedStringKey,
-        full: String,
-        visible: String,
-        role: Bauspiel.Typography.Role,
-        colour: Color
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Palette.grey)
-            Text(full)
-                .typeset(role)
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden()
-                .overlay(alignment: .topLeading) {
-                    Text(visible)
-                        .typeset(role)
-                        .foregroundStyle(colour)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .inItsOwnDirection(full)
+    private var highlightedSpeech: Text {
+        let words = spoken.split(whereSeparator: \.isWhitespace)
+        guard !reduceMotion, let emphasis, words.indices.contains(emphasis) else {
+            return Text(verbatim: spoken)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        let word = words[emphasis]
+        let before = Text(verbatim: String(spoken[..<word.startIndex]))
+        let current = Text(verbatim: String(word)).foregroundStyle(Palette.ink)
+        let after = Text(verbatim: String(spoken[word.endIndex...]))
+        return Text("\(before)\(current)\(after)")
+    }
+
+    private func line(_ label: LocalizedStringKey, example: String, words: Text, result: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(label)
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Palette.grey)
+                Spacer(minLength: 0)
+                if result {
+                    SignView(sign: .done, size: 16)
+                } else {
+                    BrandMarkGlyph(size: 16)
+                }
+            }
+            words
+                .typeset(result ? Bauspiel.Typography.words : Bauspiel.Typography.wordsSmall)
+                .foregroundStyle(result ? Palette.ink : Palette.grey)
+                .fixedSize(horizontal: false, vertical: true)
+                .inItsOwnDirection(example)
+        }
+        .padding(16)
     }
 }
 
