@@ -358,7 +358,7 @@ private struct KeyboardBarView: View {
             ZStack {
                 sign
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.5)
                 if phase == .idle {
                     strip
                         .transition(.opacity)
@@ -406,7 +406,7 @@ private struct KeyboardBarView: View {
             Text(active ? "Stop" : "Speak")
                 .font(.headline)
                 .lineLimit(2)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.45)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(busy ? Bauspiel.Palette.secondary : Bauspiel.Palette.onInk)
                 .padding(.horizontal, 8)
@@ -458,8 +458,10 @@ private struct KeyboardBarView: View {
             .typeset(Bauspiel.Typography.note)
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
+            // The extension fixes this strip at 44 pt. Let longer
+            // instructions use both lines even at accessibility sizes.
             .lineLimit(2)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 8)
             .background(Bauspiel.Palette.page)
@@ -484,30 +486,25 @@ private struct KeyboardBarView: View {
                 .accessibilityLabel(state.stripMode == .recent ? "Show voice snippets" : "Show recent takes")
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    if state.stripMode == .recent {
-                        if state.recentTakes.isEmpty {
-                            Text("Your recent takes appear here, one press to insert.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                                .padding(.horizontal, 8)
-                        } else {
+            if state.stripMode == .recent && state.recentTakes.isEmpty {
+                note(String(localized: "Your recent takes appear here, one press to insert."), in: Bauspiel.Palette.grey)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        if state.stripMode == .recent {
                             ForEach(state.recentTakes) { take in
                                 chip(preview(take.text)) { onInsert(take.text) }
                             }
-                        }
-                    } else {
-                        ForEach(state.snippets) { snippet in
-                            chip(snippet.trigger) { onInsert(snippet.expansion) }
+                        } else {
+                            ForEach(state.snippets) { snippet in
+                                chip(snippet.trigger) { onInsert(snippet.expansion) }
+                            }
                         }
                     }
+                    .padding(.horizontal, 2)
                 }
-                .padding(.horizontal, 2)
+                .scrollEdgeEffectHidden()
             }
-            // The system softens what scrolls under a keyboard's upper edge,
-            // which here is the chips themselves.
-            .scrollEdgeEffectHidden()
         }
         .background(Bauspiel.Palette.page)
     }
@@ -518,6 +515,7 @@ private struct KeyboardBarView: View {
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .padding(.horizontal, 12)
                 .frame(height: Bauspiel.Size.iconBlock)
                 .background(Bauspiel.Palette.soft, in: Capsule())

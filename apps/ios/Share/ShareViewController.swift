@@ -201,6 +201,7 @@ private final class ShareStatus {
 /// The writing sign and "Opening in OpenRamble" while the file is handed
 /// over; the needs-you sign, one sentence and "Done" when it cannot be.
 private struct ShareStatusView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let status: ShareStatus
     let done: () -> Void
 
@@ -229,7 +230,7 @@ private struct ShareStatusView: View {
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Bauspiel.Palette.page)
     }
