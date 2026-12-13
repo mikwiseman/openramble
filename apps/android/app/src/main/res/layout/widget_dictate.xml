@@ -17,12 +17,18 @@
         android:tint="@color/paper_page"
         android:importantForAccessibility="no" />
 
-    <!-- DictationWidgetProvider sets this word in the language the app is in. -->
+    <!-- Keep the mark and word centered as a pair. The upper size follows the
+         user's font scale. The floor stays fixed so a long word can still fit. -->
     <TextView
         android:id="@+id/widget_label"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_marginStart="10dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12dp"
+        android:autoSizeMaxTextSize="16sp"
         android:text="@string/tile_label"
         android:textColor="@color/paper_ink"
         android:textSize="16sp"
