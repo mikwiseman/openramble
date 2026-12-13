@@ -170,7 +170,7 @@ struct SearchBar: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
                 TextField(text: $query) {
-                    Text("search what you said").foregroundStyle(Bauspiel.Palette.grey)
+                    Text("Search takes").foregroundStyle(Bauspiel.Palette.grey)
                 }
                 .accessibilityLabel("Search")
                 .focused(focused)
@@ -226,7 +226,7 @@ struct NoticeView: View {
         case .copied:
             HStack(spacing: 8) {
                 SignView(sign: .done, size: 16)
-                Text("copied")
+                Text("Copied")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -247,7 +247,7 @@ struct NoticeView: View {
                         .multilineTextAlignment(.center)
                 }
                 .accessibilityElement(children: .combine)
-                Button("open settings") {
+                Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     dictation.dismissNotice()
                 }

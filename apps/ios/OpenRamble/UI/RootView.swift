@@ -58,11 +58,11 @@ struct SetupView: View {
                 VStack(spacing: 8) {
                     BrandMarkGlyph(size: 36)
                         .padding(.bottom, 12)
-                    Text("say anything.")
+                    Text("Say anything.")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("The voice model is downloaded once and stays on this iPhone.")
+                    Text("Download once, then dictate offline.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
@@ -104,8 +104,8 @@ struct SetupView: View {
                 // At the largest sizes the size takes its own line, rather
                 // than leaving the dot at the end of the first.
                 ViewThatFits(in: .horizontal) {
-                    Text("download · \(DownloadPace.size(setup.byteCount))")
-                    Text("download\n\(DownloadPace.size(setup.byteCount))")
+                    Text("Download · \(DownloadPace.size(setup.byteCount))")
+                    Text("Download\n\(DownloadPace.size(setup.byteCount))")
                 }
             }
             .buttonStyle(.ink)
@@ -115,7 +115,7 @@ struct SetupView: View {
         case .verifying:
             HStack(spacing: 8) {
                 SignView(sign: .writing, size: 24)
-                Text("getting ready")
+                Text("Getting ready")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -128,7 +128,7 @@ struct SetupView: View {
                     .typeset(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("try again") { setup.download() }
+                Button("Try again") { setup.download() }
                     .buttonStyle(.ink)
                 if let detail {
                     FailureDetail(text: detail)
@@ -156,7 +156,7 @@ struct SetupView: View {
                 .accessibilityLabel("Voice model")
                 .accessibilityValue(spokenSizes(received, total, stalled: stalled))
                 if stalled {
-                    Text("waiting for the network")
+                    Text("Waiting for the network")
                         .typeset(Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
                 } else if let left = pace.left(total: total, at: now) {
@@ -179,9 +179,9 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var downloadActions: some View {
-        Button("cancel") { setup.cancel() }
+        Button("Cancel") { setup.cancel() }
             .buttonStyle(.quiet)
-        Button("how it works") { showsGuide = true }
+        Button("How It Works") { showsGuide = true }
             .buttonStyle(.quiet)
     }
 
@@ -208,7 +208,7 @@ struct FailureDetail: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Button(shown ? "hide details" : "details") { shown.toggle() }
+            Button(shown ? "Hide details" : "Details") { shown.toggle() }
                 .buttonStyle(.quiet)
             if shown {
                 Text(text)

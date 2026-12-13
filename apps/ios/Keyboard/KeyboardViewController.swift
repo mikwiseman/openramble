@@ -285,7 +285,7 @@ final class KeyboardViewController: UIInputViewController {
     /// voice model, OpenRamble opens at its download.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = String(localized: "Turn on Allow Full Access in Settings, Keyboards.")
+            state.statusBanner = String(localized: "Turn on Allow Full Access in keyboard settings.")
             return
         }
         var responder: UIResponder? = self
@@ -445,7 +445,7 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note(String(localized: "Allow Full Access in Settings, Keyboards, to speak here."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Turn on Allow Full Access in keyboard settings."), in: Bauspiel.Palette.grey)
         } else if !state.hasVoice {
             note(String(localized: "Download the voice model in OpenRamble to speak here."), in: Bauspiel.Palette.grey)
         } else {

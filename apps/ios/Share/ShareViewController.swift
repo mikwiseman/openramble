@@ -198,8 +198,8 @@ private final class ShareStatus {
     var failure: String?
 }
 
-/// The writing sign and "opening in OpenRamble" while the file is handed
-/// over; the needs-you sign, one sentence and "done" when it cannot be.
+/// The writing sign and "Opening in OpenRamble" while the file is handed
+/// over; the needs-you sign, one sentence and "Done" when it cannot be.
 private struct ShareStatusView: View {
     let status: ShareStatus
     let done: () -> Void
@@ -214,7 +214,7 @@ private struct ShareStatusView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
-                    Text("done")
+                    Text("Done")
                         .font(.headline)
                         .foregroundStyle(Bauspiel.Palette.onInk)
                         .padding(.horizontal, Bauspiel.Size.buttonPadding)
@@ -224,7 +224,7 @@ private struct ShareStatusView: View {
                 .buttonStyle(CapturePress())
             } else {
                 SignView(sign: .writing, size: 24)
-                Text("opening in OpenRamble")
+                Text("Opening in OpenRamble")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }

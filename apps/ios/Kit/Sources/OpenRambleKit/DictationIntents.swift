@@ -33,7 +33,7 @@ public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     /// App Store Connect refuses an intent whose words name the device
     /// ("iPhone"), so they say "device".
     public static let description = IntentDescription(
-        "Starts recording a take, or stops the one being recorded. The words are written on this device and copied."
+        "Start or stop dictation on this device."
     )
 
     public init() {}

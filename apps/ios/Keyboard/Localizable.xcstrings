@@ -1,156 +1,156 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Allow Full Access in Settings, Keyboards, to speak here." : {
+    "Turn on Allow Full Access in keyboard settings." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "За да диктувате тук, разрешете „Allow Full Access“ в Settings, раздел „Keyboards“."
+            "value" : "Разрешете пълен достъп в настройките на клавиатурата."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abyste tu mohli mluvit, zapněte „Povolit plný přístup“ v Nastavení v části „Klávesnice“."
+            "value" : "V nastavení klávesnice povolte úplný přístup."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giv fuld adgang under Tastaturer i Indstillinger for at tale her."
+            "value" : "Slå Tillad fuld adgang til i tastaturindstillingerne."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviere „Vollen Zugriff erlauben“ in den Einstellungen unter „Tastaturen“, um hier zu sprechen."
+            "value" : "Aktiviere „Vollen Zugriff erlauben“ in den Tastatureinstellungen."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για να μιλήσετε εδώ, ενεργοποιήστε την επιλογή «Πλήρης πρόσβαση» στις Ρυθμίσεις, στα «Πληκτρολόγια»."
+            "value" : "Επιτρέψτε την πλήρη πρόσβαση στις ρυθμίσεις πληκτρολογίου."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa «Permitir acceso total» en Ajustes, en «Teclados», para dictar aquí."
+            "value" : "Activa «Permitir acceso total» en los ajustes del teclado."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siin rääkimiseks lubage rakenduses Settings jaotises „Keyboards“ valik „Allow Full Access“."
+            "value" : "Luba klaviatuuri seadetes täielik juurdepääs."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salli täysi pääsy Asetusten Näppäimistöt-kohdassa, niin voit puhua tässä."
+            "value" : "Salli täysi pääsy näppäimistön asetuksissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez l’accès complet dans Réglages, section Claviers, pour dicter ici."
+            "value" : "Activez « Autoriser l’accès complet » dans les réglages du clavier."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי לדבר כאן, יש להפעיל ״מתן גישה מלאה״ ב״הגדרות״ תחת ״מקלדות״."
+            "value" : "יש להפעיל גישה מלאה בהגדרות המקלדת."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dozvolite puni pristup u Postavkama, u odjeljku „Tipkovnice”, da biste ovdje diktirali."
+            "value" : "U postavkama tipkovnice omogućite puni pristup."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engedélyezze a teljes hozzáférést a Beállítások „Billentyűzetek” részében, hogy itt diktálhasson."
+            "value" : "Engedélyezze a teljes hozzáférést a billentyűzet beállításaiban."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per dettare qui, consenti l'accesso completo in Impostazioni, Tastiere."
+            "value" : "Attiva “Consenti accesso completo” nelle impostazioni della tastiera."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kad galėtumėte čia kalbėti, Nustatymų skiltyje „Keyboards“ įjunkite „Allow Full Access“."
+            "value" : "Klaviatūros nuostatose leiskite visą prieigą."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lai šeit runātu, iestatījumu sadaļā „Keyboards” ieslēdziet „Allow Full Access”."
+            "value" : "Tastatūras iestatījumos atļaujiet pilnu piekļuvi."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ixgħel “Allow Full Access” f'Settings, Keyboards, biex titkellem hawn."
+            "value" : "Ippermetti aċċess sħiħ fis-settings tat-tastiera."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta volledige toegang toe in Instellingen, bij Toetsenborden, om hier te praten."
+            "value" : "Schakel ‘Sta volledige toegang toe’ in bij de toetsenbordinstellingen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby tu dyktować, włącz „Pozwalaj na pełny dostęp” w Ustawieniach, w sekcji „Klawiatury”."
+            "value" : "W ustawieniach klawiatury włącz „Pozwalaj na pełny dostęp”."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para falar aqui, ative “Permitir Acesso Total” em Ajustes, na seção Teclados."
+            "value" : "Ative “Permitir acesso total” nas definições do teclado."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permiteți accesul complet în Configurări, la Tastaturi, ca să vorbiți aici."
+            "value" : "Activează accesul complet în configurările tastaturii."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите полный доступ в Настройках, в разделе «Клавиатуры», чтобы диктовать здесь."
+            "value" : "Включите полный доступ в настройках клавиатуры."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ak chcete diktovať tu, povoľte úplný prístup v Nastaveniach v časti „Klávesnice“."
+            "value" : "V nastaveniach klávesnice povoľte plný prístup."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "V Nastavitvah pod Tipkovnice vklopite Dovoli poln dostop, da lahko govorite tukaj."
+            "value" : "V nastavitvah tipkovnice omogočite polni dostop."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillåt full åtkomst under Tangentbord i Inställningar för att kunna prata här."
+            "value" : "Aktivera Tillåt full åtkomst i tangentbordsinställningarna."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозвольте повний доступ у Параметрах, у розділі «Клавіатури», щоб диктувати тут."
+            "value" : "Увімкніть повний доступ у налаштуваннях клавіатури."
           }
         }
       }
@@ -617,156 +617,156 @@
         }
       }
     },
-    "I heard no words." : {
+    "No speech detected" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не чух нито дума."
+            "value" : "Не е открита реч"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nezaznělo žádné slovo."
+            "value" : "Nebyla rozpoznána řeč"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeg hørte ingen ord."
+            "value" : "Ingen tale registreret"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich habe nichts gehört."
+            "value" : "Keine Sprache erkannt"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν άκουσα λέξεις."
+            "value" : "Δεν εντοπίστηκε ομιλία"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se oyó ninguna palabra."
+            "value" : "No se detectó voz"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ma ei kuulnud ühtegi sõna."
+            "value" : "Kõnet ei tuvastatud"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En kuullut sanoja."
+            "value" : "Puhetta ei havaittu"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun mot entendu."
+            "value" : "Aucune parole détectée"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא נשמעו מילים."
+            "value" : "לא זוהה דיבור"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nije se čula nijedna riječ."
+            "value" : "Govor nije prepoznat"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nem hallottam szavakat."
+            "value" : "Nem észleltünk beszédet"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non ho sentito nessuna parola."
+            "value" : "Nessun parlato rilevato"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Negirdėjau jokių žodžių."
+            "value" : "Kalbos neaptikta"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nedzirdēju nevienu vārdu."
+            "value" : "Runa nav konstatēta"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ma smajt l-ebda kelma."
+            "value" : "Ma nstab ebda diskors"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen woorden gehoord."
+            "value" : "Geen spraak gedetecteerd"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie usłyszano żadnych słów."
+            "value" : "Nie wykryto mowy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não ouvi nenhuma palavra."
+            "value" : "Nenhuma fala detectada"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nu am auzit niciun cuvânt."
+            "value" : "Nu s-a detectat vorbire"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слов не слышно."
+            "value" : "Речь не распознана"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nebolo počuť žiadne slová."
+            "value" : "Nezistila sa reč"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ni bilo slišati besed."
+            "value" : "Govor ni zaznan"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jag hörde inga ord."
+            "value" : "Inget tal upptäcktes"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слів не чути."
+            "value" : "Мовлення не виявлено"
           }
         }
       }
@@ -2927,310 +2927,156 @@
         }
       }
     },
-    "Too short to hear anything." : {
+    "Recording too short. Try again." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Твърде кратко, за да се чуе нещо."
+            "value" : "Записът е твърде кратък. Опитайте отново."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Příliš krátké, nebylo nic slyšet."
+            "value" : "Nahrávka je příliš krátká. Zkuste to znovu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For kort til at høre noget."
+            "value" : "Optagelsen er for kort. Prøv igen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu kurz, um etwas zu hören."
+            "value" : "Die Aufnahme ist zu kurz. Versuche es erneut."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πολύ σύντομο για να ακουστεί κάτι."
+            "value" : "Η εγγραφή είναι πολύ σύντομη. Δοκιμάστε ξανά."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demasiado corto para oír nada."
+            "value" : "La grabación es demasiado corta. Inténtalo de nuevo."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liiga lühike, et midagi kuulda."
+            "value" : "Salvestis on liiga lühike. Proovige uuesti."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liian lyhyt, mitään ei ehtinyt kuulua."
+            "value" : "Tallenne on liian lyhyt. Yritä uudelleen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trop court pour entendre quoi que ce soit."
+            "value" : "L’enregistrement est trop court. Réessayez."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "קצר מדי, לא נשמע דבר."
+            "value" : "ההקלטה קצרה מדי. נסו שוב."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prekratko da bi se išta čulo."
+            "value" : "Snimka je prekratka. Pokušajte ponovno."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Túl rövid volt, nem hallottam semmit."
+            "value" : "A felvétel túl rövid. Próbálja újra."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Troppo breve per sentire qualcosa."
+            "value" : "La registrazione è troppo breve. Riprova."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per trumpa, nieko negirdėti."
+            "value" : "Įrašas per trumpas. Bandykite dar kartą."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pārāk īss, lai kaut ko sadzirdētu."
+            "value" : "Ieraksts ir pārāk īss. Mēģiniet vēlreiz."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qasir wisq, ma nstema' xejn."
+            "value" : "Ir-reġistrazzjoni hija qasira wisq. Erġa’ pprova."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Te kort om iets te horen."
+            "value" : "De opname is te kort. Probeer het opnieuw."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Za krótko, by cokolwiek usłyszeć."
+            "value" : "Nagranie jest za krótkie. Spróbuj ponownie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curto demais para ouvir alguma coisa."
+            "value" : "A gravação é muito curta. Tente de novo."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prea scurt ca să se audă ceva."
+            "value" : "Înregistrarea este prea scurtă. Încercați din nou."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слишком коротко, ничего не слышно."
+            "value" : "Слишком короткая запись. Попробуйте ещё раз."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Príliš krátke, nič nebolo počuť."
+            "value" : "Nahrávka je príliš krátka. Skúste to znova."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prekratko, nič ni bilo slišati."
+            "value" : "Posnetek je prekratek. Poskusite znova."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "För kort för att höra något."
+            "value" : "Inspelningen är för kort. Försök igen."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надто коротко, нічого не чути."
-          }
-        }
-      }
-    },
-    "Turn on Allow Full Access in Settings, Keyboards." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включете „Allow Full Access“ в Settings, раздел „Keyboards“."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapněte „Povolit plný přístup“ v Nastavení v části „Klávesnice“."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slå Tillad fuld adgang til under Tastaturer i Indstillinger."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere „Vollen Zugriff erlauben“ in den Einstellungen unter „Tastaturen“."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ενεργοποιήστε την επιλογή «Πλήρης πρόσβαση» στις Ρυθμίσεις, στα «Πληκτρολόγια»."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa «Permitir acceso total» en Ajustes, en «Teclados»."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lülitage rakenduses Settings jaotises „Keyboards“ sisse „Allow Full Access“."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laita Salli täysi pääsy päälle Asetusten Näppäimistöt-kohdassa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez « Autoriser l’accès complet » dans Réglages, section Claviers."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "יש להפעיל ״מתן גישה מלאה״ ב״הגדרות״ תחת ״מקלדות״."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uključite „Dozvoli puni pristup” u Postavkama, u odjeljku „Tipkovnice”."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapcsolja be a „Teljes hozzáférés engedélyezése” lehetőséget a Beállítások „Billentyűzetek” részében."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva “Consenti accesso completo” in Impostazioni, Tastiere."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nustatymų skiltyje „Keyboards“ įjunkite „Allow Full Access“."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iestatījumu sadaļā „Keyboards” ieslēdziet „Allow Full Access”."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ixgħel “Allow Full Access” f'Settings, Keyboards."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zet “Sta volledige toegang toe” aan in Instellingen, bij Toetsenborden."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Włącz „Pozwalaj na pełny dostęp” w Ustawieniach, w sekcji „Klawiatury”."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative “Permitir Acesso Total” em Ajustes, na seção Teclados."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activați „Permiteți accesul complet” în Configurări, la Tastaturi."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите «Разрешить полный доступ» в Настройках, в разделе «Клавиатуры»."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapnite „Povoliť úplný prístup“ v Nastaveniach v časti „Klávesnice“."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V Nastavitvah pod Tipkovnice vklopite Dovoli poln dostop."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slå på ”Tillåt full åtkomst” under Tangentbord i Inställningar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть «Дозволити повний доступ» у Параметрах, у розділі «Клавіатури»."
+            "value" : "Запис надто короткий. Спробуйте ще раз."
           }
         }
       }

@@ -121,7 +121,7 @@ final class DictationTests: XCTestCase {
         await rig.dictation.finish()
 
         XCTAssertTrue(rig.store.takes.isEmpty)
-        XCTAssertEqual(rig.dictation.notice, .message("Too short to hear anything."), "the person is told")
+        XCTAssertEqual(rig.dictation.notice, .message("Recording too short. Try again."), "the person is told")
         let runs = await rig.engine.runs
         XCTAssertEqual(runs, 0)
     }

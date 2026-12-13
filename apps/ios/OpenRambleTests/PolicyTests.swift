@@ -111,11 +111,11 @@ final class LayoutTests: XCTestCase {
 
     @MainActor
     func testWritingLineFormatsProgress() {
-        XCTAssertEqual(WritingLine.label(for: nil), "writing", "a state has no ellipsis")
-        XCTAssertEqual(WritingLine.label(for: 0), "writing")
-        XCTAssertEqual(WritingLine.label(for: 0.004), "writing · 1%")
-        XCTAssertEqual(WritingLine.label(for: 0.426), "writing · 42%")
-        XCTAssertEqual(WritingLine.label(for: 1.0), "writing · 99%")
+        XCTAssertEqual(WritingLine.label(for: nil), "Writing", "a state has no ellipsis")
+        XCTAssertEqual(WritingLine.label(for: 0), "Writing")
+        XCTAssertEqual(WritingLine.label(for: 0.004), "Writing · 1%")
+        XCTAssertEqual(WritingLine.label(for: 0.426), "Writing · 42%")
+        XCTAssertEqual(WritingLine.label(for: 1.0), "Writing · 99%")
     }
 }
 
@@ -246,12 +246,12 @@ final class IOSOnboardingTests: XCTestCase {
         XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .next)
     }
 
-    /// The button that asks for the microphone says "continue": the person
+    /// The button that asks for the microphone says "Continue": the person
     /// answers iOS's own question, not one of ours that looks like it.
     func testTheMicrophoneButtonNeverSaysAllow() {
-        XCTAssertEqual(IOSOnboardingSetupAction.askMicrophone.title(downloadSize: "1 GB"), "continue")
-        XCTAssertEqual(IOSOnboardingSetupAction.openSettings.title(downloadSize: "1 GB"), "open settings")
-        XCTAssertEqual(IOSOnboardingSetupAction.download.title(downloadSize: "1 GB"), "download · 1 GB")
+        XCTAssertEqual(IOSOnboardingSetupAction.askMicrophone.title(downloadSize: "1 GB"), "Continue")
+        XCTAssertEqual(IOSOnboardingSetupAction.openSettings.title(downloadSize: "1 GB"), "Open Settings")
+        XCTAssertEqual(IOSOnboardingSetupAction.download.title(downloadSize: "1 GB"), "Download · 1 GB")
     }
 
     /// A dead button always says why, underneath it.
@@ -297,14 +297,14 @@ final class IOSOnboardingTests: XCTestCase {
 
     /// The first button starts the download and says what it costs.
     func testWelcomeStartsTheDownloadAndSaysItsSize() {
-        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "1.2 GB"), "get started · 1.2 GB")
-        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "1.2 GB"), "get started")
+        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "1.2 GB"), "Download · 1.2 GB")
+        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "1.2 GB"), "Get started")
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .absent))
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .failed))
         XCTAssertFalse(IOSOnboardingStep.welcome.downloadsOnContinue(model: .downloading))
         XCTAssertNotNil(IOSOnboardingStep.welcome.costNote(model: .absent))
         XCTAssertNil(IOSOnboardingStep.welcome.costNote(model: .ready))
-        XCTAssertEqual(IOSOnboardingStep.ready.primaryTitle(model: .ready, downloadSize: ""), "done")
+        XCTAssertEqual(IOSOnboardingStep.ready.primaryTitle(model: .ready, downloadSize: ""), "Done")
     }
 
     /// Clean-up exists for English and Russian speech. Hebrew is not heard on

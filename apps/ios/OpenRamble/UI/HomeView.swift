@@ -216,7 +216,7 @@ struct TakeList: View {
                     }
                 }
                 .padding(.horizontal, 4)
-                .padding(.bottom, 8)
+                .padding(.bottom, 16)
             }
             .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
@@ -247,14 +247,14 @@ struct TakeList: View {
         return groups
     }
 
-    /// "today", "yesterday", "monday, 30 november": a label, so lowercase.
+    /// Use the locale’s own capitalization for weekday and month names.
     nonisolated static func title(for day: Date, calendar: Calendar = .current, now: Date = .now) -> String {
-        if calendar.isDateInToday(day) { return String(localized: "today") }
-        if calendar.isDateInYesterday(day) { return String(localized: "yesterday") }
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = calendar.isDate(day, equalTo: now, toGranularity: .year)
         return day.formatted(sameYear
             ? .dateTime.weekday(.wide).day().month(.wide)
-            : .dateTime.day().month(.wide).year()).lowercased()
+            : .dateTime.day().month(.wide).year())
     }
 }
 
@@ -316,10 +316,10 @@ struct SearchResults: View {
             // under the keyboard.
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("not in history.")
+                    Text("No matching takes")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Every word you type has to be in the take, in any order.")
+                    Text("Try fewer words or check your spelling.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
@@ -447,11 +447,11 @@ struct EmptyPage: View {
             Spacer(minLength: 0)
             BrandMarkGlyph(size: 36)
                 .padding(.bottom, 12)
-            Text("say anything.")
+            Text("Say anything.")
                 .typeset(Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Press, speak, press again. Your words are written on this iPhone.")
+            Text("Tap Record to start. Tap Stop to finish.")
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -548,20 +548,20 @@ struct TakeRow: View {
             WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
         } else if take.pendingContinuation != nil {
             SignView(sign: .needsYou, size: sign)
-            stateWord("new part kept")
+            stateWord("New part kept")
         } else {
             switch take.state {
             case .written where kept != nil:
                 SignView(sign: .done, size: sign)
                     .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                stateWord("kept")
+                stateWord("Kept")
             case .writing:
                 WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
             case .silent:
-                stateWord("nothing heard", grey: true)
+                stateWord("No speech detected", grey: true)
             case .failed:
                 SignView(sign: .needsYou, size: sign)
-                stateWord("not written")
+                stateWord("Couldn’t transcribe")
             case .written:
                 EmptyView()
             }
@@ -576,7 +576,7 @@ struct TakeRow: View {
         word
             .typeset(Bauspiel.Typography.smallLabel)
             .foregroundStyle(grey ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var content: some View {
@@ -603,11 +603,11 @@ struct TakeRow: View {
             EmptyView()
         case .failed:
             HStack(alignment: .center, spacing: 12) {
-                Text("The recording is kept.")
+                Text("Recording saved.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                 Spacer(minLength: 0)
-                Button("try again") { Task { await dictation.write(take.id) } }
+                Button("Try again") { Task { await dictation.write(take.id) } }
                     .buttonStyle(.soft)
             }
             .padding(.top, 4)
@@ -672,9 +672,9 @@ struct CopyBlock: View {
 /// The writing state's word, and how far a long file has come.
 enum WritingLine {
     static func label(for progress: Double?, locale: Locale = .autoupdatingCurrent) -> String {
-        guard let progress, progress > 0 else { return String(localized: "writing") }
+        guard let progress, progress > 0 else { return String(localized: "Writing") }
         let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
         let done = (Double(percent) / 100).formatted(.percent.locale(locale))
-        return String(localized: "writing · \(done)")
+        return String(localized: "Writing · \(done)")
     }
 }

@@ -243,7 +243,7 @@ final class ContinueRecordingTests: XCTestCase {
         await rig.dictation.finish()
 
         XCTAssertEqual(rig.store.take(before.id), before)
-        XCTAssertEqual(rig.dictation.notice, .message("Too short to hear anything."))
+        XCTAssertEqual(rig.dictation.notice, .message("Recording too short. Try again."))
     }
 
     func testSilentContinuationLeavesOriginalTakeIntact() async throws {

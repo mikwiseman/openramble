@@ -25,8 +25,8 @@ struct WordsView: View {
         var id: Self { self }
         var title: String {
             switch self {
-            case .words: String(localized: "words")
-            case .snippets: String(localized: "snippets")
+            case .words: String(localized: "Words")
+            case .snippets: String(localized: "Snippets")
             }
         }
     }
@@ -42,13 +42,13 @@ struct WordsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(tab == .words ? "your words" : "voice snippets")
+                    Text(tab == .words ? "Your Words" : "Voice snippets")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(
                         tab == .words
-                            ? "Teach OpenRamble a name or a term once. It listens for it, and writes it your way in every take."
+                            ? "Save names and terms the way you want them written."
                             : "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template."
                     )
                     .typeset(Bauspiel.Typography.note)
@@ -125,14 +125,20 @@ struct WordsView: View {
     private var wordsEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
             FieldBlock(focused: focus == .written) {
-                TextField("A word, written your way", text: $written)
+                TextField(
+                    "Preferred spelling", text: $written,
+                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.grey)
+                )
                     .focused($focus, equals: .written)
                     .submitLabel(.next)
                     .autocorrectionDisabled()
                     .onSubmit { focus = .spoken }
             }
             FieldBlock(focused: focus == .spoken) {
-                TextField("Heard as, if it comes out differently", text: $spoken)
+                TextField(
+                    "Heard as (optional)", text: $spoken,
+                    prompt: Text("Heard as (optional)").foregroundStyle(Bauspiel.Palette.grey)
+                )
                     .focused($focus, equals: .spoken)
                     .submitLabel(.done)
                     .autocorrectionDisabled()
@@ -153,7 +159,10 @@ struct WordsView: View {
     private var snippetsEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
             FieldBlock(focused: focus == .trigger) {
-                TextField("When I say, for example my calendar", text: $trigger)
+                TextField(
+                    "When I say, for example my calendar", text: $trigger,
+                    prompt: Text("When I say, for example my calendar").foregroundStyle(Bauspiel.Palette.grey)
+                )
                     .focused($focus, equals: .trigger)
                     .submitLabel(.next)
                     .autocorrectionDisabled()
@@ -161,7 +170,10 @@ struct WordsView: View {
                     .onSubmit { focus = .expansion }
             }
             FieldBlock(focused: focus == .expansion) {
-                TextField("Insert exact text or link", text: $expansion, axis: .vertical)
+                TextField(
+                    "Insert exact text or link", text: $expansion,
+                    prompt: Text("Insert exact text or link").foregroundStyle(Bauspiel.Palette.grey), axis: .vertical
+                )
                     .lineLimit(1...4)
                     .focused($focus, equals: .expansion)
                     .autocorrectionDisabled()
@@ -188,7 +200,7 @@ struct WordsView: View {
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 .lineLimit(3)
         }
-        let title: LocalizedStringKey = unchanged ? "Already saved" : existing == nil ? "add" : "Update"
+        let title: LocalizedStringKey = unchanged ? "Already saved" : existing == nil ? "Add" : "Update"
         Button(title, action: action)
             .buttonStyle(.ink)
             .disabled(empty || unchanged)
@@ -210,7 +222,7 @@ struct WordsView: View {
                         if !group.variants.isEmpty {
                             let heard = group.variants.map { String(localized: "“\($0.spoken)”") }
                                 .joined(separator: ", ")
-                            Text("heard as \(heard)")
+                            Text("Heard as \(heard)")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                                 .fixedSize(horizontal: false, vertical: true)

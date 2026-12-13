@@ -1079,60 +1079,60 @@
         }
       }
     },
-    "done" : {
+    "Done" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "готово"
+            "value" : "Готово"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hotovo"
+            "value" : "Hotovo"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "færdig"
+            "value" : "Færdig"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fertig"
+            "value" : "Fertig"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "τέλος"
+            "value" : "Τέλος"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "listo"
+            "value" : "Listo"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "valmis"
+            "value" : "Valmis"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "valmis"
+            "value" : "Valmis"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "terminé"
+            "value" : "Terminé"
           }
         },
         "he" : {
@@ -1144,149 +1144,149 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gotovo"
+            "value" : "Gotovo"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kész"
+            "value" : "Kész"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fatto"
+            "value" : "Fatto"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "atlikta"
+            "value" : "Atlikta"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gatavs"
+            "value" : "Gatavs"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lest"
+            "value" : "Lest"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gereed"
+            "value" : "Gereed"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gotowe"
+            "value" : "Gotowe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "pronto"
+            "value" : "Pronto"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gata"
+            "value" : "Gata"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "готово"
+            "value" : "Готово"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hotovo"
+            "value" : "Hotovo"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dokončano"
+            "value" : "Dokončano"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "klar"
+            "value" : "Klar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "готово"
+            "value" : "Готово"
           }
         }
       }
     },
-    "opening in OpenRamble" : {
+    "Opening in OpenRamble" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "отварям в OpenRamble"
+            "value" : "Отварям в OpenRamble"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "otevírám v OpenRamble"
+            "value" : "Otevírám v OpenRamble"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "åbner i OpenRamble"
+            "value" : "Åbner i OpenRamble"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "wird in OpenRamble geöffnet"
+            "value" : "Wird in OpenRamble geöffnet"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "άνοιγμα στο OpenRamble"
+            "value" : "Άνοιγμα στο OpenRamble"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "abriendo en OpenRamble"
+            "value" : "Abriendo en OpenRamble"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "avan OpenRamble'is"
+            "value" : "Avan OpenRamble'is"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "avataan OpenRamblessa"
+            "value" : "Avataan OpenRamblessa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ouverture dans OpenRamble"
+            "value" : "Ouverture dans OpenRamble"
           }
         },
         "he" : {
@@ -1298,91 +1298,91 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "otvaram u aplikaciji OpenRamble"
+            "value" : "Otvaram u aplikaciji OpenRamble"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "megnyitás az OpenRamble-ben"
+            "value" : "Megnyitás az OpenRamble-ben"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "apro in OpenRamble"
+            "value" : "Apro in OpenRamble"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "atidaroma programoje OpenRamble"
+            "value" : "Atidaroma programoje OpenRamble"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "atveru lietotnē OpenRamble"
+            "value" : "Atveru lietotnē OpenRamble"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "qed jinfetaħ f'OpenRamble"
+            "value" : "Qed jinfetaħ f'OpenRamble"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "openen in OpenRamble"
+            "value" : "Openen in OpenRamble"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "otwieram w OpenRamble"
+            "value" : "Otwieram w OpenRamble"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "abrindo no OpenRamble"
+            "value" : "Abrindo no OpenRamble"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "se deschide în OpenRamble"
+            "value" : "Se deschide în OpenRamble"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "открываю в OpenRamble"
+            "value" : "Открываю в OpenRamble"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "otváram v OpenRamble"
+            "value" : "Otváram v OpenRamble"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "odpiram v OpenRamble"
+            "value" : "Odpiram v OpenRamble"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "öppnar i OpenRamble"
+            "value" : "Öppnar i OpenRamble"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "відкриваю в OpenRamble"
+            "value" : "Відкриваю в OpenRamble"
           }
         }
       }

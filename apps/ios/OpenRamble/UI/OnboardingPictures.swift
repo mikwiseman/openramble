@@ -12,10 +12,10 @@ private typealias Palette = Bauspiel.Palette
 
 /// A take, playing by itself: the block pressed, the words heard, written, done.
 struct WelcomeDemoStage: View {
-    enum Phase: Equatable { case rest, listening, writing, done }
+    enum Phase: Equatable { case listening, writing, done }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: Phase = .rest
+    @State private var phase: Phase = .done
     @State private var heardWords = 0
 
     private var spokenWords: [String] { IOSOnboardingDemo.spoken().split(separator: " ").map(String.init) }
@@ -41,8 +41,8 @@ struct WelcomeDemoStage: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            String(localized: "you say") + ": " + IOSOnboardingDemo.spoken() + " "
-                + String(localized: "it types") + ": " + IOSOnboardingDemo.typed()
+            String(localized: "You say") + ": " + IOSOnboardingDemo.spoken() + " "
+                + String(localized: "It types") + ": " + IOSOnboardingDemo.typed()
         )
         .task(id: reduceMotion) {
             guard !reduceMotion else { return }
@@ -61,29 +61,25 @@ struct WelcomeDemoStage: View {
                     removal: .opacity.animation(.easeOut(duration: 0.1))
                 ))
         }
-        .frame(height: 24)
+        .frame(minHeight: 24)
     }
 
     @ViewBuilder private var stateWord: some View {
         HStack(spacing: 8) {
             switch shown {
-            case .rest:
-                Text("tap")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Palette.grey)
             case .listening:
                 DemoSkyline(unit: 5)
-                Text("listening")
+                Text("Listening")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.ink)
             case .writing:
                 SignView(sign: .writing, size: 16)
-                Text("writing")
+                Text("Writing")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.ink)
             case .done:
                 SignView(sign: .done, size: 16)
-                Text("done")
+                Text("Done")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.ink)
             }
@@ -92,21 +88,20 @@ struct WelcomeDemoStage: View {
 
     private var spokenSoFar: String {
         switch shown {
-        case .rest: return ""
         case .listening: return spokenWords.prefix(heardWords).joined(separator: " ")
         case .writing, .done: return IOSOnboardingDemo.spoken()
         }
     }
 
-    /// Rest, listen while the words arrive, write, land, and again.
+    /// The finished example is visible immediately, even when the animation never starts.
     private func play() async {
         let pause: (Double) async -> Bool = { seconds in
             (try? await Task.sleep(for: .seconds(seconds))) != nil
         }
         while !Task.isCancelled {
-            phase = .rest
-            heardWords = 0
-            guard await pause(1.1) else { return }
+            phase = .done
+            guard await pause(3.2) else { return }
+            heardWords = 1
             phase = .listening
             for count in 1...max(1, spokenWords.count) {
                 heardWords = count
@@ -115,8 +110,6 @@ struct WelcomeDemoStage: View {
             guard await pause(0.3) else { return }
             phase = .writing
             guard await pause(0.9) else { return }
-            phase = .done
-            guard await pause(3.2) else { return }
         }
     }
 }
@@ -130,10 +123,10 @@ private struct DemoNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            line(label: "you say", full: spokenFull, visible: spoken, role: Bauspiel.Typography.wordsSmall, colour: Palette.grey)
+            line(label: "You say", full: spokenFull, visible: spoken, role: Bauspiel.Typography.wordsSmall, colour: Palette.grey)
                 .padding(16)
             Rectangle().fill(Palette.soft3).frame(height: 1)
-            line(label: "it types", full: typedFull, visible: typed, role: Bauspiel.Typography.words, colour: Palette.ink)
+            line(label: "It types", full: typedFull, visible: typed, role: Bauspiel.Typography.words, colour: Palette.ink)
                 .padding(16)
         }
         .background(Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
@@ -413,7 +406,7 @@ private struct CleanUpScene: View {
     var body: some View {
         VStack(spacing: 8) {
             SceneCard {
-                Text("you say")
+                Text("You say")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.grey)
                 Text(IOSOnboardingDemo.spoken())
@@ -424,7 +417,7 @@ private struct CleanUpScene: View {
             }
             SignView(sign: .writing, size: 14)
             SceneCard {
-                Text("it types")
+                Text("It types")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Palette.grey)
                 Text(IOSOnboardingDemo.typed())
@@ -738,12 +731,12 @@ struct SignsLegend: View {
     var body: some View {
         Grid(horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
-                sign(.listening, "listening", "It hears you.")
-                sign(.writing, "writing", "Your speech is becoming text.")
+                sign(.listening, "Listening", "The microphone is on.")
+                sign(.writing, "Writing", "Speech is turning into text.")
             }
             GridRow {
-                sign(.done, "done", "The words are in place.")
-                sign(.needsYou, "needs you", "Something is waiting for you.")
+                sign(.done, "Done", "Your text is ready.")
+                sign(.needsYou, "Action needed", "See what to do next.")
             }
         }
     }

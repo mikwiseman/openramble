@@ -699,12 +699,12 @@
         }
       }
     },
-    "Open OpenRamble to try again." : {
+    "Try again in OpenRamble." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отворете OpenRamble, за да опитате отново."
+            "value" : "Опитайте отново в OpenRamble."
           }
         },
         "cs" : {
@@ -716,55 +716,55 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Åbn OpenRamble for at prøve igen."
+            "value" : "Prøv igen i OpenRamble."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne OpenRamble, um es erneut zu versuchen."
+            "value" : "Versuche es erneut in OpenRamble."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ανοίξτε το OpenRamble για να δοκιμάσετε ξανά."
+            "value" : "Δοκιμάστε ξανά στο OpenRamble."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre OpenRamble para reintentarlo."
+            "value" : "Vuelve a intentarlo en OpenRamble."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uuesti proovimiseks avage OpenRamble."
+            "value" : "Proovige OpenRamble’is uuesti."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avaa OpenRamble ja yritä uudelleen."
+            "value" : "Yritä uudelleen OpenRamblessa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez OpenRamble pour réessayer."
+            "value" : "Réessayez dans OpenRamble."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "יש לפתוח את OpenRamble ולנסות שוב."
+            "value" : "נסו שוב ב‑OpenRamble."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otvorite OpenRamble i pokušajte ponovno."
+            "value" : "Pokušajte ponovno u aplikaciji OpenRamble."
           }
         },
         "hu" : {
@@ -776,79 +776,79 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri OpenRamble per riprovare."
+            "value" : "Riprova in OpenRamble."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atidarykite OpenRamble ir bandykite dar kartą."
+            "value" : "Bandykite dar kartą programoje „OpenRamble“."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atveriet OpenRamble, lai mēģinātu vēlreiz."
+            "value" : "Mēģiniet vēlreiz lietotnē OpenRamble."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iftaħ OpenRamble biex terġa' tipprova."
+            "value" : "Erġa’ pprova f’OpenRamble."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open OpenRamble om het opnieuw te proberen."
+            "value" : "Probeer het opnieuw in OpenRamble."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz OpenRamble, aby spróbować ponownie."
+            "value" : "Spróbuj ponownie w OpenRamble."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o OpenRamble para tentar de novo."
+            "value" : "Tente de novo no OpenRamble."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deschideți OpenRamble ca să reîncercați."
+            "value" : "Încercați din nou în OpenRamble."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте OpenRamble, чтобы повторить."
+            "value" : "Попробуйте ещё раз в OpenRamble."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otvorte OpenRamble a skúste znova."
+            "value" : "Skúste to znova v OpenRamble."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Za ponovni poskus odprite OpenRamble."
+            "value" : "Poskusite znova v aplikaciji OpenRamble."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öppna OpenRamble och försök igen."
+            "value" : "Försök igen i OpenRamble."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрийте OpenRamble, щоб повторити."
+            "value" : "Спробуйте ще раз в OpenRamble."
           }
         }
       }
@@ -1007,156 +1007,156 @@
         }
       }
     },
-    "Record a take. The words are written on this device and copied." : {
+    "Start or stop dictation on this device." : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запишете диктовка. Думите се изписват на това устройство и се копират."
+            "value" : "Стартирайте или спрете диктовката на това устройство."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nahrajte diktování. Slova se zapíšou v tomto zařízení a zkopírují se."
+            "value" : "Spusťte nebo zastavte diktování na tomto zařízení."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optag en diktering. Ordene skrives ned på denne enhed og kopieres."
+            "value" : "Start eller stop diktering på denne enhed."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimm ein Diktat auf. Der Text entsteht auf diesem Gerät und wird kopiert."
+            "value" : "Starte oder stoppe das Diktat auf diesem Gerät."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Κάντε μια υπαγόρευση. Οι λέξεις γράφονται σε αυτή τη συσκευή και αντιγράφονται."
+            "value" : "Ξεκινήστε ή διακόψτε την υπαγόρευση σε αυτή τη συσκευή."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Graba un dictado. Las palabras se escriben en este dispositivo y se copian."
+            "value" : "Inicia o detén el dictado en este dispositivo."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dikteerige. Sõnad kirjutatakse selles seadmes ja kopeeritakse."
+            "value" : "Alustage või lõpetage selles seadmes dikteerimine."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sanele. Sanat kirjoitetaan tällä laitteella ja kopioidaan."
+            "value" : "Aloita tai lopeta sanelu tällä laitteella."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrez une dictée. Le texte est transcrit sur cet appareil et copié."
+            "value" : "Démarrez ou arrêtez la dictée sur cet appareil."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מקליטים הכתבה. המילים נכתבות במכשיר הזה ומועתקות."
+            "value" : "התחילו או הפסיקו את ההכתבה במכשיר הזה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snimite diktat. Riječi se zapisuju na ovom uređaju i kopiraju."
+            "value" : "Pokrenite ili zaustavite diktiranje na ovom uređaju."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diktáljon. A szavakat ez az eszköz írja le, és kimásolja."
+            "value" : "A diktálás elindítása vagy leállítása ezen az eszközön."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Registra una dettatura. Le parole vengono trascritte su questo dispositivo e copiate."
+            "value" : "Avvia o interrompi la dettatura su questo dispositivo."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Įrašykite diktavimą. Žodžiai užrašomi šiame įrenginyje ir nukopijuojami."
+            "value" : "Pradėkite arba sustabdykite diktavimą šiame įrenginyje."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ierakstiet diktātu. Vārdi tiek pierakstīti šajā ierīcē un nokopēti."
+            "value" : "Sāciet vai apturiet diktēšanu šajā ierīcē."
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Irreġistra dettatura. Il-kliem jinkiteb fuq dan l-apparat u jiġi kkupjat."
+            "value" : "Ibda jew waqqaf id-dettatura fuq dan l-apparat."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neem een dictaat op. De woorden worden op dit apparaat opgeschreven en gekopieerd."
+            "value" : "Start of stop dicteren op dit apparaat."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagraj dyktowanie. Słowa są zapisywane na tym urządzeniu i kopiowane."
+            "value" : "Rozpocznij lub zatrzymaj dyktowanie na tym urządzeniu."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grave um ditado. As palavras são escritas neste dispositivo e copiadas."
+            "value" : "Inicie ou pare o ditado neste dispositivo."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Înregistrați o dictare. Cuvintele sunt transcrise pe acest dispozitiv și copiate."
+            "value" : "Porniți sau opriți dictarea pe acest dispozitiv."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запишите. Текст пишется на этом устройстве и копируется."
+            "value" : "Начать или остановить диктовку на этом устройстве."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nahrajte diktát. Slová sa zapíšu v tomto zariadení a skopírujú sa."
+            "value" : "Spustite alebo zastavte diktovanie na tomto zariadení."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posnemite narek. Besede se zapišejo na tej napravi in kopirajo."
+            "value" : "Začnite ali ustavite narekovanje v tej napravi."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spela in en diktering. Orden skrivs ner på den här enheten och kopieras."
+            "value" : "Starta eller stoppa diktering på den här enheten."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Почніть диктування. Слова записуються на цьому пристрої й копіюються."
+            "value" : "Почати або зупинити диктування на цьому пристрої."
           }
         }
       }
@@ -1311,161 +1311,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Починає слухати."
-          }
-        }
-      }
-    },
-    "Starts recording a take, or stops the one being recorded. The words are written on this device and copied." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Започва диктовка или спира текущата. Думите се изписват на това устройство и се копират."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustí nahrávání diktování, nebo zastaví to, které právě probíhá. Slova se zapíšou v tomto zařízení a zkopírují se."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Starter en diktering eller stopper den, der optages. Ordene skrives ned på denne enhed og kopieres."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Startet ein Diktat oder stoppt das laufende. Der Text entsteht auf diesem Gerät und wird kopiert."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ξεκινά την εγγραφή μιας υπαγόρευσης ή σταματά αυτή που γίνεται. Οι λέξεις γράφονται σε αυτή τη συσκευή και αντιγράφονται."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a grabar un dictado o detiene el que se está grabando. Las palabras se escriben en este dispositivo y se copian."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alustab dikteerimist või lõpetab käimasoleva. Sõnad kirjutatakse selles seadmes ja kopeeritakse."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aloittaa sanelun tai lopettaa käynnissä olevan. Sanat kirjoitetaan tällä laitteella ja kopioidaan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarre une dictée, ou arrête celle en cours. Le texte est transcrit sur cet appareil et copié."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מתחיל להקליט הכתבה, או עוצר את ההכתבה שמוקלטת עכשיו. המילים נכתבות במכשיר הזה ומועתקות."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Započinje snimanje diktata ili zaustavlja onaj koji se snima. Riječi se zapisuju na ovom uređaju i kopiraju."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diktálást indít, vagy leállítja a folyamatban lévőt. A szavakat ez az eszköz írja le, és kimásolja."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avvia la registrazione di una dettatura o ferma quella in corso. Le parole vengono trascritte su questo dispositivo e copiate."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pradeda įrašyti diktavimą arba sustabdo dabar įrašomą. Žodžiai užrašomi šiame įrenginyje ir nukopijuojami."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sāk ierakstīt diktātu vai aptur pašreizējo. Vārdi tiek pierakstīti šajā ierīcē un nokopēti."
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jibda jirreġistra dettatura, jew iwaqqaf dik li qed tiġi rreġistrata. Il-kliem jinkiteb fuq dan l-apparat u jiġi kkupjat."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Begint een dictaat, of stopt het dictaat dat wordt opgenomen. De woorden worden op dit apparaat opgeschreven en gekopieerd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zaczyna nagrywanie dyktowania lub zatrzymuje to, które trwa. Słowa są zapisywane na tym urządzeniu i kopiowane."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Começa a gravar um ditado ou para o que está sendo gravado. As palavras são escritas neste dispositivo e copiadas."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Începe o dictare sau o oprește pe cea în curs. Cuvintele sunt transcrise pe acest dispozitiv și copiate."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начинает запись или останавливает текущую. Текст пишется на этом устройстве и копируется."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustí nahrávanie diktátu alebo zastaví ten, ktorý sa práve nahráva. Slová sa zapíšu v tomto zariadení a skopírujú sa."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Začne snemati narek ali ustavi tistega, ki se snema. Besede se zapišejo na tej napravi in kopirajo."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Startar en diktering eller stoppar den som pågår. Orden skrivs ner på den här enheten och kopieras."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Починає диктування або зупиняє поточне. Слова записуються на цьому пристрої й копіюються."
           }
         }
       }
@@ -2088,60 +1933,60 @@
         }
       }
     },
-    "copied" : {
+    "Copied" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "копирано"
+            "value" : "Копирано"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zkopírováno"
+            "value" : "Zkopírováno"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopieret"
+            "value" : "Kopieret"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopiert"
+            "value" : "Kopiert"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "αντιγράφηκε"
+            "value" : "Αντιγράφηκε"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copiado"
+            "value" : "Copiado"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopeeritud"
+            "value" : "Kopeeritud"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopioitu"
+            "value" : "Kopioitu"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copié"
+            "value" : "Copié"
           }
         },
         "he" : {
@@ -2153,303 +1998,149 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopirano"
+            "value" : "Kopirano"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kimásolva"
+            "value" : "Kimásolva"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copiato"
+            "value" : "Copiato"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nukopijuota"
+            "value" : "Nukopijuota"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nokopēts"
+            "value" : "Nokopēts"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ikkupjat"
+            "value" : "Ikkupjat"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gekopieerd"
+            "value" : "Gekopieerd"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "skopiowano"
+            "value" : "Skopiowano"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copiado"
+            "value" : "Copiado"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copiat"
+            "value" : "Copiat"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "скопировано"
+            "value" : "Скопировано"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "skopírované"
+            "value" : "Skopírované"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopirano"
+            "value" : "Kopirano"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopierad"
+            "value" : "Kopierad"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "скопійовано"
+            "value" : "Скопійовано"
           }
         }
       }
     },
-    "dictate" : {
+    "Kept" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "диктуване"
+            "value" : "Запазено"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "diktovat"
+            "value" : "Uloženo"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dikter"
+            "value" : "Gemt"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "diktieren"
+            "value" : "Gespeichert"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "μιλήστε"
+            "value" : "Διατηρείται"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dictar"
+            "value" : "Conservado"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dikteeri"
+            "value" : "Säilitatud"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sanele"
+            "value" : "Tallessa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dicter"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הכתבה"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktiraj"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktálás"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "detta"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktuoti"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktēt"
-          }
-        },
-        "mt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iddetta"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dicteer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dyktuj"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ditar"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dictați"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "диктовать"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktovať"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "narekuj"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "diktera"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "диктувати"
-          }
-        }
-      }
-    },
-    "kept" : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "запазено"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "uloženo"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gemt"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gespeichert"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "διατηρείται"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "conservado"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "säilitatud"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tallessa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "conservée"
+            "value" : "Conservée"
           }
         },
         "he" : {
@@ -2461,149 +2152,149 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sačuvano"
+            "value" : "Sačuvano"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "megőrizve"
+            "value" : "Megőrizve"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "salvata"
+            "value" : "Salvata"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "išsaugota"
+            "value" : "Išsaugota"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "saglabāts"
+            "value" : "Saglabāts"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "miżmuma"
+            "value" : "Miżmuma"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bewaard"
+            "value" : "Bewaard"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zachowane"
+            "value" : "Zachowane"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "salvo"
+            "value" : "Salvo"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "păstrată"
+            "value" : "Păstrată"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "сохранено"
+            "value" : "Сохранено"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "uložený"
+            "value" : "Uložený"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "obdržan"
+            "value" : "Obdržan"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sparad"
+            "value" : "Sparad"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "збережено"
+            "value" : "Збережено"
           }
         }
       }
     },
-    "listening" : {
+    "Listening" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "слушам"
+            "value" : "Слушам"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "poslouchám"
+            "value" : "Poslouchám"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lytter"
+            "value" : "Lytter"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hört zu"
+            "value" : "Hört zu"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ακούω"
+            "value" : "Ακούω"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "escuchando"
+            "value" : "Escuchando"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kuulan"
+            "value" : "Kuulan"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kuunnellaan"
+            "value" : "Kuunnellaan"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "à l’écoute"
+            "value" : "À l’écoute"
           }
         },
         "he" : {
@@ -2615,303 +2306,303 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "slušam"
+            "value" : "Slušam"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hallgatom"
+            "value" : "Hallgatom"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "in ascolto"
+            "value" : "In ascolto"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "klausausi"
+            "value" : "Klausausi"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "klausos"
+            "value" : "Klausos"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "qed nisma'"
+            "value" : "Qed nisma'"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "luistert"
+            "value" : "Luistert"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "słucham"
+            "value" : "Słucham"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ouvindo"
+            "value" : "Ouvindo"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ascult"
+            "value" : "Ascult"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "слушаю"
+            "value" : "Слушаю"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "počúvam"
+            "value" : "Počúvam"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "poslušam"
+            "value" : "Poslušam"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lyssnar"
+            "value" : "Lyssnar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "слухаю"
+            "value" : "Слухаю"
           }
         }
       }
     },
-    "not written" : {
+    "Couldn’t transcribe" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "не е написано"
+            "value" : "Неуспешна транскрипция"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nezapsáno"
+            "value" : "Přepis se nezdařil"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ikke skrevet"
+            "value" : "Kunne ikke transskribere"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nicht erkannt"
+            "value" : "Transkription fehlgeschlagen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "δεν γράφτηκε"
+            "value" : "Αποτυχία μεταγραφής"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sin escribir"
+            "value" : "No se pudo transcribir"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kirjutamata"
+            "value" : "Transkribeerimine nurjus"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ei onnistunut"
+            "value" : "Litterointi epäonnistui"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "non écrite"
+            "value" : "Échec de la transcription"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא נכתבה"
+            "value" : "התמלול נכשל"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nije zapisano"
+            "value" : "Prijepis nije uspio"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nincs leírva"
+            "value" : "Az átírás nem sikerült"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "senza testo"
+            "value" : "Trascrizione non riuscita"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "neužrašyta"
+            "value" : "Nepavyko transkribuoti"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nepierakstīts"
+            "value" : "Neizdevās pārrakstīt"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "mhix miktuba"
+            "value" : "It-traskrizzjoni ma rnexxietx"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "niet gelukt"
+            "value" : "Transcriptie mislukt"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nie zapisano"
+            "value" : "Błąd transkrypcji"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "não escrito"
+            "value" : "Falha na transcrição"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "netranscrisă"
+            "value" : "Transcrierea a eșuat"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "не написано"
+            "value" : "Не удалось распознать речь"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nezapísané"
+            "value" : "Prepis sa nepodaril"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ni zapisano"
+            "value" : "Prepis ni uspel"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ej nedskriven"
+            "value" : "Transkriberingen misslyckades"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "не записано"
+            "value" : "Не вдалося розпізнати мовлення"
           }
         }
       }
     },
-    "writing" : {
+    "Writing" : {
       "localizations" : {
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "пиша"
+            "value" : "Пиша"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zapisuji"
+            "value" : "Zapisuji"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "skriver ned"
+            "value" : "Skriver ned"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "schreibt"
+            "value" : "Schreibt"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "γράφω"
+            "value" : "Γράφω"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "escribiendo"
+            "value" : "Escribiendo"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kirjutan"
+            "value" : "Kirjutan"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kirjoittuu"
+            "value" : "Kirjoittuu"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "écriture"
+            "value" : "Écriture"
           }
         },
         "he" : {
@@ -2923,91 +2614,91 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zapisujem"
+            "value" : "Zapisujem"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "leírom"
+            "value" : "Leírom"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "scrivo"
+            "value" : "Scrivo"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "užrašau"
+            "value" : "Užrašau"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "pierakstu"
+            "value" : "Pierakstu"
           }
         },
         "mt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "qed nikteb"
+            "value" : "Qed nikteb"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "schrijft op"
+            "value" : "Schrijft op"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zapisuję"
+            "value" : "Zapisuję"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "escrevendo"
+            "value" : "Escrevendo"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "scriu"
+            "value" : "Scriu"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "пишу"
+            "value" : "Пишу"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zapisujem"
+            "value" : "Zapisujem"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "zapisujem"
+            "value" : "Zapisujem"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "skriver ner"
+            "value" : "Skriver ner"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "записую"
+            "value" : "Записую"
           }
         }
       }
