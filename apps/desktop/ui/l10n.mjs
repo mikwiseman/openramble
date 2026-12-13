@@ -6,7 +6,7 @@
 // carries ids, never words. This module turns an id into words:
 //
 //   say(id, values)     a sentence, as the table writes it
-//   label(id, values)   one of the app's own short labels, drawn in lowercase
+//   label(id, values)   one of the app's own short labels, without trailing ellipses
 //   count(id, n)        the form of a string that fits a number
 //   size, progress      megabytes, in the language's own units
 //   when                a date and a time
@@ -15,12 +15,6 @@
 // each value is kept together in its own direction, so "Ctrl+V" or "639 MB"
 // inside a Hebrew sentence reads as it was written.
 
-// Names spelled like ordinary words, which a label would otherwise lowercase.
-const NAMES = new Set(["English", "Russian", "European", "Windows", "Linux", "X11"]);
-// Names of two words, each spelled like an ordinary word.
-const PHRASES = ["OpenRamble Voice", "Clean Verbatim"];
-
-const WORD = /[\p{L}\p{N}\p{M}]+/gu;
 const PLACE = /\{([A-Za-z]+)\}/g;
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 // First-strong isolate and its end: what is between them keeps its own
@@ -28,36 +22,10 @@ const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const ISOLATE = "\u2068";
 const END = "\u2069";
 
-/**
- * How the app's own short labels are written: lowercase, in the label face.
- * A name keeps its capitals: a word with a capital inside it (OpenRamble), a
- * listed name, a listed two-word name. A label is a state or an action, never
- * a sentence in progress, so a trailing ellipsis goes too. The same rule as
- * the Mac's LabelCase.
- */
-export function labelCase(text, language = "en") {
-  let trimmed = text;
-  for (;;) {
-    if (trimmed.endsWith("…")) trimmed = trimmed.slice(0, -1);
-    else if (trimmed.endsWith("...")) trimmed = trimmed.slice(0, -3);
-    else break;
-  }
-  trimmed = trimmed.replace(/^ +| +$/g, "");
-
-  // A two-word name stands in as a mark no word contains, and comes back as
-  // it was spelled.
-  const kept = [];
-  for (const phrase of PHRASES) {
-    if (!trimmed.includes(phrase)) continue;
-    trimmed = trimmed.replaceAll(phrase, `\uE000${kept.length}\uE001`);
-    kept.push(phrase);
-  }
-  const keepsCapitals = (word) => NAMES.has(word) || /\p{Lu}/u.test([...word].slice(1).join(""));
-  let result = trimmed.replace(WORD, (word) => (keepsCapitals(word) ? word : word.toLocaleLowerCase(language)));
-  kept.forEach((phrase, index) => {
-    result = result.replaceAll(`\uE000${index}\uE001`, phrase);
-  });
-  return result;
+// The translator owns capitalisation. A compact action or state omits
+// trailing ellipses, while names and keyboard shortcuts remain intact.
+export function labelCase(text) {
+  return text.trim().replace(/(?:…|\.\.\.)+$/u, "").trimEnd();
 }
 
 /** `template` cut at its `{name}` places: text, then a name, then text... */
@@ -110,7 +78,7 @@ export function words(page) {
   const text = (id) => (has(strings, id) ? strings[id] : id);
 
   const say = (id, values) => fill(text(id), values, isolate);
-  const label = (id, values) => fill(labelCase(text(id), language), values, isolate);
+  const label = (id, values) => fill(labelCase(text(id)), values, isolate);
 
   const number = (value, options) => new Intl.NumberFormat(locale, options).format(value);
   const megabytes = (bytes) => Math.round(bytes / 1e6);
@@ -169,7 +137,7 @@ export function words(page) {
      * the middle of a sentence. `asLabel` draws the words as a label.
      */
     into: (node, id, values = {}, asLabel = false) => {
-      const template = asLabel ? labelCase(text(id), language) : text(id);
+      const template = asLabel ? labelCase(text(id)) : text(id);
       node.replaceChildren(
         ...cut(template).map((piece, index) => {
           if (index % 2 === 0) return piece;
