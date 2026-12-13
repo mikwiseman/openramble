@@ -62,6 +62,7 @@ import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
 import com.waiwai.openramble.ui.components.CopyBlock
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.DangerButton
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
@@ -317,7 +318,7 @@ fun TakeScreen(
 
         // Audio player + bottom actions
         if (!editing) {
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -387,7 +388,7 @@ fun TakeScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            containerColor = palette.page,
+            containerColor = palette.card,
             title = {
                 Text(
                     labelResource(R.string.take_delete_title),
@@ -403,7 +404,7 @@ fun TakeScreen(
                 )
             },
             confirmButton = {
-                InkButton(
+                DangerButton(
                     text = stringResource(R.string.action_delete),
                     onClick = {
                         confirmDelete = false

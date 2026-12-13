@@ -21,6 +21,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -451,7 +453,7 @@ private fun WelcomeStep(languageTag: String, animate: Boolean) {
     Spacer(Modifier.height(28.dp))
     Text(
         text = labelResource(R.string.first_run_motto),
-        style = Bauspiel.Typography.display.textStyle(),
+        style = Bauspiel.Typography.display.textStyle().copy(lineBreak = LineBreak.Heading),
         color = palette.ink,
     )
     Spacer(Modifier.height(14.dp))
@@ -635,8 +637,9 @@ private fun ColumnScope.TryItStep(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 168.dp)
-            .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.soft)
+            .clip(RoundedCornerShape(Bauspiel.Radius.large))
+            .background(palette.card)
+            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.large))
             .padding(20.dp),
     ) {
         when (trial.state) {
@@ -650,7 +653,7 @@ private fun ColumnScope.TryItStep(
                 )
             }
             TrialState.LISTENING -> {
-                SkylineView(heights = heights, blockSize = 8.dp, gap = 3.dp)
+                SkylineView(heights = heights)
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = liveDraft.ifBlank { labelResource(R.string.state_listening) },

@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Ütle ükskõik mida.</string>
-    <string name="home_empty_note">Puudutage punast plokki, et selles telefonis privaatselt dikteerida.</string>
+    <string name="home_empty_note">Puudutage salvestusnuppu, et selles telefonis privaatselt dikteerida.</string>
     <string name="home_search_placeholder">Otsi dikteerimistest</string>
     <string name="home_close_search">Sulge otsing</string>
     <string name="home_no_matches">Sobivaid dikteerimisi pole.</string>
@@ -162,7 +162,7 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Märguanded</string>
     <string name="first_run_mic_title">Kõigepealt mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble kuulab ainult punase ploki kahe puudutuse vahel.</string>
+    <string name="first_run_mic_why">OpenRamble kuulab ainult salvestusnupu kahe puudutuse vahel.</string>
     <string name="first_run_android_asks">Android küsib ühe korra. Valige „%1$s“.</string>
     <string name="first_run_mic_question">Kas lubada rakendusel OpenRamble salvestada heli?</string>
     <string name="first_run_mic_while_using">Rakenduse kasutamise ajal</string>
@@ -188,11 +188,11 @@
     <string name="first_run_reason_checking">Allalaaditut kontrollitakse.</string>
     <string name="first_run_reason_try">Öelge esmalt paar sõna või puudutage „Jäta vahele“.</string>
     <string name="first_run_try_title">Nüüd öelge midagi</string>
-    <string name="first_run_try_gesture">Puudutage punast plokki, rääkige ja puudutage seda siis uuesti.</string>
+    <string name="first_run_try_gesture">Puudutage salvestusnuppu, rääkige ja puudutage seda siis uuesti.</string>
     <string name="first_run_try_saying">Öelge näiteks</string>
     <string name="first_run_try_works">Dikteerimine töötab</string>
     <string name="first_run_keyboard_title">Dikteerige igas rakenduses</string>
-    <string name="first_run_keyboard_why">Lülitage sisse klaviatuur OpenRamble Voice ja punane plokk on teiega kõikjal, kus kirjutate.</string>
+    <string name="first_run_keyboard_why">Lülitage sisse klaviatuur OpenRamble Voice ja salvestusnupp on teiega kõikjal, kus kirjutate.</string>
     <string name="first_run_keyboard_step_open">Puudutage allolevat nuppu. Avaneb Androidi klaviatuuride loend.</string>
     <string name="first_run_keyboard_step_turn_on">Lülitage sisse OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android hoiatab, et klaviatuur võib koguda teie sisestatud teksti, ja lisab seejärel märkuse taaskäivitamise kohta. OpenRamble ei saada midagi kuhugi, seega puudutage mõlemal korral „OK“.</string>
@@ -208,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Kirjavahemärgid tulevad ise</string>
     <string name="first_run_tour_plain_detail">Lihtsalt rääkige. Kirjavahemärgid ja suured algustähed tulevad ise ning sõnastus jääb teie omaks.</string>
-    <string name="first_run_tour_keyboard_detail">Valige see mis tahes rakenduses. Punase ploki kohal ootavad teie viimased dikteerimised ja kiirtekstid.</string>
+    <string name="first_run_tour_keyboard_detail">Valige see mis tahes rakenduses. Salvestusnupu kohal ootavad teie viimased dikteerimised ja kiirtekstid.</string>
     <string name="first_run_tour_tile_title">Paan kiirseadetes</string>
     <string name="first_run_tour_tile_detail">Lisage paan „%1$s“ kiirseadetesse ja alustage dikteerimist mis tahes kuvalt.</string>
     <string name="first_run_tour_widget_title">Avakuval</string>
@@ -223,7 +223,7 @@
     <string name="first_run_tour_languages_title">25 keelt</string>
     <string name="first_run_tour_languages_detail">Rääkige neist ükskõik millises. OpenRamble tunneb keele ise ära.</string>
     <string name="first_run_ready_title">Kõik on valmis</string>
-    <string name="first_run_ready_body">Puudutage punast plokki ja rääkige, siin või klaviatuuril OpenRamble Voice mis tahes rakenduses.</string>
+    <string name="first_run_ready_body">Puudutage salvestusnuppu ja rääkige, siin või klaviatuuril OpenRamble Voice mis tahes rakenduses.</string>
     <string name="first_run_signs">Neli märki, neli tähendust</string>
     <string name="first_run_sign_listening">Kuulan</string>
     <string name="first_run_sign_listening_meaning">Kuuleb teid.</string>

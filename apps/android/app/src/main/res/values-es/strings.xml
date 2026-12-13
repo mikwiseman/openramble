@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Di lo que quieras.</string>
-    <string name="home_empty_note">Toca el bloque rojo para dictar. Todo se queda en este teléfono.</string>
+    <string name="home_empty_note">Toca el botón de grabación para dictar. Todo se queda en este teléfono.</string>
     <string name="home_search_placeholder">Buscar dictados</string>
     <string name="home_close_search">Cerrar búsqueda</string>
     <string name="home_no_matches">No hay dictados que coincidan.</string>
@@ -162,7 +162,7 @@
     <string name="first_run_task_microphone">Micrófono</string>
     <string name="first_run_task_notifications">Notificaciones</string>
     <string name="first_run_mic_title">Primero, tu micrófono</string>
-    <string name="first_run_mic_why">OpenRamble solo escucha desde que tocas el bloque rojo hasta que vuelves a tocarlo.</string>
+    <string name="first_run_mic_why">OpenRamble solo escucha desde que tocas el botón de grabación hasta que vuelves a tocarlo.</string>
     <string name="first_run_android_asks">Android te preguntará una sola vez. Elige «%1$s».</string>
     <string name="first_run_mic_question">¿Permitir que OpenRamble grabe audio?</string>
     <string name="first_run_mic_while_using">Mientras se usa la aplicación</string>
@@ -188,11 +188,11 @@
     <string name="first_run_reason_checking">Se está comprobando la descarga.</string>
     <string name="first_run_reason_try">Primero di unas palabras o toca «Omitir».</string>
     <string name="first_run_try_title">Ahora di algo</string>
-    <string name="first_run_try_gesture">Toca el bloque rojo, habla y vuelve a tocarlo.</string>
+    <string name="first_run_try_gesture">Toca el botón de grabación, habla y vuelve a tocarlo.</string>
     <string name="first_run_try_saying">Di, por ejemplo</string>
     <string name="first_run_try_works">El dictado funciona</string>
     <string name="first_run_keyboard_title">Dicta en cualquier app</string>
-    <string name="first_run_keyboard_why">Activa el teclado OpenRamble Voice y tendrás el bloque rojo allí donde escribas.</string>
+    <string name="first_run_keyboard_why">Activa el teclado OpenRamble Voice y tendrás el botón de grabación allí donde escribas.</string>
     <string name="first_run_keyboard_step_open">Toca el botón de abajo. Se abrirá la lista de teclados de Android.</string>
     <string name="first_run_keyboard_step_turn_on">Activa OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android avisa de que un teclado puede recopilar lo que escribes y luego muestra una nota sobre el reinicio. OpenRamble no envía nada a ninguna parte, así que toca «Aceptar» las dos veces.</string>
@@ -208,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">La puntuación se pone sola</string>
     <string name="first_run_tour_plain_detail">Solo tienes que hablar. La puntuación y las mayúsculas se ponen solas, y tus palabras siguen siendo tuyas.</string>
-    <string name="first_run_tour_keyboard_detail">Cámbiate a él en cualquier app. Tus dictados recientes y tus atajos de voz esperan sobre el bloque rojo.</string>
+    <string name="first_run_tour_keyboard_detail">Cámbiate a él en cualquier app. Tus dictados recientes y tus atajos de voz esperan sobre el botón de grabación.</string>
     <string name="first_run_tour_tile_title">Un recuadro en Ajustes rápidos</string>
     <string name="first_run_tour_tile_detail">Añade el recuadro «%1$s» a los Ajustes rápidos y dicta desde cualquier pantalla.</string>
     <string name="first_run_tour_widget_title">En tu pantalla de inicio</string>
@@ -223,7 +223,7 @@
     <string name="first_run_tour_languages_title">25 idiomas</string>
     <string name="first_run_tour_languages_detail">Habla en cualquiera de ellos. OpenRamble reconoce cuál es por sí solo.</string>
     <string name="first_run_ready_title">Todo listo</string>
-    <string name="first_run_ready_body">Toca el bloque rojo y habla, aquí o en el teclado OpenRamble Voice en cualquier app.</string>
+    <string name="first_run_ready_body">Toca el botón de grabación y habla, aquí o en el teclado OpenRamble Voice en cualquier app.</string>
     <string name="first_run_signs">Cuatro señales, cuatro significados</string>
     <string name="first_run_sign_listening">Escuchando</string>
     <string name="first_run_sign_listening_meaning">Te oye.</string>

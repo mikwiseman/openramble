@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Għid li trid.</string>
-    <string name="home_empty_note">Agħfas il-blokk l-aħmar biex tiddetta b\'mod privat fuq dan it-telefon.</string>
+    <string name="home_empty_note">Agħfas il-buttuna tar-reġistrazzjoni biex tiddetta b\'mod privat fuq dan it-telefon.</string>
     <string name="home_search_placeholder">Fittex fid-dettaturi</string>
     <string name="home_close_search">Agħlaq it-tfittxija</string>
     <string name="home_no_matches">Ma nstabet l-ebda dettatura.</string>
@@ -168,7 +168,7 @@
     <string name="first_run_task_microphone">Mikrofonu</string>
     <string name="first_run_task_notifications">Notifiki</string>
     <string name="first_run_mic_title">L-ewwel, il-mikrofonu tiegħek</string>
-    <string name="first_run_mic_why">OpenRamble jisma\' biss bejn iż-żewġ għafsiet tiegħek fuq il-blokk l-aħmar.</string>
+    <string name="first_run_mic_why">OpenRamble jisma\' biss bejn iż-żewġ għafsiet tiegħek fuq il-buttuna tar-reġistrazzjoni.</string>
     <string name="first_run_android_asks">Android se jistaqsik darba biss. Agħżel “%1$s”.</string>
     <string name="first_run_mic_question">Allow OpenRamble to record audio?</string>
     <string name="first_run_mic_while_using">While using the app</string>
@@ -194,11 +194,11 @@
     <string name="first_run_reason_checking">It-tniżżil qed jiġi ċċekkjat.</string>
     <string name="first_run_reason_try">L-ewwel għid ftit kliem, jew agħfas “Aqbeż”.</string>
     <string name="first_run_try_title">Issa għid xi ħaġa</string>
-    <string name="first_run_try_gesture">Agħfas il-blokk l-aħmar, tkellem, imbagħad erġa\' agħfsu.</string>
+    <string name="first_run_try_gesture">Agħfas il-buttuna tar-reġistrazzjoni, tkellem, imbagħad erġa\' agħfasha.</string>
     <string name="first_run_try_saying">Ipprova għid</string>
     <string name="first_run_try_works">Id-dettatura taħdem</string>
     <string name="first_run_keyboard_title">Iddetta f\'kull app</string>
-    <string name="first_run_keyboard_why">Ixgħel it-tastiera OpenRamble Voice, u l-blokk l-aħmar ikun hemm kullimkien fejn tittajpja.</string>
+    <string name="first_run_keyboard_why">Ixgħel it-tastiera OpenRamble Voice, u l-buttuna tar-reġistrazzjoni tkun hemm kullimkien fejn tittajpja.</string>
     <string name="first_run_keyboard_step_open">Agħfas il-buttuna t\'hawn taħt. Android jiftaħ il-lista tat-tastieri.</string>
     <string name="first_run_keyboard_step_turn_on">Ixgħel OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android iwissik li tastiera tista\' tiġbor dak li tittajpja, imbagħad iżid nota dwar meta terġa\' tixgħel it-telefon. OpenRamble ma jibgħat xejn imkien, għalhekk agħfas “OK” iż-żewġ darbiet.</string>
@@ -214,7 +214,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Punteġġjatura awtomatika</string>
     <string name="first_run_tour_plain_detail">Int tkellem biss. Il-punteġġjatura u l-ittri kapitali jiġu waħedhom, u kliemek jibqa\' tiegħek.</string>
-    <string name="first_run_tour_keyboard_detail">Aqleb għaliha f\'kull app. L-aħħar dettaturi u s-snippets tiegħek jistennewk fuq il-blokk l-aħmar.</string>
+    <string name="first_run_tour_keyboard_detail">Aqleb għaliha f\'kull app. L-aħħar dettaturi u s-snippets tiegħek jistennewk fuq il-buttuna tar-reġistrazzjoni.</string>
     <string name="first_run_tour_tile_title">Buttuna fil-Quick Settings</string>
     <string name="first_run_tour_tile_detail">Żid il-buttuna “%1$s” fil-Quick Settings u ibda tiddetta minn kull skrin.</string>
     <string name="first_run_tour_widget_title">Fuq l-iskrin ewlieni</string>
@@ -229,7 +229,7 @@
     <string name="first_run_tour_languages_title">25 lingwa</string>
     <string name="first_run_tour_languages_detail">Tkellem b\'liema waħda trid. OpenRamble jagħraf waħdu liema hi.</string>
     <string name="first_run_ready_title">Kollox lest</string>
-    <string name="first_run_ready_body">Agħfas il-blokk l-aħmar u tkellem, hawn jew fuq it-tastiera OpenRamble Voice f\'kull app.</string>
+    <string name="first_run_ready_body">Agħfas il-buttuna tar-reġistrazzjoni u tkellem, hawn jew fuq it-tastiera OpenRamble Voice f\'kull app.</string>
     <string name="first_run_signs">Erba\' sinjali, erba\' tifsiriet</string>
     <string name="first_run_sign_listening">Qed nisma\'</string>
     <string name="first_run_sign_listening_meaning">Qed jismagħk.</string>

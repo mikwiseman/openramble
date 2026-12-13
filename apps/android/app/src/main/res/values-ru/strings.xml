@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Говорите что угодно.</string>
-    <string name="home_empty_note">Нажмите на красный блок и диктуйте. Всё остаётся на этом телефоне.</string>
+    <string name="home_empty_note">Нажмите на кнопку записи и диктуйте. Всё остаётся на этом телефоне.</string>
     <string name="home_search_placeholder">Поиск по записям</string>
     <string name="home_close_search">Закрыть поиск</string>
     <string name="home_no_matches">Ничего не найдено.</string>
@@ -168,7 +168,7 @@
     <string name="first_run_task_microphone">Микрофон</string>
     <string name="first_run_task_notifications">Уведомления</string>
     <string name="first_run_mic_title">Сначала микрофон</string>
-    <string name="first_run_mic_why">OpenRamble слушает только между двумя нажатиями на красный блок.</string>
+    <string name="first_run_mic_why">OpenRamble слушает только между двумя нажатиями на кнопку записи.</string>
     <string name="first_run_android_asks">Android спросит один раз. Выберите «%1$s».</string>
     <string name="first_run_mic_question">Разрешить приложению OpenRamble записывать аудио?</string>
     <string name="first_run_mic_while_using">При использовании приложения</string>
@@ -195,12 +195,12 @@
     <string name="first_run_reason_try">Сначала скажите несколько слов или нажмите «Пропустить».</string>
 
     <string name="first_run_try_title">Теперь скажите что-нибудь</string>
-    <string name="first_run_try_gesture">Нажмите на красный блок, говорите, затем нажмите снова.</string>
+    <string name="first_run_try_gesture">Нажмите на кнопку записи, говорите, затем нажмите снова.</string>
     <string name="first_run_try_saying">Скажите, например</string>
     <string name="first_run_try_works">Диктовка работает</string>
 
     <string name="first_run_keyboard_title">Диктуйте в любом приложении</string>
-    <string name="first_run_keyboard_why">Включите клавиатуру OpenRamble Voice, и красный блок будет везде, где вы печатаете.</string>
+    <string name="first_run_keyboard_why">Включите клавиатуру OpenRamble Voice, и кнопка записи будет везде, где вы печатаете.</string>
     <string name="first_run_keyboard_step_open">Нажмите кнопку ниже. Откроется список клавиатур Android.</string>
     <string name="first_run_keyboard_step_turn_on">Включите OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android предупредит, что клавиатура может собирать то, что вы печатаете, а затем покажет заметку о перезагрузке. OpenRamble ничего никуда не отправляет, поэтому оба раза нажмите «ОК».</string>
@@ -217,7 +217,7 @@
     <string name="first_run_tour_clean_detail">«Ээ», повторы и «отмени последнее» исчезают сами. Остальное остаётся слово в слово.</string>
     <string name="first_run_tour_plain_title">Знаки препинания сами</string>
     <string name="first_run_tour_plain_detail">Просто говорите. Знаки препинания и заглавные буквы появляются сами, а слова остаются вашими.</string>
-    <string name="first_run_tour_keyboard_detail">Переключитесь на неё в любом приложении. Над красным блоком ждут последние диктовки и сниппеты.</string>
+    <string name="first_run_tour_keyboard_detail">Переключитесь на неё в любом приложении. Над кнопкой записи вы увидите последние диктовки и сниппеты.</string>
     <string name="first_run_tour_tile_title">Плитка в быстрых настройках</string>
     <string name="first_run_tour_tile_detail">Добавьте плитку «%1$s» в быстрые настройки и начинайте диктовку с любого экрана.</string>
     <string name="first_run_tour_widget_title">На главном экране</string>
@@ -233,7 +233,7 @@
     <string name="first_run_tour_languages_detail">Говорите на любом из них. OpenRamble сам слышит, какой это язык.</string>
 
     <string name="first_run_ready_title">Всё готово</string>
-    <string name="first_run_ready_body">Нажмите на красный блок и говорите, здесь или на клавиатуре OpenRamble Voice в любом приложении.</string>
+    <string name="first_run_ready_body">Нажмите на кнопку записи и говорите, здесь или на клавиатуре OpenRamble Voice в любом приложении.</string>
     <string name="first_run_signs">Четыре знака, четыре значения</string>
     <string name="first_run_sign_listening">Слушаю</string>
     <string name="first_run_sign_listening_meaning">Слышит вас.</string>

@@ -35,6 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,8 +187,8 @@ fun HomeScreen(
                                         onRetry = { dictation.rewriteTake(take.id) },
                                     )
                                     HorizontalDivider(
-                                        thickness = 0.5.dp,
-                                        color = palette.soft,
+                                        thickness = 1.dp,
+                                        color = palette.divider,
                                     )
                                 }
                             }
@@ -239,6 +243,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = TimeFormatting.duration(ui.elapsedSec),
+                            modifier = Modifier.clearAndSetSemantics {},
                             style = Bauspiel.Typography.timer.textStyle(),
                             color = palette.ink,
                         )
@@ -274,7 +279,7 @@ fun HomeScreen(
                             expanded = showMoreMenu,
                             onDismissRequest = { showMoreMenu = false },
                             shape = RoundedCornerShape(Bauspiel.Radius.pane),
-                            containerColor = palette.page,
+                            containerColor = palette.card,
                         ) {
                             DropdownMenuItem(
                                 text = {
@@ -383,23 +388,24 @@ private fun LiveListeningStage(
         verticalArrangement = Arrangement.Center,
         modifier = modifier.padding(horizontal = 24.dp),
     ) {
-        SkylineView(heights = heights, blockSize = 10.dp, gap = 4.dp)
+        SkylineView(heights = heights, size = 64.dp)
         Spacer(Modifier.height(24.dp))
+        Text(
+            text = labelResource(R.string.state_listening),
+            style = Bauspiel.Typography.label.textStyle(),
+            color = palette.secondary,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         if (liveDraft.isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = liveDraft,
                 style = Bauspiel.Typography.words.contentStyle(),
-                color = palette.grey,
+                color = palette.ink,
                 textAlign = TextAlign.Start,
                 maxLines = 8,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            Text(
-                text = labelResource(R.string.state_listening),
-                style = Bauspiel.Typography.smallLabel.textStyle(),
-                color = palette.grey,
             )
         }
     }
@@ -421,7 +427,7 @@ private fun TakeRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

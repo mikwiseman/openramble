@@ -36,7 +36,6 @@ import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.ProgressBlocks
 import com.waiwai.openramble.ui.components.QuietButton
-import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelResource
@@ -45,12 +44,7 @@ import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
 
-/**
- * The screen for a speech model that is missing after the first run (it was
- * removed in Settings): two words, one sentence, the download button, and the
- * iconic red record block already under the thumb (pressing either starts the
- * download). A fresh install gets its model inside the first run instead.
- */
+/** A single download action when the model was removed after first run. */
 @Composable
 fun SetupScreen(
     setup: ModelSetup,
@@ -115,24 +109,12 @@ fun SetupScreen(
         }
 
         Spacer(Modifier.weight(1f))
-
-        RecordBlock(
-            recording = false,
-            onClick = {
-                if (phase is ModelPhase.Absent || phase is ModelPhase.Failed) {
-                    setup.download()
-                }
-            },
-            enabled = phase is ModelPhase.Absent || phase is ModelPhase.Failed,
-            contentDesc = downloadLabel,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
     }
 }
 
 /**
  * Where the speech model stands, shared by this screen and the first run:
- * blue blocks, megabytes and the time left while it downloads, the check
+ * progress, megabytes and the time left while it downloads, the check
  * after it, or what went wrong. Nothing while it is absent.
  */
 @Composable

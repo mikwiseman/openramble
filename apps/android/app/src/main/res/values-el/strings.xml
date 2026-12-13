@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Πείτε ό,τι θέλετε.</string>
-    <string name="home_empty_note">Πατήστε το κόκκινο κουμπί για να υπαγορεύσετε ιδιωτικά σε αυτό το τηλέφωνο.</string>
+    <string name="home_empty_note">Πατήστε το κουμπί εγγραφής για να υπαγορεύσετε ιδιωτικά σε αυτό το τηλέφωνο.</string>
     <string name="home_search_placeholder">Αναζήτηση υπαγορεύσεων</string>
     <string name="home_close_search">Κλείσιμο αναζήτησης</string>
     <string name="home_no_matches">Δεν βρέθηκαν υπαγορεύσεις.</string>
@@ -162,7 +162,7 @@
     <string name="first_run_task_microphone">Μικρόφωνο</string>
     <string name="first_run_task_notifications">Ειδοποιήσεις</string>
     <string name="first_run_mic_title">Πρώτα, το μικρόφωνό σας</string>
-    <string name="first_run_mic_why">Το OpenRamble ακούει μόνο ανάμεσα στα δύο πατήματα στο κόκκινο κουμπί.</string>
+    <string name="first_run_mic_why">Το OpenRamble ακούει μόνο ανάμεσα στα δύο πατήματα στο κουμπί εγγραφής.</string>
     <string name="first_run_android_asks">Το Android θα ρωτήσει μία φορά. Επιλέξτε «%1$s».</string>
     <string name="first_run_mic_question">Να επιτρέπεται στο OpenRamble η ηχογράφηση;</string>
     <string name="first_run_mic_while_using">Κατά τη χρήση της εφαρμογής</string>
@@ -188,11 +188,11 @@
     <string name="first_run_reason_checking">Γίνεται έλεγχος της λήψης.</string>
     <string name="first_run_reason_try">Πείτε πρώτα λίγες λέξεις ή πατήστε «Παράλειψη».</string>
     <string name="first_run_try_title">Τώρα πείτε κάτι</string>
-    <string name="first_run_try_gesture">Πατήστε το κόκκινο κουμπί, μιλήστε και πατήστε το ξανά.</string>
+    <string name="first_run_try_gesture">Πατήστε το κουμπί εγγραφής, μιλήστε και πατήστε το ξανά.</string>
     <string name="first_run_try_saying">Δοκιμάστε να πείτε</string>
     <string name="first_run_try_works">Η υπαγόρευση λειτουργεί</string>
     <string name="first_run_keyboard_title">Υπαγόρευση σε κάθε εφαρμογή</string>
-    <string name="first_run_keyboard_why">Ενεργοποιήστε το πληκτρολόγιο OpenRamble Voice και το κόκκινο κουμπί θα είναι όπου πληκτρολογείτε.</string>
+    <string name="first_run_keyboard_why">Ενεργοποιήστε το πληκτρολόγιο OpenRamble Voice και το κουμπί εγγραφής θα είναι όπου πληκτρολογείτε.</string>
     <string name="first_run_keyboard_step_open">Πατήστε το κουμπί παρακάτω. Ανοίγει η λίστα πληκτρολογίων του Android.</string>
     <string name="first_run_keyboard_step_turn_on">Ενεργοποιήστε το OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Το Android προειδοποιεί ότι ένα πληκτρολόγιο μπορεί να συλλέγει όσα πληκτρολογείτε και μετά αναφέρει την επανεκκίνηση. Το OpenRamble δεν στέλνει τίποτα, οπότε πατήστε «OK» και στα δύο.</string>
@@ -208,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Η στίξη μπαίνει μόνη της</string>
     <string name="first_run_tour_plain_detail">Απλώς μιλήστε. Τα σημεία στίξης και τα κεφαλαία μπαίνουν μόνα τους και τα λόγια σας μένουν δικά σας.</string>
-    <string name="first_run_tour_keyboard_detail">Επιλέξτε το σε κάθε εφαρμογή. Οι πρόσφατες υπαγορεύσεις και τα κείμενα περιμένουν πάνω από το κόκκινο κουμπί.</string>
+    <string name="first_run_tour_keyboard_detail">Επιλέξτε το σε κάθε εφαρμογή. Οι πρόσφατες υπαγορεύσεις και τα κείμενα περιμένουν πάνω από το κουμπί εγγραφής.</string>
     <string name="first_run_tour_tile_title">Πλακίδιο στις Γρήγορες ρυθμίσεις</string>
     <string name="first_run_tour_tile_detail">Προσθέστε το πλακίδιο «%1$s» στις Γρήγορες ρυθμίσεις και ξεκινήστε υπαγόρευση από κάθε οθόνη.</string>
     <string name="first_run_tour_widget_title">Στην αρχική οθόνη</string>
@@ -223,7 +223,7 @@
     <string name="first_run_tour_languages_title">25 γλώσσες</string>
     <string name="first_run_tour_languages_detail">Μιλήστε σε όποια θέλετε. Το OpenRamble καταλαβαίνει μόνο του ποια είναι.</string>
     <string name="first_run_ready_title">Όλα έτοιμα</string>
-    <string name="first_run_ready_body">Πατήστε το κόκκινο κουμπί και μιλήστε, εδώ ή στο πληκτρολόγιο OpenRamble Voice σε κάθε εφαρμογή.</string>
+    <string name="first_run_ready_body">Πατήστε το κουμπί εγγραφής και μιλήστε, εδώ ή στο πληκτρολόγιο OpenRamble Voice σε κάθε εφαρμογή.</string>
     <string name="first_run_signs">Τέσσερα σήματα, τέσσερις σημασίες</string>
     <string name="first_run_sign_listening">Ακούω</string>
     <string name="first_run_sign_listening_meaning">Σας ακούει.</string>

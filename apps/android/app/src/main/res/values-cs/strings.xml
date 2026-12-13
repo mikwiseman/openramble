@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Řekněte cokoli.</string>
-    <string name="home_empty_note">Klepněte na červený blok a diktujte soukromě v tomto telefonu.</string>
+    <string name="home_empty_note">Klepněte na tlačítko nahrávání a diktujte soukromě v tomto telefonu.</string>
     <string name="home_search_placeholder">Hledat diktování</string>
     <string name="home_close_search">Zavřít hledání</string>
     <string name="home_no_matches">Žádné diktování neodpovídá.</string>
@@ -166,7 +166,7 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Oznámení</string>
     <string name="first_run_mic_title">Nejdřív váš mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble poslouchá jen mezi vašimi dvěma klepnutími na červený blok.</string>
+    <string name="first_run_mic_why">OpenRamble poslouchá jen mezi vašimi dvěma klepnutími na tlačítko nahrávání.</string>
     <string name="first_run_android_asks">Android se zeptá jednou. Vyberte „%1$s“.</string>
     <string name="first_run_mic_question">Povolit aplikaci OpenRamble nahrávat zvuk?</string>
     <string name="first_run_mic_while_using">Při používání aplikace</string>
@@ -192,11 +192,11 @@
     <string name="first_run_reason_checking">Stažený model se právě kontroluje.</string>
     <string name="first_run_reason_try">Nejdřív řekněte pár slov, nebo klepněte na „Přeskočit“.</string>
     <string name="first_run_try_title">Teď něco řekněte</string>
-    <string name="first_run_try_gesture">Klepněte na červený blok, mluvte a pak na něj klepněte znovu.</string>
+    <string name="first_run_try_gesture">Klepněte na tlačítko nahrávání, mluvte a pak na něj klepněte znovu.</string>
     <string name="first_run_try_saying">Zkuste říct</string>
     <string name="first_run_try_works">Diktování funguje</string>
     <string name="first_run_keyboard_title">Diktujte v jakékoli aplikaci</string>
-    <string name="first_run_keyboard_why">Zapněte klávesnici OpenRamble Voice a červený blok budete mít všude, kde píšete.</string>
+    <string name="first_run_keyboard_why">Zapněte klávesnici OpenRamble Voice a tlačítko nahrávání budete mít všude, kde píšete.</string>
     <string name="first_run_keyboard_step_open">Klepněte na tlačítko níže. Otevře se seznam klávesnic systému Android.</string>
     <string name="first_run_keyboard_step_turn_on">Zapněte OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android upozorní, že klávesnice může shromažďovat, co píšete, a pak přidá poznámku o restartu. OpenRamble nic nikam neposílá, takže v obou případech klepněte na „OK“.</string>
@@ -212,7 +212,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Interpunkce sama od sebe</string>
     <string name="first_run_tour_plain_detail">Prostě mluvte. Interpunkce a velká písmena se doplní samy a vaše slova zůstanou vaše.</string>
-    <string name="first_run_tour_keyboard_detail">Přepněte na ni v jakékoli aplikaci. Nad červeným blokem čekají nedávná diktování a hlasové zkratky.</string>
+    <string name="first_run_tour_keyboard_detail">Přepněte na ni v jakékoli aplikaci. Nad tlačítkem nahrávání čekají nedávná diktování a hlasové zkratky.</string>
     <string name="first_run_tour_tile_title">Dlaždice v rychlém nastavení</string>
     <string name="first_run_tour_tile_detail">Přidejte dlaždici „%1$s“ do rychlého nastavení a diktujte z jakékoli obrazovky.</string>
     <string name="first_run_tour_widget_title">Na ploše</string>
@@ -227,7 +227,7 @@
     <string name="first_run_tour_languages_title">25 jazyků</string>
     <string name="first_run_tour_languages_detail">Mluvte kterýmkoli z nich. OpenRamble sám pozná, který to je.</string>
     <string name="first_run_ready_title">Vše je připraveno</string>
-    <string name="first_run_ready_body">Klepněte na červený blok a mluvte, tady nebo na klávesnici OpenRamble Voice v jakékoli aplikaci.</string>
+    <string name="first_run_ready_body">Klepněte na tlačítko nahrávání a mluvte, tady nebo na klávesnici OpenRamble Voice v jakékoli aplikaci.</string>
     <string name="first_run_signs">Čtyři značky, čtyři významy</string>
     <string name="first_run_sign_listening">Poslouchám</string>
     <string name="first_run_sign_listening_meaning">Slyší vás.</string>

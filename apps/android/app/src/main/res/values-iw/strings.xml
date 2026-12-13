@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">אומרים מה שרוצים.</string>
-    <string name="home_empty_note">מקישים על הכפתור האדום ומכתיבים. הכול נשאר בטלפון הזה.</string>
+    <string name="home_empty_note">מקישים על כפתור ההקלטה ומכתיבים. הכול נשאר בטלפון הזה.</string>
     <string name="home_search_placeholder">חיפוש בהכתבות</string>
     <string name="home_close_search">סגירת החיפוש</string>
     <string name="home_no_matches">אין הכתבות תואמות.</string>
@@ -164,7 +164,7 @@
     <string name="first_run_task_microphone">מיקרופון</string>
     <string name="first_run_task_notifications">התראות</string>
     <string name="first_run_mic_title">קודם כול, המיקרופון</string>
-    <string name="first_run_mic_why">OpenRamble מקשיב רק בין שתי ההקשות שלך על הכפתור האדום.</string>
+    <string name="first_run_mic_why">OpenRamble מקשיב רק בין שתי ההקשות שלך על כפתור ההקלטה.</string>
     <string name="first_run_android_asks">Android ישאל פעם אחת. בוחרים ״%1$s״.</string>
     <string name="first_run_mic_question">‏לאשר לאפליקציה OpenRamble להקליט אודיו?</string>
     <string name="first_run_mic_while_using">בזמן השימוש באפליקציה</string>
@@ -190,11 +190,11 @@
     <string name="first_run_reason_checking">ההורדה נבדקת.</string>
     <string name="first_run_reason_try">יש לומר קודם כמה מילים, או להקיש על ״דילוג״.</string>
     <string name="first_run_try_title">עכשיו אומרים משהו</string>
-    <string name="first_run_try_gesture">מקישים על הכפתור האדום, מדברים ומקישים עליו שוב.</string>
+    <string name="first_run_try_gesture">מקישים על כפתור ההקלטה, מדברים ומקישים עליו שוב.</string>
     <string name="first_run_try_saying">אומרים, למשל</string>
     <string name="first_run_try_works">ההכתבה עובדת</string>
     <string name="first_run_keyboard_title">מכתיבים בכל אפליקציה</string>
-    <string name="first_run_keyboard_why">מפעילים את מקלדת OpenRamble Voice, והכפתור האדום זמין בכל מקום שבו מקלידים.</string>
+    <string name="first_run_keyboard_why">מפעילים את מקלדת OpenRamble Voice, וכפתור ההקלטה זמין בכל מקום שבו מקלידים.</string>
     <string name="first_run_keyboard_step_open">מקישים על הכפתור למטה. רשימת המקלדות של Android נפתחת.</string>
     <string name="first_run_keyboard_step_turn_on">מפעילים את OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android מזהיר שמקלדת יכולה לאסוף את מה שמקלידים, ואחר כך מוסיף הערה על הפעלה מחדש. OpenRamble לא שולח שום דבר לשום מקום, אז מקישים על ״אישור״ בשתי הפעמים.</string>
@@ -210,7 +210,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">הפיסוק מופיע לבד</string>
     <string name="first_run_tour_plain_detail">פשוט מדברים. סימני הפיסוק מופיעים לבד, והניסוח נשאר שלך.</string>
-    <string name="first_run_tour_keyboard_detail">עוברים אליה בכל אפליקציה. ההכתבות האחרונות והקטעים המוכנים מחכים מעל הכפתור האדום.</string>
+    <string name="first_run_tour_keyboard_detail">עוברים אליה בכל אפליקציה. ההכתבות האחרונות והקטעים המוכנים מחכים מעל כפתור ההקלטה.</string>
     <string name="first_run_tour_tile_title">משבצת בהגדרות המהירות</string>
     <string name="first_run_tour_tile_detail">מוסיפים את המשבצת ״%1$s״ להגדרות המהירות, ומתחילים להכתיב מכל מסך.</string>
     <string name="first_run_tour_widget_title">במסך הבית</string>
@@ -225,7 +225,7 @@
     <string name="first_run_tour_languages_title">25 שפות</string>
     <string name="first_run_tour_languages_detail">אפשר לדבר בכל אחת מהן. OpenRamble מזהה לבד באיזו שפה מדובר.</string>
     <string name="first_run_ready_title">זהו, אפשר להתחיל</string>
-    <string name="first_run_ready_body">מקישים על הכפתור האדום ומדברים, כאן או במקלדת OpenRamble Voice בכל אפליקציה.</string>
+    <string name="first_run_ready_body">מקישים על כפתור ההקלטה ומדברים, כאן או במקלדת OpenRamble Voice בכל אפליקציה.</string>
     <string name="first_run_signs">ארבעה סימנים, ארבע משמעויות</string>
     <string name="first_run_sign_listening">מקשיב</string>
     <string name="first_run_sign_listening_meaning">שומע אותך.</string>

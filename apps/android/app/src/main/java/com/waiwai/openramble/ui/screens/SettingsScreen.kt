@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.BuildConfig
 import com.waiwai.openramble.R
@@ -47,8 +49,8 @@ import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
+import com.waiwai.openramble.ui.components.DangerButton
 import com.waiwai.openramble.ui.components.IconBlock
-import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
@@ -174,7 +176,7 @@ fun SettingsScreen(
                 )
             }
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.words_title)
             NavRow(
                 title = stringResource(R.string.settings_words_row),
@@ -182,7 +184,7 @@ fun SettingsScreen(
                 onClick = onOpenWords,
             )
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_dictation)
             ToggleRow(
                 title = stringResource(R.string.settings_auto_copy),
@@ -233,7 +235,7 @@ fun SettingsScreen(
                 )
             }
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_model)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -267,7 +269,7 @@ fun SettingsScreen(
                 )
             }
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_history)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -295,11 +297,11 @@ fun SettingsScreen(
                 }
             }
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_language)
             NavRow(title = AppLanguage.name(AppLanguage.current(context)), onClick = onOpenLanguage)
 
-            HorizontalDivider(thickness = 0.5.dp, color = palette.soft)
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_about)
             NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
             NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
@@ -325,7 +327,7 @@ fun SettingsScreen(
     if (confirmClearTakes) {
         AlertDialog(
             onDismissRequest = { confirmClearTakes = false },
-            containerColor = palette.page,
+            containerColor = palette.card,
             title = {
                 Text(
                     labelResource(R.string.settings_clear_title),
@@ -341,7 +343,7 @@ fun SettingsScreen(
                 )
             },
             confirmButton = {
-                InkButton(
+                DangerButton(
                     text = stringResource(R.string.settings_clear_all),
                     onClick = {
                         confirmClearTakes = false
@@ -358,7 +360,7 @@ fun SettingsScreen(
     if (confirmRemoveModel) {
         AlertDialog(
             onDismissRequest = { confirmRemoveModel = false },
-            containerColor = palette.page,
+            containerColor = palette.card,
             title = {
                 Text(
                     labelResource(R.string.settings_remove_model_title),
@@ -374,7 +376,7 @@ fun SettingsScreen(
                 )
             },
             confirmButton = {
-                InkButton(
+                DangerButton(
                     text = stringResource(R.string.action_remove),
                     onClick = {
                         confirmRemoveModel = false
@@ -414,14 +416,14 @@ private fun ToggleRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = 10.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
             Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
         }
-        BauspielSwitch(checked = checked, onCheckedChange = onCheckedChange, contentDesc = title)
+        BauspielSwitch(checked = checked)
     }
 }
 

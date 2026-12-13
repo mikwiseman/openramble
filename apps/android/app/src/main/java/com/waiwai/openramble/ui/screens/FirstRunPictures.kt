@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -58,7 +59,7 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.TourTopic
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.SignView
-import com.waiwai.openramble.ui.components.SkylineView
+import com.waiwai.openramble.ui.components.RecordFace
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
 import com.waiwai.openramble.ui.components.labelResource
@@ -74,7 +75,7 @@ import kotlinx.coroutines.delay
  * beside it carries the meaning.
  */
 
-private val PaneShape = RoundedCornerShape(Bauspiel.Radius.pane)
+private val PaneShape = RoundedCornerShape(Bauspiel.Radius.large)
 private val BlockShape = RoundedCornerShape(Bauspiel.Radius.block)
 
 /** A quiet grey pane the pictures sit on. */
@@ -87,7 +88,8 @@ private fun Pane(
         modifier = modifier
             .fillMaxWidth()
             .clip(PaneShape)
-            .background(BauspielPaletteCurrent.soft)
+            .background(BauspielPaletteCurrent.card)
+            .border(1.dp, BauspielPaletteCurrent.divider, PaneShape)
             .clearAndSetSemantics {},
         content = content,
     )
@@ -97,7 +99,7 @@ private enum class DemoPhase { REST, LISTENING, WRITING, DONE }
 
 /**
  * The welcome's demonstration, in a loop: a sentence is said word by word
- * under a live red skyline, written (blue dots), and lands as text (green).
+ * under a sample meter, then written and inserted. Live colour stays off.
  * With animations off it shows the finished take.
  */
 @Composable
@@ -131,11 +133,7 @@ internal fun WelcomeDemo(spoken: String, typed: String, animate: Boolean) {
             DemoLabel(R.string.first_run_you_say) {
                 when (phase) {
                     DemoPhase.REST -> SignView(BauspielSign.RECORD, size = 20.dp)
-                    DemoPhase.LISTENING -> SkylineView(
-                        heights = List(5) { column -> 1 + (said * 3 + column * 2) % 5 },
-                        blockSize = 3.dp,
-                        gap = 1.dp,
-                    )
+                    DemoPhase.LISTENING -> SignView(BauspielSign.SKYLINE, size = 20.dp)
                     DemoPhase.WRITING, DemoPhase.DONE -> Unit
                 }
             }
@@ -261,10 +259,7 @@ internal fun SystemQuestionPicture(
     }
 }
 
-/**
- * OpenRamble's own mark on the launcher icon's light disc, as the home screen
- * shows it: in dark mode too, where its black bars would vanish on the page.
- */
+/** Crop the launcher's safe margins and keep the pale mark on its ink backing. */
 @Composable
 internal fun AppMark(size: Dp) {
     Box(
@@ -272,13 +267,12 @@ internal fun AppMark(size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Bauspiel.LightPalette.page),
+            .background(Bauspiel.LightPalette.ink),
     ) {
-        // The mark fills about 40% of the icon's 108-unit canvas.
         Image(
             painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
-            modifier = Modifier.size(size * 1.8f),
+            modifier = Modifier.requiredSize(size * 1.4f),
         )
     }
 }
@@ -376,26 +370,8 @@ private fun Bar(width: Dp, height: Dp = 8.dp, color: Color = BauspielPaletteCurr
     )
 }
 
-/** The red block, drawn small. */
 @Composable
-private fun MiniRecord(size: Dp) {
-    val palette = BauspielPaletteCurrent
-    Box(Modifier.size(width = size, height = size + size / 14)) {
-        Box(
-            Modifier
-                .offset(y = size / 14)
-                .size(size)
-                .clip(CircleShape)
-                .background(palette.redRim),
-        )
-        Box(
-            Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(palette.red),
-        )
-    }
-}
+private fun MiniRecord(size: Dp) = RecordFace(recording = false, size = size)
 
 /** The tour's picture for one topic. Every picture has the same height, so the tour never jumps. */
 @Composable
@@ -482,7 +458,7 @@ internal fun KeyboardPickerPicture() {
     }
 }
 
-/** The OpenRamble keyboard as it opens: recent takes above the red block, "abc" back to the usual one. */
+/** The OpenRamble keyboard as it opens: recent takes above the record button, "abc" back to the usual one. */
 @Composable
 internal fun KeyboardPicture() {
     Pane {
@@ -490,7 +466,7 @@ internal fun KeyboardPicture() {
     }
 }
 
-/** The OpenRamble keyboard: recent takes above the red block, "abc" back to the usual keyboard. */
+/** The OpenRamble keyboard: recent takes above the record button, "abc" back to the usual keyboard. */
 @Composable
 private fun KeyboardScene() {
     val palette = BauspielPaletteCurrent

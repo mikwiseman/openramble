@@ -2,6 +2,7 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,7 +99,8 @@ private fun GuideCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
-            .background(palette.soft.copy(alpha = 0.55f))
+            .background(palette.card)
+            .border(1.dp, palette.divider, RoundedCornerShape(Bauspiel.Radius.pane))
             .padding(16.dp),
     ) {
         Text(

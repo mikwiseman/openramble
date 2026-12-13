@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Sig hvad som helst.</string>
-    <string name="home_empty_note">Tryk på den røde blok for at diktere privat på denne telefon.</string>
+    <string name="home_empty_note">Tryk på optageknappen for at diktere privat på denne telefon.</string>
     <string name="home_search_placeholder">Søg i dikteringer</string>
     <string name="home_close_search">Luk søgning</string>
     <string name="home_no_matches">Ingen dikteringer passer.</string>
@@ -162,7 +162,7 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Notifikationer</string>
     <string name="first_run_mic_title">Først din mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble lytter kun mellem dine to tryk på den røde blok.</string>
+    <string name="first_run_mic_why">OpenRamble lytter kun mellem dine to tryk på optageknappen.</string>
     <string name="first_run_android_asks">Android spørger én gang. Vælg »%1$s«.</string>
     <string name="first_run_mic_question">Vil du give OpenRamble tilladelse til at optage lyd?</string>
     <string name="first_run_mic_while_using">Mens appen bruges</string>
@@ -188,11 +188,11 @@
     <string name="first_run_reason_checking">Overførslen kontrolleres.</string>
     <string name="first_run_reason_try">Sig et par ord først, eller tryk på »Spring over«.</string>
     <string name="first_run_try_title">Sig noget nu</string>
-    <string name="first_run_try_gesture">Tryk på den røde blok, tal, og tryk på den igen.</string>
+    <string name="first_run_try_gesture">Tryk på optageknappen, tal, og tryk på den igen.</string>
     <string name="first_run_try_saying">Prøv at sige</string>
     <string name="first_run_try_works">Dikteringen virker</string>
     <string name="first_run_keyboard_title">Dikter i alle apps</string>
-    <string name="first_run_keyboard_why">Slå OpenRamble Voice-tastaturet til, så er den røde blok med overalt, hvor du skriver.</string>
+    <string name="first_run_keyboard_why">Slå OpenRamble Voice-tastaturet til, så er optageknappen med overalt, hvor du skriver.</string>
     <string name="first_run_keyboard_step_open">Tryk på knappen nedenfor. Så åbnes Androids liste over tastaturer.</string>
     <string name="first_run_keyboard_step_turn_on">Slå OpenRamble Voice til.</string>
     <string name="first_run_keyboard_step_warning">Android advarer om, at et tastatur kan indsamle det, du skriver, og viser derefter en besked om genstart. OpenRamble sender intet nogen steder hen, så tryk på »OK« begge gange.</string>
@@ -208,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Tegnsætning helt af sig selv</string>
     <string name="first_run_tour_plain_detail">Tal bare løs. Tegnsætning og store bogstaver kommer af sig selv, og ordene er stadig dine egne.</string>
-    <string name="first_run_tour_keyboard_detail">Skift til det i enhver app. Dine seneste dikteringer og tekststumper venter over den røde blok.</string>
+    <string name="first_run_tour_keyboard_detail">Skift til det i enhver app. Dine seneste dikteringer og tekststumper venter over optageknappen.</string>
     <string name="first_run_tour_tile_title">Et felt i kvikmenuen</string>
     <string name="first_run_tour_tile_detail">Føj feltet »%1$s« til kvikmenuen, og begynd at diktere fra enhver skærm.</string>
     <string name="first_run_tour_widget_title">På din startskærm</string>
@@ -223,7 +223,7 @@
     <string name="first_run_tour_languages_title">25 sprog</string>
     <string name="first_run_tour_languages_detail">Tal bare et af dem. OpenRamble hører selv, hvilket det er.</string>
     <string name="first_run_ready_title">Så er du klar</string>
-    <string name="first_run_ready_body">Tryk på den røde blok, og tal, her eller på OpenRamble Voice-tastaturet i alle apps.</string>
+    <string name="first_run_ready_body">Tryk på optageknappen, og tal, her eller på OpenRamble Voice-tastaturet i alle apps.</string>
     <string name="first_run_signs">Fire symboler, fire betydninger</string>
     <string name="first_run_sign_listening">Lytter</string>
     <string name="first_run_sign_listening_meaning">Den hører dig.</string>

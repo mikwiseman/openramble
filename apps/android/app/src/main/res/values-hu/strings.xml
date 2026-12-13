@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Mondjon bármit.</string>
-    <string name="home_empty_note">Koppintson a piros gombra, és diktáljon. Minden ezen a telefonon marad.</string>
+    <string name="home_empty_note">Koppintson a felvételgombra, és diktáljon. Minden ezen a telefonon marad.</string>
     <string name="home_search_placeholder">Keresés a diktálásokban</string>
     <string name="home_close_search">Keresés bezárása</string>
     <string name="home_no_matches">Nincs egyező diktálás.</string>
@@ -162,7 +162,7 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Értesítések</string>
     <string name="first_run_mic_title">Először a mikrofon</string>
-    <string name="first_run_mic_why">Az OpenRamble csak a piros gombra tett két koppintása között hallja Önt.</string>
+    <string name="first_run_mic_why">Az OpenRamble csak a felvételgombra tett két koppintása között hallja Önt.</string>
     <string name="first_run_android_asks">Az Android egyszer rákérdez. Válassza ezt: „%1$s”.</string>
     <string name="first_run_mic_question">Engedélyezi a(z) OpenRamble számára, hogy hangfelvételt készíthessen?</string>
     <string name="first_run_mic_while_using">Az alkalmazás használata közben</string>
@@ -188,11 +188,11 @@
     <string name="first_run_reason_checking">A letöltés ellenőrzése folyamatban.</string>
     <string name="first_run_reason_try">Előbb mondjon néhány szót, vagy koppintson a „Kihagyás” gombra.</string>
     <string name="first_run_try_title">Most mondjon valamit</string>
-    <string name="first_run_try_gesture">Koppintson a piros gombra, beszéljen, majd koppintson rá újra.</string>
+    <string name="first_run_try_gesture">Koppintson a felvételgombra, beszéljen, majd koppintson rá újra.</string>
     <string name="first_run_try_saying">Mondja például ezt</string>
     <string name="first_run_try_works">A diktálás működik</string>
     <string name="first_run_keyboard_title">Diktáljon bármely alkalmazásban</string>
-    <string name="first_run_keyboard_why">Kapcsolja be az OpenRamble Voice billentyűzetet, és a piros gomb ott lesz, ahol gépel.</string>
+    <string name="first_run_keyboard_why">Kapcsolja be az OpenRamble Voice billentyűzetet, és a felvételgomb ott lesz, ahol gépel.</string>
     <string name="first_run_keyboard_step_open">Koppintson a lenti gombra. Megnyílik az Android billentyűzetlistája.</string>
     <string name="first_run_keyboard_step_turn_on">Kapcsolja be az OpenRamble Voice-t.</string>
     <string name="first_run_keyboard_step_warning">Az Android figyelmeztet, hogy a billentyűzet gyűjtheti, amit gépel, majd az újraindításról is ír. Az OpenRamble semmit sem küld el, ezért mindkétszer koppintson az „OK” gombra.</string>
@@ -208,7 +208,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Írásjelek maguktól</string>
     <string name="first_run_tour_plain_detail">Csak beszéljen. Az írásjelek és a nagybetűk maguktól kerülnek a helyükre, a megfogalmazás pedig az Öné marad.</string>
-    <string name="first_run_tour_keyboard_detail">Bármely alkalmazásban átválthat rá. A legutóbbi diktálásai és szövegrészletei a piros gomb fölött várják.</string>
+    <string name="first_run_tour_keyboard_detail">Bármely alkalmazásban átválthat rá. A legutóbbi diktálásai és szövegrészletei a felvételgomb fölött várják.</string>
     <string name="first_run_tour_tile_title">Csempe a Gyorsbeállításokban</string>
     <string name="first_run_tour_tile_detail">Adja hozzá a „%1$s” csempét a Gyorsbeállításokhoz, és bármelyik képernyőről diktálhat.</string>
     <string name="first_run_tour_widget_title">A kezdőképernyőn</string>
@@ -223,7 +223,7 @@
     <string name="first_run_tour_languages_title">25 nyelv</string>
     <string name="first_run_tour_languages_detail">Beszéljen bármelyiken. Az OpenRamble magától felismeri, melyik az.</string>
     <string name="first_run_ready_title">Minden készen áll</string>
-    <string name="first_run_ready_body">Koppintson a piros gombra, és beszéljen: itt vagy bárhol az OpenRamble Voice billentyűzeten.</string>
+    <string name="first_run_ready_body">Koppintson a felvételgombra, és beszéljen: itt vagy bárhol az OpenRamble Voice billentyűzeten.</string>
     <string name="first_run_signs">Négy jel, négy jelentés</string>
     <string name="first_run_sign_listening">Hallgatom</string>
     <string name="first_run_sign_listening_meaning">Hallja Önt.</string>

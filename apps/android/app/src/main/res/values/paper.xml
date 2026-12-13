@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget and launch window equivalents of the Compose palette. -->
+<resources>
+    <color name="paper_page">#FFFFFF</color>
+    <color name="paper_card">#FBFAF8</color>
+    <color name="paper_ink">#1B1916</color>
+    <color name="paper_divider">#DBD7D2</color>
+</resources>

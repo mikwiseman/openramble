@@ -25,7 +25,7 @@
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Recite kar koli.</string>
-    <string name="home_empty_note">Tapnite rdeči gumb in narekujte zasebno, kar na tem telefonu.</string>
+    <string name="home_empty_note">Tapnite gumb za snemanje in narekujte zasebno, kar na tem telefonu.</string>
     <string name="home_search_placeholder">Iskanje po narekih</string>
     <string name="home_close_search">Zapri iskanje</string>
     <string name="home_no_matches">Ni ustreznih narekov.</string>
@@ -166,7 +166,7 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Obvestila</string>
     <string name="first_run_mic_title">Najprej mikrofon</string>
-    <string name="first_run_mic_why">OpenRamble posluša samo med prvim in drugim dotikom rdečega gumba.</string>
+    <string name="first_run_mic_why">OpenRamble posluša samo med prvim in drugim dotikom gumba za snemanje.</string>
     <string name="first_run_android_asks">Android vpraša samo enkrat. Izberite „%1$s“.</string>
     <string name="first_run_mic_question">Dovolite aplikaciji OpenRamble snemanje zvoka?</string>
     <string name="first_run_mic_while_using">Med uporabo aplikacije</string>
@@ -192,11 +192,11 @@
     <string name="first_run_reason_checking">Prenos se preverja.</string>
     <string name="first_run_reason_try">Najprej povejte nekaj besed ali tapnite „Preskoči“.</string>
     <string name="first_run_try_title">Zdaj nekaj povejte</string>
-    <string name="first_run_try_gesture">Tapnite rdeči gumb, govorite, nato ga tapnite znova.</string>
+    <string name="first_run_try_gesture">Tapnite gumb za snemanje, govorite, nato ga tapnite znova.</string>
     <string name="first_run_try_saying">Recite na primer</string>
     <string name="first_run_try_works">Narekovanje deluje</string>
     <string name="first_run_keyboard_title">Narekujte v vsaki aplikaciji</string>
-    <string name="first_run_keyboard_why">Vklopite tipkovnico OpenRamble Voice in rdeči gumb bo povsod, kjer tipkate.</string>
+    <string name="first_run_keyboard_why">Vklopite tipkovnico OpenRamble Voice in gumb za snemanje bo povsod, kjer tipkate.</string>
     <string name="first_run_keyboard_step_open">Tapnite spodnji gumb. Odpre se seznam tipkovnic v Androidu.</string>
     <string name="first_run_keyboard_step_turn_on">Vklopite OpenRamble Voice.</string>
     <string name="first_run_keyboard_step_warning">Android opozori, da lahko tipkovnica zbira, kar tipkate, nato pa doda še opombo o vnovičnem zagonu. OpenRamble ničesar nikamor ne pošilja, zato obakrat tapnite „V redu“.</string>
@@ -212,7 +212,7 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Ločila sama od sebe</string>
     <string name="first_run_tour_plain_detail">Samo govorite. Ločila in velike začetnice doda OpenRamble sam, besede pa ostanejo vaše.</string>
-    <string name="first_run_tour_keyboard_detail">Preklopite nanjo v kateri koli aplikaciji. Nad rdečim gumbom čakajo vaši nedavni nareki in glasovni izrezki.</string>
+    <string name="first_run_tour_keyboard_detail">Preklopite nanjo v kateri koli aplikaciji. Nad gumbom za snemanje čakajo vaši nedavni nareki in glasovni izrezki.</string>
     <string name="first_run_tour_tile_title">Ploščica v hitrih nastavitvah</string>
     <string name="first_run_tour_tile_detail">Ploščico „%1$s“ dodajte med hitre nastavitve in narekujte s katerega koli zaslona.</string>
     <string name="first_run_tour_widget_title">Na začetnem zaslonu</string>
@@ -227,7 +227,7 @@
     <string name="first_run_tour_languages_title">25 jezikov</string>
     <string name="first_run_tour_languages_detail">Govorite v katerem koli od njih. OpenRamble sam prepozna, kateri je.</string>
     <string name="first_run_ready_title">Vse je pripravljeno</string>
-    <string name="first_run_ready_body">Tapnite rdeči gumb in govorite, tukaj ali na tipkovnici OpenRamble Voice v kateri koli aplikaciji.</string>
+    <string name="first_run_ready_body">Tapnite gumb za snemanje in govorite, tukaj ali na tipkovnici OpenRamble Voice v kateri koli aplikaciji.</string>
     <string name="first_run_signs">Štirje znaki, štirje pomeni</string>
     <string name="first_run_sign_listening">Poslušam</string>
     <string name="first_run_sign_listening_meaning">Sliši vas.</string>

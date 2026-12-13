@@ -52,13 +52,13 @@ fun Bauspiel.Typography.Role.textStyle(): TextStyle = style(
 fun Bauspiel.Typography.Role.contentStyle(): TextStyle = style(TextDirection.Content)
 
 private fun Bauspiel.Typography.Role.style(direction: TextDirection): TextStyle {
-    val weight = when (face) {
-        Bauspiel.Typography.Face.Label -> FontWeight.Bold
-        Bauspiel.Typography.Face.Text -> FontWeight.Light
-    }
     return TextStyle(
-        fontFamily = GeologicaBauspielFamily,
-        fontWeight = weight,
+        fontFamily = if (face == Bauspiel.Typography.Face.System) FontFamily.Default else GeologicaBauspielFamily,
+        fontWeight = when (face) {
+            Bauspiel.Typography.Face.System -> FontWeight.Normal
+            Bauspiel.Typography.Face.Text -> FontWeight.Light
+            Bauspiel.Typography.Face.Label -> FontWeight.Medium
+        },
         fontSize = size,
         lineHeight = lineHeight,
         letterSpacing = trackingRatio.em,
@@ -82,9 +82,9 @@ fun BauspielTheme(
             surface = palette.page,
             onSurface = palette.ink,
             surfaceVariant = palette.soft,
-            onSurfaceVariant = palette.grey,
+            onSurfaceVariant = palette.secondary,
             outline = palette.edge,
-            error = palette.red,
+            error = palette.danger,
         )
     } else {
         lightColorScheme(
@@ -95,9 +95,9 @@ fun BauspielTheme(
             surface = palette.page,
             onSurface = palette.ink,
             surfaceVariant = palette.soft,
-            onSurfaceVariant = palette.grey,
+            onSurfaceVariant = palette.secondary,
             outline = palette.edge,
-            error = palette.red,
+            error = palette.danger,
         )
     }
 
