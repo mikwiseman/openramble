@@ -79,8 +79,7 @@ final class PaperRenderTests: XCTestCase {
                 let view = SettingsView(state: state, pane: pane).frame(width: 720, height: 650)
                 try render(view, scheme: scheme, url: directory.appending(path: "settings-\(pane.rawValue)-\(theme).png"))
             }
-            let history = RecordingsWindow(state: state).frame(width: 1000, height: 660)
-            try render(history, scheme: scheme, url: directory.appending(path: "history-\(theme).png"))
+            try await renderHistory(state, scheme: scheme, url: directory.appending(path: "history-\(theme).png"))
             let entry = try XCTUnwrap(state.history.first)
             let detail = DictationDetail(state: state, entry: entry, player: HistoryAudioPlayer())
                 .frame(width: 460, height: 500)
@@ -89,10 +88,28 @@ final class PaperRenderTests: XCTestCase {
         }
     }
 
+    // A native sidebar creates rows only after joining a window.
+    private func renderHistory(_ state: AppState, scheme: ColorScheme, url: URL) async throws {
+        let controller = NSHostingController(rootView: RecordingsWindow(state: state).environment(\.colorScheme, scheme))
+        let window = NSWindow(contentViewController: controller)
+        defer { window.close() }
+        window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        try await Task.sleep(for: .milliseconds(300))
+        try capture(controller.view, url: url)
+    }
+
     private func render(_ view: some View, scheme: ColorScheme, url: URL) throws {
         let host = NSHostingView(rootView: view.environment(\.colorScheme, scheme))
         host.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        try capture(host, url: url)
+    }
+
+    private func capture(_ host: NSView, url: URL) throws {
         host.layoutSubtreeIfNeeded()
         XCTAssertGreaterThan(host.bounds.width, 0)
         XCTAssertGreaterThan(host.bounds.height, 0)
