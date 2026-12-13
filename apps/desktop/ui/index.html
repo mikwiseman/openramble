@@ -163,6 +163,11 @@
         @keyframes demo-word { from { color: var(--ink); } }
       }
       .demo-after { display: grid; gap: calc(5 * var(--grid)); }
+      @media (max-height: 600px) {
+        #step-welcome { gap: calc(3 * var(--grid)); }
+        .demo-line { padding-block: calc(3 * var(--grid)); }
+        .demo-after { gap: calc(3 * var(--grid)); }
+      }
 
       /* setup: what is done, what is now, what comes later; then the one thing asked */
       .tracker { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: calc(2 * var(--grid)) calc(6 * var(--grid)); }
