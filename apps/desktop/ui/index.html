@@ -37,10 +37,11 @@
       p, h1, h2, h3, ul { margin: 0; }
       ::selection { background: var(--ink); color: var(--on-ink); }
 
-      ::-webkit-scrollbar { width: 12px; }
-      ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: var(--soft-3); border: 4px solid var(--page); border-radius: var(--r-l); }
-      ::-webkit-scrollbar-thumb:hover { background: var(--edge); }
+      /* WebKitGTK leaves a white gutter when scrolling RTL pages with a custom thumb. */
+      :root:not(.is-linux)::-webkit-scrollbar { width: 12px; }
+      :root:not(.is-linux)::-webkit-scrollbar-track { background: transparent; }
+      :root:not(.is-linux)::-webkit-scrollbar-thumb { background: var(--soft-3); border: 4px solid var(--page); border-radius: var(--r-l); }
+      :root:not(.is-linux)::-webkit-scrollbar-thumb:hover { background: var(--edge); }
 
       .drag { position: fixed; inset: 0 0 auto 0; height: calc(8 * var(--grid)); -webkit-app-region: drag; z-index: 10; }
 
