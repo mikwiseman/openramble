@@ -150,21 +150,17 @@
       .sg.mid { width: 20px; height: 20px; }
       .sg.big { width: 44px; height: 44px; }
 
-      /* welcome: the gesture, and a dictation that plays by itself */
-      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: calc(4 * var(--grid)) calc(5 * var(--grid)) calc(2 * var(--grid)); background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
-      .demo-state { display: flex; align-items: center; gap: calc(2 * var(--grid)); height: 24px; color: var(--ink); }
-      .demo-state b { color: var(--ink); }
-      .demo-state b:empty { display: none; }
-      .demo-line { display: grid; gap: var(--grid); padding-block: calc(3 * var(--grid)); }
+      /* The complete example is visible even before the first word is emphasized. */
+      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: 0 calc(5 * var(--grid)); background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
+      .demo-line { display: grid; gap: calc(1.5 * var(--grid)); padding-block: calc(4 * var(--grid)); }
       .demo-line + .demo-line { border-top: 1px solid var(--divider); }
-      /* each line holds the room of its whole sentence, so nothing moves while words arrive */
-      .demo-text { display: grid; }
-      .demo-text > * { grid-area: 1 / 1; }
-      .demo-text .room { visibility: hidden; }
+      .demo-label { display: flex; align-items: center; justify-content: space-between; min-height: 22px; color: var(--grey); }
       .demo-said { font: var(--t-words-s); color: var(--grey); }
       .demo-typed { font: var(--t-words); color: var(--ink); }
-      .demo-typed .shown { transition: opacity var(--move) var(--out); }
-      .demo-typed .shown:empty { opacity: 0; }
+      @media (prefers-reduced-motion: no-preference) {
+        .demo-said span { animation: demo-word 240ms step-end calc(700ms + var(--word) * 240ms); }
+        @keyframes demo-word { from { color: var(--ink); } }
+      }
       .demo-after { display: grid; gap: calc(5 * var(--grid)); }
 
       /* setup: what is done, what is now, what comes later; then the one thing asked */
@@ -390,14 +386,13 @@
             </div>
             <div class="demo-after">
               <figure class="demo" id="demo" role="img">
-                <div class="demo-state" aria-hidden="true"><span id="demo-sign"></span><b class="t-cap" id="demo-state"></b></div>
                 <div class="demo-line" aria-hidden="true">
-                  <span class="t-cap" data-label="guide.said"></span>
-                  <p class="demo-text demo-said"><bdi class="room" id="demo-said-room"></bdi><bdi class="shown" id="demo-said"></bdi></p>
+                  <span class="demo-label t-cap" data-label="guide.said"></span>
+                  <p class="demo-said" id="demo-said" dir="auto"></p>
                 </div>
                 <div class="demo-line" aria-hidden="true">
-                  <span class="t-cap" data-label="demo.types"></span>
-                  <p class="demo-text demo-typed"><bdi class="room" id="demo-typed-room"></bdi><bdi class="shown" id="demo-typed"></bdi></p>
+                  <span class="demo-label t-cap"><span data-label="demo.types"></span><i class="sg mid done"></i></span>
+                  <p class="demo-typed" id="demo-typed" dir="auto"></p>
                 </div>
               </figure>
               <p class="t-note" id="demo-note"></p>
@@ -1188,42 +1183,23 @@
       el("tour").addEventListener("keydown", touchTour);
       el("tour-guide").addEventListener("click", () => finishOnboarding("guide"));
 
-      // The welcome's dictation plays by itself: rest, listen while the
-      // words arrive, write, land, and again. With motion reduced it shows
-      // where the loop ends.
-      let demoTimer = null;
-      function playDemo() {
-        clearTimeout(demoTimer);
-        demoTimer = null;
-        if (!say) return;
+      // Only ink changes, once per word. Assistive technology reads the pair once.
+      function renderDemo() {
         const shown = first.demo(say.language);
         const spoken = say.say(shown.spoken);
         const typed = say.say(shown.typed);
-        el("demo-said-room").textContent = spoken;
-        el("demo-typed-room").textContent = typed;
+        const line = el("demo-said");
+        line.replaceChildren();
+        spoken.split(" ").forEach((word, index) => {
+          const part = document.createElement("span");
+          part.style.setProperty("--word", String(index));
+          part.textContent = word;
+          if (index) line.append(" ");
+          line.append(part);
+        });
+        el("demo-typed").textContent = typed;
         el("demo-note").textContent = say.say(shown.note);
-        el("demo").setAttribute("aria-label", `${say.say("guide.said")}: ${spoken} ${say.say("demo.types")}: ${typed}`);
-        const spokenWords = spoken.split(" ");
-        const STATES = { listening: "take.listening", writing: "take.writing", done: "take.pasted" };
-        const frame = ([state, heard, landed]) => {
-          placeSign(el("demo-sign"), state);
-          el("demo-state").textContent = STATES[state] ? say.label(STATES[state]) : "";
-          el("demo-said").textContent = spokenWords.slice(0, heard).join(" ");
-          el("demo-typed").textContent = landed ? typed : "";
-        };
-        const last = spokenWords.length;
-        if (still.matches) return frame(["done", last, true]);
-        const beats = [["rest", 0, false, 1100]];
-        spokenWords.forEach((_, index) => beats.push(["listening", index + 1, false, index + 1 === last ? 560 : 260]));
-        beats.push(["writing", last, false, 900], ["done", last, true, 3200]);
-        let at = 0;
-        const tick = () => {
-          if (!onboarding() || step !== "welcome") return (demoTimer = null);
-          frame(beats[at]);
-          demoTimer = setTimeout(tick, beats[at][3]);
-          at = (at + 1) % beats.length;
-        };
-        tick();
+        el("demo").setAttribute("aria-label", `${say.say("guide.said")}. ${spoken}\n${say.say("demo.types")}. ${typed}`);
       }
 
       function goTo(name) {
@@ -1235,7 +1211,6 @@
         if (name === "tour") startTour();
         else stopTour();
         renderWizard();
-        if (name === "welcome") playDemo();
         scrollTo(0, 0);
         if (name === "try") setTimeout(() => el("try-input").focus(), 40);
       }
@@ -1942,7 +1917,7 @@
         paintStalled();
         renderExamples();
         syncModelUI();
-        playDemo();
+        renderDemo();
         refreshTerms();
         if (!el("view-settings").hidden) {
           refreshHistory();
