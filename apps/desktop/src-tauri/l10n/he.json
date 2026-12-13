@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: כותב",
   "tray.noModel": "OpenRamble: אין מודל דיבור",
   "tray.noMicrophone": "OpenRamble: אין מיקרופון",
-  "tray.waiting": "OpenRamble · לא ניתן היה להדביק את הטקסט",
+  "tray.waiting": "OpenRamble: לא ניתן היה להדביק את הטקסט",
   "tray.ready": "OpenRamble: מחזיקים את {key} ומדברים",
 
   "take.listening": "מקשיב",

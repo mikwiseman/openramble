@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: γράφω",
   "tray.noModel": "OpenRamble: χωρίς μοντέλο ομιλίας",
   "tray.noMicrophone": "OpenRamble: χωρίς μικρόφωνο",
-  "tray.waiting": "OpenRamble · Δεν ήταν δυνατή η επικόλληση του κειμένου",
+  "tray.waiting": "OpenRamble: Δεν ήταν δυνατή η επικόλληση του κειμένου",
   "tray.ready": "OpenRamble: κρατήστε πατημένο το {key} για υπαγόρευση",
 
   "take.listening": "Ακούω",

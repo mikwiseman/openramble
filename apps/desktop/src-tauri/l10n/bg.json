@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: пиша",
   "tray.noModel": "OpenRamble: няма модел за реч",
   "tray.noMicrophone": "OpenRamble: няма микрофон",
-  "tray.waiting": "OpenRamble · Текстът не можа да бъде поставен",
+  "tray.waiting": "OpenRamble: Текстът не можа да бъде поставен",
   "tray.ready": "OpenRamble: задръжте {key}, за да диктувате",
 
   "take.listening": "Слушам",

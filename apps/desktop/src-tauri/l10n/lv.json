@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: pierakstu",
   "tray.noModel": "OpenRamble: nav runas modeļa",
   "tray.noMicrophone": "OpenRamble: nav mikrofona",
-  "tray.waiting": "OpenRamble · Neizdevās ielīmēt tekstu",
+  "tray.waiting": "OpenRamble: Neizdevās ielīmēt tekstu",
   "tray.ready": "OpenRamble: turiet taustiņu {key}, lai diktētu",
 
   "take.listening": "Klausos",

@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: zapisuję",
   "tray.noModel": "OpenRamble: brak modelu mowy",
   "tray.noMicrophone": "OpenRamble: brak mikrofonu",
-  "tray.waiting": "OpenRamble · Nie udało się wkleić tekstu",
+  "tray.waiting": "OpenRamble: Nie udało się wkleić tekstu",
   "tray.ready": "OpenRamble: przytrzymaj {key}, aby dyktować",
 
   "take.listening": "Słucham",

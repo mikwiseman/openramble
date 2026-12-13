@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: zapisuji",
   "tray.noModel": "OpenRamble: chybí řečový model",
   "tray.noMicrophone": "OpenRamble: bez mikrofonu",
-  "tray.waiting": "OpenRamble · Text se nepodařilo vložit",
+  "tray.waiting": "OpenRamble: Text se nepodařilo vložit",
   "tray.ready": "OpenRamble: pro diktování podržte {key}",
 
   "take.listening": "Poslouchám",

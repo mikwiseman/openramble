@@ -190,10 +190,10 @@
 
   "tray.quit": "Вийти з OpenRamble",
   "tray.listening": "OpenRamble: слухаю",
-  "tray.writing": "OpenRamble · розпізнавання мовлення",
+  "tray.writing": "OpenRamble: розпізнавання мовлення",
   "tray.noModel": "OpenRamble: немає моделі мовлення",
   "tray.noMicrophone": "OpenRamble: немає мікрофона",
-  "tray.waiting": "OpenRamble · Не вдалося вставити текст",
+  "tray.waiting": "OpenRamble: Не вдалося вставити текст",
   "tray.ready": "OpenRamble: утримуйте {key}, щоб диктувати",
 
   "take.listening": "Слухаю",

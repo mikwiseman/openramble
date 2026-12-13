@@ -223,7 +223,7 @@
   "tray.writing": "OpenRamble: writing",
   "tray.noModel": "OpenRamble: no speech model",
   "tray.noMicrophone": "OpenRamble: no microphone",
-  "tray.waiting": "OpenRamble · Couldn’t paste the text",
+  "tray.waiting": "OpenRamble: couldn’t paste the text",
   "tray.ready": "OpenRamble: hold {key} to dictate",
 
   "take.listening": "Listening",

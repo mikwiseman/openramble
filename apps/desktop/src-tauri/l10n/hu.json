@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: leírom",
   "tray.noModel": "OpenRamble: nincs beszédmodell",
   "tray.noMicrophone": "OpenRamble: nincs mikrofon",
-  "tray.waiting": "OpenRamble · Nem sikerült beilleszteni a szöveget",
+  "tray.waiting": "OpenRamble: Nem sikerült beilleszteni a szöveget",
   "tray.ready": "OpenRamble: diktáláshoz tartsa nyomva a {key} billentyűt",
 
   "take.listening": "Hallgatom",

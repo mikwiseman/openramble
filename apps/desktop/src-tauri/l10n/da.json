@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: skriver ned",
   "tray.noModel": "OpenRamble: ingen talemodel",
   "tray.noMicrophone": "OpenRamble: ingen mikrofon",
-  "tray.waiting": "OpenRamble · Teksten kunne ikke indsættes",
+  "tray.waiting": "OpenRamble: Teksten kunne ikke indsættes",
   "tray.ready": "OpenRamble: hold {key} nede for at diktere",
 
   "take.listening": "Lytter",

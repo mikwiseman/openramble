@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: kirjoitetaan",
   "tray.noModel": "OpenRamble: ei puhemallia",
   "tray.noMicrophone": "OpenRamble: ei mikrofonia",
-  "tray.waiting": "OpenRamble · Tekstin liittäminen epäonnistui",
+  "tray.waiting": "OpenRamble: Tekstin liittäminen epäonnistui",
   "tray.ready": "OpenRamble: sanele pitämällä {key} painettuna",
 
   "take.listening": "Kuunnellaan",

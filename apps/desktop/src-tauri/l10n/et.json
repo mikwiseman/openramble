@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: kirjutan",
   "tray.noModel": "OpenRamble: kõnemudelit pole",
   "tray.noMicrophone": "OpenRamble: mikrofoni pole",
-  "tray.waiting": "OpenRamble · Teksti ei saanud kleepida",
+  "tray.waiting": "OpenRamble: Teksti ei saanud kleepida",
   "tray.ready": "OpenRamble: dikteerimiseks hoidke all klahvi {key}",
 
   "take.listening": "Kuulan",

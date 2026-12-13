@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: schrijft het op",
   "tray.noModel": "OpenRamble: geen spraakmodel",
   "tray.noMicrophone": "OpenRamble: geen microfoon",
-  "tray.waiting": "OpenRamble · De tekst kon niet worden geplakt",
+  "tray.waiting": "OpenRamble: De tekst kon niet worden geplakt",
   "tray.ready": "OpenRamble: houd {key} ingedrukt om te dicteren",
 
   "take.listening": "Luistert",

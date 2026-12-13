@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: zapisujem",
   "tray.noModel": "OpenRamble: nema modela govora",
   "tray.noMicrophone": "OpenRamble: nema mikrofona",
-  "tray.waiting": "OpenRamble · Lijepljenje teksta nije uspjelo",
+  "tray.waiting": "OpenRamble: Lijepljenje teksta nije uspjelo",
   "tray.ready": "OpenRamble: držite {key} i diktirajte",
 
   "take.listening": "Slušam",

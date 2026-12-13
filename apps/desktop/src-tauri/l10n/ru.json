@@ -220,10 +220,10 @@
 
   "tray.quit": "Выйти из OpenRamble",
   "tray.listening": "OpenRamble: слушаю",
-  "tray.writing": "OpenRamble · распознавание речи",
+  "tray.writing": "OpenRamble: распознавание речи",
   "tray.noModel": "OpenRamble: нет речевой модели",
   "tray.noMicrophone": "OpenRamble: нет микрофона",
-  "tray.waiting": "OpenRamble · Не удалось вставить текст",
+  "tray.waiting": "OpenRamble: не удалось вставить текст",
   "tray.ready": "OpenRamble: удерживайте {key}, чтобы диктовать",
 
   "take.listening": "Слушаю",

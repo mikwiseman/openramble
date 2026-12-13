@@ -193,7 +193,7 @@
   "tray.writing": "OpenRamble: scriu",
   "tray.noModel": "OpenRamble: niciun model de vorbire",
   "tray.noMicrophone": "OpenRamble: niciun microfon",
-  "tray.waiting": "OpenRamble · Nu s-a putut lipi textul",
+  "tray.waiting": "OpenRamble: Nu s-a putut lipi textul",
   "tray.ready": "OpenRamble: țineți apăsat {key} pentru a dicta",
 
   "take.listening": "Ascult",
