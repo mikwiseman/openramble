@@ -22,6 +22,22 @@ class JudgeTests(unittest.TestCase):
                 validate(CLIPS, index_rows(rows))
         self.assertEqual(validate(CLIPS, index_rows(output()[::-1])), ["a b"] * 8)
 
+    def test_explicit_capture_failure_is_never_an_empty_success(self):
+        for changed in (dict(status="success", exit_code=1), dict(status="ok", returncode=-9),
+                        dict(exit_code=0, returncode=1), dict(exit_code=1, returncode=0),
+                        dict(exit_code=0, status="failed"), dict(status="success", error="timeout"),
+                        dict(exit_code="0"), dict(returncode=None), dict(returncode=False),
+                        dict(language=""), dict(language=None)):
+            for text in ("", "a b"):
+                rows = output(text)
+                rows[0].update(changed)
+                with self.subTest(changed=changed, text=text), self.assertRaises(ValueError):
+                    validate(CLIPS, index_rows(rows))
+        for extra in ({}, dict(exit_code=0), dict(returncode=0),
+                      dict(exit_code=0, returncode=0, status="success", language="en")):
+            rows = [dict(r, **extra) for r in output("")]
+            self.assertEqual(validate(CLIPS, index_rows(rows)), [""] * len(CLIPS))
+
     def test_paired_gap_orders_by_clip_and_draws_speakers(self):
         control = score("N1", CLIPS, ["a b"] * 8)
         trial = score("N1", CLIPS, ["a"] * 8)

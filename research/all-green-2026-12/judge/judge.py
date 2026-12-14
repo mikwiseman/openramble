@@ -89,7 +89,10 @@ def validate(clips, outputs, *, historical=False):
             raise ValueError("Invalid response")
         if (not historical or "audio_sha256" in row) and row.get("audio_sha256") != clip["audio_sha256"]:
             raise ValueError("Recording hash mismatch")
-        if row.get("language") and row["language"] != clip.get("language"):
+        for field in ("exit_code", "returncode"):
+            if field in row and (type(row[field]) is not int or row[field] != 0):
+                raise ValueError("Invalid process exit status")
+        if "language" in row and row["language"] != clip.get("language"):
             raise ValueError("Language mismatch")
         result.append(text)
     return result

@@ -43,7 +43,7 @@ Use `kind` of `app` for a live dictation capture, `file` for a packaged import, 
 
 Use `--lock on` only with captures that actually ran the enrolled speaker path. Record a common `profile_protocol` for this case. The judge excludes enrolled N2 results from ranking because a Voice Lock pilot reused these speakers. Verify the capture path and provenance independently. Labels in a file cannot prove that a build was installed or that a profile ran.
 
-Each suite gets a file such as `N1.jsonl`. Each line contains `id`, `audio_sha256` and `text`. Use the original reference recording digest and preserve each exact ID. An explicit empty string is silence. Missing rows, extra rows, duplicate IDs, decoder errors and incorrect digests are invalid. The same rules apply to prior builds and rival apps. Archived teacher rows without recording hashes are matched by exact IDs only, and never enter the app ranking.
+Each suite gets a file such as `N1.jsonl`. Each line contains `id`, `audio_sha256` and `text`. Use the original reference recording digest and preserve each exact ID. An explicit empty string from a successful capture is silence. If supplied, both `exit_code` and `returncode` must be integer zero, `status` must be `ok` or `success`, and `language` must match the recording. Missing rows, extra rows, duplicate IDs, decoder errors and incorrect digests are invalid. The same rules apply to prior builds and rival apps. Archived teacher rows without recording hashes are matched by exact IDs only, and never enter the app ranking.
 
 ## Floor and additional languages
 
