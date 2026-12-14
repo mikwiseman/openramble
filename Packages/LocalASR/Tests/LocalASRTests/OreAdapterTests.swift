@@ -262,6 +262,42 @@ final class OreAdapterTests: XCTestCase {
         await adapter.unload()
     }
 
+    func testAnIsolatedChirpStaysEmptyButQuietAndRepeatedSpeechSurvive() async throws {
+        let directory = try modelDirectory()
+        let speech = Array(try audioSamples().prefix(8 * 16_000))
+        let adapter = OreAdapter()
+        try await adapter.loadModels(from: directory)
+        defer { Task { await adapter.unload() } }
+
+        // A rising tone with a smooth attack and decay. It has enough dynamic
+        // range to trigger onset recovery even though there are no words.
+        var chirp = [Float](repeating: 0, count: 32_000)
+        for i in 0..<6_800 {
+            let t = Double(i) / 6_800
+            let phase = Double(i) * (2 * Double.pi * 240 / 16_000) * (1 + 0.4 * t)
+            let envelope = sin(Double.pi * t)
+            let sample = 14_000 * sin(phase) * envelope * envelope
+            chirp[2_400 + i] = Float(Int16(sample)) / 32_768
+        }
+        let noise = try await adapter.transcribe(samples: chirp)
+        XCTAssertTrue(noise.text.isEmpty, "a chirp created text")
+
+        let plain = try await adapter.transcribe(samples: speech)
+        let words = plain.text.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        XCTAssertFalse(words.isEmpty)
+        let quietStart = speech.enumerated().map { i, sample in
+            sample * min(1, 0.06 + Float(i) / 9_600)
+        }
+        let quiet = try await adapter.transcribe(samples: quietStart)
+        let first = quiet.text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).first
+        XCTAssertTrue(first?.lowercased() == words.first?.lowercased(), "quiet onset was lost")
+
+        let twice = speech + [Float](repeating: 0, count: 12_800) + speech
+        let repeated = try await adapter.transcribe(samples: twice)
+        let count = repeated.text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).count
+        XCTAssertGreaterThanOrEqual(count, words.count * 2 - 1, "repeated speech was lost")
+    }
+
     func testNeuralVADDetectsQuietTrailingSpeechAndIgnoresSilence() async throws {
         let directory = try modelDirectory()
         let raw = try audioSamples()
