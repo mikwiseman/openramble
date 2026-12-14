@@ -474,7 +474,7 @@ static void test_short_clip_rescan(void) {
     set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);    // onset -0.45 below blank
     set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);    // strong continuation +3.0
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 13), "decoder: short leap-over decode failed");
+    CHECK(ore_decode(&s, NULL, 13, ORE_SCAN_FULL), "decoder: short leap-over decode failed");
     CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
           "decoder: short leap-over emitted %d tokens (expected 2: [0, 1])", s.dec.n_raw);
     // True confidence of the recovered onset token must come from unbiased logits (< 0.5).
@@ -486,21 +486,25 @@ static void test_short_clip_rescan(void) {
     for (int t = 0; t < 15; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
     set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 15), "decoder: short onset decode failed");
+    CHECK(ore_decode(&s, NULL, 15, ORE_SCAN_FULL), "decoder: short onset decode failed");
     CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
           "decoder: short onset emitted %d tokens (expected 1)", s.dec.n_raw);
+
+    // The identical frames inside a pause split or a gap have no onset bias.
+    CHECK(ore_decode(&s, NULL, 15, ORE_SCAN_FRAGMENT), "decoder: fragment rescan failed");
+    CHECK(s.dec.n_raw == 0, "decoder: short fragment emitted %d tokens", s.dec.n_raw);
 
     // Case 3: short silent/noise clip (all frames <= -3.0 margin) must stay empty.
     for (int t = 0; t < 15; ++t) set_frame_logits(proj, t, JH, 5.0f, 1.0f, 8.0f, 4);
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 15), "decoder: short silence decode failed");
+    CHECK(ore_decode(&s, NULL, 15, ORE_SCAN_FULL), "decoder: short silence decode failed");
     CHECK(s.dec.n_raw == 0, "decoder: short silence emitted %d tokens (expected 0)", s.dec.n_raw);
 
     // Case 4: long clip (T=40 > 25) with negative onset margin must NOT trigger the short-clip bias.
     for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
     set_frame_logits(proj, 1, JH, 7.55f, 1.0f, 8.0f, 1);
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 40), "decoder: long clip decode failed");
+    CHECK(ore_decode(&s, NULL, 40, ORE_SCAN_FULL), "decoder: long clip decode failed");
     CHECK(s.dec.n_raw == 0, "decoder: long clip rescan triggered unexpectedly (%d tokens)", s.dec.n_raw);
 
     // Case 5: long clip (T=61 > 25, ~4.9s like fleurs/en_us/1889-111.wav) where
@@ -511,7 +515,7 @@ static void test_short_clip_rescan(void) {
     set_frame_logits(proj, 1, JH, 9.0f, 1.0f, 8.0f, 1);     // positive margin +1.0 over blank
     set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);    // strong continuation +3.0
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 61), "decoder: long leap-over decode failed");
+    CHECK(ore_decode(&s, NULL, 61, ORE_SCAN_FULL), "decoder: long leap-over decode failed");
     CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
           "decoder: long leap-over emitted %d tokens (expected 2: [0, 1])", s.dec.n_raw);
 
@@ -521,7 +525,7 @@ static void test_short_clip_rescan(void) {
     for (int t = 0; t < 40; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 4);
     set_frame_logits(proj, 3, JH, 5.0f, 1.0f, 8.0f, 1);     // onset -3.0 below blank
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 40), "decoder: suppressed baseline failed");
+    CHECK(ore_decode(&s, NULL, 40, ORE_SCAN_FULL), "decoder: suppressed baseline failed");
     CHECK(s.dec.n_raw == 0, "decoder: suppressed baseline should stay 0 before rescue");
     CHECK(ore_decode_onset_rescue(&s, NULL, 40, 3.5f, 1), "decoder: onset rescue failed");
     CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0 && s.dec.raw[0].step == 3,
@@ -567,7 +571,7 @@ static void test_short_clip_rescan(void) {
 
         s.beam_width       = 4;
         s.dec.ext_enc_proj = proj;
-        CHECK(ore_decode(&s, NULL, 10), "decoder: beam blank-teleport decode failed");
+        CHECK(ore_decode(&s, NULL, 10, ORE_SCAN_FULL), "decoder: beam blank-teleport decode failed");
         CHECK(s.dec.n_raw >= 5 && s.dec.raw[0].step == 0,
               "decoder: beam blank-teleport skipped spoken frames (n_raw=%d)", s.dec.n_raw);
         s.beam_width     = 1;
@@ -713,8 +717,8 @@ static void test_decoder_lstm_and_prewarm(void) {
 
     s1.dec.ext_enc_proj = proj;
     s2.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s1, NULL, 3), "decoder lstm: 1-thread decode failed");
-    CHECK(ore_decode(&s2, NULL, 3), "decoder lstm: 2-thread decode failed");
+    CHECK(ore_decode(&s1, NULL, 3, ORE_SCAN_FULL), "decoder lstm: 1-thread decode failed");
+    CHECK(ore_decode(&s2, NULL, 3, ORE_SCAN_FULL), "decoder lstm: 2-thread decode failed");
     CHECK(s1.dec.n_raw == 2 && s2.dec.n_raw == 2,
           "decoder lstm: expected 2 tokens, got %d / %d", s1.dec.n_raw, s2.dec.n_raw);
     for (int i = 0; i < 2 && i < s1.dec.n_raw && i < s2.dec.n_raw; ++i) {
@@ -883,7 +887,7 @@ static void test_boost_beam_and_span_score(void) {
     proj[3 * JH + NT + 1] = 10.0f;
 
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 4), "boost: first-piece rescue decode failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FULL), "boost: first-piece rescue decode failed");
     CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
           "boost: expected [0,1,2] ('Qwen'), got n=%d [%d,%d,%d]", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
@@ -906,7 +910,7 @@ static void test_boost_beam_and_span_score(void) {
         proj[t * JH + NT + 1] = 10.0f;
     }
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 4), "boost: silence decode failed");
+    CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FULL), "boost: silence decode failed");
     CHECK(s.dec.n_raw == 0, "boost: silence emitted %d tokens (expected 0)", s.dec.n_raw);
 
     // 4. Abandoned first-piece prefix reverts cleanly (never corrupts "▁Qu"+"▁apple").
@@ -921,7 +925,7 @@ static void test_boost_beam_and_span_score(void) {
     proj[2 * JH + 6] = 10.0f;
     proj[2 * JH + NT + 1] = 10.0f;
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 3), "boost: abandoned prefix decode failed");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FULL), "boost: abandoned prefix decode failed");
     CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 3 && s.dec.raw[1].id == 4,
           "boost: abandoned prefix was not reverted (got n=%d [%d,%d])", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
@@ -946,7 +950,7 @@ static void test_boost_beam_and_span_score(void) {
         proj8[6 * JH + 6] = 10.0f; proj8[6 * JH + NT + 1] = 10.0f;
         proj8[7 * JH + 6] = 10.0f; proj8[7 * JH + NT + 1] = 10.0f;
         s.dec.ext_enc_proj = proj8;
-        CHECK(ore_decode(&s, NULL, 8), "boost: multi-piece homophone decode failed");
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_FULL), "boost: multi-piece homophone decode failed");
         CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
               "boost: expected accepted homophone [0,1,2], got n=%d [%d,%d,%d]", s.dec.n_raw,
               s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
@@ -957,7 +961,7 @@ static void test_boost_beam_and_span_score(void) {
         proj8[0 * JH + 0] = 6.0f; proj8[0 * JH + 3] = 9.5f;
         proj8[2 * JH + 1] = 6.0f; proj8[2 * JH + 2] = 9.5f;
         proj8[4 * JH + 2] = 6.0f; proj8[4 * JH + 1] = 9.5f;
-        CHECK(ore_decode(&s, NULL, 8), "boost: mismatched override decode failed");
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_FULL), "boost: mismatched override decode failed");
         CHECK(s.dec.n_raw >= 1 && s.dec.raw[0].id == 3,
               "boost: mismatched override was not rejected (got n=%d first=%d)", s.dec.n_raw,
               s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
@@ -973,7 +977,7 @@ static void test_boost_beam_and_span_score(void) {
     proj[1 * JH + 1] = 8.2f; proj[1 * JH + 6] = 8.4f; proj[1 * JH + NT + 1] = 10.0f;
     proj[2 * JH + 2] = 8.2f; proj[2 * JH + 6] = 8.4f; proj[2 * JH + NT + 1] = 10.0f;
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 3), "beam: length-normalized decode failed");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FULL), "beam: length-normalized decode failed");
     CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
           "beam: length norm expected 3 tokens [0,1,2], got %d", s.dec.n_raw);
 

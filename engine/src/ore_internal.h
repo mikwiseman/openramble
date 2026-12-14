@@ -181,9 +181,15 @@ ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
     return s && ore_atomic_load_i32(&s->gpu_enabled) != 0;
 }
 
+typedef enum {
+    ORE_SCAN_NONE,       // Keep the first decode.
+    ORE_SCAN_FRAGMENT,   // Retry missed frames without any onset bias.
+    ORE_SCAN_FULL,       // Also allow the original small bias on short recordings.
+} ore_scan;
+
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.
 // Returns 0 when out of memory or aborted.
-int ore_decode(struct ore_session * s, const float * enc, int T);
+int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
 
 // Greedy onset rescue over [T][d_model] encoder frames: advances blank one
 // frame at a time with `first_blank_bias` until the first token emits, then
