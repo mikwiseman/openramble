@@ -674,6 +674,7 @@ final class RecordingPCMBuffer: @unchecked Sendable {
     private var firstFrameAt: ContinuousClock.Instant?
     private var firstFrameSequence: UInt64?
     private var nextIngressSequence: UInt64 = 0
+    private var inputGeneration: UInt64 = 0
     private var acceptingFrames = true
     private var discarded = false
     private var freezeWasCancelled = false
@@ -698,10 +699,19 @@ final class RecordingPCMBuffer: @unchecked Sendable {
         self.discardReleaseContainment = discardReleaseContainment
     }
 
-    func beginFrame(sampleTime: AVAudioFramePosition? = nil) -> RecordingPCMFrame? {
+    /// A shared feed can still hold its old handler when the replacement starts.
+    /// Keep frames that already have a turn, but issue new ones only to this input.
+    func installInput() -> UInt64 {
+        lock.withLock {
+            inputGeneration += 1
+            return inputGeneration
+        }
+    }
+
+    func beginFrame(sampleTime: AVAudioFramePosition? = nil, input: UInt64 = 0) -> RecordingPCMFrame? {
         lock.lock()
         defer { lock.unlock() }
-        guard acceptingFrames, !discarded else { return nil }
+        guard acceptingFrames, !discarded, input == inputGeneration else { return nil }
         precondition(nextIngressSequence < UInt64.max, "one recording exhausted its frame sequence")
         let frame = RecordingPCMFrame(
             ingressSequence: nextIngressSequence,
@@ -1739,6 +1749,8 @@ private final class RecordingEngineShutdownLease: @unchecked Sendable {
     var microphoneMetadata: TakeMicrophone? {
         lock.withLock { lastMetadata }
     }
+
+    var canReopen: Bool { lock.withLock { reservation != nil } }
 
     /// Detaches the current input before an in-take hot-swap stops it on the
     /// reopen queue, transferring sole `stop()` ownership to the caller while
@@ -3015,9 +3027,10 @@ public actor MicrophoneCapture: AudioCapturing {
         // The handler for whatever format the microphone turns out to have,
         // which only opening it can tell, and that happens on the start lane.
         let makeHandler: @Sendable (AVAudioConverter?) -> CaptureHandler = { [weak self] converter in
-            { [weak self] buffer, when in
+            let input = pcm.installInput()
+            return { [weak self] buffer, when in
                 let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
-                guard let frame = pcm.beginFrame(sampleTime: sampleTime) else { return }
+                guard let frame = pcm.beginFrame(sampleTime: sampleTime, input: input) else { return }
                 defer { pcm.endFrame() }
                 continuity.observe(sampleTime: sampleTime, frames: buffer.frameLength,
                                    sampleRate: buffer.format.sampleRate)
@@ -3515,6 +3528,7 @@ public actor MicrophoneCapture: AudioCapturing {
             context.formatReconfigurationCount += 1
         }
         context.isReopeningInput = true
+        let lease = context.shutdownLease
         let previousInput = context.shutdownLease.detachForReplacement()
         let openInput = openInput
         let preferredInputDevice = preferredInputDevice
@@ -3533,6 +3547,7 @@ public actor MicrophoneCapture: AudioCapturing {
 
         Self.reopenQueue.async { [weak self] in
             previousInput?.stop()
+            guard lease.canReopen else { return }
             let outcome: Result<any CaptureInput, AudioCaptureError>
             do {
                 let nextInput = try openInput(preferredInputDevice())
@@ -3552,6 +3567,11 @@ public actor MicrophoneCapture: AudioCapturing {
                         onLost: onLost,
                         onFormatChanged: onNextFormatChanged
                     )
+                }
+                // The old stop, open and converter setup can all outlive this take.
+                guard lease.canReopen else {
+                    nextInput.stop()
+                    return
                 }
                 do {
                     try nextInput.start()
@@ -3691,19 +3711,27 @@ public actor MicrophoneCapture: AudioCapturing {
         // hanging on a silent device, would never let go.
         wakeFirstFrameWaiters(arrived: false)
 
-        // Logical ownership and callback admission close before any AVFAudio
-        // join. `stop()`/`removeTap()` occasionally block inside the framework;
-        // that abandoned generation is contained off-actor so N+1 can start.
+        // Stop new input at its first queue. On HAL, already reserved cycles
+        // still need to reach beginFrame. Other inputs enter there directly.
         context.watchdogTask?.cancel()
         context.watchdogTask = nil
-        context.pcm.closeAdmission()
-        context.conversionSequencer.cancelPending()
+        let seal = (context.shutdownLease.adopted as? HALCaptureInput)?.sealForFreeze()
+        let drain = seal?.drain
+        // The worker can report a dropped cycle after the session detaches.
+        // An interrupted take already being saved for Retry still needs its PCM.
+        let overflowFailure: AudioCaptureError? = seal?.overflowed == true && context.disposition.state == .active
+            ? .deviceDisconnected : nil
+        if drain == nil { context.pcm.closeAdmission() }
         self.microphone = nil
         activeContext = nil
         context.shutdownLease.schedule()
 
-        // A callback that entered before admission closed still owns one frame.
-        // Freeze waits only for that CPU conversion, never for disk or fsync.
+        // Wait for this take's worker only. Cancellation ends the stream wait.
+        // Device teardown and disk work stay off the freeze path.
+        if let drain {
+            for await _ in drain {}
+            context.pcm.closeAdmission()
+        }
         let frozen = await context.pcm.freeze()
         if timingSessionID == context.id, firstBufferAt == nil {
             firstBufferAt = frozen.firstFrameAt
@@ -3711,6 +3739,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let pipeline = context.diskAttachment.takePipeline()
 
         if Task.isCancelled {
+            context.conversionSequencer.cancelPending()
             // A deadline/cancel can fire while a converter callback is stuck.
             // The foreground waiter returns promptly, but its bounded recovery
             // lease keeps all committed chunks and the in-flight last callback
@@ -3731,12 +3760,8 @@ public actor MicrophoneCapture: AudioCapturing {
             frozen: frozen,
             sampleRate: sampleRate
         )
-        if let fatalCaptureFailure = context.captureFailure.recordedFailure {
-            // The callback barrier above guarantees the final callback either
-            // committed a whole frame or synchronously recorded this failure.
-            // Never return the prefix to ASR as success, but do preserve it as
-            // technical recovery. The original conversion error remains the
-            // foreground result.
+        if let fatalCaptureFailure = context.captureFailure.recordedFailure ?? overflowFailure {
+            // Give a converter failure priority. Keep damaged takes for recovery.
             _ = context.disposition.keepInBackground()
             scheduleTechnicalRecordingPreservation(
                 recording,

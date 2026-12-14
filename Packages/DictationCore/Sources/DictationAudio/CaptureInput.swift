@@ -348,6 +348,10 @@ final class CaptureRing: @unchecked Sendable {
     private var overflowed = false
     private var stopping = false
     private var finishing = false
+    // One producer owns the current slot between reservation and publication.
+    private var writing = false
+    private var sealed = false
+    private let drained = AsyncStream<Void>.makeStream()
     private let ready = DispatchSemaphore(value: 0)
     private let finished = DispatchSemaphore(value: 0)
 
@@ -401,8 +405,12 @@ final class CaptureRing: @unchecked Sendable {
     /// The I/O proc's whole job. Real-time thread: no allocation, no waiting.
     func write(_ input: UnsafePointer<AudioBufferList>, at time: UnsafePointer<AudioTimeStamp>) {
         os_unfair_lock_lock(lock)
+        guard !sealed else {
+            os_unfair_lock_unlock(lock)
+            return
+        }
         let full = count == slotCount
-        if full { overflowed = true }
+        if full { overflowed = true } else { writing = true }
         let slot = head
         os_unfair_lock_unlock(lock)
         guard !full else {
@@ -413,6 +421,7 @@ final class CaptureRing: @unchecked Sendable {
         os_unfair_lock_lock(lock)
         head = (head + 1) % slotCount
         count += 1
+        writing = false
         os_unfair_lock_unlock(lock)
         ready.signal()
     }
@@ -469,7 +478,7 @@ final class CaptureRing: @unchecked Sendable {
                 os_unfair_lock_unlock(lock)
             }
             os_unfair_lock_lock(lock)
-            let done = stopping && (count == 0 || deliver == nil)
+            let done = sealed ? (count == 0 && !writing) : stopping && (count == 0 || deliver == nil)
             let lost = overflowed
             os_unfair_lock_unlock(lock)
             if lost, !reported {
@@ -478,7 +487,20 @@ final class CaptureRing: @unchecked Sendable {
             }
             if done { break }
         }
+        drained.continuation.finish()
         finished.signal()
+    }
+
+    /// Only for a running take with its handler installed. Close the producer
+    /// before scheduling device teardown. The worker can drain independently.
+    func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool) {
+        os_unfair_lock_lock(lock)
+        sealed = true
+        let pending = writing || count > 0
+        let lost = overflowed
+        os_unfair_lock_unlock(lock)
+        ready.signal()
+        return (pending ? drained.stream : nil, lost)
     }
 
     /// Wakes the worker after a handler arrives, so startup cycles already
@@ -693,6 +715,12 @@ final class HALCaptureInput: CaptureInput, ReopenableCaptureInput, @unchecked Se
 
     /// The ring holds every cycle until the handler is installed.
     var handlerMayFollowStart: Bool { true }
+
+    func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
+        let running = lock.withLock { take?.worker == nil ? nil : take }
+        guard let running, running.slot.get() != nil else { return nil }
+        return running.ring.sealForFreeze()
+    }
 
     /// A new handler slot and ring for the next take. The ring is new memory
     /// rather than the last take's, which the Mac may have paged out since:

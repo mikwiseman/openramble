@@ -66,6 +66,38 @@ final class CaptureRingTests: XCTestCase {
         return slot
     }
 
+    @MainActor
+    func testFreezeDrainsAcceptedCyclesAndRejectsLateAudio() async throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        let received = Received()
+        Cycle(value: 1, sampleTime: 0).write(into: ring)
+        Cycle(value: 2, sampleTime: 512).write(into: ring)
+        let seal = ring.sealForFreeze()
+        XCTAssertFalse(seal.overflowed)
+        Cycle(value: 3, sampleTime: 1024).write(into: ring)
+
+        // The worker has not run yet. Freeze must include this backlog.
+        let drain = try XCTUnwrap(seal.drain)
+        _ = worker(ring, into: received)
+        for await _ in drain {}
+        XCTAssertEqual(received.all.map(\.first), [1, 2])
+        ring.finish()
+    }
+
+    func testFreezeRemembersOverflowBeforeTheWorkerReportsIt() throws {
+        let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
+        for index in 0...ring.slotCount {
+            Cycle(value: 1, sampleTime: Double(index * 512)).write(into: ring)
+        }
+        let seal = ring.sealForFreeze()
+        XCTAssertTrue(seal.overflowed)
+        let received = Received()
+        _ = worker(ring, into: received)
+        ring.finish()
+        XCTAssertEqual(received.overflowCount, 1)
+        XCTAssertEqual(received.all.count, ring.slotCount)
+    }
+
     func testCyclesArriveInOrderWithTheirSamplesAndTimes() throws {
         let ring = try XCTUnwrap(CaptureRing(format: format, framesPerCycle: 512))
         let received = Received()
