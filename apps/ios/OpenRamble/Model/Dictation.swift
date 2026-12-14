@@ -130,6 +130,7 @@ final class Dictation {
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
     private let keyboardContainer: URL?
+    private let autoCopy: @MainActor (String) -> Void
     private let voiceLockGate = VoiceLockGate()
     private let voiceLockStore: VoiceLockProfileStore
     private let voiceLockBackend: VoiceLockBackend?
@@ -154,9 +155,11 @@ final class Dictation {
         defaults: UserDefaults = .standard,
         keyboardContainer: URL? = nil,
         voiceLockStore: VoiceLockProfileStore? = nil,
-        voiceLockBackend: VoiceLockBackend? = nil
+        voiceLockBackend: VoiceLockBackend? = nil,
+        autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) {
         self.keyboardContainer = keyboardContainer
+        self.autoCopy = autoCopy
         self.store = store
         self.writer = writer
         self.recorder = recorder
@@ -311,7 +314,7 @@ final class Dictation {
 
     func syncKeyboardSnapshot() {
         let recent = store.takes
-            .filter { $0.hasWords }
+            .filter { $0.hasWords && $0.voiceLockSuppressed != true }
             .suffix(6)
             .reversed()
             .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
@@ -617,7 +620,16 @@ final class Dictation {
 
         do {
             let words = try await work.value
+            // Finish the decision before exposing a written take to the keyboard.
+            guard store.take(id) != nil else { return }
+            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+            var suppressed = take.voiceLockSuppressed == true
+            if !suppressed, !words.text.isEmpty, take.source == .microphone, take.fromKeyboard != true {
+                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID, capture: capture)
+                suppressed = !decision.shouldKeep
+            }
             guard var current = store.take(id) else { return }
+            if suppressed { current.voiceLockSuppressed = true }
             current.text = words.text
             current.state = words.text.isEmpty ? .silent : .written
             if current.duration == 0 { current.duration = words.audioDuration }
@@ -628,17 +640,9 @@ final class Dictation {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
-            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
-            let voiceLockSuppressed: Bool
-            if current.hasWords, current.source == .microphone, current.fromKeyboard != true {
-                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID, capture: capture)
-                voiceLockSuppressed = !decision.shouldKeep
-            } else {
-                voiceLockSuppressed = false
-            }
             let forKeyboard = keyboardTake == id && current.hasWords
             if keyboardTake == id { keyboardTake = nil }
-            if voiceLockSuppressed {
+            if suppressed {
                 show(.message(String(localized: "Voice Lock ignored another speaker.")), for: 2.6)
                 liveActivity?.cancel()
                 return
@@ -649,7 +653,7 @@ final class Dictation {
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
                 && current.fromKeyboard != true
             if copied {
-                Clipboard.copy(current.text)
+                autoCopy(current.text)
                 show(forKeyboard ? .message(String(localized: "Ready for your keyboard. Return to your app to insert.")) : .copied)
             } else if forKeyboard {
                 show(.message(String(localized: "Ready for your keyboard. Return to your app to insert.")))
@@ -945,7 +949,7 @@ final class Dictation {
             syncKeyboardSnapshot()
             let copied = copies && latest.hasWords && copiesEachTake
             if copied {
-                Clipboard.copy(latest.text)
+                autoCopy(latest.voiceLockSuppressed == true ? trimmedAdded : latest.text)
                 show(.copied)
             }
             wordsArrived += 1

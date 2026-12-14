@@ -162,8 +162,10 @@ final class WaveFileMergerTests: XCTestCase {
 @MainActor
 final class ContinueRecordingTests: XCTestCase {
     func testContinuingATakeAppendsTextMergesAudioAndShiftsWordTimes() async throws {
-        let rig = await Rig(engine: TimedFakeEngine())
+        var copies: [String] = []
+        let rig = await Rig(engine: TimedFakeEngine(), autoCopy: { copies.append($0) })
         defer { rig.clean() }
+        rig.dictation.copiesEachTake = true
         rig.recorder.seconds = 2
 
         await rig.dictation.start()
@@ -194,6 +196,7 @@ final class ContinueRecordingTests: XCTestCase {
         XCTAssertEqual(updated.state, .written)
         XCTAssertNil(updated.pendingContinuation)
         XCTAssertEqual(updated.text, "Hello there, custom world.\n\nHello there, world")
+        XCTAssertEqual(copies, [initial.text, updated.text])
         XCTAssertEqual(updated.duration, 4.0, accuracy: 0.05, "2.0 s base + 0.5 s bridge + 1.5 s continuation")
 
         let times = rig.store.times(for: initial.id)
