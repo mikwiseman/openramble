@@ -1155,6 +1155,12 @@ public final class DictationController {
             return nil
         }
         let speculativeEnd = speculative.baseOffset + speculative.sampleCount
+        // A quiet tail can change recognition even when it contains no new
+        // speech. If the preview was empty, decode the complete take once. Never decode the same samples twice.
+        if consumedSamples == 0, speculativeEnd < samples.count,
+           speculative.result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return nil
+        }
         if speculativeEnd < samples.count,
            let hasSpeechAfter,
            SpeechSegmenter.postCutPeak(in: samples, after: speculativeEnd)

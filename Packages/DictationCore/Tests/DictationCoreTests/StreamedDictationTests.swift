@@ -479,6 +479,42 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual((report?.phases?.engineProcessingTotal ?? .zero) / .seconds(1), 0.045, accuracy: 0.001)
     }
 
+    func testEmptyPreviewUsesCompleteTakeOnlyWhenMoreAudioArrived() async {
+        let preview = [Float](repeating: 0.3, count: 4 * 16_000)
+        for tailCount in [8_000, 0] {
+            let samples = preview + [Float](repeating: 0, count: tailCount)
+            let capture = LiveEventCapture(samples: samples) { sink in
+                sink(.startSpeculative(samples: preview, baseOffset: 0))
+            }
+            let inserter = FakeInserter()
+            let lengths = UncheckedBox<[Int]>([])
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in
+                    XCTFail("the complete take is already in memory")
+                    throw ASREngineError.cancelled
+                },
+                transcribeSamples: { audio in
+                    lengths.value.append(audio.count)
+                    return ASRResult(
+                        text: audio.count == preview.count ? "" : "keep the whole sentence.",
+                        audioDuration: Double(audio.count) / 16_000,
+                        processingDuration: 0.01
+                    )
+                },
+                inserter: inserter,
+                overlay: FakeOverlay(),
+                sounds: FakeSounds()
+            )
+
+            await run(controller)
+
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(lengths.value, tailCount == 0 ? [preview.count] : [preview.count, samples.count])
+            XCTAssertEqual(inserted, tailCount == 0 ? [] : ["Keep the whole sentence."])
+        }
+    }
+
     /// 2. Resumed speech mid-speculative-decode -> clean abort + full sentence
     /// preserved, zero duplicates or clipped words.
     func testResumedSpeechMidSpeculativeDecodeAbortsAndPreservesFullSentence() async {
