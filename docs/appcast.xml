@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.56.1</title>
-      <pubDate>Mon, 14 Dec 2026 01:13:54 +0200</pubDate>
-      <sparkle:version>117</sparkle:version>
-      <sparkle:shortVersionString>0.56.1</sparkle:shortVersionString>
+      <title>0.56.2</title>
+      <pubDate>Mon, 14 Dec 2026 16:30:47 +0200</pubDate>
+      <sparkle:version>118</sparkle:version>
+      <sparkle:shortVersionString>0.56.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.56.1&lt;/h2&gt;&lt;p&gt;OpenRamble has a new look. Paper keeps the text you dictate in the foreground and makes it easier to tell when the microphone is on.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Three bars follow your voice while you speak. When you release the key, they settle into a caret as OpenRamble finishes writing.&lt;/li&gt;&lt;li&gt;If you switch apps before the words land, the recovery panel explains what happened. You can scroll through the full sentence and copy it.&lt;/li&gt;&lt;li&gt;In History, start a recording from the toolbar. After you delete a take, the next one stays close at hand.&lt;/li&gt;&lt;li&gt;Light and dark appearances use the same shapes for each state. Increased contrast and reduced motion work with the new controls.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Your recordings and words stay on your Mac.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.56.1/OpenRamble-0.56.1.dmg" length="15731679" type="application/octet-stream" sparkle:edSignature="QM4DonRX649463WD1lKTlnOxuE1yKS0Ji+lr6G5kw8cz2XzaRo/qVopsNqnNVncPir+DJSFvDfxQmB61e0gfAQ==" />
+      <description>&lt;h2&gt;OpenRamble 0.56.2&lt;/h2&gt;&lt;p&gt;OpenRamble writes fewer stray words when you pause in a noisy room. It also stops a rare loop that could turn a few seconds of sound into a long string of repeated words.&lt;/p&gt;&lt;p&gt;OpenRamble can miss a one-word reply, even in a quiet room. Check that the word appears before you send your message.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.56.2/OpenRamble-0.56.2.dmg" length="15732575" type="application/octet-stream" sparkle:edSignature="EVFxnyCloJK4crBV0tzpzRG4HbmVVNY8lUfTB36GN5fIDLdr9EflYdCnZ1CHB7+Ly/zujmB74DktAA3s4Hb5Cg==" />
     </item>
   </channel>
 </rss>
