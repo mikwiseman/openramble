@@ -507,7 +507,16 @@ final class StreamedDictationTests: XCTestCase {
                 sounds: FakeSounds()
             )
 
+            var report: DictationSpeedReport?
+            controller.onSpeed = { report = $0 }
             await run(controller)
+
+            if tailCount > 0 {
+                // Both calls report 10 ms. Only the second runs on the final path.
+                let phases = report?.phases
+                XCTAssertEqual((phases?.engineProcessing ?? .zero) / .seconds(1), 0.010, accuracy: 0.001)
+                XCTAssertEqual((phases?.engineProcessingTotal ?? .zero) / .seconds(1), 0.020, accuracy: 0.001)
+            }
 
             let inserted = await inserter.insertedTexts
             XCTAssertEqual(lengths.value, tailCount == 0 ? [preview.count] : [preview.count, samples.count])

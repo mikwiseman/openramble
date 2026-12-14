@@ -1420,7 +1420,6 @@ public final class DictationController {
         let workDoneBox = DurationBox()
         let returnedBox = DurationBox()
         let returnFrameBox = MeasurementBox<Bool>()
-        let speculativeEngineBox = MeasurementBox<TimeInterval>()
         let stageBox = MeasurementBox<(stage: DictationFailureStage, started: ContinuousClock.Instant)>()
         let fallbackBox = MeasurementBox<(reason: DictationFallbackReason, error: (any Error)?)>()
         let recordStageFailure: (Bool) -> Void = { [self] timedOut in
@@ -1533,7 +1532,6 @@ public final class DictationController {
                                 hasSpeechAfter: hasSpeechAfter
                             )
                             if let speculative {
-                                speculativeEngineBox.set(speculative.result.processingDuration)
                                 return try await Self.joinStreamed(
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
@@ -1596,9 +1594,6 @@ public final class DictationController {
                             consumedSamples: consumedSamples,
                             hasSpeechAfter: hasSpeechAfter
                         )
-                        if let speculative {
-                            speculativeEngineBox.set(speculative.result.processingDuration)
-                        }
                         let silentTail = speculative == nil
                             ? await Self.tailIsVerifiedSilent(
                                 samples: samples,
@@ -1754,9 +1749,11 @@ public final class DictationController {
         // distinguish "fast because it was short" from "fast because most of it
         // was already done".
         let streamedSegmentCount = streamedSegments?.recognizedCount ?? 0
+        // A completed preview cost engine time even when we had to replace it
+        // with a full decode. Only the latter belongs to the foreground wait.
         let engineTotal = recognized.processingDuration
             + (streamedSegments?.recognizedProcessingDuration ?? 0)
-            + (speculativeEngineBox.get() ?? 0)
+            + (streamedSegments?.finishedSpeculativeResult?.result.processingDuration ?? 0)
         let phases = stopRequestedAt.map { stopMark in
             DictationPhaseBreakdown(
                 captureFreeze: stopMark.duration(to: freezeCompletedAt),
