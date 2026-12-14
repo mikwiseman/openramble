@@ -1055,6 +1055,8 @@ public final class AppState: ObservableObject {
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if voiceLockEnabled {
                 warmVoiceLockModelIfNeeded()
+            } else {
+                invalidateVoiceLockEnrollment()
             }
         }
     }
@@ -1414,6 +1416,7 @@ public final class AppState: ObservableObject {
     private let voiceLockGate = VoiceLockGate()
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockResetGeneration: UInt64 = 0
+    private var voiceLockTakeGeneration: UInt64?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
@@ -1976,6 +1979,7 @@ public final class AppState: ObservableObject {
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
+                if state == .preparing { self?.beginVoiceLockCapture() }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -6152,11 +6156,19 @@ public final class AppState: ObservableObject {
 
     /// Removes the locally learned Voice Lock voiceprint in one click.
     public func resetVoiceLockProfile() {
+        invalidateVoiceLockEnrollment()
+        try? voiceLockStore?.clear()
+        voiceLockProfile = nil
+    }
+
+    private func beginVoiceLockCapture() {
+        voiceLockTakeGeneration = voiceLockEnabled ? voiceLockResetGeneration : nil
+    }
+
+    private func invalidateVoiceLockEnrollment() {
         voiceLockResetGeneration &+= 1
         voiceLockEnrollmentTask?.cancel()
         voiceLockEnrollmentTask = nil
-        try? voiceLockStore?.clear()
-        voiceLockProfile = nil
     }
 
     private func warmVoiceLockModelIfNeeded() {
@@ -6178,6 +6190,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             return .keep(.similarityUnavailable)
         }
+        let generation = voiceLockTakeGeneration
         guard let audio = await samplesProvider(), !audio.isEmpty else {
             return .keep(.similarityUnavailable)
         }
@@ -6198,13 +6211,15 @@ public final class AppState: ObservableObject {
         ) {
             // Silently learn clean solo takes in background until 12 s (or
             // re-adapt cleanly after a microphone switch) with zero added paste latency.
-            if (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
+            if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
+               (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
                 scheduleBackgroundVoiceLockEnrollment(
                     audio: audio,
                     stats: stats,
                     deviceUID: deviceUID,
-                    modelDirectory: modelDir
+                    modelDirectory: modelDir,
+                    generation: generation
                 )
             }
             return .keep(failOpenReason)
@@ -6231,9 +6246,9 @@ public final class AppState: ObservableObject {
         audio: [Float],
         stats: VoiceLockAudioStats,
         deviceUID: String?,
-        modelDirectory: URL
+        modelDirectory: URL,
+        generation: UInt64
     ) {
-        let generation = voiceLockResetGeneration
         let previousTask = voiceLockEnrollmentTask
         let diarizer = speakerDiarizer
         let gate = voiceLockGate
