@@ -17,6 +17,8 @@
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
+pub mod phrases;
+
 /// WeSpeaker ResNet34 embedding dimensionality.
 pub const EMBEDDING_DIMENSION: usize = 256;
 /// Default cosine similarity threshold separating the enrolled speaker from strangers.

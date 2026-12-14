@@ -58,8 +58,17 @@ struct Fixture: Codable {
 
 let arguments = CommandLine.arguments
 guard arguments.count == 3 else {
-    FileHandle.standardError.write(Data("usage: GenerateFixtures <corpus.json> <out.json>\n".utf8))
+    FileHandle.standardError.write(Data("""
+    usage: GenerateFixtures <corpus.json> <out.json>
+           GenerateFixtures --voice-lock <out.jsonl>
+
+    """.utf8))
     exit(2)
+}
+
+if arguments[1] == "--voice-lock" {
+    try recordVoiceLock(to: URL(fileURLWithPath: arguments[2]))
+    exit(0)
 }
 
 let corpusData = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
