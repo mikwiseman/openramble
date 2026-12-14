@@ -38,6 +38,18 @@ class JudgeTests(unittest.TestCase):
             rows = [dict(r, **extra) for r in output("")]
             self.assertEqual(validate(CLIPS, index_rows(rows)), [""] * len(CLIPS))
 
+    def test_bad_decode_metadata_invalidates_text_and_silence(self):
+        for changed in (dict(failed=True), dict(status="ok", failed=True, returncode=0),
+                        *(dict(decoded_seconds=s) for s in (0, -1, None, "1", True, float("nan"), float("inf")))):
+            for text in ("", "a b"):
+                rows = output(text)
+                rows[0].update(changed)
+                with self.subTest(changed=changed, text=text), self.assertRaises(ValueError):
+                    validate(CLIPS, index_rows(rows))
+        for seconds in (1, 0.125):
+            rows = [dict(r, failed=False, decoded_seconds=seconds) for r in output("")]
+            self.assertEqual(validate(CLIPS, index_rows(rows)), [""] * len(CLIPS))
+
     def test_paired_gap_orders_by_clip_and_draws_speakers(self):
         control = score("N1", CLIPS, ["a b"] * 8)
         trial = score("N1", CLIPS, ["a"] * 8)

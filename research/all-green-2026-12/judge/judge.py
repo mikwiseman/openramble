@@ -83,7 +83,8 @@ def validate(clips, outputs, *, historical=False):
     for clip in clips:
         row = outputs[clip["id"]]
         text = row.get("text")
-        if (row.get("id") != clip["id"] or row.get("missing") or row.get("error") or not isinstance(text, str)
+        if (row.get("id") != clip["id"] or row.get("missing") or row.get("error") or row.get("failed")
+                or not isinstance(text, str)
                 or row.get("status", "ok") not in ("ok", "success")
                 or text.strip() in ("UNREADABLE", "FAILED")):
             raise ValueError("Invalid response")
@@ -92,6 +93,10 @@ def validate(clips, outputs, *, historical=False):
         for field in ("exit_code", "returncode"):
             if field in row and (type(row[field]) is not int or row[field] != 0):
                 raise ValueError("Invalid process exit status")
+        if "decoded_seconds" in row:
+            seconds = row["decoded_seconds"]
+            if type(seconds) not in (int, float) or seconds <= 0 or not math.isfinite(seconds):
+                raise ValueError("Invalid decode duration")
         if "language" in row and row["language"] != clip.get("language"):
             raise ValueError("Language mismatch")
         result.append(text)
