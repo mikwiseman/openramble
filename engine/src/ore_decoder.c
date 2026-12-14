@@ -1944,7 +1944,12 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
             continue;
         }
         if (m->global_budget) {
-            step += (is_blank && duration == 0) ? 1 : duration;
+            // One stalled frame must not spend the entire clip's
+            // symbol budget. Bound zero-duration runs as in beam search.
+            if (duration != 0 || is_blank || ++new_symbols >= m->max_symbols) {
+                step += duration != 0 ? duration : 1;
+                new_symbols = 0;
+            }
             --remaining;
             continue;
         }

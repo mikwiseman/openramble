@@ -581,6 +581,17 @@ static void test_short_clip_rescan(void) {
         free(pw);
     }
 
+    // A global budget must not let one zero-duration token consume
+    // every remaining frame. The next frame still has a real word.
+    m.global_budget = 1;
+    for (int t = 0; t < 13; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 4);
+    set_frame_logits(proj, 1, JH, 11.0f, 1.0f, 8.0f, 0);
+    set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);
+    CHECK(ore_decode_onset_rescue(&s, NULL, 13, 0.0f, 1), "decoder: stalled rescan failed");
+    CHECK(s.dec.n_raw == m.max_symbols + 1 && s.dec.raw[m.max_symbols].step == 2,
+          "decoder: stalled frame consumed the global budget (%d tokens)", s.dec.n_raw);
+    m.global_budget = 0;
+
     // Release decoder scratch allocated by ore_decode.
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
