@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -28,12 +29,23 @@ def strict(text, output=True):
     return re.sub(r"[^\w\s]", " ", unicodedata.normalize("NFC", text).lower()).split()
 
 
+def duration(seconds):
+    if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Duration must be a positive finite number")
+    return seconds
+
+
 def transcripts(items):
     result = {}
     for item in items:
         text = item.get("text")
-        failed = item.get("error") or item.get("failed") or item.get("decoded_seconds", 1) <= 0
-        if failed or not isinstance(text, str) or text in ("UNREADABLE", "FAILED") or item["id"] in result:
+        if "decoded_seconds" in item:
+            duration(item["decoded_seconds"])
+        if (item.get("error") or item.get("failed") or item.get("missing")
+                or item.get("status", "ok") not in ("ok", "success")
+                or item.get("returncode", 0) != 0 or item.get("exit_code", 0) != 0
+                or not isinstance(text, str) or text.strip() in ("UNREADABLE", "FAILED")
+                or item["id"] in result):
             raise ValueError("Invalid decode or duplicate clip")
         result[item["id"]] = text
     return result
@@ -88,7 +100,7 @@ def audit(rows, outputs, metric, quiet=None):
             wrong = [c["deleted"] + c["replaced"] + c["inserted"] for c in counts]
             detail = {k: v for k, v in counts[0].items() if metric == "greek" or k != "sigma_dropped"}
         else:
-            denom.append(row["seconds"])
+            denom.append(duration(row["seconds"]))
             wrong = [CARD.invented_words(t)[0] if metric == "sounds" else len(h) for t, h in zip(texts, hyp)]
             detail = {"invented" if metric == "sounds" else "while_silent": wrong[0]}
         if denom[-1] <= 0:

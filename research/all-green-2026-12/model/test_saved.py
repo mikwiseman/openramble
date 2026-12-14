@@ -30,6 +30,21 @@ class TestSaved(unittest.TestCase):
             with self.assertRaises(ValueError):
                 transcripts([{"id": "a", "text": "", **failure}])
 
+    def test_failed_decodes_cannot_be_scored_even_with_text(self):
+        for failure in ({"status": "failed"}, {"status": "incomplete"}, {"missing": True},
+                        {"returncode": 1}, {"exit_code": -9}, {"text": " FAILED "}):
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                transcripts([{"id": "a", "text": "ok", **failure}])
+        for status in ("ok", "success"):
+            result = transcripts([{"id": "a", "text": "", "status": status, "returncode": 0,
+                                   "exit_code": 0, "decoded_seconds": 0.125}])
+            self.assertEqual(result, {"a": ""})
+
+    def test_invalid_duration_is_not_a_valid_decode(self):
+        for seconds in (float("nan"), float("inf"), -1, True, None, "1"):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                transcripts([{"id": "a", "text": "", "decoded_seconds": seconds}])
+
     def test_blind_vote_breaks_ties_in_favour_of_release(self):
         self.assertEqual(medoid([["x"], ["y"]]), 0)
         self.assertEqual(medoid([["x"], ["y"], ["y"]]), 1)
@@ -62,8 +77,9 @@ class TestSaved(unittest.TestCase):
     def test_duration_weighted(self):
         rows = [{"id": "a", "seconds": 1}, {"id": "b", "seconds": 59}]
         self.assertEqual(audit(rows, {"v3": {"a": "", "b": "one two"}}, "silent")["v3"]["value"], 2)
-        with self.assertRaises(ValueError):
-            audit([{"id": "a", "seconds": 0}], {"v3": {"a": ""}}, "silent")
+        for seconds in (0, float("nan"), float("inf")):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                audit([{"id": "a", "seconds": seconds}], {"v3": {"a": ""}}, "silent")
 
     def test_silent_single_groups_the_audible_voice(self):
         rows = [{"id": clip, "sentence": clip, "reference": "", "seconds": 1,
