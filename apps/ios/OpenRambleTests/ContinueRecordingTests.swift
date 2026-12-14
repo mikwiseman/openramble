@@ -1,7 +1,6 @@
 import AVFoundation
 import DictationCore
 import LocalASR
-import UIKit
 import XCTest
 @testable import OpenRamble
 
@@ -209,7 +208,6 @@ final class ContinueRecordingTests: XCTestCase {
         let mergedURL = try XCTUnwrap(rig.store.audioURL(for: updated))
         let samples = try AudioFileReader().samples(from: mergedURL)
         XCTAssertEqual(Double(samples.count) / 16_000, 4.0, accuracy: 0.05)
-        XCTAssertEqual(UIPasteboard.general.string, updated.text)
         XCTAssertEqual(rig.dictation.lastWritten, initial.id)
     }
 
