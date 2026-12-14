@@ -12,14 +12,20 @@ const WINDOW: usize = 160_000;
 mod ffi {
     use super::{DIM, MIN, WINDOW};
 
+    #[repr(C)]
+    struct Mask {
+        bounds: *const u32,
+        pairs: usize,
+    }
+
     unsafe extern "C" {
         fn or_speaker_validate(data: *const u8, size: usize) -> i32;
-        fn or_speaker_window(
+        fn or_speaker_masks(
             data: *const u8,
             size: usize,
             pcm: *const f32,
             samples: usize,
-            bounds: *const u32,
+            masks: *const Mask,
             rows: usize,
             out: *mut f32,
         ) -> i32;
@@ -30,21 +36,32 @@ mod ffi {
         unsafe { or_speaker_validate(bytes.as_ptr(), bytes.len()) == 1 }
     }
 
-    pub(super) fn run(bytes: &[u8], pcm: &[f32], bounds: &[[u32; 2]]) -> Option<Vec<Vec<f32>>> {
+    pub(super) fn run(
+        bytes: &[u8],
+        pcm: &[f32],
+        bounds: &[Vec<[u32; 2]>],
+    ) -> Option<Vec<Vec<f32>>> {
         if !(MIN..=WINDOW).contains(&pcm.len()) || !(1..=6).contains(&bounds.len()) {
             return None;
         }
-        let mut out = vec![0.0; bounds.len() * DIM];
-        // SAFETY: each row supplies exactly two indices and receives 256
-        // floats. Inputs stay borrowed for the call, output is disjoint.
+        let masks: Vec<_> = bounds
+            .iter()
+            .map(|row| Mask {
+                bounds: row.as_ptr().cast(),
+                pairs: row.len(),
+            })
+            .collect();
+        let mut out = vec![0.0; masks.len() * DIM];
+        // SAFETY: each mask borrows pairs of contiguous u32 indices for
+        // this call. The disjoint output receives 256 floats per row.
         let result = unsafe {
-            or_speaker_window(
+            or_speaker_masks(
                 bytes.as_ptr(),
                 bytes.len(),
                 pcm.as_ptr(),
                 pcm.len(),
-                bounds.as_ptr().cast(),
-                bounds.len(),
+                masks.as_ptr(),
+                masks.len(),
                 out.as_mut_ptr(),
             )
         };
@@ -95,13 +112,26 @@ impl<'a> Portable<'a> {
         ffi::valid(bytes).then_some(Self(bytes))
     }
 
-    fn masked(&self, samples: &[f32], ranges: &[Range<usize>]) -> Option<Vec<Vec<f32>>> {
-        if !(MIN..=WINDOW).contains(&samples.len()) {
+    /// One embedding per mask. Each mask may skip pauses within the clip.
+    pub fn masks(&self, samples: &[f32], masks: &[&[Range<usize>]]) -> Option<Vec<Vec<f32>>> {
+        if masks
+            .iter()
+            .any(|row| row.is_empty() || row.iter().any(|r| r.is_empty() || r.end > samples.len()))
+        {
             return None;
         }
-        let mut bounds = vec![[0, samples.len() as u32]];
-        bounds.extend(ranges.iter().map(|r| [r.start as u32, r.end as u32]));
+        let bounds: Vec<_> = masks
+            .iter()
+            .map(|row| row.iter().map(|r| [r.start as u32, r.end as u32]).collect())
+            .collect();
         ffi::run(self.0, samples, &bounds)
+    }
+
+    fn masked(&self, samples: &[f32], ranges: &[Range<usize>]) -> Option<Vec<Vec<f32>>> {
+        let whole = 0..samples.len();
+        let mut masks = vec![std::slice::from_ref(&whole)];
+        masks.extend(ranges.iter().map(std::slice::from_ref));
+        self.masks(samples, &masks)
     }
 
     pub fn query(&self, samples: &[f32]) -> Option<Query> {

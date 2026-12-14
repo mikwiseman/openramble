@@ -17,4 +17,15 @@ int or_speaker_window(const unsigned char *verified, size_t byte_count,
                       const float *pcm, size_t samples,
                       const uint32_t *bounds, size_t rows, float *out);
 
+/* Each row pools the union of its [lo,hi) pairs, excluding pauses while
+   preserving the full input waveform for the acoustic model. */
+typedef struct {
+    const uint32_t *bounds;
+    size_t pairs;
+} or_speaker_mask;
+
+int or_speaker_masks(const unsigned char *verified, size_t byte_count,
+                     const float *pcm, size_t samples,
+                     const or_speaker_mask *masks, size_t rows, float *out);
+
 #endif

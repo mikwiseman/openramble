@@ -49,9 +49,29 @@ static void test_pool(void) {
     x[(4*125+3)*256+6] = 4;
     x[(4*125+4)*256+6] = 6;
     x[(4*125+5)*256+6] = 99; /* outside mask */
-    pool(x, 2, 5, stats);
+    unsigned char active[STEPS] = {0, 0, 1, 1, 1};
+    pool(x, active, stats);
     assert(stats[6*10+4] == 4 && stats[2560+6*10+4] == 2);
     assert(stats[4*256+6] == 0);
+}
+
+/* Speech on both sides of a pause. A single enclosing interval would
+   incorrectly let the loud frame in the middle vote for this speaker. */
+static void test_pause_mask(void) {
+    static float x[10*STEPS*DIM];
+    float stats[5120];
+    x[0] = 2;
+    x[DIM] = 99;
+    x[2*DIM] = 6;
+    unsigned char active[STEPS];
+    const uint32_t ranges[] = {0, 320, 2200, 2560};
+    assert(!build_mask((or_speaker_mask){ranges, 1}, WINDOW, active));
+    assert(!build_mask((or_speaker_mask){ranges, 2}, 2500, active));
+    assert(!build_mask((or_speaker_mask){NULL, 2}, WINDOW, active));
+    assert(build_mask((or_speaker_mask){ranges, 2}, WINDOW, active));
+    assert(active[0] && !active[1] && active[2]);
+    pool(x, active, stats);
+    assert(stats[0] == 4 && stats[2560] == sqrtf(8));
 }
 
 static void pinned(int smoke) {
@@ -76,6 +96,11 @@ static void pinned(int smoke) {
     assert(f && fread(pcm, sizeof(float), WINDOW, f) == WINDOW);
     assert(fclose(f) == 0);
     assert(or_speaker_window(weights, sizeof weights, pcm, WINDOW, bounds, 3, out));
+    const uint32_t split[] = {0, 16000, 16000, 32000};
+    const or_speaker_mask masks[] = {{split, 2}, {bounds+2, 1}, {bounds, 1}};
+    float check[3*DIM];
+    assert(or_speaker_masks(weights, sizeof weights, pcm, WINDOW, masks, 3, check));
+    assert(memcmp(out, check, sizeof out) == 0);
     float diff = 0;
     for (int i = 0; i < DIM; ++i) {
         assert(out[i] == out[i+2*DIM]);
@@ -96,6 +121,7 @@ int main(int argc, char **argv) {
     test_conv(3, 2, 0);
     test_conv(1, 2, 0);
     test_pool();
+    test_pause_mask();
     static unsigned char empty[WEIGHT_BYTES];
     float pcm[5600] = {0.5f}, out[256] = {0};
     uint32_t range[] = {0, 5600};

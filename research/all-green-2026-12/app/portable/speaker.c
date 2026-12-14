@@ -222,21 +222,37 @@ static int mask_span(uint32_t lo, uint32_t hi, int *first, int *last) {
     int start = lo*MASK/WINDOW, end = (hi*MASK+WINDOW-1)/WINDOW;
     *first = (start*STEPS+MASK-1)/MASK;
     *last = (end*STEPS+MASK-1)/MASK;
-    return *last - *first >= 2;
+    return 1;
+}
+
+static int build_mask(or_speaker_mask mask, size_t samples, unsigned char *active) {
+    if (!mask.bounds || !mask.pairs || mask.pairs > samples) return 0;
+    memset(active, 0, STEPS);
+    for (size_t i = 0; i < mask.pairs; ++i) {
+        int first, last;
+        uint32_t lo = mask.bounds[2*i], hi = mask.bounds[2*i+1];
+        if (hi > samples || !mask_span(lo, hi, &first, &last)) return 0;
+        for (int t = first; t < last; ++t) active[t] = 1;
+    }
+    int n = 0;
+    for (int t = 0; t < STEPS; ++t) n += active[t];
+    return n >= 2;
 }
 
 /* Binary-mask statistics in [channel,frequency] order, sample variance.
    The graph's 1e-8 stabilizer rounds away for counts >= 2 in binary32. */
-static void pool(const float *x, int first, int last, float *stats) {
-    int n = last - first;
+static void pool(const float *x, const unsigned char *active, float *stats) {
+    int indices[STEPS], n = 0;
+    for (int t = 0; t < STEPS; ++t)
+        if (active[t]) indices[n++] = t;
     for (int c = 0; c < DIM; ++c)
         for (int f = 0; f < 10; ++f) {
             const float *p = x + f*STEPS*DIM + c;
             float mean = 0, sq = 0;
-            for (int t = first; t < last; ++t) mean += p[t*DIM];
+            for (int i = 0; i < n; ++i) mean += p[indices[i]*DIM];
             mean /= n;
-            for (int t = first; t < last; ++t) {
-                float diff = p[t*DIM] - mean;
+            for (int i = 0; i < n; ++i) {
+                float diff = p[indices[i]*DIM] - mean;
                 sq += diff * diff;
             }
             stats[c*10+f] = mean;
@@ -267,13 +283,22 @@ int or_speaker_validate(const unsigned char *verified, size_t byte_count) {
 int or_speaker_window(const unsigned char *verified, size_t byte_count,
                       const float *pcm, size_t samples,
                       const uint32_t *bounds, size_t rows, float *out) {
+    if (!bounds || !rows || rows > 6) return 0;
+    or_speaker_mask masks[6];
+    for (size_t r = 0; r < rows; ++r)
+        masks[r] = (or_speaker_mask){bounds + 2*r, 1};
+    return or_speaker_masks(verified, byte_count, pcm, samples, masks, rows, out);
+}
+
+int or_speaker_masks(const unsigned char *verified, size_t byte_count,
+                     const float *pcm, size_t samples,
+                     const or_speaker_mask *masks, size_t rows, float *out) {
     Model m;
-    int first[6], last[6];
-    if (!pcm || !bounds || !out || samples < 5600 || samples > WINDOW ||
+    unsigned char active[6][STEPS];
+    if (!pcm || !masks || !out || samples < 5600 || samples > WINDOW ||
         !rows || rows > 6 || !parse(&m, verified, byte_count)) return 0;
     for (size_t r = 0; r < rows; ++r)
-        if (bounds[2*r+1] > samples ||
-            !mask_span(bounds[2*r], bounds[2*r+1], &first[r], &last[r])) return 0;
+        if (!build_mask(masks[r], samples, active[r])) return 0;
     int nonzero = 0;
     for (size_t i = 0; i < samples; ++i) {
         if (!isfinite(pcm[i]) || fabsf(pcm[i]) > 1) return 0;
@@ -287,7 +312,7 @@ int or_speaker_window(const unsigned char *verified, size_t byte_count,
     resnet(&m, a, b, b + PLANE);
     int ok = 1;
     for (size_t r = 0; r < rows && ok; ++r) {
-        pool(b, first[r], last[r], a);
+        pool(b, active[r], a);
         ok = project(m.fc, a, out + r*DIM);
     }
     free(a);
