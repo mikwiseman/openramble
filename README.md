@@ -26,22 +26,25 @@ See [`engine/README.md`](engine/README.md) for the full C API, benchmark tables,
 
 ## Trained for noisy rooms and multilingual rambling (OpenRamble Voice v4)
 
-OpenRamble Voice v4 fits 25 European languages, automatic language detection, and a built-in voice activity head inside one 486 MB 4-bit file (`openramble-voice-v4-Q4_K_M.gguf`). The paired measurements below were run on Linux `x86_64` with the exact shipped GGUF files in `ore` against Voice v3 and recorded comparator runs using 95% cluster-bootstrap intervals. Fresh Apple Silicon Metal timings on signed macOS 0.57.0 will be added when that Mac release ships.
+OpenRamble Voice v4 fits 25 European languages, automatic language detection, and a built-in voice activity head inside one 486 MB 4-bit file (`openramble-voice-v4-Q4_K_M.gguf`). The paired measurements below were run on Linux `x86_64` with the exact shipped GGUF files in our current `ore` engine (`5e0cdb5`, zero statistically significant regressions across all 50 rows of the official 13-cohort `judge.py` gate) paired against Voice v3 on the exact same engine binary and against recorded comparators with 95% cluster-bootstrap intervals. Fresh Apple Silicon Metal timings on signed macOS 0.57.0 will be added when that Mac release ships.
 
-| Benchmark | Voice v3 (`Q4_K_M`) | Voice v4 (`Q4_K_M`, 486 MB) | Voice v4 (`Q8_0`, 740 MB) | Reference comparator / paired 95% CI vs v3 |
-|---|---:|---:|---:|---|
-| Dictation Bench zero-edit rate (151 clips, higher is better) | 52.32% | **52.98%** | 51.66% | +0.66 pp [-3.97, +5.30] |
-| Dictation Bench characters to change (lower is better) | 1.14% | **1.04%** | 1.15% | Qwen3 ASR 1.19%, FluidVoice Pro 1.56% |
-| Clean FLEURS EN / RU word error rate (100 clips each) | 5.89% / 5.58% | **5.80% / 5.21%** | **5.61% / 4.99%** | -0.09 [-0.52, +0.36] / -0.37 [-1.09, +0.31] |
-| Clean FLEURS Greek word error rate (`el`, 50 clips) | 32.52% | **17.11%** | **17.03%** | -15.41 pp vs Voice v3 |
-| Bilingual EN and RU switch word error rate (100 clips) | 5.74% | **5.45%** | 5.76% | Qwen3 ASR 36.65% (-31.20 pp) |
-| Trilingual EN, RU, and EL switch word error rate (50 clips) | 14.88% | **9.92%** | **9.25%** | -4.96 [-6.32, -3.65] vs v3; TheStage 51.31% |
-| Cafe chatter EN / RU (`N1`, 100 clips each) | 8.09% / 12.11% | **8.04% / 11.37%** | **7.86% / 11.05%** | -0.05 [-0.61, +0.56] / -0.74 [-1.89, +0.33] |
-| Google SVQ real-room background speech EN / RU (`N2`, 730 / 761 clips) | 11.23% / 13.94% | **11.23% / 13.43%** | **10.64% / 13.22%** | RU -3.17 [-4.53, -1.91] ahead of FluidVoice Pro (16.60%) |
-| Russian talk-over (`N6 ru`, 100 clips, simplified `ore`) | 15.30% | **13.07%** | **11.00%** | FluidVoice Pro 15.57% |
-| Noisy Greek (`X1 el`, 25 clips) | 46.51% | **33.39%** | **32.72%** | -13.12 [-17.11, -8.97] vs Voice v3 |
-| Other 22 European languages mean WER (1,100 clips) | 11.41% | **10.88%** | **10.55%** | Zero regressions; `bg`, `ro`, `sl` significantly better |
-| Short quiet replies kept (60 clean / 60 noisy / 60 pure noise) | 35 / 13 / 0 | **38 / 21 / 0** | **39 / 26 / 0** | +3 clean, +8 noisy, 0 false accepts on pure noise |
+| Benchmark | Voice v3 (`Q4_K_M`) | Voice v4 (`Q4_K_M`, 486 MB) | Reference comparator / paired 95% CI vs v3 |
+|---|---:|---:|---|
+| Dictation Bench zero-edit rate (151 clips, higher is better) | 52.32% | **52.98%** | +0.66 pp [-3.97, +5.30] (151/151 identical on `5e0cdb5`) |
+| Dictation Bench characters to change (lower is better) | 1.14% | **1.04%** | Qwen3 ASR 1.19%, FluidVoice Pro 1.56% |
+| Clean FLEURS EN / RU word error rate (100 clips each) | 5.89% / 5.58% | **5.80% / 5.21%** | -0.09 [-0.52, +0.36] / -0.37 [-1.09, +0.31] |
+| Clean FLEURS Greek word error rate (`el`, 50 clips) | 32.52% | **17.11%** | -15.41 pp vs Voice v3 |
+| Bilingual EN and RU switch word error rate (100 clips) | 5.76% | **5.45%** | -0.31 [-0.70, +0.07]; Qwen3 ASR 36.65% (-31.20 pp) |
+| Trilingual EN, RU, and EL switch word error rate (50 clips) | 14.85% | **9.92%** | -4.93 [-6.24, -3.65] vs v3; TheStage 51.31% |
+| Cafe chatter EN / RU (`N1`, 100 clips each) | 8.09% / 12.11% | **8.04% / 11.37%** | -0.05 [-0.61, +0.56] / -0.74 [-1.89, +0.33] |
+| Google SVQ real-room background speech EN / RU (`N2`, 730 / 761 clips) | 11.72% / 13.88% | **11.46% / 13.33%** | RU -3.27 [-4.71, -1.91] ahead of FluidVoice Pro (16.60%) |
+| Silence in 4-person cafe chatter EN / RU (`N3`, words/min) | 1.42 / 3.98 | **3.17 / 3.40** | +1.75 [0.00, +4.90] / -0.58 [-3.98, +2.88] (level) |
+| Recorded non-speech sounds (`N4`, 2,000 clips, total words) | 2 | **6** | +4 [-2.02, +12.16] (level with v3) |
+| Distant speaker alone EN / RU (`N5`, words/min, lock off) | 52.82 / 63.26 | **47.84 / 52.37** | RU -10.89 [-18.48, -4.44] vs v3 |
+| Talk-over EN / RU (`N6`, 100 clips each) | 12.58% / 14.67% | **13.47% / 13.07%** | +0.89 [-0.32, +2.21] / -1.59 [-3.85, +0.22]; FluidVoice Pro RU 15.57% |
+| Noisy Greek (`X1 el`, 25 clips) | 46.51% | **33.39%** | -13.12 [-17.11, -8.97] vs Voice v3 |
+| Other 22 European languages mean WER (1,100 clips) | 11.41% | **10.88%** | Zero regressions; `bg`, `ro`, `sl` significantly better |
+| Short quiet replies kept (60 clean / 60 noisy / 60 pure noise) | 35 / 13 / 0 | **38 / 21 / 0** | +3 clean, +8 noisy, 0 false accepts on pure noise |
 
 OpenRamble Voice v4 is open under CC BY 4.0 (25 European languages plus optional Hebrew) and runs in OpenRamble, [Handy](https://github.com/cjpais/Handy), and [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp):
 
