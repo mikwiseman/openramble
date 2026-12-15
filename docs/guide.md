@@ -50,19 +50,19 @@ The universal AI workspace plugin in [`plugins/openramble`](../plugins/openrambl
 
 ## Languages
 
-OpenRamble Voice v3 detects 25 European languages automatically with no language switch: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, and Ukrainian.
+OpenRamble Voice v4 detects 25 European languages automatically with no language switch: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, and Ukrainian.
 
 An optional standalone Hebrew model ([`vladkens/parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0) is available in Settings on Mac. Switching your macOS keyboard to Hebrew automatically switches dictation to the Hebrew model, and `openramble file.m4a --hebrew` selects it from the CLI.
 
-## Use OpenRamble Voice v3 in Handy and other tools
+## Use OpenRamble Voice v4 in Handy and other tools
 
-To use OpenRamble Voice v3 in [Handy](https://github.com/cjpais/Handy) (v0.10.0 and newer), download a GGUF file into the shared Hugging Face cache and click rescan in Handy Settings, Models:
+To use OpenRamble Voice v4 in [Handy](https://github.com/cjpais/Handy) (v0.10.0 and newer), download a GGUF file into the shared Hugging Face cache and click rescan in Handy Settings, Models:
 
 ```bash
-hf download mikwiseman/openramble-voice-v3-gguf openramble-voice-v3-Q8_0.gguf
+hf download mikwiseman/openramble-voice-v4-gguf openramble-voice-v4-Q4_K_M.gguf
 ```
 
-You can also place `openramble-voice-v3-Q8_0.gguf` or the 486 MB `openramble-voice-v3-Q4_K_M.gguf` directly into Handy's models folder (`~/Library/Application Support/com.pais.handy/models/` on macOS, `%APPDATA%\com.pais.handy\models\` on Windows, or `~/.local/share/com.pais.handy/models/` on Linux). The same files run in [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) with `transcribe-cli -m openramble-voice-v3-Q8_0.gguf speech.wav`.
+You can also place `openramble-voice-v4-Q4_K_M.gguf` (486 MB) or `openramble-voice-v4-Q8_0.gguf` (740 MB) directly into Handy's models folder (`~/Library/Application Support/com.pais.handy/models/` on macOS, `%APPDATA%\com.pais.handy\models\` on Windows, or `~/.local/share/com.pais.handy/models/` on Linux). The same files run in [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) with `transcribe-cli -m openramble-voice-v4-Q4_K_M.gguf speech.wav`.
 
 ## Build from source
 
