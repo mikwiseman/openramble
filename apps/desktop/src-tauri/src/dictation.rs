@@ -609,35 +609,41 @@ impl Dictation {
         device_uid: Option<&str>,
         truncated: bool,
     ) -> Outcome {
-        let viterbi_words: Vec<TimedWord> = timed_words
-            .iter()
-            .map(|w| TimedWord {
-                start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
-                end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
-            })
-            .collect();
-
         // Single-pass variable-length Viterbi speaker filter on timed words.
-        // Byte-identical pass-through when disabled, unenrolled, or all kept.
-        let filter_result = self
-            .voice_lock
-            .filter_words(samples, &viterbi_words, device_uid);
-
-        let (effective_text, effective_words, suppressed_all) = match filter_result {
-            VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
-            VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
-            VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
-                let kept_words: Vec<TimedWordSpan> = kept_indices
-                    .into_iter()
-                    .filter_map(|i| timed_words.get(i).cloned())
-                    .collect();
-                let kept_text = kept_words
-                    .iter()
-                    .map(|w| w.text.trim())
-                    .filter(|t| !t.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                (kept_text, kept_words, false)
+        // Byte-identical pass-through when disabled, unenrolled, blank, or all kept.
+        let (effective_text, effective_words, suppressed_all) = if raw_text.trim().is_empty() {
+            (raw_text, timed_words, false)
+        } else {
+            let viterbi_words: Vec<TimedWord> = timed_words
+                .iter()
+                .map(|w| TimedWord {
+                    start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
+                    end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
+                })
+                .collect();
+            let filter_result = self
+                .voice_lock
+                .filter_words(samples, &viterbi_words, device_uid);
+            match filter_result {
+                VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
+                VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
+                VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
+                    let kept_words: Vec<TimedWordSpan> = kept_indices
+                        .into_iter()
+                        .filter_map(|i| timed_words.get(i).cloned())
+                        .collect();
+                    let kept_text = kept_words
+                        .iter()
+                        .map(|w| w.text.trim())
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    if kept_text.is_empty() {
+                        (raw_text, timed_words, true)
+                    } else {
+                        (kept_text, kept_words, false)
+                    }
+                }
             }
         };
 

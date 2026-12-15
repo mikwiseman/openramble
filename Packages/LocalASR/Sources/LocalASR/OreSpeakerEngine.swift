@@ -29,6 +29,8 @@ public actor OreSpeakerEngine {
 
     private var loadedHandle: Handle?
     private var loadedPath: String?
+    private var rejectedPath: String?
+    private var rejectedModifiedAt: Date?
 
     public init() {}
 
@@ -63,6 +65,8 @@ public actor OreSpeakerEngine {
     public func unload() {
         loadedHandle = nil
         loadedPath = nil
+        rejectedPath = nil
+        rejectedModifiedAt = nil
     }
 
     /// Extracts one isolated variable-length L2-normalized 256-dim speaker
@@ -141,15 +145,23 @@ public actor OreSpeakerEngine {
         if loadedPath == path, let loadedHandle {
             return loadedHandle
         }
+        let modifiedAt = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate]) as? Date
+        if rejectedPath == path, rejectedModifiedAt == modifiedAt {
+            return nil
+        }
         var err: UnsafePointer<CChar>?
         guard let raw = path.withCString({ cPath in
             ore_speaker_open(cPath, 0, &err)
         }) else {
+            rejectedPath = path
+            rejectedModifiedAt = modifiedAt
             return nil
         }
         let boxed = Handle(raw)
         loadedHandle = boxed
         loadedPath = path
+        rejectedPath = nil
+        rejectedModifiedAt = nil
         return boxed
     }
 }

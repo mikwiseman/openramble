@@ -496,7 +496,7 @@ final class VoiceLockTests: XCTestCase {
         let fixtureURL = repoRoot.appending(path: "core/conformance/fixtures/voice-lock.jsonl")
         let raw = try String(contentsOf: fixtureURL, encoding: .utf8)
         let lines = raw.split(whereSeparator: \.isNewline).map(String.init)
-        XCTAssertGreaterThanOrEqual(lines.count, 15)
+        XCTAssertGreaterThanOrEqual(lines.count, 19)
 
         let gate = VoiceLockGate()
         let config = VoiceLockWordFilterConfig()

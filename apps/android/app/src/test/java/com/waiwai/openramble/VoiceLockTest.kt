@@ -1,6 +1,6 @@
 package com.waiwai.openramble
 
-import com.waiwai.openramble.model.LocalWeSpeakerEmbedder
+import com.waiwai.openramble.engine.NativeSpeakerEmbedder
 import com.waiwai.openramble.model.VoiceEmbedder
 import com.waiwai.openramble.model.VoiceLockAudioStats
 import com.waiwai.openramble.model.VoiceLockController
@@ -23,9 +23,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -346,25 +346,25 @@ class VoiceLockTest {
     }
 
     @Test
-    fun localWeSpeakerEmbedderDiscoversOnnxAndFailsOpenWhenMissing() {
-        val tempDir = Files.createTempDirectory("voicelock-onnx-test").toFile()
+    fun nativeSpeakerEmbedderDiscoversWeightBinAndFailsOpenWhenMissingOrWrongSize() {
+        val tempDir = Files.createTempDirectory("voicelock-weight-test").toFile()
         try {
-            val missingEmbedder = LocalWeSpeakerEmbedder(tempDir)
-            assertFalse(missingEmbedder.isAvailable)
-            assertNull(missingEmbedder.embed(voicedSpeechSignal(2.0)))
+            val embedder = NativeSpeakerEmbedder(tempDir)
+            assertFalse(embedder.isAvailable)
+            assertNull(embedder.modelFile())
+            assertNull(embedder.embed(voicedSpeechSignal(2.0)))
 
             val speakerDir = File(tempDir, "speaker").apply { mkdirs() }
-            File(speakerDir, "wespeaker_v2_int8.onnx").writeBytes(byteArrayOf(1, 2, 3, 4))
+            val weightFile = File(speakerDir, "weight.bin")
+            weightFile.writeBytes(byteArrayOf(1, 2, 3, 4))
+            assertFalse(embedder.isAvailable)
+            assertNull(embedder.modelFile())
+            assertNull(embedder.embed(voicedSpeechSignal(2.0)))
 
-            val withRuntime = LocalWeSpeakerEmbedder(tempDir) { file, _ ->
-                assertEquals("wespeaker_v2_int8.onnx", file.name)
-                unitVector(7)
-            }
-            assertTrue(withRuntime.isAvailable)
-            val emb = withRuntime.embed(voicedSpeechSignal(2.0))
-            assertNotNull(emb)
-            assertEquals(VoiceLockGate.EMBEDDING_DIMENSION, emb!!.size)
-            assertTrue(abs(emb[7] - 1f) < 1e-5f)
+            RandomAccessFile(weightFile, "rw").use { it.setLength(NativeSpeakerEmbedder.SPEAKER_WEIGHT_BYTES) }
+            assertEquals(weightFile.absolutePath, embedder.modelFile()?.absolutePath)
+            assertTrue(embedder.isAvailable)
+            embedder.close()
         } finally {
             tempDir.deleteRecursively()
         }
@@ -422,7 +422,7 @@ class VoiceLockTest {
 
         val json = Json { ignoreUnknownKeys = true }
         val lines = fixtureFile!!.readLines().filter { it.isNotBlank() }
-        assertTrue(lines.size >= 15)
+        assertTrue(lines.size >= 19)
 
         val gate = VoiceLockGate()
         val config = VoiceLockWordFilterConfig()

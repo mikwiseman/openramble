@@ -107,8 +107,13 @@ data class VoiceLockWordFilterConfig(
     val stepSeconds: Double = DEFAULT_STEP_SECONDS,
     val tdtOnsetCapSeconds: Double = DEFAULT_TDT_ONSET_CAP_SECONDS,
     val loThreshold: Float = DEFAULT_LO_THRESHOLD,
+    val loScale: Float = DEFAULT_LO_SCALE,
+    val loMin: Float = DEFAULT_LO_MIN,
     val hiOwnerThreshold: Float = DEFAULT_HI_OWNER_THRESHOLD,
     val strangerValleyThreshold: Float = DEFAULT_STRANGER_VALLEY_THRESHOLD,
+    val strangerValleyScale: Float = DEFAULT_STRANGER_VALLEY_SCALE,
+    val strangerValleyMin: Float = DEFAULT_STRANGER_VALLEY_MIN,
+    val separationMargin: Float = DEFAULT_SEPARATION_MARGIN,
     val wholeThreshold: Float = DEFAULT_WHOLE_THRESHOLD,
     val switchPenalty: Float = DEFAULT_SWITCH_PENALTY,
     val pauseGapSeconds: Double = DEFAULT_PAUSE_GAP_SECONDS,
@@ -121,13 +126,18 @@ data class VoiceLockWordFilterConfig(
         const val DEFAULT_STEP_SECONDS = 0.08
         const val DEFAULT_TDT_ONSET_CAP_SECONDS = 0.48
         const val DEFAULT_LO_THRESHOLD = 0.35f
-        const val DEFAULT_HI_OWNER_THRESHOLD = 0.55f
+        const val DEFAULT_LO_SCALE = 0.48f
+        const val DEFAULT_LO_MIN = 0.22f
+        const val DEFAULT_HI_OWNER_THRESHOLD = 0.50f
         const val DEFAULT_STRANGER_VALLEY_THRESHOLD = 0.30f
+        const val DEFAULT_STRANGER_VALLEY_SCALE = 0.40f
+        const val DEFAULT_STRANGER_VALLEY_MIN = 0.18f
+        const val DEFAULT_SEPARATION_MARGIN = 0.40f
         const val DEFAULT_WHOLE_THRESHOLD = 0.25f
-        const val DEFAULT_SWITCH_PENALTY = 0.10f
+        const val DEFAULT_SWITCH_PENALTY = 0.40f
         const val DEFAULT_PAUSE_GAP_SECONDS = 0.30
         const val DEFAULT_TDT_STRETCHED_SPAN_SECONDS = 0.85
-        const val DEFAULT_PAUSE_PENALTY_SCALE = 0.15f
+        const val DEFAULT_PAUSE_PENALTY_SCALE = 0.04f
         const val DEFAULT_MIN_WORD_DURATION_SECONDS = 0.15
         const val DEFAULT_MAX_WORD_DURATION_SECONDS = 0.50
     }
@@ -176,45 +186,6 @@ interface VoiceEmbedder {
             }
         }
         return VoiceSimilarity(whole = wholeSim, maxSubWindow = maxSub)
-    }
-}
-
-/** Pluggable local inference backend for a discovered WeSpeaker ONNX file. */
-fun interface WeSpeakerRuntime {
-    fun embed(modelFile: File, samples16k: FloatArray): FloatArray?
-}
-
-/**
- * Discovers a local WeSpeaker ONNX model under `modelsRoot/speaker/` without
- * touching the network. Fails open cleanly when the model file or inference
- * runtime is absent.
- */
-class LocalWeSpeakerEmbedder(
-    private val modelsRoot: File,
-    private val runtime: WeSpeakerRuntime? = null,
-) : VoiceEmbedder {
-    fun modelFile(): File? {
-        val dir = File(modelsRoot, "speaker")
-        for (name in CANDIDATE_NAMES) {
-            val file = File(dir, name)
-            if (file.isFile && file.length() > 0L) return file
-        }
-        return null
-    }
-
-    override val isAvailable: Boolean
-        get() = runtime != null && modelFile() != null
-
-    override fun embed(samples: FloatArray): FloatArray? {
-        val rt = runtime ?: return null
-        val model = modelFile() ?: return null
-        val raw = rt.embed(model, samples) ?: return null
-        if (raw.size != VoiceLockGate.EMBEDDING_DIMENSION) return null
-        return VoiceLockMath.l2Normalize(raw)
-    }
-
-    companion object {
-        val CANDIDATE_NAMES = listOf("wespeaker_v2_int8.onnx", "wespeaker_v2.onnx")
     }
 }
 
@@ -481,7 +452,16 @@ data class VoiceLockGate(
         if (bestWhole < config.wholeThreshold) {
             return VoiceLockWordFilterResult.SuppressAll(bestWhole)
         }
-        if (bestWhole < config.hiOwnerThreshold || minW >= config.strangerValleyThreshold) {
+        val effValley = if (config.strangerValleyScale > 0f) {
+            val valleyFloor = min(config.strangerValleyMin, config.strangerValleyThreshold)
+            (bestWhole * config.strangerValleyScale).coerceIn(valleyFloor, config.strangerValleyThreshold)
+        } else {
+            config.strangerValleyThreshold
+        }
+        if (bestWhole < config.hiOwnerThreshold ||
+            minW >= effValley ||
+            (bestWhole - minW) < config.separationMargin
+        ) {
             return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SPEAKER_MATCHED)
         }
 
@@ -491,7 +471,13 @@ data class VoiceLockGate(
         val bt0 = IntArray(n)
         val bt1 = IntArray(n)
 
-        val loTh = config.loThreshold.toDouble()
+        val effLo = if (config.loScale > 0f) {
+            val loFloor = min(config.loMin, config.loThreshold)
+            (bestWhole * config.loScale).coerceIn(loFloor, config.loThreshold)
+        } else {
+            config.loThreshold
+        }
+        val loTh = effLo.toDouble()
         val basePen = config.switchPenalty.toDouble()
         val pauseScale = config.pausePenaltyScale.toDouble()
 
@@ -851,21 +837,25 @@ class VoiceLockController(
         }
     }
 
-    /**
-     * Evaluates one recognized take at 16 kHz mono PCM without altering audio.
-     * Enrolls clean solo speech when below 12 s (or re-adapts cleanly after a
-     * microphone switch). Safe to invoke on a background dispatcher.
-     */
-    fun evaluateAndMaybeEnroll(
+    fun close() {
+        (embedder as? AutoCloseable)?.close()
+    }
+
+    private sealed interface PrecheckOutcome {
+        data class FailOpen(val reason: VoiceLockKeepReason) : PrecheckOutcome
+        data class Ready(val profile: VoiceLockProfile, val stats: VoiceLockAudioStats) : PrecheckOutcome
+    }
+
+    private fun precheckAndMaybeEnroll(
         enabled: Boolean,
         samples16k: FloatArray,
         activeDeviceUID: String?,
-    ): VoiceLockDecision {
+    ): PrecheckOutcome {
         if (!enabled) {
-            return VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY)
+            return PrecheckOutcome.FailOpen(VoiceLockKeepReason.PROFILE_NOT_READY)
         }
         if (!embedder.isAvailable || samples16k.isEmpty()) {
-            return VoiceLockDecision.Keep(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+            return PrecheckOutcome.FailOpen(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
         }
 
         val (currentProfile, generation) = synchronized(lock) { _profile.value to resetGeneration }
@@ -895,17 +885,35 @@ class VoiceLockController(
                     }
                 }
             }
-            return VoiceLockDecision.Keep(failOpenReason)
+            return PrecheckOutcome.FailOpen(failOpenReason)
         }
 
-        val enrolled = currentProfile ?: return VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY)
-        val similarity = embedder.similarity(samples16k, enrolled.embedding.toFloatArray())
+        val enrolled = currentProfile
+            ?: return PrecheckOutcome.FailOpen(VoiceLockKeepReason.PROFILE_NOT_READY)
+        return PrecheckOutcome.Ready(profile = enrolled, stats = stats)
+    }
+
+    /**
+     * Evaluates one recognized take at 16 kHz mono PCM without altering audio.
+     * Enrolls clean solo speech when below 12 s (or re-adapts cleanly after a
+     * microphone switch). Safe to invoke on a background dispatcher.
+     */
+    fun evaluateAndMaybeEnroll(
+        enabled: Boolean,
+        samples16k: FloatArray,
+        activeDeviceUID: String?,
+    ): VoiceLockDecision {
+        val ready = when (val outcome = precheckAndMaybeEnroll(enabled, samples16k, activeDeviceUID)) {
+            is PrecheckOutcome.FailOpen -> return VoiceLockDecision.Keep(outcome.reason)
+            is PrecheckOutcome.Ready -> outcome
+        }
+        val similarity = embedder.similarity(samples16k, ready.profile.embedding.toFloatArray())
         return gate.evaluate(
-            stats = stats,
+            stats = ready.stats,
             wholeSimilarity = similarity?.whole,
             maxSubWindowSimilarity = similarity?.maxSubWindow,
             activeDeviceUID = activeDeviceUID,
-            profile = enrolled,
+            profile = ready.profile,
         )
     }
 
@@ -923,55 +931,20 @@ class VoiceLockController(
         activeDeviceUID: String?,
         config: VoiceLockWordFilterConfig = VoiceLockWordFilterConfig(),
     ): VoiceLockWordFilterResult {
-        if (!enabled) {
-            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY)
+        val ready = when (val outcome = precheckAndMaybeEnroll(enabled, samples16k, activeDeviceUID)) {
+            is PrecheckOutcome.FailOpen -> return VoiceLockWordFilterResult.PassThrough(outcome.reason)
+            is PrecheckOutcome.Ready -> outcome
         }
-        if (!embedder.isAvailable || samples16k.isEmpty()) {
-            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
-        }
-
-        val (currentProfile, generation) = synchronized(lock) { _profile.value to resetGeneration }
-        val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
-
-        val failOpenReason = gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
-        if (failOpenReason != null) {
-            if ((failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
-                    failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
-                gate.isCleanEnrollmentCandidate(stats)
-            ) {
-                val embedding = embedder.embed(samples16k)
-                if (embedding != null) {
-                    synchronized(lock) {
-                        if (resetGeneration == generation) {
-                            val updated = gate.enroll(
-                                profile = _profile.value,
-                                embedding = embedding,
-                                stats = stats,
-                                activeDeviceUID = activeDeviceUID,
-                            )
-                            if (updated != null) {
-                                runCatching { store.save(updated) }
-                                    .onSuccess { _profile.value = updated }
-                            }
-                        }
-                    }
-                }
-            }
-            return VoiceLockWordFilterResult.PassThrough(failOpenReason)
-        }
-
-        val enrolled = currentProfile
-            ?: return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY)
-        val voiceprint = enrolled.embedding.toFloatArray()
+        val voiceprint = ready.profile.embedding.toFloatArray()
 
         if (words.isNotEmpty()) {
             val scanned = embedder.scan(samples16k, voiceprint)
             if (scanned != null) {
                 return gate.viterbiFilterWords(
                     enabled = true,
-                    stats = stats,
+                    stats = ready.stats,
                     activeDeviceUID = activeDeviceUID,
-                    profile = enrolled,
+                    profile = ready.profile,
                     words = words,
                     wholeSimilarity = scanned.wholeSimilarity,
                     stepSimilarities = scanned.stepSimilarities,
@@ -983,11 +956,11 @@ class VoiceLockController(
         val similarity = embedder.similarity(samples16k, voiceprint)
         return when (
             val decision = gate.evaluate(
-                stats = stats,
+                stats = ready.stats,
                 wholeSimilarity = similarity?.whole,
                 maxSubWindowSimilarity = similarity?.maxSubWindow,
                 activeDeviceUID = activeDeviceUID,
-                profile = enrolled,
+                profile = ready.profile,
             )
         ) {
             is VoiceLockDecision.Keep -> VoiceLockWordFilterResult.PassThrough(decision.reason)
