@@ -36,6 +36,10 @@ enum {
     SPK_SLAB_ROWS = 2 * ORE_FB /* 32 spatial positions per L2-resident slab */
 };
 
+/* Retain reusable activation planes up to ~16 s (~49 MB across plane_a + plane_b);
+ * larger one-off clips (up to 120 s) are freed on exit to avoid pinning RAM on mobile. */
+static const size_t SPK_KEEP_PLANE_CAP = (size_t) 1600 * SPK_BANDS * 32u;
+
 static const int spk_stage_depth[4] = { 3, 4, 6, 3 };
 
 // Pinned SHA-256 of wespeaker_v2.mlmodelc/weights/weight.bin (7,243,904 bytes).
@@ -188,7 +192,8 @@ typedef struct {
 } spk_reader;
 
 static const uint8_t * rd_block(spk_reader * r, uint32_t type, uint32_t bytes) {
-    if (!r->ok || r->pos + 64 + (size_t) bytes > ORE_SPEAKER_WEIGHT_BYTES) {
+    size_t aligned = (((size_t) bytes + 63u) / 64u) * 64u;
+    if (!r->ok || r->pos > ORE_SPEAKER_WEIGHT_BYTES || 64u + aligned > ORE_SPEAKER_WEIGHT_BYTES - r->pos) {
         r->ok = 0;
         return NULL;
     }
@@ -198,7 +203,7 @@ static const uint8_t * rd_block(spk_reader * r, uint32_t type, uint32_t bytes) {
         r->ok = 0;
         return NULL;
     }
-    r->pos += 64 + (((size_t) bytes + 63u) / 64u) * 64u;
+    r->pos += 64u + aligned;
     return h + 64;
 }
 
@@ -519,7 +524,10 @@ static void job_frontend(void * v, int begin, int end, int thread) {
         double sum  = 0.0;
         size_t base = (size_t) t * 160u;
         for (int i = 0; i < 400; ++i) {
-            float s  = ctx->pcm[(base + (size_t) i) % (size_t) ctx->n_samples] * 32768.0f;
+            float raw = ctx->pcm[base + (size_t) i];
+            if (raw > 1.0f) raw = 1.0f;
+            else if (raw < -1.0f) raw = -1.0f;
+            float s  = raw * 32768.0f;
             frame[i] = s;
             sum     += (double) s;
         }
@@ -793,12 +801,24 @@ static int ensure_planes(ore_speaker * m, int frames) {
     return 1;
 }
 
+static void release_oversized_planes(ore_speaker * m) {
+    if (m->plane_cap > SPK_KEEP_PLANE_CAP) {
+        ore_free(m->plane_a);
+        ore_free(m->plane_b);
+        m->plane_a   = NULL;
+        m->plane_b   = NULL;
+        m->plane_cap = 0;
+    }
+}
+
 static int validate_pcm(const float * samples, int n_samples) {
     if (!samples || n_samples < ORE_SPEAKER_MIN_SAMPLES || n_samples > ORE_SPEAKER_MAX_SAMPLES) return 0;
     int nonzero = 0;
     for (int i = 0; i < n_samples; ++i) {
         float s = samples[i];
-        if (!isfinite(s) || fabsf(s) > 1.0001f) return 0;
+        // Allow mild floating-point mic/AGC overshoot (clamped in frontend)
+        // while rejecting NaN/Inf and unnormalized int16-range buffers.
+        if (!isfinite(s) || fabsf(s) > 10.0f) return 0;
         if (s != 0.0f) nonzero = 1;
     }
     return nonzero;
@@ -834,11 +854,13 @@ ore_status ore_speaker_embed(ore_speaker * spk, const float * samples, int n_sam
     if (frames < 16) frames = 16;
     if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
     if (!run_frontend(spk, samples, n_samples, frames, cmvn_frames > 0 ? cmvn_frames : 0, spk->plane_a)) {
+        release_oversized_planes(spk);
         return ORE_ERR_MEMORY;
     }
     int t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
-    if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, out_embedding)) return ORE_ERR_INVALID;
-    return ORE_OK;
+    ore_status st = pool_and_project(spk, spk->plane_b, t_out, 0, t_out, out_embedding) ? ORE_OK : ORE_ERR_INVALID;
+    release_oversized_planes(spk);
+    return st;
 }
 
 typedef struct {
@@ -890,14 +912,20 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
     int frames = (n_samples - 400) / 160 + 1;
     if (frames < 16) frames = 16;
     if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
-    if (!run_frontend(spk, samples, n_samples, frames, cmvn, spk->plane_a)) return ORE_ERR_MEMORY;
+    if (!run_frontend(spk, samples, n_samples, frames, cmvn, spk->plane_a)) {
+        release_oversized_planes(spk);
+        return ORE_ERR_MEMORY;
+    }
 
     int t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
     if (out_n_steps) *out_n_steps = t_out;
 
     if (out_whole_sim) {
         float emb[SPK_DIM];
-        if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, emb)) return ORE_ERR_INVALID;
+        if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, emb)) {
+            release_oversized_planes(spk);
+            return ORE_ERR_INVALID;
+        }
         *out_whole_sim = dot256_clamped(emb, owner);
     }
 
@@ -906,6 +934,7 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
         scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, out_curve };
         ore_parallel_for(spk->pool, n_write, 4, job_scan_curve, &ctx);
     }
+    release_oversized_planes(spk);
     return ORE_OK;
 }
 
@@ -1039,9 +1068,9 @@ static ore_speaker * make_synthetic_speaker(int threads) {
         m->conv[i].weight  = (float *) ore_alloc(cnt * sizeof(float));
         m->conv[i].bias    = (float *) ore_alloc((size_t) specs[i].out_c * sizeof(float));
         if (!m->conv[i].weight || !m->conv[i].bias) { ore_speaker_close(m); return NULL; }
-        float scale = 0.25f / sqrtf((float) (specs[i].in_c * area));
+        float scale = 0.9f / sqrtf((float) (specs[i].in_c * area));
         for (size_t j = 0; j < cnt; ++j) m->conv[i].weight[j] = spk_test_rng(&st) * scale;
-        for (int j = 0; j < specs[i].out_c; ++j) m->conv[i].bias[j] = 0.01f;
+        for (int j = 0; j < specs[i].out_c; ++j) m->conv[i].bias[j] = 0.0f;
     }
     return m;
 }
@@ -1051,8 +1080,8 @@ int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
     ore_speaker * mb = make_synthetic_speaker(threads_b);
     if (!ma || !mb) { ore_speaker_close(ma); ore_speaker_close(mb); return 0; }
 
-    // 1. Variable-length clip (1.2 s) + quiet -24 dB scale invariance + exact thread determinism.
-    const int n1 = 19200; /* 1.2 s */
+    // 1. Variable-length modulated clips + quiet -24 dB scale invariance + exact thread determinism.
+    const int n1 = 32000; /* 2.0 s */
     const int n2 = 32000; /* 2.0 s */
     float * clip_a = (float *) ore_alloc((size_t) n1 * sizeof(float));
     float * clip_q = (float *) ore_alloc((size_t) n1 * sizeof(float));
@@ -1064,13 +1093,17 @@ int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
     }
     for (int i = 0; i < n1; ++i) {
         float t = (float) i / 16000.0f;
-        float s = 0.25f * sinf(2.0f * 3.14159265f * 170.0f * t) + 0.10f * sinf(2.0f * 3.14159265f * 510.0f * t);
+        float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 3.5f * t);
+        float s = env * (0.25f * sinf(2.0f * 3.14159265f * (140.0f + 40.0f * sinf(4.0f * t)) * t)
+                       + 0.12f * sinf(2.0f * 3.14159265f * 420.0f * t));
         clip_a[i] = s;
         clip_q[i] = s * 0.06309573f; /* exact -24 dB attenuation */
     }
     for (int i = 0; i < n2; ++i) {
         float t = (float) i / 16000.0f;
-        clip_b[i] = 0.22f * sinf(2.0f * 3.14159265f * 260.0f * t) + 0.08f * sinf(2.0f * 3.14159265f * 780.0f * t);
+        float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 6.0f * t);
+        clip_b[i] = env * (0.22f * sinf(2.0f * 3.14159265f * (520.0f + 160.0f * sinf(5.0f * t)) * t)
+                         + 0.10f * sinf(2.0f * 3.14159265f * 1560.0f * t));
     }
 
     float emb_a1[SPK_DIM], emb_a2[SPK_DIM], emb_q[SPK_DIM], emb_b[SPK_DIM];
@@ -1097,22 +1130,49 @@ int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
         if (fabs(norm - 1.0) > 1e-4) ok = 0;
     }
 
-    // Dense scan API: verifies sliding-window CMVN + curve bounds + thread determinism.
+    // Dense scan API: verifies sliding-window CMVN + curve bounds + thread determinism +
+    // non-flat multi-region sensitivity (catches compiler IPA-CP regressions flattening curves).
+    const int n_cat = n1 + n2;
+    float * clip_cat = (float *) ore_alloc((size_t) n_cat * sizeof(float));
+    if (!clip_cat) {
+        ok = 0;
+    } else {
+        memcpy(clip_cat, clip_a, (size_t) n1 * sizeof(float));
+        memcpy(clip_cat + n1, clip_b, (size_t) n2 * sizeof(float));
+    }
     float whole_a = 0.0f, whole_b = 0.0f;
     float curve_a[64], curve_b[64];
     int   steps_a = 0, steps_b = 0;
-    if (ok && ore_speaker_scan(ma, clip_b, n2, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+    if (ok && ore_speaker_scan(ma, clip_cat, n_cat, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
                                &whole_a, curve_a, 64, &steps_a) != ORE_OK) ok = 0;
-    if (ok && ore_speaker_scan(mb, clip_b, n2, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+    if (ok && ore_speaker_scan(mb, clip_cat, n_cat, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
                                &whole_b, curve_b, 64, &steps_b) != ORE_OK) ok = 0;
-    if (ok && (steps_a <= 0 || steps_a != steps_b || whole_a != whole_b)) ok = 0;
+    if (ok && (steps_a < 20 || steps_a != steps_b || whole_a != whole_b)) ok = 0;
     if (ok) {
+        float cmin = 2.0f, cmax = -2.0f;
         for (int i = 0; i < ORE_MIN(steps_a, 64); ++i) {
             if (!isfinite(curve_a[i]) || fabsf(curve_a[i]) > 1.0001f || curve_a[i] != curve_b[i]) ok = 0;
+            if (curve_a[i] < cmin) cmin = curve_a[i];
+            if (curve_a[i] > cmax) cmax = curve_a[i];
         }
+        // Early clip_a region must score noticeably higher against emb_a1 than late clip_b region.
+        int last_idx = ORE_MIN(steps_a, 64) - 1;
+        if ((cmax - cmin) < 5e-3f || curve_a[4] <= curve_a[last_idx - 4] + 5e-3f) ok = 0;
     }
+    ore_free(clip_cat);
 
-    // Reject too-short / silent / NaN inputs cleanly.
+    // Mild float32 mic overshoot (1.05) must be clamped and accepted;
+    // unnormalized int16-scale (500.0), NaN, too-short, and silent inputs must fail cleanly.
+    if (ok) {
+        float saved = clip_a[0];
+        clip_a[0] = 1.05f;
+        if (ore_speaker_embed(ma, clip_a, n1, 0, emb_a3) != ORE_OK) ok = 0;
+        clip_a[0] = 500.0f;
+        if (ore_speaker_embed(ma, clip_a, n1, 0, emb_a3) != ORE_ERR_INVALID) ok = 0;
+        clip_a[0] = NAN;
+        if (ore_speaker_embed(ma, clip_a, n1, 0, emb_a3) != ORE_ERR_INVALID) ok = 0;
+        clip_a[0] = saved;
+    }
     if (ok && ore_speaker_embed(ma, clip_a, ORE_SPEAKER_MIN_SAMPLES - 1, 0, emb_a1) != ORE_ERR_INVALID) ok = 0;
     float zeros[ORE_SPEAKER_MIN_SAMPLES];
     memset(zeros, 0, sizeof(zeros));

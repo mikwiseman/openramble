@@ -160,6 +160,7 @@ run_shared_core() {
     git diff --quiet -- core/conformance/fixtures \
       || fail "The macOS pipeline or starter dictionary no longer matches what is committed."
     cargo test -p ramble-text --test conformance > /dev/null 2>&1 \
+      && cargo test -p ramble-core --test voice_lock_conformance > /dev/null 2>&1 \
       || fail "The Rust core no longer reproduces what macOS produced."
     green "both implementations agree"
   else

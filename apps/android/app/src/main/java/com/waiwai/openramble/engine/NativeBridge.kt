@@ -292,6 +292,8 @@ class NativeSpeakerEmbedder(
     private val lock = Any()
     private var handle: Long = 0L
     private var openedPath: String? = null
+    private var rejectedPath: String? = null
+    private var rejectedLastModified: Long = -1L
 
     fun modelFile(): File? {
         val direct = listOf(
@@ -312,7 +314,18 @@ class NativeSpeakerEmbedder(
     }
 
     override val isAvailable: Boolean
-        get() = synchronized(lock) { handle != 0L } || modelFile() != null
+        get() {
+            val file = modelFile() ?: return false
+            val path = file.absolutePath
+            val mtime = file.lastModified()
+            return synchronized(lock) {
+                when {
+                    handle != 0L && openedPath == path -> true
+                    rejectedPath == path && rejectedLastModified == mtime -> false
+                    else -> true
+                }
+            }
+        }
 
     override fun embed(samples: FloatArray): FloatArray? {
         if (samples.size < VoiceLockGate.MINIMUM_VOICE_EMBEDDING_SAMPLES) return null
@@ -356,6 +369,8 @@ class NativeSpeakerEmbedder(
         val file = modelFile() ?: return null
         val path = file.absolutePath
         if (handle != 0L && openedPath == path) return handle
+        val mtime = file.lastModified()
+        if (rejectedPath == path && rejectedLastModified == mtime) return null
         if (handle != 0L) {
             NativeBridge.nativeSpeakerClose(handle)
             handle = 0L
@@ -365,9 +380,15 @@ class NativeSpeakerEmbedder(
             NativeBridge.ensureLoaded()
             NativeBridge.nativeSpeakerOpen(path, 0)
         }.getOrDefault(0L)
-        if (opened == 0L) return null
+        if (opened == 0L) {
+            rejectedPath = path
+            rejectedLastModified = mtime
+            return null
+        }
         handle = opened
         openedPath = path
+        rejectedPath = null
+        rejectedLastModified = -1L
         return opened
     }
 
@@ -378,6 +399,8 @@ class NativeSpeakerEmbedder(
                 handle = 0L
                 openedPath = null
             }
+            rejectedPath = null
+            rejectedLastModified = -1L
         }
     }
 

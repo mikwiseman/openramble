@@ -146,3 +146,154 @@ let starterURL = URL(fileURLWithPath: arguments[2])
     .appendingPathComponent("starter-dictionary.json")
 try encoder.encode(starter).write(to: starterURL)
 FileHandle.standardError.write(Data("wrote \(starter.count) starter entries\n".utf8))
+
+/// One Voice Lock conformance case: inputs only. Expected verdicts are recorded
+/// from `DictationCore`'s shipping `VoiceLockGate.viterbiFilterWords`.
+struct VoiceLockCase: Codable {
+    let name: String
+    let enabled: Bool
+    let profileReady: Bool
+    let enrolledSeconds: Double
+    let enrolledDeviceUID: String?
+    let activeDeviceUID: String?
+    let stats: Stats
+    let words: [[Double]]
+    let wholeSimilarity: Double?
+    let stepSimilarities: [Double]?
+
+    struct Stats: Codable {
+        let rmsDBFS: Double
+        let voicingRatio: Double
+        let spectralFlatness: Double
+        let voicedSeconds: Double
+    }
+}
+
+func jsonString(_ value: String) -> String {
+    var out = "\""
+    for scalar in value.unicodeScalars {
+        switch scalar {
+        case "\"": out += "\\\""
+        case "\\": out += "\\\\"
+        case "\n": out += "\\n"
+        case "\r": out += "\\r"
+        case "\t": out += "\\t"
+        default: out.unicodeScalars.append(scalar)
+        }
+    }
+    out += "\""
+    return out
+}
+
+func jsonOptString(_ value: String?) -> String {
+    value.map(jsonString) ?? "null"
+}
+
+func jsonNumber(_ value: Double) -> String {
+    let normalized = value == 0 ? 0.0 : value
+    var s = String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), normalized)
+    while s.last == "0" { s.removeLast() }
+    if s.last == "." { s.append("0") }
+    return s
+}
+
+func jsonOptNumber(_ value: Double?) -> String {
+    value.map(jsonNumber) ?? "null"
+}
+
+func jsonNumberArray(_ values: [Double]?) -> String {
+    guard let values else { return "null" }
+    return "[" + values.map(jsonNumber).joined(separator: ",") + "]"
+}
+
+func jsonWords(_ words: [[Double]]) -> String {
+    "[" + words.map { "[" + $0.map(jsonNumber).joined(separator: ",") + "]" }.joined(separator: ",") + "]"
+}
+
+func jsonOptIntArray(_ values: [Int]?) -> String {
+    guard let values else { return "null" }
+    return "[" + values.map(String.init).joined(separator: ",") + "]"
+}
+
+let voiceLockCorpusURL = URL(fileURLWithPath: arguments[1])
+    .deletingLastPathComponent()
+    .appendingPathComponent("corpus-voice-lock.json")
+let voiceLockFixtureURL = URL(fileURLWithPath: arguments[2])
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("voice-lock.jsonl")
+
+if FileManager.default.fileExists(atPath: voiceLockCorpusURL.path) {
+    let vlData = try Data(contentsOf: voiceLockCorpusURL)
+    let vlCases = try JSONDecoder().decode([VoiceLockCase].self, from: vlData)
+    let gate = VoiceLockGate()
+    let config = VoiceLockWordFilterConfig()
+    var unitEmbedding = [Float](repeating: 0, count: VoiceLockGate.embeddingDimension)
+    unitEmbedding[0] = 1
+
+    let lines: [String] = vlCases.map { tc in
+        let stats = VoiceLockAudioStats(
+            rmsDBFS: tc.stats.rmsDBFS,
+            voicingRatio: tc.stats.voicingRatio,
+            spectralFlatness: tc.stats.spectralFlatness,
+            voicedSeconds: tc.stats.voicedSeconds
+        )
+        let profile: VoiceLockProfile? = tc.profileReady
+            ? VoiceLockProfile(
+                embedding: unitEmbedding,
+                enrolledSeconds: tc.enrolledSeconds,
+                sampleCount: 3,
+                enrolledDeviceUID: tc.enrolledDeviceUID,
+                updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+            )
+            : nil
+        let words = tc.words.map { VoiceLockTimedWord(startSeconds: $0[0], endSeconds: $0[1]) }
+        let result = gate.viterbiFilterWords(
+            enabled: tc.enabled,
+            stats: stats,
+            activeDeviceUID: tc.activeDeviceUID,
+            profile: profile,
+            words: words,
+            wholeSimilarity: tc.wholeSimilarity.map(Float.init),
+            stepSimilarities: tc.stepSimilarities?.map(Float.init),
+            config: config
+        )
+
+        let expectedKind: String
+        let expectedReason: String?
+        let expectedKept: [Int]?
+        switch result {
+        case .passThrough(let reason):
+            expectedKind = "passThrough"
+            expectedReason = reason.rawValue
+            expectedKept = nil
+        case .suppressAll:
+            expectedKind = "suppressAll"
+            expectedReason = nil
+            expectedKept = nil
+        case .keepSubset(let keptIndices):
+            expectedKind = "keepSubset"
+            expectedReason = nil
+            expectedKept = keptIndices
+        }
+
+        return "{\"name\":\(jsonString(tc.name))," +
+            "\"enabled\":\(tc.enabled ? "true" : "false")," +
+            "\"profileReady\":\(tc.profileReady ? "true" : "false")," +
+            "\"enrolledSeconds\":\(jsonNumber(tc.enrolledSeconds))," +
+            "\"enrolledDeviceUID\":\(jsonOptString(tc.enrolledDeviceUID))," +
+            "\"activeDeviceUID\":\(jsonOptString(tc.activeDeviceUID))," +
+            "\"stats\":{\"rmsDBFS\":\(jsonNumber(tc.stats.rmsDBFS))," +
+            "\"voicingRatio\":\(jsonNumber(tc.stats.voicingRatio))," +
+            "\"spectralFlatness\":\(jsonNumber(tc.stats.spectralFlatness))," +
+            "\"voicedSeconds\":\(jsonNumber(tc.stats.voicedSeconds))}," +
+            "\"words\":\(jsonWords(tc.words))," +
+            "\"wholeSimilarity\":\(jsonOptNumber(tc.wholeSimilarity))," +
+            "\"stepSimilarities\":\(jsonNumberArray(tc.stepSimilarities))," +
+            "\"expectedKind\":\(jsonString(expectedKind))," +
+            "\"expectedReason\":\(jsonOptString(expectedReason))," +
+            "\"expectedKept\":\(jsonOptIntArray(expectedKept))}"
+    }
+    try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: voiceLockFixtureURL)
+    FileHandle.standardError.write(Data("wrote \(lines.count) voice-lock fixtures\n".utf8))
+}

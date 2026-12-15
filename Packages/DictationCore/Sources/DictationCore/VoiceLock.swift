@@ -109,21 +109,31 @@ public struct VoiceLockWordFilterConfig: Codable, Sendable, Equatable {
     public static let defaultStepSeconds: Double = 0.08
     public static let defaultTDTOnsetCapSeconds: Double = 0.48
     public static let defaultLoThreshold: Float = 0.35
-    public static let defaultHiOwnerThreshold: Float = 0.55
+    public static let defaultLoScale: Float = 0.48
+    public static let defaultLoMin: Float = 0.22
+    public static let defaultHiOwnerThreshold: Float = 0.50
     public static let defaultStrangerValleyThreshold: Float = 0.30
+    public static let defaultStrangerValleyScale: Float = 0.40
+    public static let defaultStrangerValleyMin: Float = 0.18
+    public static let defaultSeparationMargin: Float = 0.40
     public static let defaultWholeThreshold: Float = 0.25
-    public static let defaultSwitchPenalty: Float = 0.10
+    public static let defaultSwitchPenalty: Float = 0.40
     public static let defaultPauseGapSeconds: Double = 0.30
     public static let defaultTDTStretchedSpanSeconds: Double = 0.85
-    public static let defaultPausePenaltyScale: Float = 0.15
+    public static let defaultPausePenaltyScale: Float = 0.04
     public static let defaultMinWordDurationSeconds: Double = 0.15
     public static let defaultMaxWordDurationSeconds: Double = 0.50
 
     public let stepSeconds: Double
     public let tdtOnsetCapSeconds: Double
     public let loThreshold: Float
+    public let loScale: Float
+    public let loMin: Float
     public let hiOwnerThreshold: Float
     public let strangerValleyThreshold: Float
+    public let strangerValleyScale: Float
+    public let strangerValleyMin: Float
+    public let separationMargin: Float
     public let wholeThreshold: Float
     public let switchPenalty: Float
     public let pauseGapSeconds: Double
@@ -136,8 +146,13 @@ public struct VoiceLockWordFilterConfig: Codable, Sendable, Equatable {
         stepSeconds: Double = defaultStepSeconds,
         tdtOnsetCapSeconds: Double = defaultTDTOnsetCapSeconds,
         loThreshold: Float = defaultLoThreshold,
+        loScale: Float = defaultLoScale,
+        loMin: Float = defaultLoMin,
         hiOwnerThreshold: Float = defaultHiOwnerThreshold,
         strangerValleyThreshold: Float = defaultStrangerValleyThreshold,
+        strangerValleyScale: Float = defaultStrangerValleyScale,
+        strangerValleyMin: Float = defaultStrangerValleyMin,
+        separationMargin: Float = defaultSeparationMargin,
         wholeThreshold: Float = defaultWholeThreshold,
         switchPenalty: Float = defaultSwitchPenalty,
         pauseGapSeconds: Double = defaultPauseGapSeconds,
@@ -149,8 +164,13 @@ public struct VoiceLockWordFilterConfig: Codable, Sendable, Equatable {
         self.stepSeconds = stepSeconds
         self.tdtOnsetCapSeconds = tdtOnsetCapSeconds
         self.loThreshold = loThreshold
+        self.loScale = loScale
+        self.loMin = loMin
         self.hiOwnerThreshold = hiOwnerThreshold
         self.strangerValleyThreshold = strangerValleyThreshold
+        self.strangerValleyScale = strangerValleyScale
+        self.strangerValleyMin = strangerValleyMin
+        self.separationMargin = separationMargin
         self.wholeThreshold = wholeThreshold
         self.switchPenalty = switchPenalty
         self.pauseGapSeconds = pauseGapSeconds
@@ -413,7 +433,16 @@ public struct VoiceLockGate: Sendable, Equatable {
         if bestWhole < config.wholeThreshold {
             return .suppressAll(score: bestWhole)
         }
-        if bestWhole < config.hiOwnerThreshold || minW >= config.strangerValleyThreshold {
+        let effValley: Float
+        if config.strangerValleyScale > 0 {
+            let valleyFloor = min(config.strangerValleyMin, config.strangerValleyThreshold)
+            effValley = min(config.strangerValleyThreshold, max(valleyFloor, bestWhole * config.strangerValleyScale))
+        } else {
+            effValley = config.strangerValleyThreshold
+        }
+        if bestWhole < config.hiOwnerThreshold
+            || minW >= effValley
+            || (bestWhole - minW) < config.separationMargin {
             return .passThrough(.speakerMatched)
         }
 
@@ -423,7 +452,14 @@ public struct VoiceLockGate: Sendable, Equatable {
         var bt0 = [UInt8](repeating: 0, count: n)
         var bt1 = [UInt8](repeating: 1, count: n)
 
-        let loTh = Double(config.loThreshold)
+        let effLo: Float
+        if config.loScale > 0 {
+            let loFloor = min(config.loMin, config.loThreshold)
+            effLo = min(config.loThreshold, max(loFloor, bestWhole * config.loScale))
+        } else {
+            effLo = config.loThreshold
+        }
+        let loTh = Double(effLo)
         let basePen = Double(config.switchPenalty)
         let pauseScale = Double(config.pausePenaltyScale)
 

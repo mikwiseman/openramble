@@ -28,6 +28,11 @@ pub const PROFILE_FILENAME: &str = "voice-lock-profile.json";
 /// Expected byte size of the pinned WeSpeaker ResNet34-LM `weight.bin`.
 pub const SPEAKER_WEIGHT_BYTES: u64 = 7_243_904;
 
+enum CachedEmbedder {
+    Loaded(PathBuf, Arc<SpeakerEmbedder>),
+    Rejected(PathBuf, Option<SystemTime>),
+}
+
 /// Native on-device speaker embedder and dense scanner backed by `ore_speaker.c`.
 ///
 /// Discovers `weight.bin` locally without touching the network, verifies its
@@ -36,7 +41,7 @@ pub const SPEAKER_WEIGHT_BYTES: u64 = 7_243_904;
 pub struct OreSpeakerEmbedder {
     models_root: PathBuf,
     explicit_model_path: Option<PathBuf>,
-    loaded: Mutex<Option<(PathBuf, Arc<SpeakerEmbedder>)>>,
+    loaded: Mutex<Option<CachedEmbedder>>,
 }
 
 impl OreSpeakerEmbedder {
@@ -110,30 +115,60 @@ impl OreSpeakerEmbedder {
 
     fn load_embedder(&self) -> Option<Arc<SpeakerEmbedder>> {
         let path = self.model_file_path()?;
+        let modified = std::fs::metadata(&path)
+            .ok()
+            .and_then(|m| m.modified().ok());
         let mut slot = self
             .loaded
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some((cached_path, cached)) = slot.as_ref() {
-            if cached_path == &path {
+        match slot.as_ref() {
+            Some(CachedEmbedder::Loaded(cached_path, cached)) if cached_path == &path => {
                 return Some(Arc::clone(cached));
             }
+            Some(CachedEmbedder::Rejected(bad_path, bad_mtime))
+                if bad_path == &path && bad_mtime == &modified =>
+            {
+                return None;
+            }
+            _ => {}
         }
-        let opened = SpeakerEmbedder::open(&path).ok()?;
-        let shared = Arc::new(opened);
-        *slot = Some((path, Arc::clone(&shared)));
-        Some(shared)
+        match SpeakerEmbedder::open(&path) {
+            Ok(opened) => {
+                let shared = Arc::new(opened);
+                *slot = Some(CachedEmbedder::Loaded(path, Arc::clone(&shared)));
+                Some(shared)
+            }
+            Err(_) => {
+                *slot = Some(CachedEmbedder::Rejected(path, modified));
+                None
+            }
+        }
     }
 }
 
 impl VoiceEmbedder for OreSpeakerEmbedder {
     fn is_available(&self) -> bool {
+        let Some(path) = self.model_file_path() else {
+            return false;
+        };
+        let modified = std::fs::metadata(&path)
+            .ok()
+            .and_then(|m| m.modified().ok());
         if let Ok(slot) = self.loaded.lock() {
-            if slot.is_some() {
-                return true;
+            match slot.as_ref() {
+                Some(CachedEmbedder::Loaded(cached_path, _)) if cached_path == &path => {
+                    return true
+                }
+                Some(CachedEmbedder::Rejected(bad_path, bad_mtime))
+                    if bad_path == &path && bad_mtime == &modified =>
+                {
+                    return false;
+                }
+                _ => {}
             }
         }
-        self.model_file_path().is_some()
+        true
     }
 
     fn embed(&self, samples: &[f32]) -> Option<Vec<f32>> {
@@ -354,21 +389,29 @@ impl VoiceLockService {
     }
 
     pub fn status(&self) -> VoiceLockStatus {
-        let state = self.state();
-        let enrolled_seconds = state
-            .profile
-            .as_ref()
-            .map(|p| p.enrolled_seconds.max(0.0))
-            .unwrap_or(0.0);
-        let profile_ready = state
-            .profile
-            .as_ref()
-            .is_some_and(|p| p.is_ready_with(self.gate.required_enrolled_seconds));
+        let (enabled, enrolled_seconds, profile_ready, has_profile) = {
+            let state = self.state();
+            let enrolled_seconds = state
+                .profile
+                .as_ref()
+                .map(|p| p.enrolled_seconds.max(0.0))
+                .unwrap_or(0.0);
+            let profile_ready = state
+                .profile
+                .as_ref()
+                .is_some_and(|p| p.is_ready_with(self.gate.required_enrolled_seconds));
+            (
+                state.enabled,
+                enrolled_seconds,
+                profile_ready,
+                state.profile.is_some(),
+            )
+        };
         VoiceLockStatus {
-            enabled: state.enabled,
+            enabled,
             model_ready: self.embedder.is_available(),
             profile_ready,
-            has_profile: state.profile.is_some(),
+            has_profile,
             enrolled_seconds,
             required_seconds: DEFAULT_REQUIRED_ENROLLED_SECONDS,
         }
@@ -419,22 +462,22 @@ impl VoiceLockService {
         self.filter_words_internal(samples_16k, words, active_device_uid, false)
     }
 
-    fn evaluate_internal(
+    fn precheck_and_maybe_enroll(
         &self,
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
-    ) -> VoiceLockDecision {
+    ) -> Result<(VoiceLockProfile, VoiceLockAudioStats), VoiceLockKeepReason> {
         let (enabled, current_profile, generation) = {
             let state = self.state();
             (state.enabled, state.profile.clone(), state.reset_generation)
         };
         // Opt-in only: zero overhead when disabled.
         if !enabled {
-            return VoiceLockDecision::Keep(VoiceLockKeepReason::ProfileNotReady);
+            return Err(VoiceLockKeepReason::ProfileNotReady);
         }
         if !self.embedder.is_available() || samples_16k.is_empty() {
-            return VoiceLockDecision::Keep(VoiceLockKeepReason::SimilarityUnavailable);
+            return Err(VoiceLockKeepReason::SimilarityUnavailable);
         }
 
         let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
@@ -456,11 +499,28 @@ impl VoiceLockService {
                     enroll_in_background,
                 );
             }
-            return VoiceLockDecision::Keep(reason);
+            return Err(reason);
         }
 
         let Some(profile) = current_profile else {
-            return VoiceLockDecision::Keep(VoiceLockKeepReason::ProfileNotReady);
+            return Err(VoiceLockKeepReason::ProfileNotReady);
+        };
+        Ok((profile, stats))
+    }
+
+    fn evaluate_internal(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        enroll_in_background: bool,
+    ) -> VoiceLockDecision {
+        let (profile, stats) = match self.precheck_and_maybe_enroll(
+            samples_16k,
+            active_device_uid,
+            enroll_in_background,
+        ) {
+            Ok(ready) => ready,
+            Err(reason) => return VoiceLockDecision::Keep(reason),
         };
         let similarity = self.embedder.similarity(samples_16k, &profile.embedding);
         self.gate.evaluate(
@@ -479,43 +539,13 @@ impl VoiceLockService {
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
     ) -> VoiceLockWordFilterResult {
-        let (enabled, current_profile, generation) = {
-            let state = self.state();
-            (state.enabled, state.profile.clone(), state.reset_generation)
-        };
-        if !enabled {
-            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady);
-        }
-        if !self.embedder.is_available() || samples_16k.is_empty() {
-            return VoiceLockWordFilterResult::PassThrough(
-                VoiceLockKeepReason::SimilarityUnavailable,
-            );
-        }
-
-        let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
-
-        if let Some(reason) =
-            self.gate
-                .precheck_fail_open(&stats, active_device_uid, current_profile.as_ref())
-        {
-            if matches!(
-                reason,
-                VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
-            ) && self.gate.is_clean_enrollment_candidate(&stats)
-            {
-                self.schedule_enrollment(
-                    samples_16k.to_vec(),
-                    stats,
-                    active_device_uid.map(str::to_string),
-                    generation,
-                    enroll_in_background,
-                );
-            }
-            return VoiceLockWordFilterResult::PassThrough(reason);
-        }
-
-        let Some(profile) = current_profile else {
-            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady);
+        let (profile, stats) = match self.precheck_and_maybe_enroll(
+            samples_16k,
+            active_device_uid,
+            enroll_in_background,
+        ) {
+            Ok(ready) => ready,
+            Err(reason) => return VoiceLockWordFilterResult::PassThrough(reason),
         };
 
         if !words.is_empty() {
@@ -810,6 +840,7 @@ mod tests {
         let embedder = OreSpeakerEmbedder::with_explicit_path(models, None);
         assert!(embedder.model_file_path().is_some());
         assert!(embedder.embed(&speech).is_none());
+        assert!(!embedder.is_available());
         assert!(embedder.scan(&speech, &unit_vector(0)).is_none());
 
         let _ = std::fs::remove_dir_all(&root);

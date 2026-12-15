@@ -54,22 +54,36 @@ pub const DEFAULT_CURVE_STEP_SECONDS: f64 = 0.08;
 /// Cap on Parakeet TDT word span when sampling speaker similarity (TDT stretches
 /// `end` across trailing pauses; sampling past onset would average silence).
 pub const DEFAULT_TDT_ONSET_CAP_SECONDS: f64 = 0.48;
-/// Viterbi owner-vs-stranger emission midpoint for per-word filtering.
+/// Viterbi owner-vs-stranger emission midpoint ceiling for per-word filtering.
 pub const DEFAULT_VITERBI_LO_THRESHOLD: f32 = 0.35;
+/// Fraction of `best_whole` used to scale `eff_lo` down in reverberant rooms
+/// (`eff_lo = clamp(best_whole * lo_scale, lo_min, lo_threshold)`).
+pub const DEFAULT_VITERBI_LO_SCALE: f32 = 0.48;
+/// Floor for adaptive `eff_lo` in heavy reverb.
+pub const DEFAULT_VITERBI_LO_MIN: f32 = 0.22;
 /// Confident owner peak required before word-level suppression activates.
-pub const DEFAULT_VITERBI_HI_OWNER_THRESHOLD: f32 = 0.55;
-/// Confident stranger valley required before word-level suppression activates.
+pub const DEFAULT_VITERBI_HI_OWNER_THRESHOLD: f32 = 0.50;
+/// Confident stranger valley ceiling required before word-level suppression activates.
 pub const DEFAULT_VITERBI_STRANGER_VALLEY_THRESHOLD: f32 = 0.30;
+/// Fraction of `best_whole` used to scale `eff_valley` down in reverberant rooms
+/// (`eff_valley = clamp(best_whole * stranger_valley_scale, stranger_valley_min, stranger_valley_threshold)`).
+pub const DEFAULT_VITERBI_STRANGER_VALLEY_SCALE: f32 = 0.40;
+/// Floor for adaptive `eff_valley` in heavy reverb.
+pub const DEFAULT_VITERBI_STRANGER_VALLEY_MIN: f32 = 0.18;
+/// Minimum owner-vs-valley contrast (`best_whole - min_word_score`) required
+/// before word-level splitting activates (prevents reverberant owner-only dips
+/// and simultaneous overlap from triggering word-level suppression).
+pub const DEFAULT_VITERBI_SEPARATION_MARGIN: f32 = 0.40;
 /// Whole-take threshold for pure-bystander suppression in word-filter mode.
 pub const DEFAULT_VITERBI_WHOLE_THRESHOLD: f32 = 0.25;
-/// Base Viterbi state-switch penalty between adjacent words.
-pub const DEFAULT_VITERBI_SWITCH_PENALTY: f32 = 0.10;
+/// Base Viterbi state-switch penalty between adjacent un-paused words.
+pub const DEFAULT_VITERBI_SWITCH_PENALTY: f32 = 0.40;
 /// Inter-word silence gap (seconds) that relaxes the switch penalty.
 pub const DEFAULT_VITERBI_PAUSE_GAP_SECONDS: f64 = 0.30;
 /// TDT-stretched word duration (seconds) indicating an implicit trailing pause.
 pub const DEFAULT_VITERBI_TDT_STRETCHED_SPAN_SECONDS: f64 = 0.85;
-/// Switch-penalty multiplier applied across a pause boundary.
-pub const DEFAULT_VITERBI_PAUSE_PENALTY_SCALE: f32 = 0.15;
+/// Switch-penalty multiplier applied across a pause boundary (`0.40 * 0.04 = 0.016`).
+pub const DEFAULT_VITERBI_PAUSE_PENALTY_SCALE: f32 = 0.04;
 /// Minimum word duration weight (seconds) in Viterbi emission scoring.
 pub const DEFAULT_VITERBI_MIN_WORD_DURATION_SECONDS: f64 = 0.15;
 /// Maximum word duration weight (seconds) in Viterbi emission scoring.
@@ -163,8 +177,13 @@ pub struct WordFilterConfig {
     pub step_seconds: f64,
     pub tdt_onset_cap_seconds: f64,
     pub lo_threshold: f32,
+    pub lo_scale: f32,
+    pub lo_min: f32,
     pub hi_owner_threshold: f32,
     pub stranger_valley_threshold: f32,
+    pub stranger_valley_scale: f32,
+    pub stranger_valley_min: f32,
+    pub separation_margin: f32,
     pub whole_threshold: f32,
     pub switch_penalty: f32,
     pub pause_gap_seconds: f64,
@@ -180,8 +199,13 @@ impl Default for WordFilterConfig {
             step_seconds: DEFAULT_CURVE_STEP_SECONDS,
             tdt_onset_cap_seconds: DEFAULT_TDT_ONSET_CAP_SECONDS,
             lo_threshold: DEFAULT_VITERBI_LO_THRESHOLD,
+            lo_scale: DEFAULT_VITERBI_LO_SCALE,
+            lo_min: DEFAULT_VITERBI_LO_MIN,
             hi_owner_threshold: DEFAULT_VITERBI_HI_OWNER_THRESHOLD,
             stranger_valley_threshold: DEFAULT_VITERBI_STRANGER_VALLEY_THRESHOLD,
+            stranger_valley_scale: DEFAULT_VITERBI_STRANGER_VALLEY_SCALE,
+            stranger_valley_min: DEFAULT_VITERBI_STRANGER_VALLEY_MIN,
+            separation_margin: DEFAULT_VITERBI_SEPARATION_MARGIN,
             whole_threshold: DEFAULT_VITERBI_WHOLE_THRESHOLD,
             switch_penalty: DEFAULT_VITERBI_SWITCH_PENALTY,
             pause_gap_seconds: DEFAULT_VITERBI_PAUSE_GAP_SECONDS,
@@ -614,7 +638,20 @@ impl VoiceLockGate {
         if best_whole < config.whole_threshold {
             return VoiceLockWordFilterResult::SuppressAll { score: best_whole };
         }
-        if best_whole < config.hi_owner_threshold || min_w >= config.stranger_valley_threshold {
+        let eff_valley = if config.stranger_valley_scale > 0.0 {
+            (best_whole * config.stranger_valley_scale).clamp(
+                config
+                    .stranger_valley_min
+                    .min(config.stranger_valley_threshold),
+                config.stranger_valley_threshold,
+            )
+        } else {
+            config.stranger_valley_threshold
+        };
+        if best_whole < config.hi_owner_threshold
+            || min_w >= eff_valley
+            || (best_whole - min_w) < config.separation_margin
+        {
             return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::SpeakerMatched);
         }
 
@@ -624,7 +661,13 @@ impl VoiceLockGate {
         let mut bt0 = vec![0_u8; n];
         let mut bt1 = vec![1_u8; n];
 
-        let lo_th = f64::from(config.lo_threshold);
+        let eff_lo = if config.lo_scale > 0.0 {
+            (best_whole * config.lo_scale)
+                .clamp(config.lo_min.min(config.lo_threshold), config.lo_threshold)
+        } else {
+            config.lo_threshold
+        };
+        let lo_th = f64::from(eff_lo);
         let base_pen = f64::from(config.switch_penalty);
         let pause_scale = f64::from(config.pause_penalty_scale);
 

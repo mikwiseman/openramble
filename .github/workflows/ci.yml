@@ -325,7 +325,9 @@ jobs:
           fi
 
       - name: Rust core must reproduce them
-        run: cargo test -p ramble-text --test conformance
+        run: |
+          cargo test -p ramble-text --test conformance
+          cargo test -p ramble-core --test voice_lock_conformance
 
   network-surface:
     name: Network surface

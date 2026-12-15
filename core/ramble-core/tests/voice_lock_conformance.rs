@@ -120,7 +120,7 @@ fn voice_lock_viterbi_matches_shared_conformance_fixtures() {
         count += 1;
     }
     assert!(
-        count >= 15,
-        "expected at least 15 voice-lock conformance cases, ran {count}"
+        count >= 19,
+        "expected at least 19 voice-lock conformance cases, ran {count}"
     );
 }
