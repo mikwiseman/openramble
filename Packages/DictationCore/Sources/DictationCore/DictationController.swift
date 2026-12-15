@@ -287,6 +287,11 @@ public final class DictationController {
     /// has already been recognized and before text is inserted. When `nil` or
     /// disabled, dictation runs untouched with zero overhead.
     public var evaluateVoiceLock: (@MainActor (_ samples: @Sendable () async -> [Float]?) async -> VoiceLockDecision)?
+    /// Optional per-word Viterbi Voice Lock filter evaluated on recognized word
+    /// timestamps before text post-processing and insertion. Takes precedence
+    /// over whole-take `evaluateVoiceLock` when set; `.passThrough` leaves raw
+    /// recognition byte-identical.
+    public var filterVoiceLockWords: (@MainActor (_ words: [ASRResult.Word], _ samples: @Sendable () async -> [Float]?) async -> VoiceLockWordFilterResult)?
     /// What a take that reached `onTakeFinished` says as it ends.
     ///
     /// Called right after `onTakeFinished`, with the notice the take is about
@@ -1808,13 +1813,66 @@ public final class DictationController {
             return
         }
 
+        var effectiveText = recognized.text
+        var effectiveWords = recognized.words
+        var suppressedByVoiceLock = false
+        let voiceLockFiltered: Bool
+        if let filterVoiceLockWords,
+           !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            voiceLockFiltered = true
+            let capturedSamples = bufferedSamples
+            let readSamples = self.readSamples
+            let readableDeadline = recordingReadableDeadline
+            let filterResult = await filterVoiceLockWords(recognized.words) {
+                if let capturedSamples, !capturedSamples.isEmpty {
+                    return capturedSamples
+                }
+                guard let readSamples,
+                      let file = try? await withTranscriptionDeadline(readableDeadline, operation: {
+                          try await recording.readableURL()
+                      }) else {
+                    return nil
+                }
+                return try? await withTranscriptionDeadline(readableDeadline) {
+                    try await readSamples(file)
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            switch filterResult {
+            case .passThrough:
+                break
+            case .suppressAll:
+                suppressedByVoiceLock = true
+            case let .keepSubset(keptIndices):
+                let keptWords = keptIndices.compactMap { idx in
+                    idx >= 0 && idx < recognized.words.count ? recognized.words[idx] : nil
+                }
+                let keptText = keptWords
+                    .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                if keptText.isEmpty {
+                    suppressedByVoiceLock = true
+                } else {
+                    effectiveText = keptText
+                    effectiveWords = keptWords
+                }
+            }
+        } else {
+            voiceLockFiltered = false
+        }
+
         // A long pause after a sentence marks a paragraph; the pipeline decides
         // whether the app the words are going to wants one.
-        let marked = ParagraphBreaks.mark(recognized.text, words: recognized.words)
+        let marked = ParagraphBreaks.mark(effectiveText, words: effectiveWords)
         let activePipeline = pipeline(insertionTarget)
         let run: TextPipeline.Run
-        if let scoreSpan, streamedSegmentCount == 0, !recognized.words.isEmpty, recognized.audioDuration <= 30.0 {
-            let timedWords = recognized.words.map {
+        if let scoreSpan, streamedSegmentCount == 0, !effectiveWords.isEmpty, recognized.audioDuration <= 30.0 {
+            let timedWords = effectiveWords.map {
                 TimedWordSpan(
                     text: $0.text,
                     startMs: Int64(($0.start * 1000.0).rounded()),
@@ -1828,12 +1886,12 @@ public final class DictationController {
             run = activePipeline.run(marked)
         }
         let processed = run.output
-        if processed.text.isEmpty, !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if processed.text.isEmpty, !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // Words were heard and cleanup left nothing: a take that was only a
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
-            _ = onTakeFinished?(recognized.text, recording.url, insertionTarget)
+            _ = onTakeFinished?(effectiveText, recording.url, insertionTarget)
             await discard(recording.url, session: session)
             let notice = DictationNotice(
                 kind: .info,
@@ -1928,7 +1986,19 @@ public final class DictationController {
             return
         }
 
-        if let evaluateVoiceLock {
+        if suppressedByVoiceLock {
+            _ = onTakeFinished?(processed.text, recording.url, insertionTarget)
+            await discard(recording.url, session: session)
+            let notice = DictationNotice(
+                kind: .info,
+                message: L10n.tr("Ignored another voice (Voice Lock)."),
+                wordsDidNotLand: false
+            )
+            await end(session, saying: notice)
+            return
+        }
+
+        if !voiceLockFiltered, let evaluateVoiceLock {
             let capturedSamples = bufferedSamples
             let readSamples = self.readSamples
             let readableDeadline = recordingReadableDeadline

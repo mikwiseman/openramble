@@ -92,6 +92,18 @@ public struct VoiceLockTimedWord: Codable, Sendable, Equatable {
     }
 }
 
+/// Single-pass dense speaker scan result against an enrolled voiceprint
+/// (whole-clip cosine similarity plus 80 ms sliding-window similarity curve).
+public struct VoiceLockSpeakerScan: Sendable, Equatable {
+    public let wholeSimilarity: Float
+    public let stepSimilarities: [Float]
+
+    public init(wholeSimilarity: Float, stepSimilarities: [Float]) {
+        self.wholeSimilarity = wholeSimilarity
+        self.stepSimilarities = stepSimilarities
+    }
+}
+
 /// Configuration for single-pass dense-curve 2-state Viterbi word filtering.
 public struct VoiceLockWordFilterConfig: Codable, Sendable, Equatable {
     public static let defaultStepSeconds: Double = 0.08

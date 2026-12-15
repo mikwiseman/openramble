@@ -11,6 +11,7 @@ use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
+use ramble_core::voice_lock::{TimedWord, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized};
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
@@ -537,7 +538,7 @@ impl Dictation {
             let (stream, sink) = StreamedTake::start(move |segment| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                Self::transcribe_slot(&engine_ref, &vocab_ref, &engine_dir, &resampled)
+                Self::recognize_slot(&engine_ref, &vocab_ref, &engine_dir, &resampled)
             });
             started_stream = Some(stream);
             sink
@@ -629,11 +630,11 @@ impl Dictation {
         // Try streamed pause-bounded segments first (only decoding the tail at
         // key-up). Any failure or unstreamed short take falls back cleanly to
         // whole-take recognition so words are never lost.
-        let streamed_text = active_stream.and_then(|stream| {
+        let streamed_recognized = active_stream.and_then(|stream| {
             let outcome = stream.finish();
             finish_streamed(outcome, &raw_samples, rate, |tail| {
                 let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                self.transcribe(&resampled)
+                self.recognize(&resampled)
             })
             .ok()
             .flatten()
@@ -643,23 +644,71 @@ impl Dictation {
             Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string()),
         };
-        let (text, timed_words) = match streamed_text {
-            Some(text) => (text, Vec::new()),
+        let (recognized, used_streamed) = match streamed_recognized {
+            Some(recognized) => (recognized, true),
             None => match self.recognize(&samples) {
-                Ok(recognized) => {
-                    let words = recognized
-                        .words
-                        .into_iter()
-                        .map(|w| TimedWordSpan {
-                            text: w.text,
-                            start_ms: i64::from(w.start_ms),
-                            end_ms: i64::from(w.end_ms),
-                        })
-                        .collect();
-                    (recognized.text, words)
-                }
+                Ok(recognized) => (recognized, false),
                 Err(error) => return self.failed(error),
             },
+        };
+        let timed_words: Vec<TimedWordSpan> = recognized
+            .words
+            .into_iter()
+            .map(|w| TimedWordSpan {
+                text: w.text,
+                start_ms: i64::from(w.start_ms),
+                end_ms: i64::from(w.end_ms),
+            })
+            .collect();
+        self.process_and_deliver_recognized(
+            recognized.text,
+            timed_words,
+            !used_streamed,
+            &samples,
+            device_uid.as_deref(),
+            truncated,
+        )
+    }
+
+    fn process_and_deliver_recognized(
+        &self,
+        raw_text: String,
+        timed_words: Vec<TimedWordSpan>,
+        allow_acoustic_rescore: bool,
+        samples: &[f32],
+        device_uid: Option<&str>,
+        truncated: bool,
+    ) -> Outcome {
+        let viterbi_words: Vec<TimedWord> = timed_words
+            .iter()
+            .map(|w| TimedWord {
+                start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
+                end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
+            })
+            .collect();
+
+        // Single-pass variable-length Viterbi speaker filter on timed words.
+        // Byte-identical pass-through when disabled, unenrolled, or all kept.
+        let filter_result = self
+            .voice_lock
+            .filter_words(samples, &viterbi_words, device_uid);
+
+        let (effective_text, effective_words, suppressed_all) = match filter_result {
+            VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
+            VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
+            VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
+                let kept_words: Vec<TimedWordSpan> = kept_indices
+                    .into_iter()
+                    .filter_map(|i| timed_words.get(i).cloned())
+                    .collect();
+                let kept_text = kept_words
+                    .iter()
+                    .map(|w| w.text.trim())
+                    .filter(|t| !t.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                (kept_text, kept_words, false)
+            }
         };
 
         let pipeline = self
@@ -667,32 +716,49 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
-        let output = if timed_words.is_empty() {
-            pipeline.process(&text)
+        let output = if !allow_acoustic_rescore || effective_words.is_empty() {
+            pipeline.process(&effective_text)
         } else {
             let scorer = |candidate: &str, start_ms: i64, end_ms: i64| -> Option<f32> {
                 self.score_span(candidate, start_ms, end_ms)
             };
-            pipeline.process_with_acoustic(&text, &timed_words, Some(&scorer))
+            pipeline.process_with_acoustic(&effective_text, &effective_words, Some(&scorer))
         };
 
         let effects = self.advance(Event::Transcribed {
-            heard: !text.trim().is_empty(),
+            heard: !effective_text.trim().is_empty(),
             is_empty: output.text.is_empty(),
         });
         if effects.contains(&Effect::FinishSilently) {
             return Outcome::DroppedSilently;
         }
         if effects.contains(&Effect::ReportTakenBack) {
-            return self.keep_taken_back(&text, &samples);
+            return self.keep_taken_back(&effective_text, samples);
         }
 
         // Recorded before insertion is attempted: if putting the text into the
         // other application fails or Voice Lock suppresses another speaker, the
         // words stay in History so nothing is silently lost.
-        self.deliver_after_voice_lock(output.text, &samples, device_uid.as_deref(), truncated)
+        let kept = self.remember(&output.text, samples).is_ok();
+        if suppressed_all {
+            self.advance(Event::Inserted);
+            return Outcome::VoiceLocked;
+        }
+
+        if !self.land(output.text, !kept) {
+            self.advance(Event::InsertionFailed);
+            return Outcome::WordsWait;
+        }
+        self.advance(Event::Inserted);
+
+        if truncated {
+            Outcome::Truncated
+        } else {
+            Outcome::Inserted
+        }
     }
 
+    #[cfg(test)]
     fn deliver_after_voice_lock(
         &self,
         text: String,
@@ -929,22 +995,9 @@ impl Dictation {
             .map_err(|error| error.to_string())
     }
 
-    fn transcribe_slot(
-        engine: &Mutex<Option<(PathBuf, Engine)>>,
-        vocabulary: &Mutex<Vec<String>>,
-        directory: &Path,
-        samples: &[f32],
-    ) -> Result<String, String> {
-        Self::recognize_slot(engine, vocabulary, directory, samples).map(|r| r.text)
-    }
-
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
         let directory = self.active_engine_directory();
         Self::recognize_slot(&self.engine, &self.vocabulary, &directory, samples)
-    }
-
-    fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
-        self.recognize(samples).map(|r| r.text)
     }
 
     fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
@@ -963,7 +1016,7 @@ impl Dictation {
 
     /// Transcribe one 16 kHz mono meeting segment using the shared offline engine.
     pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
-        self.transcribe(samples)
+        self.recognize(samples).map(|r| r.text)
     }
 
     /// Build a Clean Verbatim text pipeline configured for meeting transcripts

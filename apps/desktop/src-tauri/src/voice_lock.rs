@@ -1,19 +1,22 @@
-//! On-device Pause-Only Voice Lock service for Windows and Linux desktop.
+//! On-device Voice Lock service for Windows and Linux desktop.
 //!
 //! Connects `ramble_core::voice_lock` to:
 //! - Local JSON persistence (`voice-lock-profile.json`, ~1 KB 256-float vector)
 //! - Opt-in toggle stored in `settings.json` (`voiceLockEnabled`, default off)
-//! - Pluggable 256-dim speaker embedder (`LocalWeSpeakerEmbedder`) that checks
-//!   for a local WeSpeaker INT8 ONNX model on disk and fails open cleanly when
-//!   no speaker model or embedding runtime is present.
+//! - Native C11 `ore_speaker.c` embedder/scanner (`OreSpeakerEmbedder`, via
+//!   `ramble_engine::SpeakerEmbedder`) verifying the pinned 7,243,904-byte
+//!   `weight.bin` by SHA-256 before loading and failing open cleanly when the
+//!   local model file is absent or corrupt.
 //!
 //! Strictly offline: zero network calls, zero telemetry, zero cloud sync.
 
 use ramble_core::voice_lock::{
-    l2_normalize, VoiceEmbedder, VoiceLockAudioStats, VoiceLockDecision, VoiceLockGate,
-    VoiceLockKeepReason, VoiceLockProfile, DEFAULT_REQUIRED_ENROLLED_SECONDS, EMBEDDING_DIMENSION,
-    SAMPLE_RATE,
+    l2_normalize, TimedWord, VoiceEmbedder, VoiceLockAudioStats, VoiceLockDecision, VoiceLockGate,
+    VoiceLockKeepReason, VoiceLockProfile, VoiceLockWordFilterResult, VoiceSimilarity,
+    VoiceSpeakerScan, WordFilterConfig, DEFAULT_REQUIRED_ENROLLED_SECONDS, EMBEDDING_DIMENSION,
+    MINIMUM_VOICE_EMBEDDING_SAMPLES, SAMPLE_RATE,
 };
+use ramble_engine::SpeakerEmbedder;
 use serde::Serialize;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -22,82 +25,181 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// File name of the locally learned voiceprint inside `support_root()`.
 pub const PROFILE_FILENAME: &str = "voice-lock-profile.json";
-/// Local model file names checked inside `<models_root>/speaker/`.
-pub const WESPEAKER_MODEL_CANDIDATES: [&str; 2] = ["wespeaker_v2_int8.onnx", "wespeaker_v2.onnx"];
+/// Expected byte size of the pinned WeSpeaker ResNet34-LM `weight.bin`.
+pub const SPEAKER_WEIGHT_BYTES: u64 = 7_243_904;
 
-/// Pluggable local ONNX inference runtime for a discovered WeSpeaker model file.
-pub trait OnnxWeSpeakerRuntime: Send + Sync {
-    fn embed(&self, model_path: &Path, samples_16k: &[f32]) -> Option<Vec<f32>>;
-}
-
-/// Discovers a local WeSpeaker INT8 ONNX model on disk without touching the
-/// network. Fails open cleanly when the model file or ONNX runtime is absent.
-pub struct LocalWeSpeakerEmbedder {
+/// Native on-device speaker embedder and dense scanner backed by `ore_speaker.c`.
+///
+/// Discovers `weight.bin` locally without touching the network, verifies its
+/// exact length and SHA-256 inside `SpeakerEmbedder::open`, caches the loaded
+/// instance across takes, and fails open (`None`) when absent or corrupt.
+pub struct OreSpeakerEmbedder {
     models_root: PathBuf,
     explicit_model_path: Option<PathBuf>,
-    runtime: Option<Arc<dyn OnnxWeSpeakerRuntime>>,
+    loaded: Mutex<Option<(PathBuf, Arc<SpeakerEmbedder>)>>,
 }
 
-impl LocalWeSpeakerEmbedder {
+impl OreSpeakerEmbedder {
     pub fn from_models_root(models_root: PathBuf) -> Self {
-        let explicit_model_path = std::env::var_os("OPENRAMBLE_WESPEAKER_MODEL")
+        let explicit_model_path = std::env::var_os("OPENRAMBLE_SPEAKER_MODEL")
+            .or_else(|| std::env::var_os("OPENRAMBLE_WESPEAKER_MODEL"))
             .filter(|v| !v.is_empty())
             .map(PathBuf::from);
         Self {
             models_root,
             explicit_model_path,
-            runtime: None,
+            loaded: Mutex::new(None),
         }
     }
 
-    pub fn with_runtime(
-        models_root: PathBuf,
-        explicit_model_path: Option<PathBuf>,
-        runtime: Option<Arc<dyn OnnxWeSpeakerRuntime>>,
-    ) -> Self {
+    pub fn with_explicit_path(models_root: PathBuf, explicit_model_path: Option<PathBuf>) -> Self {
         Self {
             models_root,
             explicit_model_path,
-            runtime,
+            loaded: Mutex::new(None),
         }
     }
 
-    /// Returns the discovered local WeSpeaker ONNX file if it exists on disk.
+    /// Returns the discovered local `weight.bin` path matching the exact
+    /// pinned byte size (`7,243,904` bytes), or `None` when absent.
     pub fn model_file_path(&self) -> Option<PathBuf> {
         if let Some(explicit) = &self.explicit_model_path {
-            if is_non_empty_file(explicit) {
-                return Some(explicit.clone());
+            if let Some(found) = resolve_weight_file(explicit) {
+                return Some(found);
             }
         }
-        let speaker_dir = self.models_root.join("speaker");
-        for name in WESPEAKER_MODEL_CANDIDATES {
-            let candidate = speaker_dir.join(name);
-            if is_non_empty_file(&candidate) {
+        let direct_candidates = [
+            self.models_root.join("speaker").join("weight.bin"),
+            self.models_root
+                .join("speaker-diarization-coreml")
+                .join("wespeaker_v2.mlmodelc")
+                .join("weights")
+                .join("weight.bin"),
+            self.models_root
+                .join("wespeaker_v2.mlmodelc")
+                .join("weights")
+                .join("weight.bin"),
+        ];
+        for candidate in direct_candidates {
+            if is_valid_weight_size(&candidate) {
                 return Some(candidate);
+            }
+        }
+        // Also check revisioned subdirectories under `speaker-diarization-coreml/`
+        // (mirrors macOS `ModelInstallLayout`).
+        let diar_root = self.models_root.join("speaker-diarization-coreml");
+        if let Ok(entries) = std::fs::read_dir(&diar_root) {
+            let mut subdirs: Vec<PathBuf> = entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect();
+            subdirs.sort();
+            for dir in subdirs {
+                let candidate = dir
+                    .join("wespeaker_v2.mlmodelc")
+                    .join("weights")
+                    .join("weight.bin");
+                if is_valid_weight_size(&candidate) {
+                    return Some(candidate);
+                }
             }
         }
         None
     }
+
+    fn load_embedder(&self) -> Option<Arc<SpeakerEmbedder>> {
+        let path = self.model_file_path()?;
+        let mut slot = self
+            .loaded
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((cached_path, cached)) = slot.as_ref() {
+            if cached_path == &path {
+                return Some(Arc::clone(cached));
+            }
+        }
+        let opened = SpeakerEmbedder::open(&path).ok()?;
+        let shared = Arc::new(opened);
+        *slot = Some((path, Arc::clone(&shared)));
+        Some(shared)
+    }
 }
 
-impl VoiceEmbedder for LocalWeSpeakerEmbedder {
+impl VoiceEmbedder for OreSpeakerEmbedder {
     fn is_available(&self) -> bool {
-        self.runtime.is_some() && self.model_file_path().is_some()
+        if let Ok(slot) = self.loaded.lock() {
+            if slot.is_some() {
+                return true;
+            }
+        }
+        self.model_file_path().is_some()
     }
 
     fn embed(&self, samples: &[f32]) -> Option<Vec<f32>> {
-        let runtime = self.runtime.as_ref()?;
-        let model_path = self.model_file_path()?;
-        let raw = runtime.embed(&model_path, samples)?;
+        if samples.len() < MINIMUM_VOICE_EMBEDDING_SAMPLES {
+            return None;
+        }
+        let embedder = self.load_embedder()?;
+        let raw = embedder.embed(samples).ok()?;
         if raw.len() != EMBEDDING_DIMENSION {
             return None;
         }
         l2_normalize(&raw)
     }
+
+    fn scan(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSpeakerScan> {
+        if samples.len() < MINIMUM_VOICE_EMBEDDING_SAMPLES
+            || voiceprint.len() != EMBEDDING_DIMENSION
+        {
+            return None;
+        }
+        let target = l2_normalize(voiceprint)?;
+        let embedder = self.load_embedder()?;
+        let scanned = embedder.scan(samples, &target).ok()?;
+        Some(VoiceSpeakerScan {
+            whole_similarity: scanned.whole_similarity,
+            step_similarities: scanned.step_similarities,
+        })
+    }
+
+    fn similarity(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSimilarity> {
+        let scanned = self.scan(samples, voiceprint)?;
+        let max_sub = scanned
+            .step_similarities
+            .iter()
+            .copied()
+            .filter(|v| v.is_finite())
+            .fold(scanned.whole_similarity, f32::max);
+        Some(VoiceSimilarity {
+            whole: scanned.whole_similarity,
+            max_sub_window: max_sub,
+        })
+    }
 }
 
-fn is_non_empty_file(path: &Path) -> bool {
-    std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() > 0)
+fn is_valid_weight_size(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() == SPEAKER_WEIGHT_BYTES)
+}
+
+fn resolve_weight_file(path: &Path) -> Option<PathBuf> {
+    if is_valid_weight_size(path) {
+        return Some(path.to_path_buf());
+    }
+    if path.is_dir() {
+        let direct = path.join("weight.bin");
+        if is_valid_weight_size(&direct) {
+            return Some(direct);
+        }
+        let nested = path
+            .join("wespeaker_v2.mlmodelc")
+            .join("weights")
+            .join("weight.bin");
+        if is_valid_weight_size(&nested) {
+            return Some(nested);
+        }
+    }
+    None
 }
 
 /// Strictly on-device JSON store for `voice-lock-profile.json`.
@@ -181,9 +283,11 @@ struct VoiceLockState {
     reset_generation: u64,
 }
 
-/// Manages opt-in Voice Lock state, background silent enrollment, and 1-click reset.
+/// Manages opt-in Voice Lock state, background silent enrollment, per-word
+/// Viterbi speaker filtering, and 1-click reset.
 pub struct VoiceLockService {
     gate: VoiceLockGate,
+    word_config: WordFilterConfig,
     store: VoiceLockProfileStore,
     settings_path: PathBuf,
     embedder: Arc<dyn VoiceEmbedder>,
@@ -192,7 +296,7 @@ pub struct VoiceLockService {
 
 impl VoiceLockService {
     pub fn open(support_root: &Path, models_root: &Path) -> Self {
-        let embedder = Arc::new(LocalWeSpeakerEmbedder::from_models_root(
+        let embedder = Arc::new(OreSpeakerEmbedder::from_models_root(
             models_root.to_path_buf(),
         ));
         Self::with_embedder(support_root, embedder)
@@ -205,6 +309,7 @@ impl VoiceLockService {
         let profile = store.load();
         Self {
             gate: VoiceLockGate::new(),
+            word_config: WordFilterConfig::default(),
             store,
             settings_path,
             embedder,
@@ -280,6 +385,19 @@ impl VoiceLockService {
         self.evaluate_internal(samples_16k, active_device_uid, true)
     }
 
+    /// Evaluates timed words from one recognized take using single-pass dense
+    /// speaker scanning + 2-state Viterbi filtering, falling back cleanly to
+    /// whole-take gating when word timestamps or dense scan curves are absent.
+    /// Guarantees byte-identical `PassThrough` when disabled or unenrolled.
+    pub fn filter_words(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(samples_16k, words, active_device_uid, true)
+    }
+
     /// Deterministic synchronous variant for unit/integration tests.
     #[cfg(test)]
     pub(crate) fn evaluate_take_sync(
@@ -288,6 +406,17 @@ impl VoiceLockService {
         active_device_uid: Option<&str>,
     ) -> VoiceLockDecision {
         self.evaluate_internal(samples_16k, active_device_uid, false)
+    }
+
+    /// Deterministic synchronous per-word filter variant for unit tests.
+    #[cfg(test)]
+    pub(crate) fn filter_words_sync(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(samples_16k, words, active_device_uid, false)
     }
 
     fn evaluate_internal(
@@ -341,6 +470,83 @@ impl VoiceLockService {
             active_device_uid,
             Some(&profile),
         )
+    }
+
+    fn filter_words_internal(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+        enroll_in_background: bool,
+    ) -> VoiceLockWordFilterResult {
+        let (enabled, current_profile, generation) = {
+            let state = self.state();
+            (state.enabled, state.profile.clone(), state.reset_generation)
+        };
+        if !enabled {
+            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady);
+        }
+        if !self.embedder.is_available() || samples_16k.is_empty() {
+            return VoiceLockWordFilterResult::PassThrough(
+                VoiceLockKeepReason::SimilarityUnavailable,
+            );
+        }
+
+        let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
+
+        if let Some(reason) =
+            self.gate
+                .precheck_fail_open(&stats, active_device_uid, current_profile.as_ref())
+        {
+            if matches!(
+                reason,
+                VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
+            ) && self.gate.is_clean_enrollment_candidate(&stats)
+            {
+                self.schedule_enrollment(
+                    samples_16k.to_vec(),
+                    stats,
+                    active_device_uid.map(str::to_string),
+                    generation,
+                    enroll_in_background,
+                );
+            }
+            return VoiceLockWordFilterResult::PassThrough(reason);
+        }
+
+        let Some(profile) = current_profile else {
+            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady);
+        };
+
+        if !words.is_empty() {
+            if let Some(scanned) = self.embedder.scan(samples_16k, &profile.embedding) {
+                return self.gate.viterbi_filter_words(
+                    true,
+                    &stats,
+                    active_device_uid,
+                    Some(&profile),
+                    words,
+                    Some(scanned.whole_similarity),
+                    Some(&scanned.step_similarities),
+                    &self.word_config,
+                );
+            }
+        }
+
+        // Whole-take fallback when word timings or dense scan curves are unavailable.
+        let similarity = self.embedder.similarity(samples_16k, &profile.embedding);
+        match self.gate.evaluate(
+            &stats,
+            similarity.map(|s| s.whole),
+            similarity.map(|s| s.max_sub_window),
+            active_device_uid,
+            Some(&profile),
+        ) {
+            VoiceLockDecision::Keep(reason) => VoiceLockWordFilterResult::PassThrough(reason),
+            VoiceLockDecision::SuppressStranger { score } => {
+                VoiceLockWordFilterResult::SuppressAll { score }
+            }
+        }
     }
 
     fn schedule_enrollment(
@@ -480,7 +686,8 @@ mod tests {
     }
 
     /// Frequency-based fake embedder: distinguishes speaker A (~150 Hz) from
-    /// speaker B (~280 Hz) independently of amplitude (CMVN-like invariance).
+    /// speaker B (~280 Hz) independently of amplitude, and provides a per-80ms
+    /// dense speaker scan curve for Viterbi word-filter tests.
     struct PitchEmbedder {
         calls: AtomicUsize,
     }
@@ -489,6 +696,24 @@ mod tests {
         fn new() -> Self {
             Self {
                 calls: AtomicUsize::new(0),
+            }
+        }
+
+        fn classify_slice(samples: &[f32]) -> Option<Vec<f32>> {
+            if samples.len() < 800 {
+                return None;
+            }
+            let mut crossings = 0usize;
+            for w in samples.windows(2) {
+                if (w[0] >= 0.0) != (w[1] >= 0.0) {
+                    crossings += 1;
+                }
+            }
+            let est_hz = (crossings as f64 / 2.0) / (samples.len() as f64 / f64::from(SAMPLE_RATE));
+            if est_hz < 220.0 {
+                Some(unit_vector(0))
+            } else {
+                Some(unit_vector(1))
             }
         }
     }
@@ -503,19 +728,33 @@ mod tests {
             if samples.len() < 1600 {
                 return None;
             }
-            // Count zero-crossings to distinguish 150 Hz vs 280 Hz regardless of gain.
-            let mut crossings = 0usize;
-            for w in samples.windows(2) {
-                if (w[0] >= 0.0) != (w[1] >= 0.0) {
-                    crossings += 1;
-                }
+            Self::classify_slice(samples)
+        }
+
+        fn scan(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSpeakerScan> {
+            let step = 1280usize; // 80 ms
+            if samples.len() < step || voiceprint.len() != EMBEDDING_DIMENSION {
+                return None;
             }
-            let est_hz = (crossings as f64 / 2.0) / (samples.len() as f64 / f64::from(SAMPLE_RATE));
-            if est_hz < 220.0 {
-                Some(unit_vector(0))
-            } else {
-                Some(unit_vector(1))
+            let n_steps = samples.len() / step;
+            let mut curve = Vec::with_capacity(n_steps);
+            for t in 0..n_steps {
+                let slice = &samples[t * step..(t + 1) * step];
+                let sim = Self::classify_slice(slice)
+                    .map(|emb| {
+                        emb.iter()
+                            .zip(voiceprint.iter())
+                            .map(|(a, b)| a * b)
+                            .sum::<f32>()
+                    })
+                    .unwrap_or(0.0);
+                curve.push(sim);
             }
+            let whole = curve.iter().copied().sum::<f32>() / (curve.len() as f32);
+            Some(VoiceSpeakerScan {
+                whole_similarity: whole,
+                step_similarities: curve,
+            })
         }
     }
 
@@ -544,9 +783,10 @@ mod tests {
     }
 
     #[test]
-    fn missing_local_wespeaker_model_fails_open_cleanly() {
-        let root = temp_root("missing-model");
-        let service = VoiceLockService::open(&root, &root.join("Models"));
+    fn missing_or_corrupt_weight_bin_fails_open_cleanly() {
+        let root = temp_root("missing-or-corrupt");
+        let models = root.join("Models");
+        let service = VoiceLockService::open(&root, &models);
         service.set_enabled(true).unwrap();
 
         let speech = voiced_signal(3.0, 0.2, 150.0);
@@ -557,35 +797,87 @@ mod tests {
         );
         assert!(service.profile().is_none());
 
+        // A corrupt file of the exact pinned byte length must still fail SHA-256
+        // verification inside ore_speaker_open and fail open cleanly.
+        let speaker_dir = models.join("speaker");
+        std::fs::create_dir_all(&speaker_dir).unwrap();
+        std::fs::write(
+            speaker_dir.join("weight.bin"),
+            vec![0u8; SPEAKER_WEIGHT_BYTES as usize],
+        )
+        .unwrap();
+
+        let embedder = OreSpeakerEmbedder::with_explicit_path(models, None);
+        assert!(embedder.model_file_path().is_some());
+        assert!(embedder.embed(&speech).is_none());
+        assert!(embedder.scan(&speech, &unit_vector(0)).is_none());
+
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
-    fn local_wespeaker_discovers_onnx_file_and_delegates_to_runtime() {
-        struct MockRuntime;
-        impl OnnxWeSpeakerRuntime for MockRuntime {
-            fn embed(&self, model_path: &Path, _samples: &[f32]) -> Option<Vec<f32>> {
-                assert!(model_path.ends_with("wespeaker_v2_int8.onnx"));
-                Some(unit_vector(4))
-            }
+    fn viterbi_word_filter_keeps_owner_words_and_drops_bystander_interruption() {
+        let root = temp_root("viterbi-words");
+        let embedder = Arc::new(PitchEmbedder::new());
+        let service = VoiceLockService::with_embedder(&root, embedder);
+
+        let user_clip = voiced_signal(4.2, 0.20, 150.0);
+        let words = vec![
+            TimedWord {
+                start_seconds: 0.16,
+                end_seconds: 0.72,
+            },
+            TimedWord {
+                start_seconds: 0.72,
+                end_seconds: 1.28,
+            },
+            TimedWord {
+                start_seconds: 1.76,
+                end_seconds: 2.32,
+            },
+            TimedWord {
+                start_seconds: 2.32,
+                end_seconds: 2.88,
+            },
+            TimedWord {
+                start_seconds: 3.36,
+                end_seconds: 3.92,
+            },
+            TimedWord {
+                start_seconds: 3.92,
+                end_seconds: 4.48,
+            },
+        ];
+
+        // Build owner (1.5s) + stranger (1.5s) + owner (1.6s) mixed clip.
+        let mut mixed = voiced_signal(1.5, 0.20, 150.0);
+        mixed.extend_from_slice(&voiced_signal(1.5, 0.20, 290.0));
+        mixed.extend_from_slice(&voiced_signal(1.6, 0.20, 150.0));
+
+        // Disabled -> byte-identical pass-through.
+        assert_eq!(
+            service.filter_words_sync(&mixed, &words, Some("mic-A")),
+            VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady)
+        );
+
+        // Enabled + enrolled -> keeps owner words [0, 1, 4, 5], drops stranger [2, 3].
+        service.set_enabled(true).unwrap();
+        for _ in 0..3 {
+            let res = service.filter_words_sync(&user_clip, &words[..2], Some("mic-A"));
+            assert_eq!(
+                res,
+                VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady)
+            );
         }
+        assert!(service.status().profile_ready);
 
-        let root = temp_root("onnx-discovery");
-        let models = root.join("Models");
-        let embedder =
-            LocalWeSpeakerEmbedder::with_runtime(models.clone(), None, Some(Arc::new(MockRuntime)));
-        assert!(!embedder.is_available());
-
-        let speaker_dir = models.join("speaker");
-        std::fs::create_dir_all(&speaker_dir).unwrap();
-        std::fs::write(speaker_dir.join("wespeaker_v2_int8.onnx"), b"fake-onnx").unwrap();
-
-        assert!(embedder.is_available());
-        let emb = embedder
-            .embed(&voiced_signal(2.0, 0.2, 150.0))
-            .expect("embedding");
-        assert_eq!(emb.len(), EMBEDDING_DIMENSION);
-        assert!((emb[4] - 1.0).abs() < 1e-5);
+        let filtered = service.filter_words_sync(&mixed, &words, Some("mic-A"));
+        assert_eq!(
+            filtered,
+            VoiceLockWordFilterResult::KeepSubset {
+                kept_indices: vec![0, 1, 4, 5],
+            }
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -13,6 +13,7 @@ import com.waiwai.openramble.model.VoiceLockProfileStore
 import com.waiwai.openramble.model.VoiceLockTimedWord
 import com.waiwai.openramble.model.VoiceLockWordFilterConfig
 import com.waiwai.openramble.model.VoiceLockWordFilterResult
+import com.waiwai.openramble.model.VoiceSpeakerScan
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -68,6 +69,27 @@ class VoiceLockTest {
 
         override fun embed(samples: FloatArray): FloatArray? {
             if (samples.size < 1_600) return null
+            return classifySlice(samples)
+        }
+
+        override fun scan(samples: FloatArray, voiceprint: FloatArray): VoiceSpeakerScan? {
+            val step = 1_280 // 80 ms
+            if (samples.size < step || voiceprint.size != VoiceLockGate.EMBEDDING_DIMENSION) return null
+            val nSteps = samples.size / step
+            val curve = FloatArray(nSteps)
+            var sum = 0f
+            for (t in 0 until nSteps) {
+                val slice = samples.copyOfRange(t * step, (t + 1) * step)
+                val emb = classifySlice(slice)
+                val sim = if (emb != null) VoiceLockMath.cosineSimilarity(emb, voiceprint) else 0f
+                curve[t] = sim
+                sum += sim
+            }
+            return VoiceSpeakerScan(wholeSimilarity = sum / nSteps.toFloat(), stepSimilarities = curve)
+        }
+
+        private fun classifySlice(samples: FloatArray): FloatArray? {
+            if (samples.size < 800) return null
             var crossings = 0
             for (i in 1 until samples.size) {
                 if ((samples[i - 1] >= 0f) != (samples[i] >= 0f)) crossings++
@@ -274,6 +296,50 @@ class VoiceLockTest {
 
             // Reloading after reset finds nothing.
             assertNull(store.load())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun controllerFilterWordsKeepsOwnerAndDropsBystanderInterruption() {
+        val tempDir = Files.createTempDirectory("voicelock-viterbi-android").toFile()
+        try {
+            val store = VoiceLockProfileStore(File(tempDir, "voice-lock-profile.json"))
+            val controller = VoiceLockController(store = store, embedder = PitchEmbedder())
+            val userClip = voicedSpeechSignal(4.2, amplitude = 0.20f, fundamentalHz = 150.0)
+            val words = listOf(
+                VoiceLockTimedWord(0.16, 0.72),
+                VoiceLockTimedWord(0.72, 1.28),
+                VoiceLockTimedWord(1.76, 2.32),
+                VoiceLockTimedWord(2.32, 2.88),
+                VoiceLockTimedWord(3.36, 3.92),
+                VoiceLockTimedWord(3.92, 4.48),
+            )
+            val mixed = voicedSpeechSignal(1.5, amplitude = 0.20f, fundamentalHz = 150.0) +
+                voicedSpeechSignal(1.5, amplitude = 0.20f, fundamentalHz = 290.0) +
+                voicedSpeechSignal(1.6, amplitude = 0.20f, fundamentalHz = 150.0)
+
+            // Disabled -> byte-identical pass-through.
+            assertEquals(
+                VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY),
+                controller.filterWordsAndMaybeEnroll(false, mixed, words, "builtin:1:"),
+            )
+
+            // Enroll over first 12 s.
+            repeat(3) {
+                assertEquals(
+                    VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY),
+                    controller.filterWordsAndMaybeEnroll(true, userClip, words.take(2), "builtin:1:"),
+                )
+            }
+            assertTrue(controller.profile.value?.isReady == true)
+
+            // Mixed clip keeps owner words [0, 1, 4, 5] and strips stranger [2, 3].
+            assertEquals(
+                VoiceLockWordFilterResult.KeepSubset(listOf(0, 1, 4, 5)),
+                controller.filterWordsAndMaybeEnroll(true, mixed, words, "builtin:1:"),
+            )
         } finally {
             tempDir.deleteRecursively()
         }

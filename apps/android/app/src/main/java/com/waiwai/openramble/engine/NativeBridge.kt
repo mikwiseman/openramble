@@ -1,5 +1,10 @@
 package com.waiwai.openramble.engine
 
+import com.waiwai.openramble.model.VoiceEmbedder
+import com.waiwai.openramble.model.VoiceLockGate
+import com.waiwai.openramble.model.VoiceLockMath
+import com.waiwai.openramble.model.VoiceSimilarity
+import com.waiwai.openramble.model.VoiceSpeakerScan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,6 +104,10 @@ object NativeBridge {
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
+    external fun nativeSpeakerOpen(modelPath: String, threads: Int): Long
+    external fun nativeSpeakerClose(handle: Long)
+    external fun nativeSpeakerEmbed(handle: Long, samples: FloatArray): FloatArray?
+    external fun nativeSpeakerScan(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -266,5 +275,116 @@ class SpeechEngine {
                 NativeBridge.nativeClose(current)
             }
         }
+    }
+}
+
+/**
+ * On-device variable-length WeSpeaker ResNet34-LM embedder and dense scanner
+ * backed directly by OpenRamble's C11 `ore_speaker.c` over JNI.
+ *
+ * Strictly offline: discovers local `weight.bin` (exact 7,243,904 bytes),
+ * verifies its pinned SHA-256 inside `ore_speaker_open` before loading, and
+ * fails open cleanly (`null`) whenever weights are absent or corrupt.
+ */
+class NativeSpeakerEmbedder(
+    private val modelsRoot: File,
+) : VoiceEmbedder, AutoCloseable {
+    private val lock = Any()
+    private var handle: Long = 0L
+    private var openedPath: String? = null
+
+    fun modelFile(): File? {
+        val direct = listOf(
+            File(File(modelsRoot, "speaker"), "weight.bin"),
+            File(modelsRoot, "speaker-diarization-coreml/wespeaker_v2.mlmodelc/weights/weight.bin"),
+            File(modelsRoot, "wespeaker_v2.mlmodelc/weights/weight.bin"),
+        )
+        for (file in direct) {
+            if (isValidWeightSize(file)) return file
+        }
+        val diarRoot = File(modelsRoot, "speaker-diarization-coreml")
+        val subdirs = diarRoot.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
+        for (dir in subdirs) {
+            val candidate = File(dir, "wespeaker_v2.mlmodelc/weights/weight.bin")
+            if (isValidWeightSize(candidate)) return candidate
+        }
+        return null
+    }
+
+    override val isAvailable: Boolean
+        get() = synchronized(lock) { handle != 0L } || modelFile() != null
+
+    override fun embed(samples: FloatArray): FloatArray? {
+        if (samples.size < VoiceLockGate.MINIMUM_VOICE_EMBEDDING_SAMPLES) return null
+        return synchronized(lock) {
+            val h = ensureOpenLocked() ?: return@synchronized null
+            val raw = runCatching { NativeBridge.nativeSpeakerEmbed(h, samples) }.getOrNull()
+                ?: return@synchronized null
+            if (raw.size != VoiceLockGate.EMBEDDING_DIMENSION) return@synchronized null
+            VoiceLockMath.l2Normalize(raw)
+        }
+    }
+
+    override fun scan(samples: FloatArray, voiceprint: FloatArray): VoiceSpeakerScan? {
+        if (samples.size < VoiceLockGate.MINIMUM_VOICE_EMBEDDING_SAMPLES ||
+            voiceprint.size != VoiceLockGate.EMBEDDING_DIMENSION
+        ) {
+            return null
+        }
+        val target = VoiceLockMath.l2Normalize(voiceprint) ?: return null
+        return synchronized(lock) {
+            val h = ensureOpenLocked() ?: return@synchronized null
+            val packed = runCatching { NativeBridge.nativeSpeakerScan(h, samples, target) }.getOrNull()
+                ?: return@synchronized null
+            if (packed.size < 2 || !packed[0].isFinite()) return@synchronized null
+            val steps = packed.copyOfRange(1, packed.size)
+            if (!steps.all { it.isFinite() }) return@synchronized null
+            VoiceSpeakerScan(wholeSimilarity = packed[0], stepSimilarities = steps)
+        }
+    }
+
+    override fun similarity(samples: FloatArray, voiceprint: FloatArray): VoiceSimilarity? {
+        val scanned = scan(samples, voiceprint) ?: return null
+        var maxSub = scanned.wholeSimilarity
+        for (v in scanned.stepSimilarities) {
+            if (v.isFinite() && v > maxSub) maxSub = v
+        }
+        return VoiceSimilarity(whole = scanned.wholeSimilarity, maxSubWindow = maxSub)
+    }
+
+    private fun ensureOpenLocked(): Long? {
+        val file = modelFile() ?: return null
+        val path = file.absolutePath
+        if (handle != 0L && openedPath == path) return handle
+        if (handle != 0L) {
+            NativeBridge.nativeSpeakerClose(handle)
+            handle = 0L
+            openedPath = null
+        }
+        val opened = runCatching {
+            NativeBridge.ensureLoaded()
+            NativeBridge.nativeSpeakerOpen(path, 0)
+        }.getOrDefault(0L)
+        if (opened == 0L) return null
+        handle = opened
+        openedPath = path
+        return opened
+    }
+
+    override fun close() {
+        synchronized(lock) {
+            if (handle != 0L) {
+                NativeBridge.nativeSpeakerClose(handle)
+                handle = 0L
+                openedPath = null
+            }
+        }
+    }
+
+    companion object {
+        const val SPEAKER_WEIGHT_BYTES = 7_243_904L
+
+        private fun isValidWeightSize(file: File): Boolean =
+            file.isFile && file.length() == SPEAKER_WEIGHT_BYTES
     }
 }

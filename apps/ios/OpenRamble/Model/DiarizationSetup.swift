@@ -123,10 +123,17 @@ final class DiarizationSetup {
     }
 
     /// Computes whole-clip and max 2.0 s sub-window cosine similarity against the
-    /// locally enrolled voiceprint using `wespeaker_v2.mlmodelc`.
+    /// locally enrolled voiceprint.
     func voiceSimilarity(samples: [Float], against voiceprint: [Float]) async -> (whole: Float, maxSubWindow: Float)? {
         guard case let .ready(dir) = phase else { return nil }
         return await diarizer.voiceSimilarity(samples: samples, against: voiceprint, modelDirectory: dir)
+    }
+
+    /// Runs ONE variable-length `ore_speaker.c` pass with 2.0 s sliding-window
+    /// CMVN and returns whole-clip similarity plus the dense 80 ms owner curve.
+    func voiceScan(samples: [Float], against voiceprint: [Float]) async -> VoiceLockSpeakerScan? {
+        guard case let .ready(dir) = phase else { return nil }
+        return await diarizer.voiceScan(samples: samples, against: voiceprint, modelDirectory: dir)
     }
 
     private static func phase(for state: ModelState, directory: URL?) -> Phase {

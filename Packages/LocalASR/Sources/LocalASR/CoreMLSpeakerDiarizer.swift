@@ -34,6 +34,7 @@ public actor CoreMLSpeakerDiarizer {
     private var embeddingModel: MLModel?
     private var segmentationLoadedDirectory: URL?
     private var embeddingLoadedDirectory: URL?
+    private let oreSpeaker = OreSpeakerEngine()
 
     public init() {}
 
@@ -63,47 +64,85 @@ public actor CoreMLSpeakerDiarizer {
         }
     }
 
-    public func unload() {
+    public func unload() async {
         segmentationModel = nil
         embeddingModel = nil
         segmentationLoadedDirectory = nil
         embeddingLoadedDirectory = nil
+        await oreSpeaker.unload()
     }
 
-    /// Pre-loads `wespeaker_v2.mlmodelc` in the background so Voice Lock
-    /// evaluation stays low-latency on the first take after launch.
-    public func warmEmbeddingModel(modelDirectory: URL) {
+    /// Pre-loads the native C speaker engine (`weight.bin`) when present,
+    /// falling back to `wespeaker_v2.mlmodelc`, so Voice Lock stays low-latency
+    /// on the first take after launch.
+    public func warmEmbeddingModel(modelDirectory: URL) async {
+        if OreSpeakerEngine.weightFileURL(in: modelDirectory) != nil {
+            await oreSpeaker.warm(modelDirectory: modelDirectory)
+            return
+        }
         _ = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory)
     }
 
     /// Extracts a single L2-normalized 256-dim WeSpeaker embedding from 16 kHz
-    /// mono PCM without altering the input audio. Gracefully returns `nil`
-    /// (fail-open) if `wespeaker_v2.mlmodelc` is not installed or the audio is
-    /// too short.
+    /// mono PCM without altering the input audio. Prefers the variable-length
+    /// C engine (`ore_speaker.c`) over `weight.bin` (zero 10 s tiling, zero
+    /// cross-clip bleed) and falls back cleanly to CoreML when only an
+    /// `.mlmodelc` without `weight.bin` is present.
     public func voiceEmbedding(
         samples: [Float],
         modelDirectory: URL
-    ) -> [Float]? {
-        guard samples.count >= Self.minimumVoiceEmbeddingSamples,
-              let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
+    ) async -> [Float]? {
+        guard samples.count >= Self.minimumVoiceEmbeddingSamples else {
+            return nil
+        }
+        if let native = await oreSpeaker.voiceEmbedding(samples: samples, modelDirectory: modelDirectory) {
+            return native
+        }
+        guard let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
             return nil
         }
         return computeWholeEmbedding(samples: samples, model: model)
     }
 
-    /// Computes whole-clip and max sub-window (up to 5 evenly-spaced 2.0 s
-    /// windows) cosine similarity against an enrolled 256-dim voiceprint using
-    /// `wespeaker_v2.mlmodelc`. Never alters input audio and gracefully returns
-    /// `nil` (fail-open) if the optional speaker model is unavailable.
+    /// Runs ONE variable-length `ore_speaker.c` pass with 2.0 s sliding-window
+    /// CMVN and returns whole-clip similarity plus the dense 80 ms sliding-window
+    /// owner similarity curve for per-word Viterbi filtering.
+    public func voiceScan(
+        samples: [Float],
+        against voiceprint: [Float],
+        modelDirectory: URL
+    ) async -> VoiceLockSpeakerScan? {
+        await oreSpeaker.voiceScan(
+            samples: samples,
+            against: voiceprint,
+            modelDirectory: modelDirectory
+        )
+    }
+
+    /// Computes whole-clip and max sub-window cosine similarity against an
+    /// enrolled 256-dim voiceprint. Prefers one single-pass variable-length
+    /// `ore_speaker.c` scan and falls back to CoreML when `weight.bin` is absent.
     public func voiceSimilarity(
         samples: [Float],
         against voiceprint: [Float],
         modelDirectory: URL
-    ) -> (whole: Float, maxSubWindow: Float)? {
+    ) async -> (whole: Float, maxSubWindow: Float)? {
         guard samples.count >= Self.minimumVoiceEmbeddingSamples,
               voiceprint.count == Self.embeddingDimension,
-              let target = SpeakerClustering.l2Normalize(voiceprint),
-              let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
+              let target = SpeakerClustering.l2Normalize(voiceprint) else {
+            return nil
+        }
+        if let scanned = await oreSpeaker.voiceScan(
+            samples: samples,
+            against: target,
+            modelDirectory: modelDirectory
+        ) {
+            let maxSub = scanned.stepSimilarities.reduce(scanned.wholeSimilarity) { acc, v in
+                v.isFinite ? max(acc, v) : acc
+            }
+            return (whole: scanned.wholeSimilarity, maxSubWindow: maxSub)
+        }
+        guard let model = loadEmbeddingModelIfInstalled(modelDirectory: modelDirectory) else {
             return nil
         }
 

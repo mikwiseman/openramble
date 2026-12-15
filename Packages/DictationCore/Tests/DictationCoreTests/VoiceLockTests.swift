@@ -413,6 +413,54 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertEqual(inserted, ["Ship the release."])
     }
 
+    @MainActor
+    func testControllerWordFilterKeepsOwnerWordsAndDropsBystanderWords() async {
+        let capture = FakeCapture()
+        let rawAudio = voicedSpeechSignal(durationSeconds: 4.5, amplitude: 0.25)
+        await capture.setBufferedSamples(rawAudio)
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        let sounds = FakeSounds()
+
+        let words: [ASRResult.Word] = [
+            ASRResult.Word(text: "Ship", start: 0.16, end: 0.64),
+            ASRResult.Word(text: "it", start: 0.64, end: 1.12),
+            ASRResult.Word(text: "oat", start: 1.68, end: 2.16),
+            ASRResult.Word(text: "latte", start: 2.16, end: 2.64),
+            ASRResult.Word(text: "today.", start: 3.20, end: 3.84),
+        ]
+        let mixedResult = ASRResult(
+            text: "Ship it oat latte today.",
+            words: words,
+            audioDuration: 4.5,
+            processingDuration: 0.05
+        )
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in mixedResult },
+            transcribeSamples: { _ in mixedResult },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds
+        )
+        controller.filterVoiceLockWords = { receivedWords, _ in
+            XCTAssertEqual(receivedWords.count, 5)
+            return .keepSubset(keptIndices: [0, 1, 4])
+        }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship it today."])
+    }
+
     // MARK: - Viterbi Conformance Fixtures
 
     private struct ConformanceStats: Decodable {

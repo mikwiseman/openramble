@@ -2152,9 +2152,12 @@ public final class AppState: ObservableObject {
                     provenance: provenance
                 )
             }
-            controller.evaluateVoiceLock = { [weak self] samplesProvider in
-                guard let self else { return .keep(.profileNotReady) }
-                return await self.evaluateVoiceLockForCurrentTake(samplesProvider: samplesProvider)
+            controller.filterVoiceLockWords = { [weak self] words, samplesProvider in
+                guard let self else { return .passThrough(.profileNotReady) }
+                return await self.evaluateVoiceLockWordsForCurrentTake(
+                    words: words,
+                    samplesProvider: samplesProvider
+                )
             }
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
@@ -6181,18 +6184,19 @@ public final class AppState: ObservableObject {
         }
     }
 
-    private func evaluateVoiceLockForCurrentTake(
+    private func evaluateVoiceLockWordsForCurrentTake(
+        words: [ASRResult.Word],
         samplesProvider: @Sendable () async -> [Float]?
-    ) async -> VoiceLockDecision {
+    ) async -> VoiceLockWordFilterResult {
         // Opt-in only: zero overhead when disabled.
-        guard voiceLockEnabled else { return .keep(.profileNotReady) }
+        guard voiceLockEnabled else { return .passThrough(.profileNotReady) }
         // Fail-open when optional 14 MB speaker model is not installed yet.
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
-            return .keep(.similarityUnavailable)
+            return .passThrough(.similarityUnavailable)
         }
         let generation = voiceLockTakeGeneration
         guard let audio = await samplesProvider(), !audio.isEmpty else {
-            return .keep(.similarityUnavailable)
+            return .passThrough(.similarityUnavailable)
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
@@ -6222,24 +6226,53 @@ public final class AppState: ObservableObject {
                     generation: generation
                 )
             }
-            return .keep(failOpenReason)
+            return .passThrough(failOpenReason)
         }
 
         guard let enrolledEmbedding = currentProfile?.embedding else {
-            return .keep(.profileNotReady)
+            return .passThrough(.profileNotReady)
         }
+
+        if !words.isEmpty,
+           let scanned = await diarizer.voiceScan(
+               samples: audio,
+               against: enrolledEmbedding,
+               modelDirectory: modelDir
+           ) {
+            let timedWords = words.map {
+                VoiceLockTimedWord(
+                    startSeconds: max(0.0, $0.start),
+                    endSeconds: max(max(0.0, $0.start), $0.end)
+                )
+            }
+            return gate.viterbiFilterWords(
+                enabled: true,
+                stats: stats,
+                activeDeviceUID: deviceUID,
+                profile: currentProfile,
+                words: timedWords,
+                wholeSimilarity: scanned.wholeSimilarity,
+                stepSimilarities: scanned.stepSimilarities
+            )
+        }
+
         let similarity = await diarizer.voiceSimilarity(
             samples: audio,
             against: enrolledEmbedding,
             modelDirectory: modelDir
         )
-        return gate.evaluate(
+        switch gate.evaluate(
             stats: stats,
             wholeSimilarity: similarity?.whole,
             maxSubWindowSimilarity: similarity?.maxSubWindow,
             activeDeviceUID: deviceUID,
             profile: currentProfile
-        )
+        ) {
+        case let .keep(reason):
+            return .passThrough(reason)
+        case let .suppressStranger(score):
+            return .suppressAll(score: score)
+        }
     }
 
     private func scheduleBackgroundVoiceLockEnrollment(

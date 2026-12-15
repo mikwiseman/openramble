@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use jni::objects::{JClass, JFloatArray, JIntArray, JObjectArray, JString};
-use jni::sys::{jfloat, jint, jintArray, jlong, jstring};
+use jni::sys::{jfloat, jfloatArray, jint, jintArray, jlong, jstring};
 use jni::JNIEnv;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
@@ -30,6 +30,11 @@ struct RawSession {
 }
 
 #[repr(C)]
+struct RawSpeaker {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
 struct RawWord {
     text: *const c_char,
     t0_ms: i64,
@@ -46,6 +51,10 @@ struct RawTimings {
 const ORE_OK: c_int = 0;
 const ORE_ERR_MEMORY: c_int = 2;
 const ORE_ERR_ABORTED: c_int = 3;
+const ORE_SPEAKER_DIM: usize = 256;
+const ORE_SPEAKER_DEFAULT_CMVN: c_int = 200;
+const ORE_SPEAKER_DEFAULT_WIN: c_int = 16;
+const ORE_SPEAKER_STEP_SAMPLES: usize = 1280;
 
 extern "C" {
     fn ore_version() -> *const c_char;
@@ -80,6 +89,33 @@ extern "C" {
     fn ore_session_kernels(session: *const RawSession) -> *const c_char;
     fn ore_processor_kernels() -> *const c_char;
     fn ore_session_threads(session: *const RawSession) -> c_int;
+    #[cfg(test)]
+    fn ore_speaker_validate_bytes(bytes: *const u8, n_bytes: usize) -> c_int;
+    fn ore_speaker_open(
+        path: *const c_char,
+        threads: c_int,
+        error: *mut *const c_char,
+    ) -> *mut RawSpeaker;
+    fn ore_speaker_close(spk: *mut RawSpeaker);
+    fn ore_speaker_embed(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        cmvn_frames: c_int,
+        out_embedding: *mut f32,
+    ) -> c_int;
+    fn ore_speaker_scan(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        owner_embedding: *const f32,
+        cmvn_frames: c_int,
+        win_steps: c_int,
+        out_whole_sim: *mut f32,
+        out_curve: *mut f32,
+        max_steps: c_int,
+        out_n_steps: *mut c_int,
+    ) -> c_int;
 }
 
 extern "C" fn abort_trampoline(user: *mut c_void) -> c_int {
@@ -111,6 +147,29 @@ unsafe impl Send for SessionInner {}
 struct EngineHandle {
     inner: Mutex<SessionInner>,
     abort_flag: Arc<AtomicBool>,
+}
+
+struct SpeakerInner {
+    speaker: *mut RawSpeaker,
+}
+
+unsafe impl Send for SpeakerInner {}
+
+struct SpeakerHandle {
+    inner: Mutex<SpeakerInner>,
+}
+
+impl Drop for SpeakerHandle {
+    fn drop(&mut self) {
+        if let Ok(mut guard) = self.inner.lock() {
+            unsafe {
+                if !guard.speaker.is_null() {
+                    ore_speaker_close(guard.speaker);
+                    guard.speaker = std::ptr::null_mut();
+                }
+            }
+        }
+    }
 }
 
 impl Drop for EngineHandle {
@@ -864,6 +923,168 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeTail
     }
 }
 
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpeakerOpen(
+    mut env: JNIEnv,
+    _class: JClass,
+    model_path: JString,
+    threads: jint,
+) -> jlong {
+    let path: String = match env.get_string(&model_path) {
+        Ok(s) => s.into(),
+        Err(_) => return 0,
+    };
+    let c_path = match CString::new(path) {
+        Ok(s) => s,
+        Err(_) => return 0,
+    };
+    let mut error: *const c_char = std::ptr::null();
+    let speaker = unsafe { ore_speaker_open(c_path.as_ptr(), threads as c_int, &mut error) };
+    if speaker.is_null() {
+        return 0;
+    }
+    let handle = Box::new(SpeakerHandle {
+        inner: Mutex::new(SpeakerInner { speaker }),
+    });
+    Box::into_raw(handle) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpeakerClose(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle != 0 {
+        let _ = unsafe { Box::from_raw(handle as *mut SpeakerHandle) };
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpeakerEmbed(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+) -> jfloatArray {
+    if handle == 0 {
+        return std::ptr::null_mut();
+    }
+    let len = match env.get_array_length(&samples) {
+        Ok(l) if l > 0 => l as usize,
+        _ => return std::ptr::null_mut(),
+    };
+    let mut pcm = vec![0.0f32; len];
+    if env.get_float_array_region(&samples, 0, &mut pcm).is_err() {
+        return std::ptr::null_mut();
+    }
+    let spk = unsafe { &*(handle as *const SpeakerHandle) };
+    let guard = spk.inner.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.speaker.is_null() {
+        return std::ptr::null_mut();
+    }
+    let mut emb = vec![0.0f32; ORE_SPEAKER_DIM];
+    let rc = unsafe {
+        ore_speaker_embed(
+            guard.speaker,
+            pcm.as_ptr(),
+            len as c_int,
+            0,
+            emb.as_mut_ptr(),
+        )
+    };
+    drop(guard);
+    if rc != ORE_OK {
+        return std::ptr::null_mut();
+    }
+    match env.new_float_array(ORE_SPEAKER_DIM as i32) {
+        Ok(out) => {
+            if env.set_float_array_region(&out, 0, &emb).is_ok() {
+                out.into_raw()
+            } else {
+                std::ptr::null_mut()
+            }
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpeakerScan(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+    owner_embedding: JFloatArray,
+) -> jfloatArray {
+    if handle == 0 {
+        return std::ptr::null_mut();
+    }
+    let n_samples = match env.get_array_length(&samples) {
+        Ok(l) if l > 0 => l as usize,
+        _ => return std::ptr::null_mut(),
+    };
+    let emb_len = match env.get_array_length(&owner_embedding) {
+        Ok(l) if l as usize == ORE_SPEAKER_DIM => l as usize,
+        _ => return std::ptr::null_mut(),
+    };
+    let mut pcm = vec![0.0f32; n_samples];
+    let mut owner = vec![0.0f32; emb_len];
+    if env.get_float_array_region(&samples, 0, &mut pcm).is_err()
+        || env
+            .get_float_array_region(&owner_embedding, 0, &mut owner)
+            .is_err()
+    {
+        return std::ptr::null_mut();
+    }
+
+    let max_steps = (n_samples / ORE_SPEAKER_STEP_SAMPLES)
+        .saturating_add(8)
+        .max(16);
+    let mut whole_sim: f32 = 0.0;
+    let mut curve = vec![0.0f32; max_steps];
+    let mut n_steps: c_int = 0;
+
+    let spk = unsafe { &*(handle as *const SpeakerHandle) };
+    let guard = spk.inner.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.speaker.is_null() {
+        return std::ptr::null_mut();
+    }
+    let rc = unsafe {
+        ore_speaker_scan(
+            guard.speaker,
+            pcm.as_ptr(),
+            n_samples as c_int,
+            owner.as_ptr(),
+            ORE_SPEAKER_DEFAULT_CMVN,
+            ORE_SPEAKER_DEFAULT_WIN,
+            &mut whole_sim,
+            curve.as_mut_ptr(),
+            max_steps as c_int,
+            &mut n_steps,
+        )
+    };
+    drop(guard);
+    if rc != ORE_OK || n_steps <= 0 {
+        return std::ptr::null_mut();
+    }
+    let actual_steps = (n_steps as usize).min(max_steps);
+    let mut packed = Vec::with_capacity(1 + actual_steps);
+    packed.push(whole_sim);
+    packed.extend_from_slice(&curve[..actual_steps]);
+
+    match env.new_float_array(packed.len() as i32) {
+        Ok(out) => {
+            if env.set_float_array_region(&out, 0, &packed).is_ok() {
+                out.into_raw()
+            } else {
+                std::ptr::null_mut()
+            }
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -962,5 +1183,18 @@ mod tests {
                 "{phrase}"
             );
         }
+    }
+
+    #[test]
+    fn speaker_c_symbols_link_and_reject_corrupt_or_missing_weights() {
+        let junk = [0u8; 64];
+        assert_eq!(
+            unsafe { ore_speaker_validate_bytes(junk.as_ptr(), junk.len()) },
+            0
+        );
+        let missing = CString::new("/nonexistent/openramble/weight.bin").unwrap();
+        let mut err: *const c_char = std::ptr::null();
+        let ptr = unsafe { ore_speaker_open(missing.as_ptr(), 1, &mut err) };
+        assert!(ptr.is_null());
     }
 }
