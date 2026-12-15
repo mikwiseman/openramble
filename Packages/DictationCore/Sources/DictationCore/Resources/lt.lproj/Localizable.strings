@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Nepavyko atsisiųsti kalbėtojų atpažinimo";
 "Dictation keeps working without it." = "Diktavimas veikia ir be jo.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Pirmiausia užbaikite OpenRamble Voice atsisiuntimą: Nustatymai → Sąranka (14 MB kalbėtojų paketas).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Kalbėtojams atpažinti naudojami pyannote segmentation (MIT) ir WeSpeaker ResNet34 (Apache 2.0), CoreML konversijos – FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Kalbėtojams atpažinti naudojami pyannote segmentation (MIT) ir WeSpeaker ResNet34 (CC BY 4.0), CoreML konversijos – FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ši nuoroda nėra OpenRamble žodyno sinchronizavimo nuoroda.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Šiai žodyno nuorodai reikia naujesnės OpenRamble versijos (formatas %@).";
 "The dictionary sync link couldn't be read." = "Nepavyko nuskaityti žodyno sinchronizavimo nuorodos.";

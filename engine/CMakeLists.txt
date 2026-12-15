@@ -25,6 +25,7 @@ set(ORE_SOURCES
     src/ore_longform.c
     src/ore_mel.c
     src/ore_model.c
+    src/ore_speaker.c
     src/ore_threads.c)
 
 if(APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64"))

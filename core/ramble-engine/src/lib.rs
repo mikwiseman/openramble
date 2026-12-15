@@ -86,6 +86,137 @@ pub struct SpeechProbabilities {
     pub threshold: f32,
 }
 
+/// Output of one single-pass variable-length speaker scan against an owner voiceprint.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeakerScan {
+    /// Whole-clip cosine similarity in `[-1.0, 1.0]`.
+    pub whole_similarity: f32,
+    /// Per-step dense sliding-window cosine similarity curve (1 step = 80 ms).
+    pub step_similarities: Vec<f32>,
+    /// Duration of each curve step in seconds (`0.08` = 80 ms at 16 kHz).
+    pub step_seconds: f64,
+}
+
+/// On-device variable-length WeSpeaker ResNet34-LM speaker embedder and scanner.
+///
+/// Reads the pinned 7,243,904-byte `weight.bin` (verified by SHA-256 before
+/// loading) and runs entirely on OpenRamble's own C11 SIMD kernels and thread
+/// pool with zero external dependencies and zero network access.
+pub struct SpeakerEmbedder {
+    speaker: Mutex<ore::Speaker>,
+    report: BackendReport,
+}
+
+impl SpeakerEmbedder {
+    /// Lowercase hex SHA-256 expected for the pinned `weight.bin`.
+    pub fn expected_sha256() -> String {
+        ore::speaker_expected_sha256()
+    }
+
+    /// Validates length, SHA-256 digest, and binary block layout of `weight.bin` bytes.
+    pub fn validate_bytes(bytes: &[u8]) -> bool {
+        ore::speaker_validate_bytes(bytes)
+    }
+
+    /// Opens `weight.bin` from disk with default thread selection.
+    pub fn open(path: &Path) -> Result<Self, EngineError> {
+        Self::open_with_threads(path, 0)
+    }
+
+    /// Opens `weight.bin` from disk with an explicit thread count (`0` = default).
+    pub fn open_with_threads(path: &Path, threads: usize) -> Result<Self, EngineError> {
+        let speaker = ore::Speaker::open(path, threads).map_err(EngineError::Load)?;
+        let report = BackendReport {
+            kernels: speaker.kernels(),
+            threads: speaker.threads(),
+        };
+        Ok(Self {
+            speaker: Mutex::new(speaker),
+            report,
+        })
+    }
+
+    /// Opens from verified in-memory `weight.bin` bytes.
+    pub fn open_bytes(bytes: &[u8], threads: usize) -> Result<Self, EngineError> {
+        let speaker = ore::Speaker::open_bytes(bytes, threads).map_err(EngineError::Load)?;
+        let report = BackendReport {
+            kernels: speaker.kernels(),
+            threads: speaker.threads(),
+        };
+        Ok(Self {
+            speaker: Mutex::new(speaker),
+            report,
+        })
+    }
+
+    /// Kernel table and thread count active for this speaker embedder.
+    pub fn report(&self) -> &BackendReport {
+        &self.report
+    }
+
+    /// Computes one isolated variable-length 256-dim L2-normalized speaker
+    /// embedding (`cmvn_frames = 0`: per-clip utterance CMVN, zero tiling,
+    /// exact zero cross-clip context bleed).
+    pub fn embed(&self, samples: &[f32]) -> Result<Vec<f32>, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        speaker.embed(samples, 0).map_err(|failure| match failure {
+            ore::Failure::Aborted => EngineError::Cancelled,
+            ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+        })
+    }
+
+    /// Runs ONE variable-length ResNet34 pass with 2.0 s sliding-window CMVN
+    /// (`200` frames) and returns whole-clip similarity plus the dense 80 ms
+    /// sliding-window (`1.28 s`) owner similarity curve.
+    pub fn scan(
+        &self,
+        samples: &[f32],
+        owner_embedding: &[f32],
+    ) -> Result<SpeakerScan, EngineError> {
+        self.scan_with_options(
+            samples,
+            owner_embedding,
+            ore::SPEAKER_DEFAULT_CMVN_FRAMES as usize,
+            ore::SPEAKER_DEFAULT_WIN_STEPS as usize,
+        )
+    }
+
+    /// Same as [`Self::scan`] with explicit CMVN window (10 ms frames) and
+    /// pooling window (80 ms steps).
+    pub fn scan_with_options(
+        &self,
+        samples: &[f32],
+        owner_embedding: &[f32],
+        cmvn_frames: usize,
+        win_steps: usize,
+    ) -> Result<SpeakerScan, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw = speaker
+            .scan(
+                samples,
+                owner_embedding,
+                i32::try_from(cmvn_frames).unwrap_or(ore::SPEAKER_DEFAULT_CMVN_FRAMES),
+                i32::try_from(win_steps).unwrap_or(ore::SPEAKER_DEFAULT_WIN_STEPS),
+            )
+            .map_err(|failure| match failure {
+                ore::Failure::Aborted => EngineError::Cancelled,
+                ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+            })?;
+        Ok(SpeakerScan {
+            whole_similarity: raw.whole_similarity,
+            step_similarities: raw.step_similarities,
+            step_seconds: ore::SPEAKER_STEP_SAMPLES as f64
+                / f64::from(ramble_audio::ENGINE_SAMPLE_RATE),
+        })
+    }
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -684,6 +815,24 @@ mod tests {
             on_boundary.len() * FRAME_SAMPLES,
             FRAME_SAMPLES,
             THRESHOLD
+        ));
+    }
+
+    #[test]
+    fn speaker_embedder_rejects_corrupt_or_missing_weights_before_load() {
+        assert_eq!(SpeakerEmbedder::expected_sha256().len(), 64);
+        assert!(!SpeakerEmbedder::validate_bytes(&[]));
+        assert!(!SpeakerEmbedder::validate_bytes(&[0u8; 64]));
+        assert!(matches!(
+            SpeakerEmbedder::open_bytes(&[0u8; 64], 1),
+            Err(EngineError::Load(_))
+        ));
+        let dir = tempfile::tempdir().unwrap();
+        let bad_file = dir.path().join("bad-weight.bin");
+        std::fs::write(&bad_file, b"not-valid-weights").unwrap();
+        assert!(matches!(
+            SpeakerEmbedder::open(&bad_file),
+            Err(EngineError::Load(_))
         ));
     }
 }

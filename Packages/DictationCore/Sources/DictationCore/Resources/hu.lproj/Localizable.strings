@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Nem sikerült letölteni a beszélőazonosítást";
 "Dictation keeps working without it." = "A diktálás nélküle is működik.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Előbb fejezze be az OpenRamble Voice letöltését itt: Beállítások → Telepítés (14 MB-os beszélőcsomag).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (Apache 2.0) modelleket használja, CoreML-konverzió: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (CC BY 4.0) modelleket használja, CoreML-konverzió: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ez a hivatkozás nem OpenRamble-szótár szinkronizálására szolgál.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Ehhez a szótárhivatkozáshoz az OpenRamble újabb verziója kell (formátum: %@).";
 "The dictionary sync link couldn't be read." = "Nem sikerült beolvasni a szótár szinkronizálási hivatkozását.";

@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "No se pudo descargar la identificación de hablantes";
 "Dictation keeps working without it." = "El dictado sigue funcionando sin ella.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Primero termina de descargar OpenRamble Voice en Ajustes → Configuración (paquete de hablantes de 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "La identificación de hablantes usa pyannote segmentation (MIT) y WeSpeaker ResNet34 (Apache 2.0), con conversiones a CoreML de FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "La identificación de hablantes usa pyannote segmentation (MIT) y WeSpeaker ResNet34 (CC BY 4.0), con conversiones a CoreML de FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Este enlace no es un enlace de sincronización de diccionario de OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Este enlace de diccionario necesita una versión más reciente de OpenRamble (formato %@).";
 "The dictionary sync link couldn't be read." = "No se pudo leer el enlace de sincronización del diccionario.";

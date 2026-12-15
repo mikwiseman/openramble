@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Identifikation af talere kunne ikke hentes";
 "Dictation keeps working without it." = "Diktering virker fortsat uden den.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Hent først OpenRamble Voice færdig i Indstillinger → Opsætning (talerpakke på 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Identifikation af talere bruger pyannote segmentation (MIT) og WeSpeaker ResNet34 (Apache 2.0) med CoreML-konvertering af FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identifikation af talere bruger pyannote segmentation (MIT) og WeSpeaker ResNet34 (CC BY 4.0) med CoreML-konvertering af FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Dette link er ikke et synkroniseringslink til en OpenRamble-ordbog.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Dette ordbogslink kræver en nyere version af OpenRamble (format %@).";
 "The dictionary sync link couldn't be read." = "Synkroniseringslinket til ordbogen kunne ikke læses.";

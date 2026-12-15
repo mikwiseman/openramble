@@ -81,13 +81,15 @@ final class VoiceLockTests: XCTestCase {
         let shortStats = VoiceLockAudioStats(rmsDBFS: -22.0, voicingRatio: 12.0, spectralFlatness: 0.05, voicedSeconds: 1.2)
         let quietStats = VoiceLockAudioStats(rmsDBFS: -52.0, voicingRatio: 12.0, spectralFlatness: 0.05, voicedSeconds: 3.0)
         let whisperStats = VoiceLockAudioStats(rmsDBFS: -25.0, voicingRatio: 0.4, spectralFlatness: 0.45, voicedSeconds: 3.0)
-        let noisyStats = VoiceLockAudioStats(rmsDBFS: -24.0, voicingRatio: 3.2, spectralFlatness: 0.18, voicedSeconds: 3.0)
+        let noisyFlatStats = VoiceLockAudioStats(rmsDBFS: -24.0, voicingRatio: 3.2, spectralFlatness: 0.30, voicedSeconds: 3.0)
+        let brightVoiceStats = VoiceLockAudioStats(rmsDBFS: -24.0, voicingRatio: 2.5, spectralFlatness: 0.14, voicedSeconds: 3.0)
         let cleanStats = VoiceLockAudioStats(rmsDBFS: -22.0, voicingRatio: 11.5, spectralFlatness: 0.06, voicedSeconds: 4.0)
 
         XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: shortStats))
         XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: quietStats))
         XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: whisperStats))
-        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: noisyStats))
+        XCTAssertFalse(gate.isCleanEnrollmentCandidate(stats: noisyFlatStats))
+        XCTAssertTrue(gate.isCleanEnrollmentCandidate(stats: brightVoiceStats))
         XCTAssertTrue(gate.isCleanEnrollmentCandidate(stats: cleanStats))
 
         // Unclean takes never start or mutate a profile.
@@ -109,6 +111,16 @@ final class VoiceLockTests: XCTestCase {
                 now: baseDate.addingTimeInterval(Double(i) * 10)
             )
             XCTAssertNotNil(profile)
+            if i == 0, let partial = profile {
+                // Inconsistent bystander utterance (< 0.40 cosine) must be rejected without poisoning.
+                XCTAssertNil(gate.enroll(
+                    profile: partial,
+                    embedding: unitVector(dominant: 1),
+                    stats: cleanStats,
+                    activeDeviceUID: deviceUID,
+                    now: baseDate.addingTimeInterval(5)
+                ))
+            }
             if i < 2 {
                 XCTAssertFalse(profile!.isReady, "Must remain not ready below 12.0s")
             }
@@ -399,5 +411,93 @@ final class VoiceLockTests: XCTestCase {
 
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ship the release."])
+    }
+
+    // MARK: - Viterbi Conformance Fixtures
+
+    private struct ConformanceStats: Decodable {
+        let rmsDBFS: Double
+        let voicingRatio: Double
+        let spectralFlatness: Double
+        let voicedSeconds: Double
+    }
+
+    private struct ConformanceCase: Decodable {
+        let name: String
+        let enabled: Bool
+        let profileReady: Bool
+        let enrolledSeconds: Double
+        let enrolledDeviceUID: String?
+        let activeDeviceUID: String?
+        let stats: ConformanceStats
+        let words: [[Double]]
+        let wholeSimilarity: Float?
+        let stepSimilarities: [Float]?
+        let expectedKind: String
+        let expectedReason: String?
+        let expectedKept: [Int]?
+    }
+
+    func testViterbiWordFilterMatchesSharedConformanceFixtures() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // DictationCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // DictationCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // repo root
+        let fixtureURL = repoRoot.appending(path: "core/conformance/fixtures/voice-lock.jsonl")
+        let raw = try String(contentsOf: fixtureURL, encoding: .utf8)
+        let lines = raw.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertGreaterThanOrEqual(lines.count, 15)
+
+        let gate = VoiceLockGate()
+        let config = VoiceLockWordFilterConfig()
+        let decoder = JSONDecoder()
+
+        for line in lines {
+            let tc = try decoder.decode(ConformanceCase.self, from: Data(line.utf8))
+            let stats = VoiceLockAudioStats(
+                rmsDBFS: tc.stats.rmsDBFS,
+                voicingRatio: tc.stats.voicingRatio,
+                spectralFlatness: tc.stats.spectralFlatness,
+                voicedSeconds: tc.stats.voicedSeconds
+            )
+            let profile: VoiceLockProfile? = tc.profileReady
+                ? VoiceLockProfile(
+                    embedding: unitVector(dominant: 0),
+                    enrolledSeconds: tc.enrolledSeconds,
+                    sampleCount: 3,
+                    enrolledDeviceUID: tc.enrolledDeviceUID,
+                    updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+                )
+                : nil
+            let words = tc.words.map { VoiceLockTimedWord(startSeconds: $0[0], endSeconds: $0[1]) }
+
+            let got = gate.viterbiFilterWords(
+                enabled: tc.enabled,
+                stats: stats,
+                activeDeviceUID: tc.activeDeviceUID,
+                profile: profile,
+                words: words,
+                wholeSimilarity: tc.wholeSimilarity,
+                stepSimilarities: tc.stepSimilarities,
+                config: config
+            )
+
+            switch tc.expectedKind {
+            case "passThrough":
+                let want = try XCTUnwrap(tc.expectedReason.flatMap(VoiceLockKeepReason.init(rawValue:)))
+                XCTAssertEqual(got, .passThrough(want), "case \(tc.name) failed")
+            case "suppressAll":
+                if case .suppressAll = got { } else {
+                    XCTFail("case \(tc.name) expected suppressAll, got \(got)")
+                }
+            case "keepSubset":
+                let want = try XCTUnwrap(tc.expectedKept)
+                XCTAssertEqual(got, .keepSubset(keptIndices: want), "case \(tc.name) failed")
+            default:
+                XCTFail("unknown expectedKind \(tc.expectedKind) in \(tc.name)")
+            }
+        }
     }
 }

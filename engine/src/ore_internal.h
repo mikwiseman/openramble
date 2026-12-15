@@ -287,4 +287,9 @@ int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
 
+// Speaker engine internal test helpers (defined in ore_speaker.c).
+void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);
+int  ore_speaker_test_conv_gemm(const ore_kernels * k, int threads);
+int  ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b);
+
 #endif  // ORE_INTERNAL_H

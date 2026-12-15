@@ -10,6 +10,11 @@ import com.waiwai.openramble.model.VoiceLockKeepReason
 import com.waiwai.openramble.model.VoiceLockMath
 import com.waiwai.openramble.model.VoiceLockProfile
 import com.waiwai.openramble.model.VoiceLockProfileStore
+import com.waiwai.openramble.model.VoiceLockTimedWord
+import com.waiwai.openramble.model.VoiceLockWordFilterConfig
+import com.waiwai.openramble.model.VoiceLockWordFilterResult
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -103,13 +108,15 @@ class VoiceLockTest {
         val shortStats = VoiceLockAudioStats(-22.0, 12.0, 0.05, 1.2)
         val quietStats = VoiceLockAudioStats(-52.0, 12.0, 0.05, 3.0)
         val whisperStats = VoiceLockAudioStats(-25.0, 0.4, 0.45, 3.0)
-        val noisyStats = VoiceLockAudioStats(-24.0, 3.2, 0.18, 3.0)
+        val noisyFlatStats = VoiceLockAudioStats(-24.0, 3.2, 0.30, 3.0)
+        val brightVoiceStats = VoiceLockAudioStats(-24.0, 2.5, 0.14, 3.0)
         val cleanStats = VoiceLockAudioStats(-22.0, 11.5, 0.06, 4.0)
 
         assertFalse(gate.isCleanEnrollmentCandidate(shortStats))
         assertFalse(gate.isCleanEnrollmentCandidate(quietStats))
         assertFalse(gate.isCleanEnrollmentCandidate(whisperStats))
-        assertFalse(gate.isCleanEnrollmentCandidate(noisyStats))
+        assertFalse(gate.isCleanEnrollmentCandidate(noisyFlatStats))
+        assertTrue(gate.isCleanEnrollmentCandidate(brightVoiceStats))
         assertTrue(gate.isCleanEnrollmentCandidate(cleanStats))
 
         assertNull(gate.enroll(null, unitVector(0), shortStats, deviceUID))
@@ -120,6 +127,10 @@ class VoiceLockTest {
         for (i in 0 until 3) {
             profile = gate.enroll(profile, unitVector(0, i * 0.01f), cleanStats, deviceUID, "2026-12-10T00:00:0${i}Z")
             assertNotNull(profile)
+            if (i == 0) {
+                // Inconsistent bystander utterance (< 0.40 cosine) must be rejected without poisoning.
+                assertNull(gate.enroll(profile, unitVector(1), cleanStats, deviceUID, "2026-12-10T00:00:09Z"))
+            }
             if (i < 2) assertFalse(profile!!.isReady)
         }
 
@@ -290,6 +301,109 @@ class VoiceLockTest {
             assertTrue(abs(emb[7] - 1f) < 1e-5f)
         } finally {
             tempDir.deleteRecursively()
+        }
+    }
+
+    @Serializable
+    private data class ConformanceStats(
+        val rmsDBFS: Double,
+        val voicingRatio: Double,
+        val spectralFlatness: Double,
+        val voicedSeconds: Double,
+    )
+
+    @Serializable
+    private data class ConformanceCase(
+        val name: String,
+        val enabled: Boolean,
+        val profileReady: Boolean,
+        val enrolledSeconds: Double,
+        val enrolledDeviceUID: String? = null,
+        val activeDeviceUID: String? = null,
+        val stats: ConformanceStats,
+        val words: List<List<Double>>,
+        val wholeSimilarity: Float? = null,
+        val stepSimilarities: List<Float>? = null,
+        val expectedKind: String,
+        val expectedReason: String? = null,
+        val expectedKept: List<Int>? = null,
+    )
+
+    private fun keepReasonFromCamel(name: String): VoiceLockKeepReason = when (name) {
+        "profileNotReady" -> VoiceLockKeepReason.PROFILE_NOT_READY
+        "microphoneChanged" -> VoiceLockKeepReason.MICROPHONE_CHANGED
+        "tooShort" -> VoiceLockKeepReason.TOO_SHORT
+        "tooQuiet" -> VoiceLockKeepReason.TOO_QUIET
+        "whisperProfile" -> VoiceLockKeepReason.WHISPER_PROFILE
+        "similarityUnavailable" -> VoiceLockKeepReason.SIMILARITY_UNAVAILABLE
+        "speakerMatched" -> VoiceLockKeepReason.SPEAKER_MATCHED
+        else -> error("Unknown keep reason: $name")
+    }
+
+    @Test
+    fun viterbiWordFilterMatchesSharedConformanceFixtures() {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var fixtureFile: File? = null
+        while (dir != null) {
+            val candidate = File(dir, "core/conformance/fixtures/voice-lock.jsonl")
+            if (candidate.isFile) {
+                fixtureFile = candidate
+                break
+            }
+            dir = dir.parentFile
+        }
+        assertNotNull("voice-lock.jsonl fixture must be reachable from test cwd", fixtureFile)
+
+        val json = Json { ignoreUnknownKeys = true }
+        val lines = fixtureFile!!.readLines().filter { it.isNotBlank() }
+        assertTrue(lines.size >= 15)
+
+        val gate = VoiceLockGate()
+        val config = VoiceLockWordFilterConfig()
+
+        for (line in lines) {
+            val tc = json.decodeFromString<ConformanceCase>(line)
+            val stats = VoiceLockAudioStats(
+                rmsDBFS = tc.stats.rmsDBFS,
+                voicingRatio = tc.stats.voicingRatio,
+                spectralFlatness = tc.stats.spectralFlatness,
+                voicedSeconds = tc.stats.voicedSeconds,
+            )
+            val profile = if (tc.profileReady) {
+                VoiceLockProfile(
+                    embedding = unitVector(0).toList(),
+                    enrolledSeconds = tc.enrolledSeconds,
+                    sampleCount = 3,
+                    enrolledDeviceUID = tc.enrolledDeviceUID,
+                    updatedAt = "2026-12-15T00:00:00Z",
+                )
+            } else {
+                null
+            }
+            val words = tc.words.map { VoiceLockTimedWord(it[0], it[1]) }
+            val got = gate.viterbiFilterWords(
+                enabled = tc.enabled,
+                stats = stats,
+                activeDeviceUID = tc.activeDeviceUID,
+                profile = profile,
+                words = words,
+                wholeSimilarity = tc.wholeSimilarity,
+                stepSimilarities = tc.stepSimilarities?.toFloatArray(),
+                config = config,
+            )
+            when (tc.expectedKind) {
+                "passThrough" -> {
+                    val want = keepReasonFromCamel(tc.expectedReason!!)
+                    assertEquals("case ${tc.name} failed", VoiceLockWordFilterResult.PassThrough(want), got)
+                }
+                "suppressAll" -> {
+                    assertTrue("case ${tc.name} expected SuppressAll, got $got", got is VoiceLockWordFilterResult.SuppressAll)
+                }
+                "keepSubset" -> {
+                    assertEquals("case ${tc.name} failed", VoiceLockWordFilterResult.KeepSubset(tc.expectedKept!!), got)
+                }
+                else -> error("Unknown expectedKind ${tc.expectedKind} in ${tc.name}")
+            }
         }
     }
 }

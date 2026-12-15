@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Prenos prepoznavanja govorcev ni uspel";
 "Dictation keeps working without it." = "Narekovanje deluje tudi brez tega.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Najprej dokončajte prenos OpenRamble Voice v Nastavitve → Priprava (14 MB za prepoznavanje govorcev).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Prepoznavanje govorcev uporablja pyannote segmentation (MIT) in WeSpeaker ResNet34 (Apache 2.0), pretvorbe v CoreML: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Prepoznavanje govorcev uporablja pyannote segmentation (MIT) in WeSpeaker ResNet34 (CC BY 4.0), pretvorbe v CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ta povezava ni povezava za sinhronizacijo slovarja OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Ta povezava slovarja potrebuje novejšo različico OpenRamble (oblika %@).";
 "The dictionary sync link couldn't be read." = "Povezave za sinhronizacijo slovarja ni bilo mogoče prebrati.";

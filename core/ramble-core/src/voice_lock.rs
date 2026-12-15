@@ -35,12 +35,45 @@ pub const DEFAULT_WHISPER_FLATNESS_FLOOR: f64 = 0.22;
 pub const DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS: f64 = 1.5;
 /// Minimum active RMS level (dBFS) required to enroll a clean take.
 pub const DEFAULT_MIN_ENROLLMENT_RMS_DBFS: f64 = -48.0;
-/// Minimum voicing ratio required to enroll a clean take.
-pub const DEFAULT_MIN_ENROLLMENT_VOICING_RATIO: f64 = 4.0;
+/// Maximum 300–6000 Hz spectral flatness accepted for enrollment.
+/// Replaces the brittle `voicing_ratio >= 4.0` filter that rejected bright or
+/// headset-mic speakers while still blocking whispers and broadband noise.
+pub const DEFAULT_MAX_ENROLLMENT_SPECTRAL_FLATNESS: f64 = 0.25;
+/// Minimum cosine similarity against the accumulating profile on the same mic
+/// required to blend a new enrollment utterance (prevents bystander poisoning;
+/// `p99` cross-speaker boundary on 40-speaker calibration is `0.395`, rejecting
+/// ~99% of strangers while preserving legitimate multi-session owner clips).
+pub const DEFAULT_MIN_ENROLLMENT_CONSISTENCY: f32 = 0.40;
 /// Canonical 16 kHz mono sample rate used by speaker embeddings.
 pub const SAMPLE_RATE: u32 = 16_000;
 /// Minimum audio length (0.35 s at 16 kHz) for a stable speaker embedding.
 pub const MINIMUM_VOICE_EMBEDDING_SAMPLES: usize = 5_600;
+
+/// Default step duration (80 ms = 1280 samples at 16 kHz) for dense ResNet speaker curves.
+pub const DEFAULT_CURVE_STEP_SECONDS: f64 = 0.08;
+/// Cap on Parakeet TDT word span when sampling speaker similarity (TDT stretches
+/// `end` across trailing pauses; sampling past onset would average silence).
+pub const DEFAULT_TDT_ONSET_CAP_SECONDS: f64 = 0.48;
+/// Viterbi owner-vs-stranger emission midpoint for per-word filtering.
+pub const DEFAULT_VITERBI_LO_THRESHOLD: f32 = 0.35;
+/// Confident owner peak required before word-level suppression activates.
+pub const DEFAULT_VITERBI_HI_OWNER_THRESHOLD: f32 = 0.55;
+/// Confident stranger valley required before word-level suppression activates.
+pub const DEFAULT_VITERBI_STRANGER_VALLEY_THRESHOLD: f32 = 0.30;
+/// Whole-take threshold for pure-bystander suppression in word-filter mode.
+pub const DEFAULT_VITERBI_WHOLE_THRESHOLD: f32 = 0.25;
+/// Base Viterbi state-switch penalty between adjacent words.
+pub const DEFAULT_VITERBI_SWITCH_PENALTY: f32 = 0.10;
+/// Inter-word silence gap (seconds) that relaxes the switch penalty.
+pub const DEFAULT_VITERBI_PAUSE_GAP_SECONDS: f64 = 0.30;
+/// TDT-stretched word duration (seconds) indicating an implicit trailing pause.
+pub const DEFAULT_VITERBI_TDT_STRETCHED_SPAN_SECONDS: f64 = 0.85;
+/// Switch-penalty multiplier applied across a pause boundary.
+pub const DEFAULT_VITERBI_PAUSE_PENALTY_SCALE: f32 = 0.15;
+/// Minimum word duration weight (seconds) in Viterbi emission scoring.
+pub const DEFAULT_VITERBI_MIN_WORD_DURATION_SECONDS: f64 = 0.15;
+/// Maximum word duration weight (seconds) in Viterbi emission scoring.
+pub const DEFAULT_VITERBI_MAX_WORD_DURATION_SECONDS: f64 = 0.50;
 
 /// Locally learned on-device voiceprint for pause-only Voice Lock.
 ///
@@ -113,6 +146,62 @@ impl VoiceLockDecision {
 pub struct VoiceSimilarity {
     pub whole: f32,
     pub max_sub_window: f32,
+}
+
+/// Pure word timing interval (in seconds from take start) for Viterbi filtering.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimedWord {
+    pub start_seconds: f64,
+    pub end_seconds: f64,
+}
+
+/// Configuration for single-pass dense-curve 2-state Viterbi word filtering.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WordFilterConfig {
+    pub step_seconds: f64,
+    pub tdt_onset_cap_seconds: f64,
+    pub lo_threshold: f32,
+    pub hi_owner_threshold: f32,
+    pub stranger_valley_threshold: f32,
+    pub whole_threshold: f32,
+    pub switch_penalty: f32,
+    pub pause_gap_seconds: f64,
+    pub tdt_stretched_span_seconds: f64,
+    pub pause_penalty_scale: f32,
+    pub min_word_duration_seconds: f64,
+    pub max_word_duration_seconds: f64,
+}
+
+impl Default for WordFilterConfig {
+    fn default() -> Self {
+        Self {
+            step_seconds: DEFAULT_CURVE_STEP_SECONDS,
+            tdt_onset_cap_seconds: DEFAULT_TDT_ONSET_CAP_SECONDS,
+            lo_threshold: DEFAULT_VITERBI_LO_THRESHOLD,
+            hi_owner_threshold: DEFAULT_VITERBI_HI_OWNER_THRESHOLD,
+            stranger_valley_threshold: DEFAULT_VITERBI_STRANGER_VALLEY_THRESHOLD,
+            whole_threshold: DEFAULT_VITERBI_WHOLE_THRESHOLD,
+            switch_penalty: DEFAULT_VITERBI_SWITCH_PENALTY,
+            pause_gap_seconds: DEFAULT_VITERBI_PAUSE_GAP_SECONDS,
+            tdt_stretched_span_seconds: DEFAULT_VITERBI_TDT_STRETCHED_SPAN_SECONDS,
+            pause_penalty_scale: DEFAULT_VITERBI_PAUSE_PENALTY_SCALE,
+            min_word_duration_seconds: DEFAULT_VITERBI_MIN_WORD_DURATION_SECONDS,
+            max_word_duration_seconds: DEFAULT_VITERBI_MAX_WORD_DURATION_SECONDS,
+        }
+    }
+}
+
+/// Outcome of pure per-word Voice Lock filtering.
+///
+/// `PassThrough` guarantees byte-identical raw output (e.g. when disabled,
+/// unenrolled, short/quiet/whisper, mic switched, or double-anchor guard holds).
+#[derive(Debug, Clone, PartialEq)]
+pub enum VoiceLockWordFilterResult {
+    PassThrough(VoiceLockKeepReason),
+    SuppressAll { score: f32 },
+    KeepSubset { kept_indices: Vec<usize> },
 }
 
 /// Pluggable on-device 256-dim speaker embedder (e.g. local WeSpeaker INT8 ONNX
@@ -248,7 +337,7 @@ fn slice_rms(slice: &[f32]) -> f32 {
     (sum_sq / slice.len() as f32).sqrt()
 }
 
-/// Pure, deterministic policy for auto-learned pause-only Voice Lock.
+/// Pure, deterministic policy for on-device Voice Lock.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VoiceLockGate {
     pub theta: f32,
@@ -259,7 +348,8 @@ pub struct VoiceLockGate {
     pub whisper_flatness_floor: f64,
     pub min_enrollment_voiced_seconds: f64,
     pub min_enrollment_rms_dbfs: f64,
-    pub min_enrollment_voicing_ratio: f64,
+    pub max_enrollment_spectral_flatness: f64,
+    pub min_enrollment_consistency: f32,
 }
 
 impl Default for VoiceLockGate {
@@ -273,7 +363,8 @@ impl Default for VoiceLockGate {
             whisper_flatness_floor: DEFAULT_WHISPER_FLATNESS_FLOOR,
             min_enrollment_voiced_seconds: DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS,
             min_enrollment_rms_dbfs: DEFAULT_MIN_ENROLLMENT_RMS_DBFS,
-            min_enrollment_voicing_ratio: DEFAULT_MIN_ENROLLMENT_VOICING_RATIO,
+            max_enrollment_spectral_flatness: DEFAULT_MAX_ENROLLMENT_SPECTRAL_FLATNESS,
+            min_enrollment_consistency: DEFAULT_MIN_ENROLLMENT_CONSISTENCY,
         }
     }
 }
@@ -283,21 +374,28 @@ impl VoiceLockGate {
         Self::default()
     }
 
-    /// True when a take is clean, voiced, and long enough to update the rolling
-    /// voiceprint without an explicit enrollment wizard.
+    /// True when a take is long enough, loud enough, and non-whisper/non-noise
+    /// to contribute to enrollment (accepts bright and headset-mic voices).
     pub fn is_clean_enrollment_candidate(&self, stats: &VoiceLockAudioStats) -> bool {
+        let is_whisper = stats.voicing_ratio.is_finite()
+            && stats.spectral_flatness.is_finite()
+            && stats.voicing_ratio < self.whisper_voicing_ceiling
+            && stats.spectral_flatness > self.whisper_flatness_floor;
         stats.voiced_seconds.is_finite()
             && stats.rms_dbfs.is_finite()
-            && stats.voicing_ratio.is_finite()
+            && stats.spectral_flatness.is_finite()
             && stats.voiced_seconds >= self.min_enrollment_voiced_seconds
             && stats.rms_dbfs >= self.min_enrollment_rms_dbfs
-            && stats.voicing_ratio >= self.min_enrollment_voicing_ratio
+            && stats.spectral_flatness <= self.max_enrollment_spectral_flatness
+            && !is_whisper
     }
 
     /// Updates or starts the rolling L2-normalized voiceprint from a clean solo
-    /// take. Returns `None` when the take is unsuitable or the embedding is
-    /// malformed. Switching microphones starts clean re-adaptation on the new
-    /// device while keeping gating fail-open until `required_enrolled_seconds`.
+    /// take. Returns `None` when the take is unsuitable, the embedding is
+    /// malformed, or the utterance fails pairwise consistency against an
+    /// in-progress profile on the same microphone (`< min_enrollment_consistency`).
+    /// Switching microphones starts clean re-adaptation on the new device while
+    /// keeping gating fail-open until `required_enrolled_seconds`.
     pub fn enroll(
         &self,
         profile: Option<&VoiceLockProfile>,
@@ -319,6 +417,10 @@ impl VoiceLockGate {
             {
                 if existing.is_ready_with(self.required_enrolled_seconds) {
                     return Some(existing.clone());
+                }
+                let consistency = cosine_similarity(&existing.embedding, &normalized);
+                if !consistency.is_finite() || consistency < self.min_enrollment_consistency {
+                    return None;
                 }
                 let prev_weight = existing.enrolled_seconds.max(0.1) as f32;
                 let new_weight = stats.voiced_seconds.max(0.1) as f32;
@@ -408,6 +510,166 @@ impl VoiceLockGate {
             VoiceLockDecision::Keep(VoiceLockKeepReason::SpeakerMatched)
         } else {
             VoiceLockDecision::SuppressStranger { score }
+        }
+    }
+
+    /// Pure 2-state Viterbi per-word speaker filter over a single-pass dense
+    /// speaker similarity curve (80 ms steps, 2.0 s sliding-window CMVN).
+    ///
+    /// Guarantees:
+    /// - Byte-identical `PassThrough` when disabled, unenrolled, mic switched,
+    ///   short, quiet, whispered, or curve unavailable.
+    /// - Samples each word at its TDT speech onset `[start, min(end, start + 0.48 s)]`
+    ///   so words stretched across a 4 s thinking pause never average silence.
+    /// - Double-anchor guard (`max_word >= hi_owner` AND `min_word < valley`)
+    ///   keeps quiet returning owner speech and uncertain overlaps intact.
+    #[allow(clippy::too_many_arguments)]
+    pub fn viterbi_filter_words(
+        &self,
+        enabled: bool,
+        stats: &VoiceLockAudioStats,
+        active_device_uid: Option<&str>,
+        profile: Option<&VoiceLockProfile>,
+        words: &[TimedWord],
+        whole_similarity: Option<f32>,
+        step_similarities: Option<&[f32]>,
+        config: &WordFilterConfig,
+    ) -> VoiceLockWordFilterResult {
+        if !enabled {
+            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady);
+        }
+        if let Some(reason) = self.precheck_fail_open(stats, active_device_uid, profile) {
+            return VoiceLockWordFilterResult::PassThrough(reason);
+        }
+        let Some(whole_sim) = whole_similarity.filter(|v| v.is_finite()) else {
+            return VoiceLockWordFilterResult::PassThrough(
+                VoiceLockKeepReason::SimilarityUnavailable,
+            );
+        };
+        let Some(curve) =
+            step_similarities.filter(|c| !c.is_empty() && c.iter().all(|v| v.is_finite()))
+        else {
+            return VoiceLockWordFilterResult::PassThrough(
+                VoiceLockKeepReason::SimilarityUnavailable,
+            );
+        };
+        if words.is_empty()
+            || !config.step_seconds.is_finite()
+            || config.step_seconds <= 0.0
+            || !config.tdt_onset_cap_seconds.is_finite()
+            || config.tdt_onset_cap_seconds <= 0.0
+        {
+            return VoiceLockWordFilterResult::PassThrough(
+                VoiceLockKeepReason::SimilarityUnavailable,
+            );
+        }
+
+        let n_steps = curve.len();
+        let mut word_scores = Vec::with_capacity(words.len());
+        for word in words {
+            if !word.start_seconds.is_finite()
+                || !word.end_seconds.is_finite()
+                || word.start_seconds < 0.0
+                || word.end_seconds < word.start_seconds
+            {
+                return VoiceLockWordFilterResult::PassThrough(
+                    VoiceLockKeepReason::SimilarityUnavailable,
+                );
+            }
+            let t0 = word.start_seconds;
+            let t1 = word.end_seconds.min(t0 + config.tdt_onset_cap_seconds);
+            let lo = (t0 / config.step_seconds)
+                .floor()
+                .clamp(0.0, (n_steps - 1) as f64) as usize;
+            let hi = (t1 / config.step_seconds)
+                .ceil()
+                .clamp((lo + 1) as f64, n_steps as f64) as usize;
+            let sum: f64 = curve[lo..hi].iter().map(|&v| f64::from(v)).sum();
+            word_scores.push((sum / (hi - lo) as f64) as f32);
+        }
+
+        let max_w = word_scores
+            .iter()
+            .copied()
+            .fold(f32::NEG_INFINITY, f32::max);
+        let min_w = word_scores.iter().copied().fold(f32::INFINITY, f32::min);
+        let best_whole = whole_sim.max(max_w);
+
+        if best_whole < config.whole_threshold {
+            return VoiceLockWordFilterResult::SuppressAll { score: best_whole };
+        }
+        if best_whole < config.hi_owner_threshold || min_w >= config.stranger_valley_threshold {
+            return VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::SpeakerMatched);
+        }
+
+        let n = words.len();
+        let mut dp0 = vec![0.0_f64; n];
+        let mut dp1 = vec![0.0_f64; n];
+        let mut bt0 = vec![0_u8; n];
+        let mut bt1 = vec![1_u8; n];
+
+        let lo_th = f64::from(config.lo_threshold);
+        let base_pen = f64::from(config.switch_penalty);
+        let pause_scale = f64::from(config.pause_penalty_scale);
+
+        for i in 0..n {
+            let dur = (words[i].end_seconds - words[i].start_seconds).clamp(
+                config.min_word_duration_seconds,
+                config.max_word_duration_seconds,
+            );
+            let e1 = (f64::from(word_scores[i]) - lo_th) * dur;
+            let e0 = -e1;
+            if i == 0 {
+                dp0[0] = e0;
+                dp1[0] = e1;
+                bt0[0] = 0;
+                bt1[0] = 1;
+            } else {
+                let gap = words[i].start_seconds - words[i - 1].end_seconds;
+                let prev_span = words[i - 1].end_seconds - words[i - 1].start_seconds;
+                let has_pause = gap >= config.pause_gap_seconds
+                    || prev_span >= config.tdt_stretched_span_seconds;
+                let pen = base_pen * if has_pause { pause_scale } else { 1.0 };
+
+                let from0_to0 = dp0[i - 1];
+                let from1_to0 = dp1[i - 1] - pen;
+                if from0_to0 >= from1_to0 {
+                    dp0[i] = from0_to0 + e0;
+                    bt0[i] = 0;
+                } else {
+                    dp0[i] = from1_to0 + e0;
+                    bt0[i] = 1;
+                }
+
+                let from1_to1 = dp1[i - 1];
+                let from0_to1 = dp0[i - 1] - pen;
+                if from1_to1 >= from0_to1 {
+                    dp1[i] = from1_to1 + e1;
+                    bt1[i] = 1;
+                } else {
+                    dp1[i] = from0_to1 + e1;
+                    bt1[i] = 0;
+                }
+            }
+        }
+
+        let mut state = vec![0_u8; n];
+        state[n - 1] = u8::from(dp1[n - 1] >= dp0[n - 1]);
+        for i in (0..n - 1).rev() {
+            state[i] = if state[i + 1] == 1 {
+                bt1[i + 1]
+            } else {
+                bt0[i + 1]
+            };
+        }
+
+        let kept: Vec<usize> = (0..n).filter(|&i| state[i] == 1).collect();
+        if kept.is_empty() {
+            VoiceLockWordFilterResult::SuppressAll { score: best_whole }
+        } else if kept.len() == n {
+            VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::SpeakerMatched)
+        } else {
+            VoiceLockWordFilterResult::KeepSubset { kept_indices: kept }
         }
     }
 
@@ -772,10 +1034,16 @@ mod tests {
             spectral_flatness: 0.45,
             voiced_seconds: 3.0,
         };
-        let noisy = VoiceLockAudioStats {
+        let noisy_flat = VoiceLockAudioStats {
             rms_dbfs: -24.0,
             voicing_ratio: 3.2,
-            spectral_flatness: 0.18,
+            spectral_flatness: 0.30,
+            voiced_seconds: 3.0,
+        };
+        let bright_voice = VoiceLockAudioStats {
+            rms_dbfs: -24.0,
+            voicing_ratio: 2.5,
+            spectral_flatness: 0.14,
             voiced_seconds: 3.0,
         };
         let clean = VoiceLockAudioStats {
@@ -788,7 +1056,8 @@ mod tests {
         assert!(!gate.is_clean_enrollment_candidate(&short));
         assert!(!gate.is_clean_enrollment_candidate(&quiet));
         assert!(!gate.is_clean_enrollment_candidate(&whisper));
-        assert!(!gate.is_clean_enrollment_candidate(&noisy));
+        assert!(!gate.is_clean_enrollment_candidate(&noisy_flat));
+        assert!(gate.is_clean_enrollment_candidate(&bright_voice));
         assert!(gate.is_clean_enrollment_candidate(&clean));
 
         assert!(gate
@@ -830,6 +1099,18 @@ mod tests {
                 format!("2026-12-10T00:00:0{i}Z"),
             );
             let p = profile.as_ref().expect("enrollment succeeds");
+            if i == 0 {
+                // Inconsistent bystander utterance (< 0.40 cosine) must be rejected without poisoning.
+                assert!(gate
+                    .enroll(
+                        Some(p),
+                        &unit_vector(1, 0.0),
+                        &clean,
+                        device_uid,
+                        "2026-12-10T00:00:09Z"
+                    )
+                    .is_none());
+            }
             if i < 2 {
                 assert!(!p.is_ready(), "must remain not ready below 12.0 s");
             }

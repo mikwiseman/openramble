@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Kõnelejate tuvastamise allalaadimine nurjus";
 "Dictation keeps working without it." = "Dikteerimine töötab ka ilma selleta.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Lõpetage esmalt OpenRamble Voice'i allalaadimine: Seaded → Häälestus (kõnelejate tuvastamise pakett, 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Kõnelejate tuvastamine kasutab mudeleid pyannote segmentation (MIT) ja WeSpeaker ResNet34 (Apache 2.0), CoreML-teisendused: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Kõnelejate tuvastamine kasutab mudeleid pyannote segmentation (MIT) ja WeSpeaker ResNet34 (CC BY 4.0), CoreML-teisendused: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "See pole OpenRamble'i sõnastiku sünkroonimislink.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Selle sõnastikulingi jaoks on vaja OpenRamble'i uuemat versiooni (vorming %@).";
 "The dictionary sync link couldn't be read." = "Sõnastiku sünkroonimislinki ei õnnestunud lugeda.";

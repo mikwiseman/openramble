@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "It-tniżżil tal-identifikazzjoni tal-kelliema ma rnexxiex";
 "Dictation keeps working without it." = "Id-dettatura tibqa' taħdem mingħajrha.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "L-ewwel lesti t-tniżżil ta' OpenRamble Voice fl-Issettjar → Tħejjija (pakkett ta' 14 MB għall-kelliema).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "L-identifikazzjoni tal-kelliema tuża pyannote segmentation (MIT) u WeSpeaker ResNet34 (Apache 2.0), konverżjonijiet CoreML minn FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "L-identifikazzjoni tal-kelliema tuża pyannote segmentation (MIT) u WeSpeaker ResNet34 (CC BY 4.0), konverżjonijiet CoreML minn FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Dan il-link mhuwiex link ta' sinkronizzazzjoni tad-dizzjunarju ta' OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Dan il-link tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta' OpenRamble (format %@).";
 "The dictionary sync link couldn't be read." = "Il-link tas-sinkronizzazzjoni tad-dizzjunarju ma setax jinqara.";
