@@ -4,7 +4,7 @@
 Checks two invariants that must hold together after simplifying ore.c:
   1. --silent WAV         non-speech bursts or pause-only background babble must
                           transcribe empty (no biased retry / short-clip split).
-  2. --multiblock WAV:N   multi-block repeated speech takes (>= 8 s) must still
+  2. --multiblock WAV:N   multi-block repeated speech takes (>= 3 s) must still
                           recover at least N words via unbiased VAD-island split.
 """
 

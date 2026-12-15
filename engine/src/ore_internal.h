@@ -245,7 +245,7 @@ int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int
                             ore_speech_span * out, int max_out);
 
 // Returns 1 when a blank take qualifies for unbiased multi-island VAD split
-// (top-level take >= 8 s, >= 2 islands, quiet edge, close-mic DR >= 18 dB,
+// (top-level take >= 3 s, >= 2 islands, quiet edge, close-mic DR >= 18 dB,
 // no continuous background onset).
 int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int n_islands,
                                 const ore_clip_stats * st, int continuous_bg);

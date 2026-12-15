@@ -1014,7 +1014,7 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
 
 int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int n_islands,
                                 const ore_clip_stats * st, int continuous_bg) {
-    if (depth != 0 || sr < 50 || n_samples < 8 * sr || n_islands < 2 || edges == 0) return 0;
+    if (depth != 0 || sr < 50 || n_samples < 3 * sr || n_islands < 2 || edges == 0) return 0;
     if (!st || st->peak < 1e-4f || st->n_voiced < 3 || st->dr_db < 18.0f || continuous_bg) return 0;
     return 1;
 }
@@ -1027,10 +1027,11 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
     const int                sr   = m->mel.sample_rate;
     const double             rate = (double) sr;
 
-    // Multi-island VAD pause split for genuine multi-block long takes (>= 8 s,
-    // >= 2 speech islands each >= 0.8 s) that blanked on the whole-take pass.
-    // Shorter takes and brief impulsive bursts (e.g. barks/clicks) stay silent.
-    if (depth != 0 || n_samples < 8 * sr || n_islands < 2 || edges == 0 || sr < 50) return ORE_OK;
+    // Multi-island VAD pause split for genuine multi-block repeated takes
+    // (>= 3 s, >= 2 speech islands each >= 0.8 s) that blanked on the whole-take
+    // pass. Require >= 2 islands to emit words so a single spurious non-speech
+    // burst (e.g. a dog bark) is reverted rather than surfaced.
+    if (depth != 0 || n_samples < 3 * sr || n_islands < 2 || edges == 0 || sr < 50) return ORE_OK;
     const int F   = sr / 50;
     const int nf  = n_samples / F;
     float *   env = (float *) malloc(sizeof(float) * (size_t) nf);
@@ -1045,18 +1046,21 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
     free(env);
     if (!ore_should_split_blank_take(depth, n_samples, sr, edges, n_islands, &st, continuous_bg)) return ORE_OK;
 
-    const result_mark before = result_save(r);
-    ore_status        status = ORE_OK;
+    const result_mark before            = result_save(r);
+    ore_status        status            = ORE_OK;
+    int               populated_islands = 0;
     for (int ki = 0; ki < n_islands && status == ORE_OK; ++ki) {
         const int len_k = islands[ki].end - islands[ki].start;
         if (len_k < (int) (0.8 * rate)) continue;
-        const double off_k = offset_ms + 1000.0 * (double) islands[ki].start / rate;
-        const double end_k = clamp_end_ms(offset_ms + 1000.0 * (double) islands[ki].end / rate, end_ms);
-        status             = run_piece_inner(s, samples + islands[ki].start, len_k, off_k, end_k, 1);
+        const int    prev_w = r->n_word;
+        const double off_k  = offset_ms + 1000.0 * (double) islands[ki].start / rate;
+        const double end_k  = clamp_end_ms(offset_ms + 1000.0 * (double) islands[ki].end / rate, end_ms);
+        status              = run_piece_inner(s, samples + islands[ki].start, len_k, off_k, end_k, 1);
+        if (status == ORE_OK && r->n_word > prev_w) ++populated_islands;
     }
     s->dec.last_proj = NULL;
     s->dec.last_T    = 0;
-    if (status != ORE_OK) result_restore(r, before);
+    if (status != ORE_OK || populated_islands < 2) result_restore(r, before);
     return status;
 }
 
