@@ -1016,7 +1016,7 @@ impl Dictation {
 
     /// Transcribe one 16 kHz mono meeting segment using the shared offline engine.
     pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
-        self.transcribe(samples)
+        self.recognize(samples).map(|r| r.text)
     }
 
     /// Build a Clean Verbatim text pipeline configured for meeting transcripts
