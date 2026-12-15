@@ -85,6 +85,8 @@ final class Dictation {
             defaults.set(voiceLockEnabled, forKey: Self.voiceLockKey)
             if voiceLockEnabled {
                 voiceLockBackend?.warmModel()
+            } else {
+                invalidateVoiceLockEnrollment()
             }
         }
     }
@@ -131,7 +133,9 @@ final class Dictation {
     private let voiceLockGate = VoiceLockGate()
     private let voiceLockStore: VoiceLockProfileStore
     private let voiceLockBackend: VoiceLockBackend?
-    private var voiceLockResetGeneration: UInt64 = 0
+    private var voiceLockCaptureNumber: UInt64 = 0
+    private var voiceLockRevokedThrough: UInt64 = 0
+    private var voiceLockLastEnrolled: UInt64 = 0
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var takeDeviceUIDs: [Take.ID: String] = [:]
 
@@ -174,11 +178,21 @@ final class Dictation {
 
     /// Deletes the locally learned Voice Lock voiceprint immediately in one tap.
     func resetVoiceLockProfile() {
-        voiceLockResetGeneration &+= 1
-        voiceLockEnrollmentTask?.cancel()
-        voiceLockEnrollmentTask = nil
+        invalidateVoiceLockEnrollment()
         try? voiceLockStore.clear()
         voiceLockProfile = nil
+    }
+
+    // Only the first write of a newly started recording may teach Voice Lock.
+    private func beginVoiceLockCapture() {
+        voiceLockCaptureNumber += 1
+        if !voiceLockEnabled { voiceLockRevokedThrough = voiceLockCaptureNumber }
+    }
+
+    private func invalidateVoiceLockEnrollment() {
+        voiceLockRevokedThrough = voiceLockCaptureNumber
+        voiceLockEnrollmentTask?.cancel()
+        voiceLockEnrollmentTask = nil
     }
 
     /// Waits for any in-flight background Voice Lock enrollment to settle (tests).
@@ -322,6 +336,7 @@ final class Dictation {
 
     func start() async {
         guard phase == .idle else { return }
+        beginVoiceLockCapture()
         phase = .starting
         let draft = Take(duration: 0, state: .writing)
         let url = store.newAudioURL(for: draft.id)
@@ -366,6 +381,7 @@ final class Dictation {
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
         guard phase == .idle, let existing = store.take(id), canContinue(existing) else { return }
+        beginVoiceLockCapture()
         phase = .starting
         let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
         let partURL = store.audioFolder.appending(path: partName)
@@ -417,6 +433,7 @@ final class Dictation {
             takeDeviceUIDs[take.id] = uid
         }
         stopMetering()
+        let capture = voiceLockCaptureNumber
         let segmentDuration = recorder.stop()
         let stoppedAt = ContinuousClock.now
         let live = live
@@ -444,7 +461,7 @@ final class Dictation {
             await listening?.value
             if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
             let heard = await live?.finish()
-            await finishContinuation(take.id, since: stoppedAt, heard: heard)
+            await finishContinuation(take.id, since: stoppedAt, heard: heard, capture: capture)
             if continuingID == take.id { continuingID = nil }
         } else {
             take.duration = segmentDuration
@@ -455,7 +472,7 @@ final class Dictation {
             await listening?.value
             if let shown = live?.text, !shown.isEmpty { drafts[take.id] = shown }
             let heard = await live?.finish()
-            await write(take.id, since: stoppedAt, heard: heard)
+            await write(take.id, since: stoppedAt, heard: heard, capture: capture)
         }
     }
 
@@ -520,11 +537,11 @@ final class Dictation {
     /// without it the take's file is recognized whole.
     func write(
         _ id: Take.ID, since stoppedAt: ContinuousClock.Instant = .now, heard: LiveWriting.Heard? = nil,
-        copies: Bool = true
+        copies: Bool = true, capture: UInt64? = nil
     ) async {
         guard store.take(id) != nil, !writing.contains(id) else { return }
         if heard != nil {
-            await performWrite(id, since: stoppedAt, heard: heard, copies: copies)
+            await performWrite(id, since: stoppedAt, heard: heard, copies: copies, capture: capture)
             return
         }
         // Serialize file writes so multiple big files run one after another
@@ -533,7 +550,7 @@ final class Dictation {
         let job = Task { @MainActor [weak self] in
             await previous?.value
             guard let self else { return }
-            await self.performWrite(id, since: stoppedAt, heard: nil, copies: copies)
+            await self.performWrite(id, since: stoppedAt, heard: nil, copies: copies, capture: capture)
         }
         writeTail = job
         await job.value
@@ -543,7 +560,8 @@ final class Dictation {
         _ id: Take.ID,
         since stoppedAt: ContinuousClock.Instant,
         heard: LiveWriting.Heard?,
-        copies: Bool
+        copies: Bool,
+        capture: UInt64?
     ) async {
         defer {
             drafts[id] = nil
@@ -613,7 +631,7 @@ final class Dictation {
             let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
             let voiceLockSuppressed: Bool
             if current.hasWords, current.source == .microphone, current.fromKeyboard != true {
-                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID)
+                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID, capture: capture)
                 voiceLockSuppressed = !decision.shouldKeep
             } else {
                 voiceLockSuppressed = false
@@ -785,18 +803,18 @@ final class Dictation {
         _ id: Take.ID,
         since stoppedAt: ContinuousClock.Instant = .now,
         heard: LiveWriting.Heard? = nil,
-        copies: Bool = true
+        copies: Bool = true, capture: UInt64? = nil
     ) async {
         guard store.take(id)?.pendingContinuation != nil, !writing.contains(id) else { return }
         if heard != nil {
-            await performContinuationWrite(id, since: stoppedAt, heard: heard, copies: copies)
+            await performContinuationWrite(id, since: stoppedAt, heard: heard, copies: copies, capture: capture)
             return
         }
         let previous = writeTail
         let job = Task { @MainActor [weak self] in
             await previous?.value
             guard let self else { return }
-            await self.performContinuationWrite(id, since: stoppedAt, heard: nil, copies: copies)
+            await self.performContinuationWrite(id, since: stoppedAt, heard: nil, copies: copies, capture: capture)
         }
         writeTail = job
         await job.value
@@ -806,7 +824,8 @@ final class Dictation {
         _ id: Take.ID,
         since stoppedAt: ContinuousClock.Instant,
         heard: LiveWriting.Heard?,
-        copies: Bool
+        copies: Bool,
+        capture: UInt64?
     ) async {
         defer {
             drafts[id] = nil
@@ -867,7 +886,7 @@ final class Dictation {
                 return
             }
 
-            let continuationDecision = await evaluateVoiceLock(audioURL: partURL, deviceUID: recordedDeviceUID)
+            let continuationDecision = await evaluateVoiceLock(audioURL: partURL, deviceUID: recordedDeviceUID, capture: capture)
             if !continuationDecision.shouldKeep {
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
@@ -954,7 +973,9 @@ final class Dictation {
 
     // MARK: - Voice Lock (main app only)
 
-    private func evaluateVoiceLock(audioURL: URL, deviceUID: String?) async -> VoiceLockDecision {
+    private func evaluateVoiceLock(
+        audioURL: URL, deviceUID: String?, capture: UInt64?
+    ) async -> VoiceLockDecision {
         // Opt-in only: zero overhead when disabled.
         guard voiceLockEnabled else { return .keep(.profileNotReady) }
         guard let backend = voiceLockBackend, backend.isModelReady() else {
@@ -981,13 +1002,15 @@ final class Dictation {
             activeDeviceUID: deviceUID,
             profile: currentProfile
         ) {
-            if (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
+            if voiceLockEnabled, let capture, capture > voiceLockRevokedThrough,
+               (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
                 scheduleBackgroundVoiceLockEnrollment(
                     audio: samples,
                     stats: stats,
                     deviceUID: deviceUID,
-                    backend: backend
+                    backend: backend,
+                    capture: capture
                 )
             }
             return .keep(failOpenReason)
@@ -1010,9 +1033,9 @@ final class Dictation {
         audio: [Float],
         stats: VoiceLockAudioStats,
         deviceUID: String?,
-        backend: VoiceLockBackend
+        backend: VoiceLockBackend,
+        capture: UInt64
     ) {
-        let generation = voiceLockResetGeneration
         let previousTask = voiceLockEnrollmentTask
         let gate = voiceLockGate
 
@@ -1024,7 +1047,11 @@ final class Dictation {
             await MainActor.run { [weak self] in
                 guard let self,
                       self.voiceLockEnabled,
-                      self.voiceLockResetGeneration == generation else { return }
+                      capture > self.voiceLockRevokedThrough else { return }
+                // A faster write on a new input can finish before an older analysis.
+                // Keep accumulating on the same input, never switch back for an older take.
+                guard capture > self.voiceLockLastEnrolled ||
+                      self.voiceLockProfile?.enrolledDeviceUID == deviceUID else { return }
                 guard let updated = gate.enroll(
                     profile: self.voiceLockProfile,
                     embedding: embedding,
@@ -1032,6 +1059,7 @@ final class Dictation {
                     activeDeviceUID: deviceUID
                 ) else { return }
                 if (try? self.voiceLockStore.save(updated)) != nil {
+                    self.voiceLockLastEnrolled = max(self.voiceLockLastEnrolled, capture)
                     self.voiceLockProfile = updated
                 }
             }

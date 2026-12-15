@@ -114,6 +114,53 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: profileFile.path))
     }
 
+    func testResetDuringATakeKeepsThatAudioOutOfTheNewProfile() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let dictation = rig.dictation
+        dictation.copiesEachTake = false
+        dictation.voiceLockEnabled = true
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
+        await rig.engine.say("An ordinary take.")
+
+        await dictation.start()
+        let id = try XCTUnwrap(dictation.recordingID)
+        dictation.resetVoiceLockProfile()
+        await dictation.finish()
+        await dictation.waitForVoiceLockEnrollment()
+        XCTAssertNil(dictation.voiceLockProfile)
+        XCTAssertEqual(rig.store.take(id)?.hasWords, true)
+
+        // Rewriting the saved take cannot re-enroll audio from before Reset.
+        await dictation.write(id, copies: false)
+        await dictation.waitForVoiceLockEnrollment()
+        XCTAssertNil(dictation.voiceLockProfile)
+
+        await dictation.start()
+        await dictation.finish()
+        await dictation.waitForVoiceLockEnrollment()
+        XCTAssertNotNil(dictation.voiceLockProfile)
+    }
+
+    func testTurningVoiceLockOnDoesNotEnrollAnExistingRecording() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        rig.dictation.copiesEachTake = false
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
+        await rig.engine.say("An ordinary take.")
+        for initiallyEnabled in [false, true] {
+            rig.dictation.voiceLockEnabled = initiallyEnabled
+            await rig.dictation.start()
+            rig.dictation.voiceLockEnabled = false
+            rig.dictation.voiceLockEnabled = true
+            await rig.dictation.finish()
+            await rig.dictation.waitForVoiceLockEnrollment()
+            XCTAssertNil(rig.dictation.voiceLockProfile)
+        }
+    }
+
     func testVoiceLockFailsOpenWhenSpeakerModelNotDownloaded() async {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend(modelReady: false))
         defer { rig.clean() }
