@@ -50,6 +50,11 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// the list.
     var fromKeyboard: Bool?
 
+    /// History can include another speaker. Never send that text to the
+    /// keyboard or clipboard automatically, even after a retry or relaunch.
+    /// Older takes have no recorded decision.
+    var voiceLockSuppressed: Bool?
+
     enum Source: String, Codable, Sendable {
         case microphone
         case file

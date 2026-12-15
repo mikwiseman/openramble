@@ -153,7 +153,8 @@ struct Rig {
     init(
         modelReady: Bool = true,
         engine other: (any ASREngineAdapting)? = nil,
-        voiceLockBackend: Dictation.VoiceLockBackend? = nil
+        voiceLockBackend: Dictation.VoiceLockBackend? = nil,
+        autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) async {
         root = URL.temporaryDirectory.appending(path: "rig-\(UUID().uuidString)", directoryHint: .isDirectory)
         store = TakeStore(root: root)
@@ -167,7 +168,8 @@ struct Rig {
             liveActivity: nil,
             defaults: defaults,
             keyboardContainer: root.appending(path: "group", directoryHint: .isDirectory),
-            voiceLockBackend: voiceLockBackend
+            voiceLockBackend: voiceLockBackend,
+            autoCopy: autoCopy
         )
         if modelReady { await dictation.modelBecameReady(at: root) }
     }

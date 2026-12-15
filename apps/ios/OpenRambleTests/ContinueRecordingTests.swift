@@ -1,7 +1,6 @@
 import AVFoundation
 import DictationCore
 import LocalASR
-import UIKit
 import XCTest
 @testable import OpenRamble
 
@@ -162,8 +161,10 @@ final class WaveFileMergerTests: XCTestCase {
 @MainActor
 final class ContinueRecordingTests: XCTestCase {
     func testContinuingATakeAppendsTextMergesAudioAndShiftsWordTimes() async throws {
-        let rig = await Rig(engine: TimedFakeEngine())
+        var copies: [String] = []
+        let rig = await Rig(engine: TimedFakeEngine(), autoCopy: { copies.append($0) })
         defer { rig.clean() }
+        rig.dictation.copiesEachTake = true
         rig.recorder.seconds = 2
 
         await rig.dictation.start()
@@ -194,6 +195,7 @@ final class ContinueRecordingTests: XCTestCase {
         XCTAssertEqual(updated.state, .written)
         XCTAssertNil(updated.pendingContinuation)
         XCTAssertEqual(updated.text, "Hello there, custom world.\n\nHello there, world")
+        XCTAssertEqual(copies, [initial.text, updated.text])
         XCTAssertEqual(updated.duration, 4.0, accuracy: 0.05, "2.0 s base + 0.5 s bridge + 1.5 s continuation")
 
         let times = rig.store.times(for: initial.id)
@@ -206,7 +208,6 @@ final class ContinueRecordingTests: XCTestCase {
         let mergedURL = try XCTUnwrap(rig.store.audioURL(for: updated))
         let samples = try AudioFileReader().samples(from: mergedURL)
         XCTAssertEqual(Double(samples.count) / 16_000, 4.0, accuracy: 0.05)
-        XCTAssertEqual(UIPasteboard.general.string, updated.text)
         XCTAssertEqual(rig.dictation.lastWritten, initial.id)
     }
 

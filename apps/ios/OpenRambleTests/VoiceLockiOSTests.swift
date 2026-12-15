@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import OpenRambleKit
 import XCTest
 @testable import OpenRamble
 
@@ -49,6 +50,58 @@ final class VoiceLockiOSTests: XCTestCase {
                 return (whole: sim, maxSubWindow: sim)
             }
         )
+    }
+
+    func testContinuingSuppressedKeyboardTakeCopiesOnlyTheNewPart() async throws {
+        var copies: [String] = []
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })
+        defer { rig.clean() }
+        let dictation = rig.dictation
+        dictation.copiesEachTake = false
+        dictation.voiceLockEnabled = true
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            await dictation.start()
+            await dictation.finish()
+            await dictation.waitForVoiceLockEnrollment()
+        }
+        guard dictation.voiceLockProfile?.isReady == true else { return XCTFail("Enrollment failed.") }
+
+        dictation.copiesEachTake = true
+        let arrivals = dictation.wordsArrived
+        rig.recorder.seconds = 2.5
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2.5, fundamentalHz: 290)
+        await rig.engine.say("cobalt")
+        await dictation.startForKeyboard()
+        let id = try XCTUnwrap(dictation.recordingID)
+        await dictation.toggle()
+        let base = try XCTUnwrap(rig.store.take(id))
+        guard base.hasWords, dictation.canContinue(base), dictation.wordsArrived == arrivals else {
+            return XCTFail("Expected a suppressed, continuable take.")
+        }
+        XCTAssertTrue(copies.isEmpty)
+        XCTAssertFalse(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.contains { $0.id == id })
+        XCTAssertTrue(KeyboardBridge.consumePendingInsertion(container: rig.group) == nil)
+
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2.5)
+        let addition = "marigold"
+        await rig.engine.say(addition)
+        await dictation.continueRecording(id)
+        guard dictation.isRecordingContinuation(of: id) else { return XCTFail("Continuation did not start.") }
+        await dictation.toggle()
+        let merged = try XCTUnwrap(rig.store.take(id))
+        let accepted = Polish()(addition)
+        XCTAssertTrue(!accepted.isEmpty && accepted != base.text)
+        XCTAssertTrue(merged.text == TakeContinuation.joinText(existing: base.text, addition: accepted))
+        XCTAssertTrue(merged.pendingContinuation == nil && dictation.wordsArrived == arrivals + 1)
+        XCTAssertTrue(KeyboardBridge.consumePendingInsertion(container: rig.group) == nil)
+        XCTAssertTrue(copies == [accepted], "Only the accepted continuation should be copied.")
+        let snapshot = KeyboardBridge.loadSnapshot(container: rig.group)
+        XCTAssertFalse(snapshot.recentTakes.contains { $0.id == id })
+        let reloaded = TakeStore(root: rig.root)
+        XCTAssertEqual(reloaded.take(id)?.text, merged.text)
+        XCTAssertEqual(reloaded.take(id)?.voiceLockSuppressed, true)
     }
 
     func testVoiceLockDefaultsOffEnrollsTwelveSecondsGatesStrangerAndResets() async {
