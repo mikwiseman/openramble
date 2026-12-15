@@ -639,6 +639,24 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         )
     }
 
+    func testAnOldInputCannotAppendAfterHandoff() async throws {
+        let buffer = RecordingPCMBuffer(maximumSamples: 8)
+        let first = buffer.installInput()
+        let frame = try XCTUnwrap(buffer.beginFrame(input: first))
+        let second = buffer.installInput()
+        _ = buffer.append([0.1], frame: frame, at: .now)
+        buffer.endFrame()
+        if buffer.beginFrame(input: first) != nil {
+            buffer.endFrame()
+            XCTFail("An old microphone callback entered the new input.")
+        }
+        let next = try XCTUnwrap(buffer.beginFrame(input: second))
+        _ = buffer.append([0.2], frame: next, at: .now)
+        buffer.endFrame()
+        let frozen = await buffer.freeze()
+        XCTAssertEqual(frozen.samples, [0.1, 0.2])
+    }
+
     func testPCMFreezeIncludesAFrameAlreadyInsideTheAudioCallback() async throws {
         let buffer = RecordingPCMBuffer(maximumSamples: 8)
         let frame = try XCTUnwrap(buffer.beginFrame())
