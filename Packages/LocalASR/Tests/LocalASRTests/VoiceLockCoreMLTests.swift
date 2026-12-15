@@ -19,6 +19,33 @@ final class VoiceLockCoreMLTests: XCTestCase {
             modelDirectory: missingDir
         )
         XCTAssertNil(similarity)
+
+        let scan = await diarizer.voiceScan(
+            samples: samples,
+            against: voiceprint,
+            modelDirectory: missingDir
+        )
+        XCTAssertNil(scan)
+    }
+
+    func testOreSpeakerEngineRejectsCorruptWeightsWithExactPinnedLength() async throws {
+        let dir = URL.temporaryDirectory.appending(path: "corrupt-ore-speaker-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let weightsURL = dir.appending(path: "weight.bin", directoryHint: .notDirectory)
+        try Data(count: OreSpeakerEngine.expectedWeightBytes).write(to: weightsURL)
+
+        XCTAssertEqual(OreSpeakerEngine.weightFileURL(in: dir), weightsURL)
+
+        let engine = OreSpeakerEngine()
+        let samples = Self.syntheticVoice(fundamentalHz: 155, durationSeconds: 2.0, amplitude: 0.20)
+        let voiceprint = [Float](repeating: 1.0 / sqrt(256.0), count: 256)
+
+        let embedding = await engine.voiceEmbedding(samples: samples, modelDirectory: dir)
+        XCTAssertNil(embedding, "corrupt weight.bin must fail SHA-256 verification cleanly")
+
+        let scan = await engine.voiceScan(samples: samples, against: voiceprint, modelDirectory: dir)
+        XCTAssertNil(scan, "corrupt weight.bin must fail open on dense scan")
     }
 
     func testShortAudioAndMalformedVoiceprintFailOpen() async {

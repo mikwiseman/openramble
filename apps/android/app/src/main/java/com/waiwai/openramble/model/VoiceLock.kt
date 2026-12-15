@@ -90,6 +90,12 @@ data class VoiceSimilarity(
     val maxSubWindow: Float,
 )
 
+/** Single-pass dense speaker scan against an enrolled voiceprint (80 ms steps). */
+class VoiceSpeakerScan(
+    val wholeSimilarity: Float,
+    val stepSimilarities: FloatArray,
+)
+
 /** Pure word timing interval (in seconds from take start) for Viterbi filtering. */
 data class VoiceLockTimedWord(
     val startSeconds: Double,
@@ -142,6 +148,8 @@ interface VoiceEmbedder {
     val isAvailable: Boolean
 
     fun embed(samples: FloatArray): FloatArray?
+
+    fun scan(samples: FloatArray, voiceprint: FloatArray): VoiceSpeakerScan? = null
 
     fun similarity(samples: FloatArray, voiceprint: FloatArray): VoiceSimilarity? {
         if (!isAvailable ||
@@ -899,5 +907,91 @@ class VoiceLockController(
             activeDeviceUID = activeDeviceUID,
             profile = enrolled,
         )
+    }
+
+    /**
+     * Evaluates timed words from one recognized take using single-pass dense
+     * speaker scanning + 2-state Viterbi filtering, enrolling clean solo takes
+     * when below 12 s (or after a microphone switch) and falling back cleanly
+     * to whole-take gating when word timings or dense scan curves are absent.
+     * Guarantees byte-identical `PassThrough` when disabled or unenrolled.
+     */
+    fun filterWordsAndMaybeEnroll(
+        enabled: Boolean,
+        samples16k: FloatArray,
+        words: List<VoiceLockTimedWord>,
+        activeDeviceUID: String?,
+        config: VoiceLockWordFilterConfig = VoiceLockWordFilterConfig(),
+    ): VoiceLockWordFilterResult {
+        if (!enabled) {
+            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY)
+        }
+        if (!embedder.isAvailable || samples16k.isEmpty()) {
+            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+        }
+
+        val (currentProfile, generation) = synchronized(lock) { _profile.value to resetGeneration }
+        val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
+
+        val failOpenReason = gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
+        if (failOpenReason != null) {
+            if ((failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
+                    failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
+                gate.isCleanEnrollmentCandidate(stats)
+            ) {
+                val embedding = embedder.embed(samples16k)
+                if (embedding != null) {
+                    synchronized(lock) {
+                        if (resetGeneration == generation) {
+                            val updated = gate.enroll(
+                                profile = _profile.value,
+                                embedding = embedding,
+                                stats = stats,
+                                activeDeviceUID = activeDeviceUID,
+                            )
+                            if (updated != null) {
+                                runCatching { store.save(updated) }
+                                    .onSuccess { _profile.value = updated }
+                            }
+                        }
+                    }
+                }
+            }
+            return VoiceLockWordFilterResult.PassThrough(failOpenReason)
+        }
+
+        val enrolled = currentProfile
+            ?: return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY)
+        val voiceprint = enrolled.embedding.toFloatArray()
+
+        if (words.isNotEmpty()) {
+            val scanned = embedder.scan(samples16k, voiceprint)
+            if (scanned != null) {
+                return gate.viterbiFilterWords(
+                    enabled = true,
+                    stats = stats,
+                    activeDeviceUID = activeDeviceUID,
+                    profile = enrolled,
+                    words = words,
+                    wholeSimilarity = scanned.wholeSimilarity,
+                    stepSimilarities = scanned.stepSimilarities,
+                    config = config,
+                )
+            }
+        }
+
+        val similarity = embedder.similarity(samples16k, voiceprint)
+        return when (
+            val decision = gate.evaluate(
+                stats = stats,
+                wholeSimilarity = similarity?.whole,
+                maxSubWindowSimilarity = similarity?.maxSubWindow,
+                activeDeviceUID = activeDeviceUID,
+                profile = enrolled,
+            )
+        ) {
+            is VoiceLockDecision.Keep -> VoiceLockWordFilterResult.PassThrough(decision.reason)
+            is VoiceLockDecision.SuppressStranger -> VoiceLockWordFilterResult.SuppressAll(decision.score)
+        }
     }
 }

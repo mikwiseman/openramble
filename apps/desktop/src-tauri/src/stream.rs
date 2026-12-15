@@ -9,6 +9,7 @@
 //!   committed segment instead of decoding an unreliable fragment on its own.
 
 use ramble_core::segmenter::{tail_start_after_segments, SegmenterParameters};
+use ramble_engine::{Recognized, Word};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
@@ -19,6 +20,7 @@ pub enum StreamOutcome {
     /// Every submitted segment recognized cleanly, in order.
     Recognized {
         texts: Vec<String>,
+        words: Vec<Vec<Word>>,
         sample_counts: Vec<usize>,
     },
     /// At least one segment failed or the take was cancelled; fall back to
@@ -41,7 +43,7 @@ impl StreamedTake {
     /// drain any already-queued segment.
     pub fn start<F>(recognize_segment: F) -> (Self, SegmentSink)
     where
-        F: Fn(&[f32]) -> Result<String, String> + Send + 'static,
+        F: Fn(&[f32]) -> Result<Recognized, String> + Send + 'static,
     {
         let (tx, rx) = mpsc::channel::<Vec<f32>>();
         let cancelled = Arc::new(AtomicBool::new(false));
@@ -51,6 +53,7 @@ impl StreamedTake {
             .name("openramble-stream-asr".into())
             .spawn(move || {
                 let mut texts = Vec::new();
+                let mut words = Vec::new();
                 let mut sample_counts = Vec::new();
                 while let Ok(segment) = rx.recv() {
                     if worker_cancelled.load(Ordering::Relaxed) {
@@ -61,8 +64,9 @@ impl StreamedTake {
                     }
                     let count = segment.len();
                     match recognize_segment(&segment) {
-                        Ok(text) => {
-                            texts.push(text.trim().to_string());
+                        Ok(recognized) => {
+                            texts.push(recognized.text.trim().to_string());
+                            words.push(recognized.words);
                             sample_counts.push(count);
                         }
                         Err(err) => {
@@ -75,6 +79,7 @@ impl StreamedTake {
                 }
                 StreamOutcome::Recognized {
                     texts,
+                    words,
                     sample_counts,
                 }
             })
@@ -108,6 +113,7 @@ impl StreamedTake {
                 .unwrap_or_else(|_| StreamOutcome::Failed("stream worker panicked".into())),
             None => StreamOutcome::Recognized {
                 texts: Vec::new(),
+                words: Vec::new(),
                 sample_counts: Vec::new(),
             },
         }
@@ -120,30 +126,43 @@ impl Drop for StreamedTake {
     }
 }
 
+fn samples_to_ms(samples: usize, sample_rate: u32) -> u32 {
+    if sample_rate == 0 {
+        return 0;
+    }
+    let ms = (samples as u64).saturating_mul(1000) / u64::from(sample_rate);
+    u32::try_from(ms).unwrap_or(u32::MAX)
+}
+
 /// Stitch already-recognized segments with the remaining tail at `sample_rate`,
-/// merging a short (< 2 s) tail back with the last committed segment.
+/// merging a short (< 2 s) tail back with the last committed segment while
+/// preserving clip-global word timestamps.
 ///
-/// Returns `Ok(Some(text))` if at least one streamed segment was used cleanly,
-/// `Ok(None)` when no segments were streamed (caller should run whole take),
-/// or `Err` when a segment failed (caller should fall back to whole take).
+/// Returns `Ok(Some(recognized))` if at least one streamed segment was used
+/// cleanly, `Ok(None)` when no segments were streamed (caller should run whole
+/// take), or `Err` when a segment failed (caller should fall back to whole take).
 pub fn finish_streamed<F>(
     outcome: StreamOutcome,
     full_samples: &[f32],
     sample_rate: u32,
     recognize_tail: F,
-) -> Result<Option<String>, String>
+) -> Result<Option<Recognized>, String>
 where
-    F: FnOnce(&[f32]) -> Result<String, String>,
+    F: FnOnce(&[f32]) -> Result<Recognized, String>,
 {
-    let (texts, sample_counts) = match outcome {
+    let (texts, segment_words, sample_counts) = match outcome {
         StreamOutcome::Recognized {
             texts,
+            words,
             sample_counts,
-        } => (texts, sample_counts),
+        } => (texts, words, sample_counts),
         StreamOutcome::Failed(err) => return Err(err),
     };
 
-    if texts.is_empty() || texts.len() != sample_counts.len() {
+    if texts.is_empty()
+        || texts.len() != sample_counts.len()
+        || segment_words.len() != sample_counts.len()
+    {
         return Ok(None);
     }
 
@@ -154,11 +173,35 @@ where
     let (kept, tail_start) =
         tail_start_after_segments(full_samples.len(), &sample_counts, min_tail_samples);
 
-    let mut pieces: Vec<String> = texts.into_iter().take(kept).collect();
+    let mut pieces: Vec<String> = Vec::with_capacity(kept + 1);
+    let mut all_words: Vec<Word> = Vec::new();
+    let mut offset_samples = 0usize;
+    for ((seg_text, seg_words), count) in texts
+        .into_iter()
+        .zip(segment_words)
+        .zip(sample_counts)
+        .take(kept)
+    {
+        let offset_ms = samples_to_ms(offset_samples, sample_rate);
+        pieces.push(seg_text);
+        all_words.extend(seg_words.into_iter().map(|w| Word {
+            text: w.text,
+            start_ms: w.start_ms.saturating_add(offset_ms),
+            end_ms: w.end_ms.saturating_add(offset_ms),
+        }));
+        offset_samples = offset_samples.saturating_add(count);
+    }
+
     let tail = &full_samples[tail_start..];
     if !tail.is_empty() {
-        let tail_text = recognize_tail(tail)?;
-        pieces.push(tail_text);
+        let tail_recognized = recognize_tail(tail)?;
+        let tail_offset_ms = samples_to_ms(tail_start, sample_rate);
+        pieces.push(tail_recognized.text);
+        all_words.extend(tail_recognized.words.into_iter().map(|w| Word {
+            text: w.text,
+            start_ms: w.start_ms.saturating_add(tail_offset_ms),
+            end_ms: w.end_ms.saturating_add(tail_offset_ms),
+        }));
     }
 
     let joined = pieces
@@ -167,7 +210,11 @@ where
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
-    Ok(Some(joined))
+    Ok(Some(Recognized {
+        text: joined,
+        words: all_words,
+        truncated: false,
+    }))
 }
 
 #[cfg(test)]
@@ -177,6 +224,18 @@ mod tests {
     use ramble_core::segmenter::SpeechSegmenter;
     use std::sync::Mutex;
 
+    fn fake_recognized(text: &str, start_ms: u32, end_ms: u32) -> Recognized {
+        Recognized {
+            text: text.into(),
+            words: vec![Word {
+                text: text.into(),
+                start_ms,
+                end_ms,
+            }],
+            truncated: false,
+        }
+    }
+
     #[test]
     fn streams_pause_bounded_segments_and_decodes_only_tail_at_finish() {
         let rate = 16_000_u32;
@@ -185,7 +244,7 @@ mod tests {
 
         let (stream, on_segment) = StreamedTake::start(move |seg| {
             worker_lengths.lock().unwrap().push(seg.len());
-            Ok("First sentence.".into())
+            Ok(fake_recognized("First sentence.", 100, 900))
         });
 
         let mut buffer = TakeBuffer::with_segmenter(rate, SpeechSegmenter::new(rate), on_segment);
@@ -206,14 +265,17 @@ mod tests {
 
         let outcome = stream.finish();
         let mut tail_len = 0usize;
-        let text = finish_streamed(outcome, &full, rate, |tail| {
+        let recognized = finish_streamed(outcome, &full, rate, |tail| {
             tail_len = tail.len();
-            Ok("Second sentence.".into())
+            Ok(fake_recognized("Second sentence.", 200, 800))
         })
         .expect("streamed take succeeds")
         .expect("streamed segment was used");
 
-        assert_eq!(text, "First sentence. Second sentence.");
+        assert_eq!(recognized.text, "First sentence. Second sentence.");
+        assert_eq!(recognized.words.len(), 2);
+        assert_eq!(recognized.words[0].start_ms, 100);
+        assert!(recognized.words[1].start_ms > 18_000);
         assert_eq!(seen_lengths.lock().unwrap().len(), 1);
         // Tail should be ~4.5 s (well under the full 23 s take).
         assert!(tail_len > 3 * rate as usize && tail_len < 6 * rate as usize);
@@ -228,24 +290,30 @@ mod tests {
 
         let outcome = StreamOutcome::Recognized {
             texts: vec!["Dropped early copy.".into()],
+            words: vec![vec![Word {
+                text: "Dropped".into(),
+                start_ms: 0,
+                end_ms: 400,
+            }]],
             sample_counts: vec![seg1],
         };
         let mut tail_len = 0usize;
-        let text = finish_streamed(outcome, &full, rate, |tail| {
+        let recognized = finish_streamed(outcome, &full, rate, |tail| {
             tail_len = tail.len();
-            Ok("Merged cleanly.".into())
+            Ok(fake_recognized("Merged cleanly.", 0, 1_000))
         })
         .expect("ok")
         .expect("used");
 
         assert_eq!(tail_len, full.len());
-        assert_eq!(text, "Merged cleanly.");
+        assert_eq!(recognized.text, "Merged cleanly.");
+        assert_eq!(recognized.words.len(), 1);
     }
 
     #[test]
     fn failed_segment_signals_fallback_to_whole_take() {
         let (stream, mut on_segment) =
-            StreamedTake::start(|_| Err::<String, String>("decode error".into()));
+            StreamedTake::start(|_| Err::<Recognized, String>("decode error".into()));
         on_segment(vec![0.5_f32; 32_000]);
         drop(on_segment);
 

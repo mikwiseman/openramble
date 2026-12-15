@@ -70,6 +70,21 @@ final class Dictation {
         let warmModel: @MainActor @Sendable () -> Void
         let voiceEmbedding: @Sendable ([Float]) async -> [Float]?
         let voiceSimilarity: @Sendable ([Float], [Float]) async -> (whole: Float, maxSubWindow: Float)?
+        let voiceScan: (@Sendable ([Float], [Float]) async -> VoiceLockSpeakerScan?)?
+
+        init(
+            isModelReady: @escaping @MainActor @Sendable () -> Bool,
+            warmModel: @escaping @MainActor @Sendable () -> Void,
+            voiceEmbedding: @escaping @Sendable ([Float]) async -> [Float]?,
+            voiceSimilarity: @escaping @Sendable ([Float], [Float]) async -> (whole: Float, maxSubWindow: Float)?,
+            voiceScan: (@Sendable ([Float], [Float]) async -> VoiceLockSpeakerScan?)? = nil
+        ) {
+            self.isModelReady = isModelReady
+            self.warmModel = warmModel
+            self.voiceEmbedding = voiceEmbedding
+            self.voiceSimilarity = voiceSimilarity
+            self.voiceScan = voiceScan
+        }
     }
 
     /// Copy each take's words when they arrive, so they are ready to paste.
@@ -623,19 +638,53 @@ final class Dictation {
             // Finish the decision before exposing a written take to the keyboard.
             guard store.take(id) != nil else { return }
             let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+            var finalText = words.text
+            var finalHeard = words.heard
             var suppressed = take.voiceLockSuppressed == true
             if !suppressed, !words.text.isEmpty, take.source == .microphone, take.fromKeyboard != true {
-                let decision = await evaluateVoiceLock(audioURL: audio, deviceUID: recordedDeviceUID, capture: capture)
-                suppressed = !decision.shouldKeep
+                let filterResult = await evaluateVoiceLockWords(
+                    audioURL: audio,
+                    words: words.heard,
+                    deviceUID: recordedDeviceUID,
+                    capture: capture
+                )
+                switch filterResult {
+                case .passThrough:
+                    break
+                case .suppressAll:
+                    suppressed = true
+                case let .keepSubset(keptIndices):
+                    let keptHeard = keptIndices.compactMap { idx in
+                        idx >= 0 && idx < words.heard.count ? words.heard[idx] : nil
+                    }
+                    let keptRaw = keptHeard
+                        .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    if keptRaw.isEmpty {
+                        suppressed = true
+                    } else {
+                        let keptASR = keptHeard.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) }
+                        let repolished = await Task.detached(priority: .userInitiated) {
+                            polish(keptRaw, words: keptASR)
+                        }.value
+                        if repolished.isEmpty {
+                            suppressed = true
+                        } else {
+                            finalText = repolished
+                            finalHeard = keptHeard
+                        }
+                    }
+                }
             }
             guard var current = store.take(id) else { return }
             if suppressed { current.voiceLockSuppressed = true }
-            current.text = words.text
-            current.state = words.text.isEmpty ? .silent : .written
+            current.text = finalText
+            current.state = finalText.isEmpty ? .silent : .written
             if current.duration == 0 { current.duration = words.audioDuration }
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
-            store.setTimes(words.heard, for: current.id)
+            store.setTimes(finalHeard, for: current.id)
             if spotlightIndexingEnabled, current.hasWords {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
@@ -881,7 +930,8 @@ final class Dictation {
         do {
             let added = try await work.value
             guard let current = store.take(id) else { return }
-            let trimmedAdded = added.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            var trimmedAdded = added.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            var addedHeard = added.heard
             let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
             guard !trimmedAdded.isEmpty else {
                 clearPendingContinuation(for: id, removeFile: true)
@@ -890,12 +940,40 @@ final class Dictation {
                 return
             }
 
-            let continuationDecision = await evaluateVoiceLock(audioURL: partURL, deviceUID: recordedDeviceUID, capture: capture)
-            if !continuationDecision.shouldKeep {
+            let continuationFilter = await evaluateVoiceLockWords(
+                audioURL: partURL,
+                words: added.heard,
+                deviceUID: recordedDeviceUID,
+                capture: capture
+            )
+            switch continuationFilter {
+            case .passThrough:
+                break
+            case .suppressAll:
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
                 show(.message(String(localized: "Voice Lock ignored another speaker.")), for: 2.6)
                 return
+            case let .keepSubset(keptIndices):
+                let keptHeard = keptIndices.compactMap { idx in
+                    idx >= 0 && idx < added.heard.count ? added.heard[idx] : nil
+                }
+                let keptRaw = keptHeard
+                    .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                let keptASR = keptHeard.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) }
+                let repolished = keptRaw.isEmpty ? "" : await Task.detached(priority: .userInitiated) {
+                    polish(keptRaw, words: keptASR)
+                }.value
+                if repolished.isEmpty {
+                    clearPendingContinuation(for: id, removeFile: true)
+                    liveActivity?.cancel()
+                    show(.message(String(localized: "Voice Lock ignored another speaker.")), for: 2.6)
+                    return
+                }
+                trimmedAdded = repolished
+                addedHeard = keptHeard
             }
 
             let baseAudioURL = store.audioURL(for: current)
@@ -929,7 +1007,7 @@ final class Dictation {
             let mergedTimes = TakeContinuation.mergeTimes(
                 existing: existingTimes,
                 existingText: existingText,
-                addition: added.heard,
+                addition: addedHeard,
                 offset: merge.segmentOffset
             )
 
@@ -977,13 +1055,13 @@ final class Dictation {
 
     // MARK: - Voice Lock (main app only)
 
-    private func evaluateVoiceLock(
-        audioURL: URL, deviceUID: String?, capture: UInt64?
-    ) async -> VoiceLockDecision {
+    private func evaluateVoiceLockWords(
+        audioURL: URL, words: [TimedWord], deviceUID: String?, capture: UInt64?
+    ) async -> VoiceLockWordFilterResult {
         // Opt-in only: zero overhead when disabled.
-        guard voiceLockEnabled else { return .keep(.profileNotReady) }
+        guard voiceLockEnabled else { return .passThrough(.profileNotReady) }
         guard let backend = voiceLockBackend, backend.isModelReady() else {
-            return .keep(.similarityUnavailable)
+            return .passThrough(.similarityUnavailable)
         }
         let samples: [Float]
         do {
@@ -991,9 +1069,9 @@ final class Dictation {
                 try AudioFileReader().samples(from: audioURL)
             }.value
         } catch {
-            return .keep(.similarityUnavailable)
+            return .passThrough(.similarityUnavailable)
         }
-        guard !samples.isEmpty else { return .keep(.similarityUnavailable) }
+        guard !samples.isEmpty else { return .passThrough(.similarityUnavailable) }
 
         let currentProfile = voiceLockProfile
         let gate = voiceLockGate
@@ -1017,20 +1095,46 @@ final class Dictation {
                     capture: capture
                 )
             }
-            return .keep(failOpenReason)
+            return .passThrough(failOpenReason)
         }
 
         guard let enrolledEmbedding = currentProfile?.embedding else {
-            return .keep(.profileNotReady)
+            return .passThrough(.profileNotReady)
         }
+
+        if !words.isEmpty,
+           let scanFn = backend.voiceScan,
+           let scanned = await scanFn(samples, enrolledEmbedding) {
+            let timedWords = words.map {
+                VoiceLockTimedWord(
+                    startSeconds: max(0.0, $0.start),
+                    endSeconds: max(max(0.0, $0.start), $0.end)
+                )
+            }
+            return gate.viterbiFilterWords(
+                enabled: true,
+                stats: stats,
+                activeDeviceUID: deviceUID,
+                profile: currentProfile,
+                words: timedWords,
+                wholeSimilarity: scanned.wholeSimilarity,
+                stepSimilarities: scanned.stepSimilarities
+            )
+        }
+
         let similarity = await backend.voiceSimilarity(samples, enrolledEmbedding)
-        return gate.evaluate(
+        switch gate.evaluate(
             stats: stats,
             wholeSimilarity: similarity?.whole,
             maxSubWindowSimilarity: similarity?.maxSubWindow,
             activeDeviceUID: deviceUID,
             profile: currentProfile
-        )
+        ) {
+        case let .keep(reason):
+            return .passThrough(reason)
+        case let .suppressStranger(score):
+            return .suppressAll(score: score)
+        }
     }
 
     private func scheduleBackgroundVoiceLockEnrollment(

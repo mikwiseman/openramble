@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import com.waiwai.openramble.R
 import com.waiwai.openramble.engine.NativeBridge
+import com.waiwai.openramble.engine.NativeSpeakerEmbedder
 import com.waiwai.openramble.engine.NativeSpeechSegmenter
 import com.waiwai.openramble.engine.NativeTimedWord
 import com.waiwai.openramble.engine.PipelineConfigInput
@@ -68,7 +69,7 @@ class DictationController(
     val engine: SpeechEngine,
     val voiceLock: VoiceLockController = VoiceLockController(
         store = VoiceLockProfileStore(File(context.filesDir, "voice-lock-profile.json")),
-        embedder = LocalWeSpeakerEmbedder(File(context.filesDir, "models")),
+        embedder = NativeSpeakerEmbedder(File(context.filesDir, "models")),
     ),
 ) {
     private val recorder = AudioRecorder()
@@ -592,13 +593,48 @@ class DictationController(
                 return ""
             }
 
-            val polished = runTextPipeline(raw, allWords)
+            var effectiveRaw = raw
+            var effectiveWords: List<NativeTimedWord> = allWords
+            var suppressedAll = false
+
+            if (fromMicrophone && settings.state.value.voiceLockEnabled) {
+                val viterbiWords = allWords.map {
+                    VoiceLockTimedWord(
+                        startSeconds = it.t0Ms.coerceAtLeast(0L) / 1000.0,
+                        endSeconds = it.t1Ms.coerceAtLeast(it.t0Ms).coerceAtLeast(0L) / 1000.0,
+                    )
+                }
+                val filterResult = withContext(Dispatchers.Default) {
+                    voiceLock.filterWordsAndMaybeEnroll(
+                        enabled = true,
+                        samples16k = samples,
+                        words = viterbiWords,
+                        activeDeviceUID = deviceUid,
+                    )
+                }
+                when (filterResult) {
+                    is VoiceLockWordFilterResult.PassThrough -> Unit
+                    is VoiceLockWordFilterResult.SuppressAll -> suppressedAll = true
+                    is VoiceLockWordFilterResult.KeepSubset -> {
+                        val keptWords = filterResult.keptIndices.mapNotNull { idx -> allWords.getOrNull(idx) }
+                        val keptRaw = keptWords.map { it.text.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+                        if (keptRaw.isEmpty()) {
+                            suppressedAll = true
+                        } else {
+                            effectiveRaw = keptRaw
+                            effectiveWords = keptWords
+                        }
+                    }
+                }
+            }
+
+            val polished = runTextPipeline(effectiveRaw, effectiveWords)
             if (polished.isBlank()) {
                 store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList()) }
                 return ""
             }
 
-            val timedWords = allWords.map {
+            val timedWords = effectiveWords.map {
                 TimedWord(text = it.text, startSec = it.t0Ms / 1000.0, endSec = it.t1Ms / 1000.0)
             }
             store.update(id) {
@@ -613,18 +649,9 @@ class DictationController(
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
 
-            if (fromMicrophone && settings.state.value.voiceLockEnabled) {
-                val decision = withContext(Dispatchers.Default) {
-                    voiceLock.evaluateAndMaybeEnroll(
-                        enabled = true,
-                        samples16k = samples,
-                        activeDeviceUID = deviceUid,
-                    )
-                }
-                if (!decision.shouldKeep) {
-                    showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)
-                    return ""
-                }
+            if (suppressedAll) {
+                showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)
+                return ""
             }
 
             if (autoCopy) {

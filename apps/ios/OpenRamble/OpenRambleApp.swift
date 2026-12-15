@@ -94,6 +94,9 @@ final class AppModel {
             voiceEmbedding: { [diarization] samples in await diarization.voiceEmbedding(samples: samples) },
             voiceSimilarity: { [diarization] samples, voiceprint in
                 await diarization.voiceSimilarity(samples: samples, against: voiceprint)
+            },
+            voiceScan: { [diarization] samples, voiceprint in
+                await diarization.voiceScan(samples: samples, against: voiceprint)
             }
         )
         dictation = Dictation(

@@ -204,8 +204,16 @@ pub enum VoiceLockWordFilterResult {
     KeepSubset { kept_indices: Vec<usize> },
 }
 
-/// Pluggable on-device 256-dim speaker embedder (e.g. local WeSpeaker INT8 ONNX
-/// on Windows/Linux). Always strictly offline; returning `None` fails open.
+/// Single-pass dense speaker scan result against an enrolled voiceprint
+/// (whole-clip cosine similarity plus 80 ms sliding-window similarity curve).
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceSpeakerScan {
+    pub whole_similarity: f32,
+    pub step_similarities: Vec<f32>,
+}
+
+/// Pluggable on-device 256-dim speaker embedder (`ore_speaker.c`). Always
+/// strictly offline; returning `None` fails open cleanly.
 pub trait VoiceEmbedder: Send + Sync {
     /// True when the local speaker model and inference runtime are ready.
     fn is_available(&self) -> bool;
@@ -213,6 +221,14 @@ pub trait VoiceEmbedder: Send + Sync {
     /// Extracts one L2-normalized 256-dim speaker embedding from 16 kHz mono
     /// PCM samples (`[-1, 1]`) without altering input audio.
     fn embed(&self, samples: &[f32]) -> Option<Vec<f32>>;
+
+    /// Runs a single-pass variable-length dense scan against `voiceprint`
+    /// (2.0 s sliding-window CMVN, 80 ms step curve). Returns `None` when the
+    /// backend only provides isolated embeddings, causing callers to fall back
+    /// cleanly to whole-take gating.
+    fn scan(&self, _samples: &[f32], _voiceprint: &[f32]) -> Option<VoiceSpeakerScan> {
+        None
+    }
 
     /// Computes whole-clip and max active 2.0 s sub-window cosine similarity
     /// against `voiceprint`. Matches `CoreMLSpeakerDiarizer.voiceSimilarity`.

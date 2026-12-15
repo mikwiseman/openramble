@@ -48,6 +48,30 @@ final class VoiceLockiOSTests: XCTestCase {
                 guard let emb = embed(samples) else { return nil }
                 let sim = SpeakerClustering.cosineSimilarity(emb, voiceprint)
                 return (whole: sim, maxSubWindow: sim)
+            },
+            voiceScan: { samples, voiceprint in
+                let step = 1_280 // 80 ms
+                guard samples.count >= step else { return nil }
+                let nSteps = samples.count / step
+                var curve: [Float] = []
+                curve.reserveCapacity(nSteps)
+                var sum: Float = 0
+                for t in 0..<nSteps {
+                    let slice = Array(samples[(t * step)..<((t + 1) * step)])
+                    var crossings = 0
+                    for i in 1..<slice.count where (slice[i - 1] >= 0) != (slice[i] >= 0) {
+                        crossings += 1
+                    }
+                    let estHz = (Double(crossings) / 2.0) / (Double(slice.count) / 16_000.0)
+                    let emb = Self.unitVector(dominant: estHz < 220.0 ? 0 : 1)
+                    let sim = SpeakerClustering.cosineSimilarity(emb, voiceprint)
+                    curve.append(sim)
+                    sum += sim
+                }
+                return VoiceLockSpeakerScan(
+                    wholeSimilarity: sum / Float(nSteps),
+                    stepSimilarities: curve
+                )
             }
         )
     }
