@@ -12,7 +12,9 @@
 #ifndef ORE_SPEAKER_H
 #define ORE_SPEAKER_H
 
+#ifndef ORE_H
 #include "ore.h"
+#endif
 
 #include <stddef.h>
 #include <stdint.h>
