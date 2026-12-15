@@ -75,9 +75,7 @@ pub fn resample(samples: &[f32], from_rate: u32) -> Result<Vec<f32>, ResampleErr
     while position < samples.len() {
         let end = (position + CHUNK).min(samples.len());
         let mut chunk = samples[position..end].to_vec();
-        // The final chunk is padded so the resampler sees the fixed size it was
-        // built for. The tail is silence, which costs a few milliseconds of
-        // nothing at the end rather than truncating the last word.
+        // The resampler requires a full chunk even for a partial last input.
         chunk.resize(CHUNK, 0.0);
         let processed = resampler
             .process(&[chunk], None)
@@ -86,9 +84,20 @@ pub fn resample(samples: &[f32], from_rate: u32) -> Result<Vec<f32>, ResampleErr
         position = end;
     }
 
-    // Trim the tail the padding produced, so the result is the true length.
+    // A full or nearly full final chunk can leave real audio in the filter.
+    // Drain it only when the padding above did not already do so.
     let expected = (samples.len() as f64 * ratio).round() as usize;
-    output.truncate(expected.min(output.len()));
+    if output.len() < expected {
+        let delayed = resampler
+            .process_partial::<&[f32]>(None, None)
+            .map_err(|error| ResampleError::Process(error.to_string()))?;
+        let missing = expected - output.len();
+        let tail = delayed[0].get(..missing).ok_or_else(|| {
+            ResampleError::Process("the resampler returned too few frames".into())
+        })?;
+        output.extend_from_slice(tail);
+    }
+    output.truncate(expected);
     Ok(output)
 }
 
@@ -116,6 +125,19 @@ mod tests {
         // One second in, one second out.
         let difference = (converted.len() as i64 - 16_000).abs();
         assert!(difference < 50, "got {} samples", converted.len());
+    }
+
+    #[test]
+    fn a_full_final_chunk_keeps_the_last_impulse() {
+        let mut input = vec![0.0; 96 * CHUNK];
+        *input.last_mut().unwrap() = 0.5;
+        let expected = input.len() / 3;
+        let actual = resample(&input, 48_000).unwrap();
+        input.resize(input.len() + CHUNK, 0.0);
+        let extended = resample(&input, 48_000).unwrap();
+        assert!(extended[expected - 1].abs() > 0.0);
+        assert_eq!(actual.len(), expected);
+        assert!(actual.as_slice() == &extended[..expected]);
     }
 
     #[test]
