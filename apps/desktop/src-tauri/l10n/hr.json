@@ -62,9 +62,9 @@
   "voice.progress": "{received} od {total}",
   "voice.stalled": "Čeka se mreža",
   "voice.stalledProgress": "{progress}, čeka se mreža",
-  "voice.ready": "OpenRamble Voice v3 je spreman.",
+  "voice.ready": "OpenRamble Voice v4 je spreman.",
   "voice.downloading": "Preuzima se OpenRamble Voice.",
-  "voice.previousReady": "Voice v2 je spreman. Možete diktirati dok se preuzima Voice v3.",
+  "voice.previousReady": "Voice v3 je spreman. Možete diktirati dok se preuzima Voice v4.",
   "voice.missing": "OpenRamble Voice još nije instaliran.",
   "voice.damaged": "Instalirani model govora ne može se koristiti ({reason}). Ponovno preuzimanje to će riješiti.",
 

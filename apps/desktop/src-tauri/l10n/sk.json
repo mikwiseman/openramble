@@ -62,9 +62,9 @@
   "voice.progress": "{received} z {total}",
   "voice.stalled": "Čaká sa na sieť",
   "voice.stalledProgress": "{progress}, čaká sa na sieť",
-  "voice.ready": "OpenRamble Voice v3 je pripravený.",
+  "voice.ready": "OpenRamble Voice v4 je pripravený.",
   "voice.downloading": "Sťahuje sa OpenRamble Voice.",
-  "voice.previousReady": "Voice v2 je pripravený. Kým sa sťahuje Voice v3, môžete diktovať.",
+  "voice.previousReady": "Voice v3 je pripravený. Kým sa sťahuje Voice v4, môžete diktovať.",
   "voice.missing": "OpenRamble Voice ešte nie je nainštalovaný.",
   "voice.damaged": "Nainštalovaný rečový model sa nedá použiť ({reason}). Ak ho stiahnete znova, problém sa vyrieši.",
 

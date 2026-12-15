@@ -13,14 +13,14 @@ class ModelManifestTest {
     @Test
     fun parsesShippingManifestAndPrefersHuggingFace() {
         val manifest = ModelManifest.parse(shippingJson)
-        assertEquals("openramble-voice-v3-gguf", manifest.modelID)
-        assertEquals("OpenRamble Voice v3", manifest.displayName)
+        assertEquals("openramble-voice-v4-gguf", manifest.modelID)
+        assertEquals("OpenRamble Voice v4", manifest.displayName)
         assertEquals(486280128L, manifest.totalBytes)
 
         val urls = manifest.urlsFor(manifest.primaryFile)
         assertEquals(2, urls.size)
-        assertTrue(urls[0].startsWith("https://huggingface.co/mikwiseman/openramble-voice-v3-gguf/resolve/"))
-        assertTrue(urls[1].startsWith("https://github.com/mikwiseman/openramble/releases/download/"))
+        assertTrue(urls[0].startsWith("https://huggingface.co/mikwiseman/openramble-voice-v4-gguf/resolve/"))
+        assertTrue(urls[1].startsWith("https://github.com/mikwiseman/openramble/releases/download/models-0bbac554/"))
     }
 
     @Test
@@ -28,7 +28,7 @@ class ModelManifestTest {
         assertFalse(ModelManifest.isSafeRelativePath("../secret.gguf"))
         assertFalse(ModelManifest.isSafeRelativePath("/etc/passwd"))
         assertFalse(ModelManifest.isSafeRelativePath("a\\b.gguf"))
-        assertTrue(ModelManifest.isSafeRelativePath("openramble-voice-v3-Q4_K_M.gguf"))
+        assertTrue(ModelManifest.isSafeRelativePath("openramble-voice-v4-Q4_K_M.gguf"))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -42,7 +42,7 @@ class ModelManifestTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun refusesEscapingPath() {
-        val broken = shippingJson.replace("openramble-voice-v3-Q4_K_M.gguf", "../../evil.gguf")
+        val broken = shippingJson.replace("openramble-voice-v4-Q4_K_M.gguf", "../../evil.gguf")
         ModelManifest.parse(broken)
     }
 }

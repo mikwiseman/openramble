@@ -53,13 +53,13 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertTrue(state.isEngineReady)
         XCTAssertNil(state.upgradeState)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v3") }, "only Voice v3 was loaded: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v4") }, "only Voice v4 was loaded: \(loaded)")
 
         let previous = try harness.previousModelDirectory()
         for _ in 0..<500 where FileManager.default.fileExists(atPath: previous.path) {
             try await Task.sleep(for: .milliseconds(2))
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v3 loads")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v4 loads")
     }
 
     func testTheOldModelServesWhileUltraIsOnOfferAndIsKeptUntilThen() async throws {
@@ -74,7 +74,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
         XCTAssertTrue(state.isEngineReady)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v2") }, "Voice v2 serves until Voice v3 is ready: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v3") }, "Voice v3 serves until Voice v4 is ready: \(loaded)")
         XCTAssertTrue(FileManager.default.fileExists(atPath: try harness.previousModelDirectory().path))
     }
 
@@ -124,8 +124,10 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
-    func testPreHuggingFaceVoiceV3StaysReadyWithoutRedownloadOrUpgradePrompt() async throws {
-        try harness.installEquivalentModelMarker()
+    func testVoiceV4HasNoLegacyEquivalentPackagingAndHonorsVoiceV3UntilUpgraded() async throws {
+        XCTAssertNil(try ModelManifest.bundledEquivalentCurrent())
+
+        try harness.installPreviousModelMarker()
         let engine = DirectoryRecordingEngine()
         harness.warmUpEngine = engine
         let state = harness.makeState()
@@ -135,22 +137,19 @@ final class ModelUpgradeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(2))
         }
 
-        XCTAssertTrue(state.modelState.isReady, "existing Voice v3 stays ready without re-downloading")
-        XCTAssertNil(state.upgradeState, "identical weights must not prompt an upgrade")
-        XCTAssertFalse(state.isUsingPreviousModel)
+        XCTAssertTrue(state.modelState.isReady, "existing Voice v3 stays ready while Voice v4 is offered")
+        XCTAssertEqual(state.upgradeState, .notInstalled)
+        XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertEqual(state.activeModelName, "OpenRamble Voice v3")
+        XCTAssertEqual(state.availableUpgradeName, "OpenRamble Voice v4")
         let loaded = engine.loadedDirectories
         XCTAssertTrue(
-            loaded.allSatisfy { $0.path.contains("08b5323757a4626772606265d04564639a031084") },
-            "engine should load the already-verified Voice v3 copy: \(loaded)"
+            loaded.allSatisfy {
+                $0.path.contains("openramble-voice-v3-gguf") &&
+                    $0.path.contains("9015ceba6c82d1963692cb0c86e3eed13a3c0592")
+            },
+            "engine should load the installed Voice v3 copy: \(loaded)"
         )
-
-        state.deleteModel()
-        for _ in 0..<500 where state.modelState != .notInstalled {
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        XCTAssertEqual(state.modelState, .notInstalled)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: try harness.equivalentModelDirectory().path))
     }
 
     func testTheUpgradeCardSaysDictationKeepsWorking() {

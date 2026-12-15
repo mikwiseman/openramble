@@ -66,7 +66,7 @@ test("setup asks one thing at a time: the microphone, then the key, then the spe
   assert.equal(currentTask(fresh()), "model");
   assert.equal(currentTask(downloading()), "model");
   assert.equal(currentTask(ready()), null);
-  // Voice v2 still dictates while v3 downloads: nothing waits for it.
+  // Voice v3 still dictates while v4 downloads: nothing waits for it.
   assert.equal(currentTask(fresh({ model: { previousReady: true, downloading: true } })), null);
 });
 
@@ -112,7 +112,7 @@ test("the welcome's button starts the download, which then runs under the next s
   assert.equal(downloadsOnStart(fresh({ model: { downloadBytes: 0 } })), false);
   assert.equal(downloadsOnStart(downloading()), false);
   assert.equal(downloadsOnStart(ready()), false);
-  // Voice v2 in place and v3 on offer: the welcome fetches v3.
+  // Voice v3 in place and v4 on offer: the welcome fetches v4.
   assert.equal(downloadsOnStart(fresh({ model: { previousReady: true } })), true);
 });
 

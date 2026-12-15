@@ -62,9 +62,9 @@
   "voice.progress": "{received} od {total}",
   "voice.stalled": "Čakanje na povezavo",
   "voice.stalledProgress": "{progress}, čakanje na povezavo",
-  "voice.ready": "OpenRamble Voice v3 je pripravljen.",
+  "voice.ready": "OpenRamble Voice v4 je pripravljen.",
   "voice.downloading": "OpenRamble Voice se prenaša.",
-  "voice.previousReady": "Voice v2 je pripravljen. Med prenosom Voice v3 lahko že narekujete.",
+  "voice.previousReady": "Voice v3 je pripravljen. Med prenosom Voice v4 lahko že narekujete.",
   "voice.missing": "OpenRamble Voice še ni nameščen.",
   "voice.damaged": "Nameščenega govornega modela ni mogoče uporabiti ({reason}). Ponovni prenos bo to odpravil.",
 

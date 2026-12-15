@@ -66,9 +66,9 @@
   "voice.progress": "Download progress: {received} of {total}, for example 211 of 639 MB.",
   "voice.stalled": "Beside the progress bar when no data has arrived for ten seconds.",
   "voice.stalledProgress": "Screen-reader text of the stalled progress bar. {progress} is the voice.progress text.",
-  "voice.ready": "State of the speech model. OpenRamble Voice v3 is a name: keep it.",
+  "voice.ready": "State of the speech model. OpenRamble Voice v4 is a name: keep it.",
   "voice.downloading": "State of the speech model while it downloads.",
-  "voice.previousReady": "Voice v2 and Voice v3 are versions of the speech model OpenRamble Voice; keep the names.",
+  "voice.previousReady": "Voice v3 and Voice v4 are versions of the speech model OpenRamble Voice; keep the names.",
   "voice.missing": "State of the speech model on a first run. It is not an error.",
   "voice.damaged": "{reason} is a short technical reason in English.",
 

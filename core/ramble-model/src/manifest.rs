@@ -218,10 +218,10 @@ mod tests {
     #[test]
     fn the_shipping_manifest_parses() {
         let manifest = Manifest::parse(SHIPPING).expect("shipping manifest must parse");
-        assert_eq!(manifest.model_id, "openramble-voice-v3-gguf");
+        assert_eq!(manifest.model_id, "openramble-voice-v4-gguf");
         assert_eq!(
             manifest.revision,
-            "9015ceba6c82d1963692cb0c86e3eed13a3c0592"
+            "abd567b58ae302fde9ca2a1d04126d834c52744c"
         );
         assert_eq!(manifest.files.len(), 1);
         assert_eq!(manifest.total_byte_count(), 486_280_128);
@@ -245,9 +245,9 @@ mod tests {
         assert!(sources[0].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[0]
             .url(file)
-            .contains("9015ceba6c82d1963692cb0c86e3eed13a3c0592"));
+            .contains("abd567b58ae302fde9ca2a1d04126d834c52744c"));
         assert!(sources[1].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-ef6e64d5/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-0bbac554/"
         ));
         assert_eq!(sources[0].host(), "huggingface.co");
         assert_eq!(sources[1].host(), "github.com");
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn an_escaping_path_is_refused_at_parse_time_not_only_on_disk() {
         let json = SHIPPING.replace(
-            "openramble-voice-v3-Q4_K_M.gguf",
+            "openramble-voice-v4-Q4_K_M.gguf",
             "../../../../etc/authorized_keys",
         );
         assert!(matches!(

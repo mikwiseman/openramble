@@ -66,8 +66,8 @@ final class ModelSetupTests: XCTestCase {
     func testTheAppShipsTheManifestTheMacShips() throws {
         let manifest = try ModelManifest.bundled()
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
-        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v3-Q4_K_M.gguf"])
-        XCTAssertEqual(ModelSetup.standard().modelName, "OpenRamble Voice v3")
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v4-Q4_K_M.gguf"])
+        XCTAssertEqual(ModelSetup.standard().modelName, "OpenRamble Voice v4")
         XCTAssertEqual(ModelSetup.standard().byteCount, 486_280_128)
     }
 }
