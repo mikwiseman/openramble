@@ -19,6 +19,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -45,6 +46,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 
 /**
  * OpenRamble Voice Keyboard: offline dictation directly into any Android app.
@@ -57,6 +59,9 @@ class OpenRambleImeService : InputMethodService() {
     private var stateJob: Job? = null
     private var stripModeSnippets = false
     private var lastInsertedCount = 0
+
+    private val editor = ImeEditorSession<InputConnection>()
+    private var recordingEditor: WeakReference<InputConnection>? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var backspaceRepeater: Runnable? = null
@@ -341,8 +346,14 @@ class OpenRambleImeService : InputMethodService() {
         return outer
     }
 
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        if (restarting) editor.current(currentInputConnection) else editor.finish()
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        editor.start(currentInputConnection, restarting)
         // The language may have been changed in the app since the keys were drawn.
         if (AppLanguage.current(this) != builtInLanguage) {
             setInputView(onCreateInputView())
@@ -352,7 +363,23 @@ class OpenRambleImeService : InputMethodService() {
         rebuildChips(ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light))
     }
 
+    override fun onFinishInputView(finishingInput: Boolean) {
+        editor.finish()
+        super.onFinishInputView(finishingInput)
+    }
+
+    override fun onFinishInput() {
+        editor.finish()
+        super.onFinishInput()
+    }
+
+    override fun onUnbindInput() {
+        editor.finish()
+        super.onUnbindInput()
+    }
+
     override fun onDestroy() {
+        editor.finish()
         backspaceRepeater?.let { handler.removeCallbacks(it) }
         stateJob?.cancel()
         serviceScope.cancel()
@@ -373,22 +400,31 @@ class OpenRambleImeService : InputMethodService() {
         }
 
         if (c.dictation.ui.value.isRecording) {
+            var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
+            recordingEditor = null
+            val service = WeakReference(this)
             c.dictation.stopAndTranscribe { written ->
-                if (written.isNotBlank()) {
-                    insertText(written)
+                val once = target
+                target = null
+                if (once != null && written.isNotBlank()) {
+                    service.get()?.insertText(written, once)
                 }
             }
         } else {
-            c.dictation.startRecording(forIme = true)
+            val target = editor.current(currentInputConnection)
+            recordingEditor = if (c.dictation.startRecording(forIme = true)) target else null
         }
     }
 
-    private fun insertText(text: String) {
-        val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-        val needsSpace = before.isNotEmpty() && !before.last().isWhitespace()
+    private fun insertText(text: String, target: WeakReference<InputConnection>? = null) {
+        val ic = currentInputConnection
+        val active = editor.current(ic)
+        if (ic == null || (target != null && target !== active)) return
+        val needsSpace = ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWhitespace() == false
         val payload = if (needsSpace) " $text" else text
-        ic.commitText(payload, 1)
+        if (target != null && target !== editor.current(currentInputConnection)) return
+        if (!ic.commitText(payload, 1)) return
+        if (target != null && target !== editor.current(currentInputConnection)) return
         lastInsertedCount = payload.length
         undoButton?.visibility = View.VISIBLE
     }
