@@ -187,4 +187,6 @@ int          ore_session_threads(const ore_session * session);
 }
 #endif
 
+#include "ore_speaker.h"
+
 #endif  // ORE_H

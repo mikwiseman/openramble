@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Runātāju noteikšanu neizdevās lejupielādēt";
 "Dictation keeps working without it." = "Diktēšana darbojas arī bez tās.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Vispirms pabeidziet OpenRamble Voice lejupielādi sadaļā Iestatījumi → Iestatīšana (runātāju pakotne, 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Runātāju noteikšanai izmanto pyannote segmentation (MIT) un WeSpeaker ResNet34 (Apache 2.0), CoreML konvertēšana: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Runātāju noteikšanai izmanto pyannote segmentation (MIT) un WeSpeaker ResNet34 (CC BY 4.0), CoreML konvertēšana: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Šī nav OpenRamble vārdnīcas sinhronizācijas saite.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Šai vārdnīcas saitei vajadzīga jaunāka OpenRamble versija (formāts %@).";
 "The dictionary sync link couldn't be read." = "Vārdnīcas sinhronizācijas saiti neizdevās nolasīt.";

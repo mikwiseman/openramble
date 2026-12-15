@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Stažení rozlišení mluvčích se nezdařilo";
 "Dictation keeps working without it." = "Diktování funguje i bez něj.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Nejdřív dokončete stahování OpenRamble Voice v Nastavení → Příprava (balíček pro rozlišení mluvčích, 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Rozlišení mluvčích používá pyannote segmentation (MIT) a WeSpeaker ResNet34 (Apache 2.0), převod do CoreML: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Rozlišení mluvčích používá pyannote segmentation (MIT) a WeSpeaker ResNet34 (CC BY 4.0), převod do CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Tento odkaz není odkaz pro synchronizaci slovníku OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Tento odkaz na slovník vyžaduje novější verzi OpenRamble (formát %@).";
 "The dictionary sync link couldn't be read." = "Odkaz pro synchronizaci slovníku se nepodařilo přečíst.";

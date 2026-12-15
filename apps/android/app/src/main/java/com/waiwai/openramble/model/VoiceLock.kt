@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.Instant
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
@@ -88,6 +89,50 @@ data class VoiceSimilarity(
     val whole: Float,
     val maxSubWindow: Float,
 )
+
+/** Pure word timing interval (in seconds from take start) for Viterbi filtering. */
+data class VoiceLockTimedWord(
+    val startSeconds: Double,
+    val endSeconds: Double,
+)
+
+/** Configuration for single-pass dense-curve 2-state Viterbi word filtering. */
+data class VoiceLockWordFilterConfig(
+    val stepSeconds: Double = DEFAULT_STEP_SECONDS,
+    val tdtOnsetCapSeconds: Double = DEFAULT_TDT_ONSET_CAP_SECONDS,
+    val loThreshold: Float = DEFAULT_LO_THRESHOLD,
+    val hiOwnerThreshold: Float = DEFAULT_HI_OWNER_THRESHOLD,
+    val strangerValleyThreshold: Float = DEFAULT_STRANGER_VALLEY_THRESHOLD,
+    val wholeThreshold: Float = DEFAULT_WHOLE_THRESHOLD,
+    val switchPenalty: Float = DEFAULT_SWITCH_PENALTY,
+    val pauseGapSeconds: Double = DEFAULT_PAUSE_GAP_SECONDS,
+    val tdtStretchedSpanSeconds: Double = DEFAULT_TDT_STRETCHED_SPAN_SECONDS,
+    val pausePenaltyScale: Float = DEFAULT_PAUSE_PENALTY_SCALE,
+    val minWordDurationSeconds: Double = DEFAULT_MIN_WORD_DURATION_SECONDS,
+    val maxWordDurationSeconds: Double = DEFAULT_MAX_WORD_DURATION_SECONDS,
+) {
+    companion object {
+        const val DEFAULT_STEP_SECONDS = 0.08
+        const val DEFAULT_TDT_ONSET_CAP_SECONDS = 0.48
+        const val DEFAULT_LO_THRESHOLD = 0.35f
+        const val DEFAULT_HI_OWNER_THRESHOLD = 0.55f
+        const val DEFAULT_STRANGER_VALLEY_THRESHOLD = 0.30f
+        const val DEFAULT_WHOLE_THRESHOLD = 0.25f
+        const val DEFAULT_SWITCH_PENALTY = 0.10f
+        const val DEFAULT_PAUSE_GAP_SECONDS = 0.30
+        const val DEFAULT_TDT_STRETCHED_SPAN_SECONDS = 0.85
+        const val DEFAULT_PAUSE_PENALTY_SCALE = 0.15f
+        const val DEFAULT_MIN_WORD_DURATION_SECONDS = 0.15
+        const val DEFAULT_MAX_WORD_DURATION_SECONDS = 0.50
+    }
+}
+
+/** Outcome of pure per-word Voice Lock filtering. */
+sealed interface VoiceLockWordFilterResult {
+    data class PassThrough(val reason: VoiceLockKeepReason) : VoiceLockWordFilterResult
+    data class SuppressAll(val score: Float) : VoiceLockWordFilterResult
+    data class KeepSubset(val keptIndices: List<Int>) : VoiceLockWordFilterResult
+}
 
 /**
  * Pluggable local 256-dim speaker embedder (WeSpeaker ResNet34 interface).
@@ -252,15 +297,22 @@ data class VoiceLockGate(
     val whisperFlatnessFloor: Double = DEFAULT_WHISPER_FLATNESS_FLOOR,
     val minEnrollmentVoicedSeconds: Double = DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS,
     val minEnrollmentRMSDBFS: Double = DEFAULT_MIN_ENROLLMENT_RMS_DBFS,
-    val minEnrollmentVoicingRatio: Double = DEFAULT_MIN_ENROLLMENT_VOICING_RATIO,
+    val maxEnrollmentSpectralFlatness: Double = DEFAULT_MAX_ENROLLMENT_SPECTRAL_FLATNESS,
+    val minEnrollmentConsistency: Float = DEFAULT_MIN_ENROLLMENT_CONSISTENCY,
 ) {
-    fun isCleanEnrollmentCandidate(stats: VoiceLockAudioStats): Boolean =
-        stats.voicedSeconds.isFinite() &&
+    fun isCleanEnrollmentCandidate(stats: VoiceLockAudioStats): Boolean {
+        val isWhisper = stats.voicingRatio.isFinite() &&
+            stats.spectralFlatness.isFinite() &&
+            stats.voicingRatio < whisperVoicingCeiling &&
+            stats.spectralFlatness > whisperFlatnessFloor
+        return stats.voicedSeconds.isFinite() &&
             stats.rmsDBFS.isFinite() &&
-            stats.voicingRatio.isFinite() &&
+            stats.spectralFlatness.isFinite() &&
             stats.voicedSeconds >= minEnrollmentVoicedSeconds &&
             stats.rmsDBFS >= minEnrollmentRMSDBFS &&
-            stats.voicingRatio >= minEnrollmentVoicingRatio
+            stats.spectralFlatness <= maxEnrollmentSpectralFlatness &&
+            !isWhisper
+    }
 
     fun enroll(
         profile: VoiceLockProfile?,
@@ -281,6 +333,10 @@ data class VoiceLockGate(
         ) {
             if (profile.isReady(requiredEnrolledSeconds)) {
                 return profile
+            }
+            val consistency = VoiceLockMath.cosineSimilarity(profile.embedding.toFloatArray(), normalized)
+            if (!consistency.isFinite() || consistency < minEnrollmentConsistency) {
+                return null
             }
             val prevWeight = max(0.1, profile.enrolledSeconds).toFloat()
             val newWeight = max(0.1, stats.voicedSeconds).toFloat()
@@ -356,6 +412,138 @@ data class VoiceLockGate(
         }
     }
 
+    /**
+     * Pure 2-state Viterbi per-word speaker filter over a single-pass dense
+     * speaker similarity curve (80 ms steps, 2.0 s sliding-window CMVN).
+     * Exact parity with Rust `ramble_core::voice_lock` and Swift `DictationCore`.
+     */
+    fun viterbiFilterWords(
+        enabled: Boolean,
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        profile: VoiceLockProfile?,
+        words: List<VoiceLockTimedWord>,
+        wholeSimilarity: Float?,
+        stepSimilarities: FloatArray?,
+        config: VoiceLockWordFilterConfig = VoiceLockWordFilterConfig(),
+    ): VoiceLockWordFilterResult {
+        if (!enabled) {
+            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.PROFILE_NOT_READY)
+        }
+        precheckFailOpen(stats, activeDeviceUID, profile)?.let { reason ->
+            return VoiceLockWordFilterResult.PassThrough(reason)
+        }
+        val wholeSim = wholeSimilarity?.takeIf { it.isFinite() }
+            ?: return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+        val curve = stepSimilarities?.takeIf { it.isNotEmpty() && it.all { v -> v.isFinite() } }
+            ?: return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+        if (words.isEmpty() ||
+            !config.stepSeconds.isFinite() || config.stepSeconds <= 0.0 ||
+            !config.tdtOnsetCapSeconds.isFinite() || config.tdtOnsetCapSeconds <= 0.0
+        ) {
+            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+        }
+
+        val nSteps = curve.size
+        val wordScores = FloatArray(words.size)
+        for (i in words.indices) {
+            val w = words[i]
+            if (!w.startSeconds.isFinite() || !w.endSeconds.isFinite() ||
+                w.startSeconds < 0.0 || w.endSeconds < w.startSeconds
+            ) {
+                return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
+            }
+            val t0 = w.startSeconds
+            val t1 = min(w.endSeconds, t0 + config.tdtOnsetCapSeconds)
+            val lo = floor(t0 / config.stepSeconds).coerceIn(0.0, (nSteps - 1).toDouble()).toInt()
+            val hi = ceil(t1 / config.stepSeconds).coerceIn((lo + 1).toDouble(), nSteps.toDouble()).toInt()
+            var sum = 0.0
+            for (idx in lo until hi) sum += curve[idx].toDouble()
+            wordScores[i] = (sum / (hi - lo).toDouble()).toFloat()
+        }
+
+        var maxW = Float.NEGATIVE_INFINITY
+        var minW = Float.POSITIVE_INFINITY
+        for (s in wordScores) {
+            if (s > maxW) maxW = s
+            if (s < minW) minW = s
+        }
+        val bestWhole = max(wholeSim, maxW)
+
+        if (bestWhole < config.wholeThreshold) {
+            return VoiceLockWordFilterResult.SuppressAll(bestWhole)
+        }
+        if (bestWhole < config.hiOwnerThreshold || minW >= config.strangerValleyThreshold) {
+            return VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SPEAKER_MATCHED)
+        }
+
+        val n = words.size
+        val dp0 = DoubleArray(n)
+        val dp1 = DoubleArray(n)
+        val bt0 = IntArray(n)
+        val bt1 = IntArray(n)
+
+        val loTh = config.loThreshold.toDouble()
+        val basePen = config.switchPenalty.toDouble()
+        val pauseScale = config.pausePenaltyScale.toDouble()
+
+        for (i in 0 until n) {
+            val dur = (words[i].endSeconds - words[i].startSeconds).coerceIn(
+                config.minWordDurationSeconds,
+                config.maxWordDurationSeconds,
+            )
+            val e1 = (wordScores[i].toDouble() - loTh) * dur
+            val e0 = -e1
+            if (i == 0) {
+                dp0[0] = e0
+                dp1[0] = e1
+                bt0[0] = 0
+                bt1[0] = 1
+            } else {
+                val gap = words[i].startSeconds - words[i - 1].endSeconds
+                val prevSpan = words[i - 1].endSeconds - words[i - 1].startSeconds
+                val hasPause = gap >= config.pauseGapSeconds || prevSpan >= config.tdtStretchedSpanSeconds
+                val pen = basePen * if (hasPause) pauseScale else 1.0
+
+                val from0To0 = dp0[i - 1]
+                val from1To0 = dp1[i - 1] - pen
+                if (from0To0 >= from1To0) {
+                    dp0[i] = from0To0 + e0
+                    bt0[i] = 0
+                } else {
+                    dp0[i] = from1To0 + e0
+                    bt0[i] = 1
+                }
+
+                val from1To1 = dp1[i - 1]
+                val from0To1 = dp0[i - 1] - pen
+                if (from1To1 >= from0To1) {
+                    dp1[i] = from1To1 + e1
+                    bt1[i] = 1
+                } else {
+                    dp1[i] = from0To1 + e1
+                    bt1[i] = 0
+                }
+            }
+        }
+
+        val state = IntArray(n)
+        state[n - 1] = if (dp1[n - 1] >= dp0[n - 1]) 1 else 0
+        for (i in n - 2 downTo 0) {
+            state[i] = if (state[i + 1] == 1) bt1[i + 1] else bt0[i + 1]
+        }
+
+        val kept = ArrayList<Int>(n)
+        for (i in 0 until n) {
+            if (state[i] == 1) kept.add(i)
+        }
+        return when {
+            kept.isEmpty() -> VoiceLockWordFilterResult.SuppressAll(bestWhole)
+            kept.size == n -> VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SPEAKER_MATCHED)
+            else -> VoiceLockWordFilterResult.KeepSubset(kept)
+        }
+    }
+
     companion object {
         const val EMBEDDING_DIMENSION = 256
         const val DEFAULT_THETA = 0.20f
@@ -366,7 +554,8 @@ data class VoiceLockGate(
         const val DEFAULT_WHISPER_FLATNESS_FLOOR = 0.22
         const val DEFAULT_MIN_ENROLLMENT_VOICED_SECONDS = 1.5
         const val DEFAULT_MIN_ENROLLMENT_RMS_DBFS = -48.0
-        const val DEFAULT_MIN_ENROLLMENT_VOICING_RATIO = 4.0
+        const val DEFAULT_MAX_ENROLLMENT_SPECTRAL_FLATNESS = 0.25
+        const val DEFAULT_MIN_ENROLLMENT_CONSISTENCY = 0.40f
         const val SAMPLE_RATE = 16_000
         const val MINIMUM_VOICE_EMBEDDING_SAMPLES = 5_600
 

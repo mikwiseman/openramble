@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Puhujien tunnistuksen lataus epäonnistui";
 "Dictation keeps working without it." = "Sanelu toimii ilman sitä.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Lataa ensin OpenRamble Voice loppuun kohdassa Asetukset → Käyttöönotto (puhujapaketti 14 Mt).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Puhujien tunnistus käyttää malleja pyannote segmentation (MIT) ja WeSpeaker ResNet34 (Apache 2.0), CoreML-muunnokset: FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Puhujien tunnistus käyttää malleja pyannote segmentation (MIT) ja WeSpeaker ResNet34 (CC BY 4.0), CoreML-muunnokset: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Tämä ei ole OpenRamble-sanaston synkronointilinkki.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Tämä sanastolinkki vaatii OpenRamblen uudemman version (muoto %@).";
 "The dictionary sync link couldn't be read." = "Sanaston synkronointilinkkiä ei voitu lukea.";

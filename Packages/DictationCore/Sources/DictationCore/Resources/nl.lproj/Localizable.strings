@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Download van sprekerherkenning mislukt";
 "Dictation keeps working without it." = "Dicteren werkt ook zonder.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Rond eerst de download van OpenRamble Voice af in Instellingen → Installatie (14 MB voor sprekerherkenning).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Sprekerherkenning gebruikt pyannote segmentation (MIT) en WeSpeaker ResNet34 (Apache 2.0), CoreML-conversies door FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Sprekerherkenning gebruikt pyannote segmentation (MIT) en WeSpeaker ResNet34 (CC BY 4.0), CoreML-conversies door FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Dit is geen synchronisatielink voor een OpenRamble-woordenboek.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Deze woordenboeklink vereist een nieuwere versie van OpenRamble (formaat %@).";
 "The dictionary sync link couldn't be read." = "Kan de synchronisatielink van het woordenboek niet lezen.";

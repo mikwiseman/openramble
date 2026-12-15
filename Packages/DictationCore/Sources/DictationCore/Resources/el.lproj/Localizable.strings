@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Η λήψη της αναγνώρισης ομιλητών απέτυχε";
 "Dictation keeps working without it." = "Η υπαγόρευση λειτουργεί και χωρίς αυτήν.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Ολοκληρώστε πρώτα τη λήψη του OpenRamble Voice στις Ρυθμίσεις → Εγκατάσταση (πακέτο ομιλητών 14 MB).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Η αναγνώριση ομιλητών χρησιμοποιεί τα pyannote segmentation (MIT) και WeSpeaker ResNet34 (Apache 2.0), με μετατροπές σε CoreML από τη FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Η αναγνώριση ομιλητών χρησιμοποιεί τα pyannote segmentation (MIT) και WeSpeaker ResNet34 (CC BY 4.0), με μετατροπές σε CoreML από τη FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Αυτός ο σύνδεσμος δεν είναι σύνδεσμος συγχρονισμού λεξικού OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Αυτός ο σύνδεσμος λεξικού απαιτεί νεότερη έκδοση του OpenRamble (μορφή %@).";
 "The dictionary sync link couldn't be read." = "Δεν ήταν δυνατή η ανάγνωση του συνδέσμου συγχρονισμού λεξικού.";

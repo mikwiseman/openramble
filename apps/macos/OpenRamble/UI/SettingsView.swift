@@ -1952,7 +1952,7 @@ private struct AboutView: View {
                             Text(L10n.tr("Speech recognition runs on OpenRamble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
                             Text(L10n.tr("OpenRamble Voice v3, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
-                            Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference."))
+                            Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))
                         }
                         .font(.detail)
                         .foregroundStyle(Bauspiel.Palette.grey)

@@ -1,0 +1,99 @@
+// ore_speaker.h - On-device variable-length WeSpeaker ResNet34-LM speaker engine.
+//
+// Reads the exact pinned 7,243,904-byte CoreML weight.bin (verified by SHA-256
+// before any weight is parsed or used) and computes 256-dim L2-normalized
+// speaker embeddings and dense 80 ms sliding-window owner similarity curves
+// with zero external dependencies, zero network access, and bit-deterministic
+// multi-threaded execution via OpenRamble's own SIMD kernels (`ore_kernels`)
+// and thread pool (`ore_threads`).
+//
+// An `ore_speaker` instance is used by one thread at a time (just like
+// `ore_session`). Multiple instances may run concurrently.
+#ifndef ORE_SPEAKER_H
+#define ORE_SPEAKER_H
+
+#ifndef ORE_H
+#include "ore.h"
+#endif
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ORE_SPEAKER_DIM             256
+#define ORE_SPEAKER_WEIGHT_BYTES    7243904
+#define ORE_SPEAKER_SAMPLE_RATE     16000
+#define ORE_SPEAKER_MIN_SAMPLES     5600     /* 0.35 s at 16 kHz */
+#define ORE_SPEAKER_MAX_SAMPLES     1920000  /* 120.0 s at 16 kHz */
+#define ORE_SPEAKER_STEP_SAMPLES    1280     /* 80 ms per ResNet output step */
+#define ORE_SPEAKER_DEFAULT_CMVN    200      /* 2.0 s sliding-window CMVN (10 ms frames) */
+#define ORE_SPEAKER_DEFAULT_WIN     16       /* 1.28 s dense curve window (16 * 80 ms) */
+
+typedef struct ore_speaker ore_speaker;
+
+// Lowercase hex SHA-256 of the pinned WeSpeaker ResNet34-LM weight.bin.
+const char * ore_speaker_expected_sha256(void);
+
+// Verifies byte length, exact SHA-256 digest, and binary block layout of an
+// in-memory `weight.bin` buffer. Returns 1 when valid, 0 otherwise.
+int ore_speaker_validate_bytes(const uint8_t * bytes, size_t n_bytes);
+
+// Opens `weight.bin` from disk (read-only mmap), verifies its SHA-256 and
+// structure, unpacks layer weights, and initializes an internal thread pool
+// (`threads == 0` picks a default capped at 4). Returns NULL on failure and
+// writes a static description to `*error` when non-NULL.
+ore_speaker * ore_speaker_open(const char * path, int threads, const char ** error);
+
+// Same as `ore_speaker_open`, reading from caller-provided bytes. The bytes
+// are only read during this call and need not outlive it.
+ore_speaker * ore_speaker_open_bytes(const uint8_t * bytes, size_t n_bytes, int threads, const char ** error);
+
+void          ore_speaker_close(ore_speaker * spk);
+const char *  ore_speaker_kernels(const ore_speaker * spk);
+int           ore_speaker_threads(const ore_speaker * spk);
+
+// Extracts one 256-dim L2-normalized speaker embedding from variable-length
+// 16 kHz mono PCM (`samples` in `[-1, 1]`, `n_samples` in
+// `[ORE_SPEAKER_MIN_SAMPLES, ORE_SPEAKER_MAX_SAMPLES]`).
+//
+// `cmvn_frames == 0` uses utterance-level CMVN across the clip (isolated
+// scoring with exact 0.000000 cross-clip context invariance). `cmvn_frames > 0`
+// uses centered sliding-window CMVN of that width in 10 ms frames.
+ore_status ore_speaker_embed(
+    ore_speaker * spk,
+    const float * samples,
+    int           n_samples,
+    int           cmvn_frames,
+    float *       out_embedding);
+
+// Runs ONE variable-length ResNet34-LM pass over `samples` using sliding-window
+// CMVN (`cmvn_frames == 0` uses `ORE_SPEAKER_DEFAULT_CMVN = 200`, i.e. 2.0 s;
+// pass `< 0` to force utterance-level CMVN) and scores against `owner_embedding`
+// (256 floats, L2-normalized internally).
+//
+// Outputs:
+// - `*out_whole_sim` (when non-NULL): whole-clip cosine similarity in [-1, 1].
+// - `out_curve[0..*out_n_steps)` (when non-NULL): per-80ms-step cosine
+//   similarity pooled with centered window width `win_steps` (`<= 0` uses
+//   `ORE_SPEAKER_DEFAULT_WIN = 16`, i.e. 1.28 s), up to `max_steps` entries.
+// - `*out_n_steps` (when non-NULL): total ResNet temporal steps `t_out`.
+ore_status ore_speaker_scan(
+    ore_speaker * spk,
+    const float * samples,
+    int           n_samples,
+    const float * owner_embedding,
+    int           cmvn_frames,
+    int           win_steps,
+    float *       out_whole_sim,
+    float *       out_curve,
+    int           max_steps,
+    int *         out_n_steps);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif  // ORE_SPEAKER_H

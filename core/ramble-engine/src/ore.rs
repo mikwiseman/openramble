@@ -19,6 +19,11 @@ struct RawSession {
 }
 
 #[repr(C)]
+struct RawSpeaker {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
 struct RawWord {
     text: *const c_char,
     t0_ms: i64,
@@ -65,6 +70,42 @@ extern "C" {
     fn ore_session_kernels(session: *const RawSession) -> *const c_char;
     fn ore_processor_kernels() -> *const c_char;
     fn ore_session_threads(session: *const RawSession) -> c_int;
+
+    fn ore_speaker_expected_sha256() -> *const c_char;
+    fn ore_speaker_validate_bytes(bytes: *const u8, n_bytes: usize) -> c_int;
+    fn ore_speaker_open(
+        path: *const c_char,
+        threads: c_int,
+        error: *mut *const c_char,
+    ) -> *mut RawSpeaker;
+    fn ore_speaker_open_bytes(
+        bytes: *const u8,
+        n_bytes: usize,
+        threads: c_int,
+        error: *mut *const c_char,
+    ) -> *mut RawSpeaker;
+    fn ore_speaker_close(spk: *mut RawSpeaker);
+    fn ore_speaker_kernels(spk: *const RawSpeaker) -> *const c_char;
+    fn ore_speaker_threads(spk: *const RawSpeaker) -> c_int;
+    fn ore_speaker_embed(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        cmvn_frames: c_int,
+        out_embedding: *mut f32,
+    ) -> c_int;
+    fn ore_speaker_scan(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        owner_embedding: *const f32,
+        cmvn_frames: c_int,
+        win_steps: c_int,
+        out_whole_sim: *mut f32,
+        out_curve: *mut f32,
+        max_steps: c_int,
+        out_n_steps: *mut c_int,
+    ) -> c_int;
 }
 
 /// A word as the engine gives it: untrimmed, with times that may lie outside
@@ -321,6 +362,160 @@ impl Drop for Recognizer {
             ore_session_close(self.session);
             ore_model_close(self.model);
         }
+    }
+}
+
+pub(crate) const SPEAKER_DIM: usize = 256;
+pub(crate) const SPEAKER_STEP_SAMPLES: usize = 1_280;
+pub(crate) const SPEAKER_DEFAULT_CMVN_FRAMES: c_int = 200;
+pub(crate) const SPEAKER_DEFAULT_WIN_STEPS: c_int = 16;
+
+pub(crate) fn speaker_expected_sha256() -> String {
+    // SAFETY: returns a static NUL-terminated hex digest string.
+    unsafe { owned(ore_speaker_expected_sha256()) }
+}
+
+pub(crate) fn speaker_validate_bytes(bytes: &[u8]) -> bool {
+    // SAFETY: `bytes` is readable for `bytes.len()` bytes.
+    unsafe { ore_speaker_validate_bytes(bytes.as_ptr(), bytes.len()) != 0 }
+}
+
+pub(crate) struct RawSpeakerScan {
+    pub whole_similarity: f32,
+    pub step_similarities: Vec<f32>,
+}
+
+pub(crate) struct Speaker {
+    raw: *mut RawSpeaker,
+}
+
+// SAFETY: `ore_speaker` holds no thread-local state; `&mut self` serializes access.
+unsafe impl Send for Speaker {}
+
+impl Speaker {
+    pub(crate) fn open(path: &Path, threads: usize) -> Result<Self, String> {
+        let c_path = c_path(path).ok_or("the speaker model path cannot be passed to the engine")?;
+        let mut error: *const c_char = std::ptr::null();
+        let threads = c_int::try_from(threads).unwrap_or(0);
+        // SAFETY: `c_path` is NUL-terminated and outlives the call; `error` receives a static string.
+        let raw = unsafe { ore_speaker_open(c_path.as_ptr(), threads, &mut error) };
+        if raw.is_null() {
+            // SAFETY: engine leaves a static string or NULL on error.
+            let detail = unsafe { owned(error) };
+            return Err(if detail.is_empty() {
+                "the speaker model file could not be opened".into()
+            } else {
+                detail
+            });
+        }
+        Ok(Self { raw })
+    }
+
+    pub(crate) fn open_bytes(bytes: &[u8], threads: usize) -> Result<Self, String> {
+        let mut error: *const c_char = std::ptr::null();
+        let threads = c_int::try_from(threads).unwrap_or(0);
+        // SAFETY: `bytes` is readable for `bytes.len()` during the call.
+        let raw =
+            unsafe { ore_speaker_open_bytes(bytes.as_ptr(), bytes.len(), threads, &mut error) };
+        if raw.is_null() {
+            // SAFETY: engine leaves a static string or NULL on error.
+            let detail = unsafe { owned(error) };
+            return Err(if detail.is_empty() {
+                "the speaker weights could not be validated".into()
+            } else {
+                detail
+            });
+        }
+        Ok(Self { raw })
+    }
+
+    pub(crate) fn kernels(&self) -> String {
+        // SAFETY: `self.raw` is open; returns a static string.
+        unsafe { owned(ore_speaker_kernels(self.raw)) }
+    }
+
+    pub(crate) fn threads(&self) -> usize {
+        // SAFETY: `self.raw` is open.
+        usize::try_from(unsafe { ore_speaker_threads(self.raw) }).unwrap_or(1)
+    }
+
+    pub(crate) fn embed(
+        &mut self,
+        samples: &[f32],
+        cmvn_frames: c_int,
+    ) -> Result<Vec<f32>, Failure> {
+        let n_samples = c_int::try_from(samples.len())
+            .map_err(|_| Failure::Other("the clip is too long for speaker embedding"))?;
+        let mut out = vec![0.0_f32; SPEAKER_DIM];
+        // SAFETY: `self.raw` is exclusively borrowed; `samples` and `out` are valid for their lengths.
+        let status = unsafe {
+            ore_speaker_embed(
+                self.raw,
+                samples.as_ptr(),
+                n_samples,
+                cmvn_frames,
+                out.as_mut_ptr(),
+            )
+        };
+        match status {
+            ORE_OK => Ok(out),
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for speaker embedding")),
+            _ => Err(Failure::Other("speaker embedding failed")),
+        }
+    }
+
+    pub(crate) fn scan(
+        &mut self,
+        samples: &[f32],
+        owner_embedding: &[f32],
+        cmvn_frames: c_int,
+        win_steps: c_int,
+    ) -> Result<RawSpeakerScan, Failure> {
+        if owner_embedding.len() != SPEAKER_DIM {
+            return Err(Failure::Other("owner embedding must be 256 floats"));
+        }
+        let n_samples = c_int::try_from(samples.len())
+            .map_err(|_| Failure::Other("the clip is too long for speaker scan"))?;
+        let cap = (samples.len() / SPEAKER_STEP_SAMPLES)
+            .saturating_add(8)
+            .max(16);
+        let mut curve = vec![0.0_f32; cap];
+        let mut whole = 0.0_f32;
+        let mut n_steps: c_int = 0;
+        // SAFETY: `self.raw` is exclusively borrowed; buffers are valid for their lengths.
+        let status = unsafe {
+            ore_speaker_scan(
+                self.raw,
+                samples.as_ptr(),
+                n_samples,
+                owner_embedding.as_ptr(),
+                cmvn_frames,
+                win_steps,
+                &mut whole,
+                curve.as_mut_ptr(),
+                c_int::try_from(cap).unwrap_or(c_int::MAX),
+                &mut n_steps,
+            )
+        };
+        match status {
+            ORE_OK => {
+                let len = usize::try_from(n_steps).unwrap_or(0).min(cap);
+                curve.truncate(len);
+                Ok(RawSpeakerScan {
+                    whole_similarity: whole,
+                    step_similarities: curve,
+                })
+            }
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for speaker scan")),
+            _ => Err(Failure::Other("speaker scan failed")),
+        }
+    }
+}
+
+impl Drop for Speaker {
+    fn drop(&mut self) {
+        // SAFETY: opened once and closed once.
+        unsafe { ore_speaker_close(self.raw) };
     }
 }
 

@@ -8,6 +8,7 @@
 // file reader and the mel front end are checked against definitions written
 // out here. Exits nonzero on the first failure.
 #include "../include/ore.h"
+#include "../include/ore_speaker.h"
 #include "../src/ore_gguf.h"
 #include "../src/ore_internal.h"
 #include "../src/ore_kernels.h"
@@ -1306,6 +1307,58 @@ static void test_pure_tone_and_vad_islands(void) {
           n_bridged > 0 ? islands[0].active_samples : -1, n_bridged);
 }
 
+static void test_speaker(void) {
+    // 1. FIPS 180-4 SHA-256 test vectors ("" and "abc").
+    uint8_t digest[32];
+    static const uint8_t want_empty[32] = {
+        0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24,
+        0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55,
+    };
+    static const uint8_t want_abc[32] = {
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
+        0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad,
+    };
+    ore_speaker_sha256((const uint8_t *) "", 0, digest);
+    CHECK(memcmp(digest, want_empty, 32) == 0, "speaker: sha256('') mismatch");
+    ore_speaker_sha256((const uint8_t *) "abc", 3, digest);
+    CHECK(memcmp(digest, want_abc, 32) == 0, "speaker: sha256('abc') mismatch");
+
+    // 2. Pinned digest string + corrupt / truncated weight rejection.
+    CHECK(strlen(ore_speaker_expected_sha256()) == 64, "speaker: expected sha256 hex length != 64");
+    CHECK(ore_speaker_validate_bytes(NULL, 0) == 0, "speaker: NULL bytes must fail validation");
+    uint8_t tiny[64] = { 0 };
+    CHECK(ore_speaker_validate_bytes(tiny, sizeof(tiny)) == 0, "speaker: truncated bytes must fail validation");
+    const char * err = NULL;
+    CHECK(ore_speaker_open_bytes(tiny, sizeof(tiny), 1, &err) == NULL && err != NULL,
+          "speaker: open_bytes on truncated buffer must fail with error");
+
+    // Full-sized all-zero buffer must fail SHA-256 verification before any parsing.
+    uint8_t * bad_full = (uint8_t *) calloc(1, ORE_SPEAKER_WEIGHT_BYTES);
+    CHECK(bad_full != NULL, "speaker: alloc bad_full failed");
+    if (bad_full) {
+        err = NULL;
+        CHECK(ore_speaker_validate_bytes(bad_full, ORE_SPEAKER_WEIGHT_BYTES) == 0,
+              "speaker: zero weight.bin must fail SHA-256 check");
+        CHECK(ore_speaker_open_bytes(bad_full, ORE_SPEAKER_WEIGHT_BYTES, 1, &err) == NULL && err != NULL,
+              "speaker: open_bytes on zero weight.bin must fail");
+        free(bad_full);
+    }
+
+    // 3. SIMD conv_gemm parity across every kernel table supported on this CPU.
+    const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        const ore_kernels * k = ore_kernels_named(names[i]);
+        if (!k) continue;
+        CHECK(ore_speaker_test_conv_gemm(k, 1) == 1, "speaker: conv_gemm failed on %s (1t)", k->name);
+        CHECK(ore_speaker_test_conv_gemm(k, 4) == 1, "speaker: conv_gemm failed on %s (4t)", k->name);
+    }
+
+    // 4. Synthetic variable-length pipeline: -24 dB scale invariance, 0.000000 isolated
+    //    context invariance, dense scan bounds, and 1-thread vs 4-thread bit determinism.
+    CHECK(ore_speaker_test_synthetic_pipeline(1, 4) == 1,
+          "speaker: synthetic variable-length pipeline / determinism test failed");
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -1329,6 +1382,7 @@ int main(int argc, char ** argv) {
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
     test_vad_api();
+    test_speaker();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

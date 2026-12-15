@@ -1,0 +1,1124 @@
+// ore_speaker.c - Variable-length WeSpeaker ResNet34-LM speaker engine.
+//
+// Reads the pinned 7,243,904-byte CoreML `weight.bin` (verified by SHA-256
+// before parsing), runs a 512-point radix-2 FFT mel frontend with utterance or
+// sliding-window CMVN, executes all 36 ResNet34 layers using OpenRamble's own
+// SIMD `ore_kernels->gemm_f32` and `ore_threads` pool (L2-resident spatial
+// slabs, bit-deterministic across thread counts), and computes temporal
+// mean+std statistics pooling followed by `gemv_f32` projection.
+//
+// Plain C11, zero external dependencies, baseline x86-64/ARM64 portable.
+#include "ore_speaker.h"
+#include "ore_internal.h"
+#include "ore_kernels.h"
+#include "ore_threads.h"
+
+#include <stdlib.h>
+
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+enum {
+    SPK_BANDS     = 80,
+    SPK_BINS      = 257,
+    SPK_DIM       = ORE_SPEAKER_DIM,
+    SPK_FC_IN     = 5120,
+    SPK_CONV_N    = 36,
+    SPK_MAX_NIN   = 9 * 256,   /* 2304: widest 3x3 conv input column count */
+    SPK_MAX_OUT   = 256,       /* widest conv output channel count */
+    SPK_SLAB_ROWS = 2 * ORE_FB /* 32 spatial positions per L2-resident slab */
+};
+
+static const int spk_stage_depth[4] = { 3, 4, 6, 3 };
+
+// Pinned SHA-256 of wespeaker_v2.mlmodelc/weights/weight.bin (7,243,904 bytes).
+static const char SPK_EXPECTED_SHA256_HEX[] =
+    "34004f6798d35cad7071e2fdc67e63faaa782f53697e1cb49bcb452cf81ae151";
+
+static const uint8_t SPK_EXPECTED_SHA256[32] = {
+    0x34, 0x00, 0x4f, 0x67, 0x98, 0xd3, 0x5c, 0xad,
+    0x70, 0x71, 0xe2, 0xfd, 0xc6, 0x7e, 0x63, 0xfa,
+    0xaa, 0x78, 0x2f, 0x53, 0x69, 0x7e, 0x1c, 0xb4,
+    0x9b, 0xcb, 0x45, 0x2c, 0xf8, 0x1a, 0xe1, 0x51,
+};
+
+// ---- SHA-256 (FIPS 180-4, zero dependencies) --------------------------------
+
+static const uint32_t sha256_k[64] = {
+    0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu, 0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u,
+    0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u, 0x72be5d74u, 0x80deb1feu, 0x9bdc06a7u, 0xc19bf174u,
+    0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu, 0x2de92c6fu, 0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau,
+    0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u, 0xc6e00bf3u, 0xd5a79147u, 0x06ca6351u, 0x14292967u,
+    0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu, 0x53380d13u, 0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u,
+    0xa2bfe8a1u, 0xa81a664bu, 0xc24b8b70u, 0xc76c51a3u, 0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u,
+    0x19a4c116u, 0x1e376c08u, 0x2748774cu, 0x34b0bcb5u, 0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu, 0x682e6ff3u,
+    0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u, 0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u,
+};
+
+static uint32_t rotr32(uint32_t x, unsigned n) {
+    return (x >> n) | (x << (32u - n));
+}
+
+static void sha256_transform(uint32_t st[8], const uint8_t block[64]) {
+    uint32_t w[64];
+    for (int i = 0; i < 16; ++i) {
+        w[i] = ((uint32_t) block[4 * i] << 24) | ((uint32_t) block[4 * i + 1] << 16) |
+               ((uint32_t) block[4 * i + 2] << 8) | (uint32_t) block[4 * i + 3];
+    }
+    for (int i = 16; i < 64; ++i) {
+        uint32_t s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        uint32_t s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i]        = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    uint32_t a = st[0], b = st[1], c = st[2], d = st[3];
+    uint32_t e = st[4], f = st[5], g = st[6], h = st[7];
+    for (int i = 0; i < 64; ++i) {
+        uint32_t S1  = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+        uint32_t ch  = (e & f) ^ ((~e) & g);
+        uint32_t t1  = h + S1 + ch + sha256_k[i] + w[i];
+        uint32_t S0  = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+        uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+        uint32_t t2  = S0 + maj;
+        h = g; g = f; f = e; e = d + t1;
+        d = c; c = b; b = a; a = t1 + t2;
+    }
+    st[0] += a; st[1] += b; st[2] += c; st[3] += d;
+    st[4] += e; st[5] += f; st[6] += g; st[7] += h;
+}
+
+void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]) {
+    uint32_t st[8] = {
+        0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au,
+        0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u,
+    };
+    size_t off = 0;
+    while (off + 64 <= len) {
+        sha256_transform(st, data + off);
+        off += 64;
+    }
+    uint8_t tail[128];
+    memset(tail, 0, sizeof(tail));
+    size_t rem = len - off;
+    if (rem > 0) memcpy(tail, data + off, rem);
+    tail[rem] = 0x80u;
+    size_t pad_len = (rem < 56) ? 64 : 128;
+    uint64_t bits  = (uint64_t) len * 8u;
+    for (int i = 0; i < 8; ++i) {
+        tail[pad_len - 1 - (size_t) i] = (uint8_t) (bits >> (8 * i));
+    }
+    sha256_transform(st, tail);
+    if (pad_len == 128) sha256_transform(st, tail + 64);
+    for (int i = 0; i < 8; ++i) {
+        out[4 * i]     = (uint8_t) (st[i] >> 24);
+        out[4 * i + 1] = (uint8_t) (st[i] >> 16);
+        out[4 * i + 2] = (uint8_t) (st[i] >> 8);
+        out[4 * i + 3] = (uint8_t) (st[i]);
+    }
+}
+
+static int digest_matches(const uint8_t a[32], const uint8_t b[32]) {
+    uint8_t diff = 0;
+    for (int i = 0; i < 32; ++i) diff |= (uint8_t) (a[i] ^ b[i]);
+    return diff == 0;
+}
+
+// ---- model structures -------------------------------------------------------
+
+typedef struct {
+    int     inputs;
+    int     outputs;
+    int     kernel;
+    float * weight; /* [outputs][kernel * kernel * inputs], row-major for gemm_f32 */
+    float * bias;   /* [outputs] */
+} spk_layer;
+
+struct ore_speaker {
+    const ore_kernels * k;
+    ore_pool *          pool;
+    int                 n_threads;
+
+    float               window[400];
+    float               mel_weight[SPK_BANDS * SPK_BINS];
+    float               mel_bias[SPK_BANDS];
+    float *             fc_weight; /* [SPK_DIM][SPK_FC_IN] */
+    float               fc_bias[SPK_DIM];
+    spk_layer           conv[SPK_CONV_N];
+
+    // Precomputed 512-point radix-2 FFT tables
+    float               fft_cos[256];
+    float               fft_sin[256];
+    int                 bitrev[512];
+
+    // Per-thread L2-resident packed im2col slab: [n_threads][SPK_SLAB_ROWS * SPK_MAX_NIN]
+    // and L1-resident slab output buffer: [n_threads][SPK_SLAB_ROWS * SPK_MAX_OUT]
+    // (safe for in-place ResNet residual addition when dst == skip).
+    float *             slab_xp;
+    float *             slab_y;
+    // Reusable activation planes (grown lazily, freed on close)
+    float *             plane_a;
+    float *             plane_b;
+    size_t              plane_cap; /* floats in plane_b; plane_a holds 2 * plane_cap */
+};
+
+// ---- weight.bin parser (strict offset & header verification) ----------------
+
+static uint32_t rd_u32(const uint8_t * p) {
+    uint32_t x;
+    memcpy(&x, p, 4);
+    return x;
+}
+
+static float rd_f32(const uint8_t * p, size_t idx) {
+    float x;
+    memcpy(&x, p + 4 * idx, 4);
+    return x;
+}
+
+typedef struct {
+    const uint8_t * data;
+    size_t          pos;
+    int             ok;
+} spk_reader;
+
+static const uint8_t * rd_block(spk_reader * r, uint32_t type, uint32_t bytes) {
+    if (!r->ok || r->pos + 64 + (size_t) bytes > ORE_SPEAKER_WEIGHT_BYTES) {
+        r->ok = 0;
+        return NULL;
+    }
+    const uint8_t * h = r->data + r->pos;
+    if (rd_u32(h) != 0xDEADBEEFu || rd_u32(h + 4) != type || rd_u32(h + 8) != bytes ||
+        rd_u32(h + 12) != 0 || rd_u32(h + 16) != (uint32_t) (r->pos + 64) || rd_u32(h + 20) != 0) {
+        r->ok = 0;
+        return NULL;
+    }
+    r->pos += 64 + (((size_t) bytes + 63u) / 64u) * 64u;
+    return h + 64;
+}
+
+static float rd_pal(const uint8_t * data, const uint8_t * lut, size_t i) {
+    return lut ? rd_f32(lut, data[i]) : rd_f32(data, i);
+}
+
+static int parse_conv_layer(spk_reader * r, int inputs, int outputs, int kernel, spk_layer * out, int materialize) {
+    int             area  = kernel * kernel;
+    size_t          count = (size_t) inputs * (size_t) outputs * (size_t) area;
+    const uint8_t * wdata = NULL;
+    const uint8_t * wlut  = NULL;
+    if (count == 288 || count == 2048) {
+        wdata = rd_block(r, 2, (uint32_t) (4 * count));
+    } else {
+        wdata = rd_block(r, 3, (uint32_t) count);
+        wlut  = rd_block(r, 2, 256u * 4u);
+    }
+    const uint8_t * bdata = rd_block(r, 2, (uint32_t) (outputs * 4));
+    if (!r->ok) return 0;
+    if (!materialize) return 1;
+
+    out->inputs  = inputs;
+    out->outputs = outputs;
+    out->kernel  = kernel;
+    out->weight  = (float *) ore_alloc(count * sizeof(float));
+    out->bias    = (float *) ore_alloc((size_t) outputs * sizeof(float));
+    if (!out->weight || !out->bias) return 0;
+
+    for (int o = 0; o < outputs; ++o) out->bias[o] = rd_f32(bdata, (size_t) o);
+
+    // Reorder from CoreML [o][c][k] to GEMM row-major [o][k * inputs + c]
+    // matching im2col column layout `(ky * kernel + kz) * inputs + c`.
+    int n_in = area * inputs;
+    for (int o = 0; o < outputs; ++o) {
+        float * wrow = out->weight + (size_t) o * (size_t) n_in;
+        for (int k = 0; k < area; ++k) {
+            for (int c = 0; c < inputs; ++c) {
+                size_t src_idx = ((size_t) o * (size_t) inputs + (size_t) c) * (size_t) area + (size_t) k;
+                wrow[(size_t) k * (size_t) inputs + (size_t) c] = rd_pal(wdata, wlut, src_idx);
+            }
+        }
+    }
+    return 1;
+}
+
+static int parse_weights(const uint8_t * data, size_t size, ore_speaker * m, int materialize) {
+    if (!data || size != ORE_SPEAKER_WEIGHT_BYTES || sizeof(float) != 4) return 0;
+    if (rd_u32(data) != 117u || rd_u32(data + 4) != 2u) return 0;
+
+    spk_reader r = { data, 64, 1 };
+    const uint8_t * fc_b   = rd_block(&r, 2, 4u * SPK_DIM);
+    const uint8_t * fc_wd  = rd_block(&r, 3, (uint32_t) (SPK_DIM * SPK_FC_IN));
+    const uint8_t * fc_wl  = rd_block(&r, 2, 256u * 4u);
+    const uint8_t * win    = rd_block(&r, 2, 4u * 400u);
+    /* Validate cosine/sine palettized blocks structurally; runtime uses exact 512-pt FFT. */
+    (void) rd_block(&r, 3, 512u * 512u);
+    (void) rd_block(&r, 2, 256u * 4u);
+    (void) rd_block(&r, 3, 512u * 512u);
+    (void) rd_block(&r, 2, 256u * 4u);
+    const uint8_t * mel_wd = rd_block(&r, 3, (uint32_t) (SPK_BANDS * SPK_BINS));
+    const uint8_t * mel_wl = rd_block(&r, 2, 256u * 4u);
+    const uint8_t * mel_b  = rd_block(&r, 2, 4u * SPK_BANDS);
+    if (!r.ok) return 0;
+
+    if (materialize) {
+        m->fc_weight = (float *) ore_alloc((size_t) SPK_DIM * SPK_FC_IN * sizeof(float));
+        if (!m->fc_weight) return 0;
+        for (int i = 0; i < SPK_DIM; ++i) m->fc_bias[i] = rd_f32(fc_b, (size_t) i);
+        for (size_t i = 0; i < (size_t) SPK_DIM * SPK_FC_IN; ++i) m->fc_weight[i] = rd_pal(fc_wd, fc_wl, i);
+        for (int i = 0; i < 400; ++i) m->window[i] = rd_f32(win, (size_t) i);
+        for (size_t i = 0; i < (size_t) SPK_BANDS * SPK_BINS; ++i) m->mel_weight[i] = rd_pal(mel_wd, mel_wl, i);
+        for (int i = 0; i < SPK_BANDS; ++i) m->mel_bias[i] = rd_f32(mel_b, (size_t) i);
+    }
+
+    int n      = 0;
+    int inputs = 32;
+    if (!parse_conv_layer(&r, 1, inputs, 3, materialize ? &m->conv[n] : NULL, materialize)) return 0;
+    ++n;
+    for (int s = 0; s < 4; ++s) {
+        int outputs = 32 << s;
+        for (int b = 0; b < spk_stage_depth[s]; ++b) {
+            if (!parse_conv_layer(&r, inputs, outputs, 3, materialize ? &m->conv[n] : NULL, materialize)) return 0;
+            ++n;
+            if (!parse_conv_layer(&r, outputs, outputs, 3, materialize ? &m->conv[n] : NULL, materialize)) return 0;
+            ++n;
+            if (inputs != outputs) {
+                if (!parse_conv_layer(&r, inputs, outputs, 1, materialize ? &m->conv[n] : NULL, materialize)) return 0;
+                ++n;
+            }
+            inputs = outputs;
+        }
+    }
+    return r.ok && r.pos == size && n == SPK_CONV_N;
+}
+
+static void init_fft_tables(ore_speaker * m) {
+    for (int i = 0; i < 512; ++i) {
+        int x = i, rev = 0;
+        for (int b = 0; b < 9; ++b) {
+            rev = (rev << 1) | (x & 1);
+            x >>= 1;
+        }
+        m->bitrev[i] = rev;
+    }
+    for (int k = 0; k < 256; ++k) {
+        double a      = -2.0 * 3.14159265358979323846 * (double) k / 512.0;
+        m->fft_cos[k] = (float) cos(a);
+        m->fft_sin[k] = (float) sin(a);
+    }
+}
+
+// ---- read-only mmap helper (matches ore_gguf.c symbol surface) --------------
+
+typedef struct {
+    const uint8_t * base;
+    size_t          size;
+#if defined(_WIN32)
+    HANDLE          file;
+    HANDLE          mapping;
+#endif
+} spk_mapped_file;
+
+static int spk_map_file(spk_mapped_file * f, const char * path) {
+    memset(f, 0, sizeof(*f));
+#if defined(_WIN32)
+    int       wlen = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+    wchar_t * w    = (wchar_t *) malloc(sizeof(wchar_t) * (size_t) (wlen > 0 ? wlen : 1));
+    if (!w || wlen <= 0) {
+        free(w);
+        return 0;
+    }
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, w, wlen);
+    f->file = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    free(w);
+    if (f->file == INVALID_HANDLE_VALUE) {
+        f->file = NULL;
+        return 0;
+    }
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(f->file, &sz) || sz.QuadPart <= 0) return 0;
+    f->mapping = CreateFileMappingW(f->file, NULL, PAGE_READONLY, 0, 0, NULL);
+    if (!f->mapping) return 0;
+    f->base = (const uint8_t *) MapViewOfFile(f->mapping, FILE_MAP_READ, 0, 0, 0);
+    if (!f->base) return 0;
+    f->size = (size_t) sz.QuadPart;
+    return 1;
+#else
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return 0;
+    struct stat st;
+    if (fstat(fd, &st) != 0 || st.st_size <= 0) {
+        close(fd);
+        return 0;
+    }
+    void * p = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    close(fd);
+    if (p == MAP_FAILED) return 0;
+    f->base = (const uint8_t *) p;
+    f->size = (size_t) st.st_size;
+    return 1;
+#endif
+}
+
+static void spk_unmap_file(spk_mapped_file * f) {
+#if defined(_WIN32)
+    if (f->base) UnmapViewOfFile(f->base);
+    if (f->mapping) CloseHandle(f->mapping);
+    if (f->file) CloseHandle(f->file);
+#else
+    if (f->base) munmap((void *) f->base, f->size);
+#endif
+    memset(f, 0, sizeof(*f));
+}
+
+// ---- lifecycle --------------------------------------------------------------
+
+const char * ore_speaker_expected_sha256(void) {
+    return SPK_EXPECTED_SHA256_HEX;
+}
+
+int ore_speaker_validate_bytes(const uint8_t * bytes, size_t n_bytes) {
+    if (!bytes || n_bytes != ORE_SPEAKER_WEIGHT_BYTES) return 0;
+    uint8_t digest[32];
+    ore_speaker_sha256(bytes, n_bytes, digest);
+    if (!digest_matches(digest, SPK_EXPECTED_SHA256)) return 0;
+    return parse_weights(bytes, n_bytes, NULL, 0);
+}
+
+static int spk_init_runtime(ore_speaker * m, int threads) {
+    m->k         = ore_kernels_pick();
+    m->pool      = ore_pool_new(threads);
+    if (!m->pool) return 0;
+    m->n_threads = ore_pool_threads(m->pool);
+    m->slab_xp   = (float *) ore_alloc((size_t) m->n_threads * SPK_SLAB_ROWS * SPK_MAX_NIN * sizeof(float));
+    m->slab_y    = (float *) ore_alloc((size_t) m->n_threads * SPK_SLAB_ROWS * SPK_MAX_OUT * sizeof(float));
+    if (!m->slab_xp || !m->slab_y) return 0;
+    init_fft_tables(m);
+    return 1;
+}
+
+ore_speaker * ore_speaker_open_bytes(const uint8_t * bytes, size_t n_bytes, int threads, const char ** error) {
+    const char * err = "invalid speaker weight buffer";
+    if (!bytes || n_bytes != ORE_SPEAKER_WEIGHT_BYTES) {
+        if (error) *error = "speaker weights have unexpected byte length";
+        return NULL;
+    }
+    uint8_t digest[32];
+    ore_speaker_sha256(bytes, n_bytes, digest);
+    if (!digest_matches(digest, SPK_EXPECTED_SHA256)) {
+        if (error) *error = "speaker weights SHA-256 verification failed";
+        return NULL;
+    }
+    ore_speaker * m = (ore_speaker *) calloc(1, sizeof(*m));
+    if (!m) {
+        if (error) *error = "out of memory";
+        return NULL;
+    }
+    err = "corrupt speaker weight layout";
+    if (!parse_weights(bytes, n_bytes, m, 1)) goto fail;
+    err = "out of memory initializing speaker runtime";
+    if (!spk_init_runtime(m, threads)) goto fail;
+    return m;
+
+fail:
+    ore_speaker_close(m);
+    if (error) *error = err;
+    return NULL;
+}
+
+ore_speaker * ore_speaker_open(const char * path, int threads, const char ** error) {
+    if (!path || !path[0]) {
+        if (error) *error = "missing speaker model path";
+        return NULL;
+    }
+    spk_mapped_file f;
+    if (!spk_map_file(&f, path)) {
+        spk_unmap_file(&f);
+        if (error) *error = "cannot open or map speaker weights";
+        return NULL;
+    }
+    ore_speaker * m = ore_speaker_open_bytes(f.base, f.size, threads, error);
+    spk_unmap_file(&f);
+    return m;
+}
+
+void ore_speaker_close(ore_speaker * spk) {
+    if (!spk) return;
+    ore_pool_free(spk->pool);
+    ore_free(spk->fc_weight);
+    for (int i = 0; i < SPK_CONV_N; ++i) {
+        ore_free(spk->conv[i].weight);
+        ore_free(spk->conv[i].bias);
+    }
+    ore_free(spk->slab_xp);
+    ore_free(spk->slab_y);
+    ore_free(spk->plane_a);
+    ore_free(spk->plane_b);
+    free(spk);
+}
+
+const char * ore_speaker_kernels(const ore_speaker * spk) {
+    return (spk && spk->k) ? spk->k->name : "none";
+}
+
+int ore_speaker_threads(const ore_speaker * spk) {
+    return spk ? spk->n_threads : 0;
+}
+
+// ---- 512-pt FFT mel frontend with utterance / sliding-window CMVN -----------
+
+static void fft512(const ore_speaker * m, float * re, float * im) {
+    for (int i = 0; i < 512; ++i) {
+        int j = m->bitrev[i];
+        if (i < j) {
+            float tr = re[i]; re[i] = re[j]; re[j] = tr;
+            float ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+    }
+    for (int len = 2; len <= 512; len <<= 1) {
+        int half = len >> 1;
+        int step = 512 / len;
+        for (int i = 0; i < 512; i += len) {
+            int tidx = 0;
+            for (int j = 0; j < half; ++j) {
+                float wr = m->fft_cos[tidx];
+                float wi = m->fft_sin[tidx];
+                tidx += step;
+                int   u  = i + j;
+                int   v  = u + half;
+                float tr = wr * re[v] - wi * im[v];
+                float ti = wr * im[v] + wi * re[v];
+                re[v]    = re[u] - tr;
+                im[v]    = im[u] - ti;
+                re[u]   += tr;
+                im[u]   += ti;
+            }
+        }
+    }
+}
+
+typedef struct {
+    const ore_speaker * m;
+    const float *       pcm;
+    int                 n_samples;
+    int                 frames;
+    float *             features;
+} frontend_ctx;
+
+static void job_frontend(void * v, int begin, int end, int thread) {
+    const frontend_ctx * ctx = (const frontend_ctx *) v;
+    const ore_speaker *  m   = ctx->m;
+    (void) thread;
+    for (int t = begin; t < end; ++t) {
+        float  frame[400];
+        float  re[512];
+        float  im[512];
+        double sum  = 0.0;
+        size_t base = (size_t) t * 160u;
+        for (int i = 0; i < 400; ++i) {
+            float s  = ctx->pcm[(base + (size_t) i) % (size_t) ctx->n_samples] * 32768.0f;
+            frame[i] = s;
+            sum     += (double) s;
+        }
+        float mean = (float) (sum / 400.0);
+        float prev = frame[0] - mean;
+        for (int i = 0; i < 400; ++i) {
+            float c = frame[i] - mean;
+            re[i]   = (c - 0.97f * prev) * m->window[i];
+            im[i]   = 0.0f;
+            prev    = c;
+        }
+        for (int i = 400; i < 512; ++i) {
+            re[i] = 0.0f;
+            im[i] = 0.0f;
+        }
+        fft512(m, re, im);
+        float power[SPK_BINS];
+        for (int k = 0; k < SPK_BINS; ++k) {
+            power[k] = re[k] * re[k] + im[k] * im[k];
+        }
+        for (int f = 0; f < SPK_BANDS; ++f) {
+            float         p  = m->mel_bias[f];
+            const float * mw = m->mel_weight + (size_t) f * SPK_BINS;
+            for (int k = 0; k < SPK_BINS; ++k) p += power[k] * mw[k];
+            ctx->features[(size_t) f * (size_t) ctx->frames + (size_t) t] =
+                logf(p > 1.1920928955078125e-7f ? p : 1.1920928955078125e-7f);
+        }
+    }
+}
+
+static int apply_cmvn(float * features, int bands, int frames, int cmvn_win) {
+    if (cmvn_win <= 0 || cmvn_win >= frames) {
+        for (int f = 0; f < bands; ++f) {
+            float * row = features + (size_t) f * (size_t) frames;
+            double  s   = 0.0;
+            for (int t = 0; t < frames; ++t) s += (double) row[t];
+            float mu = (float) (s / (double) frames);
+            for (int t = 0; t < frames; ++t) row[t] -= mu;
+        }
+        return 1;
+    }
+    int      half   = cmvn_win / 2;
+    double * prefix = (double *) malloc((size_t) (frames + 1) * sizeof(double));
+    if (!prefix) return 0;
+    for (int f = 0; f < bands; ++f) {
+        float * row = features + (size_t) f * (size_t) frames;
+        prefix[0]   = 0.0;
+        for (int t = 0; t < frames; ++t) prefix[t + 1] = prefix[t] + (double) row[t];
+        for (int t = 0; t < frames; ++t) {
+            int   lo = t - half;
+            int   hi = t + half + 1;
+            if (lo < 0) lo = 0;
+            if (hi > frames) hi = frames;
+            float mu = (float) ((prefix[hi] - prefix[lo]) / (double) (hi - lo));
+            row[t] -= mu;
+        }
+    }
+    free(prefix);
+    return 1;
+}
+
+static int run_frontend(const ore_speaker * m, const float * pcm, int n_samples,
+                        int frames, int cmvn_win, float * features) {
+    frontend_ctx ctx = { m, pcm, n_samples, frames, features };
+    ore_parallel_for(m->pool, frames, 16, job_frontend, &ctx);
+    return apply_cmvn(features, SPK_BANDS, frames, cmvn_win);
+}
+
+// ---- SIMD conv2d via L2-resident fused im2col_pack16 + ore_kernels->gemm_f32
+
+typedef struct {
+    const ore_kernels * k;
+    const spk_layer *   l;
+    const float *       x;
+    float *             dst;
+    const float *       skip;
+    float *             slab_xp;
+    float *             slab_y;
+    int                 bands;
+    int                 frames;
+    int                 out_bands;
+    int                 out_frames;
+    int                 stride;
+    int                 relu;
+    int                 total_rows;
+} conv_ctx;
+
+static void job_conv_slabs(void * v, int begin, int end, int thread) {
+    const conv_ctx *  c      = (const conv_ctx *) v;
+    const spk_layer * l      = c->l;
+    const int         inputs = l->inputs;
+    const int         outputs = l->outputs;
+    const int         kernel = l->kernel;
+    const int         area   = kernel * kernel;
+    const int         n_in   = area * inputs;
+    const int         pad    = kernel / 2;
+    float *           xp     = c->slab_xp + (size_t) thread * SPK_SLAB_ROWS * SPK_MAX_NIN;
+    float *           y_tmp  = c->slab_y + (size_t) thread * SPK_SLAB_ROWS * SPK_MAX_OUT;
+
+    for (int slab = begin; slab < end; ++slab) {
+        const int pos0 = slab * SPK_SLAB_ROWS;
+        const int rows = ORE_MIN(SPK_SLAB_ROWS, c->total_rows - pos0);
+        const int ntb  = ore_frame_blocks(rows);
+
+        // 1. Fuse im2col + 16-row packing into thread-local L2 slab `xp`:
+        //    xp[(tb * n_in + col) * 16 + lane] = x[fy, tz, ch].
+        for (int tb = 0; tb < ntb; ++tb) {
+            float * xb = xp + (size_t) tb * (size_t) n_in * ORE_FB;
+            memset(xb, 0, (size_t) n_in * ORE_FB * sizeof(float));
+            const int base_pos = pos0 + tb * ORE_FB;
+            const int n_lanes  = ORE_MIN(ORE_FB, pos0 + rows - base_pos);
+            for (int lane = 0; lane < n_lanes; ++lane) {
+                const int pos = base_pos + lane;
+                const int ob  = pos / c->out_frames;
+                const int ot  = pos - ob * c->out_frames;
+                const int f   = ob * c->stride;
+                const int t   = ot * c->stride;
+                if (kernel == 1) {
+                    const float * src = c->x + ((size_t) f * (size_t) c->frames + (size_t) t) * (size_t) inputs;
+                    for (int ch = 0; ch < inputs; ++ch) {
+                        xb[(size_t) ch * ORE_FB + (size_t) lane] = src[ch];
+                    }
+                } else {
+                    for (int ky = 0; ky < kernel; ++ky) {
+                        const int fy = f + ky - pad;
+                        if (fy < 0 || fy >= c->bands) continue;
+                        for (int kz = 0; kz < kernel; ++kz) {
+                            const int tz = t + kz - pad;
+                            if (tz < 0 || tz >= c->frames) continue;
+                            const float * src =
+                                c->x + ((size_t) fy * (size_t) c->frames + (size_t) tz) * (size_t) inputs;
+                            const int col0 = (ky * kernel + kz) * inputs;
+                            for (int ch = 0; ch < inputs; ++ch) {
+                                xb[(size_t) (col0 + ch) * ORE_FB + (size_t) lane] = src[ch];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. SIMD GEMM into thread-local L1 buffer `y_tmp` (never aliases `c->skip`).
+        c->k->gemm_f32(l->weight, 0, (size_t) n_in, n_in, 0, outputs, xp, rows, y_tmp, (size_t) outputs, NULL);
+
+        // 3. Fused bias + residual + ReLU stored once into `c->dst` (safe when dst == skip).
+        float *       y    = c->dst + (size_t) pos0 * (size_t) outputs;
+        const float * bias = l->bias;
+        const float * skip = c->skip ? (c->skip + (size_t) pos0 * (size_t) outputs) : NULL;
+        for (int r = 0; r < rows; ++r) {
+            const float * tr = y_tmp + (size_t) r * (size_t) outputs;
+            float *       yr = y + (size_t) r * (size_t) outputs;
+            const float * sr = skip ? (skip + (size_t) r * (size_t) outputs) : NULL;
+            if (sr) {
+                if (c->relu) {
+                    for (int o = 0; o < outputs; ++o) {
+                        float val = tr[o] + bias[o] + sr[o];
+                        yr[o]     = val > 0.0f ? val : 0.0f;
+                    }
+                } else {
+                    for (int o = 0; o < outputs; ++o) yr[o] = tr[o] + bias[o] + sr[o];
+                }
+            } else {
+                if (c->relu) {
+                    for (int o = 0; o < outputs; ++o) {
+                        float val = tr[o] + bias[o];
+                        yr[o]     = val > 0.0f ? val : 0.0f;
+                    }
+                } else {
+                    for (int o = 0; o < outputs; ++o) yr[o] = tr[o] + bias[o];
+                }
+            }
+        }
+    }
+}
+
+static void run_conv(const ore_kernels * k, ore_pool * pool, float * slab_xp, float * slab_y,
+                     const float * x, float * dst, const float * skip,
+                     int bands, int frames, int stride, int relu, const spk_layer * l) {
+    const int out_bands  = (bands + stride - 1) / stride;
+    const int out_frames = (frames + stride - 1) / stride;
+    const int total_rows = out_bands * out_frames;
+    const int n_slabs    = (total_rows + SPK_SLAB_ROWS - 1) / SPK_SLAB_ROWS;
+    conv_ctx  ctx        = { k, l, x, dst, skip, slab_xp, slab_y, bands, frames, out_bands, out_frames, stride, relu, total_rows };
+    ore_parallel_for(pool, n_slabs, 1, job_conv_slabs, &ctx);
+}
+
+static int run_resnet(const ore_speaker * m, int frames, float * a, float * b) {
+    int f = SPK_BANDS;
+    int t = frames;
+    int c = 32;
+    int n = 0;
+    run_conv(m->k, m->pool, m->slab_xp, m->slab_y, a, b, NULL, f, t, 1, 1, &m->conv[n++]);
+    for (int s = 0; s < 4; ++s) {
+        int channels = 32 << s;
+        for (int i = 0; i < spk_stage_depth[s]; ++i) {
+            int stride = (c == channels) ? 1 : 2;
+            run_conv(m->k, m->pool, m->slab_xp, m->slab_y, b, a, NULL, f, t, stride, 1, &m->conv[n++]);
+            const spk_layer * second   = &m->conv[n++];
+            float *           residual = b;
+            if (stride == 2) {
+                int nf   = (f + 1) / 2;
+                int nt   = (t + 1) / 2;
+                residual = a + (size_t) nf * (size_t) nt * (size_t) channels;
+                run_conv(m->k, m->pool, m->slab_xp, m->slab_y, b, residual, NULL, f, t, 2, 0, &m->conv[n++]);
+                f = nf;
+                t = nt;
+                c = channels;
+            }
+            run_conv(m->k, m->pool, m->slab_xp, m->slab_y, a, b, residual, f, t, 1, 1, second);
+        }
+    }
+    return t; /* final shape in b: [10][t][256] */
+}
+
+// ---- statistics pooling + FC projection -------------------------------------
+
+static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
+                            int first, int last, float * out_256) {
+    if (first < 0) first = 0;
+    if (last > t_out) last = t_out;
+    int n = last - first;
+    if (n < 2) return 0;
+
+    float stats[SPK_FC_IN];
+    for (int c = 0; c < SPK_DIM; ++c) {
+        for (int f = 0; f < 10; ++f) {
+            const float * p    = b + ((size_t) f * (size_t) t_out + (size_t) first) * SPK_DIM + c;
+            float         mean = 0.0f;
+            for (int i = 0; i < n; ++i) mean += p[(size_t) i * SPK_DIM];
+            mean /= (float) n;
+            float sq = 0.0f;
+            for (int i = 0; i < n; ++i) {
+                float d = p[(size_t) i * SPK_DIM] - mean;
+                sq     += d * d;
+            }
+            stats[c * 10 + f]        = mean;
+            stats[2560 + c * 10 + f] = sqrtf(sq / (float) (n - 1));
+        }
+    }
+
+    m->k->gemv_f32(m->fc_weight, SPK_DIM, SPK_FC_IN, stats, out_256);
+    double norm = 0.0;
+    for (int i = 0; i < SPK_DIM; ++i) {
+        float v    = out_256[i] + m->fc_bias[i];
+        out_256[i] = v;
+        norm      += (double) v * (double) v;
+    }
+    if (!isfinite(norm) || norm <= 1e-12) return 0;
+    float inv = (float) (1.0 / sqrt(norm));
+    for (int i = 0; i < SPK_DIM; ++i) out_256[i] *= inv;
+    return 1;
+}
+
+// ---- scratch management & input checks --------------------------------------
+
+static int ensure_planes(ore_speaker * m, int frames) {
+    size_t need = (size_t) frames * SPK_BANDS * 32u;
+    if (need <= m->plane_cap && m->plane_a && m->plane_b) return 1;
+    float * a = (float *) ore_alloc(need * 2u * sizeof(float));
+    float * b = (float *) ore_alloc(need * sizeof(float));
+    if (!a || !b) {
+        ore_free(a);
+        ore_free(b);
+        return 0;
+    }
+    ore_free(m->plane_a);
+    ore_free(m->plane_b);
+    m->plane_a   = a;
+    m->plane_b   = b;
+    m->plane_cap = need;
+    return 1;
+}
+
+static int validate_pcm(const float * samples, int n_samples) {
+    if (!samples || n_samples < ORE_SPEAKER_MIN_SAMPLES || n_samples > ORE_SPEAKER_MAX_SAMPLES) return 0;
+    int nonzero = 0;
+    for (int i = 0; i < n_samples; ++i) {
+        float s = samples[i];
+        if (!isfinite(s) || fabsf(s) > 1.0001f) return 0;
+        if (s != 0.0f) nonzero = 1;
+    }
+    return nonzero;
+}
+
+static int normalize_256(const float * in, float out[SPK_DIM]) {
+    if (!in) return 0;
+    double norm = 0.0;
+    for (int i = 0; i < SPK_DIM; ++i) {
+        if (!isfinite(in[i])) return 0;
+        norm += (double) in[i] * (double) in[i];
+    }
+    if (!isfinite(norm) || norm <= 1e-12) return 0;
+    float inv = (float) (1.0 / sqrt(norm));
+    for (int i = 0; i < SPK_DIM; ++i) out[i] = in[i] * inv;
+    return 1;
+}
+
+static float dot256_clamped(const float a[SPK_DIM], const float b[SPK_DIM]) {
+    float s = 0.0f;
+    for (int i = 0; i < SPK_DIM; ++i) s += a[i] * b[i];
+    if (s > 1.0f) return 1.0f;
+    if (s < -1.0f) return -1.0f;
+    return s;
+}
+
+// ---- public inference API ---------------------------------------------------
+
+ore_status ore_speaker_embed(ore_speaker * spk, const float * samples, int n_samples,
+                             int cmvn_frames, float * out_embedding) {
+    if (!spk || !out_embedding || !validate_pcm(samples, n_samples)) return ORE_ERR_INVALID;
+    int frames = (n_samples - 400) / 160 + 1;
+    if (frames < 16) frames = 16;
+    if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
+    if (!run_frontend(spk, samples, n_samples, frames, cmvn_frames > 0 ? cmvn_frames : 0, spk->plane_a)) {
+        return ORE_ERR_MEMORY;
+    }
+    int t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
+    if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, out_embedding)) return ORE_ERR_INVALID;
+    return ORE_OK;
+}
+
+typedef struct {
+    const ore_speaker * m;
+    const float *       b;
+    int                 t_out;
+    int                 win_steps;
+    const float *       owner;
+    float *             out_curve;
+} scan_curve_ctx;
+
+static void job_scan_curve(void * v, int begin, int end, int thread) {
+    const scan_curve_ctx * c = (const scan_curve_ctx *) v;
+    (void) thread;
+    for (int t = begin; t < end; ++t) {
+        int lo = t - c->win_steps / 2;
+        int hi = lo + c->win_steps;
+        if (lo < 0) {
+            lo = 0;
+            hi = c->win_steps;
+        }
+        if (hi > c->t_out) {
+            hi = c->t_out;
+            lo = c->t_out - c->win_steps;
+            if (lo < 0) lo = 0;
+        }
+        float emb[SPK_DIM];
+        if (pool_and_project(c->m, c->b, c->t_out, lo, hi, emb)) {
+            c->out_curve[t] = dot256_clamped(emb, c->owner);
+        } else {
+            c->out_curve[t] = 0.0f;
+        }
+    }
+}
+
+ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samples,
+                            const float * owner_embedding, int cmvn_frames, int win_steps,
+                            float * out_whole_sim, float * out_curve, int max_steps, int * out_n_steps) {
+    float owner[SPK_DIM];
+    if (!spk || !validate_pcm(samples, n_samples) || !normalize_256(owner_embedding, owner)) {
+        return ORE_ERR_INVALID;
+    }
+    if (max_steps < 0 || (max_steps > 0 && !out_curve)) return ORE_ERR_INVALID;
+
+    int cmvn = (cmvn_frames == 0) ? ORE_SPEAKER_DEFAULT_CMVN : (cmvn_frames < 0 ? 0 : cmvn_frames);
+    int win  = (win_steps <= 0) ? ORE_SPEAKER_DEFAULT_WIN : win_steps;
+    if (win < 2) win = 2;
+
+    int frames = (n_samples - 400) / 160 + 1;
+    if (frames < 16) frames = 16;
+    if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
+    if (!run_frontend(spk, samples, n_samples, frames, cmvn, spk->plane_a)) return ORE_ERR_MEMORY;
+
+    int t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
+    if (out_n_steps) *out_n_steps = t_out;
+
+    if (out_whole_sim) {
+        float emb[SPK_DIM];
+        if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, emb)) return ORE_ERR_INVALID;
+        *out_whole_sim = dot256_clamped(emb, owner);
+    }
+
+    if (out_curve && max_steps > 0) {
+        int n_write = ORE_MIN(t_out, max_steps);
+        scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, out_curve };
+        ore_parallel_for(spk->pool, n_write, 4, job_scan_curve, &ctx);
+    }
+    return ORE_OK;
+}
+
+// ---- internal self-test helpers (linked into selftest, never production I/O) -
+
+static float spk_test_rng(uint32_t * state) {
+    *state = *state * 1664525u + 1013904223u;
+    return ((float) (int32_t) (*state >> 8) / 8388608.0f) - 1.0f;
+}
+
+int ore_speaker_test_conv_gemm(const ore_kernels * k, int threads) {
+    if (!k) return 0;
+    ore_pool * pool = ore_pool_new(threads);
+    if (!pool) return 0;
+    int nt = ore_pool_threads(pool);
+    float * slab_xp = (float *) ore_alloc((size_t) nt * SPK_SLAB_ROWS * SPK_MAX_NIN * sizeof(float));
+    float * slab_y  = (float *) ore_alloc((size_t) nt * SPK_SLAB_ROWS * SPK_MAX_OUT * sizeof(float));
+    if (!slab_xp || !slab_y) { ore_free(slab_xp); ore_free(slab_y); ore_pool_free(pool); return 0; }
+
+    static const int cases[4][6] = {
+        { 5, 9,  4, 32, 3, 1 }, /* 3x3 stride 1 with separate skip */
+        { 6, 11, 8, 32, 3, 2 }, /* 3x3 stride 2 */
+        { 6, 11, 8, 32, 1, 2 }, /* 1x1 stride 2 shortcut */
+        { 5, 9,  8, 32, 3, 1 }, /* 3x3 stride 1 with in-place dst == skip (ResNet residual) */
+    };
+    int ok = 1;
+    uint32_t st = 0x51a7c0deu;
+    for (int ci = 0; ci < 4 && ok; ++ci) {
+        int F = cases[ci][0], T = cases[ci][1], I = cases[ci][2];
+        int O = cases[ci][3], K = cases[ci][4], S = cases[ci][5];
+        int OF = (F + S - 1) / S, OT = (T + S - 1) / S;
+        int area = K * K, n_in = area * I;
+        int relu = (K == 3);
+        int has_skip = (ci == 0 || ci == 3);
+        int in_place = (ci == 3);
+
+        float * x    = (float *) ore_alloc((size_t) F * T * I * sizeof(float));
+        float * w    = (float *) ore_alloc((size_t) O * n_in * sizeof(float));
+        float * bias = (float *) ore_alloc((size_t) O * sizeof(float));
+        float * skip = (float *) ore_alloc((size_t) OF * OT * O * sizeof(float));
+        float * y    = (float *) ore_alloc((size_t) OF * OT * O * sizeof(float));
+        if (!x || !w || !bias || !skip || !y) {
+            ore_free(x); ore_free(w); ore_free(bias); ore_free(skip); ore_free(y);
+            ok = 0;
+            break;
+        }
+        for (int i = 0; i < F * T * I; ++i) x[i] = spk_test_rng(&st);
+        for (int i = 0; i < O * n_in; ++i) w[i] = spk_test_rng(&st) * 0.5f;
+        for (int i = 0; i < O; ++i) bias[i] = spk_test_rng(&st) * 0.25f;
+        for (int i = 0; i < OF * OT * O; ++i) skip[i] = spk_test_rng(&st);
+        if (in_place) memcpy(y, skip, (size_t) OF * OT * O * sizeof(float));
+
+        spk_layer layer = { I, O, K, w, bias };
+        run_conv(k, pool, slab_xp, slab_y, x, y, in_place ? y : (has_skip ? skip : NULL), F, T, S, relu, &layer);
+
+        int pad = K / 2;
+        for (int ob = 0; ob < OF && ok; ++ob) {
+            for (int ot = 0; ot < OT && ok; ++ot) {
+                int f = ob * S, t = ot * S;
+                for (int o = 0; o < O && ok; ++o) {
+                    float acc = 0.0f;
+                    for (int ky = 0; ky < K; ++ky) {
+                        int fy = f + ky - pad;
+                        if (fy < 0 || fy >= F) continue;
+                        for (int kz = 0; kz < K; ++kz) {
+                            int tz = t + kz - pad;
+                            if (tz < 0 || tz >= T) continue;
+                            for (int ch = 0; ch < I; ++ch) {
+                                float xv = x[(fy * T + tz) * I + ch];
+                                float wv = w[o * n_in + (ky * K + kz) * I + ch];
+                                acc = fmaf(wv, xv, acc);
+                            }
+                        }
+                    }
+                    acc += bias[o] + (has_skip ? skip[(ob * OT + ot) * O + o] : 0.0f);
+                    if (relu && acc < 0.0f) acc = 0.0f;
+                    float got = y[(ob * OT + ot) * O + o];
+                    if (!isfinite(got) || fabsf(got - acc) > 1e-4f) ok = 0;
+                }
+            }
+        }
+        ore_free(x); ore_free(w); ore_free(bias); ore_free(skip); ore_free(y);
+    }
+    ore_free(slab_xp);
+    ore_free(slab_y);
+    ore_pool_free(pool);
+    return ok;
+}
+
+static ore_speaker * make_synthetic_speaker(int threads) {
+    ore_speaker * m = (ore_speaker *) calloc(1, sizeof(*m));
+    if (!m) return NULL;
+    if (!spk_init_runtime(m, threads)) { ore_speaker_close(m); return NULL; }
+    uint32_t st = 0x13579bdfu;
+    for (int i = 0; i < 400; ++i) {
+        m->window[i] = 0.54f - 0.46f * cosf(2.0f * 3.14159265f * (float) i / 399.0f);
+    }
+    for (int i = 0; i < SPK_BANDS * SPK_BINS; ++i) {
+        int band = i / SPK_BINS;
+        int bin  = i % SPK_BINS;
+        int center = 2 + band * 3;
+        int dist = bin > center ? bin - center : center - bin;
+        m->mel_weight[i] = (dist < 4) ? (0.25f * (float) (4 - dist)) : 0.0f;
+    }
+    for (int i = 0; i < SPK_BANDS; ++i) m->mel_bias[i] = 0.0f;
+    m->fc_weight = (float *) ore_alloc((size_t) SPK_DIM * SPK_FC_IN * sizeof(float));
+    if (!m->fc_weight) { ore_speaker_close(m); return NULL; }
+    for (int i = 0; i < SPK_DIM; ++i) m->fc_bias[i] = spk_test_rng(&st) * 0.05f;
+    for (size_t i = 0; i < (size_t) SPK_DIM * SPK_FC_IN; ++i) m->fc_weight[i] = spk_test_rng(&st) * 0.02f;
+
+    int n = 0, inputs = 32;
+    struct { int in_c, out_c, k; } specs[SPK_CONV_N];
+    specs[n].in_c = 1; specs[n].out_c = 32; specs[n].k = 3; ++n;
+    for (int s = 0; s < 4; ++s) {
+        int outputs = 32 << s;
+        for (int b = 0; b < spk_stage_depth[s]; ++b) {
+            specs[n].in_c = inputs; specs[n].out_c = outputs; specs[n].k = 3; ++n;
+            specs[n].in_c = outputs; specs[n].out_c = outputs; specs[n].k = 3; ++n;
+            if (inputs != outputs) {
+                specs[n].in_c = inputs; specs[n].out_c = outputs; specs[n].k = 1; ++n;
+            }
+            inputs = outputs;
+        }
+    }
+    for (int i = 0; i < SPK_CONV_N; ++i) {
+        int area = specs[i].k * specs[i].k;
+        size_t cnt = (size_t) specs[i].out_c * (size_t) specs[i].in_c * (size_t) area;
+        m->conv[i].inputs  = specs[i].in_c;
+        m->conv[i].outputs = specs[i].out_c;
+        m->conv[i].kernel  = specs[i].k;
+        m->conv[i].weight  = (float *) ore_alloc(cnt * sizeof(float));
+        m->conv[i].bias    = (float *) ore_alloc((size_t) specs[i].out_c * sizeof(float));
+        if (!m->conv[i].weight || !m->conv[i].bias) { ore_speaker_close(m); return NULL; }
+        float scale = 0.25f / sqrtf((float) (specs[i].in_c * area));
+        for (size_t j = 0; j < cnt; ++j) m->conv[i].weight[j] = spk_test_rng(&st) * scale;
+        for (int j = 0; j < specs[i].out_c; ++j) m->conv[i].bias[j] = 0.01f;
+    }
+    return m;
+}
+
+int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
+    ore_speaker * ma = make_synthetic_speaker(threads_a);
+    ore_speaker * mb = make_synthetic_speaker(threads_b);
+    if (!ma || !mb) { ore_speaker_close(ma); ore_speaker_close(mb); return 0; }
+
+    // 1. Variable-length clip (1.2 s) + quiet -24 dB scale invariance + exact thread determinism.
+    const int n1 = 19200; /* 1.2 s */
+    const int n2 = 32000; /* 2.0 s */
+    float * clip_a = (float *) ore_alloc((size_t) n1 * sizeof(float));
+    float * clip_q = (float *) ore_alloc((size_t) n1 * sizeof(float));
+    float * clip_b = (float *) ore_alloc((size_t) n2 * sizeof(float));
+    if (!clip_a || !clip_q || !clip_b) {
+        ore_free(clip_a); ore_free(clip_q); ore_free(clip_b);
+        ore_speaker_close(ma); ore_speaker_close(mb);
+        return 0;
+    }
+    for (int i = 0; i < n1; ++i) {
+        float t = (float) i / 16000.0f;
+        float s = 0.25f * sinf(2.0f * 3.14159265f * 170.0f * t) + 0.10f * sinf(2.0f * 3.14159265f * 510.0f * t);
+        clip_a[i] = s;
+        clip_q[i] = s * 0.06309573f; /* exact -24 dB attenuation */
+    }
+    for (int i = 0; i < n2; ++i) {
+        float t = (float) i / 16000.0f;
+        clip_b[i] = 0.22f * sinf(2.0f * 3.14159265f * 260.0f * t) + 0.08f * sinf(2.0f * 3.14159265f * 780.0f * t);
+    }
+
+    float emb_a1[SPK_DIM], emb_a2[SPK_DIM], emb_q[SPK_DIM], emb_b[SPK_DIM];
+    int ok = 1;
+    if (ore_speaker_embed(ma, clip_a, n1, 0, emb_a1) != ORE_OK) ok = 0;
+    if (ore_speaker_embed(mb, clip_a, n1, 0, emb_a2) != ORE_OK) ok = 0;
+    // Exact bit-for-bit thread determinism (threads_a vs threads_b).
+    if (ok && memcmp(emb_a1, emb_a2, sizeof(emb_a1)) != 0) ok = 0;
+
+    // Isolated embedding after running an unrelated clip must stay bit-identical (0.000000 drift).
+    if (ok && ore_speaker_embed(ma, clip_b, n2, 0, emb_b) != ORE_OK) ok = 0;
+    float emb_a3[SPK_DIM];
+    if (ok && ore_speaker_embed(ma, clip_a, n1, 0, emb_a3) != ORE_OK) ok = 0;
+    if (ok && memcmp(emb_a1, emb_a3, sizeof(emb_a1)) != 0) ok = 0;
+
+    // -24 dB quiet speech stays nearly identical under per-clip log-mel CMVN (cosine > 0.999).
+    if (ok && ore_speaker_embed(ma, clip_q, n1, 0, emb_q) != ORE_OK) ok = 0;
+    if (ok && dot256_clamped(emb_a1, emb_q) < 0.999f) ok = 0;
+
+    // Unit L2 norm check.
+    if (ok) {
+        double norm = 0.0;
+        for (int i = 0; i < SPK_DIM; ++i) norm += (double) emb_a1[i] * (double) emb_a1[i];
+        if (fabs(norm - 1.0) > 1e-4) ok = 0;
+    }
+
+    // Dense scan API: verifies sliding-window CMVN + curve bounds + thread determinism.
+    float whole_a = 0.0f, whole_b = 0.0f;
+    float curve_a[64], curve_b[64];
+    int   steps_a = 0, steps_b = 0;
+    if (ok && ore_speaker_scan(ma, clip_b, n2, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+                               &whole_a, curve_a, 64, &steps_a) != ORE_OK) ok = 0;
+    if (ok && ore_speaker_scan(mb, clip_b, n2, emb_a1, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+                               &whole_b, curve_b, 64, &steps_b) != ORE_OK) ok = 0;
+    if (ok && (steps_a <= 0 || steps_a != steps_b || whole_a != whole_b)) ok = 0;
+    if (ok) {
+        for (int i = 0; i < ORE_MIN(steps_a, 64); ++i) {
+            if (!isfinite(curve_a[i]) || fabsf(curve_a[i]) > 1.0001f || curve_a[i] != curve_b[i]) ok = 0;
+        }
+    }
+
+    // Reject too-short / silent / NaN inputs cleanly.
+    if (ok && ore_speaker_embed(ma, clip_a, ORE_SPEAKER_MIN_SAMPLES - 1, 0, emb_a1) != ORE_ERR_INVALID) ok = 0;
+    float zeros[ORE_SPEAKER_MIN_SAMPLES];
+    memset(zeros, 0, sizeof(zeros));
+    if (ok && ore_speaker_embed(ma, zeros, ORE_SPEAKER_MIN_SAMPLES, 0, emb_a1) != ORE_ERR_INVALID) ok = 0;
+
+    ore_free(clip_a); ore_free(clip_q); ore_free(clip_b);
+    ore_speaker_close(ma); ore_speaker_close(mb);
+    return ok;
+}

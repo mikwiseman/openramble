@@ -814,7 +814,7 @@
 "Speaker identification download failed" = "Descărcarea identificării vorbitorilor a eșuat";
 "Dictation keeps working without it." = "Dictarea funcționează și fără ea.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Mai întâi finalizați descărcarea OpenRamble Voice în Configurări → Instalare (pachetul de 14 MB pentru vorbitori).";
-"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (Apache 2.0), CoreML conversions by FluidInference." = "Identificarea vorbitorilor folosește pyannote segmentation (MIT) și WeSpeaker ResNet34 (Apache 2.0), conversii CoreML de FluidInference.";
+"Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identificarea vorbitorilor folosește pyannote segmentation (MIT) și WeSpeaker ResNet34 (CC BY 4.0), conversii CoreML de FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Acest link nu este un link de sincronizare a dicționarului OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Acest link de dicționar necesită o versiune mai nouă a OpenRamble (format %@).";
 "The dictionary sync link couldn't be read." = "Linkul de sincronizare a dicționarului nu a putut fi citit.";

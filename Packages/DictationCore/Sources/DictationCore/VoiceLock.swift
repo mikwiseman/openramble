@@ -81,11 +81,87 @@ public enum VoiceLockDecision: Sendable, Equatable {
     }
 }
 
-/// Pure, deterministic policy for auto-learned pause-only Voice Lock.
+/// Pure word timing interval (in seconds from take start) for Viterbi filtering.
+public struct VoiceLockTimedWord: Codable, Sendable, Equatable {
+    public let startSeconds: Double
+    public let endSeconds: Double
+
+    public init(startSeconds: Double, endSeconds: Double) {
+        self.startSeconds = startSeconds
+        self.endSeconds = endSeconds
+    }
+}
+
+/// Configuration for single-pass dense-curve 2-state Viterbi word filtering.
+public struct VoiceLockWordFilterConfig: Codable, Sendable, Equatable {
+    public static let defaultStepSeconds: Double = 0.08
+    public static let defaultTDTOnsetCapSeconds: Double = 0.48
+    public static let defaultLoThreshold: Float = 0.35
+    public static let defaultHiOwnerThreshold: Float = 0.55
+    public static let defaultStrangerValleyThreshold: Float = 0.30
+    public static let defaultWholeThreshold: Float = 0.25
+    public static let defaultSwitchPenalty: Float = 0.10
+    public static let defaultPauseGapSeconds: Double = 0.30
+    public static let defaultTDTStretchedSpanSeconds: Double = 0.85
+    public static let defaultPausePenaltyScale: Float = 0.15
+    public static let defaultMinWordDurationSeconds: Double = 0.15
+    public static let defaultMaxWordDurationSeconds: Double = 0.50
+
+    public let stepSeconds: Double
+    public let tdtOnsetCapSeconds: Double
+    public let loThreshold: Float
+    public let hiOwnerThreshold: Float
+    public let strangerValleyThreshold: Float
+    public let wholeThreshold: Float
+    public let switchPenalty: Float
+    public let pauseGapSeconds: Double
+    public let tdtStretchedSpanSeconds: Double
+    public let pausePenaltyScale: Float
+    public let minWordDurationSeconds: Double
+    public let maxWordDurationSeconds: Double
+
+    public init(
+        stepSeconds: Double = defaultStepSeconds,
+        tdtOnsetCapSeconds: Double = defaultTDTOnsetCapSeconds,
+        loThreshold: Float = defaultLoThreshold,
+        hiOwnerThreshold: Float = defaultHiOwnerThreshold,
+        strangerValleyThreshold: Float = defaultStrangerValleyThreshold,
+        wholeThreshold: Float = defaultWholeThreshold,
+        switchPenalty: Float = defaultSwitchPenalty,
+        pauseGapSeconds: Double = defaultPauseGapSeconds,
+        tdtStretchedSpanSeconds: Double = defaultTDTStretchedSpanSeconds,
+        pausePenaltyScale: Float = defaultPausePenaltyScale,
+        minWordDurationSeconds: Double = defaultMinWordDurationSeconds,
+        maxWordDurationSeconds: Double = defaultMaxWordDurationSeconds
+    ) {
+        self.stepSeconds = stepSeconds
+        self.tdtOnsetCapSeconds = tdtOnsetCapSeconds
+        self.loThreshold = loThreshold
+        self.hiOwnerThreshold = hiOwnerThreshold
+        self.strangerValleyThreshold = strangerValleyThreshold
+        self.wholeThreshold = wholeThreshold
+        self.switchPenalty = switchPenalty
+        self.pauseGapSeconds = pauseGapSeconds
+        self.tdtStretchedSpanSeconds = tdtStretchedSpanSeconds
+        self.pausePenaltyScale = pausePenaltyScale
+        self.minWordDurationSeconds = minWordDurationSeconds
+        self.maxWordDurationSeconds = maxWordDurationSeconds
+    }
+}
+
+/// Outcome of pure per-word Voice Lock filtering.
+/// `passThrough` guarantees byte-identical raw output.
+public enum VoiceLockWordFilterResult: Sendable, Equatable {
+    case passThrough(VoiceLockKeepReason)
+    case suppressAll(score: Float)
+    case keepSubset(keptIndices: [Int])
+}
+
+/// Pure, deterministic policy for on-device Voice Lock.
 ///
 /// Raw microphone audio is never modified before recognition. Once 12 seconds
 /// of clean solo speech have been learned on the active microphone, emitted
-/// takes are suppressed only when speaker similarity falls below `theta` and
+/// takes are gated only when speaker similarity falls below threshold and
 /// none of the fail-open safety gates apply (short take, near-zero level,
 /// whispered speech, microphone switch, or unavailable similarity).
 public struct VoiceLockGate: Sendable, Equatable {
@@ -98,7 +174,8 @@ public struct VoiceLockGate: Sendable, Equatable {
     public static let defaultWhisperFlatnessFloor: Double = 0.22
     public static let defaultMinEnrollmentVoicedSeconds: Double = 1.5
     public static let defaultMinEnrollmentRMSDBFS: Double = -48.0
-    public static let defaultMinEnrollmentVoicingRatio: Double = 4.0
+    public static let defaultMaxEnrollmentSpectralFlatness: Double = 0.25
+    public static let defaultMinEnrollmentConsistency: Float = 0.40
 
     public let theta: Float
     public let requiredEnrolledSeconds: Double
@@ -108,7 +185,8 @@ public struct VoiceLockGate: Sendable, Equatable {
     public let whisperFlatnessFloor: Double
     public let minEnrollmentVoicedSeconds: Double
     public let minEnrollmentRMSDBFS: Double
-    public let minEnrollmentVoicingRatio: Double
+    public let maxEnrollmentSpectralFlatness: Double
+    public let minEnrollmentConsistency: Float
 
     public init(
         theta: Float = defaultTheta,
@@ -119,7 +197,8 @@ public struct VoiceLockGate: Sendable, Equatable {
         whisperFlatnessFloor: Double = defaultWhisperFlatnessFloor,
         minEnrollmentVoicedSeconds: Double = defaultMinEnrollmentVoicedSeconds,
         minEnrollmentRMSDBFS: Double = defaultMinEnrollmentRMSDBFS,
-        minEnrollmentVoicingRatio: Double = defaultMinEnrollmentVoicingRatio
+        maxEnrollmentSpectralFlatness: Double = defaultMaxEnrollmentSpectralFlatness,
+        minEnrollmentConsistency: Float = defaultMinEnrollmentConsistency
     ) {
         self.theta = theta
         self.requiredEnrolledSeconds = requiredEnrolledSeconds
@@ -129,24 +208,32 @@ public struct VoiceLockGate: Sendable, Equatable {
         self.whisperFlatnessFloor = whisperFlatnessFloor
         self.minEnrollmentVoicedSeconds = minEnrollmentVoicedSeconds
         self.minEnrollmentRMSDBFS = minEnrollmentRMSDBFS
-        self.minEnrollmentVoicingRatio = minEnrollmentVoicingRatio
+        self.maxEnrollmentSpectralFlatness = maxEnrollmentSpectralFlatness
+        self.minEnrollmentConsistency = minEnrollmentConsistency
     }
 
-    /// True when a take is clean, voiced, and long enough to update the
-    /// rolling voiceprint without needing an explicit enrollment wizard.
+    /// True when a take is long enough, loud enough, and non-whisper/non-noise
+    /// to contribute to enrollment (accepts bright and headset-mic voices).
     public func isCleanEnrollmentCandidate(stats: VoiceLockAudioStats) -> Bool {
-        stats.voicedSeconds.isFinite
+        let isWhisper = stats.voicingRatio.isFinite
+            && stats.spectralFlatness.isFinite
+            && stats.voicingRatio < whisperVoicingCeiling
+            && stats.spectralFlatness > whisperFlatnessFloor
+        return stats.voicedSeconds.isFinite
             && stats.rmsDBFS.isFinite
-            && stats.voicingRatio.isFinite
+            && stats.spectralFlatness.isFinite
             && stats.voicedSeconds >= minEnrollmentVoicedSeconds
             && stats.rmsDBFS >= minEnrollmentRMSDBFS
-            && stats.voicingRatio >= minEnrollmentVoicingRatio
+            && stats.spectralFlatness <= maxEnrollmentSpectralFlatness
+            && !isWhisper
     }
 
     /// Updates or starts the rolling L2-normalized voiceprint from a clean solo
-    /// take. Returns `nil` when the take is unsuitable or the embedding is
-    /// malformed. Switching microphones starts clean re-adaptation on the new
-    /// device while keeping gating fail-open until `requiredEnrolledSeconds`.
+    /// take. Returns `nil` when the take is unsuitable, the embedding is
+    /// malformed, or the utterance fails pairwise consistency against an
+    /// in-progress profile on the same microphone (`< minEnrollmentConsistency`).
+    /// Switching microphones starts clean re-adaptation on the new device while
+    /// keeping gating fail-open until `requiredEnrolledSeconds`.
     public func enroll(
         profile: VoiceLockProfile?,
         embedding: [Float],
@@ -166,6 +253,10 @@ public struct VoiceLockGate: Sendable, Equatable {
            existing.enrolledDeviceUID == activeDeviceUID {
             if existing.isReady(requiredSeconds: requiredEnrolledSeconds) {
                 return existing
+            }
+            let consistency = SpeakerClustering.cosineSimilarity(existing.embedding, normalized)
+            guard consistency.isFinite, consistency >= minEnrollmentConsistency else {
+                return nil
             }
             let prevWeight = Float(max(0.1, existing.enrolledSeconds))
             let newWeight = Float(max(0.1, stats.voicedSeconds))
@@ -251,6 +342,139 @@ public struct VoiceLockGate: Sendable, Equatable {
             return .keep(.speakerMatched)
         }
         return .suppressStranger(score: score)
+    }
+
+    /// Pure 2-state Viterbi per-word speaker filter over a single-pass dense
+    /// speaker similarity curve (80 ms steps, 2.0 s sliding-window CMVN).
+    /// Mirrors `ramble_core::voice_lock::VoiceLockGate::viterbi_filter_words`.
+    public func viterbiFilterWords(
+        enabled: Bool,
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        profile: VoiceLockProfile?,
+        words: [VoiceLockTimedWord],
+        wholeSimilarity: Float?,
+        stepSimilarities: [Float]?,
+        config: VoiceLockWordFilterConfig = VoiceLockWordFilterConfig()
+    ) -> VoiceLockWordFilterResult {
+        guard enabled else {
+            return .passThrough(.profileNotReady)
+        }
+        if let reason = precheckFailOpen(stats: stats, activeDeviceUID: activeDeviceUID, profile: profile) {
+            return .passThrough(reason)
+        }
+        guard let wholeSim = wholeSimilarity, wholeSim.isFinite,
+              let curve = stepSimilarities, !curve.isEmpty, curve.allSatisfy(\.isFinite),
+              !words.isEmpty,
+              config.stepSeconds.isFinite, config.stepSeconds > 0,
+              config.tdtOnsetCapSeconds.isFinite, config.tdtOnsetCapSeconds > 0 else {
+            return .passThrough(.similarityUnavailable)
+        }
+
+        let nSteps = curve.count
+        var wordScores: [Float] = []
+        wordScores.reserveCapacity(words.count)
+        for word in words {
+            guard word.startSeconds.isFinite,
+                  word.endSeconds.isFinite,
+                  word.startSeconds >= 0,
+                  word.endSeconds >= word.startSeconds else {
+                return .passThrough(.similarityUnavailable)
+            }
+            let t0 = word.startSeconds
+            let t1 = min(word.endSeconds, t0 + config.tdtOnsetCapSeconds)
+            let lo = Int(min(Double(nSteps - 1), max(0.0, floor(t0 / config.stepSeconds))))
+            let hi = Int(min(Double(nSteps), max(Double(lo + 1), ceil(t1 / config.stepSeconds))))
+            var sum = 0.0
+            for idx in lo..<hi { sum += Double(curve[idx]) }
+            wordScores.append(Float(sum / Double(hi - lo)))
+        }
+
+        var maxW: Float = -.infinity
+        var minW: Float = .infinity
+        for s in wordScores {
+            if s > maxW { maxW = s }
+            if s < minW { minW = s }
+        }
+        let bestWhole = max(wholeSim, maxW)
+
+        if bestWhole < config.wholeThreshold {
+            return .suppressAll(score: bestWhole)
+        }
+        if bestWhole < config.hiOwnerThreshold || minW >= config.strangerValleyThreshold {
+            return .passThrough(.speakerMatched)
+        }
+
+        let n = words.count
+        var dp0 = [Double](repeating: 0.0, count: n)
+        var dp1 = [Double](repeating: 0.0, count: n)
+        var bt0 = [UInt8](repeating: 0, count: n)
+        var bt1 = [UInt8](repeating: 1, count: n)
+
+        let loTh = Double(config.loThreshold)
+        let basePen = Double(config.switchPenalty)
+        let pauseScale = Double(config.pausePenaltyScale)
+
+        for i in 0..<n {
+            let dur = min(
+                config.maxWordDurationSeconds,
+                max(config.minWordDurationSeconds, words[i].endSeconds - words[i].startSeconds)
+            )
+            let e1 = (Double(wordScores[i]) - loTh) * dur
+            let e0 = -e1
+            if i == 0 {
+                dp0[0] = e0
+                dp1[0] = e1
+                bt0[0] = 0
+                bt1[0] = 1
+            } else {
+                let gap = words[i].startSeconds - words[i - 1].endSeconds
+                let prevSpan = words[i - 1].endSeconds - words[i - 1].startSeconds
+                let hasPause = gap >= config.pauseGapSeconds || prevSpan >= config.tdtStretchedSpanSeconds
+                let pen = basePen * (hasPause ? pauseScale : 1.0)
+
+                let from0To0 = dp0[i - 1]
+                let from1To0 = dp1[i - 1] - pen
+                if from0To0 >= from1To0 {
+                    dp0[i] = from0To0 + e0
+                    bt0[i] = 0
+                } else {
+                    dp0[i] = from1To0 + e0
+                    bt0[i] = 1
+                }
+
+                let from1To1 = dp1[i - 1]
+                let from0To1 = dp0[i - 1] - pen
+                if from1To1 >= from0To1 {
+                    dp1[i] = from1To1 + e1
+                    bt1[i] = 1
+                } else {
+                    dp1[i] = from0To1 + e1
+                    bt1[i] = 0
+                }
+            }
+        }
+
+        var state = [UInt8](repeating: 0, count: n)
+        state[n - 1] = dp1[n - 1] >= dp0[n - 1] ? 1 : 0
+        if n >= 2 {
+            for i in stride(from: n - 2, through: 0, by: -1) {
+                state[i] = state[i + 1] == 1 ? bt1[i + 1] : bt0[i + 1]
+            }
+        }
+
+        var kept: [Int] = []
+        kept.reserveCapacity(n)
+        for i in 0..<n where state[i] == 1 {
+            kept.append(i)
+        }
+        if kept.isEmpty {
+            return .suppressAll(score: bestWhole)
+        }
+        if kept.count == n {
+            return .passThrough(.speakerMatched)
+        }
+        return .keepSubset(keptIndices: kept)
     }
 
     /// Pure Swift active-frame audio analyzer matching the verified Phase 1
