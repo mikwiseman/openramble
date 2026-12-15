@@ -244,6 +244,12 @@ int ore_is_pure_tone(const float * samples, int n, int hop);
 int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int frame, int n_samples,
                             ore_speech_span * out, int max_out);
 
+// Returns 1 when a blank take qualifies for unbiased multi-island VAD split
+// (top-level take >= 8 s, >= 2 islands, quiet edge, close-mic DR >= 18 dB,
+// no continuous background onset).
+int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int n_islands,
+                                const ore_clip_stats * st, int continuous_bg);
+
 // Builds the automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);

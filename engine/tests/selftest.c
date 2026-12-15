@@ -1307,6 +1307,38 @@ static void test_pure_tone_and_vad_islands(void) {
           n_bridged > 0 ? islands[0].active_samples : -1, n_bridged);
 }
 
+static void test_blank_recovery_policy(void) {
+    const int sr = 16000;
+    ore_clip_stats close_mic = { 0.35f, 0.001f, 0.10f, 30.0f, 0.08f, 40, 250 };
+
+    // Short (< 8 s) impulsive bursts (e.g. 5 s non-speech sounds) must never split.
+    CHECK(ore_should_split_blank_take(0, 5 * sr, sr, 3, 2, &close_mic, 0) == 0,
+          "blank_policy: 5 s multi-island clip must not split");
+    CHECK(ore_should_split_blank_take(0, 8 * sr - 1, sr, 3, 2, &close_mic, 0) == 0,
+          "blank_policy: sub-8 s clip must not split");
+
+    // Genuine multi-block long takes (>= 8 s, >= 2 islands, close-mic DR, quiet edge) split.
+    CHECK(ore_should_split_blank_take(0, 8 * sr, sr, 3, 2, &close_mic, 0) == 1,
+          "blank_policy: 8 s close-mic multi-island take should split");
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 1, 3, &close_mic, 0) == 1,
+          "blank_policy: 20 s close-mic multi-island take should split");
+
+    // Recursive splits, single islands, missing quiet edges, low DR, and continuous background stay silent.
+    CHECK(ore_should_split_blank_take(1, 20 * sr, sr, 3, 3, &close_mic, 0) == 0,
+          "blank_policy: recursive depth must not split");
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 1, &close_mic, 0) == 0,
+          "blank_policy: single island must not split");
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 0, 3, &close_mic, 0) == 0,
+          "blank_policy: clip with no quiet edge must not split");
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &close_mic, 1) == 0,
+          "blank_policy: continuous background must not split");
+
+    ore_clip_stats babble = close_mic;
+    babble.dr_db          = 14.0f;
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &babble, 0) == 0,
+          "blank_policy: low dynamic range babble must not split");
+}
+
 static void test_speaker(void) {
     // 1. FIPS 180-4 SHA-256 test vectors ("" and "abc").
     uint8_t digest[32];
@@ -1366,6 +1398,7 @@ int main(int argc, char ** argv) {
     test_greek_final_sigma();
     test_clip_acoustics_and_valley_cut();
     test_pure_tone_and_vad_islands();
+    test_blank_recovery_policy();
     const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
     printf("kernel tables:");
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
