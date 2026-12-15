@@ -1312,30 +1312,28 @@ static void test_blank_recovery_policy(void) {
     ore_clip_stats close_mic = { 0.35f, 0.001f, 0.10f, 30.0f, 0.08f, 40, 250 };
 
     // Very short (< 3 s) clips cannot hold two >= 0.8 s speech blocks separated by a pause.
-    CHECK(ore_should_split_blank_take(0, 2 * sr, sr, 3, 2, &close_mic, 0) == 0,
+    CHECK(ore_should_split_blank_take(0, 2 * sr, sr, 3, 2, &close_mic) == 0,
           "blank_policy: 2 s multi-island clip must not split");
-    CHECK(ore_should_split_blank_take(0, 3 * sr - 1, sr, 3, 2, &close_mic, 0) == 0,
+    CHECK(ore_should_split_blank_take(0, 3 * sr - 1, sr, 3, 2, &close_mic) == 0,
           "blank_policy: sub-3 s clip must not split");
 
     // Genuine multi-block repeated takes (>= 3 s, >= 2 islands, close-mic DR, quiet edge) split.
-    CHECK(ore_should_split_blank_take(0, 48 * sr / 10, sr, 3, 2, &close_mic, 0) == 1,
-          "blank_policy: 4.8 s repeated speech take should split");
-    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 1, 3, &close_mic, 0) == 1,
+    CHECK(ore_should_split_blank_take(0, 48 * sr / 10, sr, 2, 2, &close_mic) == 1,
+          "blank_policy: 4.8 s repeated speech take with quiet tail should split");
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 1, 3, &close_mic) == 1,
           "blank_policy: 20 s close-mic multi-island take should split");
 
-    // Recursive splits, single islands, missing quiet edges, low DR, and continuous background stay silent.
-    CHECK(ore_should_split_blank_take(1, 20 * sr, sr, 3, 3, &close_mic, 0) == 0,
+    // Recursive splits, single islands, missing quiet edges, and low DR stay silent.
+    CHECK(ore_should_split_blank_take(1, 20 * sr, sr, 3, 3, &close_mic) == 0,
           "blank_policy: recursive depth must not split");
-    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 1, &close_mic, 0) == 0,
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 1, &close_mic) == 0,
           "blank_policy: single island must not split");
-    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 0, 3, &close_mic, 0) == 0,
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 0, 3, &close_mic) == 0,
           "blank_policy: clip with no quiet edge must not split");
-    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &close_mic, 1) == 0,
-          "blank_policy: continuous background must not split");
 
     ore_clip_stats babble = close_mic;
     babble.dr_db          = 14.0f;
-    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &babble, 0) == 0,
+    CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &babble) == 0,
           "blank_policy: low dynamic range babble must not split");
 }
 

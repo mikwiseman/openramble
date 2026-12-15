@@ -895,8 +895,8 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     int           T   = 0;
     if (!ore_encode(s, samples, n_samples, &enc, &T)) return failure(s);
     const double t0 = ore_now_ms();
-    // Plain unbiased greedy decode on both full takes and split islands.
-    if (!ore_decode(s, enc, T, ORE_SCAN_NONE)) {
+    // Plain unbiased greedy decode; split fragments allow unbiased 1-frame rescan.
+    if (!ore_decode(s, enc, T, depth > 0 ? ORE_SCAN_FRAGMENT : ORE_SCAN_NONE)) {
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
@@ -1012,10 +1012,14 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     return status;
 }
 
+static int same_word(const ore_result * r, int a, int b) {
+    return !strcmp(r->arena + r->word[a].text, r->arena + r->word[b].text);
+}
+
 int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int n_islands,
-                                const ore_clip_stats * st, int continuous_bg) {
+                                const ore_clip_stats * st) {
     if (depth != 0 || sr < 50 || n_samples < 3 * sr || n_islands < 2 || edges == 0) return 0;
-    if (!st || st->peak < 1e-4f || st->n_voiced < 3 || st->dr_db < 18.0f || continuous_bg) return 0;
+    if (!st || st->peak < 1e-4f || st->n_voiced < 3 || st->dr_db < 18.0f) return 0;
     return 1;
 }
 
@@ -1030,7 +1034,9 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
     // Multi-island VAD pause split for genuine multi-block repeated takes
     // (>= 3 s, >= 2 speech islands each >= 0.8 s) that blanked on the whole-take
     // pass. Require >= 2 islands to emit words so a single spurious non-speech
-    // burst (e.g. a dog bark) is reverted rather than surfaced.
+    // burst (e.g. a dog bark) is reverted. When a recording starts mid-speech
+    // without a quiet head or 20 dB foreground rise, also require the first two
+    // populated islands to share an opening word so continuous babble is rejected.
     if (depth != 0 || n_samples < 3 * sr || n_islands < 2 || edges == 0 || sr < 50) return ORE_OK;
     const int F   = sr / 50;
     const int nf  = n_samples / F;
@@ -1038,17 +1044,19 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
     if (!env) return ORE_ERR_MEMORY;
     ore_clip_stats st;
     ore_clip_analyze(samples, n_samples, sr, env, &st);
-    int continuous_bg = 0;
+    int require_repeat = 0;
     if (!(edges & QUIET_HEAD) && nf >= 4) {
         const float onset = ORE_MAX(ORE_MAX(env[0], env[1]), ORE_MAX(env[2], env[3]));
-        continuous_bg     = st.active < 10.0f * onset;
+        require_repeat    = st.active < 10.0f * onset;
     }
     free(env);
-    if (!ore_should_split_blank_take(depth, n_samples, sr, edges, n_islands, &st, continuous_bg)) return ORE_OK;
+    if (!ore_should_split_blank_take(depth, n_samples, sr, edges, n_islands, &st)) return ORE_OK;
 
     const result_mark before            = result_save(r);
     ore_status        status            = ORE_OK;
     int               populated_islands = 0;
+    int               first_start       = -1;
+    int               second_start      = -1;
     for (int ki = 0; ki < n_islands && status == ORE_OK; ++ki) {
         const int len_k = islands[ki].end - islands[ki].start;
         if (len_k < (int) (0.8 * rate)) continue;
@@ -1056,11 +1064,18 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
         const double off_k  = offset_ms + 1000.0 * (double) islands[ki].start / rate;
         const double end_k  = clamp_end_ms(offset_ms + 1000.0 * (double) islands[ki].end / rate, end_ms);
         status              = run_piece_inner(s, samples + islands[ki].start, len_k, off_k, end_k, 1);
-        if (status == ORE_OK && r->n_word > prev_w) ++populated_islands;
+        if (status == ORE_OK && r->n_word > prev_w) {
+            if (populated_islands == 0) first_start = prev_w;
+            else if (populated_islands == 1) second_start = prev_w;
+            ++populated_islands;
+        }
     }
     s->dec.last_proj = NULL;
     s->dec.last_T    = 0;
-    if (status != ORE_OK || populated_islands < 2) result_restore(r, before);
+    if (status != ORE_OK || populated_islands < 2 ||
+        (require_repeat && !same_word(r, first_start, second_start))) {
+        result_restore(r, before);
+    }
     return status;
 }
 
