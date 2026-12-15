@@ -1,19 +1,19 @@
 {
-  "modelID": "openramble-voice-v3-gguf",
-  "repository": "mikwiseman/openramble-voice-v3-gguf",
-  "revision": "9015ceba6c82d1963692cb0c86e3eed13a3c0592",
+  "modelID": "openramble-voice-v4-gguf",
+  "repository": "mikwiseman/openramble-voice-v4-gguf",
+  "revision": "abd567b58ae302fde9ca2a1d04126d834c52744c",
   "runtimeVersion": "transcribe.cpp 0.4.1",
   "quantization": "Q4_K_M",
   "license": "CC-BY-4.0",
   "files": [
     {
-      "path": "openramble-voice-v3-Q4_K_M.gguf",
+      "path": "openramble-voice-v4-Q4_K_M.gguf",
       "byteCount": 486280128,
-      "sha256": "ef6e64d593d261ad2110925d0fe08c3b8cce0ea331852c886c4aa8baa2af83d2"
+      "sha256": "0bbac554b4f14c3528ba9b6fca75eef975588d81b36240305327872b348aa06c"
     }
   ],
   "mirror": {
     "repository": "mikwiseman/openramble",
-    "releaseTag": "models-ef6e64d5"
+    "releaseTag": "models-0bbac554"
   }
 }

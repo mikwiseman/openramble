@@ -20,65 +20,15 @@ use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// The model the Mac ships, Parakeet Ultra in Q4_K_M.
+/// The model the Mac ships, OpenRamble Voice v4 in Q4_K_M.
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
-/// The same Ultra revision in Q8_0. Windows and Linux recognize on the CPU
-/// backend, where Q4_K_M measured 1.29 times slower than v3 and Q8_0 within 3%
-/// of it (`research/model-upgrade-2026-10/HYPOTHESES.md`, H13 and H13b).
+/// Unified OpenRamble Voice v4 in Q4_K_M for Windows and Linux CPU as well.
+/// On the native `ore` engine, Voice v4 Q4_K_M is faster on CPU than Q8_0,
+/// 35% smaller, and stronger on Dictation Bench and non-speech pauses.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
-
-/// Earlier packaging of OpenRamble Voice v3 (identical 703 tensor weights,
-/// shipped in desktop 0.52.0–0.52.1 before Hugging Face publication renamed
-/// the GGUF header metadata). Installs that already hold this verified copy
-/// stay ready without re-downloading.
-const EQUIVALENT_MAC_MANIFEST: &str = r#"{
-  "modelID": "openramble-voice-v3-gguf",
-  "repository": "mikwiseman/openramble-voice-v3-gguf",
-  "revision": "08b5323757a4626772606265d04564639a031084",
-  "runtimeVersion": "transcribe.cpp 0.4.1",
-  "quantization": "Q4_K_M",
-  "license": "CC-BY-4.0",
-  "files": [
-    {
-      "path": "parakeet-ultra-Q4_K_M.gguf",
-      "byteCount": 486280032,
-      "sha256": "08b5323757a4626772606265d04564639a031084501c64d6bc18ad06460eb555"
-    }
-  ],
-  "mirror": {
-    "repository": "mikwiseman/openramble",
-    "releaseTag": "models-08b53237"
-  }
-}"#;
-
-const EQUIVALENT_CPU_MANIFEST: &str = r#"{
-  "modelID": "openramble-voice-v3-gguf",
-  "repository": "mikwiseman/openramble-voice-v3-gguf",
-  "revision": "08b5323757a4626772606265d04564639a031084",
-  "runtimeVersion": "transcribe.cpp 0.4.1",
-  "quantization": "Q8_0",
-  "license": "CC-BY-4.0",
-  "files": [
-    {
-      "path": "parakeet-ultra-Q8_0.gguf",
-      "byteCount": 740363104,
-      "sha256": "c03c207ba30135732e8803715f83fa72142a649637962b540981728ed6ab5bba"
-    }
-  ],
-  "mirror": {
-    "repository": "mikwiseman/openramble",
-    "releaseTag": "models-08b53237"
-  }
-}"#;
-
-const EQUIVALENT_SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
-    EQUIVALENT_MAC_MANIFEST
-} else {
-    EQUIVALENT_CPU_MANIFEST
-};
 
 /// A Mac running this app shares the Swift app's install, which is keyed by
 /// model and revision rather than by file, so it must ask for the same file.
@@ -210,7 +160,6 @@ pub struct Dictation {
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
-    equivalent_store: Option<ModelStore>,
     previous_store: Option<ModelStore>,
     history: HistoryStore,
     dictionary_directory: PathBuf,
@@ -225,12 +174,6 @@ impl Dictation {
     pub fn new() -> Option<Self> {
         let manifest = Manifest::parse(SHIPPING_MANIFEST).ok()?;
         let models = models_root()?;
-        let equivalent_store = Manifest::parse(EQUIVALENT_SHIPPING_MANIFEST)
-            .ok()
-            .filter(|equivalent| {
-                equivalent.model_id == manifest.model_id && equivalent.revision != manifest.revision
-            })
-            .map(|equivalent| ModelStore::new(equivalent, &models));
         let previous_store = if cfg!(target_os = "macos") {
             None
         } else {
@@ -257,7 +200,6 @@ impl Dictation {
                 ramble_text::starter::developer(),
             )),
             store,
-            equivalent_store,
             previous_store,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root,
@@ -288,7 +230,6 @@ impl Dictation {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
-            equivalent_store: None,
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root.clone(),
@@ -355,18 +296,7 @@ impl Dictation {
     }
 
     pub fn model_state(&self) -> ModelState {
-        let primary = self.store.state();
-        if primary == ModelState::Ready {
-            return primary;
-        }
-        if self
-            .equivalent_store
-            .as_ref()
-            .is_some_and(|store| store.state() == ModelState::Ready)
-        {
-            return ModelState::Ready;
-        }
-        primary
+        self.store.state()
     }
 
     pub fn previous_model_is_ready(&self) -> bool {
@@ -942,12 +872,6 @@ impl Dictation {
     fn active_engine_directory(&self) -> PathBuf {
         let store = if self.store.state() == ModelState::Ready {
             &self.store
-        } else if let Some(equivalent) = self
-            .equivalent_store
-            .as_ref()
-            .filter(|store| store.state() == ModelState::Ready)
-        {
-            equivalent
         } else if let Some(previous) = self
             .previous_store
             .as_ref()
@@ -1045,19 +969,27 @@ impl Dictation {
 mod tests {
     use super::*;
 
-    /// Windows and Linux follow the Mac's model and revision, differing only
-    /// in the file, and keep a mirror like every shipped manifest.
+    /// Windows and Linux ship the same Voice v4 Q4_K_M manifest as Mac,
+    /// keeping a mirror like every shipped manifest.
     #[test]
-    fn the_cpu_manifest_is_the_macs_model_in_q8() {
+    fn the_cpu_manifest_matches_the_mac_manifest_in_q4() {
         let mac = Manifest::parse(MAC_MANIFEST).expect("the Mac manifest must parse");
         let cpu = Manifest::parse(CPU_MANIFEST).expect("the CPU manifest must parse");
         assert_eq!(cpu.model_id, mac.model_id);
+        assert_eq!(cpu.model_id, "openramble-voice-v4-gguf");
         assert_eq!(cpu.revision, mac.revision);
         assert_eq!(cpu.mirror, mac.mirror);
-        assert_eq!(cpu.quantization, "Q8_0");
+        assert_eq!(cpu.quantization, "Q4_K_M");
         assert_eq!(cpu.files.len(), 1);
-        assert_eq!(cpu.files[0].path, "openramble-voice-v3-Q8_0.gguf");
-        assert_eq!(cpu.total_byte_count(), 740_363_200);
+        assert_eq!(cpu.files[0].path, "openramble-voice-v4-Q4_K_M.gguf");
+        assert_eq!(cpu.total_byte_count(), 486_280_128);
+
+        let previous =
+            Manifest::parse(PREVIOUS_CPU_MANIFEST).expect("the previous CPU manifest must parse");
+        assert_eq!(previous.model_id, "openramble-voice-v3-gguf");
+        assert_eq!(previous.quantization, "Q8_0");
+        assert_eq!(previous.files[0].path, "openramble-voice-v3-Q8_0.gguf");
+        assert_eq!(previous.total_byte_count(), 740_363_200);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it
@@ -1206,7 +1138,6 @@ mod tests {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
-            equivalent_store: None,
             previous_store: None,
             history: HistoryStore::new(history),
             dictionary_directory: root.to_path_buf(),
@@ -1238,47 +1169,24 @@ mod tests {
         dictation.store = fixture(CPU_MANIFEST);
         let previous = fixture(PREVIOUS_CPU_MANIFEST);
         let previous_directory = previous.layout.installed_directory();
+        let previous_engine = previous.engine_directory();
         install(&previous);
         dictation.previous_store = Some(previous);
 
         assert_eq!(dictation.model_state(), ModelState::NotInstalled);
         assert!(dictation.model_is_ready());
+        assert_eq!(dictation.active_engine_directory(), previous_engine);
         dictation.retire_previous_model();
         assert!(previous_directory.exists());
 
         install(dictation.store());
+        assert_eq!(
+            dictation.active_engine_directory(),
+            dictation.store().engine_directory()
+        );
         dictation.retire_previous_model();
         assert_eq!(dictation.model_state(), ModelState::Ready);
         assert!(!previous_directory.exists());
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn an_equivalent_voice_v3_install_stays_ready_without_redownloading() {
-        let root = std::env::temp_dir().join(format!(
-            "openramble-voice-equivalent-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&root);
-        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
-        let mut primary_manifest = Manifest::parse(CPU_MANIFEST).unwrap();
-        primary_manifest.revision = "1".repeat(40);
-        dictation.store = ModelStore::new(primary_manifest, root.join("Models"));
-        let mut equivalent_manifest = Manifest::parse(EQUIVALENT_CPU_MANIFEST).unwrap();
-        equivalent_manifest.files[0].byte_count = 5;
-        equivalent_manifest.files[0].sha256 =
-            "c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a".into();
-        let equivalent = ModelStore::new(equivalent_manifest, root.join("Models"));
-        let staging = equivalent.layout.staging_directory("fixture");
-        let engine = equivalent.layout.engine_directory_inside(&staging);
-        std::fs::create_dir_all(&engine).unwrap();
-        std::fs::write(engine.join(&equivalent.manifest.files[0].path), b"voice").unwrap();
-        equivalent.promote(&staging).unwrap();
-        dictation.equivalent_store = Some(equivalent);
-
-        assert_eq!(dictation.store().state(), ModelState::NotInstalled);
-        assert_eq!(dictation.model_state(), ModelState::Ready);
-        assert!(dictation.model_is_ready());
         std::fs::remove_dir_all(root).unwrap();
     }
 

@@ -62,9 +62,9 @@
   "voice.progress": "{received} z {total}",
   "voice.stalled": "Czekam na sieć",
   "voice.stalledProgress": "{progress}, czekam na sieć",
-  "voice.ready": "Model OpenRamble Voice v3 jest gotowy.",
+  "voice.ready": "Model OpenRamble Voice v4 jest gotowy.",
   "voice.downloading": "Trwa pobieranie OpenRamble Voice.",
-  "voice.previousReady": "Model Voice v2 jest gotowy. Możesz dyktować, gdy pobiera się Voice v3.",
+  "voice.previousReady": "Model Voice v3 jest gotowy. Możesz dyktować, gdy pobiera się Voice v4.",
   "voice.missing": "Model OpenRamble Voice nie jest jeszcze zainstalowany.",
   "voice.damaged": "Zainstalowany model mowy nie nadaje się do użytku ({reason}). Ponowne pobranie rozwiąże problem.",
 

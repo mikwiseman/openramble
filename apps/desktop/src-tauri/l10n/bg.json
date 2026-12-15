@@ -62,9 +62,9 @@
   "voice.progress": "{received} от {total}",
   "voice.stalled": "Изчакване на мрежата",
   "voice.stalledProgress": "{progress}, изчакване на мрежата",
-  "voice.ready": "OpenRamble Voice v3 е готов.",
+  "voice.ready": "OpenRamble Voice v4 е готов.",
   "voice.downloading": "OpenRamble Voice се изтегля.",
-  "voice.previousReady": "Voice v2 е готов. Можете да диктувате, докато Voice v3 се изтегля.",
+  "voice.previousReady": "Voice v3 е готов. Можете да диктувате, докато Voice v4 се изтегля.",
   "voice.missing": "OpenRamble Voice още не е инсталиран.",
   "voice.damaged": "Инсталираният модел за реч не може да се използва ({reason}). Изтеглете го отново и това ще се оправи.",
 

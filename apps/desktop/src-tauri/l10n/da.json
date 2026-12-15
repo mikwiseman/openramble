@@ -62,9 +62,9 @@
   "voice.progress": "{received} af {total}",
   "voice.stalled": "Venter på netværket",
   "voice.stalledProgress": "{progress}, venter på netværket",
-  "voice.ready": "OpenRamble Voice v3 er klar.",
+  "voice.ready": "OpenRamble Voice v4 er klar.",
   "voice.downloading": "Henter OpenRamble Voice.",
-  "voice.previousReady": "Voice v2 er klar. Du kan diktere, mens Voice v3 hentes.",
+  "voice.previousReady": "Voice v3 er klar. Du kan diktere, mens Voice v4 hentes.",
   "voice.missing": "OpenRamble Voice er ikke installeret endnu.",
   "voice.damaged": "Den installerede talemodel kan ikke bruges ({reason}). Hent den igen, så er det i orden.",
 

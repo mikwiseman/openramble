@@ -62,9 +62,9 @@
   "voice.progress": "{received} van {total}",
   "voice.stalled": "Wachten op het netwerk",
   "voice.stalledProgress": "{progress}, wachten op het netwerk",
-  "voice.ready": "OpenRamble Voice v3 staat klaar.",
+  "voice.ready": "OpenRamble Voice v4 staat klaar.",
   "voice.downloading": "OpenRamble Voice wordt gedownload.",
-  "voice.previousReady": "Voice v2 staat klaar. Je kunt dicteren terwijl Voice v3 wordt gedownload.",
+  "voice.previousReady": "Voice v3 staat klaar. Je kunt dicteren terwijl Voice v4 wordt gedownload.",
   "voice.missing": "OpenRamble Voice is nog niet geïnstalleerd.",
   "voice.damaged": "Het geïnstalleerde spraakmodel werkt niet ({reason}). Download het opnieuw om dit op te lossen.",
 

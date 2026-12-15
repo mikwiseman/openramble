@@ -4,7 +4,33 @@ OpenRamble distributes or downloads the following third-party components.
 
 ## Speech-recognition models
 
+### OpenRamble Voice v4, GGUF conversion
+
+Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+version of NVIDIA's Parakeet TDT 0.6B v3.
+Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- Published GGUF weights: https://huggingface.co/mikwiseman/openramble-voice-v4-gguf
+- Base model: https://huggingface.co/moondream/parakeet-ultra
+- Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- Pinned revision: `abd567b58ae302fde9ca2a1d04126d834c52744c`
+
+Changes from the base model: trained on permissive multi-language audio
+corpora (YODAS/YODAS2, FLEURS, LibriSpeech, SCOTUS, EuroSpeech, VoxPopuli,
+Common Voice 22 Greek, AMI, MUSAN, and OpenSLR RIRS_NOISES) for cleaner pauses
+in noisy rooms, short replies without stray words, noisy English and Russian
+speech, and mixed Russian and English audio, then converted to GGUF and
+quantized with `transcribe.cpp`. On macOS, iOS, Windows, Linux, and Android
+OpenRamble uses the unified Q4_K_M quantization, one file of 486,280,128 bytes
+(Q8_0, one file of 740,363,200 bytes, is also published for CLI and server
+installs). Each is verified against its SHA-256 checksum; the app downloads
+from Hugging Face first and keeps a byte-identical mirror in this repository's
+GitHub Releases (`models-0bbac554`) as a fallback.
+
 ### OpenRamble Voice v3, GGUF conversion
+
+Earlier versions of OpenRamble downloaded this model. An existing install keeps
+using it until OpenRamble Voice v4 is downloaded and verified, and then removes it.
 
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3.
@@ -19,8 +45,8 @@ Changes from the base model: trained on expanded clean 25-language audio
 (including 754 hours of verified Russian) and live-distilled for cleaner pauses
 in noisy rooms, silence without invented words, noisy English and Russian
 speech, and mixed Russian and English audio, then converted to GGUF and
-quantized with `transcribe.cpp`. On macOS, iOS and Android OpenRamble uses the Q4_K_M
-quantization, one file of 486,280,128 bytes; on Windows and Linux it uses Q8_0,
+quantized with `transcribe.cpp`. On macOS, iOS and Android OpenRamble used the Q4_K_M
+quantization, one file of 486,280,128 bytes; on Windows and Linux it used Q8_0,
 one file of 740,363,200 bytes. Each is verified against its SHA-256 checksum; the app downloads from Hugging
 Face first and keeps a byte-identical mirror in this repository's GitHub
 Releases (`models-ef6e64d5`) as a fallback.

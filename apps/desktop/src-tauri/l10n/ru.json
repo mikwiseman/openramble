@@ -66,9 +66,9 @@
   "voice.progress": "{received} из {total}",
   "voice.stalled": "Ожидание подключения",
   "voice.stalledProgress": "{progress}, ожидание подключения",
-  "voice.ready": "OpenRamble Voice v3 готова к работе.",
+  "voice.ready": "OpenRamble Voice v4 готова к работе.",
   "voice.downloading": "Загрузка OpenRamble Voice.",
-  "voice.previousReady": "Voice v2 готова к работе. Можно диктовать, пока скачивается Voice v3.",
+  "voice.previousReady": "Voice v3 готова к работе. Можно диктовать, пока скачивается Voice v4.",
   "voice.missing": "OpenRamble Voice ещё не установлена.",
   "voice.damaged": "Не удалось загрузить речевую модель ({reason}). Скачайте её заново.",
 

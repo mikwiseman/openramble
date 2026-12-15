@@ -178,7 +178,7 @@
     <string name="settings_starter_note">For Russian speech: writes developer words such as pull request and deploy the way they are spelled in English.</string>
     <!-- Section heading. -->
     <string name="settings_section_model">Speech model</string>
-    <!-- %1$s is the speech model's name (OpenRamble Voice v3), %2$d its size in megabytes. -->
+    <!-- %1$s is the speech model's name (OpenRamble Voice v4), %2$d its size in megabytes. -->
     <string name="model_name_and_size">%1$s · %2$d MB</string>
     <!-- %1$s is a short technical name in Latin letters, or the next string. -->
     <string name="settings_engine_line">Engine: %1$s · works without the internet</string>
@@ -221,7 +221,7 @@
     <!-- ===== How it works ===== -->
     <!-- Card title. -->
     <string name="guide_on_phone_title">Everything happens on this phone</string>
-    <!-- %1$s is the speech model's name (OpenRamble Voice v3), %2$d its size in megabytes. -->
+    <!-- %1$s is the speech model's name (OpenRamble Voice v4), %2$d its size in megabytes. -->
     <string name="guide_on_phone_body">OpenRamble recognizes speech with its own engine on this phone’s processor, using %1$s. After the one-time %2$d MB model download, dictation works in airplane mode.</string>
     <!-- Card title. -->
     <string name="guide_keyboard_title">Voice keyboard in any app</string>

@@ -12,30 +12,27 @@ final class BundledManifestTests: XCTestCase {
         // revision, non-zero sizes, well-formed checksums, safe paths.
         let manifest = try ModelManifest.bundled()
 
-        XCTAssertEqual(manifest.modelID, "openramble-voice-v3-gguf")
-        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v3-gguf")
-        XCTAssertEqual(manifest.revision, "9015ceba6c82d1963692cb0c86e3eed13a3c0592")
+        XCTAssertEqual(manifest.modelID, "openramble-voice-v4-gguf")
+        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v4-gguf")
+        XCTAssertEqual(manifest.revision, "abd567b58ae302fde9ca2a1d04126d834c52744c")
         XCTAssertEqual(manifest.runtimeVersion, "transcribe.cpp 0.4.1")
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
-        // OpenRamble Voice v3 is fine-tuned from Moondream's Parakeet Ultra
+        // OpenRamble Voice v4 is fine-tuned from Moondream's Parakeet Ultra
         // (based on NVIDIA's Parakeet TDT 0.6B v3), and attribution is a licence
         // condition rather than a courtesy.
         XCTAssertEqual(manifest.license, "CC-BY-4.0")
 
-        // Existing 0.52.0–0.53.2 installs with identical Voice v3 tensor weights
-        // stay ready without a forced re-download.
-        let equivalent = try XCTUnwrap(try ModelManifest.bundledEquivalentCurrent())
-        XCTAssertEqual(equivalent.modelID, "openramble-voice-v3-gguf")
-        XCTAssertEqual(equivalent.revision, "08b5323757a4626772606265d04564639a031084")
-        XCTAssertEqual(equivalent.files.map(\.path), ["parakeet-ultra-Q4_K_M.gguf"])
+        // Voice v4 ships directly from its pinned Hugging Face commit with no
+        // earlier packaging to alias.
+        XCTAssertNil(try ModelManifest.bundledEquivalentCurrent())
 
         // The model it replaced stays readable, so a Mac that holds it keeps
         // dictating until the new one verifies.
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
-        XCTAssertEqual(previous.modelID, "openramble-voice-v2-gguf")
-        XCTAssertEqual(previous.revision, "cbc45afb7bb55f53cbfe27cba0ae0f1a3f58b858")
-        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v3")
-        XCTAssertEqual(previous.displayName, "OpenRamble Voice v2")
+        XCTAssertEqual(previous.modelID, "openramble-voice-v3-gguf")
+        XCTAssertEqual(previous.revision, "9015ceba6c82d1963692cb0c86e3eed13a3c0592")
+        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v4")
+        XCTAssertEqual(previous.displayName, "OpenRamble Voice v3")
     }
 
     /// One file, not a directory tree.
@@ -47,7 +44,7 @@ final class BundledManifestTests: XCTestCase {
     /// the old complexity.
     func testTheModelIsExactlyOneFile() throws {
         let manifest = try ModelManifest.bundled()
-        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v3-Q4_K_M.gguf"])
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v4-Q4_K_M.gguf"])
     }
 
     /// The published size, pinned.

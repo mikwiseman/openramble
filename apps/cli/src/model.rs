@@ -1,21 +1,32 @@
 //! Which model is being served, and whether its bytes are the published ones.
 //!
-//! The Mac app ships Q4_K_M and the desktop app Q8_0; a server may run either.
-//! Both manifests are compiled in, and a model file is checked against the
-//! entry with its file name: its size first, then its SHA-256.
+//! All apps ship OpenRamble Voice v4 in Q4_K_M, and a server may also run
+//! Voice v4 in Q8_0 or an existing Voice v3 install. All published manifests
+//! are compiled in, and a model file is checked against the entry with its
+//! file name: its size first, then its SHA-256.
 
 use std::path::Path;
 
 use ramble_model::{Manifest, ManifestFile};
 
-const MANIFESTS: [(&str, &str); 4] = [
+const MANIFESTS: [(&str, &str); 6] = [
     (
-        "the Mac app's manifest",
+        "the Voice v4 Q4_K_M manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
     ),
     (
-        "the desktop app's manifest",
-        include_str!("../../desktop/src-tauri/model-manifest.json"),
+        "the Voice v4 Q8_0 manifest",
+        r#"{"modelID":"openramble-voice-v4-gguf","repository":"mikwiseman/openramble-voice-v4-gguf","revision":"abd567b58ae302fde9ca2a1d04126d834c52744c","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v4-Q8_0.gguf","byteCount":740363200,"sha256":"c0acd8da3082f2bd6cc2a93817d8ef10f6173828c142930441c877ae3e2f5f02"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-0bbac554"}}"#,
+    ),
+    (
+        "the previous Mac Voice v3 manifest",
+        include_str!(
+            "../../../Packages/LocalASR/Sources/LocalASR/Resources/previous-model-manifest.json"
+        ),
+    ),
+    (
+        "the previous desktop Voice v3 manifest",
+        include_str!("../../desktop/src-tauri/previous-model-manifest.json"),
     ),
     (
         "the earlier Mac Voice v3 packaging",
@@ -81,12 +92,18 @@ mod tests {
 
     #[test]
     fn both_published_quantizations_are_known() {
-        let (q4, mac) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
-        assert_eq!(q4.byte_count, 486_280_128);
-        assert_eq!(mac, "the Mac app's manifest");
-        let (q8, desktop) = expected("openramble-voice-v3-Q8_0.gguf").unwrap();
-        assert_eq!(q8.byte_count, 740_363_200);
-        assert_eq!(desktop, "the desktop app's manifest");
+        let (v4_q4, source_v4_q4) = expected("openramble-voice-v4-Q4_K_M.gguf").unwrap();
+        assert_eq!(v4_q4.byte_count, 486_280_128);
+        assert_eq!(source_v4_q4, "the Voice v4 Q4_K_M manifest");
+        let (v4_q8, source_v4_q8) = expected("openramble-voice-v4-Q8_0.gguf").unwrap();
+        assert_eq!(v4_q8.byte_count, 740_363_200);
+        assert_eq!(source_v4_q8, "the Voice v4 Q8_0 manifest");
+        let (v3_q4, source_v3_q4) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
+        assert_eq!(v3_q4.byte_count, 486_280_128);
+        assert_eq!(source_v3_q4, "the previous Mac Voice v3 manifest");
+        let (v3_q8, source_v3_q8) = expected("openramble-voice-v3-Q8_0.gguf").unwrap();
+        assert_eq!(v3_q8.byte_count, 740_363_200);
+        assert_eq!(source_v3_q8, "the previous desktop Voice v3 manifest");
         let (legacy_q4, _) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
         assert_eq!(legacy_q4.byte_count, 486_280_032);
         let (legacy_q8, _) = expected("parakeet-ultra-Q8_0.gguf").unwrap();

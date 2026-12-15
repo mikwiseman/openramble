@@ -39,8 +39,8 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             VoiceUpgradePolicy.shouldPresentLaunchOffer(
                 onboardingCompleted: true,
                 upgradeState: .notInstalled,
-                availableModelID: "openramble-voice-v3-gguf",
-                lastSeenModelID: "openramble-voice-v2-gguf",
+                availableModelID: "openramble-voice-v4-gguf",
+                lastSeenModelID: "openramble-voice-v3-gguf",
                 isRecognitionInProgress: false,
                 isAlreadyPresented: false
             )
@@ -129,11 +129,11 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         await state.refreshModelState()
 
         XCTAssertTrue(state.isUsingPreviousModel)
-        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v2")
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v3")
         XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
         XCTAssertEqual(
             state.voiceUpgradeMenuCue,
-            .available(title: "Update to OpenRamble Voice v3…")
+            .available(title: "Update to OpenRamble Voice v4…")
         )
 
         let settingsCard = ModelStatus.make(
@@ -145,7 +145,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             speakerState: state.diarizationModelState,
             speakerMegabytes: state.diarizationModelMegabytes
         )
-        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v2")
+        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v3")
         XCTAssertEqual(settingsCard.badge, ModelStatus.Badge(title: "Previous", role: .previous))
 
         state.dismissVoiceUpgradeOffer()
