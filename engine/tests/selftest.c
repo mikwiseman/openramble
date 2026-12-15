@@ -1245,12 +1245,74 @@ static void test_clip_acoustics_and_valley_cut(void) {
     free(x);
 }
 
+static void test_pure_tone_and_vad_islands(void) {
+    const int sr = 16000;
+    const int hop = 160;
+    const int n = 2 * sr;
+    float * buf = (float *) calloc((size_t) n, sizeof(float));
+    CHECK(buf != NULL, "tone: alloc failed");
+    if (!buf) return;
+
+    // 1. Digital silence is not a tone; constant sinusoid and swept chirp are.
+    CHECK(ore_is_pure_tone(buf, n, hop) == 0, "tone: digital silence wrongly flagged as pure tone");
+    for (int i = 0; i < n; ++i) buf[i] = 0.4f * sinf((float) (2.0 * 3.14159265358979323846 * 440.0 * i / sr));
+    CHECK(ore_is_pure_tone(buf, n, hop) == 1, "tone: 440 Hz sinusoid not detected as pure tone");
+
+    memset(buf, 0, sizeof(float) * (size_t) n);
+    for (int i = 0; i < 6800; ++i) {
+        const double t = (double) i / 6800.0;
+        const double phase = (double) i * (2.0 * 3.14159265358979323846 * 240.0 / sr) * (1.0 + 0.4 * t);
+        const double env = sin(3.14159265358979323846 * t);
+        buf[2400 + i] = (float) (0.43 * sin(phase) * env * env);
+    }
+    CHECK(ore_is_pure_tone(buf, n, hop) == 1, "tone: swept chirp not detected as pure tone");
+
+    // 2. Broadband speech-like mixture (multiple harmonics + noise) is not a pure tone.
+    for (int i = 0; i < n; ++i) {
+        buf[i] = 0.15f * sinf((float) i * 0.09f) + 0.12f * sinf((float) i * 0.27f) + 0.08f * rnd_f();
+    }
+    CHECK(ore_is_pure_tone(buf, n, hop) == 0, "tone: broadband signal wrongly flagged as pure tone");
+    free(buf);
+
+    // 3. VAD pause-island extraction: three speech blocks separated by >= 3-frame (240 ms) pauses.
+    float probs[40];
+    for (int i = 0; i < 40; ++i) probs[i] = 0.05f;
+    for (int i = 2; i < 8; ++i) probs[i] = 0.99f;    // island 0: frames 2..8
+    for (int i = 12; i < 20; ++i) probs[i] = 0.98f;  // pause 8..12 (4 frames >= 3) -> island 1: 12..20
+    for (int i = 25; i < 34; ++i) probs[i] = 0.99f;  // pause 20..25 (5 frames >= 3) -> island 2: 25..34
+    ore_speech_span islands[8];
+    const int frame = 1280;
+    const int n_isl = ore_extract_vad_islands(probs, 40, 0.5f, frame, 40 * frame, islands, 8);
+    CHECK(n_isl == 3, "vad_islands: expected 3 islands, got %d", n_isl);
+    if (n_isl == 3) {
+        CHECK(islands[0].start == 0 && islands[0].end == 10 * frame,
+              "vad_islands: island 0 bounds [%d, %d] unexpected", islands[0].start, islands[0].end);
+        CHECK(islands[1].start == 10 * frame && islands[1].end == 22 * frame,
+              "vad_islands: island 1 bounds [%d, %d] unexpected", islands[1].start, islands[1].end);
+        CHECK(islands[2].start == 22 * frame && islands[2].end == 37 * frame,
+              "vad_islands: island 2 bounds [%d, %d] unexpected", islands[2].start, islands[2].end);
+        CHECK(islands[0].end <= islands[1].start && islands[1].end <= islands[2].start,
+              "vad_islands: adjacent islands overlapped");
+    }
+
+    // 4. Short 2-frame (160 ms) dip bridges into one island; isolated 1-frame spike is dropped.
+    for (int i = 0; i < 40; ++i) probs[i] = 0.05f;
+    for (int i = 2; i < 8; ++i) probs[i] = 0.99f;
+    for (int i = 10; i < 16; ++i) probs[i] = 0.99f;  // 2-frame gap (8, 9) -> bridged
+    probs[30] = 0.99f;                               // 1-frame spike -> dropped
+    const int n_bridged = ore_extract_vad_islands(probs, 40, 0.5f, frame, 40 * frame, islands, 8);
+    CHECK(n_bridged == 1 && islands[0].active_samples == 14 * frame,
+          "vad_islands: short dip / spike expected 1 island (active=%d), got %d",
+          n_bridged > 0 ? islands[0].active_samples : -1, n_bridged);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
     test_exp();
     test_greek_final_sigma();
     test_clip_acoustics_and_valley_cut();
+    test_pure_tone_and_vad_islands();
     const char * names[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
     printf("kernel tables:");
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {

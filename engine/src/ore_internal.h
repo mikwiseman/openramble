@@ -228,6 +228,22 @@ int ore_has_leading_foreground_speech(const float * env, int n_frames, int first
 int ore_has_uncovered_foreground_edge(int n_samples, int sr, const float * env, int nf,
                                       const ore_clip_stats * full_st, int cov_s0, int cov_s1, int min_edge_samples);
 
+// A contiguous speech span in samples, plus active (above-threshold) samples.
+typedef struct {
+    int start;
+    int end;
+    int active_samples;
+} ore_speech_span;
+
+// Returns 1 when the waveform fits a single sinusoid per `hop` samples
+// (catching steady tones and swept chirps on recovery paths).
+int ore_is_pure_tone(const float * samples, int n, int hop);
+
+// Groups VAD-active frames into pause-bounded speech islands (>= 240 ms pause
+// splits islands; runs < 160 ms are dropped; up to 240 ms context per side).
+int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int frame, int n_samples,
+                            ore_speech_span * out, int max_out);
+
 // Builds the automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);

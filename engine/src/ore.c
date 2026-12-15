@@ -627,6 +627,235 @@ static double clamp_end_ms(double candidate_end_ms, double parent_end_ms) {
     return candidate_end_ms;
 }
 
+typedef enum {
+    RECOVERY_ERROR = -1,
+    RECOVERY_NONE,
+    RECOVERY_CHECK,
+    RECOVERY_FULL,
+    RECOVERY_ISOLATED
+} recovery_level;
+
+enum { MAX_VAD_ISLANDS = 32 };
+
+// A sinusoid satisfies x[t-1] + x[t+1] = 2 cos(w) x[t]. Fit the
+// coefficient per 10 ms so that a swept tone is also recognized. This
+// test applies only to recovery, never to the ordinary first pass.
+int ore_is_pure_tone(const float * samples, int n, int hop) {
+    if (!samples || hop <= 0 || n <= hop + 1) return 0;
+    double energy = 0.0, residual = 0.0;
+    for (int i = 1; i + hop < n; i += hop) {
+        double aa = 0.0, ab = 0.0, bb = 0.0;
+        for (int j = i; j < i + hop; ++j) {
+            const double a = samples[j];
+            const double b = (double) samples[j - 1] + samples[j + 1];
+            aa += a * a;
+            ab += a * b;
+            bb += b * b;
+        }
+        energy += aa;
+        if (aa > 1e-16) residual += bb - ab * ab / aa;
+    }
+    return energy > 0.0 && residual <= 1e-5 * energy;
+}
+
+static double frame_energy(const float * samples, int n) {
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) sum += (double) samples[i] * samples[i];
+    return sum;
+}
+
+// Group VAD-active frames into pause-bounded speech islands (>= 240 ms pause
+// separates islands; runs < 160 ms are ignored). Each island keeps up to 240 ms
+// of context on each side without crossing the midpoint of a neighboring pause.
+int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int frame, int n_samples,
+                            ore_speech_span * out, int max_out) {
+    if (!probs || !out || max_out <= 0 || n <= 0 || frame <= 0) return 0;
+    int raw_a[MAX_VAD_ISLANDS], raw_b[MAX_VAD_ISLANDS];
+    int n_raw     = 0;
+    int run_start = -1;
+    for (int i = 0; i <= n; ++i) {
+        const int speaking = i < n && probs[i] >= vad_threshold;
+        if (speaking && run_start < 0) {
+            run_start = i;
+        } else if (!speaking && run_start >= 0) {
+            if (n_raw > 0 && run_start - raw_b[n_raw - 1] < 3) {
+                raw_b[n_raw - 1] = i;
+            } else if (n_raw < MAX_VAD_ISLANDS) {
+                raw_a[n_raw] = run_start;
+                raw_b[n_raw] = i;
+                ++n_raw;
+            } else {
+                raw_b[n_raw - 1] = i;
+            }
+            run_start = -1;
+        }
+    }
+    int n_kept = 0;
+    for (int i = 0; i < n_raw; ++i) {
+        if (raw_b[i] - raw_a[i] >= 2) {
+            raw_a[n_kept] = raw_a[i];
+            raw_b[n_kept] = raw_b[i];
+            ++n_kept;
+        }
+    }
+    if (n_kept > max_out) n_kept = max_out;
+    for (int i = 0; i < n_kept; ++i) {
+        int lo = ORE_MAX(0, raw_a[i] - 3);
+        int hi = ORE_MIN(n, raw_b[i] + 3);
+        if (i > 0) {
+            const int mid = (raw_b[i - 1] + raw_a[i]) / 2;
+            if (lo < mid) lo = mid;
+        }
+        if (i + 1 < n_kept) {
+            const int mid = (raw_b[i] + raw_a[i + 1]) / 2;
+            if (hi > mid) hi = mid;
+        }
+        out[i].start          = lo * frame;
+        out[i].end            = ORE_MIN(n_samples, hi * frame);
+        if (out[i].start > out[i].end) out[i].start = out[i].end;
+        out[i].active_samples = (raw_b[i] - raw_a[i]) * frame;
+    }
+    return n_kept;
+}
+
+// A few high frames also occur in tones and clicks. A wholly blank take
+// needs sustained, confident speech for a forced onset. For a missed span
+// inside speech, use the normal model threshold and allow gaps between words.
+static recovery_level recovery_speech(ore_session * s, const float * samples, int n_samples, ore_speech_span * isolated,
+                                      ore_speech_span * islands, int * out_n_islands) {
+    if (out_n_islands) *out_n_islands = 0;
+    if (!s->m->has_vad) return RECOVERY_FULL;  // Preserve older models without the detector.
+    if (ore_is_pure_tone(samples, n_samples, s->m->mel.hop_length)) return RECOVERY_NONE;
+    const float * probs = NULL;
+    int           n     = 0;
+    // This reuses encoder scratch. Subsequent rescans must use the cached
+    // joint projection, which has its own storage on both CPU and Metal.
+    if (!ore_speech_probs(s, samples, n_samples, &probs, &n)) return RECOVERY_ERROR;
+    if (n <= 0) return RECOVERY_NONE;
+    const float threshold = 0.95f;
+    int         strong    = 0, speech = 0, active = 0, peak = 0;
+    for (int i = 0; i < n; ++i) {
+        active += probs[i] >= s->m->vad_threshold;
+        speech += probs[i] >= threshold;
+        strong += probs[i] >= 0.99f;
+        if (probs[i] > probs[peak]) peak = i;
+    }
+    if (!isolated) return 4 * active >= n ? RECOVERY_FULL : RECOVERY_NONE;
+    const int hop   = s->m->mel.hop_length;
+    const int frame = ore_model_vad_frame_samples(s->m);
+    if (islands && out_n_islands) {
+        *out_n_islands =
+            ore_extract_vad_islands(probs, n, s->m->vad_threshold, frame, n_samples, islands, MAX_VAD_ISLANDS);
+    }
+    isolated->active_samples = ORE_MIN(n_samples, active * frame);
+    // Half the take or two seconds of strong support, whichever is shorter.
+    if (strong >= ORE_MIN(25, (n + 1) / 2)) return RECOVERY_FULL;
+    const int connected = speech >= ORE_MIN(25, (n + 2) / 3);
+    if (probs[peak] < s->m->vad_threshold) return RECOVERY_NONE;
+
+    // A short command can disappear inside a long pause. Keep the
+    // natural boundaries, including quiet consonants and room tone, if
+    // the outer silence is at least 50 dB below the peak 10 ms frame.
+    double energy = 0.0, max_energy = 0.0;
+    for (int i = 0; i < n_samples; i += hop) {
+        const double e = frame_energy(samples + i, ORE_MIN(hop, n_samples - i));
+        energy += e;
+        if (e > max_energy) max_energy = e;
+    }
+    if (energy <= 0.0) return RECOVERY_NONE;
+    int start = 0, end = n_samples;
+    while (start + hop <= end && frame_energy(samples + start, hop) <= 1e-5 * max_energy) start += hop;
+    while (end > start) {
+        const int base = (end - 1) / hop * hop;
+        if (frame_energy(samples + base, end - base) > 1e-5 * max_energy) break;
+        end = base;
+    }
+
+    // Trim only when silence bounds both sides of a short region.
+    if (start == 0 || end == n_samples || end - start > n_samples / 2) {
+        start = 0;
+        end   = n_samples;
+    }
+
+    // Room tone can leave a short command buried in a long interval.
+    // Prefer a tighter region only if it holds 99% of the energy plus
+    // 160 ms of context on each side in at most half the space.
+    const double edge = energy * 0.005;
+    double       sum  = 0.0;
+    int          lo   = 0, hi = n_samples;
+    while (lo < hi && (sum += (double) samples[lo] * samples[lo]) < edge) ++lo;
+    sum = 0.0;
+    while (hi > lo && (sum += (double) samples[hi - 1] * samples[hi - 1]) < edge) --hi;
+    lo = ORE_MAX(0, lo - 2 * frame);
+    hi = ORE_MIN(n_samples, hi + 2 * frame);
+    if (hi - lo <= (end - start) / 2) {
+        start = lo;
+        end   = hi;
+    }
+    if (end - start <= n_samples / 2 && peak * frame >= start - frame && peak * frame < end) {
+        isolated->start = start;
+        isolated->end   = end;
+    } else {
+        // In noise, try the most confident run with 400 ms of context.
+        // One high frame in dispersed energy can be a click. A second
+        // peak outside the crop means this isn't isolated speech.
+        if (probs[peak] < threshold || (speech < 2 && end - start > n_samples / 2)) return RECOVERY_NONE;
+        int first = peak, last = peak + 1;
+        while (first > 0 && probs[first - 1] >= threshold) --first;
+        while (last < n && probs[last] >= threshold) ++last;
+        first           = ORE_MAX(0, first - 5);
+        last            = ORE_MIN(n, last + 5);
+        isolated->start = first * frame;
+        isolated->end   = ORE_MIN(n_samples, last * frame);
+        for (int i = 0; i < n; ++i) {
+            if ((i < first || i >= last) && probs[i] >= 0.99f) {
+                isolated->start = 0;
+                isolated->end   = n_samples;
+                break;
+            }
+        }
+    }
+    if (connected) return RECOVERY_CHECK;
+    if (isolated->end - isolated->start >= n_samples) return RECOVERY_NONE;
+    return RECOVERY_ISOLATED;
+}
+
+// Decode once without rescans or onset bias. Keep the fragment only if
+// its tokens have high confidence. This is a conservative check on an
+// isolated fragment, not a probability that it is speech.
+static ore_status recover_isolated(ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
+                                   double end_ms) {
+    const int length = span.end - span.start;
+    if (ore_mel_frames(&s->m->mel, length) < 3) return ORE_OK;
+    const float * enc = NULL;
+    int           T   = 0;
+    if (!ore_encode(s, samples + span.start, length, &enc, &T)) return failure(s);
+    const double td = ore_now_ms();
+    if (!ore_decode(s, enc, T, ORE_SCAN_NONE)) {
+        if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+        return ORE_ERR_MEMORY;
+    }
+    s->t_decode += ore_now_ms() - td;
+    // These frames are relative to the crop, not to the full input.
+    s->dec.last_proj = NULL;
+    s->dec.last_T    = 0;
+    int    n_ns       = 0;
+    double confidence = 1.0;
+    for (int i = 0; i < s->dec.n_raw; ++i) {
+        const ore_raw_token * t = &s->dec.raw[i];
+        if (!ore_piece_is_special(s->m, t->id)) {
+            confidence *= t->p;
+            ++n_ns;
+        }
+    }
+    if (n_ns == 0 || !(confidence >= 0.8)) return ORE_OK;
+    const double ms = 1000.0 / s->m->mel.sample_rate;
+    if (!result_append(s, offset_ms + span.start * ms, clamp_end_ms(offset_ms + span.end * ms, end_ms))) {
+        return ORE_ERR_MEMORY;
+    }
+    return ORE_OK;
+}
+
 // A clipped recording can start and end inside an unrelated conversation.
 // Check each boundary with the same 20 ms foreground test as the gaps.
 enum { QUIET_HEAD = 1, QUIET_TAIL = 2, QUIET_BOTH = QUIET_HEAD | QUIET_TAIL };
@@ -661,6 +890,10 @@ static int same_word(const ore_result * r, int a, int b) {
     return !strcmp(r->arena + r->word[a].text, r->arena + r->word[b].text);
 }
 
+static ore_status recover_blank(ore_session * s, const float * samples, int n_samples, double offset_ms,
+                                double end_ms, int depth, int edges, int T, const ore_speech_span * islands,
+                                int n_islands);
+
 // A missed onset or gap gets another look only on the original recording.
 // Repeated phrases may be split across a pause, without biasing fragments.
 static ore_status run_piece_inner(ore_session * s, const float * samples, int n_samples, double offset_ms,
@@ -678,15 +911,42 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     int           T   = 0;
     if (!ore_encode(s, samples, n_samples, &enc, &T)) return failure(s);
     const double t0 = ore_now_ms();
-    const int edges = quiet_edges(samples, n_samples, sr);
-    const ore_scan scan = depth > 0 ? ORE_SCAN_FRAGMENT : (T <= 25 || edges == QUIET_BOTH ? ORE_SCAN_FULL : ORE_SCAN_NONE);
-    if (!ore_decode(s, enc, T, scan)) {
+    // First pass is plain greedy. Any blank rescan waits for speech detection
+    // so tones stay silent and isolated replies get cropped before decoding.
+    if (!ore_decode(s, enc, T, depth > 0 ? ORE_SCAN_FRAGMENT : ORE_SCAN_NONE)) {
         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
         return ORE_ERR_MEMORY;
     }
     s->t_decode += ore_now_ms() - t0;
 
-    if (count_non_special(m, &s->dec) > 0) {
+    recovery_level  support   = RECOVERY_FULL;
+    int             has_words = count_non_special(m, &s->dec);
+    ore_speech_span isolated  = { 0 };
+    ore_speech_span islands[MAX_VAD_ISLANDS];
+    int             n_islands = 0;
+    if (!has_words) {
+        support = recovery_speech(s, samples, n_samples, depth == 0 ? &isolated : NULL,
+                                  depth == 0 ? islands : NULL, depth == 0 ? &n_islands : NULL);
+        if (support == RECOVERY_ERROR) return failure(s);
+        if (support == RECOVERY_NONE) return ORE_OK;
+        if (support == RECOVERY_ISOLATED) return recover_isolated(s, samples, isolated, offset_ms, end_ms);
+        // A multi-frame blank can jump over a word. Try one frame at a time on
+        // the cached projection before any split, with a small bias only up to 2 s.
+        if (s->dec.n_raw == 0 && s->beam_width <= 1) {
+            const double td   = ore_now_ms();
+            const float  bias = depth == 0 && T <= 25 && support == RECOVERY_FULL ? 0.75f : 0.0f;
+            if (!ore_decode_onset_rescue(s, NULL, T, bias, 1)) {
+                if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
+                return ORE_ERR_MEMORY;
+            }
+            s->t_decode += ore_now_ms() - td;
+            has_words = count_non_special(m, &s->dec);
+        }
+    }
+
+    const int edges = quiet_edges(samples, n_samples, sr);
+
+    if (has_words) {
         const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
 
         // 1. Recover dropped leading foreground words (e.g. "Could you" skipped
@@ -726,7 +986,7 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
                                 int         accepted       = 0;
                                 for (int bi = 0; bi < 2; ++bi) {
                                     const double td0 = ore_now_ms();
-                                    if (!ore_decode_onset_rescue(s, enc, T, lead_biases[bi], 1)) {
+                                    if (!ore_decode_onset_rescue(s, NULL, T, lead_biases[bi], 1)) {
                                         free(orig);
                                         free(env);
                                         if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
@@ -737,7 +997,14 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
                                     token_step_bounds(m, &s->dec, &nf_step, &nl_end, &n_new);
                                     if (nf_step >= 0 && nf_step <= first_step - 2 && n_new > n_ns &&
                                         nl_end >= last_end_step - 3) {
-                                        accepted = 1;
+                                        const recovery_level sp =
+                                            recovery_speech(s, samples, f_lo * F, NULL, NULL, NULL);
+                                        if (sp == RECOVERY_ERROR) {
+                                            free(orig);
+                                            free(env);
+                                            return failure(s);
+                                        }
+                                        accepted = sp != RECOVERY_NONE;
                                         break;
                                     }
                                 }
@@ -832,8 +1099,14 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
                         // and close-mic dynamic range so background talkers or
                         // café babble in pauses are never pulled in.
                         if (gst.n_voiced >= 25 && gst.voiced_rms >= 0.50f * rec_rms && gst.dr_db >= 20.0f) {
-                            gaps[gi].active = 1;
-                            any_valid       = 1;
+                            const recovery_level sp =
+                                recovery_speech(s, samples + gaps[gi].s0, glen, NULL, NULL, NULL);
+                            if (sp == RECOVERY_ERROR) {
+                                free(env);
+                                return failure(s);
+                            }
+                            gaps[gi].active = sp != RECOVERY_NONE;
+                            any_valid |= gaps[gi].active;
                         }
                     }
                     free(env);
@@ -879,12 +1152,37 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
         return ORE_OK;
     }
 
-    // A loud non-speech sound may elicit an isolated word on a biased retry.
-    // Keep only whole phrases and never promote a single fragment.
-    if (!edges || depth >= 2 || n_samples < (int) (1.8 * rate) || sr < 50) return ORE_OK;
-    const int F  = sr / 50;
-    const int nf = n_samples / F;
-    float * env = (float *) malloc(sizeof(float) * (size_t) nf);
+    const result_mark before = result_save(r);
+    const ore_status  status =
+        recover_blank(s, samples, n_samples, offset_ms, end_ms, depth, edges, T, islands, n_islands);
+    // A weak detector response can be a distant sentence or isolated sounds.
+    // Require at least one word per second of detected speech for a forced
+    // onset or split; otherwise try the unbiased isolated crop instead.
+    if (status == ORE_OK && depth == 0 && support == RECOVERY_CHECK &&
+        (r->n_word - before.n_word) * rate < isolated.active_samples) {
+        result_restore(r, before);
+        if (isolated.end - isolated.start < n_samples) {
+            return recover_isolated(s, samples, isolated, offset_ms, end_ms);
+        }
+    }
+    return status;
+}
+
+static ore_status recover_blank(ore_session * s, const float * samples, int n_samples, double offset_ms,
+                                double end_ms, int depth, int edges, int T, const ore_speech_span * islands,
+                                int n_islands) {
+    const struct ore_model * m    = s->m;
+    ore_result *             r    = (ore_result *) s->res;
+    const int                sr   = m->mel.sample_rate;
+    const double             rate = (double) sr;
+
+    // Blank take with confirmed speech support: split along VAD pauses first,
+    // then fall back to one energy-valley split, and finally a gentle intact
+    // onset retry on close-mic high-dynamic-range recordings.
+    if (depth >= 2 || n_samples < (int) (1.8 * rate) || sr < 50) return ORE_OK;
+    const int F   = sr / 50;
+    const int nf  = n_samples / F;
+    float *   env = (float *) malloc(sizeof(float) * (size_t) nf);
     if (!env) return ORE_ERR_MEMORY;
     ore_clip_stats st;
     ore_clip_analyze(samples, n_samples, sr, env, &st);
@@ -892,7 +1190,7 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
         free(env);
         return ORE_OK;
     }
-    const int cut = ore_find_valley_cut(env, nf, F, 0.30f, 0.70f);
+    const int cut     = ore_find_valley_cut(env, nf, F, 0.30f, 0.70f);
     const int context = quiet_context(env, nf, st.floor);
     // A recording that starts mid-speech can contain continuous background
     // talk. Without a foreground rise, only try an actual pause and require
@@ -900,9 +1198,9 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     int require_repeat = 0;
     if (depth == 0 && !(edges & QUIET_HEAD) && nf >= 4) {
         const float onset = ORE_MAX(ORE_MAX(env[0], env[1]), ORE_MAX(env[2], env[3]));
-        require_repeat = st.active < 10.0f * onset;
-        if (require_repeat) {
-            const int mid = cut / F;
+        require_repeat    = st.active < 10.0f * onset;
+        if (require_repeat && n_islands < 2) {
+            const int   mid   = cut / F;
             const float limit = ORE_MAX(2.0f * st.floor, 1e-4f);
             if (mid < 1 || mid + 1 >= nf || env[mid - 1] > limit || env[mid] > limit || env[mid + 1] > limit) {
                 free(env);
@@ -911,49 +1209,85 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
         }
     }
     free(env);
-    if (cut < (int) (0.7 * rate) || n_samples - cut < (int) (0.7 * rate)) return ORE_OK;
 
     // Both CPU and Metal overwrite the projection when encoding a fragment.
-    // Save the whole take only when it qualifies for an intact retry.
+    // Save the whole take when VAD-confirmed close-mic speech qualifies for an
+    // intact onset retry.
     const int intact = edges == QUIET_BOTH && context == 2;
-    ore_buf whole = { 0 };
-    if (depth == 0 && intact && T > 25 && st.dr_db >= 22.0f && st.peak >= 0.002f) {
+    ore_buf   whole  = { 0 };
+    if (depth == 0 && !require_repeat && T > 25 && st.dr_db >= 22.0f && st.peak >= 0.002f) {
         const size_t count = (size_t) T * m->joint_hidden;
         if (!ore_buf_need(&whole, count)) return ORE_ERR_MEMORY;
         memcpy(whole.p, s->dec.last_proj, count * sizeof(float));
     }
+
     const result_mark before = result_save(r);
-    const double      mid_ms = offset_ms + 1000.0 * (double) cut / rate;
-    const double      full_end_ms = clamp_end_ms(offset_ms + 1000.0 * (double) n_samples / rate, end_ms);
-    ore_status status = run_piece_inner(s, samples, cut, offset_ms, clamp_end_ms(mid_ms, end_ms), depth + 1);
-    const int left = r->n_word - before.n_word;
-    const int minimum = intact ? 1 : 2;
-    if (status == ORE_OK && left >= minimum) {
-        status = run_piece_inner(s, samples + cut, n_samples - cut, mid_ms, full_end_ms, depth + 1);
+    ore_status        status = ORE_OK;
+
+    // 1. Multi-island VAD pause split: recovers multi-sentence / repeated long
+    //    takes (e.g. 20-30 s segments of repeated clauses) in one level without
+    //    blind binary halving or symmetric-count rejection. Require close-mic
+    //    dynamic range so continuous café babble is never split.
+    if (depth == 0 && n_islands >= 2 && edges != 0 && st.dr_db >= 18.0f && !require_repeat) {
+        for (int ki = 0; ki < n_islands && status == ORE_OK; ++ki) {
+            const int len_k = islands[ki].end - islands[ki].start;
+            if (len_k < (int) (0.25 * rate)) continue;
+            const double off_k = offset_ms + 1000.0 * (double) islands[ki].start / rate;
+            const double end_k = clamp_end_ms(offset_ms + 1000.0 * (double) islands[ki].end / rate, end_ms);
+            status             = run_piece_inner(s, samples + islands[ki].start, len_k, off_k, end_k, 1);
+        }
+        s->dec.last_proj = NULL;
+        s->dec.last_T    = 0;
+        if (status == ORE_OK && r->n_word - before.n_word > 0) {
+            buf_reset(&whole);
+            return ORE_OK;
+        }
+        if (status != ORE_OK) {
+            result_restore(r, before);
+            buf_reset(&whole);
+            return status;
+        }
     }
-    // Both halves must contain words. Two isolated interjections are
-    // insufficient evidence of a repeated phrase.
-    const int total = r->n_word - before.n_word;
-    const int right = total - left;
-    const int start = before.n_word;
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
-    if (status != ORE_OK || left < minimum || right < minimum || total < 3 ||
-        (require_repeat && (left != right || !same_word(r, start, start + left) ||
-                            !same_word(r, start + 1, start + left + 1))) ||
-        (context < 2 && abs(left - right) > 1) ||
-        (context == 0 && !same_word(r, start, start + left) &&
-                         !same_word(r, start + left - 1, start + total - 1))) {
-        result_restore(r, before);
-    } else {
-        buf_reset(&whole);
-        return ORE_OK;
+
+    // 2. Single energy-valley split (for continuous repeats with no >= 240 ms
+    //    VAD pause, or one blank island from step 1).
+    if (((edges != 0 && st.dr_db >= 18.0f) || depth > 0) && cut >= (int) (0.7 * rate) &&
+        n_samples - cut >= (int) (0.7 * rate)) {
+        const double mid_ms      = offset_ms + 1000.0 * (double) cut / rate;
+        const double full_end_ms = clamp_end_ms(offset_ms + 1000.0 * (double) n_samples / rate, end_ms);
+        status                   = run_piece_inner(s, samples, cut, offset_ms, clamp_end_ms(mid_ms, end_ms), depth + 1);
+        const int left           = r->n_word - before.n_word;
+        const int minimum        = (intact || depth > 0) ? 1 : 2;
+        if (status == ORE_OK && (left >= minimum || depth > 0)) {
+            status = run_piece_inner(s, samples + cut, n_samples - cut, mid_ms, full_end_ms, depth + 1);
+        }
+        const int total  = r->n_word - before.n_word;
+        const int right  = total - left;
+        const int start  = before.n_word;
+        s->dec.last_proj = NULL;
+        s->dec.last_T    = 0;
+        const int reject = status != ORE_OK ||
+                           (depth == 0 && (left < minimum || right < minimum || total < 3)) ||
+                           (depth > 0 && total < 1) ||
+                           (require_repeat && (left != right || !same_word(r, start, start + left) ||
+                                               (left >= 2 && !same_word(r, start + 1, start + left + 1)))) ||
+                           (depth == 0 && context == 0 && left >= 1 && right >= 1 &&
+                            !same_word(r, start, start + left) &&
+                            !same_word(r, start + left - 1, start + total - 1));
+        if (reject) {
+            result_restore(r, before);
+        } else {
+            buf_reset(&whole);
+            return ORE_OK;
+        }
     }
+
     if (status != ORE_OK || !whole.p) {
         buf_reset(&whole);
         return status;
     }
 
+    // 3. Intact close-mic high-DR gentle onset retry on confirmed speech.
     buf_reset(&s->dec.enc_proj);
     s->dec.enc_proj     = whole;
     s->dec.ext_enc_proj = NULL;
@@ -964,7 +1298,6 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
         s->t_decode += ore_now_ms() - t1;
         if (!count_non_special(m, &s->dec)) continue;
         if (!result_append(s, offset_ms, end_ms)) return ORE_ERR_MEMORY;
-        if (r->n_word - before.n_word < 3) result_restore(r, before);
         break;
     }
     return ORE_OK;
