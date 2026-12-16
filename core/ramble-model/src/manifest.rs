@@ -221,7 +221,7 @@ mod tests {
         assert_eq!(manifest.model_id, "openramble-voice-v4-gguf");
         assert_eq!(
             manifest.revision,
-            "abd567b58ae302fde9ca2a1d04126d834c52744c"
+            "06d480a594c22ec6234c2b89b4ba62a7862016c7"
         );
         assert_eq!(manifest.files.len(), 1);
         assert_eq!(manifest.total_byte_count(), 486_280_128);
@@ -245,9 +245,9 @@ mod tests {
         assert!(sources[0].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[0]
             .url(file)
-            .contains("abd567b58ae302fde9ca2a1d04126d834c52744c"));
+            .contains("06d480a594c22ec6234c2b89b4ba62a7862016c7"));
         assert!(sources[1].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-0bbac554/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-3240900a/"
         ));
         assert_eq!(sources[0].host(), "huggingface.co");
         assert_eq!(sources[1].host(), "github.com");

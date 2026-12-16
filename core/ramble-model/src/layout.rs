@@ -141,7 +141,7 @@ mod tests {
         let layout = layout();
         assert_eq!(
             layout.installed_directory(),
-            Path::new("/models/openramble-voice-v4-gguf/abd567b58ae302fde9ca2a1d04126d834c52744c")
+            Path::new("/models/openramble-voice-v4-gguf/06d480a594c22ec6234c2b89b4ba62a7862016c7")
         );
         assert_eq!(
             layout.ready_marker(),
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(
             layout.backup_directory(),
             Path::new(
-                "/models/openramble-voice-v4-gguf/.backup-abd567b58ae302fde9ca2a1d04126d834c52744c"
+                "/models/openramble-voice-v4-gguf/.backup-06d480a594c22ec6234c2b89b4ba62a7862016c7"
             )
         );
     }
@@ -208,7 +208,7 @@ mod tests {
                 .destination(&file, &layout.engine_directory())
                 .unwrap(),
             Path::new(
-                "/models/openramble-voice-v4-gguf/abd567b58ae302fde9ca2a1d04126d834c52744c\
+                "/models/openramble-voice-v4-gguf/06d480a594c22ec6234c2b89b4ba62a7862016c7\
 /openramble-voice-v4-gguf/openramble-voice-v4-Q4_K_M.gguf"
             )
         );

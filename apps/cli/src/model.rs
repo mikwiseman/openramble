@@ -16,7 +16,7 @@ const MANIFESTS: [(&str, &str); 6] = [
     ),
     (
         "the Voice v4 Q8_0 manifest",
-        r#"{"modelID":"openramble-voice-v4-gguf","repository":"mikwiseman/openramble-voice-v4-gguf","revision":"abd567b58ae302fde9ca2a1d04126d834c52744c","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v4-Q8_0.gguf","byteCount":740363200,"sha256":"c0acd8da3082f2bd6cc2a93817d8ef10f6173828c142930441c877ae3e2f5f02"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-0bbac554"}}"#,
+        r#"{"modelID":"openramble-voice-v4-gguf","repository":"mikwiseman/openramble-voice-v4-gguf","revision":"06d480a594c22ec6234c2b89b4ba62a7862016c7","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v4-Q8_0.gguf","byteCount":740363200,"sha256":"171f2b0d783428e93e51ddd9e42a492d9988e72fa7ad77b59d091552675d4c54"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-3240900a"}}"#,
     ),
     (
         "the previous Mac Voice v3 manifest",
@@ -94,9 +94,17 @@ mod tests {
     fn both_published_quantizations_are_known() {
         let (v4_q4, source_v4_q4) = expected("openramble-voice-v4-Q4_K_M.gguf").unwrap();
         assert_eq!(v4_q4.byte_count, 486_280_128);
+        assert_eq!(
+            v4_q4.sha256,
+            "3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"
+        );
         assert_eq!(source_v4_q4, "the Voice v4 Q4_K_M manifest");
         let (v4_q8, source_v4_q8) = expected("openramble-voice-v4-Q8_0.gguf").unwrap();
         assert_eq!(v4_q8.byte_count, 740_363_200);
+        assert_eq!(
+            v4_q8.sha256,
+            "171f2b0d783428e93e51ddd9e42a492d9988e72fa7ad77b59d091552675d4c54"
+        );
         assert_eq!(source_v4_q8, "the Voice v4 Q8_0 manifest");
         let (v3_q4, source_v3_q4) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
         assert_eq!(v3_q4.byte_count, 486_280_128);

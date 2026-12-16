@@ -6,26 +6,39 @@ OpenRamble distributes or downloads the following third-party components.
 
 ### OpenRamble Voice v4, GGUF conversion
 
-Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+Fine-tuned by WaiWai, LLC fresh from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3.
 Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - Published GGUF weights: https://huggingface.co/mikwiseman/openramble-voice-v4-gguf
 - Base model: https://huggingface.co/moondream/parakeet-ultra
 - Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
-- Pinned revision: `abd567b58ae302fde9ca2a1d04126d834c52744c`
+- Pinned revision: `06d480a594c22ec6234c2b89b4ba62a7862016c7`
 
-Changes from the base model: trained on permissive multi-language audio
-corpora (YODAS/YODAS2, FLEURS, LibriSpeech, SCOTUS, EuroSpeech, VoxPopuli,
-Common Voice 22 Greek, AMI, MUSAN, and OpenSLR RIRS_NOISES) for cleaner pauses
-in noisy rooms, short replies without stray words, noisy English and Russian
-speech, and mixed Russian and English audio, then converted to GGUF and
-quantized with `transcribe.cpp`. On macOS, iOS, Windows, Linux, and Android
-OpenRamble uses the unified Q4_K_M quantization, one file of 486,280,128 bytes
-(Q8_0, one file of 740,363,200 bytes, is also published for CLI and server
-installs). Each is verified against its SHA-256 checksum; the app downloads
-from Hugging Face first and keeps a byte-identical mirror in this repository's
-GitHub Releases (`models-0bbac554`) as a fallback.
+Changes from the base model: trained fresh from `moondream/parakeet-ultra`
+(CC BY 4.0) exclusively on permissively licensed CC BY, CC0, Apache 2.0, and
+US Public Domain corpora with no non-commercial or share-alike sources, then
+converted to GGUF and quantized with `transcribe.cpp`.
+
+- Speech corpora: LibriSpeech and LibriSpeech-PC (CC BY 4.0), AMI Meeting
+  Corpus (CC BY 4.0), `thelarryproject/scotus` (`supremecourt.gov`, CC BY 4.0 /
+  US Public Domain), YODAS and YODAS2 (CC BY 3.0 / 4.0), VoxPopuli (CC0 1.0,
+  European Parliament, Greek transcripts generated with Apache-2.0
+  `CohereLabs/cohere-transcribe-2.0`), Mozilla Common Voice 22 (CC0 1.0),
+  Google FLEURS (CC BY 4.0), Russian LibriSpeech OpenSLR 96 (US Public Domain),
+  and SOVA RuDevices (CC BY 4.0, human transcripts).
+- Noise and room corpora: MUSAN speech, noise, and license-filtered music
+  (CC BY 4.0 / Public Domain, excluding CC-BY-SA tracks), OpenSLR 28
+  `pointsource_noises` and `simulated_rirs` (Apache 2.0), MIT Acoustical
+  Reverberation Scene Statistics Survey RIRs (CC BY 4.0), and BUT ReverbDB
+  (CC BY 4.0).
+
+On macOS, iOS, Windows, Linux, and Android OpenRamble uses the unified Q4_K_M
+quantization, one file of 486,280,128 bytes (Q8_0, one file of 740,363,200
+bytes, is also published for CLI and server installs). Each is verified against
+its SHA-256 checksum; the app downloads from Hugging Face first and keeps a
+byte-identical mirror in this repository's GitHub Releases (`models-3240900a`)
+as a fallback.
 
 ### OpenRamble Voice v3, GGUF conversion
 
