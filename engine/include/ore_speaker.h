@@ -31,6 +31,9 @@ extern "C" {
 #define ORE_SPEAKER_STEP_SAMPLES    1280     /* 80 ms per ResNet output step */
 #define ORE_SPEAKER_DEFAULT_CMVN    200      /* 2.0 s sliding-window CMVN (10 ms frames) */
 #define ORE_SPEAKER_DEFAULT_WIN     16       /* 1.28 s dense curve window (16 * 80 ms) */
+#define ORE_SPEAKER_FDDT_DIM        4        /* [sim_short, sim_long, rel_energy, voiced] */
+#define ORE_SPEAKER_FDDT_WIN_SHORT  8        /* 0.64 s short FDDT window (8 * 80 ms) */
+#define ORE_SPEAKER_FDDT_WIN_LONG   20       /* 1.60 s long FDDT window (20 * 80 ms) */
 
 typedef struct ore_speaker ore_speaker;
 
@@ -89,6 +92,31 @@ ore_status ore_speaker_scan(
     int           win_steps,
     float *       out_whole_sim,
     float *       out_curve,
+    int           max_steps,
+    int *         out_n_steps);
+
+// Computes 80 ms frame-aligned Target-Speaker FDDT features `[T][4]` on the
+// exact `ORE_SPEAKER_STEP_SAMPLES = 1280` (80 ms at 16 kHz) grid in ONE
+// variable-length ResNet34-LM pass (2.0 s sliding-window CMVN):
+//   [0] sim_short(t)  : 8-step (0.64 s) cosine similarity vs owner in [-1, 1]
+//                       (0 when unvoiced or `owner_embedding == NULL`)
+//   [1] sim_long(t)   : 20-step (1.60 s) cosine similarity vs owner in [-1, 1]
+//                       (0 when unvoiced or `owner_embedding == NULL`)
+//   [2] rel_energy(t) : (log10(rms_80ms(t) + 1e-6) - median_clip_log_rms)
+//                       clamped to [-2.0, 2.0] (0 when `owner_embedding == NULL`)
+//   [3] voiced(t)     : 1.0 when frame passes the voiced gate, else 0.0
+//                       (0 when `owner_embedding == NULL`)
+//
+// Passing `owner_embedding == NULL` writes all zeros (Lock OFF). Clips shorter
+// than `ORE_SPEAKER_MIN_SAMPLES` or digital silence return ORE_OK with zeros.
+// Writes up to `max_steps` rows (4 floats per step) into `out_fddt` (when
+// non-NULL) and stores the total step count `T` in `*out_n_steps` (when non-NULL).
+ore_status ore_speaker_build_fddt(
+    ore_speaker * spk,
+    const float * samples,
+    int           n_samples,
+    const float * owner_embedding,
+    float *       out_fddt,
     int           max_steps,
     int *         out_n_steps);
 

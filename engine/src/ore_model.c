@@ -89,6 +89,45 @@ static float * to_f32(const ore_tensor * t) {
     return out;
 }
 
+static int get_flag(const ore_gguf * g, const char * key, int * out) {
+    uint32_t u = 0;
+    int      b = 0;
+    if (ore_gguf_u32(g, key, &u)) {
+        *out = u != 0;
+        return 1;
+    }
+    if (ore_gguf_bool(g, key, &b)) {
+        *out = b != 0;
+        return 1;
+    }
+    return 0;
+}
+
+// Loads an optional 1D or 2D F32/F16 tensor into an allocated F32 buffer.
+// Returns 1 if loaded, 0 if absent or invalid (sets *bad on shape/type error,
+// sets *oom on allocation failure).
+static int load_opt_f32_or_f16(const ore_gguf * g, const char * name, uint64_t d0, uint64_t d1, float ** out,
+                               int * bad, int * oom) {
+    ore_tensor t;
+    if (!ore_gguf_tensor(g, name, &t)) return 0;
+    if ((t.type != ORE_T_F32 && t.type != ORE_T_F16) || t.dims[0] != d0 ||
+        (d1 ? (t.n_dims < 2 || t.dims[1] != d1) : (t.n_dims != 1))) {
+        *bad = 1;
+        return 0;
+    }
+    float * buf = to_f32(&t);
+    if (!buf) {
+        *oom = 1;
+        return 0;
+    }
+    *out = buf;
+    return 1;
+}
+
+static void load_req_f32_or_f16(const ore_gguf * g, const char * name, uint64_t d0, uint64_t d1, float ** out,
+                                int * bad, int * oom) {
+    if (!load_opt_f32_or_f16(g, name, d0, d1, out, bad, oom) && !*oom) *bad = 1;
+}
 static int load_vocab(struct ore_model * m) {
     ore_vocab * v = &m->vocab;
     uint64_t    n = 0;
@@ -127,9 +166,27 @@ void ore_model_close_internal(struct ore_model * m) {
 #endif
     if (m->blocks) {
         for (int i = 0; i < m->n_layers; ++i) {
-            ore_free(m->blocks[i].bn_scale);
-            ore_free(m->blocks[i].bn_bias);
-            ore_free(m->blocks[i].dw_t);
+            ore_block * b = &m->blocks[i];
+            ore_free(b->bn_scale);
+            ore_free(b->bn_bias);
+            ore_free(b->dw_t);
+            ore_free(b->ff1_l1_b);
+            ore_free(b->ff1_l2_b);
+            ore_free(b->att_q_b);
+            ore_free(b->att_k_b);
+            ore_free(b->att_v_b);
+            ore_free(b->att_out_b);
+            ore_free(b->att_pos_b);
+            ore_free(b->pw1_b);
+            ore_free(b->pw2_b);
+            ore_free(b->ff2_l1_b);
+            ore_free(b->ff2_l2_b);
+            ore_free(b->spk_film_w1);
+            ore_free(b->spk_film_b1);
+            ore_free(b->spk_film_w2);
+            ore_free(b->spk_film_b2);
+            ore_free(b->spk_fddt_w);
+            ore_free(b->spk_fddt_b);
         }
         free(m->blocks);
     }
@@ -190,7 +247,7 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
 
     // ---- what kind of model ----
     e = "not a Parakeet TDT model this engine supports";
-    int   sub = 0, xscale = 1, use_bias = 1, ctx_l = 0, ctx_r = 0, sr = 0, n_fft = 0, win = 0, hop = 0;
+    int   sub = 0, xscale = 1, use_bias = 0, ctx_l = 0, ctx_r = 0, sr = 0, n_fft = 0, win = 0, hop = 0;
     int   extra = 0, pred_vocab = 0;
     float f_min = 0, f_max = 0, preemph = 0, dither = 1;
     if (!key_is(g, "general.architecture", "parakeet") || !key_is(g, "stt.parakeet.head_kind", "tdt") ||
@@ -207,7 +264,6 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         !get_int(g, "stt.parakeet.encoder.conv_kernel", &m->conv_kernel) ||
         !get_int(g, "stt.parakeet.encoder.subsampling_factor", &sub) ||
         !get_int(g, "stt.parakeet.encoder.subsampling_channels", &m->sub_ch) ||
-        !ore_gguf_bool(g, "stt.parakeet.encoder.use_bias", &use_bias) ||
         !ore_gguf_bool(g, "stt.parakeet.encoder.xscaling", &xscale) ||
         !get_int(g, "stt.parakeet.encoder.att_context_left", &ctx_l) ||
         !get_int(g, "stt.parakeet.encoder.att_context_right", &ctx_r) ||
@@ -221,6 +277,29 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         !get_int(g, "stt.frontend.win_length", &win) || !get_int(g, "stt.frontend.hop_length", &hop) ||
         !ore_gguf_f32(g, "stt.frontend.f_min", &f_min) || !ore_gguf_f32(g, "stt.frontend.f_max", &f_max) ||
         !ore_gguf_f32(g, "stt.frontend.pre_emphasis", &preemph) || !ore_gguf_f32(g, "stt.frontend.dither", &dither)) {
+        goto fail;
+    }
+    // Optional encoder linear biases (default 0 if absent). Accepts both
+    // `stt.parakeet.encoder.use_bias` (legacy bool) and `parakeet.encoder.use_bias` (u32/bool).
+    {
+        int ub_stt = 0, ub_pk = 0;
+        if (get_flag(g, "stt.parakeet.encoder.use_bias", &ub_stt) && ub_stt) use_bias = 1;
+        if (get_flag(g, "parakeet.encoder.use_bias", &ub_pk) && ub_pk) use_bias = 1;
+        m->enc_use_bias = use_bias;
+    }
+    // Optional Target-Speaker FastConformer conditioning metadata (defaults: off, 256, 64, off, 4).
+    m->ts_has_film  = 0;
+    m->ts_film_dim  = 256;
+    m->ts_film_rank = 64;
+    m->ts_has_fddt  = 0;
+    m->ts_fddt_dim  = 4;
+    get_flag(g, "openramble.ts.has_film", &m->ts_has_film);
+    get_int(g, "openramble.ts.film_dim", &m->ts_film_dim);
+    get_int(g, "openramble.ts.film_rank", &m->ts_film_rank);
+    get_flag(g, "openramble.ts.has_fddt", &m->ts_has_fddt);
+    get_int(g, "openramble.ts.fddt_dim", &m->ts_fddt_dim);
+    if ((m->ts_has_film && (m->ts_film_dim != 256 || m->ts_film_rank < 1 || m->ts_film_rank > 1024)) ||
+        (m->ts_has_fddt && m->ts_fddt_dim != 4)) {
         goto fail;
     }
     // Two families share this architecture. Parakeet Ultra counts valid
@@ -242,7 +321,7 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         }
     }
     const int d = m->d_model, C = m->sub_ch, H = m->pred_hidden;
-    if (sub != 8 || xscale || use_bias || ctx_l != -1 || ctx_r != -1 || dither < 0.0f || sr != 16000 ||
+    if (sub != 8 || xscale || ctx_l != -1 || ctx_r != -1 || dither < 0.0f || sr != 16000 ||
         m->n_layers < 1 || m->n_layers > 64 || d < 16 || d % 16 || m->n_heads < 1 || d % m->n_heads ||
         m->conv_kernel < 1 || m->conv_kernel > 63 || !(m->conv_kernel & 1) || m->n_mels % 8 || C < 1 ||
         m->pred_layers < 1 || m->pred_layers > 8 || H < 1 || extra < 1 || extra > ORE_MAX_DURATIONS ||
@@ -294,6 +373,8 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         e = "out of memory";
         goto fail;
     }
+    int n_film_layers = 0, n_fddt_layers = 0;
+    int ts_oom = 0;
     for (int l = 0; l < m->n_layers; ++l) {
         ore_block * b = &m->blocks[l];
         char        n[96];
@@ -327,7 +408,61 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         bind_f32(g, NAME("conv.bn.bias"), &bb, ud, 0, 0, &bad);
         bind_f32(g, NAME("conv.bn.running_mean"), &rm, ud, 0, 0, &bad);
         bind_f32(g, NAME("conv.bn.running_var"), &rv, ud, 0, 0, &bad);
+        if (m->enc_use_bias && !bad && !ts_oom) {
+            load_opt_f32_or_f16(g, NAME("ff1.linear1.bias"), uff, 0, &b->ff1_l1_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("ff1.linear2.bias"), ud, 0, &b->ff1_l2_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("attn.linear_q.bias"), ud, 0, &b->att_q_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("attn.linear_k.bias"), ud, 0, &b->att_k_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("attn.linear_v.bias"), ud, 0, &b->att_v_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("attn.linear_out.bias"), ud, 0, &b->att_out_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("attn.linear_pos.bias"), ud, 0, &b->att_pos_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("conv.pointwise1.bias"), 2 * ud, 0, &b->pw1_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("conv.pointwise2.bias"), ud, 0, &b->pw2_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("ff2.linear1.bias"), uff, 0, &b->ff2_l1_b, &bad, &ts_oom);
+            load_opt_f32_or_f16(g, NAME("ff2.linear2.bias"), ud, 0, &b->ff2_l2_b, &bad, &ts_oom);
+        }
 #undef NAME
+        // Optional Target-Speaker FiLM & FDDT tensors (`enc.layers.{l}.spk_*`).
+#define TS_NAME(suffix) (snprintf(n, sizeof n, "enc.layers.%d." suffix, l), n)
+        if (!bad && !ts_oom) {
+            ore_tensor probe;
+            if (ore_gguf_tensor(g, TS_NAME("spk_film.w1"), &probe)) {
+                const uint64_t ufd = (uint64_t) m->ts_film_dim;
+                const uint64_t ufr = (uint64_t) m->ts_film_rank;
+                if (m->ts_film_dim != 256 || m->ts_film_rank < 1 || m->ts_film_rank > 1024) {
+                    bad = 1;
+                } else {
+                    load_req_f32_or_f16(g, TS_NAME("spk_film.w1"), ufd, ufr, &b->spk_film_w1, &bad, &ts_oom);
+                    load_req_f32_or_f16(g, TS_NAME("spk_film.b1"), ufr, 0, &b->spk_film_b1, &bad, &ts_oom);
+                    load_req_f32_or_f16(g, TS_NAME("spk_film.w2"), ufr, 2 * ud, &b->spk_film_w2, &bad, &ts_oom);
+                    load_req_f32_or_f16(g, TS_NAME("spk_film.b2"), 2 * ud, 0, &b->spk_film_b2, &bad, &ts_oom);
+                    if (!bad && !ts_oom) {
+                        b->has_spk_film = 1;
+                        m->ts_has_film  = 1;
+                        ++n_film_layers;
+                    }
+                }
+            }
+            if (!bad && !ts_oom && ore_gguf_tensor(g, TS_NAME("spk_fddt.w"), &probe)) {
+                const uint64_t uft = (uint64_t) m->ts_fddt_dim;
+                if (m->ts_fddt_dim != 4) {
+                    bad = 1;
+                } else {
+                    load_req_f32_or_f16(g, TS_NAME("spk_fddt.w"), uft, 2 * ud, &b->spk_fddt_w, &bad, &ts_oom);
+                    load_req_f32_or_f16(g, TS_NAME("spk_fddt.b"), 2 * ud, 0, &b->spk_fddt_b, &bad, &ts_oom);
+                    if (!bad && !ts_oom) {
+                        b->has_spk_fddt = 1;
+                        m->ts_has_fddt  = 1;
+                        ++n_fddt_layers;
+                    }
+                }
+            }
+        }
+#undef TS_NAME
+        if (ts_oom) {
+            e = "out of memory";
+            goto fail;
+        }
         if (bad) goto fail;
         b->dw_t     = transpose_taps(&dw, m->conv_kernel, d);
         b->bn_scale = (float *) ore_alloc((size_t) d * sizeof(float));
@@ -343,6 +478,7 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
             b->bn_bias[c]  = ((const float *) bb.data)[c] - ((const float *) rm.data)[c] * sc;
         }
     }
+    if ((m->ts_has_film && n_film_layers == 0) || (m->ts_has_fddt && n_fddt_layers == 0)) goto fail;
 
     // ---- decoder: keep Q8_0 matrices mapped in place (zero copy, 4x smaller
     // than FP32, fits in L2 cache); expand non-Q8_0 matrices to FP32 ----

@@ -51,6 +51,18 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// Configures optional Target-Speaker FastConformer conditioning (global 256-d
+// WeSpeaker owner FiLM + 80 ms frame-aligned 4-d FDDT features) for subsequent
+// ore_run() calls on this session.
+//
+// - `emb256`: 256-float owner embedding (L2-normalized internally). Passing
+//   NULL (or an all-zero vector) clears conditioning (`has_owner = 0`) so
+//   conditioned models produce bit-identical output to unconditioned runs.
+// - `fddt_4xT`: row-major `[T][4]` 80 ms features from `ore_speaker_build_fddt`
+//   (copied by the session). May be NULL when `T == 0` for FiLM-only runs.
+// - Returns 0 (`ORE_OK`) on success, or a nonzero `ore_status` error code.
+int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const float * fddt_4xT, int T);
+
 // Sets the transducer decoder beam width: 1 selects greedy decoding (default),
 // values 2..8 run frame-synchronous TDT beam search with alignment merging.
 void ore_session_set_beam_width(ore_session * session, int width);

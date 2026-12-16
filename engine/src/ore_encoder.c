@@ -207,6 +207,101 @@ static void layer_norm(struct ore_session * s, const float * x, float * y, int T
     frames(s, &c);
 }
 
+static void add_bias(struct ore_session * s, float * x, int T, int n, const float * bias) {
+    if (!bias || T <= 0 || s->oom) return;
+    frame_ctx c = { 0 };
+    c.op        = OP_ADD_BIAS;
+    c.n         = n;
+    c.T         = T;
+    c.a         = x;
+    c.astride   = (size_t) n;
+    c.out       = x;
+    c.ostride   = (size_t) n;
+    c.p0        = bias;
+    frames(s, &c);
+}
+
+typedef struct {
+    const struct ore_model * m;
+    const ore_block *        b;
+    float *                  x;
+    const float *            gamma_g;
+    const float *            beta_g;
+    const float *            fddt;
+    int                      fddt_T;
+    int                      fddt_offset;
+    int                      has_film;
+    int                      has_fddt;
+} spk_cond_ctx;
+
+static void job_spk_cond(void * v, int t0, int t1, int thread) {
+    const spk_cond_ctx * c = (const spk_cond_ctx *) v;
+    const int            d = c->m->d_model;
+    (void) thread;
+    for (int t = t0; t < t1; ++t) {
+        float * xt = c->x + (size_t) t * (size_t) d;
+        if (c->has_fddt) {
+            int idx = c->fddt_offset + t;
+            if (idx < 0) idx = 0;
+            if (idx >= c->fddt_T) idx = c->fddt_T - 1;
+            const float * f  = c->fddt + (size_t) idx * 4u;
+            const float   f0 = f[0], f1 = f[1], f2 = f[2], f3 = f[3];
+            const float * fw = c->b->spk_fddt_w;
+            const float * fb = c->b->spk_fddt_b;
+            for (int ch = 0; ch < d; ++ch) {
+                const float * wg = fw + (size_t) ch * 4u;
+                const float * wb = fw + (size_t) (d + ch) * 4u;
+                const float   gf = tanhf(wg[0] * f0 + wg[1] * f1 + wg[2] * f2 + wg[3] * f3 + fb[ch]);
+                const float   bf = wb[0] * f0 + wb[1] * f1 + wb[2] * f2 + wb[3] * f3 + fb[d + ch];
+                const float   gg = c->has_film ? c->gamma_g[ch] : 0.0f;
+                const float   bg = c->has_film ? c->beta_g[ch] : 0.0f;
+                xt[ch] = xt[ch] * (1.0f + gg + gf) + (bg + bf);
+            }
+        } else {
+            for (int ch = 0; ch < d; ++ch) {
+                xt[ch] = xt[ch] * (1.0f + c->gamma_g[ch]) + c->beta_g[ch];
+            }
+        }
+    }
+}
+
+// Dual Target-Speaker Conditioning (FiLM + 80 ms FDDT) at the start of layer `l`
+// before `ff1`. Completely skipped when `has_owner == 0` (0.00 diff vs legacy).
+static void apply_speaker_cond(struct ore_session * s, const ore_block * b, float * x, int T) {
+    if (!s->has_owner || s->oom || T <= 0) return;
+    const int use_film = b->has_spk_film;
+    const int use_fddt = b->has_spk_fddt && s->owner_fddt != NULL && s->owner_fddt_T > 0;
+    if (!use_film && !use_fddt) return;
+
+    const struct ore_model * m = s->m;
+    const int                d = m->d_model;
+    float * gamma_g = NULL;
+    float * beta_g  = NULL;
+    if (use_film) {
+        const int r  = m->ts_film_rank;
+        const int fd = m->ts_film_dim;
+        float *   h  = need(s, &s->spk_h, (size_t) r);
+        float *   gb = need(s, &s->spk_gb, (size_t) (2 * d));
+        if (!h || !gb) return;
+        s->k->gemv_f32(b->spk_film_w1, r, fd, s->owner_emb, h);
+        for (int i = 0; i < r; ++i) {
+            const float z = h[i] + b->spk_film_b1[i];
+            h[i]          = z / (1.0f + ore_expf(-z));
+        }
+        s->k->gemv_f32(b->spk_film_w2, 2 * d, r, h, gb);
+        gamma_g = gb;
+        beta_g  = gb + d;
+        for (int ch = 0; ch < d; ++ch) {
+            gamma_g[ch] = tanhf(gamma_g[ch] + b->spk_film_b2[ch]);
+            beta_g[ch]  = beta_g[ch] + b->spk_film_b2[d + ch];
+        }
+    }
+
+    spk_cond_ctx ctx = { m, b, x, gamma_g, beta_g, s->owner_fddt, s->owner_fddt_T, s->fddt_frame_offset, use_film,
+                         use_fddt };
+    ore_parallel_for(s->pool, T, 4, job_spk_cond, &ctx);
+}
+
 static void add_into(struct ore_session * s, float * x, const float * y, int T, int n, int half) {
     frame_ctx c = { 0 };
     c.op        = half ? OP_ADD_HALF : OP_ADD;
@@ -336,6 +431,7 @@ static int ensure_cpu_pos_cache(struct ore_session * s, int T) {
             return 0;
         }
         linear(s, &m->blocks[l].att_pos, &s->in_pos, tmp, (size_t) d);
+        add_bias(s, tmp, P, d, m->blocks[l].att_pos_b);
         if (s->oom) {
             free(cache);
             return 0;
@@ -704,10 +800,15 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         char              name[64];
         if (aborted(s)) return 0;
 
+        // Target-Speaker FiLM + 80 ms FDDT conditioning before ff1 (no-op when has_owner == 0).
+        apply_speaker_cond(s, b, x, T);
+        if (s->oom) return 0;
+
         // Feed-forward 1, half-weighted.
         layer_norm(s, x, xn, T, d, &b->norm_ff1_w, &b->norm_ff1_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
         linear(s, &b->ff1_l1, &s->in_a, h, (size_t) dff);
+        add_bias(s, h, T, dff, b->ff1_l1_b);
         {
             frame_ctx c = { 0 };
             c.op        = OP_SILU;
@@ -721,6 +822,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         }
         lin_in_set(&s->in_a, h, (size_t) dff, T, dff);
         linear(s, &b->ff1_l2, &s->in_a, y, (size_t) d);
+        add_bias(s, y, T, d, b->ff1_l2_b);
         add_into(s, x, y, T, d, 1);
         if (l == 0) dump(s, "enc.block.0.ff1", x, T, d);
 
@@ -728,13 +830,17 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         layer_norm(s, x, xn, T, d, &b->norm_attn_w, &b->norm_attn_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
         linear(s, &b->att_q, &s->in_a, q, (size_t) d);
+        add_bias(s, q, T, d, b->att_q_b);
         linear(s, &b->att_k, &s->in_a, kk, (size_t) d);
+        add_bias(s, kk, T, d, b->att_k_b);
         linear(s, &b->att_v, &s->in_a, vv, (size_t) d);
+        add_bias(s, vv, T, d, b->att_v_b);
         const void * p_data = p;
         if (use_pos_cache) {
             p_data = s->pos_proj + (size_t) l * pos_layer_elem + pos_slice_elem;
         } else {
             linear(s, &b->att_pos, &s->in_pos, p, (size_t) d);
+            add_bias(s, p, 2 * T - 1, d, b->att_pos_b);
         }
         {
             frame_ctx c = { 0 };
@@ -756,6 +862,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         }
         lin_in_set(&s->in_a, o, (size_t) d, T, d);
         linear(s, &b->att_out, &s->in_a, y, (size_t) d);
+        add_bias(s, y, T, d, b->att_out_b);
         add_into(s, x, y, T, d, 0);
         if (l == 0) dump(s, "enc.block.0.attn", x, T, d);
 
@@ -763,6 +870,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         layer_norm(s, x, xn, T, d, &b->norm_conv_w, &b->norm_conv_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
         linear(s, &b->pw1, &s->in_a, h, (size_t) (2 * d));
+        add_bias(s, h, T, 2 * d, b->pw1_b);
         {
             frame_ctx c = { 0 };
             c.op        = OP_GLU;
@@ -782,6 +890,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         }
         lin_in_set(&s->in_a, cv, (size_t) d, T, d);
         linear(s, &b->pw2, &s->in_a, y, (size_t) d);
+        add_bias(s, y, T, d, b->pw2_b);
         add_into(s, x, y, T, d, 0);
         if (l == 0) dump(s, "enc.block.0.conv", x, T, d);
 
@@ -789,6 +898,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         layer_norm(s, x, xn, T, d, &b->norm_ff2_w, &b->norm_ff2_b);
         lin_in_set(&s->in_a, xn, (size_t) d, T, d);
         linear(s, &b->ff2_l1, &s->in_a, h, (size_t) dff);
+        add_bias(s, h, T, dff, b->ff2_l1_b);
         {
             frame_ctx c = { 0 };
             c.op        = OP_SILU;
@@ -802,6 +912,7 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
         }
         lin_in_set(&s->in_a, h, (size_t) dff, T, dff);
         linear(s, &b->ff2_l2, &s->in_a, y, (size_t) d);
+        add_bias(s, y, T, d, b->ff2_l2_b);
         add_into(s, x, y, T, d, 1);
         if (l == 0) dump(s, "enc.block.0.ff2", x, T, d);
 

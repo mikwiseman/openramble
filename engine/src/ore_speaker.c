@@ -872,27 +872,31 @@ typedef struct {
     float *             out_curve;
 } scan_curve_ctx;
 
+static float pool_centered_sim(const ore_speaker * m, const float * b, int t_out,
+                               int t, int win_steps, const float owner[SPK_DIM]) {
+    int lo = t - win_steps / 2;
+    int hi = lo + win_steps;
+    if (lo < 0) {
+        lo = 0;
+        hi = win_steps;
+    }
+    if (hi > t_out) {
+        hi = t_out;
+        lo = t_out - win_steps;
+        if (lo < 0) lo = 0;
+    }
+    float emb[SPK_DIM];
+    if (pool_and_project(m, b, t_out, lo, hi, emb)) {
+        return dot256_clamped(emb, owner);
+    }
+    return 0.0f;
+}
+
 static void job_scan_curve(void * v, int begin, int end, int thread) {
     const scan_curve_ctx * c = (const scan_curve_ctx *) v;
     (void) thread;
     for (int t = begin; t < end; ++t) {
-        int lo = t - c->win_steps / 2;
-        int hi = lo + c->win_steps;
-        if (lo < 0) {
-            lo = 0;
-            hi = c->win_steps;
-        }
-        if (hi > c->t_out) {
-            hi = c->t_out;
-            lo = c->t_out - c->win_steps;
-            if (lo < 0) lo = 0;
-        }
-        float emb[SPK_DIM];
-        if (pool_and_project(c->m, c->b, c->t_out, lo, hi, emb)) {
-            c->out_curve[t] = dot256_clamped(emb, c->owner);
-        } else {
-            c->out_curve[t] = 0.0f;
-        }
+        c->out_curve[t] = pool_centered_sim(c->m, c->b, c->t_out, t, c->win_steps, c->owner);
     }
 }
 
@@ -934,6 +938,168 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
         scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, out_curve };
         ore_parallel_for(spk->pool, n_write, 4, job_scan_curve, &ctx);
     }
+    release_oversized_planes(spk);
+    return ORE_OK;
+}
+
+static int spk_cmp_float_asc(const void * a, const void * b) {
+    const float fa = *(const float *) a;
+    const float fb = *(const float *) b;
+    return fa < fb ? -1 : (fa > fb ? 1 : 0);
+}
+
+typedef struct {
+    const ore_speaker * m;
+    const float *       b;
+    int                 t_out;
+    const float *       owner;
+    const float *       rms;
+    const float *       log_rms;
+    float               median_log;
+    float               voiced_thresh;
+    float *             out_fddt;
+} fddt_ctx;
+
+static void job_build_fddt(void * v, int begin, int end, int thread) {
+    const fddt_ctx * c = (const fddt_ctx *) v;
+    (void) thread;
+    for (int t = begin; t < end; ++t) {
+        float rel_e = c->log_rms[t] - c->median_log;
+        if (rel_e > 2.0f) rel_e = 2.0f;
+        else if (rel_e < -2.0f) rel_e = -2.0f;
+        const int   voiced = (c->rms[t] >= c->voiced_thresh) ? 1 : 0;
+        float       sim_s  = 0.0f;
+        float       sim_l  = 0.0f;
+        if (voiced) {
+            sim_s = pool_centered_sim(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, c->owner);
+            sim_l = pool_centered_sim(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, c->owner);
+        }
+        float * row = c->out_fddt + (size_t) t * (size_t) ORE_SPEAKER_FDDT_DIM;
+        row[0]      = sim_s;
+        row[1]      = sim_l;
+        row[2]      = rel_e;
+        row[3]      = voiced ? 1.0f : 0.0f;
+    }
+}
+
+ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int n_samples,
+                                  const float * owner_embedding, float * out_fddt, int max_steps,
+                                  int * out_n_steps) {
+    if (out_n_steps) *out_n_steps = 0;
+    if (!spk || n_samples < 0 || n_samples > ORE_SPEAKER_MAX_SAMPLES || max_steps < 0 ||
+        (n_samples > 0 && !samples) || (max_steps > 0 && !out_fddt)) {
+        return ORE_ERR_INVALID;
+    }
+    int nonzero = 0;
+    for (int i = 0; i < n_samples; ++i) {
+        const float s = samples[i];
+        if (!isfinite(s) || fabsf(s) > 10.0f) return ORE_ERR_INVALID;
+        if (s != 0.0f) nonzero = 1;
+    }
+
+    int frames = 0;
+    int t_out  = 0;
+    if (n_samples >= ORE_SPEAKER_MIN_SAMPLES) {
+        frames = (n_samples - 400) / 160 + 1;
+        if (frames < 16) frames = 16;
+        t_out = (frames + 7) / 8;
+    } else if (n_samples >= 400) {
+        frames = (n_samples - 400) / 160 + 1;
+        t_out  = (frames + 7) / 8;
+    } else if (n_samples > 0) {
+        t_out = (n_samples + ORE_SPEAKER_STEP_SAMPLES - 1) / ORE_SPEAKER_STEP_SAMPLES;
+    }
+
+    // Lock OFF (`owner_embedding == NULL`): return all-zero [T][4].
+    if (!owner_embedding) {
+        if (out_n_steps) *out_n_steps = t_out;
+        if (out_fddt && max_steps > 0 && t_out > 0) {
+            const int n_write = ORE_MIN(t_out, max_steps);
+            memset(out_fddt, 0, (size_t) n_write * (size_t) ORE_SPEAKER_FDDT_DIM * sizeof(float));
+        }
+        return ORE_OK;
+    }
+
+    float owner[SPK_DIM];
+    if (!normalize_256(owner_embedding, owner)) return ORE_ERR_INVALID;
+
+    // Digital silence or clips shorter than WeSpeaker minimum: return all-zero unvoiced [T][4].
+    if (!nonzero || n_samples < ORE_SPEAKER_MIN_SAMPLES) {
+        if (out_n_steps) *out_n_steps = t_out;
+        if (out_fddt && max_steps > 0 && t_out > 0) {
+            const int n_write = ORE_MIN(t_out, max_steps);
+            memset(out_fddt, 0, (size_t) n_write * (size_t) ORE_SPEAKER_FDDT_DIM * sizeof(float));
+        }
+        return ORE_OK;
+    }
+
+    if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
+    if (!run_frontend(spk, samples, n_samples, frames, ORE_SPEAKER_DEFAULT_CMVN, spk->plane_a)) {
+        release_oversized_planes(spk);
+        return ORE_ERR_MEMORY;
+    }
+    t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
+    if (out_n_steps) *out_n_steps = t_out;
+    if (!out_fddt || max_steps <= 0 || t_out <= 0) {
+        release_oversized_planes(spk);
+        return ORE_OK;
+    }
+
+    float * rms        = (float *) malloc((size_t) t_out * sizeof(float));
+    float * log_rms    = (float *) malloc((size_t) t_out * sizeof(float));
+    float * sorted_rms = (float *) malloc((size_t) t_out * sizeof(float));
+    float * sorted_log = (float *) malloc((size_t) t_out * sizeof(float));
+    if (!rms || !log_rms || !sorted_rms || !sorted_log) {
+        free(rms);
+        free(log_rms);
+        free(sorted_rms);
+        free(sorted_log);
+        release_oversized_planes(spk);
+        return ORE_ERR_MEMORY;
+    }
+
+    // 1.0 / ln(10) = 0.43429448190325182765 (avoids log10 symbol outside check-symbols allowlist).
+    static const double INV_LN10 = 0.43429448190325182765;
+    for (int t = 0; t < t_out; ++t) {
+        const int s0 = t * ORE_SPEAKER_STEP_SAMPLES;
+        const int s1 = ORE_MIN(s0 + ORE_SPEAKER_STEP_SAMPLES, n_samples);
+        double    sq = 0.0;
+        if (s1 > s0) {
+            for (int i = s0; i < s1; ++i) {
+                float v = samples[i];
+                if (v > 1.0f) v = 1.0f;
+                else if (v < -1.0f) v = -1.0f;
+                sq += (double) v * (double) v;
+            }
+            rms[t] = sqrtf((float) (sq / (double) (s1 - s0)));
+        } else {
+            rms[t] = 0.0f;
+        }
+        log_rms[t]    = (float) (log((double) rms[t] + 1e-6) * INV_LN10);
+        sorted_rms[t] = rms[t];
+        sorted_log[t] = log_rms[t];
+    }
+    qsort(sorted_rms, (size_t) t_out, sizeof(float), spk_cmp_float_asc);
+    qsort(sorted_log, (size_t) t_out, sizeof(float), spk_cmp_float_asc);
+
+    const float median_log =
+        (t_out & 1) ? sorted_log[t_out / 2] : 0.5f * (sorted_log[t_out / 2 - 1] + sorted_log[t_out / 2]);
+    const int   p95_idx = (int) (((long long) (t_out - 1) * 95) / 100);
+    const float p95_rms = sorted_rms[p95_idx];
+    // Voiced gate: above -78 dBFS digital floor AND within -36.5 dB of p95 RMS
+    // (preserves -24 dB quiet returning owner speech and 0 dB cafe babble while
+    // gating silent pauses to unvoiced = 0).
+    float voiced_thresh = 0.015f * p95_rms;
+    if (voiced_thresh < 1.26e-4f) voiced_thresh = 1.26e-4f;
+
+    const int n_write = ORE_MIN(t_out, max_steps);
+    fddt_ctx  ctx     = { spk, spk->plane_b, t_out, owner, rms, log_rms, median_log, voiced_thresh, out_fddt };
+    ore_parallel_for(spk->pool, n_write, 4, job_build_fddt, &ctx);
+
+    free(rms);
+    free(log_rms);
+    free(sorted_rms);
+    free(sorted_log);
     release_oversized_planes(spk);
     return ORE_OK;
 }
@@ -1180,5 +1346,104 @@ int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
 
     ore_free(clip_a); ore_free(clip_q); ore_free(clip_b);
     ore_speaker_close(ma); ore_speaker_close(mb);
+    return ok;
+}
+
+int ore_speaker_test_fddt_synthetic(int threads_a, int threads_b) {
+    ore_speaker * ma = make_synthetic_speaker(threads_a);
+    ore_speaker * mb = make_synthetic_speaker(threads_b);
+    if (!ma || !mb) { ore_speaker_close(ma); ore_speaker_close(mb); return 0; }
+
+    // 4.0 s clip: [0..1.5s) speaker A, [1.5..2.5s) digital silence pause, [2.5..4.0s) speaker B.
+    const int sr   = 16000;
+    const int n    = 4 * sr;
+    const int n_sp = (3 * sr) / 2;
+    float * clip   = (float *) calloc((size_t) n, sizeof(float));
+    if (!clip) { ore_speaker_close(ma); ore_speaker_close(mb); return 0; }
+    for (int i = 0; i < n_sp; ++i) {
+        float t = (float) i / (float) sr;
+        float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 3.5f * t);
+        clip[i] = env * (0.25f * sinf(2.0f * 3.14159265f * (140.0f + 40.0f * sinf(4.0f * t)) * t)
+                       + 0.12f * sinf(2.0f * 3.14159265f * 420.0f * t));
+    }
+    for (int i = 0; i < n_sp; ++i) {
+        float t = (float) i / (float) sr;
+        float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 6.0f * t);
+        clip[(5 * sr) / 2 + i] = env * (0.22f * sinf(2.0f * 3.14159265f * (520.0f + 160.0f * sinf(5.0f * t)) * t)
+                                      + 0.10f * sinf(2.0f * 3.14159265f * 1560.0f * t));
+    }
+
+    int   ok = 1;
+    float emb_a[SPK_DIM];
+    if (ore_speaker_embed(ma, clip, n_sp, 0, emb_a) != ORE_OK) ok = 0;
+
+    enum { MAX_T = 64 };
+    float fddt_a[MAX_T * 4], fddt_b[MAX_T * 4], fddt_off[MAX_T * 4];
+    int   ta = 0, tb = 0, toff = 0;
+    if (ok && ore_speaker_build_fddt(ma, clip, n, emb_a, fddt_a, MAX_T, &ta) != ORE_OK) ok = 0;
+    if (ok && ore_speaker_build_fddt(mb, clip, n, emb_a, fddt_b, MAX_T, &tb) != ORE_OK) ok = 0;
+    // Exact step count (4.0 s -> 50 steps) & bit-identical determinism across thread counts.
+    if (ok && (ta != 50 || tb != 50 || memcmp(fddt_a, fddt_b, (size_t) ta * 4u * sizeof(float)) != 0)) ok = 0;
+
+    // Bounds & semantics check:
+    // - all values finite, sim_short/sim_long in [-1, 1], rel_energy in [-2, 2], voiced in {0, 1}.
+    // - silent pause center (t = 22..27, ~1.8..2.2s): voiced == 0, sim_short == 0, sim_long == 0, rel_energy < 0.
+    // - speaker A active center (t = 6..12): voiced == 1, sim higher than speaker B active center (t = 38..44).
+    if (ok) {
+        for (int t = 0; t < ta; ++t) {
+            const float * r = fddt_a + (size_t) t * 4u;
+            if (!isfinite(r[0]) || !isfinite(r[1]) || !isfinite(r[2]) || !isfinite(r[3])) ok = 0;
+            if (fabsf(r[0]) > 1.0001f || fabsf(r[1]) > 1.0001f || fabsf(r[2]) > 2.0001f) ok = 0;
+            if (r[3] != 0.0f && r[3] != 1.0f) ok = 0;
+            if (r[3] == 0.0f && (r[0] != 0.0f || r[1] != 0.0f)) ok = 0;
+        }
+        for (int t = 22; t <= 27 && ok; ++t) {
+            const float * r = fddt_a + (size_t) t * 4u;
+            if (r[3] != 0.0f || r[0] != 0.0f || r[1] != 0.0f || r[2] >= -0.5f) ok = 0;
+        }
+        float sum_a = 0.0f, sum_b = 0.0f;
+        for (int t = 6; t <= 12; ++t) {
+            if (fddt_a[t * 4 + 3] != 1.0f) ok = 0;
+            sum_a += fddt_a[t * 4 + 0];
+        }
+        for (int t = 38; t <= 44; ++t) {
+            if (fddt_a[t * 4 + 3] != 1.0f) ok = 0;
+            sum_b += fddt_a[t * 4 + 0];
+        }
+        if (sum_a <= sum_b + 0.02f) ok = 0;
+    }
+
+    // Lock OFF (`owner_embedding == NULL`): exact all-zeros and matching step count.
+    if (ok) {
+        for (int i = 0; i < MAX_T * 4; ++i) fddt_off[i] = 99.0f;
+        if (ore_speaker_build_fddt(ma, clip, n, NULL, fddt_off, MAX_T, &toff) != ORE_OK || toff != ta) ok = 0;
+        for (int i = 0; i < ta * 4 && ok; ++i) {
+            if (fddt_off[i] != 0.0f) ok = 0;
+        }
+    }
+
+    // Pure silence & short (< 0.35 s) clips return ORE_OK with zero FDDT features.
+    if (ok) {
+        float zeros[ORE_SPEAKER_MIN_SAMPLES];
+        memset(zeros, 0, sizeof(zeros));
+        int tz = -1;
+        for (int i = 0; i < MAX_T * 4; ++i) fddt_off[i] = 77.0f;
+        if (ore_speaker_build_fddt(ma, zeros, ORE_SPEAKER_MIN_SAMPLES, emb_a, fddt_off, MAX_T, &tz) != ORE_OK ||
+            tz <= 0) {
+            ok = 0;
+        }
+        for (int i = 0; i < tz * 4 && ok; ++i) {
+            if (fddt_off[i] != 0.0f) ok = 0;
+        }
+        int ts = -1;
+        if (ore_speaker_build_fddt(ma, clip, 2560, emb_a, fddt_off, MAX_T, &ts) != ORE_OK || ts <= 0) ok = 0;
+        for (int i = 0; i < ts * 4 && ok; ++i) {
+            if (fddt_off[i] != 0.0f) ok = 0;
+        }
+    }
+
+    free(clip);
+    ore_speaker_close(ma);
+    ore_speaker_close(mb);
     return ok;
 }
