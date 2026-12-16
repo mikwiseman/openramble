@@ -1,13 +1,15 @@
 // ore-cli - run the engine from the command line.
 //
-//   ore-cli run  MODEL.gguf CLIP.wav [THREADS]
+//   ore-cli run  MODEL.gguf CLIP.wav [THREADS] [--owner-wav PATH] [--speaker-weights PATH]
 //   ore-cli time MODEL.gguf CLIP.wav THREADS [REPS] [SECONDS...]
-//   ore-cli dump MODEL.gguf LIST.txt [THREADS]     one WAV path per line; prints
-//                                                  name, text, tokens, confidences
+//   ore-cli dump MODEL.gguf LIST.txt [THREADS] [--owner-wav PATH] [--speaker-weights PATH]
+//                                                  one WAV path per line (or CLIP.wav<TAB>OWNER.wav);
+//                                                  prints name, text, tokens, confidences
 //
 // Environment, for testing: ORE_KERNELS names a kernel table ("generic");
 // ORE_VOCABULARY is a file of words to favour, one per line; ORE_DUMP_DIR
-// receives every intermediate tensor of a run as raw little-endian floats.
+// receives every intermediate tensor of a run as raw little-endian floats;
+// ORE_OWNER_WAV and ORE_SPEAKER_WEIGHTS enable Target-Speaker conditioning.
 #include "ore.h"
 #include "tools.h"
 
@@ -48,30 +50,91 @@ static int load_vocabulary(ore_session * s, const char * path) {
     return ore_session_set_vocabulary(s, terms, n) == ORE_OK;
 }
 
+static int enroll_owner_wav(ore_speaker * spk, const char * owner_wav, float out_emb[ORE_SPEAKER_DIM]) {
+    long    n   = 0;
+    float * pcm = wav_read(owner_wav, &n);
+    if (!pcm || n < ORE_SPEAKER_MIN_SAMPLES) {
+        free(pcm);
+        return 0;
+    }
+    const ore_status st = ore_speaker_embed(spk, pcm, (int) n, 0, out_emb);
+    free(pcm);
+    return st == ORE_OK;
+}
+
+static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const float * owner_emb,
+                                   const float * pcm, int n_samples) {
+    if (!spk || !owner_emb) {
+        return ore_session_set_speaker_cond(s, NULL, NULL, 0) == (int) ORE_OK;
+    }
+    const int max_steps = (n_samples / ORE_SPEAKER_STEP_SAMPLES) + 16;
+    float *   fddt      = (float *) malloc((size_t) max_steps * ORE_SPEAKER_FDDT_DIM * sizeof(float));
+    if (!fddt) return 0;
+    int              fddt_T = 0;
+    const ore_status bst    = ore_speaker_build_fddt(spk, pcm, n_samples, owner_emb, fddt, max_steps, &fddt_T);
+    int              ok     = 0;
+    if (bst == ORE_OK) {
+        ok = (ore_session_set_speaker_cond(s, owner_emb, fddt, fddt_T) == (int) ORE_OK);
+    }
+    free(fddt);
+    return ok;
+}
+
 int main(int argc, char ** argv) {
-    if (argc < 4) {
-        fprintf(stderr, "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...]\n");
+    const char * owner_wav       = getenv("ORE_OWNER_WAV");
+    const char * speaker_weights = getenv("ORE_SPEAKER_WEIGHTS");
+    if (owner_wav && !*owner_wav) owner_wav = NULL;
+    if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
+
+    // Extract optional `--owner-wav` / `--speaker-weights` flags while keeping
+    // all positional arguments 100% backward-compatible.
+    char ** pos  = (char **) malloc((size_t) (argc + 1) * sizeof(char *));
+    int     npos = 0;
+    if (!pos) return 1;
+    pos[npos++] = argv[0];
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--owner-wav") == 0 && i + 1 < argc) {
+            owner_wav = argv[++i];
+        } else if (strcmp(argv[i], "--speaker-weights") == 0 && i + 1 < argc) {
+            speaker_weights = argv[++i];
+        } else {
+            pos[npos++] = argv[i];
+        }
+    }
+    pos[npos] = NULL;
+
+    if (npos < 4) {
+        fprintf(stderr,
+                "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
+                "[--owner-wav PATH] [--speaker-weights PATH]\n");
+        free(pos);
         return 2;
     }
-    const char * mode    = argv[1];
-    const int    threads = argc > 4 ? atoi(argv[4]) : 0;
+    const char * mode    = pos[1];
+    const int    threads = npos > 4 ? atoi(pos[4]) : 0;
     const char * err     = NULL;
     double       t0      = now_ms();
-    ore_model *  m       = ore_model_open(argv[2], &err);
+    ore_model *  m       = ore_model_open(pos[2], &err);
     if (!m) {
         fprintf(stderr, "cannot open the model: %s\n", err);
+        free(pos);
         return 1;
     }
     const char *  kn = getenv("ORE_KERNELS");
     ore_session * s  = ore_session_open_kernels(m, threads, (kn && *kn) ? kn : NULL);
     if (!s) {
         fprintf(stderr, "cannot open a session\n");
+        ore_model_close(m);
+        free(pos);
         return 1;
     }
     const double load_ms = now_ms() - t0;
     const char * vocab   = getenv("ORE_VOCABULARY");
     if (vocab && *vocab && !load_vocabulary(s, vocab)) {
         fprintf(stderr, "cannot read %s\n", vocab);
+        ore_session_close(s);
+        ore_model_close(m);
+        free(pos);
         return 1;
     }
     const char * dd = getenv("ORE_DUMP_DIR");
@@ -79,27 +142,98 @@ int main(int argc, char ** argv) {
     const char * bw = getenv("ORE_BEAM");
     if (bw && *bw) ore_session_set_beam_width(s, atoi(bw));
 
-    if (strcmp(mode, "dump") == 0) {
-        FILE * list = fopen(argv[3], "r");
-        if (!list) {
-            fprintf(stderr, "cannot read %s\n", argv[3]);
+    ore_speaker * spk             = NULL;
+    float         global_emb[ORE_SPEAKER_DIM];
+    int           has_global_emb  = 0;
+    if (owner_wav && !speaker_weights) {
+        fprintf(stderr, "--owner-wav requires --speaker-weights (or ORE_SPEAKER_WEIGHTS)\n");
+        ore_session_close(s);
+        ore_model_close(m);
+        free(pos);
+        return 2;
+    }
+    if (speaker_weights) {
+        const char * spk_err = NULL;
+        spk                  = ore_speaker_open(speaker_weights, threads, &spk_err);
+        if (!spk) {
+            fprintf(stderr, "cannot open speaker weights %s: %s\n", speaker_weights, spk_err ? spk_err : "error");
+            ore_session_close(s);
+            ore_model_close(m);
+            free(pos);
             return 1;
         }
-        char   path[4096];
+        if (owner_wav) {
+            if (!enroll_owner_wav(spk, owner_wav, global_emb)) {
+                fprintf(stderr, "cannot enroll owner wav %s\n", owner_wav);
+                ore_speaker_close(spk);
+                ore_session_close(s);
+                ore_model_close(m);
+                free(pos);
+                return 1;
+            }
+            has_global_emb = 1;
+        }
+    }
+
+    if (strcmp(mode, "dump") == 0) {
+        FILE * list = fopen(pos[3], "r");
+        if (!list) {
+            fprintf(stderr, "cannot read %s\n", pos[3]);
+            ore_speaker_close(spk);
+            ore_session_close(s);
+            ore_model_close(m);
+            free(pos);
+            return 1;
+        }
+        char   line[8192];
+        char   cached_owner_path[4096] = { 0 };
+        float  cached_emb[ORE_SPEAKER_DIM];
+        int    has_cached_emb = 0;
         double enc = 0, dec = 0;
         long   total = 0;
-        while (fgets(path, sizeof path, list)) {
-            path[strcspn(path, "\r\n")] = 0;
-            if (!path[0]) continue;
+        while (fgets(line, sizeof line, list)) {
+            line[strcspn(line, "\r\n")] = 0;
+            if (!line[0]) continue;
+            char *       tab        = strchr(line, '\t');
+            const char * clip_path  = line;
+            const char * line_owner = NULL;
+            if (tab) {
+                *tab       = 0;
+                line_owner = tab + 1;
+                if (!line_owner[0] || strcmp(line_owner, "-") == 0) line_owner = NULL;
+            }
             long         n    = 0;
-            float *      pcm  = wav_read(path, &n);
-            const char * name = strrchr(path, '/');
-            name              = name ? name + 1 : path;
+            float *      pcm  = wav_read(clip_path, &n);
+            const char * name = strrchr(clip_path, '/');
+            name              = name ? name + 1 : clip_path;
             if (!pcm) {
                 printf("%s\tUNREADABLE\n", name);
                 continue;
             }
             if (n > 16000 * 28 && !getenv("ORE_WHOLE")) n = 16000 * 28;  // ORE_WHOLE: clips of any length
+            if (spk) {
+                const float * active_emb = NULL;
+                if (tab) {
+                    if (line_owner) {
+                        if (!has_cached_emb || strcmp(cached_owner_path, line_owner) != 0) {
+                            if (enroll_owner_wav(spk, line_owner, cached_emb)) {
+                                snprintf(cached_owner_path, sizeof cached_owner_path, "%s", line_owner);
+                                has_cached_emb = 1;
+                            } else {
+                                has_cached_emb = 0;
+                            }
+                        }
+                        if (has_cached_emb) active_emb = cached_emb;
+                    }
+                } else if (has_global_emb) {
+                    active_emb = global_emb;
+                }
+                if (!apply_clip_speaker_cond(s, spk, active_emb, pcm, (int) n)) {
+                    printf("%s\tFAILED\n", name);
+                    free(pcm);
+                    continue;
+                }
+            }
             if (ore_run(s, pcm, (int) n) != ORE_OK) {
                 printf("%s\tFAILED\n", name);
                 free(pcm);
@@ -130,15 +264,34 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "audio %.0f s  encode %.0f ms  decode %.0f ms\n", total / 16000.0, enc, dec);
     } else {
         long    n   = 0;
-        float * pcm = wav_read(argv[3], &n);
+        float * pcm = wav_read(pos[3], &n);
         if (!pcm || n < 1600) {
-            fprintf(stderr, "cannot read %s\n", argv[3]);
+            fprintf(stderr, "cannot read %s\n", pos[3]);
+            free(pcm);
+            ore_speaker_close(spk);
+            ore_session_close(s);
+            ore_model_close(m);
+            free(pos);
             return 1;
         }
         if (strcmp(mode, "run") == 0) {
+            if (has_global_emb && !apply_clip_speaker_cond(s, spk, global_emb, pcm, (int) n)) {
+                fprintf(stderr, "failed to set speaker conditioning\n");
+                free(pcm);
+                ore_speaker_close(spk);
+                ore_session_close(s);
+                ore_model_close(m);
+                free(pos);
+                return 1;
+            }
             const ore_status st = ore_run(s, pcm, (int) n);
             if (st != ORE_OK) {
                 fprintf(stderr, "run failed (%d)\n", (int) st);
+                free(pcm);
+                ore_speaker_close(spk);
+                ore_session_close(s);
+                ore_model_close(m);
+                free(pos);
                 return 1;
             }
             ore_timings tm;
@@ -148,16 +301,26 @@ int main(int argc, char ** argv) {
                     n / 16000.0, load_ms, tm.mel_ms, tm.encode_ms, tm.decode_ms, ore_session_kernels(s),
                     ore_session_threads(s));
         } else {
-            const int reps = argc > 5 ? atoi(argv[5]) : 3;
+            const int reps = npos > 5 ? atoi(pos[5]) : 3;
             printf("ore %s, %s, threads %d, load %.0f ms\n", ore_version(), ore_session_kernels(s), ore_session_threads(s),
                    load_ms);
             printf("seconds | wall min | median |  mel | encode | decode | chars\n");
             const double defaults[] = { 2, 4, 8, 16, 30 };
-            const int    nl         = argc > 6 ? argc - 6 : 5;
+            const int    nl         = npos > 6 ? npos - 6 : 5;
             for (int li = 0; li < nl; ++li) {
-                const double secs = argc > 6 ? atof(argv[6 + li]) : defaults[li];
+                const double secs = npos > 6 ? atof(pos[6 + li]) : defaults[li];
                 long         cn   = 0;
                 float *      clip = clip_of(pcm, n, secs, &cn);
+                if (has_global_emb && !apply_clip_speaker_cond(s, spk, global_emb, clip, (int) cn)) {
+                    fprintf(stderr, "failed to set speaker conditioning\n");
+                    free(clip);
+                    free(pcm);
+                    ore_speaker_close(spk);
+                    ore_session_close(s);
+                    ore_model_close(m);
+                    free(pos);
+                    return 1;
+                }
                 double       walls[64];
                 ore_timings  best = { 0, 0, 0 };
                 size_t       chars = 0;
@@ -167,6 +330,12 @@ int main(int argc, char ** argv) {
                     const double b  = now_ms();
                     if (st != ORE_OK) {
                         fprintf(stderr, "run failed %d\n", st);
+                        free(clip);
+                        free(pcm);
+                        ore_speaker_close(spk);
+                        ore_session_close(s);
+                        ore_model_close(m);
+                        free(pos);
                         return 1;
                     }
                     if (r >= 1) {
@@ -184,7 +353,9 @@ int main(int argc, char ** argv) {
         }
         free(pcm);
     }
+    ore_speaker_close(spk);
     ore_session_close(s);
     ore_model_close(m);
+    free(pos);
     return 0;
 }

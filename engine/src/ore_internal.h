@@ -22,6 +22,27 @@ typedef struct {
     float *    bn_scale;  // batch norm folded into one multiply and one add
     float *    bn_bias;
     float *    dw_t;      // depthwise kernel, [tap][channel]
+    // Optional encoder linear biases (F32; NULL when enc_use_bias == 0 or absent).
+    float *    ff1_l1_b;
+    float *    ff1_l2_b;
+    float *    att_q_b;
+    float *    att_k_b;
+    float *    att_v_b;
+    float *    att_out_b;
+    float *    att_pos_b;
+    float *    pw1_b;
+    float *    pw2_b;
+    float *    ff2_l1_b;
+    float *    ff2_l2_b;
+    // Optional Target-Speaker FiLM & 80 ms FDDT conditioning weights (F32).
+    int        has_spk_film;
+    int        has_spk_fddt;
+    float *    spk_film_w1;  // [film_rank][film_dim]
+    float *    spk_film_b1;  // [film_rank]
+    float *    spk_film_w2;  // [2 * d_model][film_rank]
+    float *    spk_film_b2;  // [2 * d_model]
+    float *    spk_fddt_w;   // [2 * d_model][fddt_dim]
+    float *    spk_fddt_b;   // [2 * d_model]
 } ore_block;
 
 typedef struct {
@@ -46,8 +67,12 @@ struct ore_model {
     ore_gguf * g;
     // encoder
     int         n_layers, d_model, n_heads, d_ff, conv_kernel, n_mels, sub_ch;
+    int         enc_use_bias;    // 1: optional encoder linear .bias tensors enabled
     int         length_masking;  // 1: valid lengths count from the samples (Parakeet Ultra)
     int         att_band;        // frames attention reaches each way; 0 = the whole clip
+    // Optional Target-Speaker FastConformer conditioning metadata.
+    int         ts_has_film, ts_film_dim, ts_film_rank;
+    int         ts_has_fddt, ts_fddt_dim;
     ore_mel     mel;
     ore_tensor  c0w, c0b, c2b, c3w, c3b, c5b, c6w, c6b, pre_out_w, pre_out_b;
     float *     c2_t;  // depthwise 3x3 kernels, [tap][channel]
@@ -153,12 +178,19 @@ struct ore_session {
     int                      n_threads;
     // encoder state
     ore_buf            mel, flat, x, xn, h, y, q, kk, v, vt, p, qu, qv, o, gl, cv, pos;
+    ore_buf            spk_h, spk_gb;  // Target-Speaker FiLM per-layer scratch
     int                pos_T;          // frames the positional table was built for
     uint16_t *         pos_proj;       // CPU lazy FP16 cache: [n_layers][2*pos_proj_cap-1][d_model]
     int                pos_proj_cap;   // max T covered by pos_proj
     ore_lin_in         in_a, in_pos;
     ore_thread_scratch ts[ORE_MAX_THREADS];
     int                oom;
+    // Target-Speaker conditioning (persists across ore_session_trim).
+    int                has_owner;
+    float              owner_emb[256];
+    float *            owner_fddt;         // [owner_fddt_T][4]
+    int                owner_fddt_T;
+    int                fddt_frame_offset;  // segment offset in 80 ms frames during ore_run
     // abort
     int (*abort_fn)(void * user);
     void * abort_user;
@@ -286,5 +318,6 @@ void   ore_fix_greek_final_sigma(char * s, size_t n);
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);
 int  ore_speaker_test_conv_gemm(const ore_kernels * k, int threads);
 int  ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b);
+int  ore_speaker_test_fddt_synthetic(int threads_a, int threads_b);
 
 #endif  // ORE_INTERNAL_H

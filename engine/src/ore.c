@@ -287,8 +287,9 @@ static void buf_reset(ore_buf * b) {
 }
 
 static void free_session_scratch(ore_session * s) {
-    ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,  &s->xn, &s->h,  &s->y,  &s->q,  &s->kk, &s->v,
-                         &s->vt,  &s->p,    &s->qu, &s->qv, &s->o,  &s->gl, &s->cv, &s->pos };
+    ore_buf * bufs[] = { &s->mel, &s->flat, &s->x,   &s->xn, &s->h,  &s->y,  &s->q,  &s->kk,  &s->v,
+                         &s->vt,  &s->p,    &s->qu,  &s->qv, &s->o,  &s->gl, &s->cv, &s->pos,
+                         &s->spk_h, &s->spk_gb };
     for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) buf_reset(bufs[i]);
     s->pos_T = 0;
     free(s->pos_proj);
@@ -342,6 +343,10 @@ void ore_session_close(ore_session * s) {
 #endif
     ore_pool_free(s->pool);
     free_session_scratch(s);
+    ore_free(s->owner_fddt);
+    s->owner_fddt   = NULL;
+    s->owner_fddt_T = 0;
+    s->has_owner    = 0;
     free(s->dec.raw);
     ore_boost_free(s->dec.boost);
     ore_result * r = (ore_result *) s->res;
@@ -358,6 +363,54 @@ void ore_session_close(ore_session * s) {
 ore_status ore_session_set_vocabulary(ore_session * s, const char * const * terms, int n_terms) {
     if (!s) return ORE_ERR_INVALID;
     return ore_boost_set(s, terms, n_terms) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
+int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const float * fddt_4xT, int T) {
+    if (!s) return (int) ORE_ERR_INVALID;
+    if (emb256 == NULL) {
+        s->has_owner         = 0;
+        s->owner_fddt_T      = 0;
+        s->fddt_frame_offset = 0;
+        memset(s->owner_emb, 0, sizeof(s->owner_emb));
+        ore_free(s->owner_fddt);
+        s->owner_fddt = NULL;
+        return (int) ORE_OK;
+    }
+    if (T < 0 || (T > 0 && !fddt_4xT)) return (int) ORE_ERR_INVALID;
+    double norm2 = 0.0;
+    for (int i = 0; i < ORE_SPEAKER_DIM; ++i) {
+        if (!isfinite(emb256[i])) return (int) ORE_ERR_INVALID;
+        norm2 += (double) emb256[i] * (double) emb256[i];
+    }
+    if (!isfinite(norm2)) return (int) ORE_ERR_INVALID;
+    if (norm2 <= 1e-12) {
+        // All-zero embedding clears conditioning (`has_owner = 0`) per spec.
+        s->has_owner         = 0;
+        s->owner_fddt_T      = 0;
+        s->fddt_frame_offset = 0;
+        memset(s->owner_emb, 0, sizeof(s->owner_emb));
+        ore_free(s->owner_fddt);
+        s->owner_fddt = NULL;
+        return (int) ORE_OK;
+    }
+    const size_t n_fddt = (size_t) T * (size_t) ORE_SPEAKER_FDDT_DIM;
+    for (size_t i = 0; i < n_fddt; ++i) {
+        if (!isfinite(fddt_4xT[i])) return (int) ORE_ERR_INVALID;
+    }
+    float * fddt_copy = NULL;
+    if (n_fddt > 0) {
+        fddt_copy = (float *) ore_alloc(n_fddt * sizeof(float));
+        if (!fddt_copy) return (int) ORE_ERR_MEMORY;
+        memcpy(fddt_copy, fddt_4xT, n_fddt * sizeof(float));
+    }
+    const float inv = (float) (1.0 / sqrt(norm2));
+    for (int i = 0; i < ORE_SPEAKER_DIM; ++i) s->owner_emb[i] = emb256[i] * inv;
+    ore_free(s->owner_fddt);
+    s->owner_fddt        = fddt_copy;
+    s->owner_fddt_T      = T;
+    s->fddt_frame_offset = 0;
+    s->has_owner         = 1;
+    return (int) ORE_OK;
 }
 
 void ore_session_set_beam_width(ore_session * s, int width) {
@@ -829,7 +882,11 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
 
     const float * enc = NULL;
     int           T   = 0;
-    if (!ore_encode(s, samples, n_samples, &enc, &T)) return failure(s);
+    const double  enc_frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
+    s->fddt_frame_offset = (offset_ms > 0.0 && enc_frame_ms > 0.0) ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    const int enc_ok = ore_encode(s, samples, n_samples, &enc, &T);
+    s->fddt_frame_offset = 0;
+    if (!enc_ok) return failure(s);
     const double t0 = ore_now_ms();
     // Plain unbiased greedy decode; split fragments allow unbiased 1-frame rescan.
     if (!ore_decode(s, enc, T, depth > 0 ? ORE_SCAN_FRAGMENT : ORE_SCAN_NONE)) {
