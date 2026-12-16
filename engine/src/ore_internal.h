@@ -184,7 +184,6 @@ ORE_INLINE int ore_session_gpu_allowed(const struct ore_session * s) {
 typedef enum {
     ORE_SCAN_NONE,       // Keep the first decode.
     ORE_SCAN_FRAGMENT,   // Retry missed frames without any onset bias.
-    ORE_SCAN_FULL,       // Also allow the original small bias on short recordings.
 } ore_scan;
 
 // Greedy TDT decoding of [T][d_model] encoder frames into dec->raw.
@@ -213,20 +212,11 @@ typedef struct {
 // least `n_samples / (sr / 50)` floats and receives the per-frame RMS envelope.
 void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out, ore_clip_stats * out);
 
-// Sample index of the quietest 3-frame (60 ms) valley in [lo_frac, hi_frac] of `env`.
-int ore_find_valley_cut(const float * env, int n_frames, int frame_samples, float lo_frac, float hi_frac);
-
 // Returns 1 when `env[0 .. first_env_frame)` contains foreground speech matching
 // `rec_rms` (skipping leading dead-zero hardware warmup holes and any transient
 // before them).
 int ore_has_leading_foreground_speech(const float * env, int n_frames, int first_env_frame, float floor_rms,
                                       float rec_rms);
-
-// Returns 1 when an intact decode covering [cov_s0, cov_s1) leaves at least
-// `min_edge_samples` of foreground speech matching the speaker's level before
-// `cov_s0` or after `cov_s1`.
-int ore_has_uncovered_foreground_edge(int n_samples, int sr, const float * env, int nf,
-                                      const ore_clip_stats * full_st, int cov_s0, int cov_s1, int min_edge_samples);
 
 // A contiguous speech span in samples, plus active (above-threshold) samples.
 typedef struct {

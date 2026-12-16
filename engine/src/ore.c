@@ -501,25 +501,6 @@ void ore_clip_analyze(const float * pcm, int n_samples, int sr, float * env_out,
     if (!env_out) free(env);
 }
 
-int ore_find_valley_cut(const float * env, int n_frames, int frame_samples, float lo_frac, float hi_frac) {
-    if (!env || n_frames < 3 || frame_samples <= 0) return (n_frames / 2) * frame_samples;
-    int lo = (int) ((float) n_frames * lo_frac);
-    int hi = (int) ((float) n_frames * hi_frac);
-    if (lo < 1) lo = 1;
-    if (hi > n_frames - 2) hi = n_frames - 2;
-    if (lo > hi) return (n_frames / 2) * frame_samples;
-    int   best   = (lo + hi) / 2;
-    float best_e = 1e30f;
-    for (int f = lo; f <= hi; ++f) {
-        const float e3 = env[f - 1] + env[f] + env[f + 1];
-        if (e3 < best_e) {
-            best_e = e3;
-            best   = f;
-        }
-    }
-    return best * frame_samples + frame_samples / 2;
-}
-
 int ore_has_leading_foreground_speech(const float * env, int n_frames, int first_env_frame, float floor_rms,
                                       float rec_rms) {
     if (!env || n_frames < 10 || first_env_frame < 12 || first_env_frame > n_frames || rec_rms <= 1e-4f) return 0;
@@ -551,51 +532,6 @@ int ore_has_leading_foreground_speech(const float * env, int n_frames, int first
     if (n_v < 5 || n_loud < 3) return 0;
     const float lead_rms = sqrtf((float) (vsq / (double) n_v));
     return lead_rms >= 0.50f * rec_rms ? 1 : 0;
-}
-
-int ore_has_uncovered_foreground_edge(int n_samples, int sr, const float * env, int nf,
-                                      const ore_clip_stats * full_st, int cov_s0, int cov_s1, int min_edge_samples) {
-    if (!env || !full_st || sr < 50 || nf < 2 || min_edge_samples <= 0) return 0;
-    const int F = sr / 50;
-    float     vth = 2.0f * full_st->floor;
-    if (vth < 1e-4f) vth = 1e-4f;
-    const int f_lo   = ORE_MAX(0, ORE_MIN(nf, cov_s0 / F));
-    const int f_hi   = ORE_MAX(f_lo, ORE_MIN(nf, cov_s1 / F));
-    double    rec_sq = 0.0;
-    int       rec_nv = 0;
-    for (int f = f_lo; f < f_hi; ++f) {
-        if (env[f] > vth) {
-            rec_sq += (double) env[f] * (double) env[f];
-            ++rec_nv;
-        }
-    }
-    const float rec_rms = rec_nv > 0 ? sqrtf((float) (rec_sq / (double) rec_nv)) : full_st->voiced_rms;
-    if (rec_rms <= 1e-4f) return 0;
-    const int margin = (int) (0.160 * (double) sr);
-    const int edges[2][2] = {
-        { 0, cov_s0 - margin },
-        { cov_s1 + margin, n_samples },
-    };
-    for (int ei = 0; ei < 2; ++ei) {
-        const int s0 = ORE_MAX(0, edges[ei][0]);
-        const int s1 = ORE_MIN(n_samples, edges[ei][1]);
-        if (s1 - s0 < min_edge_samples) continue;
-        const int ef0 = ORE_MAX(0, ORE_MIN(nf, s0 / F));
-        const int ef1 = ORE_MAX(ef0, ORE_MIN(nf, s1 / F));
-        double    esq = 0.0;
-        int       env_n = 0;
-        for (int f = ef0; f < ef1; ++f) {
-            if (env[f] > vth) {
-                esq += (double) env[f] * (double) env[f];
-                ++env_n;
-            }
-        }
-        if (env_n >= 15) {
-            const float edge_rms = sqrtf((float) (esq / (double) env_n));
-            if (edge_rms >= 0.50f * rec_rms) return 1;
-        }
-    }
-    return 0;
 }
 
 static int count_non_special(const struct ore_model * m, const ore_dec * d) {
