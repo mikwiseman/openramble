@@ -2174,13 +2174,11 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
     }
     // A multi-frame blank duration jump before the first token can leap
     // straight past a word onset. Rescan the already-projected frames one step
-    // at a time. Only a short whole take (<= 2.0 s, 25 frames) may apply a small
-    // onset bias, while longer clips stay strictly unbiased here.
+    // at a time without any onset bias.
     if (d->n_raw == 0 && scan != ORE_SCAN_NONE) {
         n_overrides = 0;
         n_spans     = 0;
-        const float bias = scan == ORE_SCAN_FULL && T <= 25 ? 0.75f : 0.0f;
-        if (!decode_greedy(s, proj, T, d->boost, 1, bias, &n_overrides, spans, 64, &n_spans)) {
+        if (!decode_greedy(s, proj, T, d->boost, 1, 0.0f, &n_overrides, spans, 64, &n_spans)) {
             return 0;
         }
         if (d->boost && n_overrides > 0) {
