@@ -574,8 +574,8 @@ typedef enum {
 enum { MAX_VAD_ISLANDS = 32 };
 
 // A sinusoid satisfies x[t-1] + x[t+1] = 2 cos(w) x[t]. Fit the
-// coefficient per 10 ms so that a swept tone is also recognized. This
-// test applies only to recovery, never to the ordinary first pass.
+// coefficient per 10 ms so that a swept tone is also recognized. Pure
+// tones (residual <= 1e-5 * energy) skip decoding before the first pass.
 int ore_is_pure_tone(const float * samples, int n, int hop) {
     if (!samples || hop <= 0 || n <= hop + 1) return 0;
     double energy = 0.0, residual = 0.0;
@@ -661,7 +661,6 @@ static recovery_level recovery_speech(ore_session * s, const float * samples, in
                                       ore_speech_span * islands, int * out_n_islands) {
     if (out_n_islands) *out_n_islands = 0;
     if (!s->m->has_vad) return RECOVERY_FULL;  // Preserve older models without the detector.
-    if (ore_is_pure_tone(samples, n_samples, s->m->mel.hop_length)) return RECOVERY_NONE;
     const float * probs = NULL;
     int           n     = 0;
     // This reuses encoder scratch. Subsequent rescans must use the cached
@@ -825,6 +824,7 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     s->dec.n_raw                  = 0;
     // Fewer than three mel frames cannot be normalized, and hold no word.
     if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
+    if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;
     if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
 
     const float * enc = NULL;

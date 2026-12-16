@@ -14,7 +14,7 @@ final class BundledManifestTests: XCTestCase {
 
         XCTAssertEqual(manifest.modelID, "openramble-voice-v4-gguf")
         XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v4-gguf")
-        XCTAssertEqual(manifest.revision, "abd567b58ae302fde9ca2a1d04126d834c52744c")
+        XCTAssertEqual(manifest.revision, "06d480a594c22ec6234c2b89b4ba62a7862016c7")
         XCTAssertEqual(manifest.runtimeVersion, "transcribe.cpp 0.4.1")
         XCTAssertEqual(manifest.quantization, "Q4_K_M")
         // OpenRamble Voice v4 is fine-tuned from Moondream's Parakeet Ultra

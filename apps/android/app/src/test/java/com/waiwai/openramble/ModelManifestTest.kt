@@ -20,7 +20,7 @@ class ModelManifestTest {
         val urls = manifest.urlsFor(manifest.primaryFile)
         assertEquals(2, urls.size)
         assertTrue(urls[0].startsWith("https://huggingface.co/mikwiseman/openramble-voice-v4-gguf/resolve/"))
-        assertTrue(urls[1].startsWith("https://github.com/mikwiseman/openramble/releases/download/models-0bbac554/"))
+        assertTrue(urls[1].startsWith("https://github.com/mikwiseman/openramble/releases/download/models-3240900a/"))
     }
 
     @Test
