@@ -276,13 +276,13 @@ final class MenuBarPictureTests: XCTestCase {
     /// these tests build without a host app — `Bundle.main` is then the xctest
     /// tool, and the lookup would fail for a reason that has nothing to do with
     /// whether the asset ships.
-    func testEveryPictureShipsAsATemplate() throws {
+    func testOnlyRecordingUsesOriginalColors() throws {
         for picture in MenuBarPicture.allCases {
             let image = try XCTUnwrap(
                 Bundle(for: MenuBarPictureTests.self).image(forResource: picture.assetName),
                 "\(picture.assetName) must be in the bundle, or the menu bar goes blank"
             )
-            XCTAssertTrue(image.isTemplate, "\(picture) must follow the menu bar's appearance, in one colour")
+            XCTAssertEqual(image.isTemplate, picture != .listening)
         }
     }
 }
@@ -320,6 +320,24 @@ final class MenuBarActivityTests: XCTestCase {
         XCTAssertNotEqual(recording, idle, "listening must change the rendered label")
         XCTAssertNotEqual(processing, idle, "writing has its own picture")
         XCTAssertNotEqual(processing, recording)
+    }
+
+    @MainActor
+    func testOnlyTheRecordingDotIsRed() throws {
+        for state: DictationState in [.idle, .preparing, .listening, .transcribing] {
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: renderLabel(state: state)))
+            var redPixels = 0
+            for y in 0..<bitmap.pixelsHigh {
+                for x in 0..<bitmap.pixelsWide {
+                    guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                          pixel.alphaComponent > 0.5,
+                          pixel.redComponent - pixel.greenComponent > 0.3 else { continue }
+                    XCTAssertGreaterThan(x, bitmap.pixelsWide / 2)
+                    redPixels += 1
+                }
+            }
+            XCTAssertEqual(redPixels > 0, state == .listening)
+        }
     }
 
     @MainActor

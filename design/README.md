@@ -21,7 +21,7 @@ Place floating controls over system material where available. Keep a solid fallb
 
 | State | Visible response | Check |
 | --- | --- | --- |
-| Ready | Three bars share a baseline. The outer two are dimmer. | The shortcut or Record action is discoverable. |
+| Ready | Reed has a small, neutral dot at rest. | The shortcut or Record action is discoverable. |
 | Preparing | Acknowledge the press without live color. | Cancel before the microphone opens. |
 | Listening | Center the bars and use actual input levels. | A pause leaves the microphone open. On Mac the timer waits ten seconds. |
 | Writing | The center bar becomes a caret. | Quick results skip the working indication. It appears after half a second on longer waits. |
@@ -32,10 +32,12 @@ A quiet level alone cannot diagnose a failed microphone. Keep the menu bar still
 
 ## Artwork
 
-[Paper.icon](Paper.icon) is the Icon Composer document used by both Apple application targets. The two outer shapes overlap the center stroke. At menu-bar sizes use the [separate poses](marks/states) on an eight-unit grid, with two-unit bars and one-unit gaps. Keep them in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
+[Paper.icon](Paper.icon) contains the Reed artwork for both Apple apps. The red recording dot sits on the centerline of the letter’s shoulder. The launcher keeps the dot red in the default and dark appearances. Themed icons can recolor both shapes.
+
+In the menu bar and tray, [Reed at rest](marks/states/mark-ready.svg) has a small dot in the same ink as the letter. [Recording](marks/states/mark-recording.svg) enlarges the dot and uses the live color. Preparing stays neutral. The three bars still show audio levels. Keep the letter and the bars in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
 
 - Run `python3 design/icons/make.py` to build the active signs at 16 and 24 units for the Apple catalogs, Android vectors and desktop webviews. Source drawings are in [icons/signs](icons/signs).
-- Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop and Android launcher artwork.
+- Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop, plugin and Android launcher artwork.
 - Run `python3 scripts/tests/test_paper.py` and `python3 scripts/generate-tokens.py --check`. Render the screens as well. Token ratios cannot catch translucent backgrounds, clipping or errors in bundled fonts.
 
 For Mac snapshots, build the shared bridge and generate the Xcode project as in [the release guide](../docs/release.md). With the test command run from the repository root, set `TEST_RUNNER_OPENRAMBLE_RENDER_PAPER_SHOTS` to an absolute output directory and `TEST_RUNNER_OPENRAMBLE_PAPER_FONTS` to the absolute path of `design/fonts`. Run `OpenRambleTests/PaperRenderTests` to exercise the SwiftUI views with sample data in both appearances.

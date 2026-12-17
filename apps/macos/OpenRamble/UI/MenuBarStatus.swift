@@ -8,17 +8,13 @@ enum MenuBarActivity: Equatable {
     case recording
 }
 
-/// The one picture in the menu bar. The mark at rest; the family's sign
-/// while something happens. One colour, the menu bar's own, and never
-/// animated: macOS already draws its own microphone indicator in colour.
-/// Done has no picture: done goes back to ready.
+/// Only recording uses a colored image. All other pictures follow the menu bar tint.
 enum MenuBarPicture: Equatable, CaseIterable {
     case ready
     case listening
     case writing
     case needsYou
 
-    /// A template asset, so the menu bar tints it for light, dark and an open menu.
     var assetName: String {
         switch self {
         case .ready: return "menubar-ready"

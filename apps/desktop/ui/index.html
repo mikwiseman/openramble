@@ -17,7 +17,6 @@
       })();
     </script>
     <style>
-      .sg-definitions { position: absolute; }
       /* Paper uses the same controls on setup, settings and the guide. */
       :root { color-scheme: light dark; --top-inset: calc(5 * var(--grid)); }
       :root.is-macos { --top-inset: calc(10 * var(--grid)); }
@@ -50,7 +49,7 @@
       /* ---------- top: the mark, and where you are ---------- */
       .top { display: flex; align-items: center; gap: calc(6 * var(--grid)); min-height: calc(9 * var(--grid)); }
       .top .grow { flex: 1; }
-      .mark { display: block; width: 28px; height: 28px; }
+      .mark { --icon: url(icons/brand.svg); display: block; width: 28px; height: 28px; }
       /* ---------- type in place ---------- */
       .lead { font: var(--t-words-s); color: var(--secondary); max-width: 46ch; }
       .say { font: var(--t-words-s); max-width: 50ch; }
@@ -361,18 +360,10 @@
     </style>
   </head>
   <body>
-    <svg class="sg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-      <symbol id="brand" viewBox="0 0 8 8" fill="currentColor">
-        <rect y="3" width="2" height="5" rx="1" opacity=".46" />
-        <rect x="3" width="2" height="8" rx="1" />
-        <rect x="6" y="2" width="2" height="6" rx="1" opacity=".46" />
-      </symbol>
-    </svg>
-
     <div class="drag"></div>
     <main class="page">
       <header class="top">
-        <svg class="mark" role="img" aria-label="OpenRamble"><use href="#brand" /></svg>
+        <span class="ic mark" role="img" aria-label="OpenRamble"></span>
         <span class="grow"></span>
         <button type="button" class="btn quiet" id="wizard-skip" data-label="wizard.skip" hidden></button>
         <nav class="seg" id="main-nav" data-say-aria-label="views" hidden>
@@ -538,7 +529,7 @@
               <p class="lead" id="ready-how"></p>
             </div>
             <div class="tray-line">
-              <div class="pic pic-tray" aria-hidden="true"><i></i><i></i><i></i><span class="grow"></span><svg class="mark"><use href="#brand" /></svg><b></b></div>
+              <div class="pic pic-tray" aria-hidden="true"><i></i><i></i><i></i><span class="grow"></span><span class="ic mark"></span><b></b></div>
               <p data-say="ready.tray"></p>
             </div>
             <section class="signs">

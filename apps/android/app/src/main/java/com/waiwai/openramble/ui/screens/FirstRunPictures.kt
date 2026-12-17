@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -224,7 +225,7 @@ internal fun SystemQuestionPicture(
     }
 }
 
-/** Crop the launcher's safe margins and keep the pale mark on its ink backing. */
+/** Show the central 72 dp of the 108 dp adaptive icon. */
 @Composable
 internal fun AppMark(size: Dp) {
     Box(
@@ -232,12 +233,12 @@ internal fun AppMark(size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Bauspiel.LightPalette.ink),
+            .background(colorResource(R.color.ic_launcher_background)),
     ) {
         Image(
             painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
-            modifier = Modifier.requiredSize(size * 1.4f),
+            modifier = Modifier.requiredSize(size * 1.5f),
         )
     }
 }

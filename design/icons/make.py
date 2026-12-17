@@ -120,6 +120,7 @@ def write(name, source, size, role=None):
 
 
 if __name__ == "__main__":
+    write("brand", "mark-ready", 24)
     for size in (16, 24):
         for name, source in TOOLS.items():
             write("ic-" + name, source, size)

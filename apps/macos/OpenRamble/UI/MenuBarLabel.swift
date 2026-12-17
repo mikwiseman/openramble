@@ -2,12 +2,7 @@ import AppKit
 import DictationCore
 import SwiftUI
 
-/// The menu bar presence: the mark at rest, the family's sign while something
-/// happens. See `MenuBarPicture`.
-///
-/// The label owns no clock and no animation: state arrives from outside and
-/// each state maps to one static template image, so the menu bar costs nothing
-/// at rest and macOS tints it for every appearance.
+/// Each state has a static image. Only the recording dot adds color.
 struct MenuBarLabel: View {
     let state: DictationState
     let isDictationReady: Bool
@@ -52,7 +47,6 @@ enum MenuBarArt {
     static func image(_ picture: MenuBarPicture) -> NSImage {
         if let image = images[picture] { return image }
         let image = Bundle(for: Anchor.self).image(forResource: picture.assetName) ?? NSImage()
-        image.isTemplate = true
         image.accessibilityDescription = nil
         images[picture] = image
         return image

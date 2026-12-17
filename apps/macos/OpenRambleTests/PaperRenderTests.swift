@@ -39,6 +39,18 @@ final class PaperRenderTests: XCTestCase {
         state.addDictionaryWord(written: "Geologica", heardAs: "geological")
         for scheme in [ColorScheme.light, .dark] {
             let theme = scheme == .light ? "light" : "dark"
+            let menu = HStack(spacing: 16) {
+                ForEach([DictationState.idle, .listening, .transcribing], id: \.self) { state in
+                    MenuBarLabel(
+                        state: state, isDictationReady: true,
+                        wordsAreWaiting: false, setupNeedsAttention: false
+                    )
+                }
+            }
+            .padding(12)
+            .background(Bauspiel.Palette.page)
+            try render(menu, scheme: scheme, url: directory.appending(path: "menu-\(theme).png"))
+
             let overlay = OverlayModel(announcer: FakeAnnouncer(), titleDelay: .milliseconds(50))
             func capsule(_ name: String) throws {
                 let view = OverlayView(model: overlay).padding(24).background(Bauspiel.Palette.soft)

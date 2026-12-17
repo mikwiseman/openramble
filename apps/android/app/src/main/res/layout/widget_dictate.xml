@@ -13,7 +13,8 @@
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:background="@drawable/widget_record_dot"
-        android:src="@drawable/ic_launcher_monochrome"
+        android:padding="6dp"
+        android:src="@drawable/bs_brand"
         android:tint="@color/paper_page"
         android:importantForAccessibility="no" />
 

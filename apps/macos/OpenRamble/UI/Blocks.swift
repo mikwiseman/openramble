@@ -135,8 +135,7 @@ struct PageTitle: View {
 
 // MARK: - The mark
 
-/// The same eight-unit drawing as the menu bar, with live height changes
-/// confined to the listening pose. RTL text leaves the mark unchanged.
+/// Reed at rest. Only the live meter changes height.
 struct BrandMarkGlyph: View {
     enum Pose: Equatable {
         case ready, preparing, listening, frozen, writing, needs
@@ -160,10 +159,22 @@ struct BrandMarkGlyph: View {
     }
 
     var body: some View {
+        if pose == .ready {
+            Image("brand", bundle: .app)
+                .resizable()
+                .foregroundStyle(ink)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else {
+            meter
+        }
+    }
+
+    private var meter: some View {
         let bars = heights
         let live = pose == .listening || pose == .frozen
         let solid = pose == .preparing ? 0 : 1
-        ZStack {
+        return ZStack {
             ForEach(bars.indices, id: \.self) { column in
                 BrandMarkShape(
                     column: column,
