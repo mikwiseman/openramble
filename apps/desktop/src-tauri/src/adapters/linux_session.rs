@@ -319,7 +319,11 @@ mod tests {
         let notices = said(&limited);
         assert_eq!(notices.len(), 1);
         // It says what to do about it, not merely what is wrong.
-        assert!(notices[0].contains("clipboard"), "{}", notices[0]);
+        assert!(
+            notices[0].contains("copies") && notices[0].contains("Ctrl+V"),
+            "{}",
+            notices[0]
+        );
         assert!(notices[0].contains("ydotool"), "{}", notices[0]);
     }
 
