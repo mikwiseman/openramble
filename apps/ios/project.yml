@@ -146,7 +146,7 @@ targets:
       - path: Keyboard
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The keyboard listens and writes by itself, on the app's own path:
@@ -217,7 +217,7 @@ targets:
       - path: Share
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
@@ -276,7 +276,7 @@ targets:
       - path: Widgets
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.

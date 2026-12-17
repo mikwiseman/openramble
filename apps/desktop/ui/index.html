@@ -7,13 +7,25 @@
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
+    <link rel="stylesheet" href="glass.css" />
     <script>
-      // Linux takes its own sizes from tokens.css. Set before the first paint.
+      // Platform surface classes set before first paint.
+      // Linux and Windows 10 always stay solid; Windows 11 enables Mica + page glass.
       (() => {
         const agent = navigator.userAgent;
+        const params = new URLSearchParams(location.search);
+        const forced = params.get("platform");
         const root = document.documentElement.classList;
-        root.toggle("is-linux", agent.includes("Linux") && !agent.includes("Android"));
-        root.toggle("is-macos", agent.includes("Macintosh"));
+        const isLinux = forced ? forced === "linux" : (agent.includes("Linux") && !agent.includes("Android"));
+        const isMac = forced ? forced === "macos" : agent.includes("Macintosh");
+        const isWin10 = forced === "win10";
+        const isWin11 = forced === "win11";
+        root.toggle("is-linux", isLinux);
+        root.toggle("is-macos", isMac);
+        root.toggle("is-win10", isWin10);
+        root.toggle("is-win11", isWin11);
+        if (params.get("solid") === "1") root.add("solid");
+        if (params.get("dark") === "1") root.add("dark");
       })();
     </script>
     <style>
@@ -23,7 +35,9 @@
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
 
-      html { background: var(--page); overscroll-behavior: none; }
+      html { background: var(--tone); overscroll-behavior: none; }
+      :root.is-win11:not(.solid) html,
+      :root.is-win11:not(.solid) body { background: transparent; }
       body {
         margin: 0;
         min-height: 100vh;
@@ -67,10 +81,14 @@
         align-items: stretch;
         gap: 4px;
         padding: calc(var(--top-inset) - 4px) 6px calc(4 * var(--grid));
-        background: var(--soft);
+        background: var(--tone);
         border-inline-end: 1px solid var(--divider);
         -webkit-user-select: none;
         user-select: none;
+      }
+      :root.is-win11:not(.solid) .app-rail {
+        background: transparent;
+        border-inline-end-color: transparent;
       }
       .rail-brand {
         display: grid;
@@ -126,6 +144,17 @@
         padding: var(--top-inset) calc(8 * var(--grid)) 0;
         display: grid;
         align-content: start;
+        background: var(--page);
+        position: relative;
+      }
+      :root.is-win11:not(.solid) .content-scroll {
+        border-start-start-radius: 8px;
+        border-end-start-radius: 8px;
+      }
+      :root.is-win11:not(.solid) body.is-stage .content-scroll {
+        background:
+          radial-gradient(ellipse 56% 42% at 50% 100%, var(--aura) 0%, transparent 72%),
+          var(--page);
       }
       body.is-onboarding .content-scroll {
         overflow: visible;
@@ -160,9 +189,7 @@
         height: 32px;
         padding: 0 12px;
         border-radius: 999px;
-        background: var(--soft);
         color: var(--ink);
-        box-shadow: inset 0 0 0 1px var(--divider);
         display: inline-flex;
         align-items: center;
         gap: 7px;
@@ -170,7 +197,6 @@
         cursor: pointer;
         transition: background-color var(--quick);
       }
-      .vl-chip:hover { background: var(--soft-2); }
       .vl-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       .vl-sign {
         width: 16px;
@@ -305,8 +331,6 @@
         height: 40px;
         padding-inline: 16px 6px;
         border-radius: 999px;
-        background: var(--soft);
-        box-shadow: inset 0 0 0 1px var(--divider);
         font: var(--t-note);
         color: var(--ink);
       }
@@ -315,8 +339,8 @@
         height: 28px;
         padding-inline: 14px;
         font: var(--t-label-s);
-        background: var(--page);
-        box-shadow: inset 0 0 0 1px var(--divider);
+        border-radius: 999px;
+        box-shadow: none;
       }
       .last-chip .btn:hover { background: var(--soft-2); }
 
@@ -329,8 +353,37 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-        padding-block: 4px 10px;
-        background: var(--page);
+        padding-block: 4px 12px;
+      }
+      .history-bar .search-wrap {
+        border-radius: 999px;
+        height: 36px;
+      }
+      .history-bar .search-field {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 999px;
+        min-height: 36px;
+      }
+      .history-bar .eye-btn {
+        height: 36px;
+        min-height: 36px;
+        border-radius: 999px;
+      }
+      .history-bar .btn.prom {
+        border-radius: 999px;
+        min-height: 36px;
+        height: 36px;
+      }
+      #wizard-back {
+        border-radius: 999px;
+        min-height: 36px;
+        padding-inline: 16px;
+      }
+      #welcome-start, #wizard-done {
+        border-radius: 999px;
+        min-height: 40px;
+        padding-inline: 22px;
       }
       .history-bar h1 { margin-inline-end: auto; }
       .search-wrap {
@@ -349,22 +402,21 @@
         height: 36px;
         border-radius: 999px;
         padding-inline: 32px 12px;
-        background: var(--soft);
-        box-shadow: inset 0 0 0 1px var(--divider);
+        background: transparent;
+        box-shadow: none;
       }
       .search-field:focus {
-        background: var(--page);
-        box-shadow: inset 0 0 0 1px var(--ink);
+        background: transparent;
+        box-shadow: none;
       }
+      .btn.glass { color: var(--ink); }
       .eye-btn {
         height: 36px;
         min-height: 36px;
         padding-inline: 12px;
         gap: 6px;
         border-radius: 999px;
-        background: var(--soft);
         color: var(--ink);
-        box-shadow: inset 0 0 0 1px var(--divider);
       }
       .eye-btn[aria-pressed="true"] {
         background: var(--ink);
@@ -737,7 +789,7 @@
           <!-- The Stage: clean opening surface, never shows dictated words -->
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
-              <button type="button" class="vl-chip" id="stage-voice-lock" data-state="off">
+              <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
                 <span class="ic vl-sign" aria-hidden="true"></span>
                 <span id="stage-voice-lock-label"></span>
               </button>
@@ -753,26 +805,27 @@
               </div>
             </div>
             <div class="stage-foot">
-              <div class="last-chip" id="stage-last-chip" hidden>
+              <div class="last-chip glass" id="stage-last-chip" hidden>
                 <span id="stage-last-label"></span>
-                <button type="button" class="btn soft" id="stage-last-copy" data-label="history.copy"></button>
+                <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
               </div>
             </div>
           </div>
 
           <!-- History: covered by default, search, eye toggle, Record meeting -->
           <div id="view-history" class="groups" hidden>
+            <div class="scroll-edge-top" aria-hidden="true"></div>
             <div class="history-bar">
               <h1 class="t-title" data-label="history.title"></h1>
-              <span class="search-wrap">
+              <span class="search-wrap glass">
                 <span class="ic il-search" aria-hidden="true"></span>
                 <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
               </span>
-              <button type="button" class="btn eye-btn" id="toggle-history-cover" aria-pressed="false">
+              <button type="button" class="btn eye-btn glass" id="toggle-history-cover" aria-pressed="false">
                 <span class="ic il-eye" aria-hidden="true"></span>
                 <span id="toggle-history-cover-label"></span>
               </button>
-              <button type="button" class="btn" id="meeting-start"><span class="ic il-record" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
+              <button type="button" class="btn prom" id="meeting-start"><span class="ic il-record" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
               <div class="meeting-live" id="meeting-live" hidden>
                 <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
                 <b class="t-label" data-label="meetings.recording"></b>
@@ -823,7 +876,7 @@
               <p class="lead" id="welcome-intro"></p>
             </div>
             <div class="welcome-cta">
-              <button type="button" class="btn ink" id="welcome-start"></button>
+              <button type="button" class="btn prom" id="welcome-start"></button>
               <p class="t-note" id="welcome-note" hidden></p>
             </div>
           </div>
@@ -898,11 +951,11 @@
             <button type="button" class="btn soft" id="wizard-dl-retry" data-label="voice.retry" hidden></button>
           </div>
           <div class="foot-row">
-            <div><button type="button" class="btn quiet" id="wizard-back" data-label="wizard.back" hidden></button></div>
+            <div><button type="button" class="btn glass" id="wizard-back" data-label="wizard.back" hidden></button></div>
             <div class="steps" id="wizard-steps"></div>
             <div class="foot-end">
               <button type="button" class="btn quiet" id="wizard-voice-skip" data-label="teach.skip" hidden></button>
-              <button type="button" class="btn ink" id="wizard-done" data-label="wizard.done" hidden></button>
+              <button type="button" class="btn prom" id="wizard-done" data-label="wizard.done" hidden></button>
             </div>
           </div>
         </div>
@@ -1031,6 +1084,13 @@
             <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
             <span class="pick"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
           </div>
+          <label class="switch-row" id="solid-surfaces-row" hidden>
+            <span>
+              <b class="t-label" data-label="privacy.solidSurfaces"></b>
+              <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
+            </span>
+            <input type="checkbox" class="tog" id="solid-surfaces" />
+          </label>
           <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <div class="line" id="history-actions">
             <button type="button" class="btn quiet" id="clear-history" data-label="history.deleteAll"></button>
@@ -1233,6 +1293,31 @@
     <script type="module">
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
+      import { watchGlass, lens } from "./lens.js";
+
+      const refreshGlassLenses = watchGlass(document);
+      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
+      let windowFocused = true;
+      function syncSurfaceClasses() {
+        const params = new URLSearchParams(location.search);
+        const forcedSolid = params.get("solid") === "1";
+        const root = document.documentElement.classList;
+        const isWin = platformSurface.os === "windows";
+        root.toggle("is-linux", platformSurface.os === "linux");
+        root.toggle("is-macos", platformSurface.os === "macos");
+        root.toggle("is-win11", isWin && Boolean(platformSurface.win11));
+        root.toggle("is-win10", isWin && !platformSurface.win11);
+        const solid =
+          forcedSolid ||
+          !isWin ||
+          !platformSurface.win11 ||
+          !platformSurface.transparencyEnabled ||
+          Boolean(preferences.solidSurfaces) ||
+          !windowFocused;
+        root.toggle("solid", solid);
+        show(el("solid-surfaces-row"), isWin && Boolean(platformSurface.win11));
+        document.querySelectorAll(".glass").forEach(lens);
+      }
 
       const invoke = window.__TAURI__.core.invoke;
       const listen = window.__TAURI__.event.listen;
@@ -1309,7 +1394,7 @@
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
-      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
+      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true, solidSurfaces: false };
       let preferencesProblem = null;
       let micName = null;
       let historyRows = [];
@@ -1444,6 +1529,7 @@
         el("nav-stage").setAttribute("aria-selected", String(mode === "stage"));
         el("nav-history").setAttribute("aria-selected", String(mode === "history"));
         el("nav-settings").setAttribute("aria-selected", String(mode === "settings" || mode === "guide" || mode === "teach"));
+        document.body.classList.toggle("is-stage", mode === "stage");
         if (mode === "stage") {
           refreshStage();
         } else if (mode === "history") {
@@ -1460,6 +1546,7 @@
         }
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
+        requestAnimationFrame(refreshGlassLenses);
       }
 
       // ---------- the first run ----------
@@ -1907,6 +1994,8 @@
         el("cover-history").checked = Boolean(preferences.coverHistory);
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
+        el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
+        syncSurfaceClasses();
         const keep = el("keep-dictations");
         keep.replaceChildren(
           ...KEEP_CHOICES.map((id) => {
@@ -1920,6 +2009,19 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
+      el("solid-surfaces").addEventListener("change", async (event) => {
+        try {
+          preferences = await invoke("set_solid_surfaces", { enabled: event.target.checked });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      listen("window-focus", ({ payload }) => {
+        windowFocused = Boolean(payload);
+        syncSurfaceClasses();
+      });
       el("cover-history").addEventListener("change", async (event) => {
         const enabled = event.target.checked;
         try {
@@ -3002,15 +3104,18 @@
         invoke("preferences").catch(() => preferences),
         invoke("dictation_history").catch(() => []),
         invoke("microphone").catch(() => "ready"),
-      ]).then(([page, key, autostart, limits, report, vlStatus, mic, prefs, hist, micState]) => {
+        invoke("platform_surface").catch(() => platformSurface),
+      ]).then(([page, key, autostart, limits, report, vlStatus, mic, prefs, hist, micState, surface]) => {
         hotkey = key;
         notices = limits ?? [];
         modelReport = report;
         voiceLockStatus = vlStatus ?? voiceLockStatus;
         micName = mic || null;
         if (prefs) preferences = prefs;
+        if (surface) platformSurface = surface;
         historyRows = hist ?? [];
         microphone = micState ?? "ready";
+        syncSurfaceClasses();
         paint(page);
 
         show(el("dictating-instructions"), Boolean(hotkey));

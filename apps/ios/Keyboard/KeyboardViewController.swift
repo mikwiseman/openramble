@@ -395,7 +395,7 @@ private struct KeyboardBarView: View {
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
         .padding(.bottom, 2 * Self.padding)
-        .background(Bauspiel.Palette.page)
+        .background(Self.trayBackground)
         .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
@@ -405,24 +405,36 @@ private struct KeyboardBarView: View {
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
     }
 
+    private static var trayBackground: Color {
+        if #available(iOS 26.0, *) { return .clear }
+        return Bauspiel.Palette.page
+    }
+
     /// Keep the same button through the press so lifting a held key still
     /// reaches the gesture rule if the microphone opened in the meantime.
     private func speakKey(width: CGFloat) -> some View {
         let active = dictation.phase == .starting || dictation.phase == .listening
         let busy = dictation.phase == .writing
+        let fill: Color = busy ? Bauspiel.Palette.soft : (active ? Bauspiel.Palette.live : Bauspiel.Brand.dot)
         return Button(action: {}) {
-            Text(active ? "Finish" : "Tap and talk")
-                .font(.headline)
-                .lineLimit(2)
-                .minimumScaleFactor(0.45)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(busy ? Bauspiel.Palette.secondary : Bauspiel.Palette.onInk)
-                .padding(.horizontal, 8)
-                .frame(width: width, height: 60)
-                .background(busy ? Bauspiel.Palette.soft : Bauspiel.Palette.ink,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large))
-                .frame(height: Self.keyHeight)
-                .contentShape(.rect)
+            HStack(spacing: 8) {
+                if active {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.white)
+                        .frame(width: 14, height: 14)
+                }
+                Text(active ? "Tap to finish" : "Tap and talk")
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(busy ? Bauspiel.Palette.secondary : Color.white)
+            }
+            .padding(.horizontal, 10)
+            .frame(width: width, height: 60)
+            .background(fill, in: Capsule())
+            .frame(height: Self.keyHeight)
+            .contentShape(.rect)
         }
         .buttonStyle(CapturePress(onPress: onBlockPress))
         .disabled(busy)

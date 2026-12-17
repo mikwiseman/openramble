@@ -54,7 +54,6 @@ struct TakeView: View {
             .privacySensitive()
             .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Bauspiel.Palette.page, for: .navigationBar)
             .onAppear {
                 guard !loaded else { return }
                 text = take.text
@@ -302,11 +301,8 @@ struct TakeView: View {
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Bauspiel.Palette.ink)
-                .foregroundStyle(Bauspiel.Palette.onInk)
             }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarSpacer(.fixed, placement: .bottomBar)
         }
         ToolbarItemGroup(placement: .bottomBar) {
             if take.hasWords || store.audioURL(for: take) != nil {
@@ -985,7 +981,6 @@ private struct TakeSummarySheet: View {
                 .padding(.horizontal, TakeView.margin)
                 .padding(.vertical, 16)
             }
-            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -994,7 +989,7 @@ private struct TakeSummarySheet: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                 }
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .bottomBar) {
                     Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
@@ -1021,7 +1016,7 @@ private struct TakeSummarySheet: View {
                         } label: {
                             Label { Text("Share") } icon: { Tool.image("il-share") }
                         }
-                        Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                        Button { dismiss() } label: { Label("Done", image: "il-check") }
                     }
                 }
             }

@@ -125,6 +125,8 @@ private struct StageView: View {
     @Environment(TakeStore.self) private var store
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("iosHistoryMigrationNoteDismissed") private var migrationNoteDismissed = false
     @AppStorage("iosKeyboardCardDismissed") private var keyboardCardDismissed = false
     @Environment(\.scenePhase) private var scenePhase
@@ -174,7 +176,21 @@ private struct StageView: View {
                 .padding(.bottom, 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Bauspiel.Palette.page)
+        .background {
+            ZStack(alignment: .bottom) {
+                Bauspiel.Palette.tone
+                if !reduceTransparency, contrast != .increased {
+                    RadialGradient(
+                        colors: [Bauspiel.Palette.aura.opacity(dictation.isRecording ? 1.45 : 1.0), .clear],
+                        center: .bottom,
+                        startRadius: 12,
+                        endRadius: 340
+                    )
+                    .allowsHitTesting(false)
+                }
+            }
+            .ignoresSafeArea()
+        }
         .toolbar(dictation.isRecording ? .hidden : .visible, for: .tabBar)
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: dictation.isRecording)
         .onChange(of: dictation.stageResult?.id) { _, _ in
@@ -198,7 +214,6 @@ private struct StageView: View {
                     IOSKeyboardSetupCard()
                         .padding(20)
                 }
-                .background(Bauspiel.Palette.page)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { showsKeyboardSetup = false }
@@ -211,60 +226,62 @@ private struct StageView: View {
     }
 
     private var topBar: some View {
-        HStack {
-            if dictation.isRecording {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Bauspiel.Palette.live)
-                        .frame(width: 8, height: 8)
-                    RunningTime()
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 40)
-                .background(Bauspiel.Palette.soft, in: Capsule())
-
-                Spacer(minLength: 8)
-
-                if voiceLockIsActive {
-                    HStack(spacing: 6) {
-                        Image("ic-voice-lock")
-                            .resizable()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(Bauspiel.Palette.live)
-                        Text("Following your voice")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background(Bauspiel.Palette.soft, in: Capsule())
-                }
-            } else {
-                Button {
-                    if diarization.isReady && !voiceLockIsActive {
-                        showsVoiceLockTeaching = true
-                    } else {
-                        openSettings()
-                    }
-                } label: {
+        FloatingGlassGroup {
+            HStack {
+                if dictation.isRecording {
                     HStack(spacing: 8) {
-                        Image(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? "ic-voice-lock" : "ic-voice-lock-open")
-                            .resizable()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                        Text(voiceLockChipTitle)
-                            .typeset(Bauspiel.Typography.labelCompact)
-                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Circle()
+                            .fill(Bauspiel.Palette.live)
+                            .frame(width: 8, height: 8)
+                        RunningTime()
                     }
                     .padding(.horizontal, 14)
-                    .frame(height: 44)
-                    .background(Bauspiel.Palette.soft, in: Capsule())
+                    .frame(height: 40)
+                    .floatingGlassCapsule(interactive: false)
+
+                    Spacer(minLength: 8)
+
+                    if voiceLockIsActive {
+                        HStack(spacing: 6) {
+                            Image("ic-voice-lock")
+                                .resizable()
+                                .frame(width: 18, height: 18)
+                                .foregroundStyle(Bauspiel.Palette.live)
+                            Text("Following your voice")
+                                .typeset(Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .floatingGlassCapsule(interactive: false)
+                    }
+                } else {
+                    Button {
+                        if diarization.isReady && !voiceLockIsActive {
+                            showsVoiceLockTeaching = true
+                        } else {
+                            openSettings()
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? "ic-voice-lock" : "ic-voice-lock-open")
+                                .resizable()
+                                .frame(width: 18, height: 18)
+                                .foregroundStyle(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                            Text(voiceLockChipTitle)
+                                .typeset(Bauspiel.Typography.labelCompact)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                        .floatingGlassCapsule(interactive: true)
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer(minLength: 8)
+
+                    GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
                 }
-                .buttonStyle(.plain)
-
-                Spacer(minLength: 8)
-
-                GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
             }
         }
     }
@@ -416,30 +433,24 @@ private struct StageView: View {
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
 
-                HStack(spacing: 10) {
-                    Button {
-                        dictation.copy(take)
-                    } label: {
-                        Label("Copy", image: "il-copy")
-                    }
-                    .buttonStyle(.ink)
-
-                    Button {
-                        onShare(take)
-                    } label: {
-                        Image("il-share")
-                    }
-                    .buttonStyle(.iconBlock)
-                    .accessibilityLabel("Share")
-
-                    if store.take(take.id) != nil {
+                FloatingGlassGroup(spacing: 10) {
+                    HStack(spacing: 10) {
                         Button {
-                            openTake(take.id)
+                            dictation.copy(take)
                         } label: {
-                            Image("il-more")
+                            Label("Copy", image: "il-copy")
                         }
-                        .buttonStyle(.iconBlock)
-                        .accessibilityLabel("More")
+                        .prominentGlassAction()
+
+                        GlassCircle(tool: "il-share", diameter: 44, label: "Share") {
+                            onShare(take)
+                        }
+
+                        if store.take(take.id) != nil {
+                            GlassCircle(tool: "il-more", diameter: 44, label: "More") {
+                                openTake(take.id)
+                            }
+                        }
                     }
                 }
             }
@@ -461,31 +472,34 @@ private struct StageView: View {
             } else {
                 if dictation.stageResult == nil, let recent = lastRecentDictation {
                     let relative = recent.recordedAt.formatted(.relative(presentation: .named))
-                    HStack(spacing: 12) {
-                        Text("Last dictation · \(relative)")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .lineLimit(1)
-                        Button {
-                            Clipboard.copy(recent.text)
-                            copiedLastChip = true
-                            Task {
-                                try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
-                                copiedLastChip = false
+                    FloatingGlassGroup {
+                        HStack(spacing: 12) {
+                            Text("Last dictation · \(relative)")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .lineLimit(1)
+                            Button {
+                                Clipboard.copy(recent.text)
+                                copiedLastChip = true
+                                Task {
+                                    try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
+                                    copiedLastChip = false
+                                }
+                            } label: {
+                                Text(copiedLastChip ? "Copied" : "Copy")
+                                    .typeset(Bauspiel.Typography.labelCompact)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 34)
+                                    .background(Bauspiel.Palette.glassPress, in: Capsule())
                             }
-                        } label: {
-                            if copiedLastChip {
-                                Text("Copied")
-                            } else {
-                                Text("Copy")
-                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.soft)
+                        .padding(.leading, 16)
+                        .padding(.trailing, 6)
+                        .padding(.vertical, 5)
+                        .floatingGlassCapsule(interactive: false)
                     }
-                    .padding(.leading, 16)
-                    .padding(.trailing, 6)
-                    .padding(.vertical, 4)
-                    .background(Bauspiel.Palette.soft, in: Capsule())
                 }
 
                 RecordBlock(recording: false) {
@@ -610,6 +624,7 @@ private struct HistoryTabView: View {
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
                     .background(Bauspiel.Palette.soft)
+                    .modifier(HistoryTabBarMinimizeModifier())
                 }
             }
             .navigationTitle("History")
@@ -1234,7 +1249,7 @@ struct CopyBlock: View {
                     SignView(sign: .done, size: 20)
                         .transition(reduceMotion ? .identity : .scale(scale: Bauspiel.Motion.doneScale))
                 } else {
-                    ToolImage(name: "ic-copy")
+                    ToolImage(name: "il-copy")
                 }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: copied)
@@ -1262,5 +1277,16 @@ enum WritingLine {
         let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
         let done = (Double(percent) / 100).formatted(.percent.locale(locale))
         return String(localized: "Writing · \(done)")
+    }
+}
+
+private struct HistoryTabBarMinimizeModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
     }
 }

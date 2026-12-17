@@ -7,9 +7,19 @@
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
+    <link rel="stylesheet" href="glass.css" />
     <script>
-      // Linux takes its own sizes from tokens.css. Set before the first paint.
-      document.documentElement.classList.toggle("is-linux", /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent));
+      // Platform surface classes set before first paint.
+      (() => {
+        const agent = navigator.userAgent;
+        const params = new URLSearchParams(location.search);
+        const forced = params.get("platform");
+        const root = document.documentElement.classList;
+        root.toggle("is-linux", forced ? forced === "linux" : (/Linux/.test(agent) && !/Android/.test(agent)));
+        root.toggle("is-win10", forced === "win10");
+        root.toggle("is-win11", forced === "win11");
+        if (params.get("solid") === "1") root.add("solid");
+      })();
     </script>
     <style>
       /* The passive capsule becomes interactive only when text needs a home. */
@@ -171,8 +181,8 @@
   </head>
   <body>
     <main id="stage">
-      <!-- a take, and how it ended: one line -->
-      <div class="caps" id="caps" role="status" hidden>
+      <!-- a take, and how it ended: one line (Acrylic + rim on Windows 11, no lens; solid elsewhere) -->
+      <div class="caps glass" data-lens="0" id="caps" role="status" hidden>
         <span class="sky" id="sky" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="dots3" id="dots" aria-hidden="true" hidden></span>
         <i class="sg done" id="done" aria-hidden="true" hidden></i>

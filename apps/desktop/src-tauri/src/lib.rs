@@ -180,6 +180,8 @@ pub fn run() {
             commands::set_keep_dictations,
             commands::set_show_words_while_talking,
             commands::set_notify_when_voice_left_out,
+            commands::platform_surface,
+            commands::set_solid_surfaces,
             commands::copy_last_dictation,
             commands::dictation_history,
             commands::copy_history_text,
@@ -249,7 +251,8 @@ pub fn run() {
             let main = app.get_webview_window("main");
             let theme = main.as_ref().and_then(|window| window.theme().ok());
             if let Some(window) = &main {
-                paint_ground(window, theme);
+                let solid = for_setup.preferences().get().solid_surfaces;
+                apply_surface(window, theme, solid);
             }
 
             // The take block, and the key that drives it. The window is made
@@ -374,18 +377,23 @@ pub fn run() {
                 let _ = window.app_handle().emit_to("main", "window-hidden", ());
                 let _ = window.hide();
             }
-            #[cfg(target_os = "linux")]
-            tauri::WindowEvent::Focused(true) if window.label() == "main" => {
-                // X11 window decorations count against the desktop work area.
-                // The frame is available once the window has been shown.
-                if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
-                    window.current_monitor(),
-                    window.outer_size(),
-                    window.is_maximized(),
-                ) {
-                    let area = monitor.work_area();
-                    if size.width > area.size.width || size.height > area.size.height {
-                        let _ = window.maximize();
+            tauri::WindowEvent::Focused(focused) if window.label() == "main" => {
+                let _ = window
+                    .app_handle()
+                    .emit_to("main", "window-focus", *focused);
+                #[cfg(target_os = "linux")]
+                if *focused {
+                    // X11 window decorations count against the desktop work area.
+                    // The frame is available once the window has been shown.
+                    if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
+                        window.current_monitor(),
+                        window.outer_size(),
+                        window.is_maximized(),
+                    ) {
+                        let area = monitor.work_area();
+                        if size.width > area.size.width || size.height > area.size.height {
+                            let _ = window.maximize();
+                        }
                     }
                 }
             }
@@ -394,7 +402,11 @@ pub fn run() {
             tauri::WindowEvent::ThemeChanged(theme) if window.label() == "main" => {
                 let app = window.app_handle();
                 if let Some(main) = app.get_webview_window("main") {
-                    paint_ground(&main, Some(*theme));
+                    let solid = app
+                        .try_state::<Arc<Dictation>>()
+                        .map(|d| d.preferences().get().solid_surfaces)
+                        .unwrap_or(false);
+                    apply_surface(&main, Some(*theme), solid);
                 }
                 app.state::<tray::Tray>().follow_theme(app, *theme);
             }
@@ -410,13 +422,69 @@ pub fn run() {
         });
 }
 
+/// True on Windows 11 (OS build 22000 and newer), false elsewhere.
+pub fn is_windows_11() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        use winreg::RegKey;
+        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+        let build = hklm
+            .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+            .ok()
+            .and_then(|key| key.get_value::<String, _>("CurrentBuildNumber").ok())
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0);
+        build >= 22_000
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+/// Whether Windows "Transparency effects" is turned on in Personalization settings.
+pub fn windows_transparency_enabled() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use winreg::enums::HKEY_CURRENT_USER;
+        use winreg::RegKey;
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+            .ok()
+            .and_then(|key| key.get_value::<u32, _>("EnableTransparency").ok())
+            .map(|v| v != 0)
+            .unwrap_or(true)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+/// Apply the platform material to the main window:
+/// - Windows 11 (with transparency on and "Solid surfaces" off): Mica base with transparent webview.
+/// - Windows 10, Linux, macOS, or solid mode: opaque `page` ground, never compositor blur on Linux.
+pub fn apply_surface(
+    window: &tauri::WebviewWindow,
+    theme: Option<tauri::Theme>,
+    solid_surfaces: bool,
+) {
+    #[cfg(target_os = "windows")]
+    {
+        use tauri::window::{Effect, EffectsBuilder};
+        if is_windows_11() && windows_transparency_enabled() && !solid_surfaces {
+            let _ = window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+            let _ = window.set_effects(EffectsBuilder::new().effects(vec![Effect::Mica]).build());
+            return;
+        }
+        let _ = window.set_effects(None);
+    }
+    let _ = solid_surfaces;
+    paint_ground(window, theme);
+}
+
 /// Paint the window in the page's own colour.
-///
-/// The page is solid, so the window is too: no Mica, no Acrylic, nothing
-/// sampled from behind it that the page would then cover. The colour is set
-/// on the window and its web view so that the first frame, and the edge a
-/// resize uncovers before the page catches up, are the page and not white.
-/// `page` in design/tokens.json, light and dark.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
         Some(tauri::Theme::Dark) => tauri::window::Color(0x13, 0x11, 0x10, 0xFF),

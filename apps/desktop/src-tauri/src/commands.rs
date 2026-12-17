@@ -173,6 +173,49 @@ pub fn set_notify_when_voice_left_out(
         .map_err(|error| action_error("error.settings", &error))
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformSurface {
+    pub os: &'static str,
+    pub win11: bool,
+    pub transparency_enabled: bool,
+    pub solid_surfaces: bool,
+}
+
+#[tauri::command]
+pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface {
+    let prefs = dictation.preferences().get();
+    PlatformSurface {
+        os: if cfg!(target_os = "windows") {
+            "windows"
+        } else if cfg!(target_os = "macos") {
+            "macos"
+        } else {
+            "linux"
+        },
+        win11: crate::is_windows_11(),
+        transparency_enabled: crate::windows_transparency_enabled(),
+        solid_surfaces: prefs.solid_surfaces,
+    }
+}
+
+#[tauri::command]
+pub fn set_solid_surfaces(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    let prefs = dictation
+        .preferences()
+        .update(|p| p.solid_surfaces = enabled)
+        .map_err(|error| action_error("error.settings", &error))?;
+    if let Some(main) = app.get_webview_window("main") {
+        let theme = main.theme().ok();
+        crate::apply_surface(&main, theme, prefs.solid_surfaces);
+    }
+    Ok(prefs)
+}
+
 #[tauri::command]
 pub fn copy_last_dictation(dictation: State<'_, Arc<Dictation>>) -> Result<bool, String> {
     let Some(text) = dictation.last_dictation_text() else {

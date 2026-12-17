@@ -92,7 +92,6 @@ struct TakeShareSheet: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -102,7 +101,7 @@ struct TakeShareSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                    Button { dismiss() } label: { Label("Done", image: "il-check") }
                 }
             }
         }

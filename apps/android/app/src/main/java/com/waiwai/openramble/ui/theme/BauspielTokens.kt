@@ -44,6 +44,17 @@ data class BauspielPalette(
     val keyFace: Color,
     val keyEdge: Color,
     val onKeyEdge: Color,
+    val tone: Color,
+    val aura: Color,
+    val liveHi: Color,
+    val glass: Color,
+    val glassHi: Color,
+    val glassThick: Color,
+    val glassRim: Color,
+    val glassRimLo: Color,
+    val glassEdge: Color,
+    val glassShade: Color,
+    val glassPress: Color,
 )
 
 object Bauspiel {
@@ -78,6 +89,17 @@ object Bauspiel {
         keyFace = Color(0xFFFBFAF8),
         keyEdge = Color(0xFF55504B),
         onKeyEdge = Color(0xFFFFFFFF),
+        tone = Color(0xFFF7F3EE),
+        aura = Color(0x29E5432B),
+        liveHi = Color(0xFFE5432B),
+        glass = Color(0x3DFFFFFF),
+        glassHi = Color(0x85FFFFFF),
+        glassThick = Color(0xADFFFFFF),
+        glassRim = Color(0xFFFFFFFF),
+        glassRimLo = Color(0x211B1916),
+        glassEdge = Color(0x211B1916),
+        glassShade = Color(0x331B1916),
+        glassPress = Color(0x131B1916),
     )
 
     val DarkPalette = BauspielPalette(
@@ -109,6 +131,17 @@ object Bauspiel {
         keyFace = Color(0xFF312F2B),
         keyEdge = Color(0xFFAFAAA4),
         onKeyEdge = Color(0xFF131110),
+        tone = Color(0xFF191614),
+        aura = Color(0x33FF8171),
+        liveHi = Color(0xFFFF8171),
+        glass = Color(0x752C2926),
+        glassHi = Color(0x70544F4A),
+        glassThick = Color(0xBD2C2926),
+        glassRim = Color(0x8FFFFFFF),
+        glassRimLo = Color(0x12FFFFFF),
+        glassEdge = Color(0x6B000000),
+        glassShade = Color(0x94000000),
+        glassPress = Color(0x1FFFFFFF),
     )
 
     val LightContrastPalette = BauspielPalette(
@@ -140,6 +173,17 @@ object Bauspiel {
         keyFace = Color(0xFFFBFAF8),
         keyEdge = Color(0xFF55504B),
         onKeyEdge = Color(0xFFFFFFFF),
+        tone = Color(0xFFF7F3EE),
+        aura = Color(0x29E5432B),
+        liveHi = Color(0xFFE5432B),
+        glass = Color(0x3DFFFFFF),
+        glassHi = Color(0x85FFFFFF),
+        glassThick = Color(0xADFFFFFF),
+        glassRim = Color(0xFFFFFFFF),
+        glassRimLo = Color(0x211B1916),
+        glassEdge = Color(0x211B1916),
+        glassShade = Color(0x331B1916),
+        glassPress = Color(0x131B1916),
     )
 
     val DarkContrastPalette = BauspielPalette(
@@ -171,7 +215,26 @@ object Bauspiel {
         keyFace = Color(0xFF312F2B),
         keyEdge = Color(0xFFAFAAA4),
         onKeyEdge = Color(0xFF131110),
+        tone = Color(0xFF191614),
+        aura = Color(0x33FF8171),
+        liveHi = Color(0xFFFF8171),
+        glass = Color(0x752C2926),
+        glassHi = Color(0x70544F4A),
+        glassThick = Color(0xBD2C2926),
+        glassRim = Color(0x8FFFFFFF),
+        glassRimLo = Color(0x12FFFFFF),
+        glassEdge = Color(0x6B000000),
+        glassShade = Color(0x94000000),
+        glassPress = Color(0x1FFFFFFF),
     )
+
+    object Brand {
+        val tileStart: Color = Color(0xFFFFDB3C)
+        val tileEnd: Color = Color(0xFFFFBF16)
+        val letter: Color = Color(0xFF131322)
+        val dotLight: Color = Color(0xFFF62F10)
+        val dotDark: Color = Color(0xFFFF5036)
+    }
 
     object Radius {
         val small: Dp = 2.dp

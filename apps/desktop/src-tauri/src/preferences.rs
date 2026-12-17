@@ -54,6 +54,8 @@ pub struct Preferences {
     pub show_words_while_talking: bool,
     #[serde(default = "default_true")]
     pub notify_when_voice_left_out: bool,
+    #[serde(default)]
+    pub solid_surfaces: bool,
 }
 
 impl Default for Preferences {
@@ -63,6 +65,7 @@ impl Default for Preferences {
             keep_dictations: Retention::Forever,
             show_words_while_talking: false,
             notify_when_voice_left_out: true,
+            solid_surfaces: false,
         }
     }
 }
