@@ -369,3 +369,15 @@ gaps in `TermDictionaryEndToEndTests` rather than removed from the promise.
 
 One synthetic English fixture also regressed: the engine writes "and it" where
 the old one wrote "send it", recorded the same way.
+
+Product names joined the starter dictionary in December 2026 (`products` in
+`StarterDictionary.swift`): Jira, PyTorch, Slack, Stripe, Notion, React, Figma,
+Grafana, Confluence, Trello, GitLab, Terraform, Nginx, Django, TensorFlow,
+ChatGPT, iOS, Google Drive, and Zoom after "в", "на" or "по". They were chosen
+first and then measured on 46 Russian sentences written for the purpose (two
+Piper voices each, Voice v4 Q4_K_M): 30 of 60 names came back in Latin instead
+of 5, and none of the 32 sentences built on near words ("он слаб", "болит
+зуб", "зум камеры", "реактор", "фигня", "питон сдавил добычу") or the 344
+FLEURS Russian test sentences changed. The other 30 are recognition errors the
+text cannot reach ("в фильме" for "в фигме", "пойторчик"). The entries are
+exact and text-only, never acoustic hints or phonetic candidates.
