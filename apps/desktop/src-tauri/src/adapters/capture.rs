@@ -234,21 +234,21 @@ where
 
 impl Capture {
     pub fn start() -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32) -> SegmentCallback>)
+        Self::start_inner(None::<fn(u32, Option<String>) -> SegmentCallback>)
     }
 
-    /// Start recording and emit pause-bounded segments via `make_sink(sample_rate)`
-    /// while the person is still speaking.
+    /// Start recording and emit pause-bounded segments via
+    /// `make_sink(sample_rate, device_uid)` while the person is still speaking.
     pub fn start_streaming<F>(make_sink: F) -> Result<Self, CaptureError>
     where
-        F: FnOnce(u32) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
         Self::start_inner(Some(make_sink))
     }
 
     fn start_inner<F>(make_sink: Option<F>) -> Result<Self, CaptureError>
     where
-        F: FnOnce(u32) -> SegmentCallback,
+        F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
         let host = cpal::default_host();
         let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
@@ -283,7 +283,7 @@ impl Capture {
             Some(factory) => TakeBuffer::with_segmenter(
                 sample_rate,
                 SpeechSegmenter::new(sample_rate),
-                factory(sample_rate),
+                factory(sample_rate, device_uid.clone()),
             ),
             None => TakeBuffer::new(sample_rate),
         };

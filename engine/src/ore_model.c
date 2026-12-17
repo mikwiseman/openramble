@@ -582,3 +582,7 @@ fail:
     ore_model_close_internal(m);
     return NULL;
 }
+
+int ore_model_has_speaker_cond(const struct ore_model * m) {
+    return (m && (m->ts_has_film || m->ts_has_fddt)) ? 1 : 0;
+}

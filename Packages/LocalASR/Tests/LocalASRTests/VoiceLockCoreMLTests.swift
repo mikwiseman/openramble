@@ -46,6 +46,29 @@ final class VoiceLockCoreMLTests: XCTestCase {
 
         let scan = await engine.voiceScan(samples: samples, against: voiceprint, modelDirectory: dir)
         XCTAssertNil(scan, "corrupt weight.bin must fail open on dense scan")
+
+        let fddt = await engine.buildFDDT(samples: samples, against: voiceprint, modelDirectory: dir)
+        XCTAssertNil(fddt, "corrupt weight.bin must fail open on FDDT extraction")
+    }
+
+    func testSpeakerConditioningValidationAnd80msSlicing() {
+        let validEmb = [Float](repeating: 1.0 / 16.0, count: OreSpeakerEngine.embeddingDimension)
+        XCTAssertNil(SpeakerConditioning(ownerEmbedding: [1.0, 2.0]))
+        XCTAssertNil(SpeakerConditioning(ownerEmbedding: validEmb, fddt: [0.5, 0.5, 0.0]))
+
+        var fddt: [Float] = []
+        for t in 0..<50 {
+            fddt.append(contentsOf: [Float(t), 0.0, 0.0, 1.0])
+        }
+        guard let cond = SpeakerConditioning(ownerEmbedding: validEmb, fddt: fddt) else {
+            return XCTFail("expected valid SpeakerConditioning")
+        }
+        XCTAssertEqual(cond.steps, 50)
+        let sliced = cond.sliced(startSample: 10 * 1_280, endSample: 25 * 1_280)
+        XCTAssertEqual(sliced.steps, 15)
+        XCTAssertEqual(sliced.fddt.count, 60)
+        XCTAssertEqual(sliced.fddt.first, 10.0)
+        XCTAssertEqual(sliced.fddt[(sliced.steps - 1) * 4], 24.0)
     }
 
     func testShortAudioAndMalformedVoiceprintFailOpen() async {

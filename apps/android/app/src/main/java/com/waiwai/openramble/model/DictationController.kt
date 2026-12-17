@@ -100,6 +100,7 @@ class DictationController(
         val texts: List<String>,
         val words: List<List<NativeTimedWord>>,
         val sampleCounts: List<Int>,
+        val conditioned: List<Boolean>,
         val failed: Boolean,
     )
 
@@ -128,11 +129,23 @@ class DictationController(
         private val texts = mutableListOf<String>()
         private val words = mutableListOf<List<NativeTimedWord>>()
         private val sampleCounts = mutableListOf<Int>()
+        private val conditioned = mutableListOf<Boolean>()
 
         private val worker: Job = scope.launch(Dispatchers.Default) {
             for (segment in channel) {
                 if (cancelled || failed) continue
-                val res = runCatching { engine.recognize(segment) }.getOrNull()
+                val cond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
+                    voiceLock.prepareSpeakerConditioning(
+                        enabled = true,
+                        samples16k = segment,
+                        activeDeviceUID = recorder.activeInputDeviceUid,
+                    )
+                } else {
+                    null
+                }
+                val res = runCatching {
+                    engine.recognize(segment, cond?.first, cond?.second)
+                }.getOrNull()
                 if (res == null || res.status != "ok") {
                     failed = true
                     continue
@@ -140,6 +153,7 @@ class DictationController(
                 texts.add(res.text.trim())
                 words.add(res.words)
                 sampleCounts.add(segment.size)
+                conditioned.add(res.usedSpeakerConditioning)
                 val joined = texts.filter { it.isNotEmpty() }.joinToString(" ")
                 if (joined.isNotEmpty() && recorder.isRecording && !cancelled) {
                     _ui.value = _ui.value.copy(liveDraft = joined)
@@ -194,6 +208,7 @@ class DictationController(
                 texts = texts.toList(),
                 words = words.toList(),
                 sampleCounts = sampleCounts.toList(),
+                conditioned = conditioned.toList(),
                 failed = failed || cancelled,
             )
         }
@@ -456,11 +471,14 @@ class DictationController(
         rangeStart: Int,
         allText: StringBuilder,
         allWords: MutableList<NativeTimedWord>,
-    ) {
+        speakerCond: Pair<FloatArray, FloatArray>? = null,
+    ): Boolean {
         val maxRun = 30 * WavFile.SAMPLE_RATE
         val frame = 320 // 20 ms
         val searchWindow = 5 * WavFile.SAMPLE_RATE
         var offset = rangeStart
+        var allConditioned = true
+        var anyChunk = false
         while (offset < samples.size) {
             val end = if (samples.size - offset <= maxRun) {
                 samples.size
@@ -486,10 +504,23 @@ class DictationController(
                 bestAt
             }
             val slice = samples.copyOfRange(offset, end)
-            val res = engine.recognize(slice)
+            val chunkFddt = speakerCond?.second?.let { fullFddt ->
+                val totalSteps = fullFddt.size / 4
+                if (totalSteps <= 0) {
+                    FloatArray(0)
+                } else {
+                    val step = 1280
+                    val t0 = (offset / step).coerceIn(0, totalSteps - 1)
+                    val t1 = ((end + step - 1) / step).coerceIn(t0 + 1, totalSteps)
+                    fullFddt.copyOfRange(t0 * 4, t1 * 4)
+                }
+            }
+            val res = engine.recognize(slice, speakerCond?.first, chunkFddt)
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
+            anyChunk = true
+            allConditioned = allConditioned && res.usedSpeakerConditioning
             val offsetMs = (offset.toLong() * 1000L) / WavFile.SAMPLE_RATE.toLong()
             val chunkText = res.text.trim()
             if (chunkText.isNotEmpty()) {
@@ -513,6 +544,7 @@ class DictationController(
                 }
             }
         }
+        return anyChunk && allConditioned
     }
 
     private suspend fun transcribeTake(
@@ -539,8 +571,20 @@ class DictationController(
 
             val allText = StringBuilder()
             val allWords = mutableListOf<NativeTimedWord>()
+            val speakerCond = if (fromMicrophone && settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
+                withContext(Dispatchers.Default) {
+                    voiceLock.prepareSpeakerConditioning(
+                        enabled = true,
+                        samples16k = samples,
+                        activeDeviceUID = deviceUid,
+                    )
+                }
+            } else {
+                null
+            }
 
             var usedStreamed = false
+            var usedSpeakerConditioning = false
             if (streamed != null && !streamed.failed && streamed.texts.isNotEmpty() &&
                 streamed.texts.size == streamed.sampleCounts.size
             ) {
@@ -551,6 +595,7 @@ class DictationController(
                 )
                 if (tailStart <= samples.size) {
                     var offsetSamples = 0L
+                    var keptConditioned = streamed.conditioned.size == streamed.sampleCounts.size
                     for (i in 0 until kept) {
                         val segText = streamed.texts[i].trim()
                         if (segText.isNotEmpty()) {
@@ -567,15 +612,28 @@ class DictationController(
                                 ),
                             )
                         }
+                        if (keptConditioned && !streamed.conditioned[i]) {
+                            keptConditioned = false
+                        }
                         offsetSamples += streamed.sampleCounts[i].toLong()
                     }
+                    var tailConditioned = true
                     val tailOk = runCatching {
                         if (tailStart < samples.size) {
-                            recognizeRange(id, samples, tailStart, allText, allWords)
+                            tailConditioned = recognizeRange(
+                                id,
+                                samples,
+                                tailStart,
+                                allText,
+                                allWords,
+                                speakerCond = speakerCond,
+                            )
                         }
                     }.isSuccess
                     if (tailOk) {
                         usedStreamed = true
+                        usedSpeakerConditioning = (kept > 0 || tailStart < samples.size) &&
+                            (kept == 0 || keptConditioned) && tailConditioned
                     } else {
                         allText.clear()
                         allWords.clear()
@@ -584,7 +642,14 @@ class DictationController(
             }
 
             if (!usedStreamed) {
-                recognizeRange(id, samples, 0, allText, allWords)
+                usedSpeakerConditioning = recognizeRange(
+                    id,
+                    samples,
+                    0,
+                    allText,
+                    allWords,
+                    speakerCond = speakerCond,
+                )
             }
 
             val raw = allText.toString().trim()
@@ -597,7 +662,7 @@ class DictationController(
             var effectiveWords: List<NativeTimedWord> = allWords
             var suppressedAll = false
 
-            if (fromMicrophone && settings.state.value.voiceLockEnabled) {
+            if (fromMicrophone && settings.state.value.voiceLockEnabled && !usedSpeakerConditioning) {
                 val viterbiWords = allWords.map {
                     VoiceLockTimedWord(
                         startSeconds = it.t0Ms.coerceAtLeast(0L) / 1000.0,

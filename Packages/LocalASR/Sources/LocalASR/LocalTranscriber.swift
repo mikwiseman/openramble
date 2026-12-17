@@ -102,9 +102,15 @@ public actor LocalTranscriber {
     }
 
     func transcribeChunk(_ samples: [Float], generation expected: Int,
+                         speakerConditioning: SpeakerConditioning? = nil,
                          shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
         guard generation == expected else { throw CancellationError() }
-        return try await transcribe(batch: [Self.levelledForFile(samples)], timestamps: true, shouldYield: shouldYield)
+        return try await transcribe(
+            batch: [Self.levelledForFile(samples)],
+            timestamps: true,
+            speakerConditioning: speakerConditioning,
+            shouldYield: shouldYield
+        )
     }
 
     /// What the engine hears of a live dictation take: quiet speech raised;
@@ -126,6 +132,20 @@ public actor LocalTranscriber {
         batch: [[Float]], timestamps: Bool = false,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
+        try await transcribe(
+            batch: batch,
+            timestamps: timestamps,
+            speakerConditioning: nil,
+            shouldYield: shouldYield
+        )
+    }
+
+    public func transcribe(
+        batch: [[Float]],
+        timestamps: Bool = false,
+        speakerConditioning: SpeakerConditioning?,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
         guard let batchEngine = engine as? any BatchASREngineAdapting else {
             throw ASREngineError.inferenceFailed("this engine does not support native batches")
@@ -138,7 +158,17 @@ public actor LocalTranscriber {
         try Task.checkCancellation()
         guard generation == expectedGeneration, loadedDirectory != nil else { throw CancellationError() }
         defer { lastRunEnded = .now }
-        let result = try await batchEngine.transcribe(batch: batch, timestamps: timestamps, shouldYield: shouldYield)
+        let result: [Result<ASRResult, ASREngineError>]
+        if let speakerConditioning, let ore = engine as? OreAdapter {
+            result = try await ore.transcribe(
+                batch: batch,
+                timestamps: timestamps,
+                speakerConditioning: speakerConditioning,
+                shouldYield: shouldYield
+            )
+        } else {
+            result = try await batchEngine.transcribe(batch: batch, timestamps: timestamps, shouldYield: shouldYield)
+        }
         try Task.checkCancellation()
         guard generation == expectedGeneration, loadedDirectory != nil else { throw CancellationError() }
         return result
@@ -197,7 +227,21 @@ public actor LocalTranscriber {
 
     /// Recognize the recorded file.
     public func transcribe(fileURL: URL) async throws -> ASRResult {
-        try await transcribe(fileURL: fileURL, timed: false, onProgress: nil)
+        try await transcribe(fileURL: fileURL, timed: false, speakerConditioning: nil, onProgress: nil)
+    }
+
+    /// Recognize the recorded file with optional native `TS-FastConformer`
+    /// speaker conditioning.
+    public func transcribe(
+        fileURL: URL,
+        speakerConditioning: SpeakerConditioning?
+    ) async throws -> ASRResult {
+        try await transcribe(
+            fileURL: fileURL,
+            timed: false,
+            speakerConditioning: speakerConditioning,
+            onProgress: nil
+        )
     }
 
     /// Recognize the recorded file and say when each word was spoken. A file
@@ -207,12 +251,33 @@ public actor LocalTranscriber {
         fileURL: URL,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> ASRResult {
-        try await transcribe(fileURL: fileURL, timed: true, onProgress: onProgress)
+        try await transcribe(
+            fileURL: fileURL,
+            timed: true,
+            speakerConditioning: nil,
+            onProgress: onProgress
+        )
+    }
+
+    /// Recognize the recorded file with word timings and optional native
+    /// `TS-FastConformer` speaker conditioning.
+    public func transcribeTimed(
+        fileURL: URL,
+        speakerConditioning: SpeakerConditioning?,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
+    ) async throws -> ASRResult {
+        try await transcribe(
+            fileURL: fileURL,
+            timed: true,
+            speakerConditioning: speakerConditioning,
+            onProgress: onProgress
+        )
     }
 
     private func transcribe(
         fileURL: URL,
         timed: Bool,
+        speakerConditioning: SpeakerConditioning?,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
     ) async throws -> ASRResult {
         let arrived = ContinuousClock.now
@@ -224,7 +289,12 @@ public actor LocalTranscriber {
                 let chunks = supportsTimedChunks ? try await FileAudioChunks(url: fileURL) : nil
                 if let chunks, chunks.duration > 30 {
                     let transcript = try await FileTranscriber(transcriber: self)
-                        .transcribe(chunks: chunks, generation: generation, onUpdate: onProgress)
+                        .transcribe(
+                            chunks: chunks,
+                            generation: generation,
+                            speakerConditioning: speakerConditioning,
+                            onUpdate: onProgress
+                        )
                     return Self.result(transcript, since: arrived)
                 }
                 if let chunks {
@@ -239,9 +309,20 @@ public actor LocalTranscriber {
                     samples = try await reader.samplesOnDiskQueue(from: fileURL)
                 }
                 let decoded = Self.seconds(decodeStarted.duration(to: .now))
-                let result = timed
-                    ? try await self.transcribeTimed(samples: samples)
-                    : try await self.transcribe(samples: samples)
+                let result: ASRResult
+                if timed {
+                    result = try await self.transcribeTimed(
+                        samples: samples,
+                        speakerConditioning: speakerConditioning
+                    )
+                } else if let speakerConditioning {
+                    result = try await self.transcribe(
+                        samples: samples,
+                        speakerConditioning: speakerConditioning
+                    )
+                } else {
+                    result = try await self.transcribe(samples: samples)
+                }
                 return ASRResult(text: result.text, words: result.words,
                     audioDuration: result.audioDuration, processingDuration: result.processingDuration,
                     engineDispatchDuration: result.engineDispatchDuration,
@@ -250,7 +331,8 @@ public actor LocalTranscriber {
                     decodingDuration: decoded, phaseTimings: result.phaseTimings,
                     melDuration: result.melDuration,
                     encodeDuration: result.encodeDuration,
-                    decodeDuration: result.decodeDuration)
+                    decodeDuration: result.decodeDuration,
+                    usedSpeakerConditioning: result.usedSpeakerConditioning)
             }
         } catch let failure as AudioFileReader.Failure {
             throw ASREngineError.unsupportedAudioFormat(String(describing: failure))
@@ -267,7 +349,8 @@ public actor LocalTranscriber {
             engineDispatchDuration: transcript.dispatchSeconds,
             queueingDuration: max(0, seconds(start.duration(to: .now))
                 - transcript.recognitionSeconds - transcript.dispatchSeconds),
-            decodingDuration: transcript.decodingSeconds)
+            decodingDuration: transcript.decodingSeconds,
+            usedSpeakerConditioning: transcript.usedSpeakerConditioning)
     }
 
     /// Recognize a ready buffer.
@@ -275,6 +358,15 @@ public actor LocalTranscriber {
     /// Parakeet does not split long inputs internally. Reuse the file pipeline's
     /// bounded windows and timestamp seams; ordinary short dictations stay direct.
     public func transcribe(samples: [Float]) async throws -> ASRResult {
+        try await transcribe(samples: samples, speakerConditioning: nil)
+    }
+
+    /// Recognize a ready buffer with optional native `TS-FastConformer`
+    /// speaker conditioning.
+    public func transcribe(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?
+    ) async throws -> ASRResult {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
         guard !samples.isEmpty else {
             throw ASREngineError.unsupportedAudioFormat("empty recording")
@@ -291,7 +383,11 @@ public actor LocalTranscriber {
         if samples.count > 30 * 16_000, engine is any BatchASREngineAdapting {
             return try await withPreparedModel { generation in
                 let transcript = try await FileTranscriber(transcriber: self)
-                    .transcribe(chunks: FileAudioChunks(samples: samples), generation: generation)
+                    .transcribe(
+                        chunks: FileAudioChunks(samples: samples),
+                        generation: generation,
+                        speakerConditioning: speakerConditioning
+                    )
                 return Self.result(transcript, since: arrived)
             }
         }
@@ -316,7 +412,16 @@ public actor LocalTranscriber {
         }
         let queued = arrived.duration(to: .now)
         defer { lastRunEnded = .now }
-        let result = try await engine.transcribe(samples: Self.levelled(samples))
+        let result: ASRResult
+        if let speakerConditioning, let ore = engine as? OreAdapter {
+            result = try await ore.transcribe(
+                samples: Self.levelled(samples),
+                timestamps: false,
+                speakerConditioning: speakerConditioning
+            )
+        } else {
+            result = try await engine.transcribe(samples: Self.levelled(samples))
+        }
         try Task.checkCancellation()
         guard generation == expectedGeneration, loadedDirectory != nil else {
             throw CancellationError()
@@ -332,7 +437,8 @@ public actor LocalTranscriber {
             phaseTimings: result.phaseTimings,
             melDuration: result.melDuration,
             encodeDuration: result.encodeDuration,
-            decodeDuration: result.decodeDuration
+            decodeDuration: result.decodeDuration,
+            usedSpeakerConditioning: result.usedSpeakerConditioning
         )
     }
 
@@ -382,18 +488,30 @@ public actor LocalTranscriber {
     /// take's last decode waiting. An engine without native batches, or a
     /// buffer long enough to be cut into pieces, takes the ordinary path.
     public func transcribeTimed(
-        samples: [Float], shouldYield: @escaping @Sendable () -> Bool = { false }
+        samples: [Float],
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> ASRResult {
+        try await transcribeTimed(samples: samples, speakerConditioning: nil, shouldYield: shouldYield)
+    }
+
+    public func transcribeTimed(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> ASRResult {
         guard loadedDirectory != nil else { throw ASREngineError.modelsNotLoaded }
         guard !samples.isEmpty else {
             throw ASREngineError.unsupportedAudioFormat("empty recording")
         }
         guard samples.count <= 30 * 16_000, engine is any BatchASREngineAdapting else {
-            return try await transcribe(samples: samples)
+            return try await transcribe(samples: samples, speakerConditioning: speakerConditioning)
         }
         let arrived = ContinuousClock.now
         let results = try await transcribe(
-            batch: [Self.levelled(samples)], timestamps: true, shouldYield: shouldYield
+            batch: [Self.levelled(samples)],
+            timestamps: true,
+            speakerConditioning: speakerConditioning,
+            shouldYield: shouldYield
         )
         guard results.count == 1, let result = results.first else {
             throw ASREngineError.inferenceFailed("the engine returned an incomplete result")
@@ -410,7 +528,8 @@ public actor LocalTranscriber {
             phaseTimings: heard.phaseTimings,
             melDuration: heard.melDuration,
             encodeDuration: heard.encodeDuration,
-            decodeDuration: heard.decodeDuration
+            decodeDuration: heard.decodeDuration,
+            usedSpeakerConditioning: heard.usedSpeakerConditioning
         )
     }
 
@@ -459,6 +578,12 @@ public actor LocalTranscriber {
     /// Hand the person's taught words to the engine; see `ASREngineAdapting`.
     public func setVocabulary(_ terms: [String]) async {
         await engine.setVocabulary(terms)
+    }
+
+    /// Lock-safe nonisolated check for whether the currently loaded model
+    /// supports native `TS-FastConformer` speaker conditioning.
+    public nonisolated var hasSpeakerConditioning: Bool {
+        (engine as? OreAdapter)?.hasSpeakerConditioningImmediately ?? false
     }
 
     /// Immediately enables or disables GPU acceleration on `OreAdapter`

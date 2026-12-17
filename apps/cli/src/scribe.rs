@@ -394,6 +394,7 @@ mod tests {
                 .join(" "),
             words,
             truncated: false,
+            used_speaker_conditioning: false,
         }
     }
 

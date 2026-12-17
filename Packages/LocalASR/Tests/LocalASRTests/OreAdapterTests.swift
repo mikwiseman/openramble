@@ -1,4 +1,5 @@
 import DictationCore
+import Foundation
 import XCTest
 @testable import LocalASR
 
@@ -358,6 +359,293 @@ final class OreAdapterTests: XCTestCase {
         // Multi-clip batch must disable span scoring so frames cannot alias a different clip.
         _ = try await adapter.transcribe(batch: [samples, samples], timestamps: true)
         XCTAssertNil(adapter.scoreSpanSynchronously(first.text, startMs: startMs, endMs: endMs))
+    }
+
+    func testSpeakerConditioningDetectionAndDeferResetEndToEnd() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ore-ts-test-\(UUID().uuidString)", isDirectory: true)
+        let legacyDir = root.appendingPathComponent("legacy", isDirectory: true)
+        let tsDir = root.appendingPathComponent("ts", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: tsDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try Self.writeSyntheticGGUF(to: legacyDir.appendingPathComponent("legacy.gguf"), withTS: false)
+        try Self.writeSyntheticGGUF(to: tsDir.appendingPathComponent("ts.gguf"), withTS: true)
+
+        let clip: [Float] = (0..<16_000).map { i in
+            let t = Float(i) / 16_000.0
+            let env = 0.5 + 0.5 * sin(2.0 * Float.pi * 3.0 * t)
+            let carrier = 0.15 * sin(2.0 * Float.pi * 180.0 * t)
+                + 0.10 * sin(2.0 * Float.pi * 430.0 * t)
+                + 0.08 * cos(2.0 * Float.pi * 910.0 * t)
+                + 0.05 * sin(2.0 * Float.pi * 1_750.0 * t)
+            return env * carrier
+        }
+        let owner = [Float](repeating: 1.0 / 16.0, count: OreSpeakerEngine.embeddingDimension)
+        var fddt = [Float](repeating: 0, count: 13 * 4)
+        fddt[0] = 1.0
+        fddt[3] = 1.0
+        let cond = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: owner, fddt: fddt))
+
+        for gpuEnabled in [false, true] {
+            let legacy = OreAdapter(threadCount: 1, gpuEnabled: gpuEnabled)
+            let unloadedFlag = await legacy.hasSpeakerConditioning
+            XCTAssertFalse(unloadedFlag)
+            XCTAssertFalse(legacy.hasSpeakerConditioningImmediately)
+
+            try await legacy.loadModels(from: legacyDir)
+            let legacyFlag = await legacy.hasSpeakerConditioning
+            XCTAssertFalse(legacyFlag)
+            XCTAssertFalse(legacy.hasSpeakerConditioningImmediately)
+            let legacyResult = try await legacy.transcribe(
+                samples: clip,
+                timestamps: true,
+                speakerConditioning: cond
+            )
+            XCTAssertFalse(legacyResult.usedSpeakerConditioning)
+            await legacy.unload()
+
+            let ts = OreAdapter(threadCount: 1, gpuEnabled: gpuEnabled)
+            try await ts.loadModels(from: tsDir)
+            let tsFlag = await ts.hasSpeakerConditioning
+            XCTAssertTrue(tsFlag)
+            XCTAssertTrue(ts.hasSpeakerConditioningImmediately)
+
+            let uncondBefore = try await ts.transcribe(samples: clip, timestamps: true)
+            XCTAssertFalse(uncondBefore.usedSpeakerConditioning)
+
+            let conditioned = try await ts.transcribe(
+                samples: clip,
+                timestamps: true,
+                speakerConditioning: cond
+            )
+            XCTAssertTrue(conditioned.usedSpeakerConditioning)
+            XCTAssertNotEqual(
+                conditioned.text,
+                uncondBefore.text,
+                "TS-FastConformer FiLM+FDDT conditioning must alter output (gpu=\(gpuEnabled))"
+            )
+
+            // Defer reset proof: immediately following unconditioned run matches baseline!
+            let uncondAfter = try await ts.transcribe(samples: clip, timestamps: true)
+            XCTAssertFalse(uncondAfter.usedSpeakerConditioning)
+            XCTAssertEqual(uncondAfter.text, uncondBefore.text)
+            await ts.unload()
+            XCTAssertFalse(ts.hasSpeakerConditioningImmediately)
+        }
+    }
+
+    private static func writeSyntheticGGUF(to url: URL, withTS: Bool) throws {
+        let D: UInt64 = 32
+        let DFF: UInt64 = 64
+        let C: UInt64 = 32
+        let NMELS: UInt64 = 8
+        let KK: UInt64 = 3
+        let PH: UInt64 = 8
+        let JH: UInt64 = 8
+        let NVOCAB: UInt64 = 3
+        let NDUR: UInt64 = 2
+        let JN: UInt64 = NVOCAB + NDUR
+        let FILM_R: UInt64 = 4
+
+        func appendU32(_ buf: inout Data, _ v: UInt32) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendI32(_ buf: inout Data, _ v: Int32) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendU64(_ buf: inout Data, _ v: UInt64) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendF32(_ buf: inout Data, _ v: Float) {
+            appendU32(&buf, v.bitPattern)
+        }
+        func appendStr(_ buf: inout Data, _ s: String) {
+            let bytes = Data(s.utf8)
+            appendU64(&buf, UInt64(bytes.count))
+            buf.append(bytes)
+        }
+        func kvU32(_ buf: inout Data, _ k: String, _ v: UInt32) {
+            appendStr(&buf, k); appendU32(&buf, 4); appendU32(&buf, v)
+        }
+        func kvI32(_ buf: inout Data, _ k: String, _ v: Int32) {
+            appendStr(&buf, k); appendU32(&buf, 5); appendI32(&buf, v)
+        }
+        func kvF32(_ buf: inout Data, _ k: String, _ v: Float) {
+            appendStr(&buf, k); appendU32(&buf, 6); appendF32(&buf, v)
+        }
+        func kvBool(_ buf: inout Data, _ k: String, _ v: Bool) {
+            appendStr(&buf, k); appendU32(&buf, 7); buf.append(v ? 1 : 0)
+        }
+        func kvStr(_ buf: inout Data, _ k: String, _ v: String) {
+            appendStr(&buf, k); appendU32(&buf, 8); appendStr(&buf, v)
+        }
+
+        var kv = Data()
+        var nKV: UInt64 = 0
+        kvStr(&kv, "general.architecture", "parakeet"); nKV += 1
+        kvStr(&kv, "stt.parakeet.head_kind", "tdt"); nKV += 1
+        kvStr(&kv, "stt.parakeet.encoder.att_context_style", "regular"); nKV += 1
+        kvStr(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); nKV += 1
+        kvStr(&kv, "stt.parakeet.joint.activation", "relu"); nKV += 1
+        kvStr(&kv, "stt.frontend.type", "mel"); nKV += 1
+        kvStr(&kv, "stt.frontend.window", "hann"); nKV += 1
+        kvStr(&kv, "stt.frontend.normalize", "per_feature"); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.n_layers", 1); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.d_model", UInt32(D)); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.n_heads", 2); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.d_ff", UInt32(DFF)); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.conv_kernel", UInt32(KK)); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); nKV += 1
+        kvU32(&kv, "stt.parakeet.encoder.subsampling_channels", UInt32(C)); nKV += 1
+        kvBool(&kv, "stt.parakeet.encoder.use_bias", false); nKV += 1
+        kvBool(&kv, "stt.parakeet.encoder.xscaling", false); nKV += 1
+        kvI32(&kv, "stt.parakeet.encoder.att_context_left", -1); nKV += 1
+        kvI32(&kv, "stt.parakeet.encoder.att_context_right", -1); nKV += 1
+        kvU32(&kv, "stt.parakeet.predictor.hidden", UInt32(PH)); nKV += 1
+        kvU32(&kv, "stt.parakeet.predictor.n_layers", 1); nKV += 1
+        kvU32(&kv, "stt.parakeet.predictor.vocab", UInt32(NVOCAB)); nKV += 1
+        kvU32(&kv, "stt.parakeet.joint.hidden", UInt32(JH)); nKV += 1
+        kvU32(&kv, "stt.parakeet.joint.num_extra_outputs", UInt32(NDUR)); nKV += 1
+        kvU32(&kv, "tokenizer.ggml.blank_token_id", UInt32(NVOCAB - 1)); nKV += 1
+        kvU32(&kv, "stt.frontend.num_mels", UInt32(NMELS)); nKV += 1
+        kvU32(&kv, "stt.frontend.sample_rate", 16_000); nKV += 1
+        kvU32(&kv, "stt.frontend.n_fft", 512); nKV += 1
+        kvU32(&kv, "stt.frontend.win_length", 400); nKV += 1
+        kvU32(&kv, "stt.frontend.hop_length", 160); nKV += 1
+        kvF32(&kv, "stt.frontend.f_min", 0.0); nKV += 1
+        kvF32(&kv, "stt.frontend.f_max", 8_000.0); nKV += 1
+        kvF32(&kv, "stt.frontend.pre_emphasis", 0.97); nKV += 1
+        kvF32(&kv, "stt.frontend.dither", 0.0); nKV += 1
+        appendStr(&kv, "stt.parakeet.tdt.durations")
+        appendU32(&kv, 9); appendU32(&kv, 4); appendU64(&kv, 2)
+        appendU32(&kv, 0); appendU32(&kv, 1); nKV += 1
+        appendStr(&kv, "tokenizer.ggml.tokens")
+        appendU32(&kv, 9); appendU32(&kv, 8); appendU64(&kv, 3)
+        appendStr(&kv, "\u{2581}hello"); appendStr(&kv, "\u{2581}world"); appendStr(&kv, "<blk>"); nKV += 1
+        if withTS {
+            kvU32(&kv, "openramble.ts.has_film", 1); nKV += 1
+            kvU32(&kv, "openramble.ts.film_dim", 256); nKV += 1
+            kvU32(&kv, "openramble.ts.film_rank", UInt32(FILM_R)); nKV += 1
+            kvU32(&kv, "openramble.ts.has_fddt", 1); nKV += 1
+            kvU32(&kv, "openramble.ts.fddt_dim", 4); nKV += 1
+        }
+
+        var tensors: [(String, [UInt64], [Float])] = []
+        func add(_ name: String, _ dims: [UInt64], _ values: [Float]) {
+            tensors.append((name, dims, values))
+        }
+        let d = Int(D), dff = Int(DFF), c = Int(C), kk = Int(KK)
+        let ph = Int(PH), jh = Int(JH), nv = Int(NVOCAB), jn = Int(JN), fr = Int(FILM_R)
+        let ones = { (n: Int) in [Float](repeating: 1.0, count: n) }
+        let zeros = { (n: Int) in [Float](repeating: 0.0, count: n) }
+
+        add("enc.pre_encode.conv.0.weight", [3, 3, 1, C], [Float](repeating: 0.05, count: 9 * c))
+        add("enc.pre_encode.conv.0.bias", [C], zeros(c))
+        add("enc.pre_encode.conv.2.weight", [3, 3, 1, C], [Float](repeating: 0.05, count: 9 * c))
+        add("enc.pre_encode.conv.2.bias", [C], zeros(c))
+        add("enc.pre_encode.conv.3.weight", [1, 1, C, C], [Float](repeating: 0.05, count: c * c))
+        add("enc.pre_encode.conv.3.bias", [C], zeros(c))
+        add("enc.pre_encode.conv.5.weight", [3, 3, 1, C], [Float](repeating: 0.05, count: 9 * c))
+        add("enc.pre_encode.conv.5.bias", [C], zeros(c))
+        add("enc.pre_encode.conv.6.weight", [1, 1, C, C], [Float](repeating: 0.05, count: c * c))
+        add("enc.pre_encode.conv.6.bias", [C], zeros(c))
+        add("enc.pre_encode.out.weight", [C * (NMELS / 8), D], [Float](repeating: 0.1, count: c * Int(NMELS / 8) * d))
+        add("enc.pre_encode.out.bias", [D], zeros(d))
+
+        add("enc.blocks.0.norm_ff1.weight", [D], ones(d))
+        add("enc.blocks.0.norm_ff1.bias", [D], zeros(d))
+        add("enc.blocks.0.ff1.linear1.weight", [D, DFF], [Float](repeating: 0.02, count: d * dff))
+        add("enc.blocks.0.ff1.linear2.weight", [DFF, D], [Float](repeating: 0.02, count: dff * d))
+        add("enc.blocks.0.norm_attn.weight", [D], ones(d))
+        add("enc.blocks.0.norm_attn.bias", [D], zeros(d))
+        add("enc.blocks.0.attn.linear_q.weight", [D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.attn.linear_k.weight", [D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.attn.linear_v.weight", [D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.attn.linear_out.weight", [D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.attn.linear_pos.weight", [D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.attn.pos_bias_u", [D / 2, 2], zeros(d))
+        add("enc.blocks.0.attn.pos_bias_v", [D / 2, 2], zeros(d))
+        add("enc.blocks.0.norm_conv.weight", [D], ones(d))
+        add("enc.blocks.0.norm_conv.bias", [D], zeros(d))
+        add("enc.blocks.0.conv.pointwise1.weight", [1, D, 2 * D], [Float](repeating: 0.02, count: 2 * d * d))
+        add("enc.blocks.0.conv.depthwise.weight", [KK, 1, D], [Float](repeating: 0.1, count: kk * d))
+        add("enc.blocks.0.conv.bn.weight", [D], ones(d))
+        add("enc.blocks.0.conv.bn.bias", [D], zeros(d))
+        add("enc.blocks.0.conv.bn.running_mean", [D], zeros(d))
+        add("enc.blocks.0.conv.bn.running_var", [D], ones(d))
+        add("enc.blocks.0.conv.pointwise2.weight", [1, D, D], [Float](repeating: 0.02, count: d * d))
+        add("enc.blocks.0.norm_ff2.weight", [D], ones(d))
+        add("enc.blocks.0.norm_ff2.bias", [D], zeros(d))
+        add("enc.blocks.0.ff2.linear1.weight", [D, DFF], [Float](repeating: 0.02, count: d * dff))
+        add("enc.blocks.0.ff2.linear2.weight", [DFF, D], [Float](repeating: 0.02, count: dff * d))
+        add("enc.blocks.0.norm_out.weight", [D], ones(d))
+        add("enc.blocks.0.norm_out.bias", [D], zeros(d))
+
+        if withTS {
+            add("enc.layers.0.spk_film.w1", [256, FILM_R], [Float](repeating: 0.25, count: 256 * fr))
+            add("enc.layers.0.spk_film.b1", [FILM_R], ones(fr))
+            add("enc.layers.0.spk_film.w2", [FILM_R, 2 * D], zeros(fr * 2 * d))
+            add("enc.layers.0.spk_film.b2", [2 * D], zeros(2 * d))
+            var fw = zeros(4 * 2 * d)
+            fw[d * 4] = 20.0
+            fw[(d + 1) * 4] = -20.0
+            add("enc.layers.0.spk_fddt.w", [4, 2 * D], fw)
+            add("enc.layers.0.spk_fddt.b", [2 * D], zeros(2 * d))
+        }
+
+        add("pred.embed.weight", [PH, NVOCAB], zeros(ph * nv))
+        add("pred.lstm.0.Wx", [PH, 4 * PH], zeros(4 * ph * ph))
+        add("pred.lstm.0.Wh", [PH, 4 * PH], zeros(4 * ph * ph))
+        add("pred.lstm.0.bias", [4 * PH], zeros(4 * ph))
+        var jEncW = zeros(d * jh)
+        jEncW[0] = 5.0
+        add("joint.enc.weight", [D, JH], jEncW)
+        add("joint.enc.bias", [JH], zeros(jh))
+        add("joint.pred.weight", [PH, JH], zeros(ph * jh))
+        add("joint.pred.bias", [JH], zeros(jh))
+        var jOutW = zeros(jh * jn)
+        jOutW[0] = 2.0
+        add("joint.out.weight", [JH, JN], jOutW)
+        var jOutB = zeros(jn)
+        jOutB[0] = -10.0
+        jOutB[1] = -20.0
+        jOutB[2] = 0.0
+        jOutB[4] = 5.0
+        add("joint.out.bias", [JN], jOutB)
+
+        var header = Data("GGUF".utf8)
+        appendU32(&header, 3)
+        appendU64(&header, UInt64(tensors.count))
+        appendU64(&header, nKV)
+        header.append(kv)
+
+        var dataOff: UInt64 = 0
+        for (name, dims, values) in tensors {
+            appendStr(&header, name)
+            appendU32(&header, UInt32(dims.count))
+            for dim in dims { appendU64(&header, dim) }
+            appendU32(&header, 0) // F32
+            appendU64(&header, dataOff)
+            let bytes = UInt64(values.count * 4)
+            dataOff = (dataOff + bytes + 31) & ~31
+        }
+        let headerPad = (32 - (header.count % 32)) % 32
+        if headerPad > 0 { header.append(Data(count: headerPad)) }
+
+        var out = header
+        for (_, _, values) in tensors {
+            let start = out.count
+            for v in values { appendF32(&out, v) }
+            let written = out.count - start
+            let pad = (32 - (written % 32)) % 32
+            if pad > 0 { out.append(Data(count: pad)) }
+        }
+        try out.write(to: url)
     }
 
     private func modelDirectory() throws -> URL {

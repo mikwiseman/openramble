@@ -9,7 +9,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use jni::objects::{JClass, JFloatArray, JIntArray, JObjectArray, JString};
-use jni::sys::{jfloat, jfloatArray, jint, jintArray, jlong, jstring};
+use jni::sys::{
+    jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE,
+};
 use jni::JNIEnv;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
@@ -55,6 +57,7 @@ const ORE_SPEAKER_DIM: usize = 256;
 const ORE_SPEAKER_DEFAULT_CMVN: c_int = 200;
 const ORE_SPEAKER_DEFAULT_WIN: c_int = 16;
 const ORE_SPEAKER_STEP_SAMPLES: usize = 1280;
+const ORE_SPEAKER_FDDT_DIM: usize = 4;
 
 extern "C" {
     fn ore_version() -> *const c_char;
@@ -66,6 +69,13 @@ extern "C" {
         session: *mut RawSession,
         terms: *const *const c_char,
         n_terms: c_int,
+    ) -> c_int;
+    fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
+    fn ore_session_set_speaker_cond(
+        session: *mut RawSession,
+        emb256: *const f32,
+        fddt_4x_t: *const f32,
+        t: c_int,
     ) -> c_int;
     fn ore_session_set_abort(
         session: *mut RawSession,
@@ -113,6 +123,15 @@ extern "C" {
         win_steps: c_int,
         out_whole_sim: *mut f32,
         out_curve: *mut f32,
+        max_steps: c_int,
+        out_n_steps: *mut c_int,
+    ) -> c_int;
+    fn ore_speaker_build_fddt(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        owner_embedding: *const f32,
+        out_fddt: *mut f32,
         max_steps: c_int,
         out_n_steps: *mut c_int,
     ) -> c_int;
@@ -211,6 +230,7 @@ struct RecognizeResponse {
     mel_ms: f64,
     encode_ms: f64,
     decode_ms: f64,
+    used_speaker_conditioning: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
@@ -623,50 +643,70 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeTrim
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRecognize(
-    mut env: JNIEnv,
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeHasSpeakerCond(
+    _env: JNIEnv,
     _class: JClass,
     handle: jlong,
-    samples_array: JFloatArray,
-) -> jstring {
+) -> jboolean {
     if handle == 0 {
-        let resp = RecognizeResponse {
-            status: "error".into(),
-            text: String::new(),
-            words: Vec::new(),
-            kernels: String::new(),
-            threads: 0,
-            mel_ms: 0.0,
-            encode_ms: 0.0,
-            decode_ms: 0.0,
-            error: Some("engine handle is closed".into()),
-        };
-        return to_jstring(&mut env, &serde_json::to_string(&resp).unwrap_or_default());
+        return JNI_FALSE;
     }
-
-    let len = match env.get_array_length(&samples_array) {
-        Ok(n) if n >= 0 => n as usize,
-        _ => {
-            throw_runtime(&mut env, "failed to read samples length");
-            return std::ptr::null_mut();
-        }
-    };
-    let mut samples = vec![0.0f32; len];
-    if len > 0 {
-        if let Err(e) = env.get_float_array_region(&samples_array, 0, &mut samples) {
-            throw_runtime(&mut env, &format!("failed to copy audio samples: {e}"));
-            return std::ptr::null_mut();
-        }
-    }
-
     let engine = unsafe { &*(handle as *const EngineHandle) };
-    let guard = match engine.inner.lock() {
-        Ok(g) => g,
-        Err(_) => {
-            throw_runtime(&mut env, "engine mutex poisoned");
-            return std::ptr::null_mut();
+    let supported = engine
+        .inner
+        .lock()
+        .map(|g| !g.model.is_null() && unsafe { ore_model_has_speaker_cond(g.model) != 0 })
+        .unwrap_or(false);
+    if supported {
+        JNI_TRUE
+    } else {
+        JNI_FALSE
+    }
+}
+
+fn recognize_with_optional_cond(
+    engine: &EngineHandle,
+    samples: &[f32],
+    owner: Option<&[f32]>,
+    fddt: Option<&[f32]>,
+) -> Result<RecognizeResponse, &'static str> {
+    struct SpeakerCondReset(*mut RawSession);
+    impl Drop for SpeakerCondReset {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe {
+                    let _ =
+                        ore_session_set_speaker_cond(self.0, std::ptr::null(), std::ptr::null(), 0);
+                }
+            }
         }
-    };
+    }
+
+    let guard = engine.inner.lock().map_err(|_| "engine mutex poisoned")?;
+    let _reset = SpeakerCondReset(guard.session);
+    unsafe {
+        let _ = ore_session_set_speaker_cond(guard.session, std::ptr::null(), std::ptr::null(), 0);
+    }
+
+    let mut applied_cond = false;
+    if let Some(emb) = owner {
+        let has_ts =
+            !guard.model.is_null() && unsafe { ore_model_has_speaker_cond(guard.model) != 0 };
+        if has_ts && emb.len() == ORE_SPEAKER_DIM {
+            let (fddt_ptr, steps) = match fddt {
+                Some(buf) if !buf.is_empty() && buf.len() % ORE_SPEAKER_FDDT_DIM == 0 => {
+                    (buf.as_ptr(), (buf.len() / ORE_SPEAKER_FDDT_DIM) as c_int)
+                }
+                _ => (std::ptr::null(), 0),
+            };
+            let rc = unsafe {
+                ore_session_set_speaker_cond(guard.session, emb.as_ptr(), fddt_ptr, steps)
+            };
+            if rc == ORE_OK {
+                applied_cond = true;
+            }
+        }
+    }
 
     let status = unsafe { ore_run(guard.session, samples.as_ptr(), samples.len() as c_int) };
     let kernels = unsafe { owned_cstr(ore_session_kernels(guard.session)) };
@@ -706,6 +746,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
                 mel_ms: timings.mel_ms,
                 encode_ms: timings.encode_ms,
                 decode_ms: timings.decode_ms,
+                used_speaker_conditioning: applied_cond,
                 error: None,
             }
         }
@@ -718,6 +759,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
             mel_ms: timings.mel_ms,
             encode_ms: timings.encode_ms,
             decode_ms: timings.decode_ms,
+            used_speaker_conditioning: false,
             error: Some("aborted".into()),
         },
         ORE_ERR_MEMORY => RecognizeResponse {
@@ -729,6 +771,7 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
             mel_ms: timings.mel_ms,
             encode_ms: timings.encode_ms,
             decode_ms: timings.decode_ms,
+            used_speaker_conditioning: false,
             error: Some("not enough memory".into()),
         },
         _ => RecognizeResponse {
@@ -740,8 +783,136 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeReco
             mel_ms: timings.mel_ms,
             encode_ms: timings.encode_ms,
             decode_ms: timings.decode_ms,
+            used_speaker_conditioning: false,
             error: Some("the model cannot take this clip".into()),
         },
+    };
+    Ok(resp)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRecognize(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples_array: JFloatArray,
+) -> jstring {
+    if handle == 0 {
+        let resp = RecognizeResponse {
+            status: "error".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels: String::new(),
+            threads: 0,
+            mel_ms: 0.0,
+            encode_ms: 0.0,
+            decode_ms: 0.0,
+            used_speaker_conditioning: false,
+            error: Some("engine handle is closed".into()),
+        };
+        return to_jstring(&mut env, &serde_json::to_string(&resp).unwrap_or_default());
+    }
+
+    let len = match env.get_array_length(&samples_array) {
+        Ok(n) if n >= 0 => n as usize,
+        _ => {
+            throw_runtime(&mut env, "failed to read samples length");
+            return std::ptr::null_mut();
+        }
+    };
+    let mut samples = vec![0.0f32; len];
+    if len > 0 {
+        if let Err(e) = env.get_float_array_region(&samples_array, 0, &mut samples) {
+            throw_runtime(&mut env, &format!("failed to copy audio samples: {e}"));
+            return std::ptr::null_mut();
+        }
+    }
+
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    let resp = match recognize_with_optional_cond(engine, &samples, None, None) {
+        Ok(r) => r,
+        Err(msg) => {
+            throw_runtime(&mut env, msg);
+            return std::ptr::null_mut();
+        }
+    };
+
+    let json = serde_json::to_string(&resp).unwrap_or_default();
+    to_jstring(&mut env, &json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRecognizeWithSpeakerCond(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples_array: JFloatArray,
+    owner_embedding: JFloatArray,
+    fddt_array: JFloatArray,
+) -> jstring {
+    if handle == 0 {
+        let resp = RecognizeResponse {
+            status: "error".into(),
+            text: String::new(),
+            words: Vec::new(),
+            kernels: String::new(),
+            threads: 0,
+            mel_ms: 0.0,
+            encode_ms: 0.0,
+            decode_ms: 0.0,
+            used_speaker_conditioning: false,
+            error: Some("engine handle is closed".into()),
+        };
+        return to_jstring(&mut env, &serde_json::to_string(&resp).unwrap_or_default());
+    }
+
+    let len = match env.get_array_length(&samples_array) {
+        Ok(n) if n >= 0 => n as usize,
+        _ => {
+            throw_runtime(&mut env, "failed to read samples length");
+            return std::ptr::null_mut();
+        }
+    };
+    let mut samples = vec![0.0f32; len];
+    if len > 0 {
+        if let Err(e) = env.get_float_array_region(&samples_array, 0, &mut samples) {
+            throw_runtime(&mut env, &format!("failed to copy audio samples: {e}"));
+            return std::ptr::null_mut();
+        }
+    }
+
+    let emb_len = env.get_array_length(&owner_embedding).unwrap_or(0).max(0) as usize;
+    let mut owner = vec![0.0f32; emb_len];
+    if emb_len > 0
+        && env
+            .get_float_array_region(&owner_embedding, 0, &mut owner)
+            .is_err()
+    {
+        owner.clear();
+    }
+
+    let fddt_len = env.get_array_length(&fddt_array).unwrap_or(0).max(0) as usize;
+    let mut fddt = vec![0.0f32; fddt_len];
+    if fddt_len > 0
+        && env
+            .get_float_array_region(&fddt_array, 0, &mut fddt)
+            .is_err()
+    {
+        fddt.clear();
+    }
+
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    let resp = match recognize_with_optional_cond(
+        engine,
+        &samples,
+        (owner.len() == ORE_SPEAKER_DIM).then_some(owner.as_slice()),
+        (!fddt.is_empty()).then_some(fddt.as_slice()),
+    ) {
+        Ok(r) => r,
+        Err(msg) => {
+            throw_runtime(&mut env, msg);
+            return std::ptr::null_mut();
+        }
     };
 
     let json = serde_json::to_string(&resp).unwrap_or_default();
@@ -1076,6 +1247,90 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpea
     match env.new_float_array(packed.len() as i32) {
         Ok(out) => {
             if env.set_float_array_region(&out, 0, &packed).is_ok() {
+                out.into_raw()
+            } else {
+                std::ptr::null_mut()
+            }
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSpeakerBuildFddt(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+    owner_embedding: JFloatArray,
+) -> jfloatArray {
+    if handle == 0 {
+        return std::ptr::null_mut();
+    }
+    let n_samples = match env.get_array_length(&samples) {
+        Ok(l) if l > 0 => l as usize,
+        _ => return std::ptr::null_mut(),
+    };
+    let emb_len = match env.get_array_length(&owner_embedding) {
+        Ok(l) if l as usize == ORE_SPEAKER_DIM => l as usize,
+        _ => return std::ptr::null_mut(),
+    };
+    let mut pcm = vec![0.0f32; n_samples];
+    let mut owner = vec![0.0f32; emb_len];
+    if env.get_float_array_region(&samples, 0, &mut pcm).is_err()
+        || env
+            .get_float_array_region(&owner_embedding, 0, &mut owner)
+            .is_err()
+    {
+        return std::ptr::null_mut();
+    }
+
+    let mut max_steps = (n_samples / ORE_SPEAKER_STEP_SAMPLES)
+        .saturating_add(8)
+        .max(16);
+    let mut out_fddt = vec![0.0f32; max_steps * ORE_SPEAKER_FDDT_DIM];
+    let mut n_steps: c_int = 0;
+
+    let spk = unsafe { &*(handle as *const SpeakerHandle) };
+    let guard = spk.inner.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.speaker.is_null() {
+        return std::ptr::null_mut();
+    }
+    let mut rc = unsafe {
+        ore_speaker_build_fddt(
+            guard.speaker,
+            pcm.as_ptr(),
+            n_samples as c_int,
+            owner.as_ptr(),
+            out_fddt.as_mut_ptr(),
+            max_steps as c_int,
+            &mut n_steps,
+        )
+    };
+    if rc == ORE_OK && n_steps > 0 && (n_steps as usize) > max_steps {
+        max_steps = n_steps as usize;
+        out_fddt.resize(max_steps * ORE_SPEAKER_FDDT_DIM, 0.0);
+        rc = unsafe {
+            ore_speaker_build_fddt(
+                guard.speaker,
+                pcm.as_ptr(),
+                n_samples as c_int,
+                owner.as_ptr(),
+                out_fddt.as_mut_ptr(),
+                max_steps as c_int,
+                &mut n_steps,
+            )
+        };
+    }
+    drop(guard);
+    if rc != ORE_OK || n_steps < 0 {
+        return std::ptr::null_mut();
+    }
+    let actual_len = (n_steps as usize).min(max_steps) * ORE_SPEAKER_FDDT_DIM;
+    out_fddt.truncate(actual_len);
+    match env.new_float_array(out_fddt.len() as i32) {
+        Ok(out) => {
+            if out_fddt.is_empty() || env.set_float_array_region(&out, 0, &out_fddt).is_ok() {
                 out.into_raw()
             } else {
                 std::ptr::null_mut()

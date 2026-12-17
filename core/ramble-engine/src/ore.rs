@@ -45,6 +45,13 @@ extern "C" {
         terms: *const *const c_char,
         n_terms: c_int,
     ) -> c_int;
+    fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
+    fn ore_session_set_speaker_cond(
+        session: *mut RawSession,
+        emb256: *const f32,
+        fddt_4x_t: *const f32,
+        t: c_int,
+    ) -> c_int;
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_has_vad(model: *const RawModel) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
@@ -103,6 +110,15 @@ extern "C" {
         win_steps: c_int,
         out_whole_sim: *mut f32,
         out_curve: *mut f32,
+        max_steps: c_int,
+        out_n_steps: *mut c_int,
+    ) -> c_int;
+    fn ore_speaker_build_fddt(
+        spk: *mut RawSpeaker,
+        samples: *const f32,
+        n_samples: c_int,
+        owner_embedding: *const f32,
+        out_fddt: *mut f32,
         max_steps: c_int,
         out_n_steps: *mut c_int,
     ) -> c_int;
@@ -293,6 +309,50 @@ impl Recognizer {
         unsafe { ore_model_has_vad(self.model) != 0 }
     }
 
+    pub(crate) fn has_speaker_cond(&self) -> bool {
+        // SAFETY: `self.model` is open for the lifetime of `self`.
+        unsafe { ore_model_has_speaker_cond(self.model) != 0 }
+    }
+
+    pub(crate) fn set_speaker_cond(
+        &mut self,
+        emb256: &[f32],
+        fddt_4x_t: &[f32],
+        steps: usize,
+    ) -> Result<(), Failure> {
+        if emb256.len() != SPEAKER_DIM {
+            return Err(Failure::Other("owner embedding must be 256 floats"));
+        }
+        let needed = steps
+            .checked_mul(SPEAKER_FDDT_DIM)
+            .ok_or(Failure::Other("FDDT step count overflow"))?;
+        if fddt_4x_t.len() < needed {
+            return Err(Failure::Other("FDDT buffer shorter than steps * 4"));
+        }
+        let t_c = c_int::try_from(steps).map_err(|_| Failure::Other("too many FDDT frames"))?;
+        let fddt_ptr = if steps > 0 {
+            fddt_4x_t.as_ptr()
+        } else {
+            std::ptr::null()
+        };
+        // SAFETY: `self.session` is exclusively borrowed; `emb256` holds 256
+        // floats and `fddt_ptr` holds `steps * 4` floats when `steps > 0`.
+        let status =
+            unsafe { ore_session_set_speaker_cond(self.session, emb256.as_ptr(), fddt_ptr, t_c) };
+        match status {
+            ORE_OK => Ok(()),
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for speaker conditioning")),
+            _ => Err(Failure::Other("failed to configure speaker conditioning")),
+        }
+    }
+
+    pub(crate) fn clear_speaker_cond(&mut self) {
+        // SAFETY: `self.session` is open and exclusively borrowed; NULL clears conditioning.
+        let _ = unsafe {
+            ore_session_set_speaker_cond(self.session, std::ptr::null(), std::ptr::null(), 0)
+        };
+    }
+
     pub(crate) fn vad_threshold(&self) -> f32 {
         // SAFETY: `self.model` is open for the lifetime of `self`.
         unsafe { ore_model_vad_threshold(self.model) }
@@ -369,6 +429,7 @@ pub(crate) const SPEAKER_DIM: usize = 256;
 pub(crate) const SPEAKER_STEP_SAMPLES: usize = 1_280;
 pub(crate) const SPEAKER_DEFAULT_CMVN_FRAMES: c_int = 200;
 pub(crate) const SPEAKER_DEFAULT_WIN_STEPS: c_int = 16;
+pub(crate) const SPEAKER_FDDT_DIM: usize = 4;
 
 pub(crate) fn speaker_expected_sha256() -> String {
     // SAFETY: returns a static NUL-terminated hex digest string.
@@ -383,6 +444,11 @@ pub(crate) fn speaker_validate_bytes(bytes: &[u8]) -> bool {
 pub(crate) struct RawSpeakerScan {
     pub whole_similarity: f32,
     pub step_similarities: Vec<f32>,
+}
+
+pub(crate) struct RawSpeakerFddt {
+    pub features: Vec<f32>,
+    pub steps: usize,
 }
 
 pub(crate) struct Speaker {
@@ -508,6 +574,66 @@ impl Speaker {
             }
             ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for speaker scan")),
             _ => Err(Failure::Other("speaker scan failed")),
+        }
+    }
+
+    pub(crate) fn build_fddt(
+        &mut self,
+        samples: &[f32],
+        owner_embedding: Option<&[f32]>,
+    ) -> Result<RawSpeakerFddt, Failure> {
+        if let Some(emb) = owner_embedding {
+            if emb.len() != SPEAKER_DIM {
+                return Err(Failure::Other("owner embedding must be 256 floats"));
+            }
+        }
+        let n_samples = c_int::try_from(samples.len())
+            .map_err(|_| Failure::Other("the clip is too long for FDDT extraction"))?;
+        let owner_ptr = owner_embedding.map_or(std::ptr::null(), |emb| emb.as_ptr());
+        let mut cap = (samples.len() / SPEAKER_STEP_SAMPLES)
+            .saturating_add(8)
+            .max(16);
+        let mut buf = vec![0.0_f32; cap * SPEAKER_FDDT_DIM];
+        let mut n_steps: c_int = 0;
+        // SAFETY: `self.raw` is exclusively borrowed; buffers match their lengths.
+        let mut status = unsafe {
+            ore_speaker_build_fddt(
+                self.raw,
+                samples.as_ptr(),
+                n_samples,
+                owner_ptr,
+                buf.as_mut_ptr(),
+                c_int::try_from(cap).unwrap_or(c_int::MAX),
+                &mut n_steps,
+            )
+        };
+        let actual = usize::try_from(n_steps).unwrap_or(0);
+        if status == ORE_OK && actual > cap {
+            cap = actual;
+            buf.resize(cap * SPEAKER_FDDT_DIM, 0.0);
+            status = unsafe {
+                ore_speaker_build_fddt(
+                    self.raw,
+                    samples.as_ptr(),
+                    n_samples,
+                    owner_ptr,
+                    buf.as_mut_ptr(),
+                    c_int::try_from(cap).unwrap_or(c_int::MAX),
+                    &mut n_steps,
+                )
+            };
+        }
+        match status {
+            ORE_OK => {
+                let steps = usize::try_from(n_steps).unwrap_or(0).min(cap);
+                buf.truncate(steps * SPEAKER_FDDT_DIM);
+                Ok(RawSpeakerFddt {
+                    features: buf,
+                    steps,
+                })
+            }
+            ORE_ERR_MEMORY => Err(Failure::Other("not enough memory for FDDT extraction")),
+            _ => Err(Failure::Other("speaker FDDT extraction failed")),
         }
     }
 }

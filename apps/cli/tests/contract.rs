@@ -86,6 +86,7 @@ impl Recognize for Fake {
             text: self.words.iter().map(|w| w.0).collect::<Vec<_>>().join(" "),
             words,
             truncated: false,
+            used_speaker_conditioning: false,
         })
     }
 

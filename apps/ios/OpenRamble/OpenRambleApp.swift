@@ -97,6 +97,9 @@ final class AppModel {
             },
             voiceScan: { [diarization] samples, voiceprint in
                 await diarization.voiceScan(samples: samples, against: voiceprint)
+            },
+            voiceFDDT: { [diarization] samples, voiceprint in
+                await diarization.voiceFDDT(samples: samples, against: voiceprint)
             }
         )
         dictation = Dictation(

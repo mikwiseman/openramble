@@ -435,7 +435,8 @@ public struct AppEnvironment {
                         phaseTimings: result.phaseTimings,
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
-                        decodeDuration: result.decodeDuration
+                        decodeDuration: result.decodeDuration,
+                        usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
                 }
             },
@@ -1912,7 +1913,13 @@ public final class AppState: ObservableObject {
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             let scoreSpan: AcousticSpanScorer?
             if let transcriber {
-                transcribeSamples = { samples in
+                transcribeSamples = { [weak self] samples in
+                    let speakerCond: SpeakerConditioning?
+                    if transcriber.hasSpeakerConditioning, let self {
+                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: samples)
+                    } else {
+                        speakerCond = nil
+                    }
                     // This boundary timer deliberately surrounds the actor
                     // call. After subtracting engine work it still contains
                     // both actor admission and the return to this caller; it is
@@ -1920,7 +1927,11 @@ public final class AppState: ObservableObject {
                     // waited. DictationController records the two outer return
                     // hops separately before we choose a scheduling fix.
                     let handedOver = ContinuousClock.now
-                    let result = try await transcriber.transcribeTimed(samples: samples, shouldYield: { false })
+                    let result = try await transcriber.transcribeTimed(
+                        samples: samples,
+                        speakerConditioning: speakerCond,
+                        shouldYield: { false }
+                    )
                     let waited = handedOver.duration(to: .now)
                     return ASRResult(
                         text: result.text,
@@ -1939,7 +1950,8 @@ public final class AppState: ObservableObject {
                         phaseTimings: result.phaseTimings,
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
-                        decodeDuration: result.decodeDuration
+                        decodeDuration: result.decodeDuration,
+                        usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
                 }
                 hasSpeechAfter = { cutSample, samples in
@@ -1953,9 +1965,46 @@ public final class AppState: ObservableObject {
                 hasSpeechAfter = nil
                 scoreSpan = nil
             }
+            let baseTranscribeFile = transcribe(engineDirectory)
+            let transcribeFile: @Sendable (URL) async throws -> ASRResult
+            if let transcriber {
+                transcribeFile = { [weak self] url in
+                    if transcriber.hasSpeakerConditioning,
+                       let self,
+                       let samples = try? await AudioFileReader().samplesOnDiskQueue(from: url),
+                       let speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: samples) {
+                        let readyAt = ContinuousClock.now
+                        try await transcriber.prepare(modelDirectory: engineDirectory())
+                        let prepared = readyAt.duration(to: .now)
+                        let result = try await transcriber.transcribe(
+                            fileURL: url,
+                            speakerConditioning: speakerCond
+                        )
+                        return ASRResult(
+                            text: result.text,
+                            words: result.words,
+                            audioDuration: result.audioDuration,
+                            processingDuration: result.processingDuration,
+                            engineDispatchDuration: result.engineDispatchDuration,
+                            queueingDuration: result.queueingDuration
+                                + Double(prepared.components.seconds)
+                                + Double(prepared.components.attoseconds) / 1e18,
+                            decodingDuration: result.decodingDuration,
+                            phaseTimings: result.phaseTimings,
+                            melDuration: result.melDuration,
+                            encodeDuration: result.encodeDuration,
+                            decodeDuration: result.decodeDuration,
+                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                        )
+                    }
+                    return try await baseTranscribeFile(url)
+                }
+            } else {
+                transcribeFile = baseTranscribeFile
+            }
             let controller = DictationController(
                 capture: capture,
-                transcribe: transcribe(engineDirectory),
+                transcribe: transcribeFile,
                 transcribeSamples: transcribeSamples,
                 readSamples: { try await AudioFileReader().samplesOnDiskQueue(from: $0) },
                 inserter: inserter,
@@ -6182,6 +6231,31 @@ public final class AppState: ObservableObject {
         Task.detached(priority: .utility) {
             await diarizer.warmEmbeddingModel(modelDirectory: modelDir)
         }
+    }
+
+    private func prepareSpeakerConditioningForCurrentTake(
+        samples: [Float]
+    ) async -> SpeakerConditioning? {
+        guard !samples.isEmpty,
+              voiceLockEnabled,
+              diarizationModelState.isReady,
+              let modelDir = diarizationModelDirectory,
+              let profile = voiceLockProfile,
+              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) else {
+            return nil
+        }
+        let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
+        guard profile.enrolledDeviceUID == deviceUID else { return nil }
+        let embedding = profile.embedding
+        let diarizer = speakerDiarizer
+        guard let fddt = await diarizer.voiceFDDT(
+            samples: samples,
+            against: embedding,
+            modelDirectory: modelDir
+        ) else {
+            return nil
+        }
+        return SpeakerConditioning(ownerEmbedding: embedding, fddt: fddt)
     }
 
     private func evaluateVoiceLockWordsForCurrentTake(

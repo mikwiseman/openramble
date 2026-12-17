@@ -472,4 +472,46 @@ class VoiceLockTest {
             }
         }
     }
+
+    @Test
+    fun prepareSpeakerConditioningRequiresEnabledReadyProfileAndMatchingMic() {
+        val tempDir = Files.createTempDirectory("vl-ts-cond").toFile()
+        try {
+            val embedder = object : VoiceEmbedder {
+                override val isAvailable: Boolean = true
+                override fun embed(samples: FloatArray): FloatArray = unitVector(0)
+                override fun buildFddt(samples: FloatArray, voiceprint: FloatArray): FloatArray {
+                    val steps = (samples.size / 1280).coerceAtLeast(1)
+                    return FloatArray(steps * 4) { i -> if (i % 4 == 3) 1f else 0.75f }
+                }
+            }
+            val controller = VoiceLockController(
+                store = VoiceLockProfileStore(File(tempDir, "voice-lock-profile.json")),
+                embedder = embedder,
+            )
+            val clip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 160.0)
+
+            assertNull(controller.prepareSpeakerConditioning(enabled = false, samples16k = clip, activeDeviceUID = "mic-A"))
+            assertNull(controller.prepareSpeakerConditioning(enabled = true, samples16k = clip, activeDeviceUID = "mic-A"))
+
+            repeat(3) {
+                controller.evaluateAndMaybeEnroll(enabled = true, samples16k = clip, activeDeviceUID = "mic-A")
+            }
+            assertTrue(controller.isProfileReady)
+
+            val prepared = controller.prepareSpeakerConditioning(
+                enabled = true,
+                samples16k = clip,
+                activeDeviceUID = "mic-A",
+            )
+            assertNotNull(prepared)
+            assertEquals(VoiceLockGate.EMBEDDING_DIMENSION, prepared!!.first.size)
+            assertTrue(prepared.second.isNotEmpty() && prepared.second.size % 4 == 0)
+
+            assertNull(controller.prepareSpeakerConditioning(enabled = true, samples16k = clip, activeDeviceUID = "mic-B"))
+            assertNull(controller.prepareSpeakerConditioning(enabled = false, samples16k = clip, activeDeviceUID = "mic-A"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

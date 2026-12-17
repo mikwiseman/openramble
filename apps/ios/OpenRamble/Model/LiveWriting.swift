@@ -23,6 +23,7 @@ final class LiveWriting {
     struct Heard: Sendable, Equatable {
         var text: String
         var words: [ASRResult.Word]
+        var usedSpeakerConditioning: Bool = false
     }
 
     /// Recognizes one stretch of audio. It throws `ASREngineError.cancelled`
@@ -181,7 +182,8 @@ final class LiveWriting {
                 text: heard.text.trimmingCharacters(in: .whitespacesAndNewlines),
                 words: heard.words.map {
                     ASRResult.Word(text: $0.text, start: $0.start + shift, end: $0.end + shift, confidence: $0.confidence)
-                }
+                },
+                usedSpeakerConditioning: heard.usedSpeakerConditioning
             )
             if replacingNewest, !pieces.isEmpty {
                 pieces[pieces.count - 1] = piece
@@ -203,7 +205,8 @@ final class LiveWriting {
     private func joined() -> Heard {
         Heard(
             text: pieces.map(\.text).filter { !$0.isEmpty }.joined(separator: " "),
-            words: pieces.flatMap(\.words)
+            words: pieces.flatMap(\.words),
+            usedSpeakerConditioning: !pieces.isEmpty && pieces.allSatisfy(\.usedSpeakerConditioning)
         )
     }
 
