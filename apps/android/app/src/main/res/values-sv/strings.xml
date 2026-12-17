@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Tryck på ”%1$s”, välj OpenRamble Voice och prova sedan här.</string>
     <string name="first_run_keyboard_field">Diktera här med tangentbordet</string>
     <string name="first_run_keyboard_ready_title">Tangentbordet är klart</string>
-    <string name="first_run_keyboard_ready_body">Tryck på ”%1$s” för att byta tillbaka till ditt vanliga tangentbord.</string>
+    <string name="first_run_keyboard_ready_body">Tryck på jordglobstangenten för att återgå till ditt vanliga tangentbord.</string>
     <string name="first_run_tour_title">Och det finns mer</string>
     <string name="first_run_tour_body">En snabb titt på resten. Allt sker på den här telefonen.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Tryck för att hämta talmodellen</string>
     <string name="ime_tap_allow_mic">Tryck för att tillåta mikrofonen</string>
     <string name="ime_listening">Lyssnar · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Nästa tangentbord</string>
     <string name="ime_undo">Ångra</string>
     <string name="ime_space">Blanksteg</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Lär sig din röst: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Den lokala talarmodellen är inte installerad ännu. Diktering förblir öppen tills den är klar.</string>
     <string name="settings_voice_lock_reset">Återställ röstprofil</string>
+    <string name="settings_voice_lock_reset_title">Glömma din röst?</string>
+    <string name="settings_voice_lock_reset_body">Raderar din sparade röstprofil på den här telefonen. Voice Lock filtrerar inte andra röster förrän du lär den igen.</string>
+    <string name="settings_block_screenshots">Blockera skärmdumpar</string>
+    <string name="settings_block_screenshots_note">Döljer OpenRamble i skärmdumpar och skärminspelningar.</string>
+    <string name="notice_discarded">Inspelning kasserad.</string>
 </resources>

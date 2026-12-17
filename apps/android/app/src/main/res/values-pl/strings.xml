@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Kliknij „%1$s”, wybierz OpenRamble Voice i wypróbuj ją tutaj.</string>
     <string name="first_run_keyboard_field">Dyktuj tutaj z klawiatury</string>
     <string name="first_run_keyboard_ready_title">Klawiatura jest gotowa</string>
-    <string name="first_run_keyboard_ready_body">Aby wrócić do zwykłej klawiatury, kliknij na niej „%1$s”.</string>
+    <string name="first_run_keyboard_ready_body">Aby wrócić do zwykłej klawiatury, stuknij klawisz globusa.</string>
     <string name="first_run_tour_title">To jeszcze nie wszystko</string>
     <string name="first_run_tour_body">Krótki rzut oka na resztę. Wszystko to działa na tym telefonie.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Kliknij, aby pobrać model mowy</string>
     <string name="ime_tap_allow_mic">Kliknij, aby zezwolić na mikrofon</string>
     <string name="ime_listening">Słucham · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Następna klawiatura</string>
     <string name="ime_undo">Cofnij</string>
     <string name="ime_space">Spacja</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Uczenie się twojego głosu: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokalny model mówcy nie jest jeszcze zainstalowany. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy.</string>
     <string name="settings_voice_lock_reset">Zresetuj profil głosu</string>
+    <string name="settings_voice_lock_reset_title">Zapomnieć Twój głos?</string>
+    <string name="settings_voice_lock_reset_body">Usuwa zapisany profil głosu z tego telefonu. Voice Lock nie będzie filtrować innych głosów, dopóki nie nauczysz go ponownie.</string>
+    <string name="settings_block_screenshots">Blokuj zrzuty ekranu</string>
+    <string name="settings_block_screenshots_note">Ukrywa OpenRamble na zrzutach i nagraniach ekranu.</string>
+    <string name="notice_discarded">Nagranie odrzucone.</string>
 </resources>

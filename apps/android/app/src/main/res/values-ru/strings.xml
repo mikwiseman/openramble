@@ -207,7 +207,7 @@
     <string name="first_run_keyboard_pick_body">Нажмите «%1$s», выберите OpenRamble Voice и попробуйте здесь.</string>
     <string name="first_run_keyboard_field">Диктуйте сюда с клавиатуры</string>
     <string name="first_run_keyboard_ready_title">Клавиатура готова</string>
-    <string name="first_run_keyboard_ready_body">Чтобы вернуться к обычной клавиатуре, нажмите на ней «%1$s».</string>
+    <string name="first_run_keyboard_ready_body">Чтобы вернуться к обычной клавиатуре, нажмите клавишу с глобусом.</string>
 
     <string name="first_run_tour_title">И это ещё не всё</string>
     <string name="first_run_tour_body">Коротко об остальном. Всё это работает на этом телефоне.</string>
@@ -292,7 +292,6 @@
     <string name="ime_tap_download">Нажмите, чтобы скачать модель</string>
     <string name="ime_tap_allow_mic">Нажмите, чтобы разрешить микрофон</string>
     <string name="ime_listening">Слушаю · %1$s</string>
-    <string name="ime_abc">абв</string>
     <string name="ime_next_keyboard">Следующая клавиатура</string>
     <string name="ime_undo">Отменить</string>
     <string name="ime_space">Пробел</string>
@@ -316,4 +315,9 @@
     <string name="settings_voice_lock_learning">Изучение голоса: %1$d / 12 с</string>
     <string name="settings_voice_lock_model_missing">Локальная модель голоса ещё не установлена. Диктовка остаётся открытой, пока она не готова.</string>
     <string name="settings_voice_lock_reset">Сбросить голосовой профиль</string>
+    <string name="settings_voice_lock_reset_title">Забыть ваш голос?</string>
+    <string name="settings_voice_lock_reset_body">Удалит сохранённый голосовой профиль на этом телефоне. Voice Lock не будет отсекать чужие голоса, пока вы не обучите его снова.</string>
+    <string name="settings_block_screenshots">Запретить скриншоты</string>
+    <string name="settings_block_screenshots_note">Скрывает OpenRamble на скриншотах и при записи экрана.</string>
+    <string name="notice_discarded">Запись удалена.</string>
 </resources>

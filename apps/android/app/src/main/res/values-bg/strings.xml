@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Докоснете „%1$s“, изберете OpenRamble Voice и я изпробвайте тук.</string>
     <string name="first_run_keyboard_field">Диктувайте тук с клавиатурата</string>
     <string name="first_run_keyboard_ready_title">Клавиатурата е готова</string>
-    <string name="first_run_keyboard_ready_body">Клавишът „%1$s“ ви връща към обичайната клавиатура.</string>
+    <string name="first_run_keyboard_ready_body">За да се върнете към обичайната клавиатура, докоснете клавиша с глобуса.</string>
     <string name="first_run_tour_title">Има и още</string>
     <string name="first_run_tour_body">Кратък поглед към останалото. Всичко работи на този телефон.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Докоснете, за да изтеглите модела</string>
     <string name="ime_tap_allow_mic">Докоснете и разрешете микрофона</string>
     <string name="ime_listening">Слушам · %1$s</string>
-    <string name="ime_abc">абв</string>
     <string name="ime_next_keyboard">Следваща клавиатура</string>
     <string name="ime_undo">Отмяна</string>
     <string name="ime_space">Интервал</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Изучаване на гласа ви: %1$d / 12 с</string>
     <string name="settings_voice_lock_model_missing">Локалният гласов модел все още не е инсталиран. Диктовката остава отворена, докато е готов.</string>
     <string name="settings_voice_lock_reset">Нулиране на гласовия профил</string>
+    <string name="settings_voice_lock_reset_title">Да забравим гласа ви?</string>
+    <string name="settings_voice_lock_reset_body">Изтрива запазения ви гласов профил на този телефон. Voice Lock няма да филтрира чужди гласове, докато не го обучите отново.</string>
+    <string name="settings_block_screenshots">Блокиране на екранни снимки</string>
+    <string name="settings_block_screenshots_note">Скрива OpenRamble от екранни снимки и записи на екрана.</string>
+    <string name="notice_discarded">Записът е изтрит.</string>
 </resources>

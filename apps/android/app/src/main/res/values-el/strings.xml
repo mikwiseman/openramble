@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Πατήστε «%1$s», επιλέξτε OpenRamble Voice και δοκιμάστε το εδώ.</string>
     <string name="first_run_keyboard_field">Μιλήστε εδώ με το πληκτρολόγιο</string>
     <string name="first_run_keyboard_ready_title">Το πληκτρολόγιο είναι έτοιμο</string>
-    <string name="first_run_keyboard_ready_body">Για να επιστρέψετε στο συνηθισμένο σας πληκτρολόγιο, πατήστε «%1$s».</string>
+    <string name="first_run_keyboard_ready_body">Για να επιστρέψετε στο συνηθισμένο σας πληκτρολόγιο, πατήστε το πλήκτρο υδρογείου.</string>
     <string name="first_run_tour_title">Υπάρχουν κι άλλα</string>
     <string name="first_run_tour_body">Μια γρήγορη ματιά στα υπόλοιπα. Όλα λειτουργούν σε αυτό το τηλέφωνο.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Πατήστε για λήψη του μοντέλου ομιλίας</string>
     <string name="ime_tap_allow_mic">Πατήστε για να επιτρέψετε το μικρόφωνο</string>
     <string name="ime_listening">Ακούω · %1$s</string>
-    <string name="ime_abc">αβγ</string>
     <string name="ime_next_keyboard">Επόμενο πληκτρολόγιο</string>
     <string name="ime_undo">Αναίρεση</string>
     <string name="ime_space">Διάστημα</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Εκμάθηση της φωνής σας: %1$d / 12 δ.</string>
     <string name="settings_voice_lock_model_missing">Το τοπικό μοντέλο ομιλητή δεν έχει εγκατασταθεί ακόμα. Η υπαγόρευση παραμένει ανοιχτή μέχρι να είναι έτοιμο.</string>
     <string name="settings_voice_lock_reset">Επαναφορά φωνητικού προφίλ</string>
+    <string name="settings_voice_lock_reset_title">Να διαγραφεί η φωνή σας;</string>
+    <string name="settings_voice_lock_reset_body">Διαγράφει το αποθηκευμένο φωνητικό προφίλ σε αυτό το τηλέφωνο. Το Voice Lock δεν θα φιλτράρει άλλες φωνές μέχρι να το εκπαιδεύσετε ξανά.</string>
+    <string name="settings_block_screenshots">Αποκλεισμός στιγμιότυπων οθόνης</string>
+    <string name="settings_block_screenshots_note">Κρύβει το OpenRamble από στιγμιότυπα και εγγραφές οθόνης.</string>
+    <string name="notice_discarded">Η εγγραφή απορρίφθηκε.</string>
 </resources>

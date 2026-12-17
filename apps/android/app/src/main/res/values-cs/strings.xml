@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Klepněte na „%1$s“, vyberte OpenRamble Voice a vyzkoušejte ji tady.</string>
     <string name="first_run_keyboard_field">Diktujte sem klávesnicí</string>
     <string name="first_run_keyboard_ready_title">Klávesnice je připravená</string>
-    <string name="first_run_keyboard_ready_body">Na běžnou klávesnici se vrátíte klepnutím na „%1$s“.</string>
+    <string name="first_run_keyboard_ready_body">Na běžnou klávesnici se vrátíte klepnutím na klávesu glóbu.</string>
     <string name="first_run_tour_title">A to není všechno</string>
     <string name="first_run_tour_body">Krátce o tom ostatním. Všechno běží v tomto telefonu.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Klepnutím stáhnete řečový model</string>
     <string name="ime_tap_allow_mic">Klepnutím povolíte mikrofon</string>
     <string name="ime_listening">Poslouchám · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Další klávesnice</string>
     <string name="ime_undo">Vrátit</string>
     <string name="ime_space">Mezera</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Učení vašeho hlasu: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokální hlasový model ještě není nainstalován. Diktování zůstává otevřené, dokud nebude připraven.</string>
     <string name="settings_voice_lock_reset">Smazat hlasový otisk</string>
+    <string name="settings_voice_lock_reset_title">Zapomenout váš hlas?</string>
+    <string name="settings_voice_lock_reset_body">Smaže uložený hlasový profil v tomto telefonu. Voice Lock nebude filtrovat cizí hlasy, dokud ho znovu nenaučíte.</string>
+    <string name="settings_block_screenshots">Blokovat snímky obrazovky</string>
+    <string name="settings_block_screenshots_note">Skryje OpenRamble na snímcích obrazovky a v záznamech obrazovky.</string>
+    <string name="notice_discarded">Nahrávka zahozena.</string>
 </resources>

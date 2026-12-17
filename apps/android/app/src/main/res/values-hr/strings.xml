@@ -201,7 +201,7 @@
     <string name="first_run_keyboard_pick_body">Dodirnite „%1$s”, odaberite OpenRamble Voice i isprobajte je ovdje.</string>
     <string name="first_run_keyboard_field">Diktirajte ovdje tipkovnicom</string>
     <string name="first_run_keyboard_ready_title">Tipkovnica je spremna</string>
-    <string name="first_run_keyboard_ready_body">Tipka „%1$s” vraća vas na uobičajenu tipkovnicu.</string>
+    <string name="first_run_keyboard_ready_body">Za povratak na uobičajenu tipkovnicu dodirnite tipku globusa.</string>
     <string name="first_run_tour_title">I to nije sve</string>
     <string name="first_run_tour_body">Kratak pregled ostaloga. Sve to radi na ovom telefonu.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -282,7 +282,6 @@
     <string name="ime_tap_download">Dodirnite i preuzmite model govora</string>
     <string name="ime_tap_allow_mic">Dodirnite i dopustite mikrofon</string>
     <string name="ime_listening">Slušam · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Sljedeća tipkovnica</string>
     <string name="ime_undo">Poništi</string>
     <string name="ime_space">Razmak</string>
@@ -306,4 +305,9 @@
     <string name="settings_voice_lock_learning">Učenje vašeg glasa: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokalni model govornika još nije instaliran. Diktiranje ostaje otvoreno dok ne bude spreman.</string>
     <string name="settings_voice_lock_reset">Poništi glasovni profil</string>
+    <string name="settings_voice_lock_reset_title">Zaboraviti vaš glas?</string>
+    <string name="settings_voice_lock_reset_body">Briše spremljeni glasovni profil na ovom telefonu. Voice Lock neće filtrirati druge glasove dok ga ponovno ne naučite.</string>
+    <string name="settings_block_screenshots">Blokiraj snimke zaslona</string>
+    <string name="settings_block_screenshots_note">Skriva OpenRamble na snimkama i zapisima zaslona.</string>
+    <string name="notice_discarded">Snimka odbačena.</string>
 </resources>

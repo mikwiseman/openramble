@@ -36,21 +36,28 @@ enum class FirstRunStep {
     companion object {
         val count: Int get() = entries.size
 
+        fun parse(name: String?): FirstRunStep? =
+            name?.let { raw -> entries.firstOrNull { it.name == raw } }
+
         /**
-         * Where the first run opens. A relaunch mid-setup resumes at setup
-         * instead of replaying the welcome: a granted microphone survives the
-         * relaunch, and only setup grants it.
+         * Where the first run opens. A persisted step resumes directly there;
+         * otherwise a relaunch mid-setup resumes at setup instead of replaying
+         * the welcome.
          */
-        fun first(microphoneGranted: Boolean): FirstRunStep = if (microphoneGranted) SETUP else WELCOME
+        fun first(microphoneGranted: Boolean, savedStep: FirstRunStep? = null): FirstRunStep =
+            savedStep ?: if (microphoneGranted) SETUP else WELCOME
     }
 }
 
 object FirstRun {
     /**
-     * A fresh install. Someone who dictated before the first run existed has
-     * takes and is not sent back through it.
+     * A fresh install, or a first run that is already in progress. Someone who
+     * dictated before the first run existed has takes and no saved step, and is
+     * not sent back through it. Once first run starts, making a trial take does
+     * not end it silently on relaunch.
      */
-    fun isDue(completed: Boolean, hasTakes: Boolean): Boolean = !completed && !hasTakes
+    fun isDue(completed: Boolean, hasTakes: Boolean, savedStep: FirstRunStep? = null): Boolean =
+        !completed && (savedStep != null || !hasTakes)
 
     /**
      * The download runs in the app, and Android freezes the app while the
@@ -168,18 +175,16 @@ enum class SetupAction(@StringRes val title: Int) {
     }
 }
 
-/** The keyboard screen's one button: turn it on, then pick it, then move on. */
+/** The keyboard screen's one button: turn it on, then continue. Never force switching the default keyboard. */
 enum class KeyboardAction(@StringRes val title: Int) {
     OPEN_SETTINGS(R.string.action_open_settings),
-    CHOOSE(R.string.settings_switch_keyboard),
     NEXT(R.string.action_continue),
     ;
 
     companion object {
         fun current(state: KeyboardState): KeyboardAction = when (state) {
             KeyboardState.OFF -> OPEN_SETTINGS
-            KeyboardState.ENABLED -> CHOOSE
-            KeyboardState.CHOSEN -> NEXT
+            KeyboardState.ENABLED, KeyboardState.CHOSEN -> NEXT
         }
     }
 }
@@ -197,7 +202,7 @@ object FirstRunGate {
             FirstRunStep.SETUP -> SetupTask.current(conditions) == null
             FirstRunStep.TRY_IT -> conditions.isReplay || conditions.trialDone
             FirstRunStep.KEYBOARD ->
-                conditions.isReplay || conditions.keyboard == KeyboardState.CHOSEN || conditions.keyboardSkipped
+                conditions.isReplay || conditions.keyboard != KeyboardState.OFF || conditions.keyboardSkipped
         }
     }
 
@@ -231,7 +236,7 @@ object FirstRunGate {
         return when (step) {
             FirstRunStep.SETUP -> SetupTask.current(conditions) == SetupTask.NOTIFICATIONS
             FirstRunStep.TRY_IT -> !conditions.isReplay && !conditions.trialDone
-            FirstRunStep.KEYBOARD -> conditions.keyboard != KeyboardState.CHOSEN
+            FirstRunStep.KEYBOARD -> conditions.keyboard == KeyboardState.OFF
             FirstRunStep.WELCOME, FirstRunStep.TOUR, FirstRunStep.READY -> false
         }
     }

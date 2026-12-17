@@ -31,7 +31,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -81,13 +84,19 @@ fun SettingsScreen(
     val ui by dictation.ui.collectAsState()
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
 
-    var confirmClearTakes by remember { mutableStateOf(false) }
-    var confirmRemoveModel by remember { mutableStateOf(false) }
+    var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
+    var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
+    var confirmResetVoiceLock by rememberSaveable { mutableStateOf(false) }
     val megabytes = DownloadPace.megabytes(modelSetup.byteCount)
 
     val imm = remember { context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }
-    val imeEnabled = remember(imm) {
-        imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true
+    var imeEnabled by remember {
+        mutableStateOf(
+            imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true,
+        )
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        imeEnabled = imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true
     }
 
     Column(
@@ -230,10 +239,16 @@ fun SettingsScreen(
             if (voiceLockProfile != null) {
                 QuietButton(
                     text = stringResource(R.string.settings_voice_lock_reset),
-                    onClick = { dictation.resetVoiceLockProfile() },
+                    onClick = { confirmResetVoiceLock = true },
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
+            ToggleRow(
+                title = stringResource(R.string.settings_block_screenshots),
+                note = stringResource(R.string.settings_block_screenshots_note),
+                checked = state.blockScreenshots,
+                onCheckedChange = { settings.setBlockScreenshots(it) },
+            )
 
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_model)
@@ -353,6 +368,39 @@ fun SettingsScreen(
             },
             dismissButton = {
                 QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmClearTakes = false })
+            },
+        )
+    }
+
+    if (confirmResetVoiceLock) {
+        AlertDialog(
+            onDismissRequest = { confirmResetVoiceLock = false },
+            containerColor = palette.card,
+            title = {
+                Text(
+                    labelResource(R.string.settings_voice_lock_reset_title),
+                    style = Bauspiel.Typography.heading.textStyle(),
+                    color = palette.ink,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.settings_voice_lock_reset_body),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
+            },
+            confirmButton = {
+                DangerButton(
+                    text = stringResource(R.string.settings_voice_lock_reset),
+                    onClick = {
+                        confirmResetVoiceLock = false
+                        dictation.resetVoiceLockProfile()
+                    },
+                )
+            },
+            dismissButton = {
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = { confirmResetVoiceLock = false })
             },
         )
     }

@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Tocca “%1$s”, scegli OpenRamble Voice, poi provala qui.</string>
     <string name="first_run_keyboard_field">Detta qui con la tastiera</string>
     <string name="first_run_keyboard_ready_title">La tastiera è pronta</string>
-    <string name="first_run_keyboard_ready_body">Per tornare alla tastiera di sempre, tocca il tasto “%1$s”.</string>
+    <string name="first_run_keyboard_ready_body">Per tornare alla tua tastiera abituale, tocca il tasto del globo.</string>
     <string name="first_run_tour_title">E non è tutto</string>
     <string name="first_run_tour_body">Un rapido sguardo al resto. Tutto funziona su questo telefono.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Tocca per scaricare il modello vocale</string>
     <string name="ime_tap_allow_mic">Tocca per consentire il microfono</string>
     <string name="ime_listening">In ascolto · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Tastiera successiva</string>
     <string name="ime_undo">Annulla</string>
     <string name="ime_space">Spazio</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Apprendimento della voce: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Il modello vocale locale non è ancora installato. La dettatura resta aperta finché non è pronto.</string>
     <string name="settings_voice_lock_reset">Reimposta impronta vocale</string>
+    <string name="settings_voice_lock_reset_title">Dimenticare la tua voce?</string>
+    <string name="settings_voice_lock_reset_body">Elimina il profilo vocale salvato su questo telefono. Voice Lock non filtrerà altre voci finché non gliela insegnerai di nuovo.</string>
+    <string name="settings_block_screenshots">Blocca screenshot</string>
+    <string name="settings_block_screenshots_note">Nasconde OpenRamble da screenshot e registrazioni dello schermo.</string>
+    <string name="notice_discarded">Registrazione scartata.</string>
 </resources>

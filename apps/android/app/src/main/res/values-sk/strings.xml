@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Klepnite na „%1$s“, vyberte OpenRamble Voice a vyskúšajte ju tu.</string>
     <string name="first_run_keyboard_field">Diktujte sem klávesnicou</string>
     <string name="first_run_keyboard_ready_title">Klávesnica je pripravená</string>
-    <string name="first_run_keyboard_ready_body">K bežnej klávesnici sa vrátite klepnutím na kláves „%1$s“.</string>
+    <string name="first_run_keyboard_ready_body">Na bežnú klávesnicu sa vrátite ťuknutím na kláves glóbusu.</string>
     <string name="first_run_tour_title">A to nie je všetko</string>
     <string name="first_run_tour_body">Krátky pohľad na to ostatné. Všetko beží v tomto telefóne.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Klepnutím stiahnete rečový model</string>
     <string name="ime_tap_allow_mic">Klepnutím povolíte mikrofón</string>
     <string name="ime_listening">Počúvam · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Ďalšia klávesnica</string>
     <string name="ime_undo">Späť</string>
     <string name="ime_space">Medzerník</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Učenie vášho hlasu: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokálny model hovorcu ešte nie je nainštalovaný. Diktovanie zostáva otvorené, kým nebude pripravený.</string>
     <string name="settings_voice_lock_reset">Obnoviť hlasový profil</string>
+    <string name="settings_voice_lock_reset_title">Zabudnúť váš hlas?</string>
+    <string name="settings_voice_lock_reset_body">Vymaže uložený hlasový profil v tomto telefóne. Voice Lock nebude filtrovať iné hlasy, kým ho znova nenaučíte.</string>
+    <string name="settings_block_screenshots">Blokovať snímky obrazovky</string>
+    <string name="settings_block_screenshots_note">Skryje OpenRamble na snímkach a záznamoch obrazovky.</string>
+    <string name="notice_discarded">Nahrávka zahodená.</string>
 </resources>

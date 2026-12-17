@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Toca «%1$s», elige OpenRamble Voice y pruébalo aquí.</string>
     <string name="first_run_keyboard_field">Dicta aquí con el teclado</string>
     <string name="first_run_keyboard_ready_title">El teclado está listo</string>
-    <string name="first_run_keyboard_ready_body">Para volver a tu teclado de siempre, toca «%1$s» en este teclado.</string>
+    <string name="first_run_keyboard_ready_body">Para volver a tu teclado habitual, pulsa la tecla del globo.</string>
     <string name="first_run_tour_title">Y hay más</string>
     <string name="first_run_tour_body">Un vistazo rápido a lo demás. Todo funciona en este teléfono.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Toca para descargar el modelo de voz</string>
     <string name="ime_tap_allow_mic">Toca para permitir el micrófono</string>
     <string name="ime_listening">Escuchando · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Siguiente teclado</string>
     <string name="ime_undo">Deshacer</string>
     <string name="ime_space">Espacio</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Aprendiendo tu voz: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">El modelo local de voz aún no está instalado. El dictado sigue abierto hasta que esté listo.</string>
     <string name="settings_voice_lock_reset">Restablecer huella de voz</string>
+    <string name="settings_voice_lock_reset_title">¿Olvidar tu voz?</string>
+    <string name="settings_voice_lock_reset_body">Borra tu perfil de voz guardado en este teléfono. Voice Lock no filtrará otras voces hasta que vuelvas a enseñarle la tuya.</string>
+    <string name="settings_block_screenshots">Bloquear capturas de pantalla</string>
+    <string name="settings_block_screenshots_note">Oculta OpenRamble en capturas y grabaciones de pantalla.</string>
+    <string name="notice_discarded">Grabación descartada.</string>
 </resources>

@@ -2,7 +2,6 @@ package com.waiwai.openramble.system
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -24,9 +23,7 @@ class DictationTileService : TileService() {
             updateTile()
             return
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("openramble://dictate"))
-            .setClass(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = MainActivity.startDictationIntent(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pi = PendingIntent.getActivity(

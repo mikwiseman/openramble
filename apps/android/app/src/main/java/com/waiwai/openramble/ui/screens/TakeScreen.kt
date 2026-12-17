@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,9 +115,9 @@ fun TakeScreen(
         return
     }
 
-    var editing by remember(take.id) { mutableStateOf(false) }
-    var draftText by remember(take.id) { mutableStateOf(take.text) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var editing by rememberSaveable(take.id) { mutableStateOf(false) }
+    var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
+    var confirmDelete by rememberSaveable(take.id) { mutableStateOf(false) }
 
     LaunchedEffect(take.text, editing) {
         if (!editing) draftText = take.text

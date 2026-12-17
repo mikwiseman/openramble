@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Puudutage nuppu „%1$s“, valige OpenRamble Voice ja proovige seda siin.</string>
     <string name="first_run_keyboard_field">Dikteerige siia klaviatuuriga</string>
     <string name="first_run_keyboard_ready_title">Klaviatuur on valmis</string>
-    <string name="first_run_keyboard_ready_body">Tavalise klaviatuuri juurde naasmiseks puudutage sellel klahvi „%1$s“.</string>
+    <string name="first_run_keyboard_ready_body">Tavalise klaviatuuri juurde naasmiseks puuduta maakera klahvi.</string>
     <string name="first_run_tour_title">Ja see pole veel kõik</string>
     <string name="first_run_tour_body">Lühike pilk kõigele muule. Kõik see töötab selles telefonis.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Puudutage, et kõnemudel saada</string>
     <string name="ime_tap_allow_mic">Puudutage, et mikrofon lubada</string>
     <string name="ime_listening">Kuulan · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Järgmine klaviatuur</string>
     <string name="ime_undo">Tühista</string>
     <string name="ime_space">Tühik</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Hääle õppimine: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Kohalik kõnelejamudel pole veel paigaldatud. Dikteerimine jääb avatuks, kuni see on valmis.</string>
     <string name="settings_voice_lock_reset">Lähtesta hääleprofiil</string>
+    <string name="settings_voice_lock_reset_title">Kas unustada su hääl?</string>
+    <string name="settings_voice_lock_reset_body">Kustutab sellesse telefoni salvestatud hääleprofiili. Voice Lock ei filtreeri teisi hääli enne, kui seda uuesti õpetad.</string>
+    <string name="settings_block_screenshots">Blokeeri ekraanipildid</string>
+    <string name="settings_block_screenshots_note">Peidab OpenRamble’i ekraanipiltidel ja ekraanisalvestustes.</string>
+    <string name="notice_discarded">Salvestis kustutati.</string>
 </resources>

@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Tryk på »%1$s«, vælg OpenRamble Voice, og prøv det så her.</string>
     <string name="first_run_keyboard_field">Dikter her med tastaturet</string>
     <string name="first_run_keyboard_ready_title">Tastaturet er klar</string>
-    <string name="first_run_keyboard_ready_body">Tryk på »%1$s« på tastaturet for at skifte til dit normale tastatur.</string>
+    <string name="first_run_keyboard_ready_body">Tryk på globustasten for at vende tilbage til dit normale tastatur.</string>
     <string name="first_run_tour_title">Og der er mere</string>
     <string name="first_run_tour_body">Et hurtigt kig på resten. Det hele kører på denne telefon.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Tryk for at hente talemodellen</string>
     <string name="ime_tap_allow_mic">Tryk for at give mikrofonadgang</string>
     <string name="ime_listening">Lytter · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Næste tastatur</string>
     <string name="ime_undo">Fortryd</string>
     <string name="ime_space">Mellemrum</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Lærer din stemme: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokal talermodel er ikke installeret endnu. Diktering forbliver åben, indtil den er klar.</string>
     <string name="settings_voice_lock_reset">Nulstil stemmeprofil</string>
+    <string name="settings_voice_lock_reset_title">Glem din stemme?</string>
+    <string name="settings_voice_lock_reset_body">Sletter din gemte stemmeprofil på denne telefon. Voice Lock filtrerer ikke andre stemmer, før du lærer den din stemme igen.</string>
+    <string name="settings_block_screenshots">Bloker skærmbilleder</string>
+    <string name="settings_block_screenshots_note">Skjuler OpenRamble i skærmbilleder og skærmoptagelser.</string>
+    <string name="notice_discarded">Optagelse kasseret.</string>
 </resources>

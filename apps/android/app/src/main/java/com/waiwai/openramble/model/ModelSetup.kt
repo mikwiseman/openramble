@@ -37,11 +37,22 @@ class ModelSetup(
     val speakerManifest: ModelManifest? = null,
     private val onSpeakerReadyChanged: suspend (Boolean) -> Unit = {},
 ) {
-    private val _phase = MutableStateFlow<ModelPhase>(ModelPhase.Checking)
+    private val _phase = MutableStateFlow<ModelPhase>(initialPhase())
     val phase: StateFlow<ModelPhase> = _phase.asStateFlow()
 
-    private val _speakerReady = MutableStateFlow(false)
+    private val _speakerReady = MutableStateFlow(
+        speakerManifest?.let { isMarkerPresent(it) } ?: false,
+    )
     val speakerReady: StateFlow<Boolean> = _speakerReady.asStateFlow()
+
+    private fun isMarkerPresent(m: ModelManifest): Boolean {
+        val file = m.modelFile(modelsRoot)
+        val marker = m.readyMarker(modelsRoot)
+        return file.exists() && file.length() == m.primaryFile.byteCount && marker.exists()
+    }
+
+    private fun initialPhase(): ModelPhase =
+        if (isMarkerPresent(manifest)) ModelPhase.Ready(manifest.modelFile(modelsRoot)) else ModelPhase.Checking
 
     private val _speakerDownloading = MutableStateFlow(false)
     val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
@@ -82,7 +93,9 @@ class ModelSetup(
     fun refresh() {
         if (activeJob?.isActive == true) return
         scope.launch {
-            _phase.value = ModelPhase.Checking
+            if (_phase.value !is ModelPhase.Ready) {
+                _phase.value = ModelPhase.Checking
+            }
             val speakerInstalled = speakerManifest?.let { isManifestInstalled(it) } ?: false
             _speakerReady.value = speakerInstalled
             onSpeakerReadyChanged(speakerInstalled)

@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Koppintson a „%1$s” gombra, válassza az OpenRamble Voice-t, és próbálja ki itt.</string>
     <string name="first_run_keyboard_field">Diktáljon ide billentyűzettel</string>
     <string name="first_run_keyboard_ready_title">A billentyűzet készen áll</string>
-    <string name="first_run_keyboard_ready_body">A megszokott billentyűzetére az „%1$s” gombbal válthat vissza.</string>
+    <string name="first_run_keyboard_ready_body">A megszokott billentyűzethez a földgömb gombbal térhetsz vissza.</string>
     <string name="first_run_tour_title">És van még más is</string>
     <string name="first_run_tour_body">Röviden a többiről. Mindez ezen a telefonon működik.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Koppintson a modell letöltéséhez</string>
     <string name="ime_tap_allow_mic">Koppintson a mikrofon engedélyezéséhez</string>
     <string name="ime_listening">Hallgatom · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Következő billentyűzet</string>
     <string name="ime_undo">Visszavonás</string>
     <string name="ime_space">Szóköz</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Hangod tanulása: %1$d / 12 mp</string>
     <string name="settings_voice_lock_model_missing">A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.</string>
     <string name="settings_voice_lock_reset">Hangprofil törlése</string>
+    <string name="settings_voice_lock_reset_title">Elfelejti a hangod?</string>
+    <string name="settings_voice_lock_reset_body">Törli a telefonon tárolt hangprofilodat. A Voice Lock nem szűri ki a többi hangot, amíg újra meg nem tanítod neki.</string>
+    <string name="settings_block_screenshots">Képernyőképek tiltása</string>
+    <string name="settings_block_screenshots_note">Elrejti az OpenRamble-t a képernyőképekről és képernyőfelvételekről.</string>
+    <string name="notice_discarded">Felvétel elvetve.</string>
 </resources>

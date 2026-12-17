@@ -62,6 +62,9 @@ class FirstRunTest {
         assertFalse(FirstRun.isDue(completed = true, hasTakes = false))
         // Someone who dictated before the first run existed is not sent back through it.
         assertFalse(FirstRun.isDue(completed = false, hasTakes = true))
+        // Once first run has started, a trial dictation does not silently end it on relaunch.
+        assertTrue(FirstRun.isDue(completed = false, hasTakes = true, savedStep = FirstRunStep.TRY_IT))
+        assertFalse(FirstRun.isDue(completed = true, hasTakes = true, savedStep = FirstRunStep.TRY_IT))
     }
 
     @Test
@@ -78,9 +81,12 @@ class FirstRunTest {
     }
 
     @Test
-    fun aRelaunchMidSetupResumesAtSetup() {
+    fun aRelaunchMidSetupResumesAtSetupOrSavedStep() {
         assertEquals(FirstRunStep.WELCOME, FirstRunStep.first(microphoneGranted = false))
         assertEquals(FirstRunStep.SETUP, FirstRunStep.first(microphoneGranted = true))
+        assertEquals(FirstRunStep.KEYBOARD, FirstRunStep.first(microphoneGranted = true, savedStep = FirstRunStep.KEYBOARD))
+        assertEquals(FirstRunStep.TRY_IT, FirstRunStep.parse("TRY_IT"))
+        assertNull(FirstRunStep.parse("UNKNOWN"))
     }
 
     @Test
@@ -185,22 +191,24 @@ class FirstRunTest {
     }
 
     @Test
-    fun theKeyboardIsTurnedOnThenPickedAndMaySkip() {
+    fun enablingTheKeyboardIsEnoughToContinueAndMaySkip() {
         assertEquals(KeyboardAction.OPEN_SETTINGS, KeyboardAction.current(KeyboardState.OFF))
-        assertEquals(KeyboardAction.CHOOSE, KeyboardAction.current(KeyboardState.ENABLED))
+        assertEquals(KeyboardAction.NEXT, KeyboardAction.current(KeyboardState.ENABLED))
         assertEquals(KeyboardAction.NEXT, KeyboardAction.current(KeyboardState.CHOSEN))
         assertEquals(R.string.action_open_settings, KeyboardAction.OPEN_SETTINGS.title)
-        assertEquals(R.string.settings_switch_keyboard, KeyboardAction.CHOOSE.title)
         assertEquals(R.string.action_continue, KeyboardAction.NEXT.title)
 
         val off = allSet.copy(trialDone = true)
         assertFalse(FirstRunGate.canAdvance(FirstRunStep.KEYBOARD, off))
         assertTrue(FirstRunGate.showsSkip(FirstRunStep.KEYBOARD, off))
         assertTrue(FirstRunGate.canAdvance(FirstRunStep.KEYBOARD, off.copy(keyboardSkipped = true)))
+        val enabled = off.copy(keyboard = KeyboardState.ENABLED)
+        assertTrue(FirstRunGate.canAdvance(FirstRunStep.KEYBOARD, enabled))
+        assertFalse(FirstRunGate.showsSkip(FirstRunStep.KEYBOARD, enabled))
         val chosen = off.copy(keyboard = KeyboardState.CHOSEN)
         assertTrue(FirstRunGate.canAdvance(FirstRunStep.KEYBOARD, chosen))
         assertFalse(FirstRunGate.showsSkip(FirstRunStep.KEYBOARD, chosen))
-        // Its button opens Settings or the picker: never dead.
+        // Its button opens Settings or continues: never dead.
         assertNull(FirstRunGate.deadButtonReason(FirstRunStep.KEYBOARD, off))
     }
 
