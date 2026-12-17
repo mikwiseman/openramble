@@ -72,6 +72,21 @@ actor Writer {
         let heard: [TimedWord]
         /// Seconds of audio, as the recognizer counted them.
         let audioDuration: TimeInterval
+        /// True only when native `TS-FastConformer` in-encoder speaker
+        /// conditioning ran across every segment of this recognition.
+        let usedSpeakerConditioning: Bool
+
+        init(
+            text: String,
+            heard: [TimedWord],
+            audioDuration: TimeInterval,
+            usedSpeakerConditioning: Bool = false
+        ) {
+            self.text = text
+            self.heard = heard
+            self.audioDuration = audioDuration
+            self.usedSpeakerConditioning = usedSpeakerConditioning
+        }
     }
 
     enum Failure: Error, Equatable {
@@ -127,11 +142,25 @@ actor Writer {
         await transcriber.setVocabulary(terms)
     }
 
+    /// Lock-safe check for whether the currently loaded model supports native
+    /// `TS-FastConformer` speaker conditioning.
+    nonisolated var hasSpeakerConditioning: Bool {
+        transcriber.hasSpeakerConditioning
+    }
+
     /// One stretch of a take that is still being spoken. Gives way, with
     /// `ASREngineError.cancelled`, as soon as `shouldYield` answers true.
-    func hear(_ samples: [Float], shouldYield: @escaping @Sendable () -> Bool) async throws -> ASRResult {
+    func hear(
+        _ samples: [Float],
+        speakerConditioning: SpeakerConditioning? = nil,
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult {
         guard isReady else { throw Failure.notReady }
-        return try await transcriber.transcribeTimed(samples: samples, shouldYield: shouldYield)
+        return try await transcriber.transcribeTimed(
+            samples: samples,
+            speakerConditioning: speakerConditioning,
+            shouldYield: shouldYield
+        )
     }
 
     /// A whole recording: a file the person opened, a take whose writing was
@@ -139,14 +168,20 @@ actor Writer {
     func write(
         fileURL: URL,
         polish: Polish,
+        speakerConditioning: SpeakerConditioning? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> Words {
         guard isReady else { throw Failure.notReady }
-        let heard = try await transcriber.transcribeTimed(fileURL: fileURL, onProgress: onProgress)
+        let heard = try await transcriber.transcribeTimed(
+            fileURL: fileURL,
+            speakerConditioning: speakerConditioning,
+            onProgress: onProgress
+        )
         return Words(
             text: polish(heard.text, words: heard.words),
             heard: heard.words.map(TimedWord.init),
-            audioDuration: heard.audioDuration
+            audioDuration: heard.audioDuration,
+            usedSpeakerConditioning: heard.usedSpeakerConditioning
         )
     }
 }

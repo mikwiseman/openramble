@@ -1219,6 +1219,7 @@ public final class DictationController {
     private nonisolated static func joinStreamed(
         texts: [String],
         segmentWords: [[ASRResult.Word]] = [],
+        segmentConditioned: [Bool] = [],
         segmentSampleCounts: [Int],
         consumedSamples: Int,
         samples: [Float],
@@ -1264,8 +1265,13 @@ public final class DictationController {
         var melDuration: TimeInterval?
         var encodeDuration: TimeInterval?
         var decodeDuration: TimeInterval?
+        var allConditioned = segmentConditioned.count == texts.count
+            && segmentConditioned.prefix(pieces.count).allSatisfy { $0 }
+        var hasAnyPart = !pieces.isEmpty
         if let speculativeTail {
             let result = speculativeTail.result
+            allConditioned = hasAnyPart ? (allConditioned && result.usedSpeakerConditioning) : result.usedSpeakerConditioning
+            hasAnyPart = true
             pieces.append(result.text)
             if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
                 words = nil
@@ -1280,6 +1286,8 @@ public final class DictationController {
             let tail = Array(samples[tailStart...])
             if !tail.isEmpty {
                 let result = try await transcribe(tail)
+                allConditioned = hasAnyPart ? (allConditioned && result.usedSpeakerConditioning) : result.usedSpeakerConditioning
+                hasAnyPart = true
                 pieces.append(result.text)
                 if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
                     words = nil
@@ -1312,7 +1320,8 @@ public final class DictationController {
             decodingDuration: decodingDuration,
             melDuration: melDuration,
             encodeDuration: encodeDuration,
-            decodeDuration: decodeDuration
+            decodeDuration: decodeDuration,
+            usedSpeakerConditioning: hasAnyPart && allConditioned
         )
     }
 
@@ -1536,6 +1545,7 @@ public final class DictationController {
                                 return try await Self.joinStreamed(
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
+                                    segmentConditioned: streamed?.recognizedConditioned ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -1552,6 +1562,7 @@ public final class DictationController {
                                 return try await Self.joinStreamed(
                                     texts: texts,
                                     segmentWords: streamed?.recognizedWords ?? [],
+                                    segmentConditioned: streamed?.recognizedConditioned ?? [],
                                     segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
@@ -1608,6 +1619,7 @@ public final class DictationController {
                         return try await Self.joinStreamed(
                             texts: texts,
                             segmentWords: streamed?.recognizedWords ?? [],
+                            segmentConditioned: streamed?.recognizedConditioned ?? [],
                             segmentSampleCounts: streamed?.submittedSampleCounts ?? [],
                             consumedSamples: consumedSamples,
                             samples: samples,
@@ -1817,7 +1829,12 @@ public final class DictationController {
         var effectiveWords = recognized.words
         var suppressedByVoiceLock = false
         let voiceLockFiltered: Bool
+        // When native TS-FastConformer in-encoder conditioning already ran on
+        // this take, bypass post-hoc Viterbi word deletion so real-room owner
+        // speech is preserved intact. Legacy v3/v4 models (and unenrolled v5
+        // takes) keep post-hoc Voice Lock / background enrollment verbatim.
         if let filterVoiceLockWords,
+           !recognized.usedSpeakerConditioning,
            !recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             voiceLockFiltered = true
             let capturedSamples = bufferedSamples

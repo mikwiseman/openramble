@@ -47,6 +47,15 @@ public protocol DictationRecognizing: Sendable {
     func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool?
     /// Synchronous acoustic span scoring against the last single-clip decode.
     nonisolated func scoreSpanSynchronously(_ text: String, startMs: Int64, endMs: Int64) -> Float?
+    /// Whether the currently loaded model carries native `TS-FastConformer`
+    /// speaker conditioning weights (FiLM and/or 80 ms FDDT).
+    nonisolated var hasSpeakerConditioning: Bool { get }
+    func transcribe(fileURL: URL, speakerConditioning: SpeakerConditioning?) async throws -> ASRResult
+    func transcribeTimed(
+        samples: [Float],
+        speakerConditioning: SpeakerConditioning?,
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult
 }
 
 extension DictationRecognizing {
@@ -88,6 +97,23 @@ extension DictationRecognizing {
 
     public func transcribeTimed(samples: [Float]) async throws -> ASRResult {
         try await transcribeTimed(samples: samples, shouldYield: { false })
+    }
+
+    public nonisolated var hasSpeakerConditioning: Bool { false }
+
+    public func transcribe(
+        fileURL: URL,
+        speakerConditioning _: SpeakerConditioning?
+    ) async throws -> ASRResult {
+        try await transcribe(fileURL: fileURL)
+    }
+
+    public func transcribeTimed(
+        samples: [Float],
+        speakerConditioning _: SpeakerConditioning?,
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> ASRResult {
+        try await transcribeTimed(samples: samples, shouldYield: shouldYield)
     }
 }
 

@@ -93,6 +93,10 @@ public struct ASRResult: Sendable, Equatable {
     public let melDuration: TimeInterval?
     public let encodeDuration: TimeInterval?
     public let decodeDuration: TimeInterval?
+    /// True only when in-encoder Target-Speaker FastConformer conditioning
+    /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
+    /// Callers skip post-hoc Voice Lock word deletion when this is true.
+    public let usedSpeakerConditioning: Bool
 
     public init(
         text: String,
@@ -105,7 +109,8 @@ public struct ASRResult: Sendable, Equatable {
         phaseTimings: ASRPhaseTimings? = nil,
         melDuration: TimeInterval? = nil,
         encodeDuration: TimeInterval? = nil,
-        decodeDuration: TimeInterval? = nil
+        decodeDuration: TimeInterval? = nil,
+        usedSpeakerConditioning: Bool = false
     ) {
         self.text = text
         self.words = words
@@ -118,6 +123,7 @@ public struct ASRResult: Sendable, Equatable {
         self.melDuration = melDuration
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
+        self.usedSpeakerConditioning = usedSpeakerConditioning
     }
 }
 

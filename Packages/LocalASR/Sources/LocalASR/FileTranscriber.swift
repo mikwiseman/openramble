@@ -26,15 +26,18 @@ public struct FileTranscript: Sendable {
     public let recognitionSeconds: Double
     let decodingSeconds: Double
     let dispatchSeconds: Double
+    let usedSpeakerConditioning: Bool
 
     init(text: String, words: [ASRResult.Word], duration: Double, recognitionSeconds: Double,
-         decodingSeconds: Double = 0, dispatchSeconds: Double = 0) {
+         decodingSeconds: Double = 0, dispatchSeconds: Double = 0,
+         usedSpeakerConditioning: Bool = false) {
         self.text = text
         self.words = words
         self.duration = duration
         self.recognitionSeconds = recognitionSeconds
         self.decodingSeconds = decodingSeconds
         self.dispatchSeconds = dispatchSeconds
+        self.usedSpeakerConditioning = usedSpeakerConditioning
     }
 }
 
@@ -86,19 +89,25 @@ public struct FileTranscriber: Sendable {
     }
 
     func transcribe(chunks: FileAudioChunks, generation: Int,
+                    speakerConditioning: SpeakerConditioning? = nil,
                     progress: @Sendable (Double, Double) -> Void = { _, _ in },
                     onUpdate: (@Sendable (FileTranscriptionProgress) -> Void)? = nil) async throws -> FileTranscript {
         var joiner = TimedTranscriptJoiner()
         var runningText = ""
         var recognitionSeconds = 0.0
         var dispatchSeconds = 0.0
+        var allConditioned = true
+        var decodedChunks = 0
         onUpdate?(FileTranscriptionProgress(fraction: 0, audioDuration: chunks.duration, text: "", words: []))
         var next = try await chunks.next()
         while let chunk = next {
             try Task.checkCancellation()
             // The CPU prepares only the next fragment while the GPU runs.
             async let following = chunks.next()
-            let result = try await decode(chunk.samples, generation: generation)
+            let chunkCond = speakerConditioning?.sliced(startSample: chunk.startFrame, endSample: chunk.endFrame)
+            let result = try await decode(chunk.samples, generation: generation, speakerConditioning: chunkCond)
+            decodedChunks += 1
+            allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count
             try joiner.append(result, chunk: chunk, duration: chunks.duration)
             if joiner.words.count > beforeCount {
@@ -124,15 +133,24 @@ public struct FileTranscriber: Sendable {
                               words: joiner.words, duration: chunks.duration,
                               recognitionSeconds: recognitionSeconds,
                               decodingSeconds: await chunks.readSeconds,
-                              dispatchSeconds: dispatchSeconds)
+                              dispatchSeconds: dispatchSeconds,
+                              usedSpeakerConditioning: decodedChunks > 0 && allConditioned)
     }
 
-    private func decode(_ samples: [Float], generation: Int) async throws -> ASRResult {
+    private func decode(
+        _ samples: [Float],
+        generation: Int,
+        speakerConditioning: SpeakerConditioning? = nil
+    ) async throws -> ASRResult {
         while true {
             try await priority?.waitForTurn()
             try Task.checkCancellation()
-            let results = try await transcriber.transcribeChunk(samples, generation: generation,
-                shouldYield: { (try? priority?.isActive()) ?? false })
+            let results = try await transcriber.transcribeChunk(
+                samples,
+                generation: generation,
+                speakerConditioning: speakerConditioning,
+                shouldYield: { (try? priority?.isActive()) ?? false }
+            )
             guard results.count == 1, let result = results.first else {
                 throw ASREngineError.inferenceFailed("the engine returned an incomplete result")
             }

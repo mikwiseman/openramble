@@ -51,6 +51,10 @@ void          ore_session_close(ore_session * session);
 // copied. Passing NULL or 0 clears the list.
 ore_status ore_session_set_vocabulary(ore_session * session, const char * const * terms, int n_terms);
 
+// Returns 1 when the loaded model carries native Target-Speaker conditioning
+// weights (global 256-d owner FiLM and/or 80 ms FDDT), or 0 for legacy models.
+int ore_model_has_speaker_cond(const ore_model * model);
+
 // Configures optional Target-Speaker FastConformer conditioning (global 256-d
 // WeSpeaker owner FiLM + 80 ms frame-aligned 4-d FDDT features) for subsequent
 // ore_run() calls on this session.

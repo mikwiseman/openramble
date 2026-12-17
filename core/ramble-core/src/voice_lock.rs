@@ -254,6 +254,13 @@ pub trait VoiceEmbedder: Send + Sync {
         None
     }
 
+    /// Runs a single-pass 80 ms frame-aligned `[T][4]` FDDT extraction against
+    /// `voiceprint` for native `TS-FastConformer` conditioning. Returns
+    /// `(row_major_features, steps)` or `None` when unavailable.
+    fn build_fddt(&self, _samples: &[f32], _voiceprint: &[f32]) -> Option<(Vec<f32>, usize)> {
+        None
+    }
+
     /// Computes whole-clip and max active 2.0 s sub-window cosine similarity
     /// against `voiceprint`. Matches `CoreMLSpeakerDiarizer.voiceSimilarity`.
     fn similarity(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSimilarity> {

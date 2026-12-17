@@ -136,6 +136,13 @@ final class DiarizationSetup {
         return await diarizer.voiceScan(samples: samples, against: voiceprint, modelDirectory: dir)
     }
 
+    /// Runs ONE variable-length `ore_speaker.c` pass and returns row-major
+    /// `[T * 4]` 80 ms FDDT features for native `TS-FastConformer` conditioning.
+    func voiceFDDT(samples: [Float], against voiceprint: [Float]) async -> [Float]? {
+        guard case let .ready(dir) = phase else { return nil }
+        return await diarizer.voiceFDDT(samples: samples, against: voiceprint, modelDirectory: dir)
+    }
+
     private static func phase(for state: ModelState, directory: URL?) -> Phase {
         switch state {
         case .notInstalled, .repairRequired:

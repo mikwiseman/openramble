@@ -73,6 +73,10 @@ pub struct Recognized {
     /// Always false: this model's decoder has no output budget that stops it
     /// before the end of the clip. Kept for the callers that report it.
     pub truncated: bool,
+    /// True only when in-encoder Target-Speaker FastConformer conditioning
+    /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
+    /// Callers skip post-hoc Voice Lock word deletion when this is true.
+    pub used_speaker_conditioning: bool,
 }
 
 /// Result of running the model's lightweight neural speech-detection head.
@@ -95,6 +99,27 @@ pub struct SpeakerScan {
     pub step_similarities: Vec<f32>,
     /// Duration of each curve step in seconds (`0.08` = 80 ms at 16 kHz).
     pub step_seconds: f64,
+}
+
+/// Row-major `[steps][4]` 80 ms FDDT features (`[sim_short, sim_long, rel_energy, voiced]`)
+/// computed in one WeSpeaker ResNet34-LM pass for native `TS-FastConformer` conditioning.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeakerFddt {
+    pub features: Vec<f32>,
+    pub steps: usize,
+}
+
+/// Target-Speaker FastConformer conditioning inputs passed to
+/// [`Engine::recognize_with_speaker_cond`].
+#[derive(Debug, Clone, Copy)]
+pub struct SpeakerConditioning<'a> {
+    /// Enrolled 256-float owner voiceprint (L2-normalized by the engine).
+    pub owner_embedding: &'a [f32],
+    /// Optional row-major `[fddt_steps][4]` 80 ms FDDT features covering the
+    /// clip passed to `recognize_with_speaker_cond`.
+    pub fddt: Option<&'a [f32]>,
+    /// Number of 80 ms rows in `fddt` (`0` for FiLM-only conditioning).
+    pub fddt_steps: usize,
 }
 
 /// On-device variable-length WeSpeaker ResNet34-LM speaker embedder and scanner.
@@ -215,6 +240,32 @@ impl SpeakerEmbedder {
                 / f64::from(ramble_audio::ENGINE_SAMPLE_RATE),
         })
     }
+
+    /// Runs ONE variable-length ResNet34 pass (2.0 s sliding-window CMVN) and
+    /// builds the 80 ms frame-aligned `[T][4]` FDDT feature matrix for native
+    /// `TS-FastConformer` conditioning. Passing `owner_embedding = None` returns
+    /// an all-zero matrix (Lock OFF).
+    pub fn build_fddt(
+        &self,
+        samples: &[f32],
+        owner_embedding: Option<&[f32]>,
+    ) -> Result<SpeakerFddt, EngineError> {
+        let mut speaker = self
+            .speaker
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let raw =
+            speaker
+                .build_fddt(samples, owner_embedding)
+                .map_err(|failure| match failure {
+                    ore::Failure::Aborted => EngineError::Cancelled,
+                    ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+                })?;
+        Ok(SpeakerFddt {
+            features: raw.features,
+            steps: raw.steps,
+        })
+    }
 }
 
 /// A loaded recognizer.
@@ -226,6 +277,10 @@ impl SpeakerEmbedder {
 pub struct Engine {
     recognizer: Mutex<ore::Recognizer>,
     report: BackendReport,
+    /// Whether the loaded GGUF carries native TS-FastConformer conditioning
+    /// weights (global 256-d owner FiLM and/or 80 ms FDDT). Immutable for the
+    /// lifetime of the loaded model.
+    has_speaker_cond: bool,
     /// True only when the last `recognize` call ran as a single segment so the
     /// session's cached encoder frames match clip-global word timestamps.
     last_single_run: AtomicBool,
@@ -262,11 +317,20 @@ impl Engine {
             kernels: recognizer.kernels(),
             threads: recognizer.threads(),
         };
+        let has_speaker_cond = recognizer.has_speaker_cond();
         Ok(Engine {
             recognizer: Mutex::new(recognizer),
             report,
+            has_speaker_cond,
             last_single_run: AtomicBool::new(false),
         })
+    }
+
+    /// Whether the loaded model carries native Target-Speaker FastConformer
+    /// conditioning weights (FiLM and/or 80 ms FDDT). Legacy v3/v4 models
+    /// return `false`.
+    pub fn has_speaker_cond(&self) -> bool {
+        self.has_speaker_cond
     }
 
     /// What the recognizer is actually running on.
@@ -321,19 +385,60 @@ impl Engine {
 
     /// Recognize 16 kHz mono audio and say where each word lies.
     pub fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
+        self.recognize_with_speaker_cond(samples, None)
+    }
+
+    /// Recognize 16 kHz mono audio with optional native `TS-FastConformer`
+    /// speaker conditioning.
+    ///
+    /// Conditioning is applied only when `self.has_speaker_cond()` is `true`
+    /// and `speaker_cond` is `Some(...)`. An RAII guard unconditionally resets
+    /// session conditioning to cleared (`NULL`) on every exit path (success,
+    /// error, cancellation, or panic) so an owner voiceprint never leaks into
+    /// a subsequent unconditioned dictation.
+    pub fn recognize_with_speaker_cond(
+        &self,
+        samples: &[f32],
+        speaker_cond: Option<SpeakerConditioning<'_>>,
+    ) -> Result<Recognized, EngineError> {
+        struct SpeakerCondGuard<'a>(&'a mut ore::Recognizer);
+        impl Drop for SpeakerCondGuard<'_> {
+            fn drop(&mut self) {
+                self.0.clear_speaker_cond();
+            }
+        }
+
         let mut recognizer = self
             .recognizer
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let guard = SpeakerCondGuard(&mut recognizer);
+        guard.0.clear_speaker_cond();
+
         self.last_single_run.store(false, Ordering::Release);
         let mut whole = Recognized::default();
         let mut texts = Vec::new();
         let segments = runs(samples);
         let is_single = segments.len() == 1;
+        let active_cond = if self.has_speaker_cond {
+            speaker_cond
+        } else {
+            None
+        };
         for run in segments {
             let offset = clip_ms(run.start);
+            if let Some(cond) = active_cond {
+                let (fddt_slice, slice_steps) = slice_fddt_for_run(cond, &run);
+                guard
+                    .0
+                    .set_speaker_cond(cond.owner_embedding, fddt_slice, slice_steps)
+                    .map_err(|failure| match failure {
+                        ore::Failure::Aborted => EngineError::Cancelled,
+                        ore::Failure::Other(detail) => EngineError::Run(detail.into()),
+                    })?;
+            }
             let prepared = ramble_audio::prepare_for_engine(&samples[run.clone()]);
-            let part = recognized(recognizer.run(&prepared), clip_ms(run.len()))?;
+            let part = recognized(guard.0.run(&prepared), clip_ms(run.len()))?;
             texts.push(part.text);
             whole.words.extend(part.words.into_iter().map(|word| Word {
                 start_ms: word.start_ms + offset,
@@ -343,6 +448,7 @@ impl Engine {
         }
         self.last_single_run.store(is_single, Ordering::Release);
         whole.text = joined(texts);
+        whole.used_speaker_conditioning = active_cond.is_some();
         Ok(whole)
     }
 
@@ -520,7 +626,25 @@ fn recognized(
         text: heard.text,
         words,
         truncated: false,
+        used_speaker_conditioning: false,
     })
+}
+
+/// Slices row-major `[T][4]` FDDT features to the 80 ms (`1280`-sample) frames
+/// covering `run`.
+fn slice_fddt_for_run<'a>(cond: SpeakerConditioning<'a>, run: &Range<usize>) -> (&'a [f32], usize) {
+    let Some(fddt) = cond.fddt else {
+        return (&[], 0);
+    };
+    let available = cond.fddt_steps.min(fddt.len() / ore::SPEAKER_FDDT_DIM);
+    if available == 0 || run.is_empty() {
+        return (&[], 0);
+    }
+    let step = ore::SPEAKER_STEP_SAMPLES;
+    let t0 = (run.start / step).min(available - 1);
+    let t1 = run.end.div_ceil(step).clamp(t0 + 1, available);
+    let slice = &fddt[t0 * ore::SPEAKER_FDDT_DIM..t1 * ore::SPEAKER_FDDT_DIM];
+    (slice, t1 - t0)
 }
 
 /// Clean and deduplicate vocabulary terms while keeping caller priority order.
@@ -834,5 +958,504 @@ mod tests {
             SpeakerEmbedder::open(&bad_file),
             Err(EngineError::Load(_))
         ));
+    }
+
+    /// Writes a minimal valid Parakeet TDT GGUF (`d_model=16`, 1 layer, 3 tokens)
+    /// optionally carrying native `TS-FastConformer` FiLM + FDDT weights so tests
+    /// can exercise real `ore_model_open` / `ore_run` / `ore_session_set_speaker_cond`
+    /// without external model files.
+    fn write_synthetic_gguf(path: &Path, with_ts: bool) {
+        const D: u64 = 16;
+        const DFF: u64 = 32;
+        const C: u64 = 8;
+        const NMELS: u64 = 8;
+        const KK: u64 = 3;
+        const PH: u64 = 8;
+        const JH: u64 = 8;
+        const NVOCAB: u64 = 3; // blank = 2, pieces = [" hello", " world"]
+        const NDUR: u64 = 2;
+        const JN: u64 = NVOCAB + NDUR;
+        const FILM_R: u64 = 4;
+
+        fn push_str(buf: &mut Vec<u8>, s: &str) {
+            buf.extend_from_slice(&(s.len() as u64).to_le_bytes());
+            buf.extend_from_slice(s.as_bytes());
+        }
+        fn kv_u32(buf: &mut Vec<u8>, k: &str, v: u32) {
+            push_str(buf, k);
+            buf.extend_from_slice(&4u32.to_le_bytes());
+            buf.extend_from_slice(&v.to_le_bytes());
+        }
+        fn kv_f32(buf: &mut Vec<u8>, k: &str, v: f32) {
+            push_str(buf, k);
+            buf.extend_from_slice(&6u32.to_le_bytes());
+            buf.extend_from_slice(&v.to_le_bytes());
+        }
+        fn kv_bool(buf: &mut Vec<u8>, k: &str, v: bool) {
+            push_str(buf, k);
+            buf.extend_from_slice(&7u32.to_le_bytes());
+            buf.push(u8::from(v));
+        }
+        fn kv_str(buf: &mut Vec<u8>, k: &str, v: &str) {
+            push_str(buf, k);
+            buf.extend_from_slice(&8u32.to_le_bytes());
+            push_str(buf, v);
+        }
+        fn kv_str_array(buf: &mut Vec<u8>, k: &str, items: &[&str]) {
+            push_str(buf, k);
+            buf.extend_from_slice(&9u32.to_le_bytes());
+            buf.extend_from_slice(&8u32.to_le_bytes());
+            buf.extend_from_slice(&(items.len() as u64).to_le_bytes());
+            for item in items {
+                push_str(buf, item);
+            }
+        }
+        fn kv_i32(buf: &mut Vec<u8>, k: &str, v: i32) {
+            push_str(buf, k);
+            buf.extend_from_slice(&5u32.to_le_bytes());
+            buf.extend_from_slice(&v.to_le_bytes());
+        }
+        fn kv_u32_array(buf: &mut Vec<u8>, k: &str, items: &[u32]) {
+            push_str(buf, k);
+            buf.extend_from_slice(&9u32.to_le_bytes());
+            buf.extend_from_slice(&4u32.to_le_bytes());
+            buf.extend_from_slice(&(items.len() as u64).to_le_bytes());
+            for &v in items {
+                buf.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+
+        let mut kv = Vec::new();
+        let mut n_kv = 0u64;
+        kv_str(&mut kv, "general.architecture", "parakeet");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.parakeet.head_kind", "tdt");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.parakeet.encoder.att_context_style", "regular");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.parakeet.joint.activation", "relu");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.frontend.type", "mel");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.frontend.window", "hann");
+        n_kv += 1;
+        kv_str(&mut kv, "stt.frontend.normalize", "per_feature");
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.n_layers", 1);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.d_model", D as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.n_heads", 2);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.d_ff", DFF as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.conv_kernel", KK as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.encoder.subsampling_factor", 8);
+        n_kv += 1;
+        kv_u32(
+            &mut kv,
+            "stt.parakeet.encoder.subsampling_channels",
+            C as u32,
+        );
+        n_kv += 1;
+        kv_bool(&mut kv, "stt.parakeet.encoder.use_bias", false);
+        n_kv += 1;
+        kv_bool(&mut kv, "stt.parakeet.encoder.xscaling", false);
+        n_kv += 1;
+        kv_i32(&mut kv, "stt.parakeet.encoder.att_context_left", -1);
+        n_kv += 1;
+        kv_i32(&mut kv, "stt.parakeet.encoder.att_context_right", -1);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.predictor.hidden", PH as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.predictor.n_layers", 1);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.predictor.vocab", NVOCAB as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.joint.hidden", JH as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.parakeet.joint.num_extra_outputs", NDUR as u32);
+        n_kv += 1;
+        kv_u32(
+            &mut kv,
+            "tokenizer.ggml.blank_token_id",
+            (NVOCAB - 1) as u32,
+        );
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.frontend.num_mels", NMELS as u32);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.frontend.sample_rate", 16_000);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.frontend.n_fft", 512);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.frontend.win_length", 400);
+        n_kv += 1;
+        kv_u32(&mut kv, "stt.frontend.hop_length", 160);
+        n_kv += 1;
+        kv_f32(&mut kv, "stt.frontend.f_min", 0.0);
+        n_kv += 1;
+        kv_f32(&mut kv, "stt.frontend.f_max", 8000.0);
+        n_kv += 1;
+        kv_f32(&mut kv, "stt.frontend.pre_emphasis", 0.97);
+        n_kv += 1;
+        kv_f32(&mut kv, "stt.frontend.dither", 0.0);
+        n_kv += 1;
+        kv_u32_array(&mut kv, "stt.parakeet.tdt.durations", &[0, 1]);
+        n_kv += 1;
+        kv_str_array(
+            &mut kv,
+            "tokenizer.ggml.tokens",
+            &["▁hello", "▁world", "<blk>"],
+        );
+        n_kv += 1;
+        if with_ts {
+            kv_u32(&mut kv, "openramble.ts.has_film", 1);
+            n_kv += 1;
+            kv_u32(&mut kv, "openramble.ts.film_dim", 256);
+            n_kv += 1;
+            kv_u32(&mut kv, "openramble.ts.film_rank", FILM_R as u32);
+            n_kv += 1;
+            kv_u32(&mut kv, "openramble.ts.has_fddt", 1);
+            n_kv += 1;
+            kv_u32(&mut kv, "openramble.ts.fddt_dim", 4);
+            n_kv += 1;
+        }
+
+        let mut tensors: Vec<(String, Vec<u64>, Vec<f32>)> = Vec::new();
+        let mut add = |name: &str, dims: &[u64], data: Vec<f32>| {
+            let expected: usize = dims.iter().map(|&d| d as usize).product();
+            assert_eq!(data.len(), expected, "shape mismatch for {name}");
+            tensors.push((name.to_string(), dims.to_vec(), data));
+        };
+        let ones = |n: usize| vec![1.0_f32; n];
+        let zeros = |n: usize| vec![0.0_f32; n];
+
+        add(
+            "enc.pre_encode.conv.0.weight",
+            &[3, 3, 1, C],
+            vec![0.05; (3 * 3 * C) as usize],
+        );
+        add("enc.pre_encode.conv.0.bias", &[C], zeros(C as usize));
+        add(
+            "enc.pre_encode.conv.2.weight",
+            &[3, 3, 1, C],
+            vec![0.05; (3 * 3 * C) as usize],
+        );
+        add("enc.pre_encode.conv.2.bias", &[C], zeros(C as usize));
+        add(
+            "enc.pre_encode.conv.3.weight",
+            &[1, 1, C, C],
+            vec![0.05; (C * C) as usize],
+        );
+        add("enc.pre_encode.conv.3.bias", &[C], zeros(C as usize));
+        add(
+            "enc.pre_encode.conv.5.weight",
+            &[3, 3, 1, C],
+            vec![0.05; (3 * 3 * C) as usize],
+        );
+        add("enc.pre_encode.conv.5.bias", &[C], zeros(C as usize));
+        add(
+            "enc.pre_encode.conv.6.weight",
+            &[1, 1, C, C],
+            vec![0.05; (C * C) as usize],
+        );
+        add("enc.pre_encode.conv.6.bias", &[C], zeros(C as usize));
+        add(
+            "enc.pre_encode.out.weight",
+            &[C * (NMELS / 8), D],
+            vec![0.1; (C * (NMELS / 8) * D) as usize],
+        );
+        add("enc.pre_encode.out.bias", &[D], zeros(D as usize));
+
+        // Encoder layer 0 (nonzero norm_out_b shift on channel 0 differentiates
+        // FiLM-conditioned vs unconditioned hidden state after LayerNorm).
+        add("enc.blocks.0.norm_ff1.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.norm_ff1.bias", &[D], zeros(D as usize));
+        add(
+            "enc.blocks.0.ff1.linear1.weight",
+            &[D, DFF],
+            vec![0.02; (D * DFF) as usize],
+        );
+        add(
+            "enc.blocks.0.ff1.linear2.weight",
+            &[DFF, D],
+            vec![0.02; (DFF * D) as usize],
+        );
+        add("enc.blocks.0.norm_attn.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.norm_attn.bias", &[D], zeros(D as usize));
+        add(
+            "enc.blocks.0.attn.linear_q.weight",
+            &[D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.attn.linear_k.weight",
+            &[D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.attn.linear_v.weight",
+            &[D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.attn.linear_out.weight",
+            &[D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.attn.linear_pos.weight",
+            &[D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.attn.pos_bias_u",
+            &[D / 2, 2],
+            zeros(D as usize),
+        );
+        add(
+            "enc.blocks.0.attn.pos_bias_v",
+            &[D / 2, 2],
+            zeros(D as usize),
+        );
+        add("enc.blocks.0.norm_conv.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.norm_conv.bias", &[D], zeros(D as usize));
+        add(
+            "enc.blocks.0.conv.pointwise1.weight",
+            &[1, D, 2 * D],
+            vec![0.02; (2 * D * D) as usize],
+        );
+        add(
+            "enc.blocks.0.conv.depthwise.weight",
+            &[KK, 1, D],
+            vec![0.1; (KK * D) as usize],
+        );
+        add("enc.blocks.0.conv.bn.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.conv.bn.bias", &[D], zeros(D as usize));
+        add("enc.blocks.0.conv.bn.running_mean", &[D], zeros(D as usize));
+        add("enc.blocks.0.conv.bn.running_var", &[D], ones(D as usize));
+        add(
+            "enc.blocks.0.conv.pointwise2.weight",
+            &[1, D, D],
+            vec![0.02; (D * D) as usize],
+        );
+        add("enc.blocks.0.norm_ff2.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.norm_ff2.bias", &[D], zeros(D as usize));
+        add(
+            "enc.blocks.0.ff2.linear1.weight",
+            &[D, DFF],
+            vec![0.02; (D * DFF) as usize],
+        );
+        add(
+            "enc.blocks.0.ff2.linear2.weight",
+            &[DFF, D],
+            vec![0.02; (DFF * D) as usize],
+        );
+        add("enc.blocks.0.norm_out.weight", &[D], ones(D as usize));
+        add("enc.blocks.0.norm_out.bias", &[D], zeros(D as usize));
+
+        if with_ts {
+            // Break symmetry across channels ONLY when FiLM + FDDT fire:
+            // fddt[t][0] > 0 shifts channel 0 positive and channel 1 negative,
+            // moving post-LayerNorm channel 0 up so joint emits token 0 once!
+            add(
+                "enc.layers.0.spk_film.w1",
+                &[256, FILM_R],
+                vec![0.25; (256 * FILM_R) as usize],
+            );
+            add(
+                "enc.layers.0.spk_film.b1",
+                &[FILM_R],
+                vec![1.0; FILM_R as usize],
+            );
+            add(
+                "enc.layers.0.spk_film.w2",
+                &[FILM_R, 2 * D],
+                zeros((FILM_R * 2 * D) as usize),
+            );
+            add(
+                "enc.layers.0.spk_film.b2",
+                &[2 * D],
+                zeros((2 * D) as usize),
+            );
+            let mut fw = vec![0.0_f32; (4 * 2 * D) as usize];
+            fw[(D as usize) * 4] = 20.0; // beta_f[0] = +20 * fddt[t][0]
+            fw[(D as usize + 1) * 4] = -20.0; // beta_f[1] = -20 * fddt[t][0]
+            add("enc.layers.0.spk_fddt.w", &[4, 2 * D], fw);
+            add("enc.layers.0.spk_fddt.b", &[2 * D], zeros((2 * D) as usize));
+        }
+
+        // Decoder & Joint: joint.enc reads channel 0 (post-norm_out); unconditioned
+        // channel 0 is ~0 -> blank wins; conditioned channel 0 is ~+2.8 -> token 0 wins!
+        add(
+            "pred.embed.weight",
+            &[PH, NVOCAB],
+            zeros((PH * NVOCAB) as usize),
+        );
+        add(
+            "pred.lstm.0.Wx",
+            &[PH, 4 * PH],
+            zeros((4 * PH * PH) as usize),
+        );
+        add(
+            "pred.lstm.0.Wh",
+            &[PH, 4 * PH],
+            zeros((4 * PH * PH) as usize),
+        );
+        add("pred.lstm.0.bias", &[4 * PH], zeros((4 * PH) as usize));
+        let mut j_enc_w = vec![0.0_f32; (D * JH) as usize];
+        j_enc_w[0] = 5.0; // row 0 reads enc channel 0
+        add("joint.enc.weight", &[D, JH], j_enc_w);
+        add("joint.enc.bias", &[JH], zeros(JH as usize));
+        add("joint.pred.weight", &[PH, JH], zeros((PH * JH) as usize));
+        add("joint.pred.bias", &[JH], zeros(JH as usize));
+        let mut j_out_w = vec![0.0_f32; (JH * JN) as usize];
+        j_out_w[0] = 2.0; // row 0 ("▁hello") reads joint hidden[0]
+        add("joint.out.weight", &[JH, JN], j_out_w);
+        let mut j_out_b = vec![0.0_f32; JN as usize];
+        j_out_b[0] = -10.0; // token 0 suppressed unless FiLM pushes channel 0 up
+        j_out_b[1] = -20.0;
+        j_out_b[2] = 0.0; // blank wins by default
+        j_out_b[4] = 5.0; // duration 1 wins so decoder advances cleanly
+        add("joint.out.bias", &[JN], j_out_b);
+
+        let mut header = Vec::new();
+        header.extend_from_slice(b"GGUF");
+        header.extend_from_slice(&3u32.to_le_bytes());
+        header.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+        header.extend_from_slice(&n_kv.to_le_bytes());
+        header.extend_from_slice(&kv);
+
+        let mut data_off = 0u64;
+        for (name, dims, data) in &tensors {
+            push_str(&mut header, name);
+            header.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+            for &d in dims {
+                header.extend_from_slice(&d.to_le_bytes());
+            }
+            header.extend_from_slice(&0u32.to_le_bytes()); // F32
+            header.extend_from_slice(&data_off.to_le_bytes());
+            let bytes = (data.len() * 4) as u64;
+            data_off = (data_off + bytes + 31) & !31;
+        }
+        let pad = (32 - (header.len() % 32)) % 32;
+        header.resize(header.len() + pad, 0);
+
+        let mut file_bytes = header;
+        for (_, _, data) in &tensors {
+            let start = file_bytes.len();
+            for &v in data {
+                file_bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            let written = file_bytes.len() - start;
+            let tpad = (32 - (written % 32)) % 32;
+            file_bytes.resize(file_bytes.len() + tpad, 0);
+        }
+        std::fs::write(path, file_bytes).unwrap();
+    }
+
+    #[test]
+    fn speaker_cond_detection_and_raii_reset_work_end_to_end() {
+        let legacy_dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&legacy_dir.path().join("legacy.gguf"), false);
+        let legacy = Engine::load_with_threads(legacy_dir.path(), 1).unwrap();
+        assert!(!legacy.has_speaker_cond());
+
+        let ts_dir = tempfile::tempdir().unwrap();
+        write_synthetic_gguf(&ts_dir.path().join("ts.gguf"), true);
+        let ts = Engine::load_with_threads(ts_dir.path(), 1).unwrap();
+        assert!(ts.has_speaker_cond());
+
+        let clip: Vec<f32> = (0..16_000)
+            .map(|i| {
+                let t = i as f32 / 16_000.0;
+                let env = 0.5 + 0.5 * (2.0 * std::f32::consts::PI * 3.0 * t).sin();
+                let carrier = 0.15 * (2.0 * std::f32::consts::PI * 180.0 * t).sin()
+                    + 0.10 * (2.0 * std::f32::consts::PI * 430.0 * t).sin()
+                    + 0.08 * (2.0 * std::f32::consts::PI * 910.0 * t).cos()
+                    + 0.05 * (2.0 * std::f32::consts::PI * 1_750.0 * t).sin();
+                env * carrier
+            })
+            .collect();
+        let owner = vec![1.0_f32 / 16.0; ore::SPEAKER_DIM];
+        let mut fddt = vec![0.0_f32; 13 * 4];
+        fddt[0] = 1.0; // fire token 0 on frame 0 only
+        fddt[3] = 1.0;
+
+        // Legacy model ignores speaker_cond and always reports used_speaker_conditioning == false.
+        let leg_res = legacy
+            .recognize_with_speaker_cond(
+                &clip,
+                Some(SpeakerConditioning {
+                    owner_embedding: &owner,
+                    fddt: Some(&fddt),
+                    fddt_steps: 13,
+                }),
+            )
+            .unwrap();
+        assert!(!leg_res.used_speaker_conditioning);
+
+        // TS model unconditioned baseline: blank ("") and used_speaker_conditioning == false.
+        let ts_off_before = ts.recognize(&clip).unwrap();
+        assert!(!ts_off_before.used_speaker_conditioning);
+
+        // TS model conditioned run: used_speaker_conditioning == true and FiLM/FDDT changes output.
+        let ts_on = ts
+            .recognize_with_speaker_cond(
+                &clip,
+                Some(SpeakerConditioning {
+                    owner_embedding: &owner,
+                    fddt: Some(&fddt),
+                    fddt_steps: 13,
+                }),
+            )
+            .unwrap();
+        assert!(ts_on.used_speaker_conditioning);
+        assert_ne!(
+            ts_on.text, ts_off_before.text,
+            "TS-FastConformer FiLM+FDDT conditioning must take effect on conditioned run"
+        );
+
+        // RAII reset proof: immediately following unconditioned run matches baseline identically!
+        let ts_off_after = ts.recognize(&clip).unwrap();
+        assert!(!ts_off_after.used_speaker_conditioning);
+        assert_eq!(ts_off_after, ts_off_before);
+
+        // Error-path RAII reset proof: invalid conditioning returns Err and leaves session clean.
+        let bad_emb = vec![0.0_f32; 10];
+        assert!(ts
+            .recognize_with_speaker_cond(
+                &clip,
+                Some(SpeakerConditioning {
+                    owner_embedding: &bad_emb,
+                    fddt: None,
+                    fddt_steps: 0,
+                }),
+            )
+            .is_err());
+        let ts_off_after_err = ts.recognize(&clip).unwrap();
+        assert_eq!(ts_off_after_err, ts_off_before);
+    }
+
+    #[test]
+    fn fddt_slicing_aligns_multi_segment_runs_to_80ms_grid() {
+        let owner = [0.0_f32; ore::SPEAKER_DIM];
+        let mut fddt = Vec::new();
+        for t in 0..50 {
+            fddt.extend_from_slice(&[t as f32, 0.0, 0.0, 1.0]);
+        }
+        let cond = SpeakerConditioning {
+            owner_embedding: &owner,
+            fddt: Some(&fddt),
+            fddt_steps: 50,
+        };
+        let (slice, steps) = slice_fddt_for_run(cond, &(10 * 1_280..25 * 1_280));
+        assert_eq!(steps, 15);
+        assert_eq!(slice.len(), 60);
+        assert_eq!(slice[0], 10.0);
+        assert_eq!(slice[(steps - 1) * 4], 24.0);
     }
 }

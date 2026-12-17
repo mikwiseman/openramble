@@ -119,6 +119,20 @@ public actor CoreMLSpeakerDiarizer {
         )
     }
 
+    /// Runs ONE variable-length `ore_speaker.c` pass and returns row-major
+    /// `[T * 4]` 80 ms FDDT features for native `TS-FastConformer` conditioning.
+    public func voiceFDDT(
+        samples: [Float],
+        against voiceprint: [Float],
+        modelDirectory: URL
+    ) async -> [Float]? {
+        await oreSpeaker.buildFDDT(
+            samples: samples,
+            against: voiceprint,
+            modelDirectory: modelDirectory
+        )
+    }
+
     /// Computes whole-clip and max sub-window cosine similarity against an
     /// enrolled 256-dim voiceprint. Prefers one single-pass variable-length
     /// `ore_speaker.c` scan and falls back to CoreML when `weight.bin` is absent.

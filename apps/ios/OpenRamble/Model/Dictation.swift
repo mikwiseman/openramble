@@ -71,19 +71,22 @@ final class Dictation {
         let voiceEmbedding: @Sendable ([Float]) async -> [Float]?
         let voiceSimilarity: @Sendable ([Float], [Float]) async -> (whole: Float, maxSubWindow: Float)?
         let voiceScan: (@Sendable ([Float], [Float]) async -> VoiceLockSpeakerScan?)?
+        let voiceFDDT: (@Sendable ([Float], [Float]) async -> [Float]?)?
 
         init(
             isModelReady: @escaping @MainActor @Sendable () -> Bool,
             warmModel: @escaping @MainActor @Sendable () -> Void,
             voiceEmbedding: @escaping @Sendable ([Float]) async -> [Float]?,
             voiceSimilarity: @escaping @Sendable ([Float], [Float]) async -> (whole: Float, maxSubWindow: Float)?,
-            voiceScan: (@Sendable ([Float], [Float]) async -> VoiceLockSpeakerScan?)? = nil
+            voiceScan: (@Sendable ([Float], [Float]) async -> VoiceLockSpeakerScan?)? = nil,
+            voiceFDDT: (@Sendable ([Float], [Float]) async -> [Float]?)? = nil
         ) {
             self.isModelReady = isModelReady
             self.warmModel = warmModel
             self.voiceEmbedding = voiceEmbedding
             self.voiceSimilarity = voiceSimilarity
             self.voiceScan = voiceScan
+            self.voiceFDDT = voiceFDDT
         }
     }
 
@@ -383,8 +386,24 @@ final class Dictation {
         liveActivity?.listening(since: since)
         startMetering()
         Task { await writer.warmUp() }
+        let activeDeviceUID = recorder.activeInputDeviceUID
         let live = LiveWriting(
-            listen: { [writer] samples, shouldYield in try await writer.hear(samples, shouldYield: shouldYield) },
+            listen: { [weak self, writer] samples, shouldYield in
+                let speakerCond: SpeakerConditioning?
+                if writer.hasSpeakerConditioning, let self {
+                    speakerCond = await self.prepareSpeakerConditioning(
+                        samples: samples,
+                        deviceUID: activeDeviceUID
+                    )
+                } else {
+                    speakerCond = nil
+                }
+                return try await writer.hear(
+                    samples,
+                    speakerConditioning: speakerCond,
+                    shouldYield: shouldYield
+                )
+            },
             polish: polish
         )
         live.hasReader = hasReader
@@ -433,8 +452,24 @@ final class Dictation {
         liveActivity?.listening(since: since)
         startMetering()
         Task { await writer.warmUp() }
+        let activeDeviceUID = recorder.activeInputDeviceUID
         let live = LiveWriting(
-            listen: { [writer] samples, shouldYield in try await writer.hear(samples, shouldYield: shouldYield) },
+            listen: { [weak self, writer] samples, shouldYield in
+                let speakerCond: SpeakerConditioning?
+                if writer.hasSpeakerConditioning, let self {
+                    speakerCond = await self.prepareSpeakerConditioning(
+                        samples: samples,
+                        deviceUID: activeDeviceUID
+                    )
+                } else {
+                    speakerCond = nil
+                }
+                return try await writer.hear(
+                    samples,
+                    speakerConditioning: speakerCond,
+                    shouldYield: shouldYield
+                )
+            },
             polish: polish
         )
         live.hasReader = hasReader
@@ -616,6 +651,20 @@ final class Dictation {
 
         let polish = polish
         let writer = writer
+        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+        let precomputedSpeakerCond: SpeakerConditioning?
+        if heard == nil,
+           take.voiceLockSuppressed != true,
+           take.source == .microphone,
+           take.fromKeyboard != true,
+           writer.hasSpeakerConditioning {
+            precomputedSpeakerCond = await prepareSpeakerConditioning(
+                audioURL: audio,
+                deviceUID: recordedDeviceUID
+            )
+        } else {
+            precomputedSpeakerCond = nil
+        }
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
             Task { @MainActor [weak self] in
                 self?.applyProgress(update, to: id)
@@ -626,10 +675,16 @@ final class Dictation {
                 return Writer.Words(
                     text: await Task.detached { polish(heard.text, words: heard.words) }.value,
                     heard: heard.words.map(TimedWord.init),
-                    audioDuration: take.duration
+                    audioDuration: take.duration,
+                    usedSpeakerConditioning: heard.usedSpeakerConditioning
                 )
             }
-            return try await writer.write(fileURL: audio, polish: polish, onProgress: onProgress)
+            return try await writer.write(
+                fileURL: audio,
+                polish: polish,
+                speakerConditioning: precomputedSpeakerCond,
+                onProgress: onProgress
+            )
         }
         activeWrites[id] = work
 
@@ -637,11 +692,14 @@ final class Dictation {
             let words = try await work.value
             // Finish the decision before exposing a written take to the keyboard.
             guard store.take(id) != nil else { return }
-            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
             var finalText = words.text
             var finalHeard = words.heard
             var suppressed = take.voiceLockSuppressed == true
-            if !suppressed, !words.text.isEmpty, take.source == .microphone, take.fromKeyboard != true {
+            if !suppressed,
+               !words.usedSpeakerConditioning,
+               !words.text.isEmpty,
+               take.source == .microphone,
+               take.fromKeyboard != true {
                 let filterResult = await evaluateVoiceLockWords(
                     audioURL: audio,
                     words: words.heard,
@@ -910,6 +968,16 @@ final class Dictation {
 
         let polish = polish
         let writer = writer
+        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+        let precomputedSpeakerCond: SpeakerConditioning?
+        if heard == nil, writer.hasSpeakerConditioning {
+            precomputedSpeakerCond = await prepareSpeakerConditioning(
+                audioURL: partURL,
+                deviceUID: recordedDeviceUID
+            )
+        } else {
+            precomputedSpeakerCond = nil
+        }
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
             Task { @MainActor [weak self] in
                 self?.applyProgress(update, to: id)
@@ -920,10 +988,16 @@ final class Dictation {
                 return Writer.Words(
                     text: await Task.detached { polish(heard.text, words: heard.words) }.value,
                     heard: heard.words.map(TimedWord.init),
-                    audioDuration: 0
+                    audioDuration: 0,
+                    usedSpeakerConditioning: heard.usedSpeakerConditioning
                 )
             }
-            return try await writer.write(fileURL: partURL, polish: polish, onProgress: onProgress)
+            return try await writer.write(
+                fileURL: partURL,
+                polish: polish,
+                speakerConditioning: precomputedSpeakerCond,
+                onProgress: onProgress
+            )
         }
         activeWrites[id] = work
 
@@ -932,7 +1006,6 @@ final class Dictation {
             guard let current = store.take(id) else { return }
             var trimmedAdded = added.text.trimmingCharacters(in: .whitespacesAndNewlines)
             var addedHeard = added.heard
-            let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
             guard !trimmedAdded.isEmpty else {
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
@@ -940,12 +1013,17 @@ final class Dictation {
                 return
             }
 
-            let continuationFilter = await evaluateVoiceLockWords(
-                audioURL: partURL,
-                words: added.heard,
-                deviceUID: recordedDeviceUID,
-                capture: capture
-            )
+            let continuationFilter: VoiceLockWordFilterResult
+            if added.usedSpeakerConditioning {
+                continuationFilter = .passThrough(.speakerMatched)
+            } else {
+                continuationFilter = await evaluateVoiceLockWords(
+                    audioURL: partURL,
+                    words: added.heard,
+                    deviceUID: recordedDeviceUID,
+                    capture: capture
+                )
+            }
             switch continuationFilter {
             case .passThrough:
                 break
@@ -1054,6 +1132,46 @@ final class Dictation {
     }
 
     // MARK: - Voice Lock (main app only)
+
+    private func prepareSpeakerConditioning(
+        samples: [Float],
+        deviceUID: String?
+    ) async -> SpeakerConditioning? {
+        guard !samples.isEmpty,
+              voiceLockEnabled,
+              let backend = voiceLockBackend,
+              backend.isModelReady(),
+              let fddtFn = backend.voiceFDDT,
+              let profile = voiceLockProfile,
+              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
+              profile.enrolledDeviceUID == deviceUID else {
+            return nil
+        }
+        let embedding = profile.embedding
+        guard let fddt = await fddtFn(samples, embedding) else { return nil }
+        return SpeakerConditioning(ownerEmbedding: embedding, fddt: fddt)
+    }
+
+    private func prepareSpeakerConditioning(
+        audioURL: URL,
+        deviceUID: String?
+    ) async -> SpeakerConditioning? {
+        guard voiceLockEnabled,
+              let backend = voiceLockBackend,
+              backend.isModelReady(),
+              backend.voiceFDDT != nil,
+              let profile = voiceLockProfile,
+              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
+              profile.enrolledDeviceUID == deviceUID else {
+            return nil
+        }
+        guard let samples = try? await Task.detached(priority: .userInitiated) {
+            try AudioFileReader().samples(from: audioURL)
+        }.value, !samples.isEmpty else {
+            return nil
+        }
+        return await prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
+    }
 
     private func evaluateVoiceLockWords(
         audioURL: URL, words: [TimedWord], deviceUID: String?, capture: UInt64?

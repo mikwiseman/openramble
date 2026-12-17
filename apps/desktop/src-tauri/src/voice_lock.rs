@@ -198,6 +198,16 @@ impl VoiceEmbedder for OreSpeakerEmbedder {
         })
     }
 
+    fn build_fddt(&self, samples: &[f32], voiceprint: &[f32]) -> Option<(Vec<f32>, usize)> {
+        if samples.is_empty() || voiceprint.len() != EMBEDDING_DIMENSION {
+            return None;
+        }
+        let target = l2_normalize(voiceprint)?;
+        let embedder = self.load_embedder()?;
+        let built = embedder.build_fddt(samples, Some(&target)).ok()?;
+        Some((built.features, built.steps))
+    }
+
     fn similarity(&self, samples: &[f32], voiceprint: &[f32]) -> Option<VoiceSimilarity> {
         let scanned = self.scan(samples, voiceprint)?;
         let max_sub = scanned
@@ -297,6 +307,15 @@ impl VoiceLockProfileStore {
             Err(err) => Err(err),
         }
     }
+}
+
+/// Precomputed owner embedding + 80 ms FDDT features ready to hand directly
+/// to a native `TS-FastConformer` GGUF model before `ore_run`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreparedSpeakerConditioning {
+    pub owner_embedding: Vec<f32>,
+    pub fddt: Vec<f32>,
+    pub steps: usize,
 }
 
 /// Serializable status snapshot sent to the desktop Settings window.
@@ -439,6 +458,42 @@ impl VoiceLockService {
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
         self.filter_words_internal(samples_16k, words, active_device_uid, true)
+    }
+
+    /// Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
+    /// 80 ms `[T][4]` FDDT features) when Voice Profile is enabled, the
+    /// voiceprint is ready for `active_device_uid`, and speaker weights are
+    /// available. Returns `None` with zero work when disabled, unenrolled, or
+    /// after a microphone switch so normal enrollment / fail-open applies.
+    pub fn prepare_speaker_conditioning(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+    ) -> Option<PreparedSpeakerConditioning> {
+        if samples_16k.is_empty() {
+            return None;
+        }
+        let (enabled, profile) = {
+            let state = self.state();
+            (state.enabled, state.profile.clone())
+        };
+        if !enabled {
+            return None;
+        }
+        let profile = profile?;
+        if !profile.is_ready_with(self.gate.required_enrolled_seconds)
+            || profile.enrolled_device_uid.as_deref() != active_device_uid
+            || !self.embedder.is_available()
+        {
+            return None;
+        }
+        let owner_embedding = l2_normalize(&profile.embedding)?;
+        let (fddt, steps) = self.embedder.build_fddt(samples_16k, &owner_embedding)?;
+        Some(PreparedSpeakerConditioning {
+            owner_embedding,
+            fddt,
+            steps,
+        })
     }
 
     /// Deterministic synchronous variant for unit/integration tests.
@@ -969,6 +1024,71 @@ mod tests {
         assert!(!status.has_profile);
         assert!(!status.profile_ready);
         assert!(!root.join(PROFILE_FILENAME).exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn prepare_speaker_conditioning_requires_enabled_ready_profile_and_matching_mic() {
+        struct FddtEmbedder;
+        impl VoiceEmbedder for FddtEmbedder {
+            fn is_available(&self) -> bool {
+                true
+            }
+            fn embed(&self, _samples: &[f32]) -> Option<Vec<f32>> {
+                let mut v = vec![0.0_f32; EMBEDDING_DIMENSION];
+                v[0] = 1.0;
+                Some(v)
+            }
+            fn build_fddt(
+                &self,
+                samples: &[f32],
+                _voiceprint: &[f32],
+            ) -> Option<(Vec<f32>, usize)> {
+                let steps = (samples.len() / 1_280).max(1);
+                Some((vec![0.8_f32, 0.8, 0.0, 1.0].repeat(steps), steps))
+            }
+        }
+
+        let root = unique_temp_dir("ts-cond");
+        let service = VoiceLockService::with_embedder(&root, Arc::new(FddtEmbedder));
+        let clip = voiced_signal(4.2, 0.20, 150.0);
+
+        // Disabled -> None.
+        assert!(service
+            .prepare_speaker_conditioning(&clip, Some("mic-A"))
+            .is_none());
+
+        // Enabled but unenrolled -> None.
+        service.set_enabled(true).unwrap();
+        assert!(service
+            .prepare_speaker_conditioning(&clip, Some("mic-A"))
+            .is_none());
+
+        // Enroll to ready (>= 12 s).
+        for _ in 0..3 {
+            service.evaluate_take_sync(&clip, Some("mic-A"));
+        }
+        assert!(service.status().profile_ready);
+
+        // Ready + matching mic -> Some(emb256 + FDDT).
+        let prepared = service
+            .prepare_speaker_conditioning(&clip, Some("mic-A"))
+            .expect("ready profile on enrolled mic yields speaker conditioning");
+        assert_eq!(prepared.owner_embedding.len(), EMBEDDING_DIMENSION);
+        assert!(prepared.steps > 0);
+        assert_eq!(prepared.fddt.len(), prepared.steps * 4);
+
+        // Different mic -> None (fails open so re-adaptation triggers).
+        assert!(service
+            .prepare_speaker_conditioning(&clip, Some("mic-B"))
+            .is_none());
+
+        // Turning off immediately clears conditioning.
+        service.set_enabled(false).unwrap();
+        assert!(service
+            .prepare_speaker_conditioning(&clip, Some("mic-A"))
+            .is_none());
 
         let _ = std::fs::remove_dir_all(&root);
     }

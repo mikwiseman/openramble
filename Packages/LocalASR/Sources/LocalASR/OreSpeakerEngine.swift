@@ -2,6 +2,46 @@ import DictationCore
 import Foundation
 import ORE
 
+/// Target-Speaker FastConformer conditioning inputs (enrolled 256-d owner
+/// embedding + row-major `[steps * 4]` 80 ms FDDT features) for one take.
+public struct SpeakerConditioning: Sendable, Equatable {
+    public let ownerEmbedding: [Float]
+    public let fddt: [Float]
+    public let steps: Int
+
+    public init?(ownerEmbedding: [Float], fddt: [Float] = []) {
+        guard ownerEmbedding.count == Int(ORE_SPEAKER_DIM),
+              ownerEmbedding.allSatisfy(\.isFinite),
+              fddt.count.isMultiple(of: Int(ORE_SPEAKER_FDDT_DIM)),
+              fddt.allSatisfy(\.isFinite) else {
+            return nil
+        }
+        self.ownerEmbedding = ownerEmbedding
+        self.fddt = fddt
+        self.steps = fddt.count / Int(ORE_SPEAKER_FDDT_DIM)
+    }
+
+    private init(validatedEmbedding: [Float], fddt: [Float], steps: Int) {
+        self.ownerEmbedding = validatedEmbedding
+        self.fddt = fddt
+        self.steps = steps
+    }
+
+    /// Slices the 80 ms (`1280`-sample) FDDT rows covering sample range
+    /// `[startSample, endSample)` of the full recording.
+    public func sliced(startSample: Int, endSample: Int) -> SpeakerConditioning {
+        guard steps > 0, endSample > startSample else {
+            return SpeakerConditioning(validatedEmbedding: ownerEmbedding, fddt: [], steps: 0)
+        }
+        let step = Int(ORE_SPEAKER_STEP_SAMPLES)
+        let dim = Int(ORE_SPEAKER_FDDT_DIM)
+        let t0 = max(0, min(steps - 1, startSample / step))
+        let t1 = max(t0 + 1, min(steps, (endSample + step - 1) / step))
+        let slice = Array(fddt[(t0 * dim)..<(t1 * dim)])
+        return SpeakerConditioning(validatedEmbedding: ownerEmbedding, fddt: slice, steps: t1 - t0)
+    }
+}
+
 /// Native C11 variable-length WeSpeaker ResNet34-LM speaker embedder and dense
 /// scanner backed by `engine/src/ore_speaker.c`.
 ///
@@ -26,6 +66,7 @@ public actor OreSpeakerEngine {
     public static let expectedWeightBytes = Int(ORE_SPEAKER_WEIGHT_BYTES)
     public static let embeddingDimension = Int(ORE_SPEAKER_DIM)
     public static let minimumSamples = Int(ORE_SPEAKER_MIN_SAMPLES)
+    public static let fddtDimension = Int(ORE_SPEAKER_FDDT_DIM)
 
     private var loadedHandle: Handle?
     private var loadedPath: String?
@@ -137,6 +178,60 @@ public actor OreSpeakerEngine {
         let steps = Array(curve.prefix(count))
         guard steps.allSatisfy(\.isFinite) else { return nil }
         return VoiceLockSpeakerScan(wholeSimilarity: wholeSim, stepSimilarities: steps)
+    }
+
+    /// Runs ONE variable-length ResNet34 pass (2.0 s sliding-window CMVN) and
+    /// computes row-major `[T * 4]` 80 ms FDDT features (`[sim_short, sim_long,
+    /// rel_energy, voiced]`) for native `TS-FastConformer` conditioning.
+    public func buildFDDT(
+        samples: [Float],
+        against voiceprint: [Float],
+        modelDirectory: URL
+    ) -> [Float]? {
+        guard !samples.isEmpty,
+              samples.count <= Int(ORE_SPEAKER_MAX_SAMPLES),
+              voiceprint.count == Self.embeddingDimension,
+              let target = SpeakerClustering.l2Normalize(voiceprint),
+              let handle = ensureHandle(modelDirectory: modelDirectory) else {
+            return nil
+        }
+
+        var maxSteps = max(16, samples.count / Int(ORE_SPEAKER_STEP_SAMPLES) + 8)
+        var buffer = [Float](repeating: 0, count: maxSteps * Self.fddtDimension)
+        var actualSteps: Int32 = 0
+
+        func runBuild(dst: inout [Float], cap: Int) -> ore_status {
+            samples.withUnsafeBufferPointer { pcm in
+                guard let pcmBase = pcm.baseAddress else { return ORE_ERR_INVALID }
+                return target.withUnsafeBufferPointer { owner in
+                    guard let ownerBase = owner.baseAddress else { return ORE_ERR_INVALID }
+                    return dst.withUnsafeMutableBufferPointer { out in
+                        guard let outBase = out.baseAddress else { return ORE_ERR_INVALID }
+                        return ore_speaker_build_fddt(
+                            handle.pointer,
+                            pcmBase,
+                            Int32(samples.count),
+                            ownerBase,
+                            outBase,
+                            Int32(cap),
+                            &actualSteps
+                        )
+                    }
+                }
+            }
+        }
+
+        var rc = runBuild(dst: &buffer, cap: maxSteps)
+        if rc == ORE_OK, Int(actualSteps) > maxSteps {
+            maxSteps = Int(actualSteps)
+            buffer = [Float](repeating: 0, count: maxSteps * Self.fddtDimension)
+            rc = runBuild(dst: &buffer, cap: maxSteps)
+        }
+        guard rc == ORE_OK, actualSteps >= 0 else { return nil }
+        let count = min(Int(actualSteps), maxSteps) * Self.fddtDimension
+        let result = Array(buffer.prefix(count))
+        guard result.allSatisfy(\.isFinite) else { return nil }
+        return result
     }
 
     private func ensureHandle(modelDirectory: URL) -> Handle? {

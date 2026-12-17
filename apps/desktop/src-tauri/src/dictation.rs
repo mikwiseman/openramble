@@ -12,7 +12,7 @@ use crate::take::{Ending, KeyJob, Waiting};
 use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockWordFilterResult};
-use ramble_engine::{Engine, Recognized};
+use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
@@ -462,13 +462,20 @@ impl Dictation {
         let engine_dir = self.active_engine_directory();
         let engine_ref = Arc::clone(&self.engine);
         let vocab_ref = Arc::clone(&self.vocabulary);
+        let voice_lock_ref = Arc::clone(&self.voice_lock);
         let mut started_stream: Option<StreamedTake> = None;
 
-        match Capture::start_streaming(|sample_rate| {
+        match Capture::start_streaming(|sample_rate, device_uid| {
             let (stream, sink) = StreamedTake::start(move |segment| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                Self::recognize_slot(&engine_ref, &vocab_ref, &engine_dir, &resampled)
+                Self::recognize_slot(
+                    &engine_ref,
+                    &vocab_ref,
+                    &engine_dir,
+                    &resampled,
+                    Some((&voice_lock_ref, device_uid.as_deref())),
+                )
             });
             started_stream = Some(stream);
             sink
@@ -564,7 +571,7 @@ impl Dictation {
             let outcome = stream.finish();
             finish_streamed(outcome, &raw_samples, rate, |tail| {
                 let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                self.recognize(&resampled)
+                self.recognize_for_dictation(&resampled, device_uid.as_deref())
             })
             .ok()
             .flatten()
@@ -576,11 +583,12 @@ impl Dictation {
         };
         let (recognized, used_streamed) = match streamed_recognized {
             Some(recognized) => (recognized, true),
-            None => match self.recognize(&samples) {
+            None => match self.recognize_for_dictation(&samples, device_uid.as_deref()) {
                 Ok(recognized) => (recognized, false),
                 Err(error) => return self.failed(error),
             },
         };
+        let used_speaker_conditioning = recognized.used_speaker_conditioning;
         let timed_words: Vec<TimedWordSpan> = recognized
             .words
             .into_iter()
@@ -594,58 +602,64 @@ impl Dictation {
             recognized.text,
             timed_words,
             !used_streamed,
+            used_speaker_conditioning,
             &samples,
             device_uid.as_deref(),
             truncated,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn process_and_deliver_recognized(
         &self,
         raw_text: String,
         timed_words: Vec<TimedWordSpan>,
         allow_acoustic_rescore: bool,
+        used_speaker_conditioning: bool,
         samples: &[f32],
         device_uid: Option<&str>,
         truncated: bool,
     ) -> Outcome {
-        // Single-pass variable-length Viterbi speaker filter on timed words.
-        // Byte-identical pass-through when disabled, unenrolled, blank, or all kept.
-        let (effective_text, effective_words, suppressed_all) = if raw_text.trim().is_empty() {
-            (raw_text, timed_words, false)
-        } else {
-            let viterbi_words: Vec<TimedWord> = timed_words
-                .iter()
-                .map(|w| TimedWord {
-                    start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
-                    end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
-                })
-                .collect();
-            let filter_result = self
-                .voice_lock
-                .filter_words(samples, &viterbi_words, device_uid);
-            match filter_result {
-                VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
-                VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
-                VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
-                    let kept_words: Vec<TimedWordSpan> = kept_indices
-                        .into_iter()
-                        .filter_map(|i| timed_words.get(i).cloned())
-                        .collect();
-                    let kept_text = kept_words
-                        .iter()
-                        .map(|w| w.text.trim())
-                        .filter(|t| !t.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    if kept_text.is_empty() {
-                        (raw_text, timed_words, true)
-                    } else {
-                        (kept_text, kept_words, false)
+        // When native TS-FastConformer in-encoder conditioning already ran on
+        // this take, bypass post-hoc Viterbi word deletion so real-room owner
+        // speech is preserved intact. Legacy v3/v4 models keep post-hoc Voice
+        // Lock verbatim (and unenrolled v5 takes still enroll here).
+        let (effective_text, effective_words, suppressed_all) =
+            if used_speaker_conditioning || raw_text.trim().is_empty() {
+                (raw_text, timed_words, false)
+            } else {
+                let viterbi_words: Vec<TimedWord> = timed_words
+                    .iter()
+                    .map(|w| TimedWord {
+                        start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
+                        end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
+                    })
+                    .collect();
+                let filter_result =
+                    self.voice_lock
+                        .filter_words(samples, &viterbi_words, device_uid);
+                match filter_result {
+                    VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
+                    VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
+                    VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
+                        let kept_words: Vec<TimedWordSpan> = kept_indices
+                            .into_iter()
+                            .filter_map(|i| timed_words.get(i).cloned())
+                            .collect();
+                        let kept_text = kept_words
+                            .iter()
+                            .map(|w| w.text.trim())
+                            .filter(|t| !t.is_empty())
+                            .collect::<Vec<_>>()
+                            .join(" ");
+                        if kept_text.is_empty() {
+                            (raw_text, timed_words, true)
+                        } else {
+                            (kept_text, kept_words, false)
+                        }
                     }
                 }
-            }
-        };
+            };
 
         let pipeline = self
             .pipeline
@@ -895,6 +909,7 @@ impl Dictation {
         vocabulary: &Mutex<Vec<String>>,
         directory: &Path,
         samples: &[f32],
+        voice_lock: Option<(&VoiceLockService, Option<&str>)>,
     ) -> Result<Recognized, String> {
         let vocab = vocabulary
             .lock()
@@ -918,16 +933,41 @@ impl Dictation {
         } else if let Some((_, loaded)) = slot.as_ref() {
             let _ = loaded.set_vocabulary(&vocab);
         }
-        slot.as_ref()
-            .expect("just loaded")
-            .1
-            .recognize(samples)
+        let loaded = &slot.as_ref().expect("just loaded").1;
+        let prepared_cond = if loaded.has_speaker_cond() {
+            voice_lock
+                .and_then(|(vl, device_uid)| vl.prepare_speaker_conditioning(samples, device_uid))
+        } else {
+            None
+        };
+        let cond = prepared_cond.as_ref().map(|p| SpeakerConditioning {
+            owner_embedding: &p.owner_embedding,
+            fddt: (!p.fddt.is_empty()).then_some(p.fddt.as_slice()),
+            fddt_steps: p.steps,
+        });
+        loaded
+            .recognize_with_speaker_cond(samples, cond)
             .map_err(|error| error.to_string())
     }
 
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
         let directory = self.active_engine_directory();
-        Self::recognize_slot(&self.engine, &self.vocabulary, &directory, samples)
+        Self::recognize_slot(&self.engine, &self.vocabulary, &directory, samples, None)
+    }
+
+    fn recognize_for_dictation(
+        &self,
+        samples: &[f32],
+        device_uid: Option<&str>,
+    ) -> Result<Recognized, String> {
+        let directory = self.active_engine_directory();
+        Self::recognize_slot(
+            &self.engine,
+            &self.vocabulary,
+            &directory,
+            samples,
+            Some((&self.voice_lock, device_uid)),
+        )
     }
 
     fn score_span(&self, text: &str, start_ms: i64, end_ms: i64) -> Option<f32> {
@@ -1411,6 +1451,52 @@ mod tests {
             false,
         );
         assert_eq!(kept, Outcome::Inserted);
+
+        // When in-encoder TS-FastConformer conditioning already ran
+        // (`used_speaker_conditioning == true`), post-hoc Voice Lock deletion
+        // MUST be bypassed even if the post-hoc embedder would score low.
+        let mut conditioned_dictation = dictation_keeping_history_in(root.join("History2"), &root);
+        conditioned_dictation.voice_lock = Arc::clone(&voice_lock);
+        conditioned_dictation.delivery = typing(pastes);
+        let bypassed = conditioned_dictation.process_and_deliver_recognized(
+            "Ship the release.".into(),
+            vec![TimedWordSpan {
+                text: "Ship".into(),
+                start_ms: 0,
+                end_ms: 500,
+            }],
+            false,
+            true,
+            &stranger_audio,
+            Some("mic-A"),
+            false,
+        );
+        assert_eq!(bypassed, Outcome::Inserted);
+
+        // Without in-encoder conditioning (`used_speaker_conditioning == false`),
+        // legacy post-hoc Voice Lock still suppresses the stranger take.
+        let mut unconditioned_dictation =
+            dictation_keeping_history_in(root.join("History3"), &root);
+        unconditioned_dictation.voice_lock = Arc::clone(&voice_lock);
+        unconditioned_dictation.delivery = Delivery {
+            paste: must_not_paste,
+            copy: must_not_paste,
+            types_for_you: true,
+        };
+        let suppressed = unconditioned_dictation.process_and_deliver_recognized(
+            "Can I get a latte?".into(),
+            vec![TimedWordSpan {
+                text: "latte".into(),
+                start_ms: 0,
+                end_ms: 500,
+            }],
+            false,
+            false,
+            &stranger_audio,
+            Some("mic-A"),
+            false,
+        );
+        assert_eq!(suppressed, Outcome::VoiceLocked);
 
         let _ = std::fs::remove_dir_all(&root);
     }

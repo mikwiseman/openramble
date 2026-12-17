@@ -31,6 +31,7 @@ data class RecognizeResult(
     val melMs: Double = 0.0,
     val encodeMs: Double = 0.0,
     val decodeMs: Double = 0.0,
+    val usedSpeakerConditioning: Boolean = false,
     val error: String? = null,
 )
 
@@ -97,7 +98,14 @@ object NativeBridge {
     external fun nativeSetVocabulary(handle: Long, terms: Array<String>)
     external fun nativeSetActiveThreads(handle: Long, threads: Int)
     external fun nativeTrim(handle: Long)
+    external fun nativeHasSpeakerCond(handle: Long): Boolean
     external fun nativeRecognize(handle: Long, samples: FloatArray): String
+    external fun nativeRecognizeWithSpeakerCond(
+        handle: Long,
+        samples: FloatArray,
+        ownerEmbedding: FloatArray,
+        fddt: FloatArray,
+    ): String
     external fun nativeProcessText(rawText: String, configJson: String): String
     external fun nativeSegmenterCreate(sampleRate: Int): Long
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
@@ -108,6 +116,7 @@ object NativeBridge {
     external fun nativeSpeakerClose(handle: Long)
     external fun nativeSpeakerEmbed(handle: Long, samples: FloatArray): FloatArray?
     external fun nativeSpeakerScan(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
+    external fun nativeSpeakerBuildFddt(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -189,6 +198,10 @@ class SpeechEngine {
     var lastKernels: String = ""
         private set
 
+    @Volatile
+    var hasSpeakerCond: Boolean = false
+        private set
+
     val isReady: Boolean
         get() = handle != 0L
 
@@ -200,6 +213,7 @@ class SpeechEngine {
                 NativeBridge.nativeClose(handle)
                 handle = 0L
                 openedPath = null
+                hasSpeakerCond = false
             }
             NativeBridge.ensureLoaded()
             lastKernels = NativeBridge.nativeProcessorKernels()
@@ -209,6 +223,7 @@ class SpeechEngine {
             }
             handle = newHandle
             openedPath = path
+            hasSpeakerCond = NativeBridge.nativeHasSpeakerCond(newHandle)
         }
     }
 
@@ -246,14 +261,29 @@ class SpeechEngine {
         }
     }
 
-    suspend fun recognize(samples: FloatArray): RecognizeResult = withContext(Dispatchers.Default) {
+    suspend fun recognize(
+        samples: FloatArray,
+        ownerEmbedding: FloatArray? = null,
+        fddt: FloatArray? = null,
+    ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
             if (h == 0L) {
                 return@withLock RecognizeResult(status = "error", error = "The voice model is not open.")
             }
             NativeBridge.nativeClearAbort(h)
-            val raw = NativeBridge.nativeRecognize(h, samples)
+            val raw = if (hasSpeakerCond && ownerEmbedding != null &&
+                ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
+            ) {
+                NativeBridge.nativeRecognizeWithSpeakerCond(
+                    h,
+                    samples,
+                    ownerEmbedding,
+                    fddt ?: FloatArray(0),
+                )
+            } else {
+                NativeBridge.nativeRecognize(h, samples)
+            }
             val parsed = NativeBridge.decodeRecognizeResult(raw)
             if (parsed.kernels.isNotEmpty()) {
                 lastKernels = parsed.kernels
@@ -272,6 +302,7 @@ class SpeechEngine {
             if (current != 0L) {
                 handle = 0L
                 openedPath = null
+                hasSpeakerCond = false
                 NativeBridge.nativeClose(current)
             }
         }
@@ -353,6 +384,20 @@ class NativeSpeakerEmbedder(
             val steps = packed.copyOfRange(1, packed.size)
             if (!steps.all { it.isFinite() }) return@synchronized null
             VoiceSpeakerScan(wholeSimilarity = packed[0], stepSimilarities = steps)
+        }
+    }
+
+    override fun buildFddt(samples: FloatArray, voiceprint: FloatArray): FloatArray? {
+        if (samples.isEmpty() || voiceprint.size != VoiceLockGate.EMBEDDING_DIMENSION) {
+            return null
+        }
+        val target = VoiceLockMath.l2Normalize(voiceprint) ?: return null
+        return synchronized(lock) {
+            val h = ensureOpenLocked() ?: return@synchronized null
+            val raw = runCatching { NativeBridge.nativeSpeakerBuildFddt(h, samples, target) }.getOrNull()
+                ?: return@synchronized null
+            if (raw.size % 4 != 0 || !raw.all { it.isFinite() }) return@synchronized null
+            raw
         }
     }
 

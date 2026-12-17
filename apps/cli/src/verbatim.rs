@@ -36,6 +36,7 @@ pub fn clean(heard: &Recognized) -> Recognized {
             text: cleaned,
             words,
             truncated: heard.truncated,
+            used_speaker_conditioning: heard.used_speaker_conditioning,
         },
         None => heard.clone(),
     }
@@ -89,6 +90,7 @@ mod tests {
             text: text.into(),
             words,
             truncated: false,
+            used_speaker_conditioning: false,
         }
     }
 

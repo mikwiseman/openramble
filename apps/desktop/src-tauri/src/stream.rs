@@ -22,6 +22,8 @@ pub enum StreamOutcome {
         texts: Vec<String>,
         words: Vec<Vec<Word>>,
         sample_counts: Vec<usize>,
+        /// Per-segment record of whether native in-encoder speaker conditioning ran.
+        conditioned: Vec<bool>,
     },
     /// At least one segment failed or the take was cancelled; fall back to
     /// whole-take recognition instead of trusting partial output.
@@ -55,6 +57,7 @@ impl StreamedTake {
                 let mut texts = Vec::new();
                 let mut words = Vec::new();
                 let mut sample_counts = Vec::new();
+                let mut conditioned = Vec::new();
                 while let Ok(segment) = rx.recv() {
                     if worker_cancelled.load(Ordering::Relaxed) {
                         return StreamOutcome::Failed("cancelled".into());
@@ -68,6 +71,7 @@ impl StreamedTake {
                             texts.push(recognized.text.trim().to_string());
                             words.push(recognized.words);
                             sample_counts.push(count);
+                            conditioned.push(recognized.used_speaker_conditioning);
                         }
                         Err(err) => {
                             return StreamOutcome::Failed(err);
@@ -81,6 +85,7 @@ impl StreamedTake {
                     texts,
                     words,
                     sample_counts,
+                    conditioned,
                 }
             })
             .expect("spawn stream worker thread");
@@ -115,6 +120,7 @@ impl StreamedTake {
                 texts: Vec::new(),
                 words: Vec::new(),
                 sample_counts: Vec::new(),
+                conditioned: Vec::new(),
             },
         }
     }
@@ -150,12 +156,13 @@ pub fn finish_streamed<F>(
 where
     F: FnOnce(&[f32]) -> Result<Recognized, String>,
 {
-    let (texts, segment_words, sample_counts) = match outcome {
+    let (texts, segment_words, sample_counts, segment_conditioned) = match outcome {
         StreamOutcome::Recognized {
             texts,
             words,
             sample_counts,
-        } => (texts, words, sample_counts),
+            conditioned,
+        } => (texts, words, sample_counts, conditioned),
         StreamOutcome::Failed(err) => return Err(err),
     };
 
@@ -175,6 +182,9 @@ where
 
     let mut pieces: Vec<String> = Vec::with_capacity(kept + 1);
     let mut all_words: Vec<Word> = Vec::new();
+    let mut all_conditioned = segment_conditioned.len() == sample_counts.len()
+        && segment_conditioned.iter().take(kept).all(|&c| c);
+    let mut has_any_part = kept > 0;
     let mut offset_samples = 0usize;
     for ((seg_text, seg_words), count) in texts
         .into_iter()
@@ -195,6 +205,12 @@ where
     let tail = &full_samples[tail_start..];
     if !tail.is_empty() {
         let tail_recognized = recognize_tail(tail)?;
+        all_conditioned = if has_any_part {
+            all_conditioned && tail_recognized.used_speaker_conditioning
+        } else {
+            tail_recognized.used_speaker_conditioning
+        };
+        has_any_part = true;
         let tail_offset_ms = samples_to_ms(tail_start, sample_rate);
         pieces.push(tail_recognized.text);
         all_words.extend(tail_recognized.words.into_iter().map(|w| Word {
@@ -214,6 +230,7 @@ where
         text: joined,
         words: all_words,
         truncated: false,
+        used_speaker_conditioning: has_any_part && all_conditioned,
     }))
 }
 
@@ -233,6 +250,7 @@ mod tests {
                 end_ms,
             }],
             truncated: false,
+            used_speaker_conditioning: false,
         }
     }
 
@@ -296,6 +314,7 @@ mod tests {
                 end_ms: 400,
             }]],
             sample_counts: vec![seg1],
+            conditioned: vec![false],
         };
         let mut tail_len = 0usize;
         let recognized = finish_streamed(outcome, &full, rate, |tail| {

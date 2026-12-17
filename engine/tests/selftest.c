@@ -1477,10 +1477,8 @@ static int write_synthetic_ts_gguf(const char * path, int use_bias, int nonzero_
     ts_gguf_tensor ts[256];
     int            nt = 0;
 
-    float ones_d[D], ones_dff[DFF], ones_2d[2 * D], ones_sc[SC];
+    float ones_d[D], ones_sc[SC];
     for (int i = 0; i < D; ++i) ones_d[i] = 1.0f;
-    for (int i = 0; i < DFF; ++i) ones_dff[i] = 1.0f;
-    for (int i = 0; i < 2 * D; ++i) ones_2d[i] = 1.0f;
     for (int i = 0; i < SC; ++i) ones_sc[i] = 1.0f;
 
     float c0w[3 * 3 * 1 * SC], pre_w[(SC * (NMEL / 8)) * D], pre_b[D];
@@ -1685,6 +1683,8 @@ static void test_ts_fastconformer(const char * scratch) {
     float enc_legacy[64 * D];
     int   T_leg = 0;
     if (m_leg) {
+        CHECK(ore_model_has_speaker_cond(NULL) == 0 && ore_model_has_speaker_cond(m_leg) == 0,
+              "ts: legacy model must report ore_model_has_speaker_cond == 0");
         CHECK(m_leg->enc_use_bias == 0 && m_leg->ts_has_film == 0 && m_leg->ts_has_fddt == 0,
               "ts: legacy flags unexpectedly set");
         ore_session * s = ore_session_open_kernels(m_leg, 1, "generic");
@@ -1753,6 +1753,8 @@ static void test_ts_fastconformer(const char * scratch) {
               m_ts->blocks[1].has_spk_film == 1 && m_ts->blocks[1].has_spk_fddt == 0,
           "ts: open ts-cond gguf metadata/layers mismatch (%s)", err ? err : "");
     if (m_ts) {
+        CHECK(ore_model_has_speaker_cond(m_ts) == 1,
+              "ts: TS-FastConformer model must report ore_model_has_speaker_cond == 1");
         ore_session * s = ore_session_open_kernels(m_ts, 2, "generic");
         const float * enc = NULL;
         int           T   = 0;

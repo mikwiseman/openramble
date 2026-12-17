@@ -71,6 +71,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// Each segment's word timings, on the segment's own clock. Aligned with
     /// `texts`.
     private var words: [[ASRResult.Word]] = []
+    private var conditioned: [Bool] = []
     private var sampleCounts: [Int] = []
     /// Engine seconds spent on the segments recognized so far.
     private var processing: TimeInterval = 0
@@ -127,13 +128,23 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
                 guard !self.isAbandoned else { return }
                 if reuseSpec, let result = specResult {
                     let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    self.append(text, words: result.words, processing: result.processingDuration)
+                    self.append(
+                        text,
+                        words: result.words,
+                        processing: result.processingDuration,
+                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                    )
                     return
                 }
                 do {
                     let result = try await transcribe(samples)
                     let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    self.append(text, words: result.words, processing: result.processingDuration)
+                    self.append(
+                        text,
+                        words: result.words,
+                        processing: result.processingDuration,
+                        usedSpeakerConditioning: result.usedSpeakerConditioning
+                    )
                 } catch {
                     self.recordFailure(error)
                 }
@@ -222,7 +233,12 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
 
     private var isAbandoned: Bool { lock.withLock { failure != nil || cancelled } }
 
-    private func append(_ text: String, words segmentWords: [ASRResult.Word], processing seconds: TimeInterval) {
+    private func append(
+        _ text: String,
+        words segmentWords: [ASRResult.Word],
+        processing seconds: TimeInterval,
+        usedSpeakerConditioning: Bool
+    ) {
         let joined: String? = lock.withLock {
             guard failure == nil, !cancelled else { return nil }
             processing += seconds
@@ -233,6 +249,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             // The blanks are filtered where the pieces are joined.
             texts.append(text)
             words.append(segmentWords)
+            conditioned.append(usedSpeakerConditioning)
             guard !text.isEmpty else { return nil }
             let combined = texts.filter { !$0.isEmpty }.joined(separator: " ")
             return combined.isEmpty ? nil : combined
@@ -254,6 +271,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             cancelled = true
             texts.removeAll()
             words.removeAll()
+            conditioned.removeAll()
             let currentSpec = speculative
             speculative = nil
             resolvedSpeculative = nil
@@ -314,6 +332,10 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
     /// Word timings of the recognized segments, each on its segment's own
     /// clock, aligned with the texts `finish()` returns.
     public var recognizedWords: [[ASRResult.Word]] { lock.withLock { words } }
+
+    /// Whether each recognized segment used native in-encoder speaker
+    /// conditioning, aligned with the texts `finish()` returns.
+    public var recognizedConditioned: [Bool] { lock.withLock { conditioned } }
 
     /// Sample counts of the segments handed over, in order.
     ///

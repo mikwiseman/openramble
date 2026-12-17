@@ -161,6 +161,8 @@ interface VoiceEmbedder {
 
     fun scan(samples: FloatArray, voiceprint: FloatArray): VoiceSpeakerScan? = null
 
+    fun buildFddt(samples: FloatArray, voiceprint: FloatArray): FloatArray? = null
+
     fun similarity(samples: FloatArray, voiceprint: FloatArray): VoiceSimilarity? {
         if (!isAvailable ||
             samples.size < VoiceLockGate.MINIMUM_VOICE_EMBEDDING_SAMPLES ||
@@ -915,6 +917,29 @@ class VoiceLockController(
             activeDeviceUID = activeDeviceUID,
             profile = ready.profile,
         )
+    }
+
+    /**
+     * Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
+     * row-major `[T * 4]` 80 ms FDDT features) when Voice Lock is enabled, the
+     * profile is ready on `activeDeviceUID`, and speaker weights are available.
+     * Returns `null` with zero work when disabled, unenrolled, or on a new mic.
+     */
+    fun prepareSpeakerConditioning(
+        enabled: Boolean,
+        samples16k: FloatArray,
+        activeDeviceUID: String?,
+    ): Pair<FloatArray, FloatArray>? {
+        if (!enabled || samples16k.isEmpty() || !embedder.isAvailable) return null
+        val currentProfile = synchronized(lock) { _profile.value } ?: return null
+        if (!currentProfile.isReady(gate.requiredEnrolledSeconds) ||
+            currentProfile.enrolledDeviceUID != activeDeviceUID
+        ) {
+            return null
+        }
+        val voiceprint = VoiceLockMath.l2Normalize(currentProfile.embedding.toFloatArray()) ?: return null
+        val fddt = embedder.buildFddt(samples16k, voiceprint) ?: return null
+        return voiceprint to fddt
     }
 
     /**

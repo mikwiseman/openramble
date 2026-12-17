@@ -58,6 +58,10 @@ public actor OreAdapter: BatchASREngineAdapting {
             lock.withLock { activeEngine }
         }
 
+        func hasSpeakerConditioning() -> Bool {
+            lock.withLock { activeEngine?.hasSpeakerConditioning ?? false }
+        }
+
         func setGPUEnabled(_ enabled: Bool) {
             lock.withLock {
                 gpuEnabled = enabled
@@ -99,6 +103,7 @@ public actor OreAdapter: BatchASREngineAdapting {
         let model: OpaquePointer
         let session: OpaquePointer
         let control: SessionControl
+        let hasSpeakerConditioning: Bool
         /// One run at a time, on a thread of this engine's own and never on
         /// Swift's cooperative pool, for the reasons `TranscribeCppAdapter`
         /// gives.
@@ -114,6 +119,7 @@ public actor OreAdapter: BatchASREngineAdapting {
             self.model = model
             self.session = session
             self.control = control
+            self.hasSpeakerConditioning = ore_model_has_speaker_cond(model) != 0
             control.attach(self)
         }
 
@@ -219,6 +225,16 @@ public actor OreAdapter: BatchASREngineAdapting {
     }
 
     public var isLoaded: Bool { engine != nil }
+
+    /// Whether the loaded model carries native `TS-FastConformer` speaker
+    /// conditioning weights (global 256-d owner FiLM and/or 80 ms FDDT).
+    public var hasSpeakerConditioning: Bool { engine?.hasSpeakerConditioning ?? false }
+
+    /// Lock-safe nonisolated check for whether the currently loaded model
+    /// supports native `TS-FastConformer` conditioning.
+    public nonisolated var hasSpeakerConditioningImmediately: Bool {
+        control.hasSpeakerConditioning()
+    }
 
     /// The kernel set the engine will use for the next run: "metal" on Apple
     /// silicon Macs and foreground iPhone, "avx2" or "sse" on Intel Macs,
@@ -403,11 +419,24 @@ public actor OreAdapter: BatchASREngineAdapting {
     }
 
     public func transcribe(samples: [Float], timestamps: Bool) async throws -> ASRResult {
+        try await transcribe(samples: samples, timestamps: timestamps, speakerConditioning: nil)
+    }
+
+    public func transcribe(
+        samples: [Float],
+        timestamps: Bool,
+        speakerConditioning: SpeakerConditioning?
+    ) async throws -> ASRResult {
         try Task.checkCancellation()
         guard !samples.isEmpty else {
             throw ASREngineError.unsupportedAudioFormat("empty buffer")
         }
-        let results = try await run([samples], timestamps: timestamps, cancellation: Cancellation())
+        let results = try await run(
+            [samples],
+            timestamps: timestamps,
+            speakerConditioning: speakerConditioning,
+            cancellation: Cancellation()
+        )
         try Task.checkCancellation()
         return try results[0].get()
     }
@@ -419,18 +448,40 @@ public actor OreAdapter: BatchASREngineAdapting {
         timestamps: Bool = false,
         shouldYield: @escaping @Sendable () -> Bool = { false }
     ) async throws -> [Result<ASRResult, ASREngineError>] {
+        try await transcribe(
+            batch: batch,
+            timestamps: timestamps,
+            speakerConditioning: nil,
+            shouldYield: shouldYield
+        )
+    }
+
+    public func transcribe(
+        batch: [[Float]],
+        timestamps: Bool = false,
+        speakerConditioning: SpeakerConditioning?,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> [Result<ASRResult, ASREngineError>] {
         try Task.checkCancellation()
         guard !batch.isEmpty, batch.count <= 8,
               batch.allSatisfy({ !$0.isEmpty && $0.count <= Int(Int32.max) }) else {
             throw ASREngineError.unsupportedAudioFormat("expected 1–8 nonempty audio buffers")
         }
-        let results = try await run(batch, timestamps: timestamps, cancellation: Cancellation(shouldYield: shouldYield))
+        let results = try await run(
+            batch,
+            timestamps: timestamps,
+            speakerConditioning: speakerConditioning,
+            cancellation: Cancellation(shouldYield: shouldYield)
+        )
         try Task.checkCancellation()
         return results
     }
 
     private func run(
-        _ clips: [[Float]], timestamps: Bool, cancellation: Cancellation
+        _ clips: [[Float]],
+        timestamps: Bool,
+        speakerConditioning: SpeakerConditioning?,
+        cancellation: Cancellation
     ) async throws -> [Result<ASRResult, ASREngineError>] {
         guard let engine else { throw ASREngineError.modelsNotLoaded }
         let vocabulary = vocabulary
@@ -440,6 +491,7 @@ public actor OreAdapter: BatchASREngineAdapting {
                 engine.queue.async {
                     let results = Self.recognize(
                         clips, on: engine, vocabulary: vocabulary, timestamps: timestamps,
+                        speakerConditioning: speakerConditioning,
                         cancellation: cancellation, queuedAt: started
                     )
                     // Held to here: the pointers carry no ownership, and
@@ -457,10 +509,43 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// copied before the next run, which clears them.
     private static func recognize(
         _ clips: [[Float]], on engine: Engine, vocabulary: [String], timestamps: Bool,
+        speakerConditioning: SpeakerConditioning?,
         cancellation: Cancellation, queuedAt: ContinuousClock.Instant
     ) -> [Result<ASRResult, ASREngineError>] {
         let session = engine.session
         engine.lastSingleClip = false
+        // Always reset speaker conditioning on exit so an owner voiceprint
+        // never leaks into a subsequent unconditioned dictation (even on
+        // error or cancellation).
+        _ = ore_session_set_speaker_cond(session, nil, nil, 0)
+        defer {
+            _ = ore_session_set_speaker_cond(session, nil, nil, 0)
+        }
+
+        var appliedSpeakerCond = false
+        if engine.hasSpeakerConditioning, let cond = speakerConditioning {
+            let setRc: Int32 = cond.ownerEmbedding.withUnsafeBufferPointer { emb in
+                guard let embBase = emb.baseAddress else { return Int32(ORE_ERR_INVALID.rawValue) }
+                if cond.steps > 0, !cond.fddt.isEmpty {
+                    return cond.fddt.withUnsafeBufferPointer { fddtBuf in
+                        ore_session_set_speaker_cond(
+                            session,
+                            embBase,
+                            fddtBuf.baseAddress,
+                            Int32(cond.steps)
+                        )
+                    }
+                } else {
+                    return ore_session_set_speaker_cond(session, embBase, nil, 0)
+                }
+            }
+            if setRc == Int32(ORE_OK.rawValue) {
+                appliedSpeakerCond = true
+            } else {
+                _ = ore_session_set_speaker_cond(session, nil, nil, 0)
+            }
+        }
+
         if engine.appliedVocabulary != vocabulary {
             let copies = vocabulary.map { strdup($0) }
             defer { copies.forEach { free($0) } }
@@ -512,7 +597,8 @@ public actor OreAdapter: BatchASREngineAdapting {
                 engineDispatchDuration: max(0, queuedAt.duration(to: .now).seconds - elapsed),
                 melDuration: timings.mel_ms / 1000.0,
                 encodeDuration: timings.encode_ms / 1000.0,
-                decodeDuration: timings.decode_ms / 1000.0
+                decodeDuration: timings.decode_ms / 1000.0,
+                usedSpeakerConditioning: appliedSpeakerCond
             ))
         }
     }

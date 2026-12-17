@@ -461,6 +461,52 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertEqual(inserted, ["Ship it today."])
     }
 
+    @MainActor
+    func testInEncoderSpeakerConditioningBypassesPostHocVoiceLockDeletion() async {
+        let capture = StubAudioCapture()
+        let inserter = StubTextInserter()
+        let overlay = StubOverlayPresenter()
+        let sounds = StubSoundFeedback()
+        let words: [ASRResult.Word] = [
+            ASRResult.Word(text: "Ship", start: 0.16, end: 0.64),
+            ASRResult.Word(text: "it", start: 0.64, end: 1.12),
+            ASRResult.Word(text: "today.", start: 1.20, end: 1.84),
+        ]
+        let conditionedResult = ASRResult(
+            text: "Ship it today.",
+            words: words,
+            audioDuration: 2.0,
+            processingDuration: 0.05,
+            usedSpeakerConditioning: true
+        )
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in conditionedResult },
+            transcribeSamples: { _ in conditionedResult },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds
+        )
+        var postHocCalled = false
+        controller.filterVoiceLockWords = { _, _ in
+            postHocCalled = true
+            return .suppressAll(score: 0.0)
+        }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<200 where controller.state != .listening {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        controller.stop()
+        for _ in 0..<200 where controller.state != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertFalse(postHocCalled, "post-hoc Voice Lock must be skipped when in-encoder conditioning ran")
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship it today."])
+    }
+
     // MARK: - Viterbi Conformance Fixtures
 
     private struct ConformanceStats: Decodable {
