@@ -4,5 +4,7 @@
     <color name="paper_page">#131110</color>
     <color name="paper_card">#1A1816</color>
     <color name="paper_ink">#EAE7E4</color>
+    <color name="paper_grey">#C8C3BE</color>
+    <color name="paper_live">#FF8171</color>
     <color name="paper_divider">#3A3734</color>
 </resources>

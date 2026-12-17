@@ -289,6 +289,11 @@ function standIn(languages, tables, manifestTotalBytes) {
       meetings = meetings.filter((row) => row.id !== id);
       emit("meetings-changed", null);
     },
+    meetings_folder: () => (asked.get("platform") === "win11" || asked.get("platform") === "win10"
+      ? "C:\\Users\\mik\\AppData\\Roaming\\OpenRamble\\Recordings"
+      : "~/.local/share/OpenRamble/Recordings"),
+    open_meetings_folder: () => {},
+    app_version: () => "0.56.1",
     session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
     microphone: () => microphone,
     microphone_name: () => "USB-C Microphone",

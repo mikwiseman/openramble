@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import OpenRambleKit
+import WidgetKit
 
 /// The take on the Lock Screen and in the Dynamic Island: listening with a
 /// running time and a Stop button, then writing, then "written and copied"
@@ -26,10 +27,12 @@ final class LiveActivityController {
             attributes: DictationActivityAttributes(),
             content: ActivityContent(state: state, staleDate: nil)
         ).id
+        ControlCenter.shared.reloadControls(ofKind: "is.waiwai.dictation.dictate")
     }
 
     func writing(duration: TimeInterval) {
         update(State(stage: .writing, startedAt: startedAt, duration: duration, copied: false))
+        ControlCenter.shared.reloadControls(ofKind: "is.waiwai.dictation.dictate")
     }
 
     func written(wordCount: Int, copied: Bool, duration: TimeInterval) {
@@ -46,6 +49,7 @@ final class LiveActivityController {
         guard let id = activityID else { return }
         activityID = nil
         Task.detached { await Self.find(id)?.end(nil, dismissalPolicy: .immediate) }
+        ControlCenter.shared.reloadControls(ofKind: "is.waiwai.dictation.dictate")
     }
 
     private func update(_ state: State) {

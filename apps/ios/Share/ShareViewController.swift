@@ -216,7 +216,7 @@ private struct ShareStatusView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
                     Text("Done")
-                        .font(.headline)
+                        .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.onInk)
                         .padding(.horizontal, Bauspiel.Size.buttonPadding)
                         .frame(minWidth: Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)

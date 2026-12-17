@@ -47,6 +47,28 @@ public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     }
 }
 
+/// Control Center toggle intent bound to whether dictation is currently running.
+public struct ToggleDictationIntent: SetValueIntent, AudioRecordingIntent, LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Dictate"
+    public static let description = IntentDescription("Start or stop dictation on this device.")
+    public static let isDiscoverable = false
+
+    @Parameter(title: "Listening")
+    public var value: Bool
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        if value {
+            try await IntentActions.dictate?()
+        } else {
+            await IntentActions.stop?()
+        }
+        return .result()
+    }
+}
+
 /// The Stop button in the Dynamic Island and on the Lock Screen.
 public struct StopDictationIntent: LiveActivityIntent {
     public static let title: LocalizedStringResource = "Stop recording"

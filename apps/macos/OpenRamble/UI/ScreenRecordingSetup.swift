@@ -94,11 +94,8 @@ struct ScreenRecordingSetup: View {
                     MenuLabel(L10n.tr("Change"), symbol: "chevron.up.chevron.down")
                         .font(.detail.weight(.medium))
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .menuStyle(.borderedButton)
+                .controlSize(.regular)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,10 +167,16 @@ struct ScreenRecordingSetup: View {
 
             Spacer()
 
-            Button(L10n.tr("Start recording")) {
+            Button {
                 state.startScreenRecording()
+            } label: {
+                HStack(spacing: 8) {
+                    ToolIcon(symbol: "record.circle", size: 16)
+                    Text(L10n.tr("Start recording"))
+                }
             }
-            .buttonStyle(InkButtonStyle())
+            .prominentActionButtonStyle()
+            .controlSize(.large)
             .disabled(!canStart)
             .opacity(canStart ? 1 : 0.45)
             .keyboardShortcut(.defaultAction)

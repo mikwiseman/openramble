@@ -4,34 +4,46 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:gravity="center"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp">
 
-    <!-- The localized text names the action. The mark is decorative. -->
+    <!-- Red record dot: the one primary control, matching the Stage. -->
     <ImageView
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:id="@+id/widget_dot"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:background="@drawable/widget_record_dot"
-        android:padding="6dp"
-        android:src="@drawable/bs_brand"
-        android:tint="@color/paper_page"
         android:importantForAccessibility="no" />
 
-    <!-- Keep the mark and word centered as a pair. The upper size follows the
-         user's font scale. The floor stays fixed so a long word can still fit. -->
-    <TextView
-        android:id="@+id/widget_label"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_marginStart="10dp"
-        android:gravity="center"
-        android:maxLines="1"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="12dp"
-        android:autoSizeMaxTextSize="16sp"
-        android:text="@string/tile_label"
-        android:textColor="@color/paper_ink"
-        android:textSize="16sp"
-        android:fontFamily="@font/geologica_bauspiel_medium" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/geologica_bauspiel_medium"
+            android:maxLines="1"
+            android:text="@string/tile_label"
+            android:textColor="@color/paper_ink"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/geologica_bauspiel_light"
+            android:maxLines="1"
+            android:text="@string/app_name"
+            android:textColor="@color/paper_grey"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>

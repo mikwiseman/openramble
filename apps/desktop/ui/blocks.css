@@ -44,6 +44,17 @@
 }
 .btn.quiet:hover { background: var(--soft); }
 .btn.quiet:active { background: var(--soft-2); }
+.btn.content {
+  border-radius: 6px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 5px 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.btn.content:hover { background: var(--soft); }
+.btn.content:active { background: var(--soft-2); }
 .btn.danger { background: var(--danger-tint); color: var(--danger); }
 .btn.danger:hover { box-shadow: inset 0 0 0 1px var(--danger); }
 /* disabled primary keeps its pill shape so buttons stay visible; quiet stays flat */
@@ -148,11 +159,11 @@
   transition: translate var(--press) var(--press-in), box-shadow var(--press) var(--press-in);
 }
 
-/* ---------- switch: a block that slides in a slot. off: soft slot, grey block. on: ink slot, page block ---------- */
+/* ---------- switch: Fluent 40x20 track with 12px dot, ink when on ---------- */
 .tog {
-  --w: var(--size-switch-width); --h: var(--size-switch-height); --in: var(--size-switch-inset);
+  --w: 40px; --h: 20px; --in: 4px;
   appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; flex: none; position: relative;
-  width: var(--w); height: var(--h); border-radius: 999px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--edge);
+  width: var(--w); height: var(--h); border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge);
   transition: background-color var(--slide);
 }
 .tog::after {
@@ -193,6 +204,13 @@
 }
 .pick select:hover { background: var(--soft-2); }
 .pick select:active { background: var(--soft-3); }
+.pick.content select {
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  min-width: 148px;
+}
+.pick.content select:hover { background: var(--soft); }
 .pick::after {
   content: ""; position: absolute; inset-inline-end: var(--size-field-padding); top: 50%; translate: 0 -25%;
   border: 4px solid transparent; border-top-color: var(--ink); pointer-events: none;
@@ -271,7 +289,14 @@
   .tog:checked::after { background: HighlightText; }
   .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
-  .pick::after { border-top-color: ButtonText; }
+  .pick.content select {
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  min-width: 148px;
+}
+.pick.content select:hover { background: var(--soft); }
+.pick::after { border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }

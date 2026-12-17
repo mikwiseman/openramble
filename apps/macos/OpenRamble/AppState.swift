@@ -5826,7 +5826,7 @@ public final class AppState: ObservableObject {
     }
 
     func openSetupSettings() {
-        requestedSettingsPane = .setup
+        requestedSettingsPane = (!microphoneGranted || !accessibilityGranted) ? .privacy : .about
     }
 
     public func startOnboardingReplay() {

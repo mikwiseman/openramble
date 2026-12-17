@@ -12,9 +12,10 @@ final class SettingsLayoutTests: XCTestCase {
     func testSetupIsItsOwnPane() {
         XCTAssertEqual(
             SettingsView.Pane.allCases.map(\.title),
-            ["General", "Setup", "Dictionary", "About"]
+            ["General", "Voice Lock", "Dictionary", "Shortcuts", "Integrations", "Privacy", "About"]
         )
-        XCTAssertEqual(SettingsView.Pane.setup.symbol, "checklist", "the onboarding setup step's symbol")
+        XCTAssertEqual(SettingsView.Pane.voiceLock.symbol, "voice-lock")
+        XCTAssertEqual(SettingsView.Pane.privacy.symbol, "eye.slash")
     }
 
     func testEveryPaneStaysInsideTheWindow() async throws {
