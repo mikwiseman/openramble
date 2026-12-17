@@ -17625,5 +17625,328 @@
       }
     ],
     "text" : "Check `queen` in /tmp/codecs/file.txt."
+  },
+  {
+    "afterDictionary" : "передай Шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназарову привет",
+    "name" : "declension: a taught russian surname keeps the dative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай Шахназарову привет"
+  },
+  {
+    "afterDictionary" : "письмо от Шахназарова пришло вчера",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "письмо от шахназарова пришло вчера",
+    "name" : "declension: a taught russian surname keeps the genitive",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Письмо от Шахназарова пришло вчера"
+  },
+  {
+    "afterDictionary" : "Шахназаров уже пришел",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "шахназаров уже пришел",
+    "name" : "declension: a taught russian surname in the nominative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Шахназаров уже пришел"
+  },
+  {
+    "afterDictionary" : "посмотри в Яндексе и напиши Яндексу",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "яндекс",
+        "written" : "Яндекс"
+      }
+    ],
+    "input" : "посмотри в яндексе и напиши яндексу",
+    "name" : "declension: a russian brand keeps the prepositional",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Посмотри в Яндексе и напиши Яндексу"
+  },
+  {
+    "afterDictionary" : "напиши Андрею и встреться с Андреем",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "андрей",
+        "written" : "Андрей"
+      }
+    ],
+    "input" : "напиши андрею и встреться с андреем",
+    "name" : "declension: short i on both sides keeps the case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши Андрею и встреться с Андреем"
+  },
+  {
+    "afterDictionary" : "после release напиши шахназарову",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "релиз",
+        "written" : "release"
+      }
+    ],
+    "input" : "после релиза напиши шахназарову",
+    "name" : "declension: a latin spelling still loses the ending",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После release напиши шахназарову"
+  },
+  {
+    "afterDictionary" : "позвони Саша",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "александр",
+        "written" : "Саша"
+      }
+    ],
+    "input" : "позвони александру",
+    "name" : "declension: a written form ending in a vowel is replaced whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Саша"
+  },
+  {
+    "afterDictionary" : "после Выкат все проверим",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "деплой",
+        "written" : "Выкат"
+      }
+    ],
+    "input" : "после деплоя все проверим",
+    "name" : "declension: short i on one side only is replaced whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После Выкат все проверим"
+  },
+  {
+    "afterDictionary" : "передай шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназарову привет",
+    "name" : "declension: a literal entry takes no ending at all",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай шахназарову привет"
+  },
+  {
+    "afterDictionary" : "передай Шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназараву привет",
+    "name" : "declension: a misspelled surname keeps its case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай Шахназарову привет"
+  },
+  {
+    "afterDictionary" : "напиши Андрею",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "андрей",
+        "written" : "Андрей"
+      }
+    ],
+    "input" : "напиши ондрею",
+    "name" : "declension: a misspelled name with short i keeps its case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши Андрею"
+  },
+  {
+    "afterDictionary" : "после deploy все проверим",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "деплой",
+        "written" : "deploy"
+      }
+    ],
+    "input" : "после диплоя все проверим",
+    "name" : "declension: a misspelled latin term still loses the ending",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После deploy все проверим"
+  },
+  {
+    "afterDictionary" : "позвони Семёну завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "позвони семену завтра",
+    "name" : "yo: an entry with yo matches what the model writes",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Семёну завтра"
+  },
+  {
+    "afterDictionary" : "Семён на связи",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "семен на связи",
+    "name" : "yo: an entry with yo in the nominative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Семён на связи"
+  },
+  {
+    "afterDictionary" : "улица Королёва рядом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "королев",
+        "written" : "Королёв"
+      }
+    ],
+    "input" : "улица королёва рядом",
+    "name" : "yo: an entry without yo matches text that has it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Улица Королёва рядом"
+  },
+  {
+    "afterDictionary" : "после merge запусти тесты",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "мёрдж",
+        "written" : "merge"
+      }
+    ],
+    "input" : "после мерджа запусти тесты",
+    "name" : "yo: the starter spelling with yo reaches the model's spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После merge запусти тесты"
+  },
+  {
+    "afterDictionary" : "сделай merge и не трогай мерджа",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : false,
+        "spoken" : "мёрдж",
+        "written" : "merge"
+      }
+    ],
+    "input" : "сделай мердж и не трогай мерджа",
+    "name" : "yo: a literal entry with yo",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сделай merge и не трогай мерджа"
   }
 ]
