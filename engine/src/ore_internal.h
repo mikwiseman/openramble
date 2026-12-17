@@ -306,9 +306,12 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
 // See ore_encoder.c.
 int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, const float ** probs, int * n);
 
-// A stretch of a long clip to recognize on its own.
+// A stretch of a long clip to recognize on its own. When adjacent pieces
+// overlap across a forced valley cut (no clean pause), [core_start, core_end)
+// holds this piece's non-overlapping ownership window in full-clip samples.
 typedef struct {
     int64_t start, n_samples;
+    int64_t core_start, core_end;
 } ore_segment;
 
 // Cuts a clip longer than the model's segment limit at pauses, as the
@@ -321,10 +324,19 @@ int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
 
+// Internal recovery & stitching helpers exposed for selftest verification.
+int ore_recover_isolated(struct ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
+                         double end_ms);
+int ore_recovery_speech(struct ore_session * s, const float * samples, int n_samples, ore_speech_span * isolated,
+                        ore_speech_span * islands, int * out_n_islands);
+int ore_append_window_for_test(struct ore_session * s, double offset_ms, double end_ms, double keep_lo_ms,
+                               double keep_hi_ms, int dedup_boundary);
+
 // Speaker engine internal test helpers (defined in ore_speaker.c).
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);
 int  ore_speaker_test_conv_gemm(const ore_kernels * k, int threads);
 int  ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b);
 int  ore_speaker_test_fddt_synthetic(int threads_a, int threads_b);
+int  ore_speaker_test_v52_fixes(void);
 
 #endif  // ORE_INTERNAL_H
