@@ -13,12 +13,12 @@ struct OpenRambleWidgets: WidgetBundle {
 }
 
 /// One press from Control Center, the Lock Screen or the Action button: record
-/// a take without opening the app. The waveform stays legible in a single tint.
+/// a take without opening the app. The Reed symbol takes the system tint.
 struct DictateControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "is.waiwai.dictation.dictate") {
             ControlWidgetButton(action: DictateIntent()) {
-                Label("Dictate", systemImage: "waveform")
+                Label("Dictate", image: "reed-control")
             }
         }
         .displayName("Dictate")

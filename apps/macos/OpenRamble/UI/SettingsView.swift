@@ -487,8 +487,7 @@ private struct GeneralSettings: View {
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10.5, weight: .semibold))
+                    ToolIcon(symbol: "chevron.up.chevron.down", size: 12)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .frame(width: 24, height: 24)
                         .background(
@@ -1066,8 +1065,7 @@ private struct DictionarySettings: View {
                 } else {
                     if groups.count > 8 {
                         HStack(spacing: 8) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.small)
+                            ToolIcon(symbol: "magnifyingglass", size: 16)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                                 .accessibilityHidden(true)
                             TextField(
@@ -1085,8 +1083,7 @@ private struct DictionarySettings: View {
                                 Button {
                                     wordQuery = ""
                                 } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.small)
+                                    ToolIcon(symbol: "xmark.circle.fill", size: 16)
                                         .foregroundStyle(Bauspiel.Palette.grey)
                                 }
                                 .buttonStyle(.plain)
@@ -1226,8 +1223,7 @@ private struct DictionarySettings: View {
                         .frame(maxWidth: 180)
                         .accessibilityLabel(L10n.tr("When I say"))
                         .onSubmit(addSnippet)
-                    Image(systemName: "arrow.right")
-                        .font(.small.weight(.semibold))
+                    ToolIcon(symbol: "arrow.right", size: 14)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .accessibilityHidden(true)
                     TextField(L10n.tr("Insert text"), text: $snippetExpansion, prompt: Text(L10n.tr("Exact text, link, or template")))
@@ -1414,8 +1410,7 @@ private struct VoiceSnippetRow: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-            Image(systemName: "arrow.right")
-                .font(.system(size: 10, weight: .semibold))
+            ToolIcon(symbol: "arrow.right", size: 12)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .accessibilityHidden(true)
             Text(snippet.expansion)
@@ -1532,8 +1527,7 @@ private struct DictionaryVariantChip: View {
                 .lineLimit(1)
             if canRemove {
                 Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8.5, weight: .semibold))
+                    ToolIcon(symbol: "xmark", size: 11)
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.grey.opacity(0.75))
                         .frame(width: 14, height: 14)
                         .contentShape(Rectangle())
@@ -1926,9 +1920,9 @@ private struct AboutView: View {
                 BlockCell {
                     HStack(spacing: 10) {
                         Button(action: saveErrorReport) {
-                            Label(
+                            MenuLabel(
                                 isSavingReport ? L10n.tr("Saving Report") : L10n.tr("Save Error Report…"),
-                                systemImage: "doc.zipper"
+                                symbol: "doc.zipper"
                             )
                         }
                         .buttonStyle(SoftButtonStyle())
@@ -1936,7 +1930,7 @@ private struct AboutView: View {
                         .accessibilityHint(L10n.tr("Saves a ZIP with local technical events and available crash reports. Nothing is sent automatically."))
 
                         Button(action: revealSupportFolder) {
-                            Label(L10n.tr("Reveal Support Folder"), systemImage: "folder")
+                            MenuLabel(L10n.tr("Reveal Support Folder"), symbol: "folder")
                         }
                         .buttonStyle(SoftButtonStyle())
                         .accessibilityLabel(L10n.tr("Reveal Support Folder"))
@@ -1971,8 +1965,7 @@ private struct AboutView: View {
                             Text("github.com/mikwiseman/openramble")
                                 .font(.detail)
                                 .foregroundStyle(Bauspiel.Palette.grey)
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 10, weight: .semibold))
+                            ToolIcon(symbol: "arrow.up.right", size: 12)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }

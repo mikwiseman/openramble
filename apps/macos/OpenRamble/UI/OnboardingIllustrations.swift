@@ -481,7 +481,6 @@ private struct WordsScene: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ToolIcon(symbol: "arrow.right", size: 14)
                     .foregroundStyle(Bauspiel.Palette.grey)
-                    .flipsForRightToLeftLayoutDirection(true)
                 Text(written)
                     .bauspiel(Bauspiel.Typography.wordsSmall)
                     .fontWeight(.semibold)

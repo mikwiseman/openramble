@@ -49,8 +49,7 @@ struct LanguageMenu: View {
             .labelsHidden()
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "globe")
-                    .font(.system(size: 13, weight: .medium))
+                ToolIcon(symbol: "globe", size: 16)
                 Text(L10n.shared.language.title)
                     .font(.system(size: 13, weight: .medium))
                 ToolIcon(symbol: "chevron.down", size: 10)

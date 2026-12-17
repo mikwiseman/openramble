@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build native and web assets from the Paper stroke drawings and meter poses."""
+"""Build native and web assets from the Reed drawings and meter poses."""
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -21,15 +21,31 @@ TOOLS = {
     "search": "search", "settings": "sliders", "share": "share", "snippets": "snippets",
     "sound": "speaker", "words": "book",
 }
-STATES = {"sky": "mark-listening", "dots": "mark-writing", "need": "mark-needs",
+# Additional tools only ship in the clients that use them.
+EXTRA = {
+    "macos": """
+        access advance again alert app archive arrow-down arrow-left arrow-right bolt
+        call camera-off captions chat check checklist circle clear code ear film find
+        globe headphones help mic-off phone plus power record return
+        rewind send shield sort space spark sync terminal text touch undo unlock user
+        verified voice wand
+    """.split(),
+    "ios": """
+        action arrow-left arrow-right backspace check globe list lock mail phone qr
+        return spark switch text undo voice
+    """.split(),
+    "android": ["backspace", "globe", "return", "undo"],
+}
+STATES = {"sky": "mark-listening", "dots": "mark-writing", "need": "alert",
           "done": "check", "rec": "record", "stop": "stop"}
 
 
 def drawing(source, size):
     path = (HERE.parent / "marks/states" if source.startswith("mark-") else HERE / "signs") / (source + ".svg")
+    compact = path.parent / "compact" / path.name
+    if size == 16 and compact.exists():
+        path = compact
     svg = path.read_text().strip()
-    if size == 16:
-        svg = svg.replace('stroke-width="1.75"', 'stroke-width="2.2"')
     width = svg.split('width="')[1].split('"')[0]
     return svg.replace(f'width="{width}" height="{width}"', f'width="{size}" height="{size}"') + "\n"
 
@@ -64,6 +80,8 @@ def android(svg, mirror):
     for node in root:
         style = {**root.attrib, **node.attrib}
         line = f'    <path android:pathData="{path_data(node)}"'
+        if style.get("fill-rule") == "evenodd":
+            line += ' android:fillType="evenOdd"'
         if style.get("fill", "none") != "none":
             line += f' android:fillColor="{style["fill"]}"'
             if "opacity" in node.attrib:
@@ -75,7 +93,7 @@ def android(svg, mirror):
     return "\n".join(lines) + "\n</vector>\n"
 
 
-def write(name, source, size, role=None):
+def write(name, source, size, role=None, platforms=("macos", "ios", "android", "desktop")):
     if size == 16:
         name += "-16"
     svg = drawing(source, size)
@@ -83,7 +101,8 @@ def write(name, source, size, role=None):
         web = svg.replace("currentColor", f'var(--{role},{TOKENS[role]["light"]})')
     else:
         web = svg
-    (APPS / "desktop/ui/icons" / (name + ".svg")).write_text(web)
+    if "desktop" in platforms:
+        (APPS / "desktop/ui/icons" / (name + ".svg")).write_text(web)
     files, images = {}, []
     for theme, suffix in (("light", ""), ("dark", "-dark"), ("lightContrast", "-contrast"),
                           ("darkContrast", "-dark-contrast")):
@@ -102,12 +121,14 @@ def write(name, source, size, role=None):
         if appearances:
             entry = {"appearances": appearances, **entry}
         images.append(entry)
-        if theme in ("light", "dark"):
+        if "android" in platforms and theme in ("light", "dark"):
             folder = RES / ("drawable-night" if theme == "dark" else "drawable")
             file = folder / ("bs_" + name.replace("-", "_") + ".xml")
-            file.write_text(android(rendered, source in ("back", "right")))
+            file.write_text(android(rendered, source in ("back", "right", "undo", "return", "backspace")))
     props = {"preserves-vector-representation": True, "template-rendering-intent": "original" if role else "template"}
     for platform in ("macos", "ios"):
+        if platform not in platforms:
+            continue
         folder = APPS / platform / "OpenRamble/Assets.xcassets/Bauspiel" / (name + ".imageset")
         folder.mkdir(exist_ok=True)
         for old in folder.glob(name + "*.svg"):
@@ -124,6 +145,9 @@ if __name__ == "__main__":
     for size in (16, 24):
         for name, source in TOOLS.items():
             write("ic-" + name, source, size)
+        for platform, sources in EXTRA.items():
+            for source in sources:
+                write("ic-" + source, source, size, platforms=(platform,))
         for name, source in STATES.items():
             write("sg-" + name, source, size, "live" if name in ("sky", "stop") else "ink")
             write("sg-" + name + "-mono", source, size)

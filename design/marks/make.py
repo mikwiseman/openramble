@@ -30,7 +30,10 @@ def render(document, width):
 def menu_and_tray():
     for state in ("ready", "listening", "writing", "needs"):
         drawing = "recording" if state == "listening" else state
-        svg = (HERE / f"states/mark-{drawing}.svg").read_text()
+        path = HERE / f"states/mark-{drawing}.svg"
+        if state == "needs":
+            path = HERE.parent / "icons/signs/alert.svg"
+        svg = path.read_text()
 
         def artwork(look):
             return svg.replace("currentColor", PALETTE["ink"][look]).replace(

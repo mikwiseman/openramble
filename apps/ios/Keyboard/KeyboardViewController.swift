@@ -535,7 +535,7 @@ private struct KeyboardBarView: View {
 
     private var globeKey: some View {
         Button(action: onNextKeyboard) {
-            keyFace { Image(systemName: "globe") }
+            keyFace("ic-globe")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Next keyboard")
@@ -543,7 +543,7 @@ private struct KeyboardBarView: View {
 
     private var returnKey: some View {
         Button(action: onReturn) {
-            keyFace { Image(systemName: "return") }
+            keyFace("ic-return")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Return")
@@ -553,10 +553,7 @@ private struct KeyboardBarView: View {
     private var deleteKey: some View {
         let undoes = state.inserted != nil
         return Button(action: onBackspaceTap) {
-            keyFace {
-                Image(systemName: undoes ? "arrow.uturn.backward" : "delete.left")
-                    .contentTransition(.symbolEffect(.replace))
-            }
+            keyFace(undoes ? "ic-undo" : "ic-backspace")
         }
         .buttonStyle(.plain)
         .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
@@ -566,9 +563,11 @@ private struct KeyboardBarView: View {
     }
 
     /// A soft key: no glass, no shadow, the sign in ink.
-    private func keyFace(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .font(.system(size: 19, weight: .medium))
+    private func keyFace(_ icon: String) -> some View {
+        Image(decorative: icon)
+            .resizable()
+            .flipsForRightToLeftLayoutDirection(icon != "ic-globe")
+            .frame(width: 22, height: 22)
             .foregroundStyle(Bauspiel.Palette.ink)
             .frame(minWidth: Bauspiel.Size.target, maxWidth: 64, minHeight: Bauspiel.Size.controlWide)
             .background(Bauspiel.Palette.soft, in: block)

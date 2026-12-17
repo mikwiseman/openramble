@@ -74,14 +74,14 @@ struct ScreenRecordingSetup: View {
                             state.screenRecordingOptions.displayID = display.id
                         } label: {
                             if display.id == state.screenRecordingOptions.displayID {
-                                Label(display.name, systemImage: "checkmark")
+                                MenuLabel(display.name, symbol: "checkmark")
                             } else {
                                 Text(display.name)
                             }
                         }
                     }
                 } label: {
-                    Label(L10n.tr("Change"), systemImage: "chevron.up.chevron.down")
+                    MenuLabel(L10n.tr("Change"), symbol: "chevron.up.chevron.down")
                         .font(.detail.weight(.medium))
                 }
                 .menuStyle(.borderlessButton)

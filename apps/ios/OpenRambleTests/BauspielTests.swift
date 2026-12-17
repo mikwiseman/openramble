@@ -129,6 +129,11 @@ final class DownloadPaceTests: XCTestCase {
 }
 
 final class ToolTests: XCTestCase {
+    func testReedControlSupportsSystemSymbolRendering() throws {
+        let image = try XCTUnwrap(UIImage(named: "reed-control"))
+        XCTAssertTrue(image.isSymbolImage)
+    }
+
     /// One family on every platform: the iPhone draws search, copy, share
     /// and delete itself, as the Mac, Windows and Linux do.
     func testEveryToolTheAppNamesIsDrawnInTheFamily() {
@@ -136,9 +141,12 @@ final class ToolTests: XCTestCase {
             "ic-search", "ic-copy", "ic-share", "ic-delete", "ic-more", "ic-close", "ic-play", "ic-pause",
             "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-export", "ic-words", "ic-key", "ic-microphone",
             "ic-download", "ic-sound", "ic-meeting", "ic-forward",
+            "ic-check", "ic-spark", "ic-globe", "ic-undo", "ic-return", "ic-backspace", "ic-lock",
+            "ic-phone", "ic-qr", "ic-device", "ic-mail", "ic-list", "ic-text", "ic-switch", "ic-action", "ic-voice",
         ]
         for name in named {
             XCTAssertNotNil(UIImage(named: name), name)
+            XCTAssertNotNil(UIImage(named: "\(name)-16"), name)
         }
     }
 }

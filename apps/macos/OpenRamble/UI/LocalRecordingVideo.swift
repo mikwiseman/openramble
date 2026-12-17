@@ -78,8 +78,7 @@ struct LocalRecordingVideoPlaceholder: View {
 
     var body: some View {
         VStack(spacing: (3 * Bauspiel.grid)) {
-            Image(systemName: "video.slash")
-                .font(.title2)
+            ToolIcon(symbol: "video.slash", size: 24)
                 .foregroundStyle(Bauspiel.Palette.grey)
             Text(title)
                 .font(.headline)

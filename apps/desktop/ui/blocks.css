@@ -187,23 +187,22 @@
 /* stalled: nothing for ten seconds, so nothing is working: the filled blocks turn grey */
 .prog.is-stalled { --fill: var(--grey); }
 
-/* The meter, the example and the writing caret share an eight-unit square.
-   Only a real microphone session uses live ink. */
+/* Only real input changes the meter. Rest and writing use the shared artwork. */
 .sky, .dots3 {
   --unit: 2.5px;
   display: inline-flex; flex: none; align-items: center; direction: ltr;
   height: calc(8 * var(--unit)); gap: var(--unit); color: var(--ink);
 }
-.sky i, .dots3 i {
-  width: calc(2 * var(--unit)); height: calc(2 * var(--unit));
-  background: currentColor; border-radius: 999px;
-}
-.sky i { height: calc(5 * var(--unit)); }
-.sky i:nth-child(2), .dots3 i:nth-child(2) { height: calc(8 * var(--unit)); }
+.sky i { width: calc(2 * var(--unit)); height: calc(5 * var(--unit)); background: currentColor; border-radius: 999px; }
+.sky i:nth-child(2) { height: calc(8 * var(--unit)); }
 .sky i:last-child { height: calc(6 * var(--unit)); }
-.sky.is-rest, .dots3 { align-items: flex-end; }
-.sky.is-rest i:not(:nth-child(2)), .dots3 i:not(:nth-child(2)) { opacity: .46; }
 .sky.is-live { color: var(--live); }
+.sky.is-rest, .dots3 {
+  width: calc(8 * var(--unit));
+  background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat;
+}
+.sky.is-rest { --mark: url(icons/brand.svg); }
+.dots3 { --mark: url(icons/sg-dots-mono.svg); }
 
 /* ---------- Increase Contrast: every soft block gains an edge ---------- */
 @media (prefers-contrast: more) {
@@ -245,6 +244,6 @@
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
-  .sky i, .dots3 i { background: CanvasText; }
+  .sky i, .sky.is-rest, .dots3 { background: CanvasText; }
   .key { background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 1px CanvasText, 0 var(--rim) 0 CanvasText; }
 }

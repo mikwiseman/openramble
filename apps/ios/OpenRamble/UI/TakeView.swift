@@ -239,7 +239,7 @@ struct TakeView: View {
         if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
                 if editing {
-                    Button("Done", systemImage: "checkmark") { endEditing() }
+                    Button { endEditing() } label: { Label("Done", image: "ic-check") }
                 } else {
                     Button { beginEditing() } label: {
                         Label { Text("Edit") } icon: { Image("ic-edit") }
@@ -1013,7 +1013,7 @@ private struct TakeSummarySheet: View {
                         } label: {
                             Label { Text("Share") } icon: { Tool.image("ic-share") }
                         }
-                        Button("Done", systemImage: "checkmark") { dismiss() }
+                        Button { dismiss() } label: { Label("Done", image: "ic-check") }
                     }
                 }
             }

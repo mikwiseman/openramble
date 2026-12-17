@@ -107,8 +107,7 @@ struct SystemAudioIntroSheet: View {
                     BlockDivider(inset: 0)
 
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "headphones")
-                            .font(.system(size: 12))
+                        ToolIcon(symbol: "headphones", size: 15)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .padding(.top, 1)
                             .accessibilityHidden(true)

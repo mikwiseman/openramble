@@ -138,7 +138,7 @@ struct PageTitle: View {
 /// Reed at rest. Only the live meter changes height.
 struct BrandMarkGlyph: View {
     enum Pose: Equatable {
-        case ready, preparing, listening, frozen, writing, needs
+        case ready, preparing, listening, frozen, writing
     }
 
     var size: CGFloat = 28
@@ -151,10 +151,8 @@ struct BrandMarkGlyph: View {
 
     private var heights: [Int] {
         switch pose {
-        case .ready, .preparing: return Skyline.peak
+        case .ready, .preparing, .writing: return Skyline.peak
         case .listening, .frozen: return reduceMotion ? Skyline.peak : levels
-        case .writing: return [2, 8, 2]
-        case .needs: return [2, 5, 2]
         }
     }
 
@@ -165,6 +163,8 @@ struct BrandMarkGlyph: View {
                 .foregroundStyle(ink)
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
+        } else if pose == .writing {
+            SignView(sign: .dots, size: size, ink: ink)
         } else {
             meter
         }
@@ -179,8 +179,7 @@ struct BrandMarkGlyph: View {
                 BrandMarkShape(
                     column: column,
                     height: CGFloat(bars[column]),
-                    centered: live,
-                    split: pose == .needs && column == 1
+                    centered: live
                 )
                 .fill(ink)
                 .opacity(live || column == solid ? 1 : (contrast == .increased ? 0.72 : 0.46))
@@ -197,7 +196,6 @@ struct BrandMarkShape: Shape {
     let column: Int
     var height: CGFloat
     var centered = false
-    var split = false
 
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
     var animatableData: CGFloat {
@@ -208,16 +206,13 @@ struct BrandMarkShape: Shape {
     func path(in rect: CGRect) -> Path {
         let unit = min(rect.width, rect.height) / 8
         let x = rect.midX + CGFloat(3 * column - 4) * unit
-        let y = centered ? rect.midY - height * unit / 2 : rect.midY + (split ? -4 : 4 - height) * unit
+        let y = centered ? rect.midY - height * unit / 2 : rect.midY + (4 - height) * unit
         var path = Path()
         path.addRoundedRect(
             in: CGRect(x: x, y: y, width: 2 * unit, height: height * unit),
             cornerSize: CGSize(width: unit, height: unit),
             style: .circular
         )
-        if split {
-            path.addEllipse(in: CGRect(x: x, y: rect.midY + 2 * unit, width: 2 * unit, height: 2 * unit))
-        }
         return path
     }
 }
@@ -256,8 +251,7 @@ struct SignView: View {
     }
 }
 
-/// A tool icon: the family's drawing where it has one, the system symbol
-/// where it does not. Ink, one colour, at 16 or 20 points.
+/// The compact drawing keeps small openings clear at menu sizes.
 struct ToolIcon: View {
     let symbol: String
     var size: CGFloat = 16
@@ -270,6 +264,7 @@ struct ToolIcon: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: size, height: size)
+                    .flipsForRightToLeftLayoutDirection(Self.directional.contains(name))
             } else {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.8, weight: .semibold))
@@ -278,6 +273,10 @@ struct ToolIcon: View {
         }
         .accessibilityHidden(true)
     }
+
+    private static let directional: Set<String> = [
+        "ic-back", "ic-forward", "ic-arrow-left", "ic-arrow-right", "ic-return", "ic-undo",
+    ]
 
     /// Whether the family draws this symbol.
     static func hasFamilyDrawing(_ symbol: String) -> Bool { family[symbol] != nil }
@@ -308,15 +307,15 @@ struct ToolIcon: View {
         "display": "ic-screen", "rectangle.inset.filled": "ic-screen",
         "rectangle.dashed.badge.record": "ic-screen", "menubar.dock.rectangle": "ic-screen",
         "video": "ic-camera", "video.fill": "ic-camera", "camera": "ic-camera", "camera.fill": "ic-camera",
-        "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-sound",
-        "waveform.circle": "ic-sound", "waveform.path": "ic-sound",
+        "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-voice",
+        "waveform.circle": "ic-voice", "waveform.path": "ic-voice",
         "text.quote": "ic-words", "character.book.closed": "ic-words", "character.cursor.ibeam": "ic-words",
         "text.cursor": "ic-words", "textformat": "ic-words",
-        "chevron.left": "ic-back", "arrow.uturn.backward": "ic-back", "arrow.left": "ic-back",
-        "chevron.right": "ic-forward", "arrow.right": "ic-forward",
+        "chevron.left": "ic-back", "arrow.uturn.backward": "ic-undo", "arrow.left": "ic-arrow-left",
+        "chevron.right": "ic-forward", "arrow.right": "ic-arrow-right",
         "xmark": "ic-close", "xmark.circle": "ic-close",
         "tray": "ic-keep", "tray.full": "ic-keep", "tray.and.arrow.down": "ic-keep",
-        "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-device",
+        "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-phone",
         // A link leaves, so it is the arrow. The chevron opens a list in place.
         "arrow.up.forward.app": "ic-forward", "arrow.up.forward": "ic-forward",
         "arrow.up.right.square": "ic-share",
@@ -324,6 +323,27 @@ struct ToolIcon: View {
         // Clean Verbatim keeps your own wording, so it is the quotation marks, as on Windows and Linux.
         "text.append": "ic-snippets", "text.badge.plus": "ic-snippets", "list.bullet.rectangle": "ic-snippets",
         "text.badge.checkmark": "ic-snippets",
+        "chevron.up.chevron.down": "ic-sort", "arrow.down": "ic-arrow-down",
+        "arrow.up.right": "ic-export", "arrow.clockwise": "ic-again",
+        "arrow.triangle.2.circlepath": "ic-sync", "gobackward.15": "ic-rewind", "goforward.15": "ic-advance",
+        "video.slash": "ic-camera-off", "headphones": "ic-headphones", "ear": "ic-ear",
+        "waveform.slash": "ic-mic-off", "waveform.and.person.filled": "ic-user",
+        "waveform.badge.exclamationmark": "ic-alert", "exclamationmark.triangle.fill": "ic-alert",
+        "person.crop.circle": "ic-user", "person.wave.2": "ic-user", "phone.badge.waveform": "ic-call",
+        "record.circle": "ic-record", "rectangle.inset.filled.badge.record": "ic-screen", "film": "ic-film",
+        "globe": "ic-globe", "safari": "ic-globe", "power": "ic-power", "circle": "ic-circle",
+        "space": "ic-space", "return": "ic-return", "terminal": "ic-terminal",
+        "chevron.left.forwardslash.chevron.right": "ic-code", "bolt.horizontal": "ic-bolt",
+        "app": "ic-app", "macwindow": "ic-app", "dock.rectangle": "ic-screen",
+        "plus.app": "ic-plus", "app.badge.checkmark": "ic-verified", "accessibility": "ic-access",
+        "hand.tap": "ic-touch", "lock.open": "ic-unlock", "lock.shield.fill": "ic-shield",
+        "sparkles": "ic-spark", "wand.and.stars": "ic-wand", "paperplane": "ic-send",
+        "text.bubble": "ic-chat", "character.bubble": "ic-chat", "character.textbox": "ic-text",
+        "text.alignleft": "ic-text", "text.viewfinder": "ic-captions", "pencil.and.outline": "ic-edit",
+        "doc.plaintext": "ic-file", "doc.zipper": "ic-archive", "doc.text.magnifyingglass": "ic-find",
+        "book.pages": "ic-words", "questionmark.circle": "ic-help", "checklist": "ic-checklist",
+        "checkmark": "ic-check", "checkmark.circle": "ic-verified", "checkmark.seal": "ic-verified",
+        "xmark.circle.fill": "ic-clear",
     ]
 }
 

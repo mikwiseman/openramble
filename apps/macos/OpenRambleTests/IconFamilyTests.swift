@@ -13,6 +13,20 @@ final class IconFamilyTests: XCTestCase {
         }
     }
 
+    func testCaptureAndEditingActionsHaveDistinctDrawings() {
+        let pairs = [
+            ("video.fill", "video.slash"), ("waveform", "waveform.slash"),
+            ("speaker.wave.2", "waveform"), ("gobackward.15", "goforward.15"),
+            ("arrow.uturn.backward", "chevron.left"), ("doc.text", "doc.zipper"),
+            ("lock.open", "lock.shield.fill"), ("sparkles", "wand.and.stars"),
+        ]
+        for (first, second) in pairs {
+            XCTAssertTrue(ToolIcon.hasFamilyDrawing(first), first)
+            XCTAssertTrue(ToolIcon.hasFamilyDrawing(second), second)
+            XCTAssertNotEqual(ToolIcon.family[first], ToolIcon.family[second])
+        }
+    }
+
     /// The same feature carries the same tool as on iPhone, Windows and Linux.
     func testAFeatureHasTheSameToolOnEveryPlatform() {
         XCTAssertEqual(ToolIcon.family["text.badge.checkmark"], "ic-snippets", "Clean Verbatim keeps your wording")

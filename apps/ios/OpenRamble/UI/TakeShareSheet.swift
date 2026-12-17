@@ -102,7 +102,7 @@ struct TakeShareSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
                 }
             }
         }

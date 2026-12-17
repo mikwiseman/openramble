@@ -355,8 +355,9 @@ private struct CleanUpScene: View {
 private struct LockedScene: View {
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 15, weight: .semibold))
+            Image("ic-lock-16")
+                .resizable()
+                .frame(width: 15, height: 15)
                 .foregroundStyle(Palette.grey)
             Text(verbatim: "9:41")
                 .font(.system(size: 44, weight: .semibold, design: .rounded))
@@ -380,15 +381,16 @@ private struct LockedScene: View {
 
 /// The places a take can start without opening the app.
 private struct AnywhereScene: View {
-    private static let places = ["button.horizontal.top.press", "switch.2", "lock", "waveform"]
+    private static let places = ["ic-action", "ic-switch", "ic-lock", "ic-voice"]
 
     var body: some View {
         VStack(spacing: 16) {
             RecordFace(recording: false, side: 44)
             HStack(spacing: 10) {
                 ForEach(Self.places, id: \.self) { symbol in
-                    Image(systemName: symbol)
-                        .font(.system(size: 20, weight: .medium))
+                    Image(symbol)
+                        .resizable()
+                        .frame(width: 20, height: 20)
                         .foregroundStyle(Palette.ink)
                         .frame(width: 52, height: 52)
                         .background(Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
@@ -532,7 +534,7 @@ private struct WordsScene: View {
 
 /// One take, and what it can become.
 private struct RewriteScene: View {
-    private static let forms = ["text.alignleft", "list.bullet", "envelope", "globe"]
+    private static let forms = ["ic-text", "ic-list", "ic-mail", "ic-globe"]
 
     var body: some View {
         VStack(spacing: 12) {
@@ -540,13 +542,15 @@ private struct RewriteScene: View {
                 wordsBar(170, colour: Palette.ink3)
                 wordsBar(120, colour: Palette.ink3)
             }
-            Image(systemName: "sparkles")
-                .font(.system(size: 18, weight: .medium))
+            Image("ic-spark")
+                .resizable()
+                .frame(width: 18, height: 18)
                 .foregroundStyle(Palette.ink)
             HStack(spacing: 10) {
                 ForEach(Self.forms, id: \.self) { symbol in
-                    Image(systemName: symbol)
-                        .font(.system(size: 18, weight: .medium))
+                    Image(symbol)
+                        .resizable()
+                        .frame(width: 18, height: 18)
                         .foregroundStyle(Palette.ink)
                         .frame(width: 48, height: 44)
                         .background(Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
@@ -560,17 +564,19 @@ private struct RewriteScene: View {
 private struct MacScene: View {
     var body: some View {
         HStack(spacing: 18) {
-            Image(systemName: "iphone")
-                .font(.system(size: 54, weight: .light))
+            Image("ic-phone")
+                .resizable()
+                .frame(width: 54, height: 54)
             VStack(spacing: 10) {
-                Image(systemName: "arrow.right")
-                Image(systemName: "qrcode")
-                    .font(.system(size: 22, weight: .regular))
-                Image(systemName: "arrow.left")
+                Image("ic-arrow-right-16")
+                Image("ic-qr")
+                    .resizable()
+                    .frame(width: 22, height: 22)
+                Image("ic-arrow-left-16")
             }
-            .font(.system(size: 16, weight: .semibold))
-            Image(systemName: "laptopcomputer")
-                .font(.system(size: 64, weight: .light))
+            Image("ic-device")
+                .resizable()
+                .frame(width: 64, height: 64)
         }
         .foregroundStyle(Palette.ink)
         .environment(\.layoutDirection, .leftToRight)

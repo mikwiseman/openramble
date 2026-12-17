@@ -45,7 +45,7 @@ struct MenuContent: View {
 
         case .stopAndInsert:
             Button { state.finishCurrentDictation() } label: {
-                Label(L10n.tr("Stop and Insert"), systemImage: "checkmark.circle")
+                MenuLabel(L10n.tr("Stop and Insert"), symbol: "checkmark.circle")
             }
 
         case .cancelDictation:
@@ -70,7 +70,7 @@ struct MenuContent: View {
                 // was working in. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "onboarding")
             } label: {
-                Label(L10n.tr("Finish Setting Up…"), systemImage: "checklist")
+                MenuLabel(L10n.tr("Finish Setting Up…"), symbol: "checklist")
             }
 
         case let .take(index):
@@ -204,7 +204,7 @@ struct MenuContent: View {
 
         case .quit:
             Button { NSApplication.shared.terminate(nil) } label: {
-                Label(L10n.tr("Quit OpenRamble"), systemImage: "power")
+                MenuLabel(L10n.tr("Quit OpenRamble"), symbol: "power")
             }
         }
     }
@@ -292,7 +292,7 @@ struct MenuContent: View {
                     openWindow(id: VoiceUpgradeView.windowID)
                     WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
                 } label: {
-                    Label(title, systemImage: "sparkles")
+                    MenuLabel(title, symbol: "sparkles")
                 }
             case .updating(let title, _):
                 Button {

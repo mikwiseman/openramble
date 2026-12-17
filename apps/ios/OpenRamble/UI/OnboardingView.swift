@@ -298,20 +298,14 @@ struct IOSOnboardingFlowView: View {
     }
 
     /// A promise, under the thing it is about: a sign and one plain sentence.
-    /// The block tools have no phone, so "on this iPhone" draws Apple's.
     private func promise(tool: String? = nil, text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Group {
-                if let tool {
-                    Image(tool).resizable()
-                } else {
-                    Image(systemName: "iphone").resizable().scaledToFit().fontWeight(.medium)
-                }
-            }
-            .frame(width: 16, height: 16)
-            .foregroundStyle(Bauspiel.Palette.grey)
-            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-            .accessibilityHidden(true)
+            Image((tool ?? "ic-phone") + "-16")
+                .resizable()
+                .frame(width: 16, height: 16)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                .accessibilityHidden(true)
             Text(text)
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
@@ -1008,7 +1002,7 @@ struct IOSFeatureGuideSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

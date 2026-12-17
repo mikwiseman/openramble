@@ -90,20 +90,27 @@ struct WritingStatus: View {
 }
 
 /// One face for the real button, its walkthrough and the Lock Screen.
-/// The stop square has the same centre as the record disc.
+/// The square and live color appear together when capture starts.
 struct RecordFace: View {
     let recording: Bool
     var side: CGFloat = Bauspiel.Size.recordFace
 
     var body: some View {
-        let inset = side * 26 / 64
+        let inset = side * 0.375
         Circle()
-            .fill(Bauspiel.Palette.ink)
+            .fill(recording ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
             .frame(width: side, height: side)
             .overlay {
-                RoundedRectangle(cornerRadius: recording ? side * 5 / 64 : inset / 2)
-                    .fill(Bauspiel.Palette.onInk)
-                    .frame(width: inset, height: inset)
+                if recording {
+                    RoundedRectangle(cornerRadius: side / 16)
+                        .fill(Bauspiel.Palette.page)
+                        .frame(width: inset, height: inset)
+                } else {
+                    Image(decorative: "brand")
+                        .resizable()
+                        .foregroundStyle(Bauspiel.Palette.onInk)
+                        .frame(width: side * 0.55, height: side * 0.55)
+                }
             }
             .accessibilityHidden(true)
     }

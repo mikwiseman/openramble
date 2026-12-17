@@ -71,7 +71,7 @@ class OpenRambleImeService : InputMethodService() {
     private var recordButton: FrameLayout? = null
     private var recordFace: ImageView? = null
     private var discardButton: TextView? = null
-    private var undoButton: TextView? = null
+    private var undoButton: View? = null
     private var chipsRow: LinearLayout? = null
     private var stripToggle: TextView? = null
 
@@ -258,7 +258,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val globe = makeSoftKey(this, label(R.string.ime_abc), labelFont, 14f).apply {
+        val globe = iconKey(R.drawable.bs_ic_globe).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_next_keyboard)
             setOnClickListener {
@@ -269,11 +269,9 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(globe)
 
-        val undo = makeSoftKey(this, label(R.string.ime_undo), labelFont, 14f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(12f), 0, dp(12f), 0)
+        val undo = iconKey(R.drawable.bs_ic_undo).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(6f) }
+            contentDescription = text(R.string.ime_undo)
             visibility = View.GONE
             setOnClickListener {
                 if (lastInsertedCount > 0) {
@@ -296,7 +294,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(space)
 
-        val ret = makeSoftKey(this, "↵", labelFont, 16f).apply {
+        val ret = iconKey(R.drawable.bs_ic_return).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_return)
             setOnClickListener {
@@ -308,7 +306,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(ret)
 
-        val del = makeSoftKey(this, "⌫", labelFont, 16f).apply {
+        val del = iconKey(R.drawable.bs_ic_backspace).apply {
             layoutParams = LinearLayout.LayoutParams(dp(52f), dp(44f))
             contentDescription = text(R.string.ime_backspace)
             setOnTouchListener { v, event ->
@@ -546,11 +544,20 @@ class OpenRambleImeService : InputMethodService() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         typeface = font
         maxLines = 1
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
-            setColor(palette.soft.toArgb())
-        }
+        background = keyBackground()
+    }
+
+    private fun iconKey(icon: Int) = ImageView(this).apply {
+        setImageResource(icon)
+        setColorFilter(palette.ink.toArgb())
+        scaleType = ImageView.ScaleType.CENTER
+        background = keyBackground()
+    }
+
+    private fun keyBackground() = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
+        setColor(palette.soft.toArgb())
     }
 
     private fun preview(text: String): String {

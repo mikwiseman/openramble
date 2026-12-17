@@ -536,7 +536,7 @@
               <h2 class="t-cap" data-label="ready.signs"></h2>
               <ul class="legend">
                 <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
-                <li><span class="face" aria-hidden="true"><span class="dots3"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
+                <li><span class="face" aria-hidden="true"><span class="dots3"></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
                 <li><span class="face" aria-hidden="true"><i class="sg mid done"></i></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
                 <li><span class="face" aria-hidden="true"><i class="sg mid need"></i></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
               </ul>
@@ -655,7 +655,7 @@
               <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
             </div>
             <div class="meeting-live" id="meeting-working" hidden>
-              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="dots3" aria-hidden="true"></span>
               <b class="t-label" data-label="meetings.transcribing"></b>
             </div>
           </div>
@@ -960,13 +960,14 @@
         if (kind === "listening" || kind === "rest") {
           const sky = document.createElement("span");
           sky.className = kind === "rest" ? "sky is-rest" : "sky";
-          for (let i = 0; i < 3; i++) sky.appendChild(document.createElement("i"));
+          if (kind === "listening") {
+            for (let i = 0; i < 3; i++) sky.appendChild(document.createElement("i"));
+          }
           return sky;
         }
         if (kind === "writing") {
           const dots = document.createElement("span");
           dots.className = "dots3";
-          for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
           return dots;
         }
         const sign = document.createElement("i");

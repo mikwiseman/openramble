@@ -65,9 +65,9 @@ struct RecordingDetail: View {
                     }
                     if state.isOnDeviceIntelligenceAvailable {
                         Button { state.summarizeRecording(recording.id) } label: {
-                            Label(
+                            MenuLabel(
                                 recording.summary == nil ? L10n.tr("Summarize On-Device") : L10n.tr("Regenerate Summary"),
-                                systemImage: "sparkles"
+                                symbol: "sparkles"
                             )
                         }
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
@@ -235,13 +235,11 @@ struct RecordingDetail: View {
                         }
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 12, weight: .semibold))
+                            ToolIcon(symbol: "sparkles", size: 15)
                                 .foregroundStyle(Bauspiel.Palette.ink)
                             Text(L10n.tr("Summary"))
                                 .font(.sectionTitle)
-                            Image(systemName: isSummaryExpanded ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
+                            ToolIcon(symbol: isSummaryExpanded ? "chevron.down" : "chevron.right", size: 12)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
