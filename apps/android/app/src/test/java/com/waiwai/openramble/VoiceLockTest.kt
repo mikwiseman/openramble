@@ -514,4 +514,39 @@ class VoiceLockTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Serializable
+    private data class PolicyConformanceCase(
+        val name: String,
+        val hasSpeakerCond: Boolean,
+        val voiceLockEnabled: Boolean,
+        val useNativeCond: Boolean,
+        val usePostFilter: Boolean,
+    )
+
+    @Test
+    fun voiceLockPolicyMatchesSharedConformanceFixtures() {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var fixtureFile: File? = null
+        while (dir != null) {
+            val candidate = File(dir, "core/conformance/fixtures/voice-lock-policy.jsonl")
+            if (candidate.isFile) {
+                fixtureFile = candidate
+                break
+            }
+            dir = dir.parentFile
+        }
+        assertNotNull("voice-lock-policy.jsonl fixture must be reachable from test cwd", fixtureFile)
+
+        val json = Json { ignoreUnknownKeys = true }
+        val lines = fixtureFile!!.readLines().filter { it.isNotBlank() }
+        assertEquals(4, lines.size)
+
+        for (line in lines) {
+            val tc = json.decodeFromString<PolicyConformanceCase>(line)
+            val got = VoiceLockFilterMode.resolve(tc.hasSpeakerCond, tc.voiceLockEnabled)
+            assertEquals("policy case ${tc.name} native", tc.useNativeCond, got.useNativeConditioning)
+            assertEquals("policy case ${tc.name} post", tc.usePostFilter, got.usePostFilter)
+        }
+    }
 }

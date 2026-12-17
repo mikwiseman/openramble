@@ -59,6 +59,18 @@ public struct VoiceLockAudioStats: Sendable, Equatable {
     }
 }
 
+/// Pure cross-platform policy deciding whether Voice Lock runs natively inside
+/// a `TS-FastConformer` encoder or via post-hoc Viterbi word filtering.
+public struct VoiceLockFilterMode: Sendable, Equatable {
+    public let useNativeConditioning: Bool
+    public let usePostFilter: Bool
+
+    public init(hasSpeakerConditioning: Bool, voiceLockEnabled: Bool) {
+        self.useNativeConditioning = voiceLockEnabled && hasSpeakerConditioning
+        self.usePostFilter = voiceLockEnabled && !hasSpeakerConditioning
+    }
+}
+
 /// Why Voice Lock kept a take.
 public enum VoiceLockKeepReason: String, Sendable, Equatable {
     case profileNotReady

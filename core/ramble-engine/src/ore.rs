@@ -46,6 +46,7 @@ extern "C" {
         n_terms: c_int,
     ) -> c_int;
     fn ore_model_has_speaker_cond(model: *const RawModel) -> c_int;
+    fn ore_speaker_use_post_filter(model: *const RawModel, voice_lock_enabled: c_int) -> c_int;
     fn ore_session_set_speaker_cond(
         session: *mut RawSession,
         emb256: *const f32,
@@ -312,6 +313,11 @@ impl Recognizer {
     pub(crate) fn has_speaker_cond(&self) -> bool {
         // SAFETY: `self.model` is open for the lifetime of `self`.
         unsafe { ore_model_has_speaker_cond(self.model) != 0 }
+    }
+
+    pub(crate) fn use_post_filter(&self, voice_lock_enabled: bool) -> bool {
+        // SAFETY: `self.model` is open for the lifetime of `self`.
+        unsafe { ore_speaker_use_post_filter(self.model, c_int::from(voice_lock_enabled)) != 0 }
     }
 
     pub(crate) fn set_speaker_cond(

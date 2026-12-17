@@ -586,3 +586,7 @@ fail:
 int ore_model_has_speaker_cond(const struct ore_model * m) {
     return (m && (m->ts_has_film || m->ts_has_fddt)) ? 1 : 0;
 }
+
+int ore_speaker_use_post_filter(const struct ore_model * m, int voice_lock_enabled) {
+    return (voice_lock_enabled && m && !ore_model_has_speaker_cond(m)) ? 1 : 0;
+}

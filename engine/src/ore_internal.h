@@ -271,6 +271,10 @@ int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int
 int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int n_islands,
                                 const ore_clip_stats * st);
 
+// Returns 1 when an isolated-crop decode has at least one non-special token
+// and strong per-token confidence (geometric mean >= 0.8).
+int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
+
 // Builds the automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
