@@ -26,6 +26,7 @@ data class SettingsState(
     val spokenCorrections: Boolean = true,
     val includeStarterDictionary: Boolean = true,
     val voiceLockEnabled: Boolean = false,
+    val notifyWhenVoiceLeftOut: Boolean = true,
     val showRecentDictationsOnKeyboard: Boolean = false,
     val coverHistoryText: Boolean = true,
     val showWordsWhileTalking: Boolean = true,
@@ -50,6 +51,7 @@ class AppSettings(context: Context) {
         spokenCorrections = prefs.getBoolean(KEY_SPOKEN_CORRECTIONS, true),
         includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
         voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
+        notifyWhenVoiceLeftOut = prefs.getBoolean(KEY_NOTIFY_VOICE_LEFT_OUT, true),
         showRecentDictationsOnKeyboard = prefs.getBoolean(KEY_KEYBOARD_RECENT, false),
         coverHistoryText = prefs.getBoolean(KEY_COVER_HISTORY, true),
         showWordsWhileTalking = prefs.getBoolean(KEY_SHOW_WORDS, true),
@@ -95,6 +97,11 @@ class AppSettings(context: Context) {
     fun setVoiceLockEnabled(enabled: Boolean) = update {
         prefs.edit().putBoolean(KEY_VOICE_LOCK, enabled).apply()
         it.copy(voiceLockEnabled = enabled)
+    }
+
+    fun setNotifyWhenVoiceLeftOut(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_NOTIFY_VOICE_LEFT_OUT, enabled).apply()
+        it.copy(notifyWhenVoiceLeftOut = enabled)
     }
 
     fun setShowRecentDictationsOnKeyboard(enabled: Boolean) = update {
@@ -149,6 +156,7 @@ class AppSettings(context: Context) {
         private const val KEY_SPOKEN_CORRECTIONS = "spoken_corrections"
         private const val KEY_STARTER_DICT = "include_starter_dictionary"
         private const val KEY_VOICE_LOCK = "voice_lock_enabled"
+        private const val KEY_NOTIFY_VOICE_LEFT_OUT = "notify_when_voice_left_out"
         private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
         private const val KEY_COVER_HISTORY = "cover_history_text"
         private const val KEY_SHOW_WORDS = "show_words_while_talking"

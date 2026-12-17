@@ -121,7 +121,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: 1, at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
   ];
   if (asked.has("empty")) history = [];
-  let prefs = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false };
+  let prefs = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
 
   // The dictation key: its code in the app, and what a key event calls it.
   const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
@@ -160,12 +160,15 @@ function standIn(languages, tables, manifestTotalBytes) {
   let download;
   let voiceLock = {
     enabled: asked.get("voicelock") === "on",
-    modelReady: true,
+    modelReady: asked.get("voicelock") !== "missing",
     profileReady: asked.get("voicelock") === "on",
-    hasProfile: asked.get("voicelock") === "on",
+    hasProfile: asked.get("voicelock") === "on" || asked.get("voicelock") === "newmic",
+    hasOtherMicProfile: asked.get("voicelock") === "newmic",
     enrolledSeconds: asked.get("voicelock") === "on" ? 12 : 0,
     requiredSeconds: 12,
+    microphoneName: "USB-C Microphone",
   };
+  let teachTimer = null;
   let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
   let meetings = asked.has("empty")
     ? []
@@ -213,8 +216,42 @@ function standIn(languages, tables, manifestTotalBytes) {
       return voiceLock;
     },
     reset_voice_lock: () => {
-      voiceLock = { ...voiceLock, profileReady: false, hasProfile: false, enrolledSeconds: 0 };
+      voiceLock = { ...voiceLock, profileReady: false, hasProfile: false, hasOtherMicProfile: false, enrolledSeconds: 0 };
       return voiceLock;
+    },
+    start_voice_lock_teaching: ({ fresh } = {}) => {
+      if (fresh) {
+        voiceLock = { ...voiceLock, profileReady: false, enrolledSeconds: 0 };
+      }
+      clearInterval(teachTimer);
+      let tick = 0;
+      teachTimer = setInterval(() => {
+        tick++;
+        const level = 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.45));
+        const accept = tick % 25 === 0;
+        if (accept) {
+          voiceLock = { ...voiceLock, enrolledSeconds: Math.min(12, voiceLock.enrolledSeconds + 4) };
+        }
+        const done = voiceLock.enrolledSeconds >= 12;
+        if (done) {
+          clearInterval(teachTimer);
+          voiceLock = { ...voiceLock, enabled: true, profileReady: true, hasProfile: true, hasOtherMicProfile: false, enrolledSeconds: 12 };
+        }
+        emit("voice-lock-teaching", {
+          level,
+          enrolledSeconds: voiceLock.enrolledSeconds,
+          requiredSeconds: 12,
+          accepted: accept,
+          rejection: null,
+          done,
+          status: accept || done ? voiceLock : null,
+        });
+      }, 60);
+      return voiceLock;
+    },
+    stop_voice_lock_teaching: () => {
+      clearInterval(teachTimer);
+      teachTimer = null;
     },
     meeting_status: () => meetingRec,
     start_meeting: () => {
@@ -267,6 +304,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     set_show_words_while_talking: ({ enabled }) => {
       prefs = { ...prefs, showWordsWhileTalking: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_notify_when_voice_left_out: ({ enabled }) => {
+      prefs = { ...prefs, notifyWhenVoiceLeftOut: Boolean(enabled) };
       return { ...prefs };
     },
     copy_last_dictation: () => history.length > 0,

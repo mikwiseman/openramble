@@ -343,4 +343,35 @@
     <string name="keep_7d">7 napig</string>
     <string name="keep_24h">24 óráig</string>
     <string name="keep_never">Soha</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Tanítsd meg a hangodat a Ramble-nek.</string>
+    <string name="teach_body">Olvasd fel hangosan a sort. Körülbelül 15 másodperc, egyszer, csendes helyen.</string>
+    <string name="teach_start">Indítás</string>
+    <string name="teach_read_aloud">Olvasd fel hangosan</string>
+    <string name="teach_skip">Később</string>
+    <string name="teach_done">A Voice Lock be van kapcsolva.</string>
+    <string name="teach_line_1">A kávégépek, a nyitott irodák és a vonatok egyáltalán nem zavarnak.</string>
+    <string name="teach_line_2">Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.</string>
+    <string name="teach_line_3">Ez a hangom egy átlagos napon, átlagos tempóban.</string>
+    <string name="teach_line_4">Ha más beszél, hagyd ki a szavait.</string>
+    <string name="teach_too_quiet">Kicsit hangosabban, vagy közelebb a mikrofonhoz.</string>
+    <string name="teach_too_noisy">Túl hangos itt. Próbáld újra, vagy menj csendesebb helyre.</string>
+    <string name="teach_another_voice">A Ramble mást is hallott. Olvasd fel egyedül a sort.</string>
+    <string name="teach_silence">A Ramble nem hall téged. Ellenőrizd a mikrofont.</string>
+    <string name="teach_mic_denied">A mikrofon ki van kapcsolva a Ramble számára.</string>
+    <string name="teach_mic_missing">A Ramble nem talál mikrofont.</string>
+    <string name="settings_voice_lock_teach">Tanítás</string>
+    <string name="settings_voice_lock_teach_again">Újratanítás</string>
+    <string name="settings_voice_lock_new_mic">Még nincs megtanítva. A Voice Lock ki van kapcsolva ezen a mikrofonon, amíg meg nem tanítod.</string>
+    <string name="settings_voice_lock_notify">Szólj, ha egy hang ki lett hagyva</string>
+    <string name="settings_voice_lock_notify_note">Egy rövid megjegyzés a diktálás után.</string>
+    <string name="settings_voice_lock_getting_ready">A Voice Lock előkészítése…</string>
+    <string name="stage_voice_lock_new_mic">A Voice Lock ki van kapcsolva ezen a mikrofonon</string>
+    <string name="teach_counter">%1$d / 12 mp</string>
+    <string name="settings_voice_lock_active_mic">Be. Követi a hangod ezen: %1$s.</string>
+    <string name="teach_phone_mic">Telefon mikrofonja</string>
+    <string name="teach_privacy">A hangprofilod körülbelül 1 KB. Ezen a telefonon marad, és a Beállításokban törölheted.</string>
+    <string name="settings_voice_lock_keyboard_note">A Voice Lock az alkalmazásban működik. A billentyűzet minden hallott hangot leír.</string>
+    <string name="action_download">Letöltés</string>
 </resources>

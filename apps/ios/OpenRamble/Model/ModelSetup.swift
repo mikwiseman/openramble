@@ -152,12 +152,17 @@ final class ModelSetup {
         guard let store, install == nil else { return }
         cancelRequested = false
         install = Task { [weak self] in
-            await store.install()
             guard let self else { return }
-            let state = await store.currentState()
-            if state.isReady, !self.cancelRequested, let companion = self.companion, !companion.isReady {
+            // Download the small 14 MB speaker model FIRST so Voice Lock
+            // teaching can begin while the larger speech model downloads.
+            if !self.cancelRequested, let companion = self.companion, !companion.isReady {
                 await companion.downloadAndAwait()
             }
+            guard !self.cancelRequested else {
+                self.install = nil
+                return
+            }
+            await store.install()
             self.install = nil
         }
     }

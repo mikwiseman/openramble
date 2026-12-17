@@ -14,6 +14,8 @@ struct SettingsView: View {
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
     @State private var confirmsDeleteAll = false
+    @State private var showsVoiceLockTeaching = false
+    @State private var voiceLockTeachingFresh = false
     @State private var showsGuide = false
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
 
@@ -48,9 +50,32 @@ struct SettingsView: View {
                     }
                     .tint(Self.switchOn)
 
-                    if dictation.voiceLockEnabled && !diarization.isReady {
+                    if !diarization.isReady {
                         speakers
-                    } else if dictation.voiceLockProfile != nil {
+                    } else {
+                        Button {
+                            voiceLockTeachingFresh = dictation.isVoiceLockActiveForCurrentMicrophone
+                            showsVoiceLockTeaching = true
+                        } label: {
+                            if dictation.isVoiceLockActiveForCurrentMicrophone {
+                                row("Teach again", tool: "ic-voice")
+                            } else {
+                                row("Teach", tool: "ic-voice")
+                            }
+                        }
+                    }
+
+                    Toggle(isOn: $dictation.notifyWhenVoiceLeftOut) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Tell me when a voice is left out")
+                            Text("A short note after the dictation.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
+
+                    if dictation.voiceLockProfile != nil {
                         Button { confirmsVoiceReset = true } label: {
                             row("Delete voice profile", tool: "ic-delete")
                         }
@@ -234,6 +259,13 @@ struct SettingsView: View {
             .sheet(isPresented: $showsGuide) {
                 IOSFeatureGuideSheet()
             }
+            .sheet(isPresented: $showsVoiceLockTeaching) {
+                VoiceLockTeachingView(
+                    fresh: voiceLockTeachingFresh,
+                    onSkip: { showsVoiceLockTeaching = false },
+                    onCompleted: { showsVoiceLockTeaching = false }
+                )
+            }
         }
         .tint(Bauspiel.Palette.ink)
         .presentationDetents([.large])
@@ -285,19 +317,25 @@ struct SettingsView: View {
     }
 
     private var voiceLockFooter: String {
-        guard dictation.voiceLockEnabled else {
+        let keyboardNote = String(localized: "Voice Lock works in the app. The keyboard writes every voice it hears.")
+        if !diarization.isReady {
+            if case .downloading = diarization.phase {
+                return String(localized: "Getting Voice Lock ready…")
+            }
             return String(localized: "Follows your voice and leaves out everyone else.")
         }
-        if !diarization.isReady {
-            return String(localized: "Getting Voice Lock ready…")
+        if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
+            return String(localized: "Not learned yet. Voice Lock is off on this microphone until you teach it.") + " " + keyboardNote
         }
-        let keyboardNote = String(localized: "Voice Lock works in the app. The keyboard writes every voice it hears.")
-        if let profile = dictation.voiceLockProfile, profile.isReady {
-            return String(localized: "On. Your voice profile stays on this \(DeviceName.current) and out of iCloud Backup.") + " " + keyboardNote
+        guard dictation.voiceLockEnabled else {
+            return String(localized: "Follows your voice and leaves out everyone else.") + " " + keyboardNote
+        }
+        if dictation.isVoiceLockActiveForCurrentMicrophone {
+            return String(localized: "On. Following your voice on \(dictation.activeMicrophoneDisplayName).") + " " + keyboardNote
         }
         let learned = Int(min(
             VoiceLockGate.defaultRequiredEnrolledSeconds,
-            dictation.voiceLockProfile?.enrolledSeconds ?? 0
+            dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0
         ).rounded(.down))
         return String(localized: "Learning your voice: \(learned) of 12 seconds.") + " " + keyboardNote
     }

@@ -351,4 +351,35 @@
     <string name="keep_7d">7 dni</string>
     <string name="keep_24h">24 godziny</string>
     <string name="keep_never">Nigdy</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Naucz Ramble swojego głosu.</string>
+    <string name="teach_body">Przeczytaj zdanie na głos. Zajmie to około 15 sekund, raz, w cichym miejscu.</string>
+    <string name="teach_start">Rozpocznij</string>
+    <string name="teach_read_aloud">Przeczytaj na głos</string>
+    <string name="teach_skip">Później</string>
+    <string name="teach_done">Voice Lock jest włączony.</string>
+    <string name="teach_line_1">Ekspresy do kawy, otwarte biura i pociągi w ogóle mi nie przeszkadzają.</string>
+    <string name="teach_line_2">Ja mówię, Ramble pisze, a hałas w pokoju zostaje z boku.</string>
+    <string name="teach_line_3">To mój głos w zwykły dzień, w zwykłym tempie.</string>
+    <string name="teach_line_4">Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są.</string>
+    <string name="teach_too_quiet">Trochę głośniej albo bliżej mikrofonu.</string>
+    <string name="teach_too_noisy">Jest tu głośno. Spróbuj jeszcze raz albo w cichszym miejscu.</string>
+    <string name="teach_another_voice">Ramble usłyszał też kogoś innego. Przeczytaj zdanie sam.</string>
+    <string name="teach_silence">Ramble Cię nie słyszy. Sprawdź mikrofon.</string>
+    <string name="teach_mic_denied">Mikrofon jest wyłączony dla Ramble.</string>
+    <string name="teach_mic_missing">Ramble nie może znaleźć mikrofonu.</string>
+    <string name="settings_voice_lock_teach">Naucz</string>
+    <string name="settings_voice_lock_teach_again">Naucz ponownie</string>
+    <string name="settings_voice_lock_new_mic">Jeszcze nie nauczono. Voice Lock jest wyłączony na tym mikrofonie, dopóki go nie nauczysz.</string>
+    <string name="settings_voice_lock_notify">Informuj mnie, gdy inny głos zostanie pominięty</string>
+    <string name="settings_voice_lock_notify_note">Krótka uwaga po dyktowaniu.</string>
+    <string name="settings_voice_lock_getting_ready">Przygotowywanie Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock wyłączony dla tego mikrofonu</string>
+    <string name="teach_counter">%1$d z 12 s</string>
+    <string name="settings_voice_lock_active_mic">Wł. Podąża za twoim głosem na %1$s.</string>
+    <string name="teach_phone_mic">Mikrofon telefonu</string>
+    <string name="teach_privacy">Twój profil głosu zajmuje około 1 KB. Zostaje na tym telefonie i możesz go usunąć w Ustawieniach.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock działa w aplikacji. Klawiatura zapisuje każdy głos, który słyszy.</string>
+    <string name="action_download">Pobierz</string>
 </resources>

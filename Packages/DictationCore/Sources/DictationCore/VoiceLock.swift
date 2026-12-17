@@ -189,6 +189,14 @@ public enum VoiceLockWordFilterResult: Sendable, Equatable {
     case keepSubset(keptIndices: [Int])
 }
 
+/// Why an active teaching sample was not added to a Voice Lock profile.
+public enum VoiceLockEnrollmentRejection: String, Error, Sendable, Equatable {
+    case tooShort
+    case tooQuiet
+    case tooNoisy
+    case anotherVoice
+}
+
 /// Pure, deterministic policy for on-device Voice Lock.
 ///
 /// Raw microphone audio is never modified before recognition. Once 12 seconds
@@ -244,20 +252,88 @@ public struct VoiceLockGate: Sendable, Equatable {
         self.minEnrollmentConsistency = minEnrollmentConsistency
     }
 
-    /// True when a take is long enough, loud enough, and non-whisper/non-noise
-    /// to contribute to enrollment (accepts bright and headset-mic voices).
-    public func isCleanEnrollmentCandidate(stats: VoiceLockAudioStats) -> Bool {
+    /// Diagnoses why a sample cannot be added to a Voice Lock profile during
+    /// active teaching, or returns `nil` when clean enough to embed.
+    public func diagnoseEnrollmentCandidate(stats: VoiceLockAudioStats) -> VoiceLockEnrollmentRejection? {
+        guard stats.voicedSeconds.isFinite, stats.voicedSeconds >= minEnrollmentVoicedSeconds else {
+            return .tooShort
+        }
+        guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= minEnrollmentRMSDBFS else {
+            return .tooQuiet
+        }
         let isWhisper = stats.voicingRatio.isFinite
             && stats.spectralFlatness.isFinite
             && stats.voicingRatio < whisperVoicingCeiling
             && stats.spectralFlatness > whisperFlatnessFloor
-        return stats.voicedSeconds.isFinite
-            && stats.rmsDBFS.isFinite
-            && stats.spectralFlatness.isFinite
-            && stats.voicedSeconds >= minEnrollmentVoicedSeconds
-            && stats.rmsDBFS >= minEnrollmentRMSDBFS
-            && stats.spectralFlatness <= maxEnrollmentSpectralFlatness
-            && !isWhisper
+        guard stats.spectralFlatness.isFinite,
+              stats.spectralFlatness <= maxEnrollmentSpectralFlatness,
+              !isWhisper else {
+            return .tooNoisy
+        }
+        return nil
+    }
+
+    /// True when a take is long enough, loud enough, and non-whisper/non-noise
+    /// to contribute to enrollment (accepts bright and headset-mic voices).
+    public func isCleanEnrollmentCandidate(stats: VoiceLockAudioStats) -> Bool {
+        diagnoseEnrollmentCandidate(stats: stats) == nil
+    }
+
+    /// Like `enroll(...)`, returning the concrete rejection reason for active teaching.
+    public func enrollChecked(
+        profile: VoiceLockProfile?,
+        embedding: [Float],
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        now: Date = Date()
+    ) -> Result<VoiceLockProfile, VoiceLockEnrollmentRejection> {
+        if let reason = diagnoseEnrollmentCandidate(stats: stats) {
+            return .failure(reason)
+        }
+        guard embedding.count == Self.embeddingDimension else {
+            return .failure(.tooShort)
+        }
+        guard let normalized = SpeakerClustering.l2Normalize(embedding) else {
+            return .failure(.tooQuiet)
+        }
+
+        if let existing = profile,
+           existing.embedding.count == Self.embeddingDimension,
+           existing.embedding.allSatisfy(\.isFinite),
+           existing.enrolledDeviceUID == activeDeviceUID {
+            if existing.isReady(requiredSeconds: requiredEnrolledSeconds) {
+                return .success(existing)
+            }
+            let consistency = SpeakerClustering.cosineSimilarity(existing.embedding, normalized)
+            guard consistency.isFinite, consistency >= minEnrollmentConsistency else {
+                return .failure(.anotherVoice)
+            }
+            let prevWeight = Float(max(0.1, existing.enrolledSeconds))
+            let newWeight = Float(max(0.1, stats.voicedSeconds))
+            let totalWeight = prevWeight + newWeight
+            var blended = [Float](repeating: 0, count: Self.embeddingDimension)
+            for i in 0..<Self.embeddingDimension {
+                blended[i] = (existing.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
+            }
+            guard let updatedEmbedding = SpeakerClustering.l2Normalize(blended) else {
+                return .failure(.tooQuiet)
+            }
+            return .success(VoiceLockProfile(
+                embedding: updatedEmbedding,
+                enrolledSeconds: existing.enrolledSeconds + stats.voicedSeconds,
+                sampleCount: existing.sampleCount + 1,
+                enrolledDeviceUID: activeDeviceUID,
+                updatedAt: now
+            ))
+        }
+
+        return .success(VoiceLockProfile(
+            embedding: normalized,
+            enrolledSeconds: stats.voicedSeconds,
+            sampleCount: 1,
+            enrolledDeviceUID: activeDeviceUID,
+            updatedAt: now
+        ))
     }
 
     /// Updates or starts the rolling L2-normalized voiceprint from a clean solo
@@ -273,49 +349,13 @@ public struct VoiceLockGate: Sendable, Equatable {
         activeDeviceUID: String?,
         now: Date = Date()
     ) -> VoiceLockProfile? {
-        guard isCleanEnrollmentCandidate(stats: stats),
-              embedding.count == Self.embeddingDimension,
-              let normalized = SpeakerClustering.l2Normalize(embedding) else {
-            return nil
-        }
-
-        if let existing = profile,
-           existing.embedding.count == Self.embeddingDimension,
-           existing.embedding.allSatisfy(\.isFinite),
-           existing.enrolledDeviceUID == activeDeviceUID {
-            if existing.isReady(requiredSeconds: requiredEnrolledSeconds) {
-                return existing
-            }
-            let consistency = SpeakerClustering.cosineSimilarity(existing.embedding, normalized)
-            guard consistency.isFinite, consistency >= minEnrollmentConsistency else {
-                return nil
-            }
-            let prevWeight = Float(max(0.1, existing.enrolledSeconds))
-            let newWeight = Float(max(0.1, stats.voicedSeconds))
-            let totalWeight = prevWeight + newWeight
-            var blended = [Float](repeating: 0, count: Self.embeddingDimension)
-            for i in 0..<Self.embeddingDimension {
-                blended[i] = (existing.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
-            }
-            guard let updatedEmbedding = SpeakerClustering.l2Normalize(blended) else {
-                return nil
-            }
-            return VoiceLockProfile(
-                embedding: updatedEmbedding,
-                enrolledSeconds: existing.enrolledSeconds + stats.voicedSeconds,
-                sampleCount: existing.sampleCount + 1,
-                enrolledDeviceUID: activeDeviceUID,
-                updatedAt: now
-            )
-        }
-
-        return VoiceLockProfile(
-            embedding: normalized,
-            enrolledSeconds: stats.voicedSeconds,
-            sampleCount: 1,
-            enrolledDeviceUID: activeDeviceUID,
-            updatedAt: now
-        )
+        try? enrollChecked(
+            profile: profile,
+            embedding: embedding,
+            stats: stats,
+            activeDeviceUID: activeDeviceUID,
+            now: now
+        ).get()
     }
 
     /// Fast pre-check for fail-open safety conditions that can be decided

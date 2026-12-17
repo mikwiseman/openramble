@@ -52,6 +52,8 @@ pub struct Preferences {
     pub keep_dictations: Retention,
     #[serde(default)]
     pub show_words_while_talking: bool,
+    #[serde(default = "default_true")]
+    pub notify_when_voice_left_out: bool,
 }
 
 impl Default for Preferences {
@@ -60,6 +62,7 @@ impl Default for Preferences {
             cover_history: true,
             keep_dictations: Retention::Forever,
             show_words_while_talking: false,
+            notify_when_voice_left_out: true,
         }
     }
 }
@@ -116,6 +119,7 @@ mod tests {
         assert!(prefs.cover_history);
         assert_eq!(prefs.keep_dictations, Retention::Forever);
         assert!(!prefs.show_words_while_talking);
+        assert!(prefs.notify_when_voice_left_out);
     }
 
     #[test]

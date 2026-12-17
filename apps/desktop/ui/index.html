@@ -178,6 +178,79 @@
       }
       .vl-chip[data-state="on"] .vl-dot { background: var(--ink); }
       .vl-chip[data-state="learning"] .vl-dot { background: var(--live); }
+      .vl-chip[data-state="new-mic"] .vl-dot { background: var(--grey); }
+      .teach {
+        display: grid;
+        gap: calc(3 * var(--grid));
+        justify-items: center;
+        text-align: center;
+        padding-block: calc(2 * var(--grid)) calc(3 * var(--grid));
+      }
+      .teach .hero { justify-items: center; max-width: 48ch; }
+      .teach-ring-wrap {
+        position: relative;
+        width: 124px;
+        height: 124px;
+        display: grid;
+        place-items: center;
+      }
+      .teach-ring {
+        width: 124px;
+        height: 124px;
+        transform: rotate(-90deg);
+      }
+      .teach-ring .track {
+        fill: none;
+        stroke: var(--soft-2);
+        stroke-width: 6;
+      }
+      .teach-ring .arc {
+        fill: none;
+        stroke: var(--live);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-dasharray: 339.29;
+        stroke-dashoffset: 339.29;
+        transition: stroke-dashoffset var(--quick), stroke var(--quick);
+      }
+      .teach-ring-wrap.is-done .teach-ring .arc { stroke: var(--ink); }
+      .teach-ring-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 10px;
+      }
+      .teach-counter { font: var(--t-label); color: var(--ink); font-variant-numeric: tabular-nums; }
+      .teach-bars {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 24px;
+      }
+      .teach-bars i {
+        display: block;
+        width: 4px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--soft-3);
+        transition: height 75ms ease, background-color var(--quick);
+      }
+      .teach-bars.is-live i { background: var(--live); }
+      .teach-card {
+        width: 100%;
+        max-width: 520px;
+        padding: calc(3.5 * var(--grid)) calc(5 * var(--grid));
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--divider);
+        display: grid;
+        gap: calc(1.5 * var(--grid));
+      }
+      .teach-prompt { font: var(--t-words); color: var(--ink); }
+      .teach-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(3 * var(--grid)); }
+      .teach-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(3 * var(--grid)); }
       .stage-mic { font: var(--t-meta); color: var(--caption); }
       .stage-center {
         display: grid;
@@ -913,6 +986,41 @@
         <div id="standalone-guide-host"></div>
       </div>
 
+      <!-- Active Voice Lock Teaching -->
+      <div id="view-teach" class="teach" hidden>
+        <div class="hero">
+          <h1 class="t-title" data-label="teach.title"></h1>
+          <p class="lead" data-say="teach.body"></p>
+        </div>
+        <div class="teach-ring-wrap" id="teach-ring-wrap">
+          <svg class="teach-ring" viewBox="0 0 124 124" aria-hidden="true">
+            <circle class="track" cx="62" cy="62" r="54"></circle>
+            <circle class="arc" id="teach-arc" cx="62" cy="62" r="54"></circle>
+          </svg>
+          <div class="teach-ring-center">
+            <button type="button" class="btn ink" id="teach-start" data-label="teach.start"></button>
+            <span class="teach-counter" id="teach-counter" hidden aria-live="polite"></span>
+            <span class="t-label" id="teach-done-label" data-label="teach.done" hidden aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="teach-bars" id="teach-bars" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="teach-card" id="teach-card">
+          <span class="t-cap" data-label="teach.readAloud"></span>
+          <p class="teach-prompt" id="teach-prompt" dir="auto"></p>
+        </div>
+        <p class="state" id="teach-feedback" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+        <div class="teach-meta">
+          <span class="stage-mic" id="teach-mic" hidden></span>
+        </div>
+        <p class="promise t-note"><span class="ic ic-device" aria-hidden="true"></span><span data-say="teach.privacy"></span></p>
+        <div class="teach-actions">
+          <button type="button" class="btn soft" id="teach-open-mic-settings" data-label="setup.openSettings" hidden></button>
+          <button type="button" class="btn quiet" id="teach-skip" data-label="teach.skip"></button>
+        </div>
+      </div>
+
       <!-- Settings -->
       <div id="view-settings" class="groups" hidden>
         <section class="group">
@@ -943,17 +1051,23 @@
             <input type="checkbox" class="tog" id="voice-lock" />
           </label>
           <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <div class="line" id="voice-lock-download-row" hidden>
-            <button type="button" class="btn soft" id="voice-lock-download" data-label="voice.download"></button>
-          </div>
-          <div class="line" id="voice-lock-reset-row" hidden>
-            <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
+          <div class="line" id="voice-lock-actions-row">
+            <button type="button" class="btn soft" id="voice-lock-teach" data-label="voiceLock.teach"></button>
+            <button type="button" class="btn soft" id="voice-lock-download" data-label="voice.download" hidden></button>
+            <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset" hidden></button>
           </div>
           <div class="line" id="voice-lock-reset-confirm" hidden>
             <button type="button" class="btn quiet" id="voice-lock-reset-no" data-label="cancel"></button>
             <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
             <span class="t-note" data-say="voiceLock.resetWarning"></span>
           </div>
+          <label class="switch-row">
+            <span>
+              <b class="t-label" data-label="voiceLock.notify"></b>
+              <span class="t-note" data-say="voiceLock.notifyNote"></span>
+            </span>
+            <input type="checkbox" class="tog" id="notify-voice-left-out" />
+          </label>
           <div class="line">
             <button type="button" class="btn soft" id="open-guide" data-label="guide.open"></button>
             <button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button>
@@ -1196,17 +1310,23 @@
         modelReady: false,
         profileReady: false,
         hasProfile: false,
+        hasOtherMicProfile: false,
         enrolledSeconds: 0,
         requiredSeconds: 12,
+        microphoneName: null,
       };
       let voiceLockProblem = null;
+      let speakerDownloading = false;
+      let teachReturnMode = "settings";
+      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false, fresh: false };
+      let teachDoneTimer = null;
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
       let meetingProblem = null;
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
-      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false };
+      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
       let preferencesProblem = null;
       let micName = null;
       let historyRows = [];
@@ -1320,6 +1440,9 @@
         if (currentMode === "history" && mode !== "history") {
           resetHistoryCover();
         }
+        if (currentMode === "teach" && mode !== "teach") {
+          stopVoiceLockTeaching();
+        }
         currentMode = mode;
         const isOnboarding = mode === "onboarding";
         document.body.classList.toggle("is-onboarding", isOnboarding);
@@ -1331,9 +1454,10 @@
         el("view-history").hidden = mode !== "history";
         el("view-settings").hidden = mode !== "settings";
         el("view-guide").hidden = mode !== "guide";
+        el("view-teach").hidden = mode !== "teach";
         el("nav-stage").setAttribute("aria-selected", String(mode === "stage"));
         el("nav-history").setAttribute("aria-selected", String(mode === "history"));
-        el("nav-settings").setAttribute("aria-selected", String(mode === "settings" || mode === "guide"));
+        el("nav-settings").setAttribute("aria-selected", String(mode === "settings" || mode === "guide" || mode === "teach"));
         if (mode === "stage") {
           refreshStage();
         } else if (mode === "history") {
@@ -1344,6 +1468,8 @@
           paintPreferences();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
+        } else if (mode === "teach") {
+          paintTeach();
         }
         if (!isOnboarding) stopTour();
         el("content-scroll").scrollTop = 0;
@@ -1675,6 +1801,10 @@
       el("open-guide").addEventListener("click", () => showMode("guide"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
+        if (voiceLockStatus.modelReady && !voiceLockStatus.profileReady) {
+          openVoiceLockTeaching("stage", false);
+          return;
+        }
         showMode("settings");
         setTimeout(() => el("voice-lock-section").scrollIntoView({ block: "center" }), 30);
       });
@@ -1726,6 +1856,9 @@
         if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
           vlChip.dataset.state = "on";
           vlLabel.textContent = say.label("stage.voiceLockOn");
+        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
+          vlChip.dataset.state = "new-mic";
+          vlLabel.textContent = say.label("stage.voiceLockNewMic");
         } else if (voiceLockStatus.enabled && voiceLockStatus.modelReady) {
           vlChip.dataset.state = "learning";
           vlLabel.textContent = say.label("stage.voiceLockLearning");
@@ -1827,6 +1960,7 @@
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
+        el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
         const keep = el("keep-dictations");
         keep.replaceChildren(
           ...KEEP_CHOICES.map((id) => {
@@ -1868,6 +2002,16 @@
         const enabled = event.target.checked;
         try {
           preferences = await invoke("set_show_words_while_talking", { enabled });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      el("notify-voice-left-out").addEventListener("change", async (event) => {
+        const enabled = event.target.checked;
+        try {
+          preferences = await invoke("set_notify_when_voice_left_out", { enabled });
           preferencesProblem = null;
         } catch (error) {
           preferencesProblem = error;
@@ -2041,28 +2185,176 @@
       });
       listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
 
-      // ---------- voice lock ----------
+      // ---------- voice lock & teaching ----------
+      const TEACH_LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
       let voiceLockConfirmOpen = false;
+
+      function paintTeach() {
+        if (!say) return;
+        const wrap = el("teach-ring-wrap");
+        const isDone = teachState.phase === "done";
+        const isListening = teachState.phase === "listening";
+        wrap.classList.toggle("is-done", isDone);
+        const ratio = Math.max(0, Math.min(1, teachState.required > 0 ? teachState.enrolled / teachState.required : 0));
+        el("teach-arc").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - (isDone ? 1 : ratio)));
+        show(el("teach-start"), teachState.phase === "idle");
+        show(el("teach-counter"), isListening);
+        show(el("teach-done-label"), isDone);
+        if (isListening) {
+          el("teach-counter").textContent = say.say("teach.counter", { n: String(Math.min(12, Math.floor(teachState.enrolled))) });
+        }
+        el("teach-bars").classList.toggle("is-live", isListening);
+        if (!isListening) {
+          for (const bar of el("teach-bars").children) bar.style.height = "6px";
+        }
+        const lineKey = TEACH_LINES[teachState.promptIndex % TEACH_LINES.length];
+        el("teach-prompt").textContent = say.say(lineKey);
+        show(el("teach-card"), !isDone);
+        const fb = el("teach-feedback");
+        if (teachState.feedback) {
+          fb.querySelector("span").textContent = typeof teachState.feedback === "string" ? say.say(teachState.feedback) : line(teachState.feedback);
+          show(fb, true);
+        } else {
+          show(fb, false);
+        }
+        show(el("teach-open-mic-settings"), Boolean(teachState.micDenied));
+        const activeMic = voiceLockStatus.microphoneName || micName;
+        if (activeMic) {
+          el("teach-mic").textContent = say.say("stage.microphone", { mic: activeMic });
+          show(el("teach-mic"), true);
+        } else {
+          show(el("teach-mic"), false);
+        }
+      }
+
+      function paintTeachLevel(level) {
+        const bars = [...el("teach-bars").children];
+        const weights = [0.45, 0.72, 0.92, 1.0, 0.92, 0.72, 0.45];
+        const clamped = Math.max(0, Math.min(1, level || 0));
+        bars.forEach((bar, idx) => {
+          const px = Math.round(6 + clamped * 22 * weights[idx]);
+          bar.style.height = `${px}px`;
+        });
+      }
+
+      function openVoiceLockTeaching(returnTo, fresh) {
+        teachReturnMode = returnTo || "settings";
+        clearTimeout(teachDoneTimer);
+        teachState = {
+          phase: "idle",
+          enrolled: fresh ? 0 : Math.min(12, voiceLockStatus.enrolledSeconds || 0),
+          required: voiceLockStatus.requiredSeconds || 12,
+          promptIndex: 0,
+          feedback: null,
+          micDenied: false,
+          fresh: Boolean(fresh),
+        };
+        showMode("teach");
+      }
+
+      function stopVoiceLockTeaching() {
+        clearTimeout(teachDoneTimer);
+        if (teachState.phase === "listening") {
+          teachState.phase = "idle";
+          invoke("stop_voice_lock_teaching").catch(() => {});
+        }
+      }
+
+      el("teach-start").addEventListener("click", async () => {
+        teachState.feedback = null;
+        teachState.micDenied = false;
+        try {
+          const status = await invoke("start_voice_lock_teaching", { fresh: teachState.fresh });
+          if (status) {
+            voiceLockStatus = status;
+            teachState.enrolled = status.enrolledSeconds || 0;
+            teachState.required = status.requiredSeconds || 12;
+          }
+          teachState.phase = "listening";
+          paintTeach();
+        } catch (error) {
+          teachState.phase = "idle";
+          teachState.feedback = error;
+          teachState.micDenied = error?.id === "teach.micDenied";
+          paintTeach();
+        }
+      });
+
+      el("teach-skip").addEventListener("click", () => {
+        stopVoiceLockTeaching();
+        showMode(teachReturnMode);
+      });
+
+      el("teach-open-mic-settings").addEventListener("click", () => {
+        invoke("open_microphone_settings").catch(() => {});
+      });
+
+      listen("voice-lock-teaching", ({ payload }) => {
+        if (!payload || currentMode !== "teach") return;
+        paintTeachLevel(payload.level);
+        if (typeof payload.enrolledSeconds === "number") {
+          teachState.enrolled = payload.enrolledSeconds;
+        }
+        if (payload.accepted) {
+          teachState.feedback = null;
+          teachState.promptIndex = (teachState.promptIndex + 1) % TEACH_LINES.length;
+        } else if (payload.rejection) {
+          const map = {
+            tooQuiet: "teach.tooQuiet",
+            tooNoisy: "teach.tooNoisy",
+            anotherVoice: "teach.anotherVoice",
+            silence: "teach.silence",
+          };
+          teachState.feedback = map[payload.rejection] || null;
+        }
+        if (payload.status) {
+          voiceLockStatus = payload.status;
+          paintVoiceLock();
+        }
+        if (payload.done) {
+          teachState.phase = "done";
+          teachState.enrolled = teachState.required;
+          teachState.feedback = null;
+          paintTeach();
+          clearTimeout(teachDoneTimer);
+          teachDoneTimer = setTimeout(() => {
+            if (currentMode === "teach") showMode(teachReturnMode);
+          }, 1200);
+          return;
+        }
+        paintTeach();
+      });
+
       function paintVoiceLock() {
         if (!say) return;
         el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
+        const activeMic = voiceLockStatus.microphoneName || micName;
         let detail;
-        if (!voiceLockStatus.enabled) {
-          detail = say.say("voiceLock.note");
+        if (speakerDownloading) {
+          detail = say.say("voiceLock.gettingReady");
         } else if (!voiceLockStatus.modelReady) {
           detail = say.say("voiceLock.modelMissing", { size: say.size(7_243_904) });
-        } else if (voiceLockStatus.profileReady) {
-          detail = say.say("voiceLock.active");
-        } else {
+        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
+          detail = say.say("voiceLock.newMic");
+        } else if (voiceLockStatus.enabled && voiceLockStatus.profileReady) {
+          detail = activeMic ? say.say("voiceLock.activeMic", { mic: activeMic }) : say.say("voiceLock.active");
+        } else if (voiceLockStatus.enabled) {
           const required = voiceLockStatus.requiredSeconds || 12;
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
+        } else {
+          detail = say.say("voiceLock.note");
         }
         el("voice-lock-detail").textContent = detail;
-        show(el("voice-lock-download-row"), Boolean(voiceLockStatus.enabled && !voiceLockStatus.modelReady));
+        const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);
+        const teachBtn = el("voice-lock-teach");
+        teachBtn.textContent = say.label(voiceLockStatus.profileReady ? "voiceLock.teachAgain" : "voiceLock.teach");
+        show(teachBtn, canTeach);
+        show(el("voice-lock-download"), Boolean(!voiceLockStatus.modelReady && !speakerDownloading));
         const hasProfile = Boolean(voiceLockStatus.hasProfile);
         if (!hasProfile) voiceLockConfirmOpen = false;
-        show(el("voice-lock-reset-row"), hasProfile && !voiceLockConfirmOpen);
+        show(el("voice-lock-reset"), hasProfile && !voiceLockConfirmOpen);
         show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
         el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
         show(el("voice-lock-problem"), Boolean(voiceLockProblem));
@@ -2085,12 +2377,17 @@
         }
         paintVoiceLock();
       });
+      el("voice-lock-teach").addEventListener("click", () => {
+        openVoiceLockTeaching("settings", Boolean(voiceLockStatus.profileReady));
+      });
       el("voice-lock-download").addEventListener("click", async () => {
+        speakerDownloading = true;
+        paintVoiceLock();
         try {
           await invoke("install_speaker_model");
           voiceLockProblem = null;
-          await refreshVoiceLock();
         } catch (error) {
+          speakerDownloading = false;
           voiceLockProblem = error;
           paintVoiceLock();
         }
@@ -2119,6 +2416,7 @@
         if (say) refreshHistory();
       });
       listen("voice-lock-changed", ({ payload }) => {
+        speakerDownloading = false;
         if (payload) {
           voiceLockStatus = payload;
           paintVoiceLock();
@@ -2128,6 +2426,7 @@
       });
       listen("window-hidden", () => {
         resetHistoryCover();
+        stopVoiceLockTeaching();
         if (say) {
           refreshHistory();
           refreshMeetings();

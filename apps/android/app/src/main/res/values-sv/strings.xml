@@ -343,4 +343,35 @@
     <string name="keep_7d">7 dagar</string>
     <string name="keep_24h">24 timmar</string>
     <string name="keep_never">Aldrig</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Lär Ramble din röst.</string>
+    <string name="teach_body">Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats.</string>
+    <string name="teach_start">Starta</string>
+    <string name="teach_read_aloud">Läs det här högt</string>
+    <string name="teach_skip">Senare</string>
+    <string name="teach_done">Voice Lock är på.</string>
+    <string name="teach_line_1">Kaffemaskiner, öppna kontor och tåg går hur bra som helst för mig.</string>
+    <string name="teach_line_2">Jag pratar, Ramble skriver och rummet stannar utanför.</string>
+    <string name="teach_line_3">Det här är min röst en vanlig dag, i vanligt tempo.</string>
+    <string name="teach_line_4">När någon annan pratar, låt deras ord vara.</string>
+    <string name="teach_too_quiet">Lite högre, eller närmare mikrofonen.</string>
+    <string name="teach_too_noisy">Det är högljutt här. Försök igen eller gör det på en lugnare plats.</string>
+    <string name="teach_another_voice">Ramble hörde någon annan också. Läs raden på egen hand.</string>
+    <string name="teach_silence">Ramble hör dig inte. Kontrollera mikrofonen.</string>
+    <string name="teach_mic_denied">Mikrofonen är avstängd för Ramble.</string>
+    <string name="teach_mic_missing">Ramble hittar ingen mikrofon.</string>
+    <string name="settings_voice_lock_teach">Lär in</string>
+    <string name="settings_voice_lock_teach_again">Lär in igen</string>
+    <string name="settings_voice_lock_new_mic">Inte inlärd än. Voice Lock är av på den här mikrofonen tills du lär in den.</string>
+    <string name="settings_voice_lock_notify">Säg till när en röst lämnas utanför</string>
+    <string name="settings_voice_lock_notify_note">En kort notis efter dikteringen.</string>
+    <string name="settings_voice_lock_getting_ready">Förbereder Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock av på den här mikrofonen</string>
+    <string name="teach_counter">%1$d av 12 s</string>
+    <string name="settings_voice_lock_active_mic">På. Följer din röst på %1$s.</string>
+    <string name="teach_phone_mic">Telefonmikrofon</string>
+    <string name="teach_privacy">Din röstprofil är ungefär 1 KB. Den stannar på den här telefonen och du kan radera den i Inställningar.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock fungerar i appen. Tangentbordet skriver varje röst det hör.</string>
+    <string name="action_download">Hämta</string>
 </resources>

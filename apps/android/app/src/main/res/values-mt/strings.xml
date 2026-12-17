@@ -355,4 +355,35 @@
     <string name="keep_7d">7 ijiem</string>
     <string name="keep_24h">24 siegħa</string>
     <string name="keep_never">Qatt</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Għallem lil Ramble leħnek.</string>
+    <string name="teach_body">Aqra l-linja b’leħen għoli. Jieħu madwar 15-il sekonda, darba waħda, f’post kwiet.</string>
+    <string name="teach_start">Ibda</string>
+    <string name="teach_read_aloud">Aqra dan b’leħen għoli</string>
+    <string name="teach_skip">Aktar tard</string>
+    <string name="teach_done">Voice Lock huwa mixgħul.</string>
+    <string name="teach_line_1">Magni tal-kafè, uffiċċji miftuħa u ferroviji ma jdejqunix.</string>
+    <string name="teach_line_2">Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.</string>
+    <string name="teach_line_3">Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.</string>
+    <string name="teach_line_4">Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.</string>
+    <string name="teach_too_quiet">Ftit aktar għoli, jew eqreb lejn il-mikrofonu.</string>
+    <string name="teach_too_noisy">Hawn storbju hawn. Erġa’ pprova jew mur f’post aktar kwiet.</string>
+    <string name="teach_another_voice">Ramble sema’ lil xi ħadd ieħor ukoll. Aqra l-linja waħdek.</string>
+    <string name="teach_silence">Ramble ma jistax jismagħek. Iċċekkja l-mikrofonu.</string>
+    <string name="teach_mic_denied">Il-mikrofonu huwa mitfi għal Ramble.</string>
+    <string name="teach_mic_missing">Ramble ma jistax isib mikrofonu.</string>
+    <string name="settings_voice_lock_teach">Għallem</string>
+    <string name="settings_voice_lock_teach_again">Erġa’ għallem</string>
+    <string name="settings_voice_lock_new_mic">Għadu mhux mgħallem. Voice Lock huwa mitfi fuq dan il-mikrofonu sakemm tgħallmu.</string>
+    <string name="settings_voice_lock_notify">Għidli meta leħen jitħalla barra</string>
+    <string name="settings_voice_lock_notify_note">Nota qasira wara d-dettatura.</string>
+    <string name="settings_voice_lock_getting_ready">Qed iħejji Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock mitfi fuq dan il-mikrofonu</string>
+    <string name="teach_counter">%1$d minn 12 s</string>
+    <string name="settings_voice_lock_active_mic">Mixgħul. Isegwi l-vuċi tiegħek fuq %1$s.</string>
+    <string name="teach_phone_mic">Mikrofonu tat-telefown</string>
+    <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock jaħdem fl-app. It-tastiera tikteb kull leħen li tisma’.</string>
+    <string name="action_download">Niżżel</string>
 </resources>

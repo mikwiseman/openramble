@@ -632,4 +632,26 @@ final class VoiceLockTests: XCTestCase {
             }
         }
     }
+
+    func testEnrollCheckedDiagnosesQuietNoisyShortAndAnotherVoice() {
+        let gate = VoiceLockGate()
+        let owner = unitVector(dominant: 0)
+        let stranger = unitVector(dominant: 1)
+        let clean = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 4.0)
+        let short = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 1.0)
+        let quiet = VoiceLockAudioStats(rmsDBFS: -52, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 4.0)
+        let noisy = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.35, voicedSeconds: 4.0)
+
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: short), .tooShort)
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: quiet), .tooQuiet)
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: noisy), .tooNoisy)
+        XCTAssertNil(gate.diagnoseEnrollmentCandidate(stats: clean))
+
+        let first = try? gate.enrollChecked(profile: nil, embedding: owner, stats: clean, activeDeviceUID: "MicA").get()
+        XCTAssertNotNil(first)
+        XCTAssertEqual(
+            gate.enrollChecked(profile: first, embedding: stranger, stats: clean, activeDeviceUID: "MicA"),
+            .failure(.anotherVoice)
+        )
+    }
 }

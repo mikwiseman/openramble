@@ -40,6 +40,7 @@ sealed interface Screen {
     /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
     data object Language : Screen
+    data class VoiceLockTeaching(val fresh: Boolean, val returnToSettings: Boolean) : Screen
 }
 
 /**
@@ -57,11 +58,19 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
             Screen.Language -> "language"
+            is Screen.VoiceLockTeaching -> "teach:${screen.fresh}:${screen.returnToSettings}"
         }
     },
     restore = { saved ->
         when {
             saved.startsWith("take:") -> Screen.TakeDetail(saved.removePrefix("take:"))
+            saved.startsWith("teach:") -> {
+                val parts = saved.split(":")
+                Screen.VoiceLockTeaching(
+                    fresh = parts.getOrNull(1) == "true",
+                    returnToSettings = parts.getOrNull(2) == "true",
+                )
+            }
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
             saved == "guide" -> Screen.Guide
@@ -178,9 +187,10 @@ fun RootScreen(
             }
             else -> {
                 BackHandler(enabled = screen != Screen.Home) {
-                    screen = when (screen) {
+                    screen = when (val cur = screen) {
                         Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
                         Screen.Walkthrough -> Screen.Settings
+                        is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                         else -> Screen.Home
                     }
                 }
@@ -202,6 +212,9 @@ fun RootScreen(
                         onOpenAudioFile = onPickAudioFile,
                         onOpenGuide = { screen = Screen.Guide },
                         onOpenSettings = { screen = Screen.Settings },
+                        onOpenVoiceLockTeaching = {
+                            screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
+                        },
                         onOpenMicPermission = onOpenMicSettings,
                     )
                     is Screen.TakeDetail -> TakeScreen(
@@ -216,9 +229,20 @@ fun RootScreen(
                         onOpenWords = { screen = Screen.Words },
                         onOpenLanguage = { screen = Screen.Language },
                         onOpenGuide = { screen = Screen.Guide },
+                        onOpenVoiceLockTeaching = { fresh ->
+                            screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
+                        },
                         onReplayWalkthrough = { screen = Screen.Walkthrough },
                         onOpenLicenses = { screen = Screen.Licenses },
                         onBack = { screen = Screen.Home },
+                    )
+                    is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
+                        dictation = container.dictation,
+                        fresh = current.fresh,
+                        onOpenMicSettings = onOpenMicSettings,
+                        onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                        onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
+                        onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                     )
                     Screen.Words -> WordsScreen(
                         wordBook = container.wordBook,

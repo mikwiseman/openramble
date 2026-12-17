@@ -323,7 +323,7 @@ pub fn speak(app: &tauri::AppHandle) {
         let vl_active = app
             .try_state::<std::sync::Arc<crate::dictation::Dictation>>()
             .is_some_and(|d| {
-                let s = d.voice_lock().status();
+                let s = crate::commands::current_voice_lock_status(&d);
                 s.enabled && s.model_ready && s.profile_ready
             });
         let status_key = if vl_active {

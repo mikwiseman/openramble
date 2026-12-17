@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenAudioFile: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoiceLockTeaching: () -> Unit = onOpenSettings,
     onOpenMicPermission: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -110,6 +111,7 @@ fun HomeScreen(
     val takes by dictation.store.takes.collectAsState()
     val settingsState by dictation.settings.state.collectAsState()
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
+    val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
 
     var showCoveredText by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -162,9 +164,11 @@ fun HomeScreen(
                         takes = takes,
                         settingsState = settingsState,
                         voiceLockProfile = voiceLockProfile,
+                        voiceLockProfiles = voiceLockProfiles,
                         onToggleRecord = onToggleRecord,
                         onOpenTake = onOpenTake,
                         onOpenSettings = onOpenSettings,
+                        onOpenVoiceLockTeaching = onOpenVoiceLockTeaching,
                     )
                     HomeTab.HISTORY -> HistoryPane(
                         dictation = dictation,
@@ -210,17 +214,22 @@ private fun StagePane(
     takes: List<Take>,
     settingsState: SettingsState,
     voiceLockProfile: VoiceLockProfile?,
+    voiceLockProfiles: Map<String, VoiceLockProfile>,
     onToggleRecord: () -> Unit,
     onOpenTake: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoiceLockTeaching: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
     var revealsSuppressed by remember(ui.stageResult?.id) { mutableStateOf(false) }
 
+    val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid) ?: voiceLockProfile
+    val hasOtherMicOnly = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid) == null && voiceLockProfiles.isNotEmpty()
     val voiceLockActive = settingsState.voiceLockEnabled &&
         dictation.voiceLockModelReady &&
-        voiceLockProfile?.isReady == true
+        !hasOtherMicOnly &&
+        activeMicProfile?.isReady == true
 
     val recentDictation: Pair<Long, String>? = remember(ui.lastDictationSummary, takes) {
         val now = System.currentTimeMillis()
@@ -288,12 +297,14 @@ private fun StagePane(
             } else {
                 val chipLabel = when {
                     voiceLockActive -> stringResource(R.string.stage_voice_lock_on)
+                    hasOtherMicOnly -> stringResource(R.string.stage_voice_lock_new_mic)
                     settingsState.voiceLockEnabled && dictation.voiceLockModelReady ->
                         stringResource(R.string.stage_voice_lock_learning)
                     else -> stringResource(R.string.stage_voice_lock_off)
                 }
                 val dotColor = when {
                     voiceLockActive -> palette.ink
+                    hasOtherMicOnly -> palette.grey
                     settingsState.voiceLockEnabled && dictation.voiceLockModelReady -> palette.live
                     else -> palette.grey
                 }
@@ -304,7 +315,16 @@ private fun StagePane(
                         .defaultMinSize(minHeight = 40.dp)
                         .clip(CircleShape)
                         .background(palette.soft)
-                        .clickable(role = Role.Button, onClick = onOpenSettings)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                if (dictation.voiceLockModelReady && !voiceLockActive) {
+                                    onOpenVoiceLockTeaching()
+                                } else {
+                                    onOpenSettings()
+                                }
+                            },
+                        )
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Box(
@@ -384,7 +404,7 @@ private fun StagePane(
                                 style = Bauspiel.Typography.meta.textStyle(),
                                 color = palette.grey,
                             )
-                            if (result.voiceLockPartialFiltered) {
+                            if (settingsState.notifyWhenVoiceLeftOut && result.voiceLockPartialFiltered) {
                                 Text(
                                     text = stringResource(R.string.stage_voice_lock_partial),
                                     style = Bauspiel.Typography.note.textStyle(),

@@ -351,4 +351,35 @@
     <string name="keep_7d">7 dní</string>
     <string name="keep_24h">24 hodín</string>
     <string name="keep_never">Nikdy</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Naučte Ramble svoj hlas.</string>
+    <string name="teach_body">Prečítajte riadok nahlas. Zaberie to asi 15 sekúnd, raz, na tichom mieste.</string>
+    <string name="teach_start">Začať</string>
+    <string name="teach_read_aloud">Prečítajte nahlas</string>
+    <string name="teach_skip">Neskôr</string>
+    <string name="teach_done">Voice Lock je zapnutý.</string>
+    <string name="teach_line_1">Kávovary, otvorené kancelárie ani vlaky mi vôbec neprekážajú.</string>
+    <string name="teach_line_2">Ja hovorím, Ramble píše a okolitý ruch zostáva vonku.</string>
+    <string name="teach_line_3">Toto je môj hlas v bežný deň, bežným tempom.</string>
+    <string name="teach_line_4">Keď hovorí niekto iný, nechaj jeho slová bokom.</string>
+    <string name="teach_too_quiet">Trochu hlasnejšie alebo bližšie k mikrofónu.</string>
+    <string name="teach_too_noisy">Je tu hlučno. Skúste to ešte raz alebo na tichšom mieste.</string>
+    <string name="teach_another_voice">Ramble počul aj niekoho iného. Prečítajte riadok sami.</string>
+    <string name="teach_silence">Ramble vás nepočuje. Skontrolujte mikrofón.</string>
+    <string name="teach_mic_denied">Mikrofón je pre Ramble vypnutý.</string>
+    <string name="teach_mic_missing">Ramble nevie nájsť mikrofón.</string>
+    <string name="settings_voice_lock_teach">Naučiť</string>
+    <string name="settings_voice_lock_teach_again">Naučiť znova</string>
+    <string name="settings_voice_lock_new_mic">Ešte nenaučené. Voice Lock je na tomto mikrofóne vypnutý, kým ho nenaučíte.</string>
+    <string name="settings_voice_lock_notify">Oznámiť, keď je iný hlas vynechaný</string>
+    <string name="settings_voice_lock_notify_note">Krátka poznámka po diktovaní.</string>
+    <string name="settings_voice_lock_getting_ready">Príprava Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock je pre tento mikrofón vypnutý</string>
+    <string name="teach_counter">%1$d z 12 s</string>
+    <string name="settings_voice_lock_active_mic">Zapnuté. Sleduje váš hlas na %1$s.</string>
+    <string name="teach_phone_mic">Mikrofón telefónu</string>
+    <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zostáva v tomto telefóne a môžete ho zmazať v Nastaveniach.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock funguje v aplikácii. Klávesnica zapisuje každý hlas, ktorý počuje.</string>
+    <string name="action_download">Stiahnuť</string>
 </resources>

@@ -384,6 +384,16 @@ fn slice_rms(slice: &[f32]) -> f32 {
     (sum_sq / slice.len() as f32).sqrt()
 }
 
+/// Why an active teaching sample was not added to a Voice Lock profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockEnrollmentRejection {
+    TooShort,
+    TooQuiet,
+    TooNoisy,
+    AnotherVoice,
+}
+
 /// Pure, deterministic policy for on-device Voice Lock.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VoiceLockGate {
@@ -421,20 +431,100 @@ impl VoiceLockGate {
         Self::default()
     }
 
-    /// True when a take is long enough, loud enough, and non-whisper/non-noise
-    /// to contribute to enrollment (accepts bright and headset-mic voices).
-    pub fn is_clean_enrollment_candidate(&self, stats: &VoiceLockAudioStats) -> bool {
+    /// Diagnoses why a sample cannot be added to a Voice Lock profile during
+    /// active teaching, or returns `None` when it is clean enough to embed.
+    pub fn diagnose_enrollment(
+        &self,
+        stats: &VoiceLockAudioStats,
+    ) -> Option<VoiceLockEnrollmentRejection> {
+        if !stats.voiced_seconds.is_finite()
+            || stats.voiced_seconds < self.min_enrollment_voiced_seconds
+        {
+            return Some(VoiceLockEnrollmentRejection::TooShort);
+        }
+        if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < self.min_enrollment_rms_dbfs {
+            return Some(VoiceLockEnrollmentRejection::TooQuiet);
+        }
         let is_whisper = stats.voicing_ratio.is_finite()
             && stats.spectral_flatness.is_finite()
             && stats.voicing_ratio < self.whisper_voicing_ceiling
             && stats.spectral_flatness > self.whisper_flatness_floor;
-        stats.voiced_seconds.is_finite()
-            && stats.rms_dbfs.is_finite()
-            && stats.spectral_flatness.is_finite()
-            && stats.voiced_seconds >= self.min_enrollment_voiced_seconds
-            && stats.rms_dbfs >= self.min_enrollment_rms_dbfs
-            && stats.spectral_flatness <= self.max_enrollment_spectral_flatness
-            && !is_whisper
+        if !stats.spectral_flatness.is_finite()
+            || stats.spectral_flatness > self.max_enrollment_spectral_flatness
+            || is_whisper
+        {
+            return Some(VoiceLockEnrollmentRejection::TooNoisy);
+        }
+        None
+    }
+
+    /// True when a take is long enough, loud enough, and non-whisper/non-noise
+    /// to contribute to enrollment (accepts bright and headset-mic voices).
+    pub fn is_clean_enrollment_candidate(&self, stats: &VoiceLockAudioStats) -> bool {
+        self.diagnose_enrollment(stats).is_none()
+    }
+
+    /// Like [`Self::enroll`], but reports the concrete reason a teaching sample
+    /// was rejected so the teaching screen can guide the speaker.
+    pub fn enroll_checked(
+        &self,
+        profile: Option<&VoiceLockProfile>,
+        embedding: &[f32],
+        stats: &VoiceLockAudioStats,
+        active_device_uid: Option<&str>,
+        updated_at: impl Into<String>,
+    ) -> Result<VoiceLockProfile, VoiceLockEnrollmentRejection> {
+        if let Some(reason) = self.diagnose_enrollment(stats) {
+            return Err(reason);
+        }
+        if embedding.len() != EMBEDDING_DIMENSION {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        }
+        let Some(normalized) = l2_normalize(embedding) else {
+            return Err(VoiceLockEnrollmentRejection::TooQuiet);
+        };
+        let updated_at = updated_at.into();
+
+        if let Some(existing) = profile {
+            if existing.embedding.len() == EMBEDDING_DIMENSION
+                && existing.embedding.iter().all(|v| v.is_finite())
+                && existing.enrolled_device_uid.as_deref() == active_device_uid
+            {
+                if existing.is_ready_with(self.required_enrolled_seconds) {
+                    return Ok(existing.clone());
+                }
+                let consistency = cosine_similarity(&existing.embedding, &normalized);
+                if !consistency.is_finite() || consistency < self.min_enrollment_consistency {
+                    return Err(VoiceLockEnrollmentRejection::AnotherVoice);
+                }
+                let prev_weight = existing.enrolled_seconds.max(0.1) as f32;
+                let new_weight = stats.voiced_seconds.max(0.1) as f32;
+                let total_weight = prev_weight + new_weight;
+                let mut blended = vec![0.0_f32; EMBEDDING_DIMENSION];
+                for i in 0..EMBEDDING_DIMENSION {
+                    blended[i] = (existing.embedding[i] * prev_weight + normalized[i] * new_weight)
+                        / total_weight;
+                }
+                let Some(updated_embedding) = l2_normalize(&blended) else {
+                    return Err(VoiceLockEnrollmentRejection::TooQuiet);
+                };
+                return Ok(VoiceLockProfile {
+                    embedding: updated_embedding,
+                    enrolled_seconds: existing.enrolled_seconds + stats.voiced_seconds,
+                    sample_count: existing.sample_count + 1,
+                    enrolled_device_uid: active_device_uid.map(str::to_string),
+                    updated_at,
+                });
+            }
+        }
+
+        Ok(VoiceLockProfile {
+            embedding: normalized,
+            enrolled_seconds: stats.voiced_seconds,
+            sample_count: 1,
+            enrolled_device_uid: active_device_uid.map(str::to_string),
+            updated_at,
+        })
     }
 
     /// Updates or starts the rolling L2-normalized voiceprint from a clean solo
@@ -451,50 +541,8 @@ impl VoiceLockGate {
         active_device_uid: Option<&str>,
         updated_at: impl Into<String>,
     ) -> Option<VoiceLockProfile> {
-        if !self.is_clean_enrollment_candidate(stats) || embedding.len() != EMBEDDING_DIMENSION {
-            return None;
-        }
-        let normalized = l2_normalize(embedding)?;
-        let updated_at = updated_at.into();
-
-        if let Some(existing) = profile {
-            if existing.embedding.len() == EMBEDDING_DIMENSION
-                && existing.embedding.iter().all(|v| v.is_finite())
-                && existing.enrolled_device_uid.as_deref() == active_device_uid
-            {
-                if existing.is_ready_with(self.required_enrolled_seconds) {
-                    return Some(existing.clone());
-                }
-                let consistency = cosine_similarity(&existing.embedding, &normalized);
-                if !consistency.is_finite() || consistency < self.min_enrollment_consistency {
-                    return None;
-                }
-                let prev_weight = existing.enrolled_seconds.max(0.1) as f32;
-                let new_weight = stats.voiced_seconds.max(0.1) as f32;
-                let total_weight = prev_weight + new_weight;
-                let mut blended = vec![0.0_f32; EMBEDDING_DIMENSION];
-                for i in 0..EMBEDDING_DIMENSION {
-                    blended[i] = (existing.embedding[i] * prev_weight + normalized[i] * new_weight)
-                        / total_weight;
-                }
-                let updated_embedding = l2_normalize(&blended)?;
-                return Some(VoiceLockProfile {
-                    embedding: updated_embedding,
-                    enrolled_seconds: existing.enrolled_seconds + stats.voiced_seconds,
-                    sample_count: existing.sample_count + 1,
-                    enrolled_device_uid: active_device_uid.map(str::to_string),
-                    updated_at,
-                });
-            }
-        }
-
-        Some(VoiceLockProfile {
-            embedding: normalized,
-            enrolled_seconds: stats.voiced_seconds,
-            sample_count: 1,
-            enrolled_device_uid: active_device_uid.map(str::to_string),
-            updated_at,
-        })
+        self.enroll_checked(profile, embedding, stats, active_device_uid, updated_at)
+            .ok()
     }
 
     /// Fast pre-check for fail-open safety conditions that can be decided
@@ -1416,5 +1464,59 @@ mod tests {
         assert_eq!(value["updatedAt"], "2026-12-10T17:00:00Z");
         let round_trip: VoiceLockProfile = serde_json::from_value(value).expect("deserializes");
         assert_eq!(round_trip, profile);
+    }
+
+    #[test]
+    fn enroll_checked_diagnoses_quiet_noisy_short_and_other_voice() {
+        let gate = VoiceLockGate::new();
+        let owner = unit_vector(0, 0.0);
+        let stranger = unit_vector(1, 0.0);
+        let clean = VoiceLockAudioStats {
+            rms_dbfs: -24.0,
+            voicing_ratio: 10.0,
+            spectral_flatness: 0.08,
+            voiced_seconds: 4.0,
+        };
+        let short = VoiceLockAudioStats {
+            voiced_seconds: 1.0,
+            ..clean
+        };
+        let quiet = VoiceLockAudioStats {
+            rms_dbfs: -52.0,
+            ..clean
+        };
+        let noisy = VoiceLockAudioStats {
+            spectral_flatness: 0.35,
+            ..clean
+        };
+
+        assert_eq!(
+            gate.diagnose_enrollment(&short),
+            Some(VoiceLockEnrollmentRejection::TooShort)
+        );
+        assert_eq!(
+            gate.diagnose_enrollment(&quiet),
+            Some(VoiceLockEnrollmentRejection::TooQuiet)
+        );
+        assert_eq!(
+            gate.diagnose_enrollment(&noisy),
+            Some(VoiceLockEnrollmentRejection::TooNoisy)
+        );
+        assert_eq!(gate.diagnose_enrollment(&clean), None);
+
+        let p1 = gate
+            .enroll_checked(None, &owner, &clean, Some("MicA"), "t1")
+            .expect("first clean sample accepted");
+        assert_eq!(
+            gate.enroll_checked(Some(&p1), &stranger, &clean, Some("MicA"), "t2"),
+            Err(VoiceLockEnrollmentRejection::AnotherVoice)
+        );
+        let p2 = gate
+            .enroll_checked(Some(&p1), &owner, &clean, Some("MicA"), "t3")
+            .expect("second owner sample accepted");
+        let p3 = gate
+            .enroll_checked(Some(&p2), &owner, &clean, Some("MicA"), "t4")
+            .expect("third owner sample finishes 12s");
+        assert!(p3.is_ready_with(gate.required_enrolled_seconds));
     }
 }

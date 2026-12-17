@@ -92,6 +92,9 @@ private struct GeneralSettings: View {
     @ObservedObject var state: AppState
     let showSetup: () -> Void
     @State private var showClearConfirmation = false
+    @State private var showsVoiceLockTeaching = false
+    @State private var voiceLockTeachingFresh = false
+    @State private var confirmsDeleteVoiceProfile = false
     @State private var isMicHovered = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) private var colorScheme
@@ -354,6 +357,14 @@ private struct GeneralSettings: View {
                     .accessibilityHint(L10n.tr("Shows Welcome again from the beginning"))
                 }
             }
+        }
+        .sheet(isPresented: $showsVoiceLockTeaching) {
+            VoiceLockTeachingView(
+                state: state,
+                fresh: voiceLockTeachingFresh,
+                onSkip: { showsVoiceLockTeaching = false },
+                onCompleted: { showsVoiceLockTeaching = false }
+            )
         }
     }
 
@@ -652,31 +663,80 @@ private struct GeneralSettings: View {
             }
         }
 
+        if state.isDiarizationModelAvailable, state.diarizationModelState.isReady {
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: state.isVoiceLockActiveForCurrentMicrophone
+                    ? L10n.tr("Knows your voice")
+                    : L10n.tr("Teach Ramble your voice"),
+                detail: state.isVoiceLockActiveForCurrentMicrophone
+                    ? L10n.tr("Learned on %@ · 12 of 12 s", microphoneName)
+                    : (state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty
+                        ? L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
+                        : L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")),
+                symbol: "waveform.and.person.filled"
+            ) {
+                Button(
+                    state.isVoiceLockActiveForCurrentMicrophone
+                        ? L10n.tr("Teach again")
+                        : L10n.tr("Teach")
+                ) {
+                    voiceLockTeachingFresh = state.isVoiceLockActiveForCurrentMicrophone
+                    showsVoiceLockTeaching = true
+                }
+                .buttonStyle(SoftButtonStyle())
+            }
+        }
+
+        BlockDivider(inset: 54)
+        toggleRow(
+            L10n.tr("Tell me when a voice is left out"),
+            symbol: "bell",
+            hint: L10n.tr("A short note after the dictation."),
+            isOn: $state.notifyWhenVoiceLeftOut,
+            default: SettingsDefaults.notifyWhenVoiceLeftOut
+        )
+
         if state.voiceLockProfile != nil {
             BlockDivider(inset: 54)
             BlockRow(
                 title: L10n.mac("Your voice profile"),
-                detail: L10n.mac("Saved only on this Mac."),
-                symbol: "waveform.and.person.filled"
+                detail: L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded."),
+                symbol: "trash"
             ) {
                 Button(L10n.tr("Delete voice profile"), role: .destructive) {
-                    state.resetVoiceLockProfile()
+                    confirmsDeleteVoiceProfile = true
                 }
                 .buttonStyle(QuietButtonStyle())
                 .accessibilityLabel(L10n.tr("Delete voice profile"))
+                .confirmationDialog(
+                    L10n.tr("Delete your voice profile?"),
+                    isPresented: $confirmsDeleteVoiceProfile,
+                    titleVisibility: .visible
+                ) {
+                    Button(L10n.tr("Delete"), role: .destructive) {
+                        state.resetVoiceLockProfile()
+                    }
+                    Button(L10n.tr("Cancel"), role: .cancel) {}
+                } message: {
+                    Text(L10n.tr("Voice Lock turns off until you teach Ramble again."))
+                }
             }
         }
     }
 
     private var voiceLockStatusDetail: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
+        if case .downloading = state.diarizationModelState {
+            return L10n.tr("Getting Voice Lock ready…")
+        }
         guard state.voiceLockEnabled, state.diarizationModelState.isReady else { return nil }
         if state.isVoiceLockActiveForCurrentMicrophone {
             return L10n.tr("On. Following your voice on %@.", microphoneName)
         }
         let activeProfile = state.voiceLockProfileForActiveDevice
         if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
-            return L10n.tr("Voice Lock off on this microphone")
+            return L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
         }
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, activeProfile?.enrolledSeconds ?? 0)

@@ -343,4 +343,35 @@
     <string name="keep_7d">7 päivää</string>
     <string name="keep_24h">24 tuntia</string>
     <string name="keep_never">Ei koskaan</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Opeta Ramble tunnistamaan äänesi.</string>
+    <string name="teach_body">Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa.</string>
+    <string name="teach_start">Aloita</string>
+    <string name="teach_read_aloud">Lue tämä ääneen</string>
+    <string name="teach_skip">Myöhemmin</string>
+    <string name="teach_done">Voice Lock on päällä.</string>
+    <string name="teach_line_1">Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan.</string>
+    <string name="teach_line_2">Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.</string>
+    <string name="teach_line_3">Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.</string>
+    <string name="teach_line_4">Kun joku muu puhuu, jätä hänen sanansa pois.</string>
+    <string name="teach_too_quiet">Hieman kovempaa tai lähempänä mikrofonia.</string>
+    <string name="teach_too_noisy">Täällä on meluisaa. Yritä uudelleen tai siirry hiljaisempaan paikkaan.</string>
+    <string name="teach_another_voice">Ramble kuuli myös jonkun muun. Lue rivi yksin.</string>
+    <string name="teach_silence">Ramble ei kuule sinua. Tarkista mikrofoni.</string>
+    <string name="teach_mic_denied">Mikrofoni on estetty Ramblelta.</string>
+    <string name="teach_mic_missing">Ramble ei löydä mikrofonia.</string>
+    <string name="settings_voice_lock_teach">Opeta</string>
+    <string name="settings_voice_lock_teach_again">Opeta uudelleen</string>
+    <string name="settings_voice_lock_new_mic">Ei vielä opittu. Voice Lock on pois päältä tällä mikrofonilla, kunnes opetat sen.</string>
+    <string name="settings_voice_lock_notify">Kerro kun toinen ääni jätetään pois</string>
+    <string name="settings_voice_lock_notify_note">Lyhyt ilmoitus sanelun jälkeen.</string>
+    <string name="settings_voice_lock_getting_ready">Valmistellaan Voice Lockia…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock ei ole päällä tällä mikrofonilla</string>
+    <string name="teach_counter">%1$d / 12 s</string>
+    <string name="settings_voice_lock_active_mic">Päällä. Seuraa ääntäsi mikrofonilla %1$s.</string>
+    <string name="teach_phone_mic">Puhelimen mikrofoni</string>
+    <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen Asetuksista.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock toimii sovelluksessa. Näppäimistö kirjoittaa jokaisen kuulemansa äänen.</string>
+    <string name="action_download">Lataa</string>
 </resources>

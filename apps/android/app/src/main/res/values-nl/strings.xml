@@ -343,4 +343,35 @@
     <string name="keep_7d">7 dagen</string>
     <string name="keep_24h">24 uur</string>
     <string name="keep_never">Nooit</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Leer Ramble jouw stem.</string>
+    <string name="teach_body">Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek.</string>
+    <string name="teach_start">Start</string>
+    <string name="teach_read_aloud">Lees dit hardop</string>
+    <string name="teach_skip">Later</string>
+    <string name="teach_done">Voice Lock staat aan.</string>
+    <string name="teach_line_1">Koffieapparaten, open kantoren en treinen vind ik allemaal prima.</string>
+    <string name="teach_line_2">Ik praat, Ramble typt en de kamer blijft erbuiten.</string>
+    <string name="teach_line_3">Dit is mijn stem op een gewone dag, in een gewoon tempo.</string>
+    <string name="teach_line_4">Als iemand anders praat, laat die woorden dan liggen.</string>
+    <string name="teach_too_quiet">Iets harder, of dichter bij de microfoon.</string>
+    <string name="teach_too_noisy">Het is hier rumoerig. Probeer het nog eens of op een rustigere plek.</string>
+    <string name="teach_another_voice">Ramble hoorde ook iemand anders. Lees de regel alleen.</string>
+    <string name="teach_silence">Ramble kan je niet horen. Controleer de microfoon.</string>
+    <string name="teach_mic_denied">De microfoon staat uit voor Ramble.</string>
+    <string name="teach_mic_missing">Ramble kan geen microfoon vinden.</string>
+    <string name="settings_voice_lock_teach">Leren</string>
+    <string name="settings_voice_lock_teach_again">Opnieuw leren</string>
+    <string name="settings_voice_lock_new_mic">Nog niet geleerd. Voice Lock staat uit op deze microfoon totdat je het leert.</string>
+    <string name="settings_voice_lock_notify">Vertel het me als een stem wordt weggelaten</string>
+    <string name="settings_voice_lock_notify_note">Een korte melding na het dicteren.</string>
+    <string name="settings_voice_lock_getting_ready">Voice Lock voorbereiden…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock uit op deze microfoon</string>
+    <string name="teach_counter">%1$d van 12 s</string>
+    <string name="settings_voice_lock_active_mic">Aan. Volgt jouw stem op %1$s.</string>
+    <string name="teach_phone_mic">Telefoonmicrofoon</string>
+    <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock werkt in de app. Het toetsenbord schrijft elke stem die het hoort.</string>
+    <string name="action_download">Download</string>
 </resources>
