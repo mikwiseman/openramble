@@ -1526,8 +1526,9 @@ mod tests {
         // Speaker manifest parses and installs where OreSpeakerEmbedder looks.
         let speaker = Manifest::parse(SPEAKER_MANIFEST).expect("speaker manifest parses");
         assert_eq!(speaker.total_byte_count(), 7_243_904);
-        assert!(
-            dictation.download_byte_count() >= 486_280_128 + 7_243_904,
+        assert_eq!(
+            dictation.download_byte_count(),
+            dictation.store().manifest.total_byte_count() + speaker.total_byte_count(),
             "download_byte_count includes speaker weights"
         );
         let installed_weight = dictation

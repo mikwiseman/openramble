@@ -310,7 +310,7 @@ impl Phase {
             Block::Ending { ending } => match ending {
                 Ending::NoMicrophone => Phase::NoMicrophone,
                 Ending::MicrophonePermission => Phase::MicrophonePermission,
-                Ending::Pasted | Ending::Copied | Ending::Kept => Phase::Idle,
+                Ending::Pasted | Ending::Copied | Ending::Kept | Ending::VoiceLocked => Phase::Idle,
             },
         }
     }
