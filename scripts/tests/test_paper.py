@@ -111,6 +111,31 @@ class PaperTests(unittest.TestCase):
         ):
             self.assertTrue((desktop_icons / name).exists(), f"missing desktop {name}")
 
+    def test_six_status_marks_and_platform_app_icons(self):
+        root = Path(__file__).resolve().parents[2]
+        # Six distinct status marks on Mac and Desktop.
+        mac_marks = root / "apps/macos/OpenRamble/Assets.xcassets/Marks"
+        for name in ("ready", "turning-on", "listening", "recording", "writing", "needs"):
+            self.assertTrue((mac_marks / f"menubar-{name}.imageset").is_dir(), f"missing mac menubar-{name}")
+        tray_dir = root / "apps/desktop/src-tauri/icons/tray"
+        for name in ("ready", "turning-on", "listening", "recording", "writing", "needs"):
+            for px in (16, 20, 24, 32):
+                for bar in ("light", "dark"):
+                    self.assertTrue((tray_dir / f"{name}-{px}-{bar}.png").exists(), f"missing tray {name}-{px}-{bar}")
+
+        # Linux hicolor PNGs, 16 px symbolic SVG, and multi-size Windows .ico.
+        desktop_app_icons = root / "apps/desktop/src-tauri/icons"
+        for name in ("32x32.png", "128x128.png", "128x128@2x.png", "icon.png", "icon.ico", "openramble-symbolic.svg"):
+            self.assertTrue((desktop_app_icons / name).exists(), f"missing desktop icon {name}")
+
+        # Android ships adaptive + monochrome vectors and drops legacy PNGs (minSdk 29).
+        android_res = root / "apps/android/app/src/main/res"
+        self.assertTrue((android_res / "drawable/ic_launcher_foreground.xml").exists())
+        self.assertTrue((android_res / "drawable/ic_launcher_monochrome.xml").exists())
+        for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+            self.assertFalse((android_res / f"mipmap-{density}/ic_launcher.png").exists())
+            self.assertFalse((android_res / f"mipmap-{density}/ic_launcher_round.png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

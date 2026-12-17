@@ -21,6 +21,7 @@ struct MenuBarLabel: View {
         )
 
         Image(nsImage: MenuBarArt.image(picture))
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 MenuBarStatus.accessibilityLabel(

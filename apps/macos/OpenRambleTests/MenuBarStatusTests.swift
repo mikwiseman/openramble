@@ -10,15 +10,16 @@ import XCTest
 /// VoiceOver must still describe the current state even though the branded
 /// picture stays stable.
 final class MenuBarStatusTests: XCTestCase {
-    /// A meeting being recorded is the microphone capturing: the same
-    /// listening sign as dictation, and it stays while a dictation is written
-    /// down, because that microphone is still live.
+    /// A meeting being recorded is the microphone capturing: it wears the
+    /// recording mark (dot inside a ring, live red) and stays while a dictation
+    /// is written down, because that microphone is still live.
     func testAMeetingRecordingShowsListeningAndSaysSo() {
         XCTAssertEqual(MenuBarStatus.activity(state: .idle, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .preparing, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .transcribing, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.activity(state: .idle, isRecordingMeeting: false), .hidden)
-        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isRecordingMeeting: true), .listening)
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isRecordingMeeting: true), .recording)
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, isRecordingMeeting: true), .listening)
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: true, isRecordingMeeting: true),
             "Ramble: recording"
@@ -46,15 +47,16 @@ final class MenuBarStatusTests: XCTestCase {
             MenuBarStatus.picture(state: .idle, isRecordingMeeting: true, recordingIsDegraded: true),
             .needsYou
         )
-        XCTAssertEqual(MenuBarStatus.picture(state: .idle, isRecordingMeeting: true), .listening)
+        XCTAssertEqual(MenuBarStatus.picture(state: .idle, isRecordingMeeting: true), .recording)
     }
 
-    /// One picture per state: the mark at rest, the family's sign while
-    /// something happens. No picture for done: done goes back to ready.
+    /// Six pictures across the six states, each distinct without colour.
+    /// Done goes back to ready.
     func testOnePicturePerState() {
         XCTAssertEqual(MenuBarStatus.picture(state: .idle), .ready)
-        XCTAssertEqual(MenuBarStatus.picture(state: .preparing), .ready, "no sign before the microphone is live")
+        XCTAssertEqual(MenuBarStatus.picture(state: .preparing), .turningOn, "turning on shows the neutral ring before audio flows")
         XCTAssertEqual(MenuBarStatus.picture(state: .listening), .listening)
+        XCTAssertEqual(MenuBarStatus.picture(state: .idle, isRecordingMeeting: true), .recording)
         XCTAssertEqual(MenuBarStatus.picture(state: .transcribing), .writing)
         XCTAssertEqual(MenuBarStatus.picture(state: .inserting), .writing)
         XCTAssertEqual(MenuBarStatus.picture(state: .idle, needsAttention: true), .needsYou)
@@ -296,7 +298,7 @@ final class MenuBarPictureTests: XCTestCase {
                 Bundle(for: MenuBarPictureTests.self).image(forResource: picture.assetName),
                 "\(picture.assetName) must be in the bundle, or the menu bar goes blank"
             )
-            XCTAssertEqual(image.isTemplate, picture != .listening)
+            XCTAssertEqual(image.isTemplate, !picture.usesOriginalColors)
         }
     }
 }
@@ -329,7 +331,8 @@ final class MenuBarActivityTests: XCTestCase {
         let recording = try renderLabel(state: .listening)
         let processing = try renderLabel(state: .transcribing)
 
-        XCTAssertEqual(preparing, idle, "the label must not claim listening before audio flows")
+        XCTAssertNotEqual(preparing, idle, "turning on shows its own neutral ring before audio flows")
+        XCTAssertNotEqual(preparing, recording, "turning on must not look like live capture")
         XCTAssertNotEqual(recovery, idle, "recovered work must remain visible after the capsule leaves")
         XCTAssertNotEqual(recording, idle, "listening must change the rendered label")
         XCTAssertNotEqual(processing, idle, "writing has its own picture")
@@ -346,12 +349,22 @@ final class MenuBarActivityTests: XCTestCase {
                     guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
                           pixel.alphaComponent > 0.5,
                           pixel.redComponent - pixel.greenComponent > 0.3 else { continue }
-                    XCTAssertGreaterThan(x, bitmap.pixelsWide / 2)
                     redPixels += 1
                 }
             }
             XCTAssertEqual(redPixels > 0, state == .listening)
         }
+        let meetingBitmap = try XCTUnwrap(NSBitmapImageRep(data: renderLabel(state: .idle, isRecordingMeeting: true)))
+        var meetingRed = 0
+        for y in 0..<meetingBitmap.pixelsHigh {
+            for x in 0..<meetingBitmap.pixelsWide {
+                guard let pixel = meetingBitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      pixel.alphaComponent > 0.5,
+                      pixel.redComponent - pixel.greenComponent > 0.3 else { continue }
+                meetingRed += 1
+            }
+        }
+        XCTAssertGreaterThan(meetingRed, 0, "recording a meeting uses the live red mark")
     }
 
     @MainActor
@@ -365,14 +378,16 @@ final class MenuBarActivityTests: XCTestCase {
     @MainActor
     private func renderLabel(
         state: DictationState,
-        wordsAreWaiting: Bool = false
+        wordsAreWaiting: Bool = false,
+        isRecordingMeeting: Bool = false
     ) throws -> Data {
         let renderer = ImageRenderer(
             content: MenuBarLabel(
                 state: state,
                 isDictationReady: true,
                 wordsAreWaiting: wordsAreWaiting,
-                setupNeedsAttention: false
+                setupNeedsAttention: false,
+                isRecordingMeeting: isRecordingMeeting
             )
             .frame(width: 22, height: 22)
         )

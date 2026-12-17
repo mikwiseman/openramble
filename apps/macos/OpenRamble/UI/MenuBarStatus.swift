@@ -8,20 +8,29 @@ enum MenuBarActivity: Equatable {
     case recording
 }
 
-/// Only recording uses a colored image. All other pictures follow the menu bar tint.
+/// Six static status marks, each readable without colour.
+/// Listening and recording use live red; the other four follow the menu bar tint.
 enum MenuBarPicture: Equatable, CaseIterable {
     case ready
+    case turningOn
     case listening
+    case recording
     case writing
     case needsYou
 
     var assetName: String {
         switch self {
         case .ready: return "menubar-ready"
+        case .turningOn: return "menubar-turning-on"
         case .listening: return "menubar-listening"
+        case .recording: return "menubar-recording"
         case .writing: return "menubar-writing"
         case .needsYou: return "menubar-needs"
         }
+    }
+
+    var usesOriginalColors: Bool {
+        self == .listening || self == .recording
     }
 }
 
@@ -74,10 +83,13 @@ enum MenuBarStatus {
         recordingIsDegraded: Bool = false
     ) -> MenuBarPicture {
         if recordingIsDegraded { return .needsYou }
-        if activity(state: state, isRecordingMeeting: isRecordingMeeting) == .recording { return .listening }
+        if state == .listening { return .listening }
+        if isRecordingMeeting { return .recording }
         switch state {
+        case .preparing: return .turningOn
         case .transcribing, .inserting: return .writing
-        case .idle, .preparing, .listening: return needsAttention ? .needsYou : .ready
+        case .idle: return needsAttention ? .needsYou : .ready
+        case .listening: return .listening
         }
     }
 
