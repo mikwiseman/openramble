@@ -62,9 +62,10 @@ int           ore_speaker_threads(const ore_speaker * spk);
 // 16 kHz mono PCM (`samples` in `[-1, 1]`, `n_samples` in
 // `[ORE_SPEAKER_MIN_SAMPLES, ORE_SPEAKER_MAX_SAMPLES]`).
 //
-// `cmvn_frames == 0` uses utterance-level CMVN across the clip (isolated
-// scoring with exact 0.000000 cross-clip context invariance). `cmvn_frames > 0`
-// uses centered sliding-window CMVN of that width in 10 ms frames.
+// `cmvn_frames == 0` uses `ORE_SPEAKER_DEFAULT_CMVN = 200` (2.0 s sliding-window
+// CMVN, matching `ore_speaker_scan` and `ore_speaker_build_fddt` so leading or
+// trailing silence does not skew the log-mel mean). Pass `< 0` for utterance-level
+// global CMVN across the whole clip, or `> 0` for a custom window in 10 ms frames.
 ore_status ore_speaker_embed(
     ore_speaker * spk,
     const float * samples,

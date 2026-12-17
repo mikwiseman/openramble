@@ -180,8 +180,8 @@ impl SpeakerEmbedder {
     }
 
     /// Computes one isolated variable-length 256-dim L2-normalized speaker
-    /// embedding (`cmvn_frames = 0`: per-clip utterance CMVN, zero tiling,
-    /// exact zero cross-clip context bleed).
+    /// embedding (`cmvn_frames = 0`: `ORE_SPEAKER_DEFAULT_CMVN = 200`, 2.0 s
+    /// sliding-window CMVN, zero tiling, exact zero cross-clip context bleed).
     pub fn embed(&self, samples: &[f32]) -> Result<Vec<f32>, EngineError> {
         let mut speaker = self
             .speaker

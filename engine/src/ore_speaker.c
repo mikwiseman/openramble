@@ -853,7 +853,8 @@ ore_status ore_speaker_embed(ore_speaker * spk, const float * samples, int n_sam
     int frames = (n_samples - 400) / 160 + 1;
     if (frames < 16) frames = 16;
     if (!ensure_planes(spk, frames)) return ORE_ERR_MEMORY;
-    if (!run_frontend(spk, samples, n_samples, frames, cmvn_frames > 0 ? cmvn_frames : 0, spk->plane_a)) {
+    const int cmvn = (cmvn_frames == 0) ? ORE_SPEAKER_DEFAULT_CMVN : (cmvn_frames < 0 ? 0 : cmvn_frames);
+    if (!run_frontend(spk, samples, n_samples, frames, cmvn, spk->plane_a)) {
         release_oversized_planes(spk);
         return ORE_ERR_MEMORY;
     }
@@ -1288,6 +1289,27 @@ int ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b) {
     // -24 dB quiet speech stays nearly identical under per-clip log-mel CMVN (cosine > 0.999).
     if (ok && ore_speaker_embed(ma, clip_q, n1, 0, emb_q) != ORE_OK) ok = 0;
     if (ok && dot256_clamped(emb_a1, emb_q) < 0.999f) ok = 0;
+
+    // Default cmvn_frames == 0 must match ORE_SPEAKER_DEFAULT_CMVN (2.0 s sliding window)
+    // bit-for-bit on clips > 2.0 s and differ from explicit global CMVN (cmvn_frames < 0).
+    {
+        const int pad = 32000; /* 2.0 s digital zeros on each side -> 6.0 s total */
+        const int n_pad = n1 + 2 * pad;
+        float * clip_pad = (float *) calloc((size_t) n_pad, sizeof(float));
+        if (!clip_pad) {
+            ok = 0;
+        } else {
+            memcpy(clip_pad + pad, clip_a, (size_t) n1 * sizeof(float));
+            float emb_pad_def[SPK_DIM], emb_pad_200[SPK_DIM], emb_pad_global[SPK_DIM];
+            if (ok && ore_speaker_embed(ma, clip_pad, n_pad, 0, emb_pad_def) != ORE_OK) ok = 0;
+            if (ok && ore_speaker_embed(ma, clip_pad, n_pad, ORE_SPEAKER_DEFAULT_CMVN, emb_pad_200) != ORE_OK) ok = 0;
+            if (ok && ore_speaker_embed(ma, clip_pad, n_pad, -1, emb_pad_global) != ORE_OK) ok = 0;
+            if (ok && memcmp(emb_pad_def, emb_pad_200, sizeof(emb_pad_def)) != 0) ok = 0;
+            if (ok && memcmp(emb_pad_def, emb_pad_global, sizeof(emb_pad_def)) == 0) ok = 0;
+            if (ok && dot256_clamped(emb_a1, emb_pad_def) <= dot256_clamped(emb_a1, emb_pad_global)) ok = 0;
+            free(clip_pad);
+        }
+    }
 
     // Unit L2 norm check.
     if (ok) {
