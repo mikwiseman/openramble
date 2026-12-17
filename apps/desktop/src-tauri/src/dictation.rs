@@ -1320,11 +1320,13 @@ mod tests {
             ),
             previous_store: None,
             history: HistoryStore::new(history),
+            preferences: Arc::new(crate::preferences::PreferencesStore::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
+            last_dictation: Mutex::new(None),
         }
     }
 
