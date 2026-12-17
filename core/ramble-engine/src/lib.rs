@@ -333,6 +333,17 @@ impl Engine {
         self.has_speaker_cond
     }
 
+    /// Whether post-hoc Voice Lock filtering should run for this loaded model
+    /// (`voice_lock_enabled && !has_speaker_cond()`), delegating directly to
+    /// `ore_speaker_use_post_filter`.
+    pub fn use_post_filter(&self, voice_lock_enabled: bool) -> bool {
+        let recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.use_post_filter(voice_lock_enabled)
+    }
+
     /// What the recognizer is actually running on.
     pub fn report(&self) -> &BackendReport {
         &self.report
@@ -1363,11 +1374,48 @@ mod tests {
         write_synthetic_gguf(&legacy_dir.path().join("legacy.gguf"), false);
         let legacy = Engine::load_with_threads(legacy_dir.path(), 1).unwrap();
         assert!(!legacy.has_speaker_cond());
+        assert!(!legacy.use_post_filter(false));
+        assert!(legacy.use_post_filter(true));
 
         let ts_dir = tempfile::tempdir().unwrap();
         write_synthetic_gguf(&ts_dir.path().join("ts.gguf"), true);
         let ts = Engine::load_with_threads(ts_dir.path(), 1).unwrap();
         assert!(ts.has_speaker_cond());
+        assert!(!ts.use_post_filter(false));
+        assert!(!ts.use_post_filter(true));
+
+        // Verify C `ore_speaker_use_post_filter` + `has_speaker_cond` match the
+        // shared cross-platform conformance fixture across all 4 matrix cells.
+        let fixture_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../conformance/fixtures/voice-lock-policy.jsonl");
+        let raw = std::fs::read_to_string(&fixture_path)
+            .expect("voice-lock-policy.jsonl conformance fixture must exist");
+        let parse_bool = |line: &str, key: &str| -> bool {
+            let needle = format!("\"{key}\":");
+            let rest = line
+                .split_once(&needle)
+                .unwrap_or_else(|| panic!("missing `{key}` in `{line}`"))
+                .1;
+            if rest.starts_with("true") {
+                true
+            } else if rest.starts_with("false") {
+                false
+            } else {
+                panic!("non-boolean `{key}` in `{line}`");
+            }
+        };
+        let mut policy_rows = 0usize;
+        for line in raw.lines().filter(|l| !l.trim().is_empty()) {
+            let has_cond = parse_bool(line, "hasSpeakerCond");
+            let enabled = parse_bool(line, "voiceLockEnabled");
+            let want_native = parse_bool(line, "useNativeCond");
+            let want_post = parse_bool(line, "usePostFilter");
+            let eng = if has_cond { &ts } else { &legacy };
+            assert_eq!(eng.has_speaker_cond() && enabled, want_native);
+            assert_eq!(eng.use_post_filter(enabled), want_post);
+            policy_rows += 1;
+        }
+        assert_eq!(policy_rows, 4);
 
         let clip: Vec<f32> = (0..16_000)
             .map(|i| {

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "legacy_off",
+    "hasSpeakerCond": false,
+    "voiceLockEnabled": false
+  },
+  {
+    "name": "legacy_on",
+    "hasSpeakerCond": false,
+    "voiceLockEnabled": true
+  },
+  {
+    "name": "ts_off",
+    "hasSpeakerCond": true,
+    "voiceLockEnabled": false
+  },
+  {
+    "name": "ts_on",
+    "hasSpeakerCond": true,
+    "voiceLockEnabled": true
+  }
+]

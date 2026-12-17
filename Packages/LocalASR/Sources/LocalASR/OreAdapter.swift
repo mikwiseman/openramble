@@ -236,6 +236,15 @@ public actor OreAdapter: BatchASREngineAdapting {
         control.hasSpeakerConditioning()
     }
 
+    /// Whether post-hoc Voice Lock filtering should run for the currently
+    /// loaded model (`ore_speaker_use_post_filter`). Returns `false` when no
+    /// model is loaded, Voice Lock is disabled, or the model supports native
+    /// `TS-FastConformer` conditioning.
+    public func usePostFilter(voiceLockEnabled: Bool) -> Bool {
+        guard let engine else { return false }
+        return ore_speaker_use_post_filter(engine.model, voiceLockEnabled ? 1 : 0) != 0
+    }
+
     /// The kernel set the engine will use for the next run: "metal" on Apple
     /// silicon Macs and foreground iPhone, "avx2" or "sse" on Intel Macs,
     /// "neon" on background iPhone.

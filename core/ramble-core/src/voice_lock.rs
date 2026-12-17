@@ -128,6 +128,24 @@ pub struct VoiceLockAudioStats {
     pub voiced_seconds: f64,
 }
 
+/// Pure cross-platform policy deciding whether Voice Lock runs natively inside
+/// a `TS-FastConformer` encoder or via post-hoc Viterbi word filtering.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VoiceLockFilterMode {
+    pub use_native_cond: bool,
+    pub use_post_filter: bool,
+}
+
+impl VoiceLockFilterMode {
+    /// Resolve the active Voice Lock path for `(has_speaker_cond, voice_lock_enabled)`.
+    pub const fn resolve(has_speaker_cond: bool, voice_lock_enabled: bool) -> Self {
+        Self {
+            use_native_cond: voice_lock_enabled && has_speaker_cond,
+            use_post_filter: voice_lock_enabled && !has_speaker_cond,
+        }
+    }
+}
+
 /// Why Voice Lock kept a take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
