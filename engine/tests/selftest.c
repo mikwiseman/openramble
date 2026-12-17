@@ -2242,6 +2242,272 @@ static void test_ts_fastconformer(const char * scratch) {
     free(clip);
 }
 
+static void test_speaker_parity_and_longform_fixes(const char * scratch) {
+    extern ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
+    extern void          ore_session_set_dump(ore_session * s, ore_dump_fn fn, void * user);
+
+    // --- Bug #7 & #10: Speaker min samples (3200), weighted scan pooling, robust voiced_thresh ---
+    const int spk_fail = ore_speaker_test_v52_fixes();
+    CHECK(spk_fail == 0,
+          "part2_speaker: v52 speaker checks failed (bitmask=0x%x: bit1=bug7, bit2=bug10a_weighted, bit3=bug10b_clink, bit4=bug10c_flat_music)",
+          spk_fail);
+
+    // --- Bug #6: recover_isolated() must propagate exact fddt_frame_offset ---
+    {
+        enum { D = 16, R = 4, NS = 24 * 1280 };
+        float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+        memset(w1, 0, sizeof w1);
+        memset(b1, 0, sizeof b1);
+        memset(w2, 0, sizeof w2);
+        memset(b2, 0, sizeof b2);
+        memset(fw, 0, sizeof fw);
+        memset(fb, 0, sizeof fb);
+        // FDDT directly adds +0.5 * f[0] (sim_short) to beta on every channel so
+        // frame offset errors show up cleanly in enc.block.0.ff1!
+        for (int c = 0; c < D; ++c) fw[(D + c) * 4 + 0] = 0.5f;
+        CHECK(write_synthetic_ts_gguf(scratch, 0, 0, 1, w1, b1, w2, b2, fw, fb, 1),
+              "part2_bug6: write_synthetic_ts_gguf failed");
+        const char * err = NULL;
+        ore_model *  m   = ore_model_open(scratch, &err);
+        CHECK(m != NULL, "part2_bug6: open model failed (%s)", err ? err : "");
+        if (m) {
+            ore_session * s = ore_session_open_kernels(m, 1, "generic");
+            CHECK(s != NULL, "part2_bug6: open session failed");
+            if (s) {
+                float * clip = (float *) calloc(NS, sizeof(float));
+                for (int i = 0; i < NS; ++i) clip[i] = 0.15f * sinf(0.07f * (float) i) + 0.08f * cosf(0.19f * (float) i);
+                float emb[256];
+                memset(emb, 0, sizeof emb);
+                emb[0] = 1.0f;
+                // Frames 0..4 = leading silence (sim_short = 0.0); frames 5..23 = owner (sim_short = 0.90).
+                float fddt[24 * 4];
+                memset(fddt, 0, sizeof fddt);
+                for (int t = 5; t < 24; ++t) {
+                    fddt[t * 4 + 0] = 0.90f;
+                    fddt[t * 4 + 1] = 0.85f;
+                    fddt[t * 4 + 2] = 0.20f;
+                    fddt[t * 4 + 3] = 1.0f;
+                }
+                CHECK(ore_session_set_speaker_cond(s, emb, fddt, 24) == (int) ORE_OK,
+                      "part2_bug6: set speaker cond failed");
+
+                ts_dump_capture cap;
+                memset(&cap, 0, sizeof cap);
+                ore_session_set_dump(s, ts_capture_dump, &cap);
+                ore_speech_span span = { 5 * 1280, 13 * 1280, 8 * 1280 };
+                CHECK(ore_recover_isolated(s, clip, span, 0.0, -1.0) == ORE_OK,
+                      "part2_bug6: recover_isolated returned error");
+                CHECK(cap.has_pre && cap.has_ff1 && cap.T >= 4, "part2_bug6: dump missing");
+                if (cap.has_pre && cap.has_ff1 && cap.T >= 4) {
+                    // Frame 0 of the cropped span corresponds to clip frame 5 (sim_short=0.90 -> beta=+0.45).
+                    // Without the fix, recover_isolated indexes fddt[0] (sim_short=0.0 -> beta=0.0, err=0.45!).
+                    float max_err = 0.0f;
+                    for (int c = 0; c < D; ++c) {
+                        const float want = cap.pre_out[0 * D + c] + 0.5f * 0.90f;
+                        const float errv = fabsf(cap.ff1_out[0 * D + c] - want);
+                        if (errv > max_err) max_err = errv;
+                    }
+                    CHECK(max_err < 1e-3f,
+                          "part2_bug6: recover_isolated ignored span.start fddt_frame_offset (max_err=%.4f, want <1e-3)",
+                          (double) max_err);
+                }
+                ore_session_close(s);
+                free(clip);
+            }
+            ore_model_close(m);
+        }
+        remove(scratch);
+    }
+
+    // --- Bug #8 & Bug #11: Synthetic VAD model for Lock-ON recovery gating & longform overlap ---
+    {
+        enum { NMELS = 16, SUBCH = 4, D = 8, DFF = 16, VH = 4, VK = 3 };
+        struct ore_model m;
+        memset(&m, 0, sizeof m);
+        m.d_model        = D;
+        m.d_ff           = DFF;
+        m.n_mels         = NMELS;
+        m.sub_ch         = SUBCH;
+        m.length_masking = 1;
+        CHECK(ore_mel_init(&m.mel, 16000, 512, 400, 160, NMELS, 0.0f, 8000.0f, 0.97f), "part2_vad: mel init failed");
+
+        const size_t n_flat = (size_t) SUBCH * (NMELS / 8);
+        float * z_c0w = (float *) calloc((size_t) SUBCH * 9, sizeof(float));
+        float * z_c0b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c2t = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+        float * z_c2b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c3w = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+        float * z_c3b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c5t = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+        float * z_c5b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c6w = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+        float * z_c6b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_pow = (float *) calloc((size_t) D * n_flat, sizeof(float));
+        float * z_pob = (float *) calloc((size_t) D, sizeof(float));
+        float * z_vpw = (float *) calloc((size_t) VH * D, sizeof(float));
+        float * z_vpb = (float *) calloc((size_t) VH, sizeof(float));
+        float * z_vcw = (float *) calloc((size_t) VH * VH * VK, sizeof(float));
+        float * z_vcb = (float *) calloc((size_t) VH, sizeof(float));
+        float * z_vow = (float *) calloc((size_t) VH, sizeof(float));
+        for (int i = 0; i < VH; ++i) {
+            z_vcb[i] = 2.0f;
+            z_vow[i] = 1.0f;
+        }
+        m.c0w.type = ORE_T_F32; m.c0w.data = (const uint8_t *) z_c0w;
+        m.c0b.type = ORE_T_F32; m.c0b.data = (const uint8_t *) z_c0b;
+        m.c2_t     = z_c2t;
+        m.c2b.type = ORE_T_F32; m.c2b.data = (const uint8_t *) z_c2b;
+        m.c3w.type = ORE_T_F32; m.c3w.data = (const uint8_t *) z_c3w;
+        m.c3b.type = ORE_T_F32; m.c3b.data = (const uint8_t *) z_c3b;
+        m.c5_t     = z_c5t;
+        m.c5b.type = ORE_T_F32; m.c5b.data = (const uint8_t *) z_c5b;
+        m.c6w.type = ORE_T_F32; m.c6w.data = (const uint8_t *) z_c6w;
+        m.c6b.type = ORE_T_F32; m.c6b.data = (const uint8_t *) z_c6b;
+        m.pre_out_w.type = ORE_T_F32; m.pre_out_w.data = (const uint8_t *) z_pow;
+        m.pre_out_b.type = ORE_T_F32; m.pre_out_b.data = (const uint8_t *) z_pob;
+        // High VAD probability (~0.999) everywhere to simulate dense bystander / loud music.
+        m.has_vad        = 1;
+        m.vad_hidden     = VH;
+        m.vad_kernel     = VK;
+        m.vad_proj_w     = z_vpw;
+        m.vad_proj_b     = z_vpb;
+        m.vad_ctx_w      = z_vcw;
+        m.vad_ctx_b      = z_vcb;
+        m.vad_out_w      = z_vow;
+        m.vad_out_b      = 2.0f;
+        m.vad_threshold  = 0.5f;
+        m.vad_min_speech = 0.25;
+        m.vad_min_gap    = 0.1;
+        m.seg_max        = 30.0;
+        m.seg_min        = 12.0;
+        m.seg_min_pause  = 0.24;
+        m.seg_scan_block = 60.0;
+
+        ore_session * s = ore_session_open_kernels(&m, 1, "generic");
+        CHECK(s != NULL, "part2_vad: session open failed");
+        if (s) {
+            // --- Bug #8: Lock-ON recovery_speech must reject bystander-only FDDT ---
+            const int sr   = 16000;
+            const int n_4s = 4 * sr;
+            float *   clip = (float *) calloc((size_t) n_4s, sizeof(float));
+            for (int i = 0; i < n_4s; ++i) clip[i] = 0.2f * sinf(0.05f * (float) i) + 0.1f * cosf(0.17f * (float) i);
+
+            float emb[256];
+            memset(emb, 0, sizeof emb);
+            emb[0] = 1.0f;
+            float fddt_bystander[50 * 4];
+            float fddt_owner[50 * 4];
+            for (int t = 0; t < 50; ++t) {
+                fddt_bystander[t * 4 + 0] = -0.05f;
+                fddt_bystander[t * 4 + 1] = 0.02f;
+                fddt_bystander[t * 4 + 2] = 0.10f;
+                fddt_bystander[t * 4 + 3] = 1.0f;
+
+                fddt_owner[t * 4 + 0] = 0.55f;
+                fddt_owner[t * 4 + 1] = 0.50f;
+                fddt_owner[t * 4 + 2] = 0.10f;
+                fddt_owner[t * 4 + 3] = 1.0f;
+            }
+            ore_speech_span iso = { 0 }, isl[8];
+            int             n_isl = 0;
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt_bystander, 50) == (int) ORE_OK,
+                  "part2_bug8: set bystander cond failed");
+            const int lv_byst = ore_recovery_speech(s, clip, n_4s, &iso, isl, &n_isl);
+            CHECK(lv_byst == 0 && n_isl == 0,
+                  "part2_bug8: Lock-ON recovery_speech resurrected bystander (lv=%d, islands=%d; want 0, 0)",
+                  lv_byst, n_isl);
+
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt_owner, 50) == (int) ORE_OK,
+                  "part2_bug8: set owner cond failed");
+            const int lv_own = ore_recovery_speech(s, clip, n_4s, &iso, isl, &n_isl);
+            CHECK(lv_own > 0, "part2_bug8: Lock-ON recovery_speech wrongly blocked owner (lv=%d)", lv_own);
+            CHECK(ore_session_set_speaker_cond(s, NULL, NULL, 0) == (int) ORE_OK, "part2_bug8: clear cond failed");
+            free(clip);
+
+            // --- Bug #11a: 38.4 s continuous high-VAD loud music must valley-cut in [18, 28]s + 2.0 s overlap ---
+            const int n_long = 384 * (sr / 10);  /* 38.4 s */
+            float *   long_p = (float *) calloc((size_t) n_long, sizeof(float));
+            for (int i = 0; i < n_long; ++i) {
+                const double sec = (double) i / (double) sr;
+                // Distinct acoustic dip (valley) at [22.0 s, 23.0 s] inside continuous high-VAD music.
+                const float amp = (sec >= 22.0 && sec <= 23.0) ? 0.02f : 0.25f;
+                long_p[i]       = amp * sinf(0.05f * (float) i);
+            }
+            ore_segment * segs  = NULL;
+            int           n_seg = 0;
+            CHECK(ore_segments(s, long_p, n_long, &segs, &n_seg) && n_seg == 2,
+                  "part2_bug11a: expected 2 segments for 38.4 s continuous clip, got %d", n_seg);
+            if (segs && n_seg == 2) {
+                const int64_t end0    = segs[0].start + segs[0].n_samples;
+                const int64_t overlap = end0 - segs[1].start;
+                const double  mid_cut = (double) (segs[1].start + end0) / (2.0 * (double) sr);
+                CHECK(mid_cut >= 21.5 && mid_cut <= 23.5,
+                      "part2_bug11a: expected valley cut near 22.5 s (in [18,28]s), got %.2f s", mid_cut);
+                CHECK(overlap == (int64_t) (2 * sr),
+                      "part2_bug11a: expected 2.0 s (%d samples) overlap, got %lld samples", 2 * sr,
+                      (long long) overlap);
+                CHECK(segs[0].n_samples <= 30 * sr && segs[1].n_samples <= 30 * sr,
+                      "part2_bug11a: segment exceeded 30 s limit (%lld, %lld)",
+                      (long long) segs[0].n_samples, (long long) segs[1].n_samples);
+            }
+            free(segs);
+            free(long_p);
+
+            // --- Bug #11b: Overlap-and-merge word-timestamp stitching & boundary dedup ---
+            {
+                const char * pieces[4] = { "\xE2\x96\x81hello", "\xE2\x96\x81world", "\xE2\x96\x81""again", "<blk>" };
+                uint32_t     plen[4];
+                uint8_t      ptype[4] = { 1, 1, 1, 3 };
+                for (int i = 0; i < 4; ++i) plen[i] = (uint32_t) strlen(pieces[i]);
+                m.vocab.n_tokens  = 4;
+                m.vocab.piece     = pieces;
+                m.vocab.piece_len = plen;
+                m.vocab.type      = ptype;
+                m.vocab.unk_id    = -1;
+
+                // Piece 0 covers [0..23500 ms), owns [0..22500 ms).
+                // Words: "hello" at 21000..21320 (mid 21160 < 22500 -> KEEP),
+                //        "world" at 22320..22560 (mid 22440 < 22500 -> KEEP),
+                //        "again" at 22800..23120 (mid 22960 >= 22500 -> DROP).
+                ore_raw_token raw0[3] = {
+                    { 0, 0.99f, 262, 4 },  // ~20960..21280
+                    { 1, 0.99f, 279, 3 },  // ~22320..22560 (mid 22440)
+                    { 2, 0.99f, 285, 4 },  // ~22800..23120 (mid 22960)
+                };
+                s->dec.raw   = raw0;
+                s->dec.n_raw = 3;
+                CHECK(ore_append_window_for_test(s, 0.0, 23500.0, -1.0, 22500.0, 0), "part2_bug11b: piece0 append");
+
+                // Piece 1 covers [21500..38400 ms), owns [22500..38400 ms).
+                // Suppose "world" jittered +80 ms to 22460..22700 (mid 22580 >= 22500!):
+                // boundary dedup must recognize it matches previous "world" and drop it,
+                // while keeping "again" cleanly -> exact transcript "hello world again"!
+                ore_raw_token raw1[3] = {
+                    { 0, 0.99f, 0, 4 },   // 21500..21820 (mid 21660 < 22500 -> DROP)
+                    { 1, 0.99f, 12, 3 },  // 22460..22700 (mid 22580 -> DEDUP!)
+                    { 2, 0.99f, 17, 4 },  // 22860..23180 (mid 23020 -> KEEP)
+                };
+                s->dec.raw   = raw1;
+                s->dec.n_raw = 3;
+                CHECK(ore_append_window_for_test(s, 21500.0, 38400.0, 22500.0, -1.0, 1),
+                      "part2_bug11b: piece1 append");
+                s->dec.raw   = NULL;
+                s->dec.n_raw = 0;
+
+                CHECK(strcmp(ore_text(s), "hello world again") == 0 && ore_word_count(s) == 3,
+                      "part2_bug11b: overlap stitching mismatch: got '%s' (%d words)", ore_text(s), ore_word_count(s));
+            }
+            ore_session_close(s);
+        }
+
+        ore_mel_free(&m.mel);
+        free(z_c0w); free(z_c0b); free(z_c2t); free(z_c2b);
+        free(z_c3w); free(z_c3b); free(z_c5t); free(z_c5b);
+        free(z_c6w); free(z_c6b); free(z_pow); free(z_pob);
+        free(z_vpw); free(z_vpb); free(z_vcw); free(z_vcb); free(z_vow);
+    }
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -2269,6 +2535,7 @@ int main(int argc, char ** argv) {
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);
+    test_speaker_parity_and_longform_fixes(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

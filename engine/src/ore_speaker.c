@@ -744,27 +744,70 @@ static int run_resnet(const ore_speaker * m, int frames, float * a, float * b) {
 
 // ---- statistics pooling + FC projection -------------------------------------
 
-static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
-                            int first, int last, float * out_256) {
+static int pool_and_project_weighted(const ore_speaker * m, const float * b, int t_out,
+                                     int first, int last, const float * weights, float * out_256) {
     if (first < 0) first = 0;
     if (last > t_out) last = t_out;
     int n = last - first;
     if (n < 2) return 0;
 
-    float stats[SPK_FC_IN];
-    for (int c = 0; c < SPK_DIM; ++c) {
-        for (int f = 0; f < 10; ++f) {
-            const float * p    = b + ((size_t) f * (size_t) t_out + (size_t) first) * SPK_DIM + c;
-            float         mean = 0.0f;
-            for (int i = 0; i < n; ++i) mean += p[(size_t) i * SPK_DIM];
-            mean /= (float) n;
-            float sq = 0.0f;
-            for (int i = 0; i < n; ++i) {
-                float d = p[(size_t) i * SPK_DIM] - mean;
-                sq     += d * d;
+    int    use_w = 0;
+    double w_sum = 0.0, w_sq = 0.0, denom = 0.0;
+    if (weights) {
+        for (int i = 0; i < n; ++i) {
+            const double wi = (double) weights[first + i];
+            if (wi > 0.0) {
+                w_sum += wi;
+                w_sq  += wi * wi;
             }
-            stats[c * 10 + f]        = mean;
-            stats[2560 + c * 10 + f] = sqrtf(sq / (float) (n - 1));
+        }
+        if (w_sum > 1e-12 && w_sq > 0.0) {
+            const double n_eff = (w_sum * w_sum) / w_sq;
+            denom              = w_sum - (w_sq / w_sum);
+            if (n_eff >= 1.5 && denom > 1e-12) use_w = 1;
+        }
+    }
+
+    float stats[SPK_FC_IN];
+    if (use_w) {
+        for (int c = 0; c < SPK_DIM; ++c) {
+            for (int f = 0; f < 10; ++f) {
+                const float * p    = b + ((size_t) f * (size_t) t_out + (size_t) first) * SPK_DIM + c;
+                double        mean = 0.0;
+                for (int i = 0; i < n; ++i) {
+                    const double wi = (double) weights[first + i];
+                    if (wi > 0.0) mean += wi * (double) p[(size_t) i * SPK_DIM];
+                }
+                mean /= w_sum;
+                double sq = 0.0;
+                for (int i = 0; i < n; ++i) {
+                    const double wi = (double) weights[first + i];
+                    if (wi > 0.0) {
+                        const double d = (double) p[(size_t) i * SPK_DIM] - mean;
+                        sq            += wi * d * d;
+                    }
+                }
+                double var               = sq / denom;
+                if (var < 0.0) var       = 0.0;
+                stats[c * 10 + f]        = (float) mean;
+                stats[2560 + c * 10 + f] = sqrtf((float) var);
+            }
+        }
+    } else {
+        for (int c = 0; c < SPK_DIM; ++c) {
+            for (int f = 0; f < 10; ++f) {
+                const float * p    = b + ((size_t) f * (size_t) t_out + (size_t) first) * SPK_DIM + c;
+                float         mean = 0.0f;
+                for (int i = 0; i < n; ++i) mean += p[(size_t) i * SPK_DIM];
+                mean /= (float) n;
+                float sq = 0.0f;
+                for (int i = 0; i < n; ++i) {
+                    float d = p[(size_t) i * SPK_DIM] - mean;
+                    sq     += d * d;
+                }
+                stats[c * 10 + f]        = mean;
+                stats[2560 + c * 10 + f] = sqrtf(sq / (float) (n - 1));
+            }
         }
     }
 
@@ -779,6 +822,11 @@ static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
     float inv = (float) (1.0 / sqrt(norm));
     for (int i = 0; i < SPK_DIM; ++i) out_256[i] *= inv;
     return 1;
+}
+
+static int pool_and_project(const ore_speaker * m, const float * b, int t_out,
+                            int first, int last, float * out_256) {
+    return pool_and_project_weighted(m, b, t_out, first, last, NULL, out_256);
 }
 
 // ---- scratch management & input checks --------------------------------------
@@ -864,17 +912,76 @@ ore_status ore_speaker_embed(ore_speaker * spk, const float * samples, int n_sam
     return st;
 }
 
+static int spk_cmp_float_asc(const void * a, const void * b) {
+    const float fa = *(const float *) a;
+    const float fb = *(const float *) b;
+    return fa < fb ? -1 : (fa > fb ? 1 : 0);
+}
+
+static void spk_compute_step_rms(const float * samples, int n_samples, int t_out, float * rms, float * sorted_rms) {
+    for (int t = 0; t < t_out; ++t) {
+        const int s0 = t * ORE_SPEAKER_STEP_SAMPLES;
+        const int s1 = ORE_MIN(s0 + ORE_SPEAKER_STEP_SAMPLES, n_samples);
+        double    sq = 0.0;
+        if (s1 > s0) {
+            for (int i = s0; i < s1; ++i) {
+                float v = samples[i];
+                if (v > 1.0f) v = 1.0f;
+                else if (v < -1.0f) v = -1.0f;
+                sq += (double) v * (double) v;
+            }
+            rms[t] = sqrtf((float) (sq / (double) (s1 - s0)));
+        } else {
+            rms[t] = 0.0f;
+        }
+        if (sorted_rms) sorted_rms[t] = rms[t];
+    }
+    if (sorted_rms && t_out > 1) qsort(sorted_rms, (size_t) t_out, sizeof(float), spk_cmp_float_asc);
+}
+
+// Robust voiced gate that:
+//  1) stays above the -78 dBFS digital floor (1.26e-4),
+//  2) caps upper reference at 4x p75 (+12 dB) when p75 is active so a brief
+//     loud clink or mic tap cannot raise the gate above quiet owner speech, and
+//  3) gates flat, unmodulated steady beds (< 1.9 dB p95/p10 spread) to unvoiced
+//     instead of flagging 100% of steady background music as voiced speech.
+static float spk_voiced_threshold(const float * sorted_rms, int t_out, float * out_ref_rms) {
+    if (!sorted_rms || t_out <= 0) {
+        if (out_ref_rms) *out_ref_rms = 0.0f;
+        return 1.26e-4f;
+    }
+    const int   p10_idx = (int) (((long long) (t_out - 1) * 10) / 100);
+    const int   p75_idx = (int) (((long long) (t_out - 1) * 75) / 100);
+    const int   p95_idx = (int) (((long long) (t_out - 1) * 95) / 100);
+    const float p10_rms = sorted_rms[p10_idx];
+    const float p75_rms = sorted_rms[p75_idx];
+    const float p95_rms = sorted_rms[p95_idx];
+    float       ref_rms = p95_rms;
+    if (p75_rms >= 1.26e-4f && ref_rms > 4.0f * p75_rms) ref_rms = 4.0f * p75_rms;
+    if (out_ref_rms) *out_ref_rms = ref_rms;
+
+    float voiced_thresh = 0.015f * ref_rms;
+    if (voiced_thresh < 1.26e-4f) voiced_thresh = 1.26e-4f;
+    if (t_out >= 8 && p10_rms >= 1.26e-4f && ref_rms < 1.25f * p10_rms) {
+        const float flat_thresh = 1.25f * p10_rms;
+        if (flat_thresh > voiced_thresh) voiced_thresh = flat_thresh;
+    }
+    return voiced_thresh;
+}
+
 typedef struct {
     const ore_speaker * m;
     const float *       b;
     int                 t_out;
     int                 win_steps;
     const float *       owner;
+    const float *       weights;
     float *             out_curve;
 } scan_curve_ctx;
 
-static float pool_centered_sim(const ore_speaker * m, const float * b, int t_out,
-                               int t, int win_steps, const float owner[SPK_DIM]) {
+static float pool_centered_sim_weighted(const ore_speaker * m, const float * b, int t_out,
+                                        int t, int win_steps, const float owner[SPK_DIM],
+                                        const float * weights) {
     int lo = t - win_steps / 2;
     int hi = lo + win_steps;
     if (lo < 0) {
@@ -887,17 +994,22 @@ static float pool_centered_sim(const ore_speaker * m, const float * b, int t_out
         if (lo < 0) lo = 0;
     }
     float emb[SPK_DIM];
-    if (pool_and_project(m, b, t_out, lo, hi, emb)) {
+    if (pool_and_project_weighted(m, b, t_out, lo, hi, weights, emb)) {
         return dot256_clamped(emb, owner);
     }
     return 0.0f;
+}
+
+static float pool_centered_sim(const ore_speaker * m, const float * b, int t_out,
+                               int t, int win_steps, const float owner[SPK_DIM]) {
+    return pool_centered_sim_weighted(m, b, t_out, t, win_steps, owner, NULL);
 }
 
 static void job_scan_curve(void * v, int begin, int end, int thread) {
     const scan_curve_ctx * c = (const scan_curve_ctx *) v;
     (void) thread;
     for (int t = begin; t < end; ++t) {
-        c->out_curve[t] = pool_centered_sim(c->m, c->b, c->t_out, t, c->win_steps, c->owner);
+        c->out_curve[t] = pool_centered_sim_weighted(c->m, c->b, c->t_out, t, c->win_steps, c->owner, c->weights);
     }
 }
 
@@ -925,9 +1037,34 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
     int t_out = run_resnet(spk, frames, spk->plane_a, spk->plane_b);
     if (out_n_steps) *out_n_steps = t_out;
 
+    // Build per-80ms voiced-energy pooling weights so silent frames inside a
+    // 1.28 s scan window do not dilute short replies or sharp turn boundaries.
+    float * rms        = t_out > 0 ? (float *) malloc((size_t) t_out * sizeof(float)) : NULL;
+    float * sorted_rms = t_out > 0 ? (float *) malloc((size_t) t_out * sizeof(float)) : NULL;
+    float * weights    = t_out > 0 ? (float *) malloc((size_t) t_out * sizeof(float)) : NULL;
+    if (t_out > 0 && (!rms || !sorted_rms || !weights)) {
+        free(rms);
+        free(sorted_rms);
+        free(weights);
+        release_oversized_planes(spk);
+        return ORE_ERR_MEMORY;
+    }
+    if (t_out > 0) {
+        spk_compute_step_rms(samples, n_samples, t_out, rms, sorted_rms);
+        float       ref_rms       = 0.0f;
+        const float voiced_thresh = spk_voiced_threshold(sorted_rms, t_out, &ref_rms);
+        const float cap_rms       = ref_rms > 0.0f ? 2.0f * ref_rms : 1.0f;
+        for (int t = 0; t < t_out; ++t) {
+            weights[t] = (rms[t] >= voiced_thresh) ? ORE_MIN(rms[t], cap_rms) : 0.0f;
+        }
+    }
+
     if (out_whole_sim) {
         float emb[SPK_DIM];
-        if (!pool_and_project(spk, spk->plane_b, t_out, 0, t_out, emb)) {
+        if (!pool_and_project_weighted(spk, spk->plane_b, t_out, 0, t_out, weights, emb)) {
+            free(rms);
+            free(sorted_rms);
+            free(weights);
             release_oversized_planes(spk);
             return ORE_ERR_INVALID;
         }
@@ -936,17 +1073,14 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
 
     if (out_curve && max_steps > 0) {
         int n_write = ORE_MIN(t_out, max_steps);
-        scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, out_curve };
+        scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, weights, out_curve };
         ore_parallel_for(spk->pool, n_write, 4, job_scan_curve, &ctx);
     }
+    free(rms);
+    free(sorted_rms);
+    free(weights);
     release_oversized_planes(spk);
     return ORE_OK;
-}
-
-static int spk_cmp_float_asc(const void * a, const void * b) {
-    const float fa = *(const float *) a;
-    const float fb = *(const float *) b;
-    return fa < fb ? -1 : (fa > fb ? 1 : 0);
 }
 
 typedef struct {
@@ -1061,37 +1195,16 @@ ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int 
 
     // 1.0 / ln(10) = 0.43429448190325182765 (avoids log10 symbol outside check-symbols allowlist).
     static const double INV_LN10 = 0.43429448190325182765;
+    spk_compute_step_rms(samples, n_samples, t_out, rms, sorted_rms);
     for (int t = 0; t < t_out; ++t) {
-        const int s0 = t * ORE_SPEAKER_STEP_SAMPLES;
-        const int s1 = ORE_MIN(s0 + ORE_SPEAKER_STEP_SAMPLES, n_samples);
-        double    sq = 0.0;
-        if (s1 > s0) {
-            for (int i = s0; i < s1; ++i) {
-                float v = samples[i];
-                if (v > 1.0f) v = 1.0f;
-                else if (v < -1.0f) v = -1.0f;
-                sq += (double) v * (double) v;
-            }
-            rms[t] = sqrtf((float) (sq / (double) (s1 - s0)));
-        } else {
-            rms[t] = 0.0f;
-        }
         log_rms[t]    = (float) (log((double) rms[t] + 1e-6) * INV_LN10);
-        sorted_rms[t] = rms[t];
         sorted_log[t] = log_rms[t];
     }
-    qsort(sorted_rms, (size_t) t_out, sizeof(float), spk_cmp_float_asc);
     qsort(sorted_log, (size_t) t_out, sizeof(float), spk_cmp_float_asc);
 
     const float median_log =
         (t_out & 1) ? sorted_log[t_out / 2] : 0.5f * (sorted_log[t_out / 2 - 1] + sorted_log[t_out / 2]);
-    const int   p95_idx = (int) (((long long) (t_out - 1) * 95) / 100);
-    const float p95_rms = sorted_rms[p95_idx];
-    // Voiced gate: above -78 dBFS digital floor AND within -36.5 dB of p95 RMS
-    // (preserves -24 dB quiet returning owner speech and 0 dB cafe babble while
-    // gating silent pauses to unvoiced = 0).
-    float voiced_thresh = 0.015f * p95_rms;
-    if (voiced_thresh < 1.26e-4f) voiced_thresh = 1.26e-4f;
+    const float voiced_thresh = spk_voiced_threshold(sorted_rms, t_out, NULL);
 
     const int n_write = ORE_MIN(t_out, max_steps);
     fddt_ctx  ctx     = { spk, spk->plane_b, t_out, owner, rms, log_rms, median_log, voiced_thresh, out_fddt };
@@ -1468,4 +1581,191 @@ int ore_speaker_test_fddt_synthetic(int threads_a, int threads_b) {
     ore_speaker_close(ma);
     ore_speaker_close(mb);
     return ok;
+}
+
+// Tests Part 2 speaker fixes:
+//   - Bug #7:  ORE_SPEAKER_MIN_SAMPLES == 3200 (0.20 s) short-reply support.
+//   - Bug #10a: voiced-energy-weighted pooling in ore_speaker_scan preserves
+//               short-burst similarity when padded with silence.
+//   - Bug #10b: voiced_thresh resists loud transient clinks without zeroing quiet owner.
+//   - Bug #10c: voiced_thresh does not mark flat steady unmodulated music as 100% voiced.
+// Returns bitmask of failures (0 = all passed).
+int ore_speaker_test_v52_fixes(void) {
+    ore_speaker * m = make_synthetic_speaker(2);
+    if (!m) return 0xFF;
+
+    const int sr   = 16000;
+    int       fail = 0;
+
+    // Build speaker A (2.0 s) and enroll.
+    const int n_enr = 2 * sr;
+    float *   spk_a = (float *) calloc((size_t) n_enr, sizeof(float));
+    if (!spk_a) { ore_speaker_close(m); return 0xFF; }
+    for (int i = 0; i < n_enr; ++i) {
+        float t   = (float) i / (float) sr;
+        float env = 0.5f + 0.5f * sinf(2.0f * 3.14159265f * 3.5f * t);
+        spk_a[i]  = env * (0.25f * sinf(2.0f * 3.14159265f * (140.0f + 40.0f * sinf(4.0f * t)) * t) +
+                           0.12f * sinf(2.0f * 3.14159265f * 420.0f * t));
+    }
+    float emb_a[SPK_DIM];
+    if (ore_speaker_embed(m, spk_a, n_enr, 0, emb_a) != ORE_OK) fail |= 1;
+
+    // 1. Bug #7: 0.20 s (3200) and 0.25 s (4000) short replies must produce valid
+    //    embeddings and non-zero voiced FDDT (matching Python speaker_features.py=3200),
+    //    while 3199 samples remains rejected.
+    {
+        float emb_short[SPK_DIM];
+        if (ORE_SPEAKER_MIN_SAMPLES != 3200) fail |= 2;
+        if (ore_speaker_embed(m, spk_a, 3200, 0, emb_short) != ORE_OK) fail |= 2;
+        if (ore_speaker_embed(m, spk_a, 3199, 0, emb_short) != ORE_ERR_INVALID) fail |= 2;
+        float fddt_s[16 * 4];
+        int   ts = 0;
+        if (ore_speaker_build_fddt(m, spk_a, 4000, emb_a, fddt_s, 16, &ts) != ORE_OK || ts < 2) {
+            fail |= 2;
+        } else {
+            int any_voiced = 0;
+            for (int t = 0; t < ts; ++t) {
+                if (fddt_s[t * 4 + 3] == 1.0f && fddt_s[t * 4 + 0] != 0.0f) any_voiced = 1;
+            }
+            if (!any_voiced) fail |= 2;
+        }
+    }
+
+    // 2. Bug #10a: Voiced-energy-weighted pooling in ore_speaker_scan.
+    //    For a 0.64 s (8-step) active speech burst padded with 1.28 s (16 steps)
+    //    of silence on both sides (40 steps total):
+    //    - Unweighted pooling dilutes whole_sim with 80% silence and curve[mid]
+    //      with 50% silence, making whole_sim != curve[mid] and lowering similarity.
+    //    - Voiced-energy-weighted pooling zeroes silent steps so BOTH whole_sim
+    //      and the 16-step window centered on the 8-step burst pool strictly the
+    //      exact same voiced speech steps (|whole_sim - curve[mid]| < 1e-4),
+    //      strictly beating unweighted pooling AND staying -24 dB scale-invariant.
+    {
+        const int n_burst = 10240;  /* 0.64 s = 8 steps */
+        const int pad     = 20480;  /* 1.28 s = 16 steps each side */
+        const int n_tot   = n_burst + 2 * pad;
+        float *   padded  = (float *) calloc((size_t) n_tot, sizeof(float));
+        float *   paddedq = (float *) calloc((size_t) n_tot, sizeof(float));
+        if (!padded || !paddedq) {
+            fail |= 4;
+        } else {
+            memcpy(padded + pad, spk_a, (size_t) n_burst * sizeof(float));
+            for (int i = 0; i < n_tot; ++i) paddedq[i] = padded[i] * 0.06309573f; /* -24 dB */
+
+            float whole_w = 0.0f, curve_w[64];
+            float whole_a = 0.0f, whole_q = 0.0f;
+            int   ns = 0;
+            for (int i = 0; i < n_enr; ++i) paddedq[i] = spk_a[i] * 0.06309573f; /* -24 dB active speech */
+            if (ore_speaker_scan(m, padded, n_tot, emb_a, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+                                 &whole_w, curve_w, 64, &ns) != ORE_OK ||
+                ore_speaker_scan(m, spk_a, n_enr, emb_a, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+                                 &whole_a, NULL, 0, NULL) != ORE_OK ||
+                ore_speaker_scan(m, paddedq, n_enr, emb_a, ORE_SPEAKER_DEFAULT_CMVN, ORE_SPEAKER_DEFAULT_WIN,
+                                 &whole_q, NULL, 0, NULL) != ORE_OK ||
+                ns < 30) {
+                fail |= 4;
+            } else {
+                // Step 20's 16-step window is [12..28), which strictly covers all
+                // 8 voiced burst steps [16..24) plus 8 silent steps. With voiced-
+                // energy weighting, silent steps receive weight 0, so curve_w[20]
+                // equals whole_w (which covers all 40 steps) to < 1e-4, and -24 dB
+                // gain scaling on active speech preserves whole_sim to < 2e-3.
+                if (fabsf(whole_w - curve_w[20]) > 1e-4f) fail |= 4;
+                if (fabsf(whole_a - whole_q) > 2e-3f) fail |= 4;
+
+                // Compare directly against unweighted pooling on the exact same plane_b:
+                // unweighted whole vs unweighted window[20] diverges due to 80% vs 50% silence.
+                int frames = (n_tot - 400) / 160 + 1;
+                if (!ensure_planes(m, frames) ||
+                    !run_frontend(m, padded, n_tot, frames, ORE_SPEAKER_DEFAULT_CMVN, m->plane_a)) {
+                    fail |= 4;
+                } else {
+                    int   t_ref = run_resnet(m, frames, m->plane_a, m->plane_b);
+                    float emb_unw[SPK_DIM];
+                    if (!pool_and_project(m, m->plane_b, t_ref, 0, t_ref, emb_unw)) {
+                        fail |= 4;
+                    } else {
+                        const float unw_whole = dot256_clamped(emb_unw, emb_a);
+                        const float unw_win20 =
+                            pool_centered_sim(m, m->plane_b, t_ref, 20, ORE_SPEAKER_DEFAULT_WIN, emb_a);
+                        // Verify unweighted really was silence-diluted (differs from weighted).
+                        if (fabsf(unw_whole - unw_win20) < 1e-3f) fail |= 4;
+                        if (fabsf(whole_w - unw_whole) < 1e-3f) fail |= 4;
+                    }
+                }
+            }
+        }
+        free(padded);
+        free(paddedq);
+    }
+
+    // 3. Bug #10b: Quiet owner speech (~0.005 RMS, -46 dBFS) + brief loud transient
+    //    clink (0.85 RMS across 4 steps = 320 ms = 8% of clip) + silence tail.
+    //    Quiet owner frames must stay voiced == 1.0 (not zeroed by 0.015 * p95_rms = 0.01275).
+    {
+        const int n_clink = 4 * sr;  /* 50 steps */
+        float *   buf     = (float *) calloc((size_t) n_clink, sizeof(float));
+        if (!buf) {
+            fail |= 8;
+        } else {
+            // [0..2.8s): quiet owner (~0.005 RMS)
+            for (int i = 0; i < (28 * sr) / 10; ++i) {
+                float t = (float) i / (float) sr;
+                buf[i]  = 0.007f * sinf(2.0f * 3.14159265f * 180.0f * t) +
+                          0.003f * sinf(2.0f * 3.14159265f * 540.0f * t);
+            }
+            // [3.6s..3.92s): loud 320 ms transient clink (~0.85 RMS, 4 steps = 8% -> sets p95!)
+            for (int i = (36 * sr) / 10; i < (392 * sr) / 100; ++i) {
+                float t = (float) i / (float) sr;
+                buf[i]  = 0.95f * sinf(2.0f * 3.14159265f * 2200.0f * t);
+            }
+            float fddt_c[64 * 4];
+            int   tc = 0;
+            if (ore_speaker_build_fddt(m, buf, n_clink, emb_a, fddt_c, 64, &tc) != ORE_OK || tc < 45) {
+                fail |= 8;
+            } else {
+                int owner_voiced = 0;
+                for (int t = 2; t < 32; ++t) {
+                    if (fddt_c[t * 4 + 3] == 1.0f) ++owner_voiced;
+                }
+                if (owner_voiced < 25) fail |= 8;
+            }
+            free(buf);
+        }
+    }
+
+    // 4. Bug #10c: Flat steady unmodulated music / stationary bed (~0.08 RMS,
+    //    < 1 dB spread across all frames) must NOT be flagged 100% voiced.
+    {
+        const int n_flat = 4 * sr;
+        float *   buf    = (float *) calloc((size_t) n_flat, sizeof(float));
+        if (!buf) {
+            fail |= 16;
+        } else {
+            uint32_t st = 0x2468ace1u;
+            for (int i = 0; i < n_flat; ++i) {
+                float t = (float) i / (float) sr;
+                buf[i]  = 0.07f * sinf(2.0f * 3.14159265f * 220.0f * t) +
+                          0.05f * sinf(2.0f * 3.14159265f * 330.0f * t) +
+                          0.03f * spk_test_rng(&st);
+            }
+            float fddt_f[64 * 4];
+            int   tf = 0;
+            if (ore_speaker_build_fddt(m, buf, n_flat, emb_a, fddt_f, 64, &tf) != ORE_OK || tf < 45) {
+                fail |= 16;
+            } else {
+                int voiced_cnt = 0;
+                for (int t = 0; t < tf; ++t) {
+                    if (fddt_f[t * 4 + 3] == 1.0f) ++voiced_cnt;
+                }
+                // Flat stationary music must have almost zero voiced frames (not 100%).
+                if (voiced_cnt > tf / 10) fail |= 16;
+            }
+            free(buf);
+        }
+    }
+
+    free(spk_a);
+    ore_speaker_close(m);
+    return fail;
 }
