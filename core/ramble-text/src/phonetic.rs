@@ -395,15 +395,30 @@ fn lookup(window: &[Range], characters: &[char], index: &Index) -> Option<String
     }
 
     for stem in stems(tail) {
-        let candidate = format!("{head}{stem}");
+        let candidate = format!("{head}{}", stem.letters);
         if candidate.chars().count() < MINIMUM_LETTERS {
             continue;
         }
         if let Some(written) = index.inflected.get(&key::of(&candidate)) {
-            return Some(written.clone());
+            // A Russian spelling keeps the case it was said in, exactly as in
+            // the exact pass; a Latin one still loses the ending.
+            return Some(
+                match crate::dictionary::declining_stem(written, stem.restores_short_i) {
+                    Some(declining) => format!("{declining}{}", stem.ending),
+                    None => written.clone(),
+                },
+            );
         }
     }
     None
+}
+
+/// One way to read a word as a stem and its case ending.
+struct Stem {
+    letters: String,
+    ending: &'static str,
+    /// The stem had its short i put back: the ending stood in its place.
+    restores_short_i: bool,
 }
 
 /// The word's stems after trimming a case ending.
@@ -411,7 +426,7 @@ fn lookup(window: &[Range], characters: &[char], index: &Index) -> Option<String
 /// The list of tails is the same closed one the exact pass uses, and "\u{0439}" goes
 /// back on for the same reason: "\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{044E}" is "\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}" + "\u{044E}", and the term itself
 /// ends in "\u{0439}".
-fn stems(word: &str) -> Vec<String> {
+fn stems(word: &str) -> Vec<Stem> {
     let mut found = Vec::new();
     for ending in INFLECTION_ENDINGS {
         if !word.ends_with(ending) {
@@ -424,8 +439,16 @@ fn stems(word: &str) -> Vec<String> {
         if stem.chars().count() < 3 {
             continue;
         }
-        found.push(stem.clone());
-        found.push(format!("{stem}\u{0439}"));
+        found.push(Stem {
+            letters: stem.clone(),
+            ending,
+            restores_short_i: false,
+        });
+        found.push(Stem {
+            letters: format!("{stem}\u{0439}"),
+            ending,
+            restores_short_i: true,
+        });
     }
     found
 }
@@ -500,6 +523,29 @@ mod tests {
             "deploy",
         )];
         assert_eq!(matched(&dictionary, "\u{0441}\u{0434}\u{0435}\u{043B}\u{0430}\u{0439} \u{0434}\u{0438}\u{043F}\u{043B}\u{043E}\u{0439}"), "\u{0441}\u{0434}\u{0435}\u{043B}\u{0430}\u{0439} deploy");
+    }
+
+    #[test]
+    fn a_misspelled_russian_word_keeps_the_case_it_was_said_in() {
+        // The model writes the surname its own way and in the dative. The
+        // taught spelling comes back, and so does the ending.
+        let dictionary = vec![entry(
+            "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}",
+            "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}",
+        )];
+        assert_eq!(matched(&dictionary, "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{0430}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"), "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}");
+        // Short i: the ending stood in its place.
+        let dictionary = vec![entry(
+            "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}",
+            "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}",
+        )];
+        assert_eq!(matched(&dictionary, "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{043E}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}"), "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}");
+        // A Latin spelling still loses the ending.
+        let dictionary = vec![entry(
+            "\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}",
+            "deploy",
+        )];
+        assert_eq!(matched(&dictionary, "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0434}\u{0438}\u{043F}\u{043B}\u{043E}\u{044F}"), "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} deploy");
     }
 
     #[test]
