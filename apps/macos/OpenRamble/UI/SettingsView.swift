@@ -894,7 +894,7 @@ private struct SetupSettings: View {
                 ) {
                     ForEach(Array(state.voiceprints.enumerated()), id: \.element.id) { index, vp in
                         if index > 0 { BlockDivider(inset: 54) }
-                        BlockRow(title: vp.name, symbol: "person.crop.circle") {
+                        BlockRow(title: vp.name, symbol: "person.2") {
                             Button(role: .destructive) {
                                 state.deleteVoiceprint(vp.id)
                             } label: {
@@ -1932,7 +1932,7 @@ private struct AboutView: View {
                 BlockRow(
                     title: L10n.tr("Show Welcome again…"),
                     detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
-                    symbol: "sparkles"
+                    symbol: "questionmark.circle"
                 ) {
                     Button(L10n.tr("Start again")) {
                         restartOnboarding()

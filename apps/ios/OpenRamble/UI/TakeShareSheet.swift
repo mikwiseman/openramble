@@ -161,10 +161,10 @@ struct TakeShareSheet: View {
 
     private func icon(for format: TakeShare.Format) -> String {
         switch format {
-        case .text: "ic-share"
-        case .textFile: "ic-file"
-        case .audio: "ic-sound"
-        case .textFileAndAudio: "ic-export"
+        case .text: "il-share"
+        case .textFile: "il-file"
+        case .audio: "il-voice"
+        case .textFileAndAudio: "il-export"
         }
     }
 

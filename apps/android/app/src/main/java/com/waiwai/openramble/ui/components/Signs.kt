@@ -177,7 +177,7 @@ fun CopyBlock(
                     SignView(BauspielSign.DONE, size = 20.dp)
                 } else {
                     Icon(
-                        painter = painterResource(R.drawable.bs_ic_copy),
+                        painter = painterResource(R.drawable.bs_il_copy),
                         contentDescription = null,
                         tint = palette.ink,
                         modifier = Modifier.size(Bauspiel.Size.icon),

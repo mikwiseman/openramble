@@ -61,7 +61,7 @@ fun GuideScreen(
                 modifier = Modifier.weight(1f),
             )
             IconBlock(
-                iconRes = R.drawable.bs_ic_close,
+                iconRes = R.drawable.bs_il_close,
                 contentDesc = stringResource(R.string.action_close),
                 onClick = onClose,
             )
@@ -158,7 +158,7 @@ fun LicensesScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             IconBlock(
-                iconRes = R.drawable.bs_ic_back,
+                iconRes = R.drawable.bs_il_back,
                 contentDesc = stringResource(R.string.action_back),
                 onClick = onClose,
             )

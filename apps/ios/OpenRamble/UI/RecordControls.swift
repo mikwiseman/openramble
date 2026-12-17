@@ -24,15 +24,15 @@ struct RecordControls: View {
         let alone = dictation.notice == .microphoneDenied
         return HStack(alignment: .top, spacing: 16) {
             beside(alone) {
-                GlassCircle(tool: "ic-search", label: "Search", action: search)
+                GlassCircle(tool: "il-search", label: "Search", action: search)
                     .accessibilityHint("Finds a dictation by its words.")
             }
             record
             beside(alone) {
                 MoreMenu(items: [
-                    .init(title: String(localized: "Add audio or video"), image: "ic-file", action: openFile),
-                    .init(title: String(localized: "How Ramble works"), image: "ic-info", action: guide),
-                    .init(title: String(localized: "Settings"), image: "ic-settings", action: settings),
+                    .init(title: String(localized: "Add audio or video"), image: "il-folder", action: openFile),
+                    .init(title: String(localized: "How Ramble works"), image: "il-info", action: guide),
+                    .init(title: String(localized: "Settings"), image: "il-settings", action: settings),
                 ])
             }
         }
@@ -78,7 +78,7 @@ struct ListeningControls: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            GlassCircle(tool: "ic-delete", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
+            GlassCircle(tool: "il-delete", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
                 .accessibilityHint(discardHint)
                 .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
                 .frame(maxWidth: .infinity, alignment: .leading)

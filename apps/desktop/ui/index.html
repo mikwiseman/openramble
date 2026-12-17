@@ -95,7 +95,10 @@
         color: var(--grey);
         transition: background-color var(--quick), color var(--quick);
       }
-      .rail-btn .ic { width: 20px; height: 20px; }
+      .rail-btn .ic { width: 24px; height: 24px; }
+      .rail-btn[aria-selected="true"] .il-microphone { --icon: url(icons/ic-microphone.svg); }
+      .rail-btn[aria-selected="true"] .il-history { --icon: url(icons/ic-history.svg); }
+      .rail-btn[aria-selected="true"] .il-settings { --icon: url(icons/ic-settings.svg); }
       .rail-btn:hover { background: var(--soft-2); color: var(--ink); }
       .rail-btn[aria-selected="true"] {
         background: var(--page);
@@ -169,16 +172,23 @@
       }
       .vl-chip:hover { background: var(--soft-2); }
       .vl-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .vl-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--grey);
+      .vl-sign {
+        width: 16px;
+        height: 16px;
+        color: var(--grey);
         flex: none;
+        --icon: url(icons/ic-voice-lock-open-16.svg);
       }
-      .vl-chip[data-state="on"] .vl-dot { background: var(--ink); }
-      .vl-chip[data-state="learning"] .vl-dot { background: var(--live); }
-      .vl-chip[data-state="new-mic"] .vl-dot { background: var(--grey); }
+      .vl-chip[data-state="on"] .vl-sign,
+      .vl-chip[data-state="learning"] .vl-sign {
+        color: var(--ink);
+        --icon: url(icons/ic-voice-lock-16.svg);
+      }
+      .vl-chip[data-state="new-mic"] .vl-sign {
+        color: var(--grey);
+        --icon: url(icons/ic-voice-lock-open-16.svg);
+      }
+      .eye-btn[aria-pressed="true"] .il-eye { --icon: url(icons/il-eye-off.svg); }
       .teach {
         display: grid;
         gap: calc(3 * var(--grid));
@@ -700,16 +710,16 @@
       <nav class="app-rail" id="app-rail" role="tablist" aria-orientation="vertical" data-say-aria-label="views" hidden>
         <div class="rail-brand"><span class="ic mark" role="img" aria-label="Ramble"></span></div>
         <button type="button" class="rail-btn" id="nav-stage" role="tab" aria-selected="true">
-          <span class="ic ic-microphone" aria-hidden="true"></span>
+          <span class="ic il-microphone" aria-hidden="true"></span>
           <span data-label="nav.dictate"></span>
         </button>
         <button type="button" class="rail-btn" id="nav-history" role="tab" aria-selected="false">
-          <span class="ic ic-history" aria-hidden="true"></span>
+          <span class="ic il-history" aria-hidden="true"></span>
           <span data-label="history.title"></span>
         </button>
         <span class="rail-spacer"></span>
         <button type="button" class="rail-btn" id="nav-settings" role="tab" aria-selected="false">
-          <span class="ic ic-settings" aria-hidden="true"></span>
+          <span class="ic il-settings" aria-hidden="true"></span>
           <span data-label="settings"></span>
         </button>
       </nav>
@@ -728,7 +738,7 @@
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
               <button type="button" class="vl-chip" id="stage-voice-lock" data-state="off">
-                <span class="vl-dot" aria-hidden="true"></span>
+                <span class="ic vl-sign" aria-hidden="true"></span>
                 <span id="stage-voice-lock-label"></span>
               </button>
               <span class="stage-mic" id="stage-mic" hidden></span>
@@ -755,17 +765,14 @@
             <div class="history-bar">
               <h1 class="t-title" data-label="history.title"></h1>
               <span class="search-wrap">
-                <span class="ic ic-search" aria-hidden="true"></span>
+                <span class="ic il-search" aria-hidden="true"></span>
                 <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
               </span>
               <button type="button" class="btn eye-btn" id="toggle-history-cover" aria-pressed="false">
-                <svg class="eye-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4S1.5 8 1.5 8z"/>
-                  <circle cx="8" cy="8" r="2"/>
-                </svg>
+                <span class="ic il-eye" aria-hidden="true"></span>
                 <span id="toggle-history-cover-label"></span>
               </button>
-              <button type="button" class="btn" id="meeting-start"><span class="ic ic-meeting" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
+              <button type="button" class="btn" id="meeting-start"><span class="ic il-record" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
               <div class="meeting-live" id="meeting-live" hidden>
                 <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
                 <b class="t-label" data-label="meetings.recording"></b>
@@ -904,7 +911,7 @@
       <!-- The guide, on its own -->
       <div id="view-guide" class="groups" hidden>
         <div class="line">
-          <button type="button" class="btn quiet" id="guide-back"><span class="ic ic-back" aria-hidden="true"></span><span data-label="wizard.back"></span></button>
+          <button type="button" class="btn quiet" id="guide-back"><span class="ic il-back" aria-hidden="true"></span><span data-label="wizard.back"></span></button>
         </div>
         <div class="hero">
           <h1 class="t-title" data-label="guide"></h1>

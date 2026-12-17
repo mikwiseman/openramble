@@ -125,7 +125,7 @@ struct MenuContent: View {
 
         case .startRecording:
             Button { state.startRecording() } label: {
-                Self.label(L10n.tr("Start recording"), asset: "sg-rec-mono-16")
+                MenuLabel(L10n.tr("Start recording"), symbol: "record.circle")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(
@@ -138,7 +138,7 @@ struct MenuContent: View {
             Button {
                 state.prepareScreenRecording()
             } label: {
-                Self.label(L10n.tr("Record screen…"), asset: "ic-screen-16")
+                Self.label(L10n.tr("Record screen…"), asset: "il-screen-16")
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
@@ -154,17 +154,17 @@ struct MenuContent: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Self.label(L10n.tr("Microphone"), asset: "ic-microphone-16")
+                Self.label(L10n.tr("Microphone"), asset: "il-microphone-16")
             }
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
-                Self.label(L10n.tr("Pause recording"), asset: "ic-pause-16")
+                Self.label(L10n.tr("Pause recording"), asset: "il-pause-16")
             }
 
         case .resumeRecording:
             Button { state.resumeRecording() } label: {
-                Self.label(L10n.tr("Resume recording"), asset: "ic-play-16")
+                Self.label(L10n.tr("Resume recording"), asset: "il-play-16")
             }
 
         case .stopRecording:
@@ -179,7 +179,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                Self.label(L10n.mac("History"), asset: "ic-history-16")
+                Self.label(L10n.mac("History"), asset: "il-history-16")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
@@ -193,7 +193,7 @@ struct MenuContent: View {
                 // it has to be raised once it exists. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "settings")
             } label: {
-                Self.label(L10n.tr("Settings…"), asset: "ic-settings-16")
+                Self.label(L10n.tr("Settings…"), asset: "il-settings-16")
             }
 
         case .quit:
@@ -294,7 +294,7 @@ struct MenuContent: View {
                     openWindow(id: "settings")
                     WindowFronting.raiseOpenedWindow(id: "settings")
                 } label: {
-                    Self.label(title, asset: "ic-download-16")
+                    Self.label(title, asset: "il-download-16")
                 }
             case .failed(let title):
                 Button {

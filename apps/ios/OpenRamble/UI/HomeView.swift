@@ -227,9 +227,10 @@ private struct StageView: View {
 
                 if voiceLockIsActive {
                     HStack(spacing: 6) {
-                        Circle()
-                            .fill(Bauspiel.Palette.live)
-                            .frame(width: 7, height: 7)
+                        Image("ic-voice-lock")
+                            .resizable()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(Bauspiel.Palette.live)
                         Text("Following your voice")
                             .typeset(Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.ink)
@@ -247,9 +248,10 @@ private struct StageView: View {
                     }
                 } label: {
                     HStack(spacing: 8) {
-                        Circle()
-                            .fill(voiceLockIsActive ? Bauspiel.Palette.ink : (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly ? Bauspiel.Palette.live : Bauspiel.Palette.grey))
-                            .frame(width: 7, height: 7)
+                        Image(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? "ic-voice-lock" : "ic-voice-lock-open")
+                            .resizable()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(voiceLockIsActive || (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly && diarization.isReady) ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
                         Text(voiceLockChipTitle)
                             .typeset(Bauspiel.Typography.labelCompact)
                             .foregroundStyle(Bauspiel.Palette.ink)
@@ -262,7 +264,7 @@ private struct StageView: View {
 
                 Spacer(minLength: 8)
 
-                GlassCircle(tool: "ic-settings", diameter: 44, label: "Settings", action: openSettings)
+                GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
             }
         }
     }
@@ -418,14 +420,14 @@ private struct StageView: View {
                     Button {
                         dictation.copy(take)
                     } label: {
-                        Label("Copy", image: "ic-copy")
+                        Label("Copy", image: "il-copy")
                     }
                     .buttonStyle(.ink)
 
                     Button {
                         onShare(take)
                     } label: {
-                        Image("ic-share")
+                        Image("il-share")
                     }
                     .buttonStyle(.iconBlock)
                     .accessibilityLabel("Share")
@@ -434,7 +436,7 @@ private struct StageView: View {
                         Button {
                             openTake(take.id)
                         } label: {
-                            Image("ic-more")
+                            Image("il-more")
                         }
                         .buttonStyle(.iconBlock)
                         .accessibilityLabel("More")
@@ -582,18 +584,18 @@ private struct HistoryTabView: View {
                                     .contextMenu {
                                         if take.hasWords {
                                             Button { dictation.copy(take) } label: {
-                                                Label("Copy", image: "ic-copy")
+                                                Label("Copy", image: "il-copy")
                                             }
                                         }
                                         if take.hasWords || store.audioURL(for: take) != nil {
                                             Button { onShare(take) } label: {
-                                                Label("Share", image: "ic-share")
+                                                Label("Share", image: "il-share")
                                             }
                                         }
                                         Button(role: .destructive) {
                                             dictation.delete(take.id)
                                         } label: {
-                                            Label("Delete", image: "ic-delete")
+                                            Label("Delete", image: "il-delete")
                                         }
                                     }
                                 }
@@ -618,12 +620,12 @@ private struct HistoryTabView: View {
                         Button {
                             showCoveredText.toggle()
                         } label: {
-                            Image(systemName: showCoveredText ? "eye.slash" : "eye")
+                            Image(showCoveredText ? "il-eye-off" : "il-eye")
                         }
                         .accessibilityLabel(showCoveredText ? Text("Cover text") : Text("Show text"))
                     }
                     Button(action: openFile) {
-                        Image("ic-file")
+                        Image("il-folder")
                     }
                     .accessibilityLabel("Add audio or video")
                 }

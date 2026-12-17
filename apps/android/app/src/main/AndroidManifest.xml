@@ -92,7 +92,7 @@
         <service
             android:name=".system.DictationTileService"
             android:exported="true"
-            android:icon="@drawable/ic_stat_openramble"
+            android:icon="@drawable/bs_il_microphone"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

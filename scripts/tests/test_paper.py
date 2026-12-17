@@ -69,6 +69,48 @@ class PaperTests(unittest.TestCase):
         self.assertGreaterEqual(phone["target"], 44)
         self.assertEqual((phone["record"], phone["recordFace"]), (84, 64))
 
+    def test_icon_cuts_and_new_signs_ship_everywhere(self):
+        root = Path(__file__).resolve().parents[2]
+        line_dir = root / "design/icons/signs/line"
+        solid_dir = root / "design/icons/signs"
+        self.assertEqual(len(list(line_dir.glob("*.svg"))), 102)
+        for sign in ("voice-lock", "voice-lock-open", "eye", "eye-off", "history"):
+            self.assertTrue((line_dir / f"{sign}.svg").exists(), f"missing line/{sign}.svg")
+            self.assertTrue((solid_dir / f"{sign}.svg").exists(), f"missing solid {sign}.svg")
+
+        # Mac ships line & solid cuts without the retired colour menu bar variants.
+        mac_bauspiel = root / "apps/macos/OpenRamble/Assets.xcassets/Bauspiel"
+        self.assertTrue((mac_bauspiel / "il-voice-lock.imageset").is_dir())
+        self.assertTrue((mac_bauspiel / "ic-voice-lock-16.imageset").is_dir())
+        self.assertTrue((mac_bauspiel / "il-eye.imageset").is_dir())
+        self.assertFalse((root / "apps/macos/OpenRamble/Assets.xcassets/Marks/menubar-needs-colour.imageset").exists())
+        self.assertFalse((root / "apps/macos/OpenRamble/Assets.xcassets/Marks/menubar-writing-colour.imageset").exists())
+
+        # iOS ships line & solid cuts without unused mono state signs.
+        ios_bauspiel = root / "apps/ios/OpenRamble/Assets.xcassets/Bauspiel"
+        self.assertTrue((ios_bauspiel / "il-settings.imageset").is_dir())
+        self.assertTrue((ios_bauspiel / "ic-voice-lock.imageset").is_dir())
+        self.assertFalse((ios_bauspiel / "sg-done-mono.imageset").exists())
+
+        # Android ships lock/unlock/voice plus both cuts of the new signs.
+        android_res = root / "apps/android/app/src/main/res/drawable"
+        for name in (
+            "bs_ic_lock.xml", "bs_ic_unlock.xml", "bs_ic_voice.xml",
+            "bs_ic_voice_lock.xml", "bs_il_voice_lock.xml",
+            "bs_il_eye.xml", "bs_il_eye_off.xml", "bs_il_history.xml",
+            "bs_ic_history.xml", "bs_il_microphone.xml", "bs_ic_microphone.xml",
+        ):
+            self.assertTrue((android_res / name).exists(), f"missing android {name}")
+
+        # Desktop ships line and solid cuts for rail, toolbar, and chips.
+        desktop_icons = root / "apps/desktop/ui/icons"
+        for name in (
+            "il-microphone.svg", "ic-microphone.svg", "il-history.svg", "ic-history.svg",
+            "il-settings.svg", "ic-settings.svg", "il-eye.svg", "il-eye-off.svg",
+            "ic-voice-lock-16.svg", "ic-voice-lock-open-16.svg",
+        ):
+            self.assertTrue((desktop_icons / name).exists(), f"missing desktop {name}")
+
 
 if __name__ == "__main__":
     unittest.main()

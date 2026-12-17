@@ -47,10 +47,9 @@ def menu_and_tray():
 
             if state != "listening":
                 menu("menubar-" + state, "", svg.replace("currentColor", "#000000"))
-            if state != "ready":
-                name = "menubar-listening" if state == "listening" else f"menubar-{state}-colour"
+            else:
                 for look, suffix in (("light", ""), ("dark", "-dark")):
-                    menu(name, suffix, artwork(look))
+                    menu("menubar-listening", suffix, artwork(look))
         for look in ("light", "dark"):
             for px in (16, 20, 24, 32):
                 render(artwork(look), px).save(DESKTOP / f"tray/{state}-{px}-{look}.png")
