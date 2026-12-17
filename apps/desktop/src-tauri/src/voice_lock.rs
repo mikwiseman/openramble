@@ -1359,7 +1359,7 @@ mod tests {
     #[test]
     fn active_teaching_enrolls_auto_enables_and_reports_per_mic_status() {
         let root = temp_root("active-teaching");
-        let service = VoiceLockService::with_embedder(&root, Arc::new(PitchStubEmbedder::new()));
+        let service = VoiceLockService::with_embedder(&root, Arc::new(PitchEmbedder::new()));
         assert!(!service.is_enabled());
 
         let owner_clip = voiced_signal(4.2, 0.20, 150.0);
