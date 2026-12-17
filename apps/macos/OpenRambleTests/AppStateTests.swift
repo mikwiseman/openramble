@@ -632,7 +632,7 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Dictation cancelled. Its local recording is queued for deletion."
+            "Dictation cancelled."
         )
         XCTAssertEqual(state.successfulDictationCount, 0)
     }
@@ -1472,7 +1472,7 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertNotEqual(
             state.lastNotice?.message,
-            "Dictation cancelled. Its local recording is queued for deletion.",
+            "Dictation cancelled.",
             "The insertion was not cancelled, and the text is about to appear in the document"
         )
 

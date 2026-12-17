@@ -177,10 +177,10 @@ impl std::fmt::Display for CaptureError {
             CaptureError::NoDevice => write!(
                 f,
                 "No microphone is available. Check that one is connected and that \
-                 OpenRamble is allowed to use it."
+                 Ramble is allowed to use it."
             ),
             CaptureError::PermissionDenied => {
-                f.write_str("Allow OpenRamble to use the microphone in system settings.")
+                f.write_str("Allow Ramble to use the microphone in system settings.")
             }
             CaptureError::Configuration(detail) => {
                 write!(f, "The microphone could not be configured: {detail}")
@@ -374,7 +374,7 @@ mod tests {
         assert!(matches!(failure, CaptureError::PermissionDenied));
         assert_eq!(
             failure.to_string(),
-            "Allow OpenRamble to use the microphone in system settings."
+            "Allow Ramble to use the microphone in system settings."
         );
     }
 

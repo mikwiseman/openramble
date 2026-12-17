@@ -115,12 +115,12 @@ struct OnboardingView: View {
             isPresented: $showAccessibilityRepairConfirmation,
             titleVisibility: .visible
         ) {
-            Button(L10n.tr("Reset OpenRamble's access and relaunch"), role: .destructive) {
+            Button(L10n.tr("Reset Ramble’s access and relaunch"), role: .destructive) {
                 state.repairAccessibility()
             }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.tr("macOS will remove only OpenRamble's Accessibility entries. After the relaunch you will need to grant access again."))
+            Text(L10n.tr("macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again."))
         }
     }
 
@@ -142,7 +142,7 @@ struct OnboardingView: View {
             HStack(spacing: 8) {
                 BrandMarkGlyph(size: 20)
                     .accessibilityHidden(true)
-                LabelText("OpenRamble", role: Bauspiel.Typography.heading)
+                LabelText("Ramble", role: Bauspiel.Typography.heading)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 12)
                 LanguageMenu()
@@ -150,13 +150,13 @@ struct OnboardingView: View {
 
             Spacer(minLength: 10)
 
-            LabelText(L10n.mac("Hold, speak, let go"), role: Bauspiel.Typography.display)
+            LabelText(L10n.mac("Think out loud in a loud room."), role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(L10n.mac("Dictate into any text field on your Mac."))
+            Text(L10n.mac("Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -246,18 +246,18 @@ struct OnboardingView: View {
             if state.microphoneRefused {
                 OnboardingStepHeader(
                     title: L10n.tr("Turn the microphone on"),
-                    subtitle: L10n.tr("macOS has the microphone turned off for OpenRamble. Turn it on in System Settings, then come back.")
+                    subtitle: L10n.tr("macOS has the microphone turned off for Ramble. Turn it on in System Settings, then come back.")
                 )
                 Spacer(minLength: 24)
                 SettingsSwitchPicture(
                     isOn: false,
-                    spoken: L10n.tr("Turn on OpenRamble in the list.")
+                    spoken: L10n.tr("Turn on Ramble in the list.")
                 )
                 .frame(maxWidth: 380)
             } else {
                 OnboardingStepHeader(
                     title: L10n.tr("First, your microphone"),
-                    subtitle: L10n.mac("OpenRamble uses the microphone while you dictate or record.")
+                    subtitle: L10n.mac("Ramble uses the microphone while you dictate or record.")
                 )
                 let question = MicrophoneQuestion.current()
                 Spacer(minLength: 24)
@@ -288,8 +288,8 @@ struct OnboardingView: View {
     private var typingTask: some View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
-                title: L10n.tr("Now, let it type"),
-                subtitle: L10n.tr("This lets OpenRamble notice your key in any app and put your words where the cursor is.")
+                title: L10n.tr("Let Ramble type for you"),
+                subtitle: L10n.tr("macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else.")
             )
 
             Spacer(minLength: 24)
@@ -317,7 +317,7 @@ struct OnboardingView: View {
 
                 SettingsSwitchPicture(
                     isOn: false,
-                    spoken: L10n.tr("Turn on OpenRamble in the list. Your Mac may ask for your password.")
+                    spoken: L10n.tr("Turn on Ramble in the list. Your Mac may ask for your password.")
                 )
                 .frame(width: 290)
             }
@@ -390,7 +390,7 @@ struct OnboardingView: View {
                 title: L10n.tr("Speech model"),
                 subtitle: isDownloadInMotion
                     ? L10n.tr("The speech model is finishing its download. This happens once.")
-                    : L10n.tr("OpenRamble needs its speech model to understand you. It downloads once and then works without the internet.")
+                    : L10n.tr("Ramble needs its speech model to understand you. It downloads once and then works without the internet.")
             )
             Spacer(minLength: 24)
             modelCards
@@ -562,7 +562,7 @@ struct OnboardingView: View {
                 Spacer(minLength: 10)
 
                 if isDictationBusy {
-                    Button(L10n.tr("Cancel Dictation")) { state.cancelCurrentDictation() }
+                    Button(L10n.tr("Cancel dictation")) { state.cancelCurrentDictation() }
                         .buttonStyle(SoftButtonStyle())
                         .accessibilityHint(L10n.tr("Stops the current dictation so you can continue setup."))
                         .fixedSize()
@@ -841,13 +841,13 @@ struct OnboardingView: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                 }
                 .toggleStyle(BlockSwitchStyle(showsLabel: true))
-                Text(L10n.tr("The first time you record, macOS asks to let OpenRamble hear the call."))
+                Text(L10n.tr("The first time you record, macOS asks to let Ramble hear the call."))
                     .bauspiel(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .screen:
-            Text(L10n.tr("The first time you record, macOS asks to let OpenRamble see the screen."))
+            Text(L10n.tr("The first time you record, macOS asks to let Ramble see the screen."))
                 .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .fixedSize(horizontal: false, vertical: true)
@@ -889,7 +889,7 @@ struct OnboardingView: View {
     private var ready: some View {
         VStack(spacing: 0) {
             OnboardingStepHeader(
-                title: L10n.tr("You’re all set"),
+                title: L10n.tr("That’s it. Ramble lives in the menu bar."),
                 subtitle: L10n.mac("Click in a text field. Hold %@, speak, then let go.", state.hotkey.titleInSentence)
             )
 

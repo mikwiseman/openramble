@@ -277,11 +277,11 @@ final class OverlayContentTests: XCTestCase {
     /// what VoiceOver hears.
     func testAKeptTakeSaysKept() {
         let kept = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .kept(chord: "⌃⌘V"))
-        XCTAssertEqual(kept.title, "Kept")
+        XCTAssertEqual(kept.title, "Saved")
         XCTAssertTrue(kept.titleIsLabel)
         XCTAssertEqual(kept.glyph, .kept)
         XCTAssertNil(kept.panelWidth)
-        XCTAssertEqual(kept.accessibilityLabel, "Kept in History. ⌃⌘V pastes it.")
+        XCTAssertEqual(kept.accessibilityLabel, "Saved to History. ⌃⌘V pastes it.")
     }
 
     // MARK: - Long-take elapsed timer

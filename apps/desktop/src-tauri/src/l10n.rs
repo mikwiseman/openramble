@@ -494,7 +494,7 @@ mod tests {
         words.choose("ru").unwrap();
         let page = words.page();
         assert_eq!((page.language, page.locale.as_str()), ("ru", "ru-RU"));
-        assert_eq!(page.strings["tray.quit"], "Выйти из OpenRamble");
+        assert_eq!(page.strings["tray.quit"], "Выйти из Ramble");
 
         // Hebrew runs right to left. What its table leaves to English, a
         // product's name for one, is still on the page.
@@ -505,8 +505,8 @@ mod tests {
             ("he", "rtl", "he")
         );
         assert_eq!(page.strings.len(), table(english()).len());
-        assert_eq!(page.strings["tray.quit"], "יציאה מ-OpenRamble");
-        assert_eq!(page.strings["voice.title"], "OpenRamble Voice");
+        assert_eq!(page.strings["tray.quit"], "יציאה מ-Ramble");
+        assert_eq!(page.strings["voiceLock.toggle"], "Voice Lock");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -530,13 +530,13 @@ mod tests {
                 "tray.ready",
                 &[("key", "правый Ctrl")]
             ),
-            "OpenRamble: удерживайте правый Ctrl, чтобы диктовать"
+            "Ramble: удерживайте правый Ctrl, чтобы диктовать"
         );
         // A string its table leaves out is said in English.
-        assert!(!table(named("mt").unwrap()).contains_key("voice.title"));
+        assert!(!table(named("mt").unwrap()).contains_key("voiceLock.toggle"));
         assert_eq!(
-            say(named("mt").unwrap(), "voice.title", &[]),
-            "OpenRamble Voice"
+            say(named("mt").unwrap(), "voiceLock.toggle", &[]),
+            "Voice Lock"
         );
     }
 
@@ -547,13 +547,13 @@ mod tests {
         let hebrew = named("he").unwrap();
         assert_eq!(
             line(hebrew, "tray.quit", &[]),
-            "\u{202b}יציאה מ-OpenRamble\u{202c}"
+            "\u{202b}יציאה מ-Ramble\u{202c}"
         );
         let key = say(hebrew, "key.rightControl", &[]);
         let ready = line(hebrew, "tray.ready", &[("key", &key)]);
-        assert!(ready.starts_with("\u{202b}OpenRamble:") && ready.ends_with('\u{202c}'));
+        assert!(ready.starts_with("\u{202b}Ramble:") && ready.ends_with('\u{202c}'));
         assert!(ready.contains("Ctrl ימני"));
-        assert_eq!(line(english(), "tray.quit", &[]), "Quit OpenRamble");
+        assert_eq!(line(english(), "tray.quit", &[]), "Quit Ramble");
         assert_eq!(
             line(named("el").unwrap(), "tray.quit", &[]),
             say(named("el").unwrap(), "tray.quit", &[])

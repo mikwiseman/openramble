@@ -25,13 +25,13 @@ struct RecordControls: View {
         return HStack(alignment: .top, spacing: 16) {
             beside(alone) {
                 GlassCircle(tool: "ic-search", label: "Search", action: search)
-                    .accessibilityHint("Finds a take by its words.")
+                    .accessibilityHint("Finds a dictation by its words.")
             }
             record
             beside(alone) {
                 MoreMenu(items: [
-                    .init(title: String(localized: "Open Audio File"), image: "ic-file", action: openFile),
-                    .init(title: String(localized: "How It Works"), image: "ic-info", action: guide),
+                    .init(title: String(localized: "Add audio or video"), image: "ic-file", action: openFile),
+                    .init(title: String(localized: "How Ramble works"), image: "ic-info", action: guide),
                     .init(title: String(localized: "Settings"), image: "ic-settings", action: settings),
                 ])
             }
@@ -57,7 +57,7 @@ struct RecordControls: View {
     private var listening: some View {
         ListeningControls(
             discardHint: dictation.continuingID == nil
-                ? "Stops listening and throws this take away."
+                ? "Stops listening and throws this dictation away."
                 : "Stops listening and keeps your earlier recording untouched."
         )
     }
@@ -74,7 +74,7 @@ struct RecordControls: View {
 /// a take being continued.
 struct ListeningControls: View {
     @Environment(Dictation.self) private var dictation
-    var discardHint: LocalizedStringKey = "Stops listening and throws this take away."
+    var discardHint: LocalizedStringKey = "Stops listening and throws this dictation away."
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -170,7 +170,7 @@ struct SearchBar: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
                 TextField(text: $query) {
-                    Text("Search takes").foregroundStyle(Bauspiel.Palette.grey)
+                    Text("Search dictations").foregroundStyle(Bauspiel.Palette.grey)
                 }
                 .accessibilityLabel("Search")
                 .focused(focused)
@@ -241,7 +241,7 @@ struct NoticeView: View {
                 // The sign and its sentence are read once, as the sentence.
                 VStack(spacing: 12) {
                     SignView(sign: .needsYou, size: 32)
-                    Text("The microphone is off for OpenRamble.")
+                    Text("The microphone is off for Ramble.")
                         .typeset(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .multilineTextAlignment(.center)
@@ -257,7 +257,7 @@ struct NoticeView: View {
             .fixedSize(horizontal: false, vertical: true)
         case .discardUndo:
             HStack(spacing: 12) {
-                Text("Recording discarded.")
+                Text("Discarded")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Button("Undo") {

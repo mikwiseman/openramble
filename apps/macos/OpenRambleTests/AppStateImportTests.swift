@@ -190,7 +190,7 @@ final class AppStateImportTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.reason, .recordingImport)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Couldn't read “Private Client Call”. OpenRamble reads audio and video such as M4A, MP3, WAV, MP4 and MOV."
+            "Couldn’t read “Private Client Call”. Ramble reads audio and video such as M4A, MP3, WAV, MP4 and MOV."
         )
         XCTAssertEqual(state.recordings, [])
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)

@@ -223,7 +223,7 @@ final class InPlaceDictation {
             // next opens. The engine is opened afresh for the next take.
             opening = nil
             await writer.unload()
-            return .nothing(String(localized: "Not written here. This take is waiting in OpenRamble."))
+            return .nothing(String(localized: "Couldn’t write here. The dictation is saved in Ramble."))
         }
         let passed = stoppedAt.duration(to: .now).components
         try? KeyboardTakes.save(

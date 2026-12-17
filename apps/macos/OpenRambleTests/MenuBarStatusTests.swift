@@ -21,7 +21,7 @@ final class MenuBarStatusTests: XCTestCase {
         XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isRecordingMeeting: true), .listening)
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: true, isRecordingMeeting: true),
-            "OpenRamble: recording"
+            "Ramble: recording"
         )
         XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: false, duration: 724), "Recording · 12:04")
         XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: true, duration: 724), "Paused · 12:04")
@@ -80,7 +80,7 @@ final class MenuBarStatusTests: XCTestCase {
                 XCTAssertFalse(label.isEmpty)
                 // There are a lot of icons in the menu bar: “recording in progress” without an owner
                 // says nothing.
-                XCTAssertTrue(label.hasPrefix("OpenRamble"), "'\(label)' does not name the application")
+                XCTAssertTrue(label.hasPrefix("Ramble"), "'\(label)' does not name the application")
             }
         }
     }
@@ -88,19 +88,19 @@ final class MenuBarStatusTests: XCTestCase {
     func testScenario004() {
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .listening, isDictationReady: true),
-            "OpenRamble: listening"
+            "Ramble: listening"
         )
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .transcribing, isDictationReady: true),
-            "OpenRamble: writing"
+            "Ramble: writing"
         )
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: false),
-            "OpenRamble: setup needed"
+            "Ramble: setup needed"
         )
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: true),
-            "OpenRamble: ready to dictate"
+            "Ramble: ready to dictate"
         )
     }
 
@@ -239,7 +239,7 @@ final class MenuRecoveryLineTests: XCTestCase {
     /// The menu repeats what the block where the person works already says,
     /// for whoever came to the menu first.
     func testScenario013() {
-        XCTAssertEqual(line(text: true), "Words waiting. Didn't paste while Terminal protects typing.")
+        XCTAssertEqual(line(text: true), "Your last dictation was not pasted. Didn't paste while Terminal protects typing.")
     }
 
     func testScenario016() {
@@ -268,7 +268,7 @@ final class MenuBarRecoveryStatusTests: XCTestCase {
         let label = MenuBarStatus.accessibilityLabel(
             state: .idle, isDictationReady: true, wordsAreWaiting: true
         )
-        XCTAssertEqual(label, "OpenRamble: words waiting", "A picture without words does not exist for a blind person")
+        XCTAssertEqual(label, "Ramble: words waiting", "A picture without words does not exist for a blind person")
     }
 }
 
@@ -307,7 +307,7 @@ final class MenuBarActivityTests: XCTestCase {
                 state: .idle,
                 isDictationReady: true
             ),
-            "OpenRamble: ready to dictate"
+            "Ramble: ready to dictate"
         )
     }
 

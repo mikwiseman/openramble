@@ -1,4 +1,5 @@
 import DictationCore
+import OpenRambleKit
 import SwiftUI
 
 /// Settings: the system's own list and switches, tinted ink, on the page
@@ -12,7 +13,6 @@ struct SettingsView: View {
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
     @State private var showsGuide = false
-    @State private var showsWalkthrough = false
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
 
     var body: some View {
@@ -21,18 +21,18 @@ struct SettingsView: View {
             List {
                 Section {
                     Toggle(isOn: $dictation.copiesEachTake) {
-                        row("Copy Each Take", tool: "ic-copy")
+                        row("Copy each dictation", tool: "ic-copy")
                     }
                     .tint(Self.switchOn)
                 } header: {
                     header("Dictation")
                 } footer: {
-                    note("Copy each take as soon as it’s ready. The clipboard stays on this iPhone.")
+                    note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
                 Section {
                     Toggle(isOn: $dictation.voiceLockEnabled) {
-                        row("Voice Lock — Only hear my voice", tool: "ic-microphone")
+                        row("Voice Lock", tool: "ic-microphone")
                     }
                     .tint(Self.switchOn)
 
@@ -40,12 +40,14 @@ struct SettingsView: View {
                         speakers
                     } else if dictation.voiceLockProfile != nil {
                         Button { confirmsVoiceReset = true } label: {
-                            row("Reset Voiceprint", tool: "ic-delete")
+                            row("Delete voice profile", tool: "ic-delete")
                         }
-                        .confirmationDialog("Reset Voiceprint", isPresented: $confirmsVoiceReset, titleVisibility: .visible) {
-                            Button("Reset Voiceprint", role: .destructive) {
+                        .confirmationDialog("Delete your voice profile?", isPresented: $confirmsVoiceReset, titleVisibility: .visible) {
+                            Button("Delete", role: .destructive) {
                                 dictation.resetVoiceLockProfile()
                             }
+                        } message: {
+                            Text("Voice Lock turns off until you teach Ramble again.")
                         }
                     }
                 } footer: {
@@ -67,7 +69,7 @@ struct SettingsView: View {
                             }
                             .monospacedDigit()
                         } label: {
-                            row("Your Words", tool: "ic-words")
+                            row("Dictionary", tool: "ic-words")
                         }
                     }
                 } footer: {
@@ -76,68 +78,64 @@ struct SettingsView: View {
 
                 Section {
                     Button { Self.openSettings() } label: {
-                        leaving(row("Dictation Keyboard", tool: "ic-key"))
+                        leaving(row("Ramble keyboard", tool: "ic-key"))
                     }
                 } footer: {
-                    note("In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access.")
+                    note("In iOS Settings, tap Keyboards, turn on Ramble, then Allow Full Access.")
                 }
 
                 Section {
                     Toggle(isOn: $dictation.spotlightIndexingEnabled) {
-                        row("Show Takes in Spotlight", tool: "ic-search")
+                        row("Show dictations in Spotlight", tool: "ic-search")
                     }
                     .tint(Self.switchOn)
                 } footer: {
-                    note("Lets you search your takes from iOS Spotlight on this iPhone only. Turning this off removes them from Spotlight immediately.")
+                    note("Lets you search your dictations from iOS Spotlight on this \(DeviceName.current) only. Turning this off removes them from Spotlight immediately.")
                 }
 
-                // The app speaks the iPhone's language; iOS keeps a choice for
+                // The app speaks the device's language; iOS keeps a choice for
                 // this app alone in its own Settings page, where this leads.
                 Section {
                     Button { Self.openSettings() } label: {
                         leaving(LabeledContent {
                             Text(verbatim: Self.languageName)
                         } label: {
-                            row("Language", tool: "ic-settings")
+                            row("App language", tool: "ic-settings")
                         })
                     }
                 }
 
                 Section {
                     LabeledContent {
-                        Text(DownloadPace.size(setup.byteCount))
+                        Text("\(Self.modelVersion(from: setup.modelName)) · \(DownloadPace.size(setup.byteCount))")
                             .monospacedDigit()
                     } label: {
-                        row(verbatim: setup.modelName, tool: "ic-microphone")
+                        row("Speech model", tool: "ic-microphone")
                     }
                     .accessibilityElement(children: .combine)
-                    speakers
                     Button { confirmsRemoval = true } label: {
-                        row("Remove Voice Model", tool: "ic-delete")
+                        row("Delete speech model…", tool: "ic-delete")
                     }
                     // On the row, so the question appears beside it.
-                    .confirmationDialog("Remove the voice model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                        Button("Remove", role: .destructive) {
+                    .confirmationDialog("Delete the speech model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                        Button("Delete", role: .destructive) {
                             Task {
                                 await setup.remove()
                                 dismiss()
                             }
                         }
                     } message: {
-                        Text("Your takes stay. To write new ones, the model is downloaded again.")
+                        Text("Your dictations stay. To write new ones, the speech model is downloaded again.")
                     }
                 } header: {
-                    header("Voice")
+                    header("Speech model")
                 } footer: {
-                    note("Runs on this iPhone for offline speech recognition and speaker identification.")
+                    note("Runs on this \(DeviceName.current). No connection needed.")
                 }
 
                 Section {
                     Button { showsGuide = true } label: {
-                        row("How It Works", tool: "ic-info")
-                    }
-                    Button { showsWalkthrough = true } label: {
-                        row("Replay Walkthrough", tool: "ic-play")
+                        row("How Ramble works", tool: "ic-info")
                     }
                 } header: {
                     header("Guide")
@@ -154,8 +152,8 @@ struct SettingsView: View {
                     header("Privacy")
                 } footer: {
                     VStack(alignment: .leading, spacing: 24) {
-                        note("Your takes, recordings, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app.")
-                        Text(verbatim: "OpenRamble \(Self.version)")
+                        note("Your dictations, audio, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app.")
+                        Text(verbatim: "Ramble \(Self.version)")
                             .typeset(Bauspiel.Typography.meta)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .frame(maxWidth: .infinity)
@@ -184,17 +182,12 @@ struct SettingsView: View {
             .sheet(isPresented: $showsGuide) {
                 IOSFeatureGuideSheet()
             }
-            .fullScreenCover(isPresented: $showsWalkthrough) {
-                IOSOnboardingFlowView(isReplay: true) {
-                    showsWalkthrough = false
-                }
-            }
         }
         .tint(Bauspiel.Palette.ink)
         .presentationDetents([.large])
     }
 
-    /// Speaker identification, while it is not ready.
+    /// Companion speaker model download when Voice Lock is turned on before it is installed.
     @ViewBuilder private var speakers: some View {
         switch diarization.phase {
         case .ready:
@@ -202,7 +195,7 @@ struct SettingsView: View {
         case .checking, .verifying, .removing:
             HStack(spacing: 8) {
                 SignView(sign: .writing, size: 16)
-                Text("Getting speakers ready")
+                Text("Getting Voice Lock ready…")
                     .typeset(Bauspiel.Typography.smallLabel)
             }
             .accessibilityElement(children: .combine)
@@ -214,22 +207,21 @@ struct SettingsView: View {
                     Button("Cancel") { diarization.cancel() }
                         .buttonStyle(.quiet)
                 }
-                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "Speaker Identification"))
+                Text(total > 0 ? DownloadPace.sizes(received: received, total: total) : String(localized: "Getting Voice Lock ready…"))
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }
         case .absent, .failed:
             VStack(alignment: .leading, spacing: 8) {
-                // A row like the others: the whole row downloads.
                 Button { diarization.download() } label: {
                     LabeledContent {
                         Text(DownloadPace.size(diarization.byteCount))
                             .monospacedDigit()
                     } label: {
-                        row("Speaker Identification", tool: "ic-download")
+                        row("Download", tool: "ic-download")
                     }
                 }
-                .accessibilityLabel("Download speaker identification, \(DownloadPace.size(diarization.byteCount))")
+                .accessibilityLabel("Download, \(DownloadPace.size(diarization.byteCount))")
                 if case let .failed(reason) = diarization.phase {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         SignView(sign: .needsYou, size: 16)
@@ -242,20 +234,27 @@ struct SettingsView: View {
 
     private var voiceLockFooter: String {
         guard dictation.voiceLockEnabled else {
-            return String(localized: "Learns your voice locally after 12 seconds of dictation in the app and ignores other voices during pauses.")
+            return String(localized: "Follows your voice and leaves out everyone else.")
         }
         if !diarization.isReady {
-            return String(localized: "Download the optional speaker model to activate Voice Lock. Dictation stays open until it is ready.")
+            return String(localized: "Getting Voice Lock ready…")
         }
-        let keyboardNote = String(localized: "Works in this app; the keyboard writes every voice.")
+        let keyboardNote = String(localized: "Voice Lock works in the app. The keyboard writes every voice it hears.")
         if let profile = dictation.voiceLockProfile, profile.isReady {
-            return String(localized: "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup.") + " " + keyboardNote
+            return String(localized: "On. Your voice profile stays on this \(DeviceName.current) and out of iCloud Backup.") + " " + keyboardNote
         }
         let learned = Int(min(
             VoiceLockGate.defaultRequiredEnrolledSeconds,
             dictation.voiceLockProfile?.enrolledSeconds ?? 0
         ).rounded(.down))
-        return String(localized: "Learning your voice: \(learned) / 12 s. Dictate normally; activates automatically at 12 s.") + " " + keyboardNote
+        return String(localized: "Learning your voice: \(learned) of 12 seconds.") + " " + keyboardNote
+    }
+
+    private static func modelVersion(from name: String) -> String {
+        if let range = name.range(of: #"v\d+"#, options: .regularExpression) {
+            return String(name[range])
+        }
+        return "v4"
     }
 
     private func row(_ title: LocalizedStringKey, tool: String) -> some View {

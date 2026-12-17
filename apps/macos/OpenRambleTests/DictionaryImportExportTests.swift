@@ -61,7 +61,7 @@ final class DictionaryImportExportTests: XCTestCase {
 
         XCTAssertEqual(state.replacements, before)
         XCTAssertEqual(state.lastNotice?.kind, .failure)
-        XCTAssertEqual(state.lastNotice?.message, "This file is not an OpenRamble dictionary.")
+        XCTAssertEqual(state.lastNotice?.message, "This file is not a Ramble dictionary.")
     }
 
     func testFileThatChangesNothingSaysSo() async throws {

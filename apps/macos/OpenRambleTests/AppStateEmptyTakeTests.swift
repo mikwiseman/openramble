@@ -76,7 +76,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing was recognized, so nothing was inserted. The local take will be checked for automatic recovery on the next launch.",
+            "Nothing was recognized, so nothing was inserted. Your audio is saved, and Ramble will try again when it next opens.",
             "never points at a row that is not there"
         )
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)

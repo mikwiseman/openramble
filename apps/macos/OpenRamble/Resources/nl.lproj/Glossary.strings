@@ -52,3 +52,15 @@
 "Allow “%@” to access your microphone?" = "Toestaan dat '%@' toegang heeft tot je microfoon?";
 "Allow" = "Sta toe";
 "Don’t Allow" = "Sta niet toe";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Een klein sprekermodel, gedownload met het spraakmodel, onderscheidt stemmen op deze Mac.";
+"Download again · %@ MB" = "Download opnieuw · %@ MB";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Volgt jouw stem en laat iedereen verder weg, zelfs als ze praten tijdens je pauzes.";
+"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Houd een toets ingedrukt en praat. Ramble typt wat je zegt in elke app en laat iedereen verder weg. Je stem verlaat deze Mac nooit.";
+"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Staat je cursor niet in een tekstveld? Dan kopieert Ramble je dictaat direct naar het klembord van deze Mac en toont een rustige voorvertoning. Klik in een veld en druk op ⌘V, of zoek het later op in de geschiedenis.";
+"Learning your voice: %@ of %@ seconds." = "Je stem leren: %@ van %@ seconden.";
+"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Open de geschiedenis om alle dictaten en opnamen te doorzoeken met %@, klik op een woord om vanaf daar af te spelen, bewaar de dictaten die je wilt houden, of sleep M4A-, MP3-, WAV-, MP4- en MOV-bestanden erheen om ze offline te transcriberen. Lokaal zoeken via Spotlight kun je aanzetten in Instellingen.";
+"Ramble uses the microphone while you dictate or record." = "Ramble gebruikt de microfoon terwijl je dicteert of opneemt.";
+"Screen recording, History, and file imports" = "Schermopname, geschiedenis en bestandsimport";
+"Search History" = "Zoek in Geschiedenis";
+"Text and audio stay on this Mac." = "Tekst en audio blijven op deze Mac.";
+"Think out loud in a loud room." = "Denk hardop in een drukke kamer.";

@@ -37,7 +37,7 @@ final class CameraBubbleOverlay: NSObject, NSWindowDelegate {
                                       styleMask: [.borderless, .nonactivatingPanel, .resizable],
                                       backing: .buffered,
                                       defer: false)
-        panel.title = L10n.tr("OpenRamble · Camera")
+        panel.title = L10n.tr("Ramble · Camera")
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true

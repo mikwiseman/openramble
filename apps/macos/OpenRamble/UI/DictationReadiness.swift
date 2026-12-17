@@ -32,15 +32,15 @@ enum DictationReadiness {
 
         switch modelState {
         case .notInstalled:
-            return L10n.tr("The recognition model isn't downloaded yet. Open Settings → Setup.")
+            return L10n.tr("The speech model isn’t downloaded yet. Open Settings → Setup.")
         case .downloading:
-            return L10n.tr("The recognition model is still downloading.")
+            return L10n.tr("The speech model is still downloading.")
         case .verifying:
-            return L10n.tr("The downloaded model is still being verified.")
+            return L10n.tr("The speech model is still being checked.")
         case .deleting:
-            return L10n.tr("The recognition model is being deleted.")
+            return L10n.tr("The speech model is being deleted.")
         case .repairRequired, .failed:
-            return L10n.tr("The recognition model needs repair. Open Settings → Setup.")
+            return L10n.tr("The speech model needs repair. Open Settings → Setup.")
         case .ready:
             break
         }
@@ -54,7 +54,7 @@ enum DictationReadiness {
             // ready, an unloaded engine (residency gave its memory back) must
             // not stop the press: recording starts instantly and the reload
             // rides under the voice.
-            return L10n.tr("The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.")
+            return L10n.tr("The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.")
         }
 
         return nil

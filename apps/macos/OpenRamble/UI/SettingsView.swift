@@ -114,7 +114,7 @@ private struct GeneralSettings: View {
                 footer: L10n.tr("These work from any app. The same shortcut stops a recording.")
             ) {
                 BlockRow(
-                    title: L10n.tr("Paste last take"),
+                    title: L10n.tr("Paste last dictation"),
                     symbol: "doc.on.clipboard",
                     isChanged: state.lastTakeShortcut != SettingsDefaults.lastTakeShortcut,
                     revert: { state.lastTakeShortcut = SettingsDefaults.lastTakeShortcut }
@@ -124,7 +124,7 @@ private struct GeneralSettings: View {
                         reserved: reservedShortcuts(except: \.lastTakeShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Press this shortcut to paste the last take into the app in front"))
+                .accessibilityHint(L10n.tr("Press this shortcut to paste the last dictation into the app in front"))
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Edit selected text"),
@@ -170,7 +170,7 @@ private struct GeneralSettings: View {
                 toggleRow(
                     L10n.tr("Add a space after each dictation"),
                     symbol: "space",
-                    hint: L10n.tr("For dictating in runs, so the next phrase does not arrive welded to the last word."),
+                    hint: L10n.tr("Keeps the next dictation from running into the last word."),
                     isOn: $state.appendsTrailingSpace,
                     default: SettingsDefaults.appendsTrailingSpace
                 )
@@ -268,7 +268,7 @@ private struct GeneralSettings: View {
                             .buttonStyle(SoftButtonStyle())
                             .disabled(state.history.isEmpty)
                             .accessibilityHint(L10n.tr("Opens the folder holding the audio kept with these dictations"))
-                        Button(L10n.tr("Delete All"), role: .destructive) { showClearConfirmation = true }
+                        Button(L10n.tr("Delete all…"), role: .destructive) { showClearConfirmation = true }
                             .buttonStyle(QuietButtonStyle())
                             .disabled(state.history.isEmpty)
                     }
@@ -279,22 +279,22 @@ private struct GeneralSettings: View {
                 isPresented: $showClearConfirmation,
                 titleVisibility: .visible
             ) {
-                Button(L10n.tr("Delete All"), role: .destructive) { state.clearHistory() }
+                Button(L10n.tr("Delete all"), role: .destructive) { state.clearHistory() }
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
-                Text(L10n.tr("The transcripts and their recordings are removed from this Mac."))
+                Text(L10n.tr("The dictations and their audio are removed from this Mac."))
             }
 
-            BlockSection("OpenRamble", footer: PrivacySentence.text) {
+            BlockSection("Ramble", footer: PrivacySentence.text) {
                 BlockRow(
-                    title: L10n.tr("Interface language"),
+                    title: L10n.tr("App language"),
                     symbol: "globe"
                 ) {
                     LanguagePicker().labelsHidden()
                 }
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("Show OpenRamble in"),
+                    title: L10n.tr("Show Ramble in"),
                     symbol: "dock.rectangle",
                     isChanged: state.presence != SettingsDefaults.presence,
                     revert: { state.presence = SettingsDefaults.presence }
@@ -305,30 +305,30 @@ private struct GeneralSettings: View {
                         }
                     }
                     .labelsHidden()
-                    .accessibilityLabel(L10n.tr("Show OpenRamble in"))
-                    .accessibilityHint(L10n.tr("There is no option to hide it entirely — an app you cannot see is one you cannot open again."))
+                    .accessibilityLabel(L10n.tr("Show Ramble in"))
+                    .accessibilityHint(L10n.tr("Ramble always stays visible in at least one place."))
                 }
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Launch at login"),
+                    L10n.tr("Start Ramble at login"),
                     symbol: "power",
-                    hint: L10n.tr("Starts OpenRamble automatically when you log in"),
+                    hint: L10n.tr("Starts Ramble automatically when you sign in"),
                     isOn: $state.launchAtLogin,
                     default: SettingsDefaults.launchAtLogin
                 )
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("Onboarding walkthrough"),
+                    title: L10n.tr("Show Welcome again…"),
                     detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
                     symbol: "info.circle"
                 ) {
-                    Button(L10n.tr("Start Again")) {
+                    Button(L10n.tr("Start again")) {
                         state.startOnboardingReplay()
                         openWindow(id: "onboarding")
                         WindowFronting.raiseOpenedWindow(id: "onboarding")
                     }
                     .buttonStyle(SoftButtonStyle())
-                    .accessibilityHint(L10n.tr("Starts the interactive onboarding walkthrough from the beginning"))
+                    .accessibilityHint(L10n.tr("Shows Welcome again from the beginning"))
                 }
             }
         }
@@ -344,7 +344,7 @@ private struct GeneralSettings: View {
 
         return BlockSection(
             L10n.tr("App modes"),
-            footer: L10n.tr("Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists.")
+            footer: L10n.tr("Code editors and terminals get one plain line. Writing apps get paragraphs and lists.")
         ) {
             if sortedOverrides.isEmpty {
                 BlockRow(
@@ -365,8 +365,8 @@ private struct GeneralSettings: View {
                                 get: { entry.value },
                                 set: { state.setAppMode($0, for: entry.key) }
                             )) {
-                                Text(L10n.tr("Verbatim")).tag(PromptMode.verbatim)
-                                Text(L10n.tr("Prose")).tag(PromptMode.prose)
+                                Text(L10n.tr("Plain")).tag(PromptMode.verbatim)
+                                Text(L10n.tr("Formatted")).tag(PromptMode.prose)
                             }
                             .labelsHidden()
                             .frame(width: 112)
@@ -449,7 +449,7 @@ private struct GeneralSettings: View {
                 attention(warning)
                     .accessibilityLabel(L10n.tr("Key warning. %@", String(describing: warning)))
             } else {
-                Text(L10n.tr("Hold to talk. Double-press for hands-free."))
+                Text(L10n.tr("Press %@ twice for hands-free.", state.hotkey.title))
                     .font(.detail)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
@@ -550,7 +550,7 @@ private struct GeneralSettings: View {
         except own: KeyPath<AppState, KeyCombination?>
     ) -> [KeyCombination: String] {
         let all: [(KeyPath<AppState, KeyCombination?>, String)] = [
-            (\.lastTakeShortcut, L10n.tr("Paste last take")),
+            (\.lastTakeShortcut, L10n.tr("Paste last dictation")),
             (\.editSelectionShortcut, L10n.tr("Edit selected text")),
             (\.recordingShortcut, L10n.tr("Record")),
             (\.screenRecordingShortcut, L10n.tr("Record screen")),
@@ -585,7 +585,7 @@ private struct GeneralSettings: View {
 
     @ViewBuilder
     private var voiceLockRows: some View {
-        let explanation = L10n.mac("Voice Lock learns your voice on this Mac to filter out other voices.")
+        let explanation = L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses.")
         BlockRow(
             title: L10n.tr("Voice Lock"),
             detail: voiceLockStatusDetail ?? explanation,
@@ -636,26 +636,28 @@ private struct GeneralSettings: View {
                 detail: L10n.mac("Saved only on this Mac."),
                 symbol: "waveform.and.person.filled"
             ) {
-                Button(L10n.tr("Remove"), role: .destructive) {
+                Button(L10n.tr("Delete voice profile"), role: .destructive) {
                     state.resetVoiceLockProfile()
                 }
                 .buttonStyle(QuietButtonStyle())
-                .accessibilityLabel(L10n.tr("Remove saved Voiceprint"))
+                .accessibilityLabel(L10n.tr("Delete voice profile"))
             }
         }
     }
 
     private var voiceLockStatusDetail: String? {
-        guard state.isDiarizationModelAvailable else { return L10n.tr("Unavailable on this Mac") }
+        guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
         guard state.voiceLockEnabled, state.diarizationModelState.isReady else { return nil }
-        if state.isVoiceLockActiveForCurrentMicrophone { return L10n.tr("Active") }
+        if state.isVoiceLockActiveForCurrentMicrophone {
+            return L10n.tr("On. Following your voice on %@.", microphoneName)
+        }
         let activeProfile = state.voiceLockProfileForActiveDevice
         if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
             return L10n.tr("Voice Lock off on this microphone")
         }
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, activeProfile?.enrolledSeconds ?? 0)
-        return L10n.mac("Learning your voice · %@ / %@ s", String(Int(learned)), String(Int(required)))
+        return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))
     }
 }
 
@@ -673,7 +675,7 @@ struct WithoutToolbarTitle: ViewModifier {
 /// The privacy promise, in one sentence that names its two exceptions.
 enum PrivacySentence {
     static var text: String {
-        L10n.tr("Speech is recognized on this Mac. OpenRamble goes online only to download the speech model and to check for updates.")
+        L10n.tr("Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates.")
     }
 }
 
@@ -717,7 +719,7 @@ struct SetupBlock: View {
         modelState: ModelState
     ) -> String? {
         if !microphoneGranted {
-            return L10n.tr("Allow the microphone so OpenRamble can hear you.")
+            return L10n.tr("Allow the microphone so Ramble can hear you.")
         }
         if !accessibilityGranted {
             return L10n.tr("Allow Accessibility so your words can land.")
@@ -744,8 +746,8 @@ private struct SetupSettings: View {
     var body: some View {
         BlockPage {
             BlockSection(
-                L10n.tr("OpenRamble Voice"),
-                footer: L10n.tr("OpenRamble Voice runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer.")
+                L10n.tr("Speech model"),
+                footer: L10n.tr("The speech model runs on this Mac for speech recognition and speaker identification. Audio stays offline and never leaves your computer.")
             ) {
                 ModelStatusView(
                     status: ModelStatus.make(
@@ -782,11 +784,11 @@ private struct SetupSettings: View {
                 }
             }
             .confirmationDialog(
-                L10n.tr("Delete OpenRamble Voice?"),
+                L10n.tr("Delete the speech model?"),
                 isPresented: $showDeleteConfirmation,
                 titleVisibility: .visible
             ) {
-                Button(L10n.tr("Delete Model"), role: .destructive) { state.deleteModel() }
+                Button(L10n.tr("Delete speech model…"), role: .destructive) { state.deleteModel() }
                 Button(L10n.tr("Cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.tr("Dictation and speaker identification stop working until you download the %@ MB model again.", String(describing: state.fullModelDownloadMegabytes)))
@@ -913,12 +915,12 @@ private struct SetupSettings: View {
             isPresented: $showAccessibilityRepairConfirmation,
             titleVisibility: .visible
         ) {
-            Button(L10n.tr("Reset OpenRamble's access and relaunch"), role: .destructive) {
+            Button(L10n.tr("Reset Ramble’s access and relaunch"), role: .destructive) {
                 state.repairAccessibility()
             }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.tr("macOS will remove only OpenRamble's Accessibility entries. After the relaunch you will need to grant access again."))
+            Text(L10n.tr("macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again."))
         }
     }
 
@@ -954,7 +956,7 @@ struct AccessibilityRepairLinkButton: View {
             .help(enabled ? "" : L10n.tr("Available once the model has downloaded."))
             .accessibilityHint(
                 enabled
-                    ? L10n.tr("Removes OpenRamble's old Accessibility entry and relaunches the app.")
+                    ? L10n.tr("Removes Ramble’s old Accessibility entry and relaunches the app.")
                     : L10n.tr("Available once the model has downloaded.")
             )
     }
@@ -1046,7 +1048,7 @@ private struct DictionarySettings: View {
 
             BlockSection(
                 wordsTitle,
-                footer: L10n.tr("OpenRamble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in.")
+                footer: L10n.tr("Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in.")
             ) {
                 if groups.isEmpty {
                     VStack(spacing: 8) {
@@ -1055,7 +1057,7 @@ private struct DictionarySettings: View {
                         Text(L10n.tr("No personal words yet"))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Bauspiel.Palette.grey)
-                        Text(L10n.tr("Add a name or term below so OpenRamble listens for it. Include “heard as” if it gets spelled differently."))
+                        Text(L10n.tr("Add a name or term below so Ramble listens for it. Include “heard as” if it gets spelled differently."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .multilineTextAlignment(.center)
@@ -1152,7 +1154,7 @@ private struct DictionarySettings: View {
                     }
                     .buttonStyle(QuietButtonStyle())
                     .disabled(!state.isDictionaryEditable)
-                    .accessibilityHint(L10n.tr("Adds phrases from an OpenRamble dictionary file"))
+                    .accessibilityHint(L10n.tr("Adds phrases from a Ramble dictionary file"))
 
                     Button {
                         guard let data = try? state.exportedDictionary() else { return }
@@ -1246,7 +1248,7 @@ private struct DictionarySettings: View {
 
             BlockSection(
                 L10n.tr("Personalization"),
-                footer: L10n.tr("Off by default. OpenRamble reads only the active field on this Mac: at dictation start to recognize names and code for that take, or at 8 and 25 seconds after paste to learn corrections.")
+                footer: L10n.tr("Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac.")
             ) {
                 BlockRow(
                     title: L10n.tr("Learn from your edits"),
@@ -1293,7 +1295,7 @@ private struct DictionarySettings: View {
             isPresented: $showExporter,
             document: exportDocument,
             contentType: .json,
-            defaultFilename: L10n.tr("OpenRamble Dictionary")
+            defaultFilename: L10n.tr("Ramble Dictionary")
         ) { result in
             if case let .failure(error) = result {
                 state.reportDictionaryFileProblem(
@@ -1305,7 +1307,7 @@ private struct DictionarySettings: View {
             DictionarySyncLink.handoffActivityType,
             isActive: !state.replacements.isEmpty || !state.snippets.isEmpty
         ) { activity in
-            activity.title = L10n.tr("OpenRamble Dictionary")
+            activity.title = L10n.tr("Ramble Dictionary")
             activity.isEligibleForHandoff = true
             if let payload = try? DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets) {
                 activity.userInfo = ["bundle": payload]
@@ -1629,7 +1631,7 @@ private struct DictionaryTransferFile: FileDocument, Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { $0.data }
-            .suggestedFileName("OpenRamble Dictionary.json")
+            .suggestedFileName("Ramble Dictionary.json")
     }
 }
 
@@ -1672,7 +1674,7 @@ struct DictionarySyncPopover: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(L10n.tr("Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff."))
+                Text(L10n.tr("Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff."))
                     .font(.detail)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .multilineTextAlignment(.center)
@@ -1683,7 +1685,7 @@ struct DictionarySyncPopover: View {
                 if let data = try? state.exportedDictionary() {
                     ShareLink(
                         item: DictionaryTransferFile(data: data),
-                        preview: SharePreview(L10n.tr("OpenRamble Dictionary"))
+                        preview: SharePreview(L10n.tr("Ramble Dictionary"))
                     ) {
                         ToolLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
                             .fixedSize(horizontal: true, vertical: false)
@@ -1697,7 +1699,7 @@ struct DictionarySyncPopover: View {
                     }
                 } label: {
                     ToolLabel(
-                        syncLinkCopied ? L10n.tr("Copied") : L10n.tr("Copy Link"),
+                        syncLinkCopied ? L10n.tr("Copied") : L10n.tr("Copy link"),
                         symbol: "doc.on.doc",
                         done: syncLinkCopied
                     )
@@ -1794,10 +1796,10 @@ private struct AboutView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    LabelText("OpenRamble", role: Bauspiel.Typography.display)
+                    LabelText("Ramble", role: Bauspiel.Typography.display)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text(L10n.tr("Private dictation and recording for your Mac"))
+                    Text(L10n.tr("Hears you, not the room."))
                         .bauspiel(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.grey)
                     HStack(spacing: 12) {
@@ -1818,12 +1820,12 @@ private struct AboutView: View {
 
                         HStack(spacing: 6) {
                             ToolIcon(symbol: "laptopcomputer")
-                            Text(L10n.tr("100% On-Device"))
+                            Text(L10n.tr("All on this Mac"))
                                 .bauspiel(Bauspiel.Typography.note)
                         }
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(L10n.tr("100% On-Device"))
+                        .accessibilityLabel(L10n.tr("All on this Mac"))
                     }
                     .padding(.top, 2)
                 }
@@ -1833,11 +1835,11 @@ private struct AboutView: View {
 
             BlockSection(L10n.tr("Guide")) {
                 BlockRow(
-                    title: L10n.tr("Feature Guide"),
-                    detail: L10n.tr("Shortcuts, voice commands, Clean Verbatim, and meeting tools."),
+                    title: L10n.tr("How Ramble works"),
+                    detail: L10n.tr("Shortcuts, voice commands, Clean-up, and meeting tools."),
                     symbol: "book.pages"
                 ) {
-                    Button(L10n.tr("Open Guide")) {
+                    Button(L10n.tr("Open guide")) {
                         openWindow(id: FeatureGuideWindowView.windowID)
                         WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
                     }
@@ -1845,30 +1847,30 @@ private struct AboutView: View {
                 }
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("Onboarding walkthrough"),
+                    title: L10n.tr("Show Welcome again…"),
                     detail: L10n.tr("Revisit setup, try dictation, and see how meetings and shortcuts work."),
                     symbol: "sparkles"
                 ) {
-                    Button(L10n.tr("Start Again")) {
+                    Button(L10n.tr("Start again")) {
                         restartOnboarding()
                         openWindow(id: "onboarding")
                         WindowFronting.raiseOpenedWindow(id: "onboarding")
                     }
                     .buttonStyle(SoftButtonStyle())
-                    .accessibilityHint(L10n.tr("Starts the interactive onboarding walkthrough from the beginning"))
+                    .accessibilityHint(L10n.tr("Shows Welcome again from the beginning"))
                 }
             }
 
             BlockSection(
                 L10n.tr("Updates"),
-                footer: L10n.tr("On by default so security fixes can reach you. Once a day, the app reads a small version list. The request contains the app version and your IP address, but no device profile or dictated content. Turn this off to stop scheduled network access.")
+                footer: L10n.tr("Checks once a day. The check sends the app version and your IP address, nothing else. Turn it off to stop all scheduled network use.")
             ) {
                 BlockRow(
                     title: L10n.tr("Check for updates automatically"),
                     symbol: "arrow.triangle.2.circlepath"
                 ) {
                     HStack(spacing: 10) {
-                        Button(L10n.tr("Check Now"), action: updater.checkForUpdates)
+                        Button(L10n.tr("Check now"), action: updater.checkForUpdates)
                             .buttonStyle(SoftButtonStyle())
                             .disabled(!updater.canCheckForUpdates)
                         Toggle("", isOn: $updater.automaticChecksEnabled)
@@ -1894,7 +1896,7 @@ private struct AboutView: View {
 
             BlockSection(
                 L10n.tr("Privacy"),
-                footer: L10n.tr("No account, analytics, or cloud transcription. Reports contain technical events and available crash details, never your speech. Nothing is sent automatically. Network access is limited to model downloads and update checks. Models and any recordings kept after a failure live in the support folder.")
+                footer: L10n.tr("No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them.")
             ) {
                 BlockCell {
                     HStack(alignment: .top, spacing: 12) {
@@ -1925,7 +1927,7 @@ private struct AboutView: View {
                     HStack(spacing: 10) {
                         Button(action: saveErrorReport) {
                             MenuLabel(
-                                isSavingReport ? L10n.tr("Saving Report") : L10n.tr("Save Error Report…"),
+                                isSavingReport ? L10n.tr("Saving report") : L10n.tr("Save error report…"),
                                 symbol: "doc.zipper"
                             )
                         }
@@ -1934,10 +1936,10 @@ private struct AboutView: View {
                         .accessibilityHint(L10n.tr("Saves a ZIP with local technical events and available crash reports. Nothing is sent automatically."))
 
                         Button(action: revealSupportFolder) {
-                            MenuLabel(L10n.tr("Reveal Support Folder"), symbol: "folder")
+                            MenuLabel(L10n.tr("Show support folder"), symbol: "folder")
                         }
                         .buttonStyle(SoftButtonStyle())
-                        .accessibilityLabel(L10n.tr("Reveal Support Folder"))
+                        .accessibilityLabel(L10n.tr("Show support folder"))
                         .accessibilityHint(L10n.tr("Opens the folder with downloaded models and any recordings kept after a failure"))
                     }
                 }
@@ -1947,7 +1949,7 @@ private struct AboutView: View {
                 BlockCell {
                     DisclosureGroup(L10n.tr("Model and library credits"), isExpanded: $showsCredits) {
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(L10n.tr("Speech recognition runs on OpenRamble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
+                            Text(L10n.tr("Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
                             Text(L10n.tr("OpenRamble Voice v4, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
                             Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))

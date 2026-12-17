@@ -25,7 +25,7 @@ struct AIWorkflowSettings: View {
     var body: some View {
         BlockSection(
             L10n.tr("AI apps & auto-publish"),
-            footer: L10n.tr("OpenRamble itself stays offline with no cloud account. Connecting installs local plugin files on this Mac so your AI app can learn your names, sync them to iPhone via QR, and publish finished recordings.")
+            footer: L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing.")
         ) {
             // Row 1: One-click connect for Antigravity, Claude, and Codex
             BlockCell {
@@ -50,7 +50,7 @@ struct AIWorkflowSettings: View {
                             if isWorking {
                                 WritingSign()
                             } else {
-                                Text(snapshot.isConnected ? L10n.tr("Reconnect") : L10n.tr("Set Up Automatically"))
+                                Text(snapshot.isConnected ? L10n.tr("Reconnect") : L10n.tr("Connect"))
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                         }
@@ -91,7 +91,7 @@ struct AIWorkflowSettings: View {
                             }
                         } label: {
                             ToolLabel(
-                                promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy Personalize Prompt"),
+                                promptCopied ? L10n.tr("Prompt copied") : L10n.tr("Copy prompt"),
                                 symbol: "doc.on.doc",
                                 done: promptCopied
                             )
@@ -180,7 +180,7 @@ struct AIWorkflowSettings: View {
                                     LabelText(L10n.tr("Publishing latest"))
                                 }
                             } else {
-                                ToolLabel(L10n.tr("Test on Latest Recording"), symbol: "play.fill")
+                                ToolLabel(L10n.tr("Test with the latest recording"), symbol: "play.fill")
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                         }
@@ -191,7 +191,7 @@ struct AIWorkflowSettings: View {
                             Button {
                                 NSWorkspace.shared.open(url)
                             } label: {
-                                ToolLabel(L10n.tr("Open Last Link"), symbol: "arrow.up.forward.app")
+                                ToolLabel(L10n.tr("Open last link"), symbol: "arrow.up.forward.app")
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                             .buttonStyle(SoftButtonStyle())
@@ -237,7 +237,7 @@ struct AIWorkflowSettings: View {
             let names = snapshot.connectedApps.map(\.displayName).joined(separator: ", ")
             return L10n.tr("Connected to %@. No terminal required.", names)
         }
-        return L10n.tr("Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands.")
+        return L10n.tr("Installs the Ramble plugin and command-line tool in one click, with no terminal commands.")
     }
 
     private func connectAll() {

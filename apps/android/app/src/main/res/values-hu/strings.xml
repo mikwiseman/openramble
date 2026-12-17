@@ -18,19 +18,19 @@
     <string name="action_play">Lejátszás</string>
     <string name="action_pause">Szünet</string>
     <string name="action_stop">Leállítás</string>
-    <string name="action_allow">Engedélyezés</string>
+    <string name="action_allow">Beállítások megnyitása</string>
     <string name="action_discard">Elvetés</string>
-    <string name="record_start">Felvétel indítása</string>
-    <string name="record_stop">Felvétel leállítása</string>
+    <string name="record_start">Diktálás</string>
+    <string name="record_stop">Befejezés</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Mondjon bármit.</string>
-    <string name="home_empty_note">Koppintson a felvételgombra, és diktáljon. Minden ezen a telefonon marad.</string>
+    <string name="home_empty_title">Koppints és beszélj.</string>
+    <string name="home_empty_note">Koppints a pontra és beszélj. A szöveg és a hang ezen a telefonon marad.</string>
     <string name="home_search_placeholder">Keresés a diktálásokban</string>
     <string name="home_close_search">Keresés bezárása</string>
     <string name="home_no_matches">Nincs egyező diktálás.</string>
-    <string name="home_menu_open_file">Hangfájl megnyitása</string>
-    <string name="guide_title">Így működik</string>
+    <string name="home_menu_open_file">Hang vagy videó hozzáadása</string>
+    <string name="guide_title">Hogyan működik a Ramble</string>
     <string name="settings_title">Beállítások</string>
     <string name="day_today">Ma</string>
     <string name="day_yesterday">Tegnap</string>
@@ -41,15 +41,15 @@
     <string name="state_writing">Leírom</string>
     <string name="state_writing_progress">Leírom · %1$d%%</string>
     <string name="state_writing_now">Leírom…</string>
-    <string name="state_kept">Megőrizve</string>
+    <string name="state_kept">Kész</string>
     <string name="state_nothing_heard">Nem hallható beszéd</string>
-    <string name="state_not_written">Nincs leírva</string>
+    <string name="state_not_written">Nem sikerült leírni ezt a diktálást</string>
     <string name="failure_not_written">Nem sikerült leírni a szavakat.</string>
     <string name="failure_interrupted">A leírás megszakadt.</string>
     <string name="failure_recording_missing">A hangfelvétel nem található.</string>
     <string name="failure_file_no_sound">Ebben a fájlban nincs hang.</string>
     <string name="failure_file_not_on_phone">Csak a telefonon tárolt fájlok nyithatók meg.</string>
-    <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni az OpenRamble-ben.</string>
+    <string name="failure_file_unreadable">Ezt a fájlt nem sikerült megnyitni az Ramble-ben.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">A mikrofon nincs engedélyezve</string>
@@ -77,7 +77,7 @@
     <string name="take_deleted">Törölve</string>
     <string name="take_tap_word_hint">Koppintson bármelyik szóra, és meghallgathatja.</string>
     <string name="take_nothing_heard">Nem hallható beszéd.</string>
-    <string name="take_write_again">Újbóli felismerés</string>
+    <string name="take_write_again">Átírás újra</string>
     <string name="take_share_audio">Hang megosztása</string>
     <string name="take_share_text">Szöveg megosztása</string>
     <string name="take_delete_title">Törli ezt a diktálást?</string>
@@ -85,15 +85,15 @@
 
     <!-- ===== Settings ===== -->
     <string name="settings_section_keyboard">Hangbillentyűzet</string>
-    <string name="settings_keyboard_name">OpenRamble Voice billentyűzet</string>
+    <string name="settings_keyboard_name">Ramble billentyűzet</string>
     <string name="settings_keyboard_on">Bekapcsolva. Bármely alkalmazásban átválthat rá, és internet nélkül diktálhat.</string>
     <string name="settings_keyboard_off">Kapcsolja be az Android billentyűzetbeállításaiban, és bármely alkalmazásban diktálhat.</string>
     <string name="settings_switch_keyboard">Billentyűzetváltás</string>
-    <string name="words_title">Saját szavak</string>
-    <string name="settings_words_row">Szótár és szövegrészletek</string>
+    <string name="words_title">Szótár</string>
+    <string name="settings_words_row">Szavak és kódrészletek</string>
     <string name="settings_section_dictation">Diktálás</string>
-    <string name="settings_auto_copy">Másolás leállítás után</string>
-    <string name="settings_auto_copy_note">Minden diktálást bizalmasan kimásol, így bárhová beillesztheti.</string>
+    <string name="settings_auto_copy">Minden diktálás másolása</string>
+    <string name="settings_auto_copy_note">Kimásolja, amint elkészült. A vágólap ezen a telefonon marad.</string>
     <string name="settings_paragraphs">Bekezdések és kimondott felsorolások</string>
     <string name="settings_paragraphs_note">Ha egy mondat után hosszabb szünetet tart, új bekezdés kezdődik. Ha angolul vagy oroszul beszél, azt is mondhatja: „new paragraph” vagy „bullet point” (oroszul „новый абзац” vagy „новый пункт”).</string>
     <string name="settings_corrections">Kimondott javítások</string>
@@ -102,9 +102,8 @@
     <string name="settings_starter_note">Orosz beszédhez: a fejlesztői szavakat, például a pull request és a deploy szót, angol írásmóddal írja le.</string>
     <string name="settings_section_model">Beszédmodell</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_engine_line">Motor: %1$s · internet nélkül működik</string>
-    <string name="settings_engine_default">a telefon processzora</string>
-    <string name="settings_remove_model">Modell eltávolítása</string>
+    <string name="settings_model_offline">Internet nélkül is működik.</string>
+    <string name="settings_remove_model">Beszédmodell törlése…</string>
     <string name="settings_section_history">Előzmények</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">Ezen a telefonon %1$d diktálás van mentve</item>
@@ -116,40 +115,42 @@
     <string name="settings_clear_body">Minden mentett szöveg és hangfelvétel végleg törlődik erről a telefonról.</string>
     <string name="settings_remove_model_title">Eltávolítja a beszédmodellt?</string>
     <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
-    <string name="settings_section_language">A felület nyelve</string>
+    <string name="settings_section_language">Alkalmazás nyelve</string>
     <string name="language_note">Ez az alkalmazás saját nyelve. Arra nincs hatással, hogy milyen nyelven diktál.</string>
     <string name="settings_section_about">Adatvédelem és névjegy</string>
-    <string name="settings_walkthrough">A bemutató újbóli megtekintése</string>
+    <string name="settings_walkthrough">Üdvözlőképernyő megjelenítése újra…</string>
     <string name="settings_privacy_policy">Adatvédelmi irányelvek</string>
     <string name="settings_licences">Nyílt forráskódú licencek</string>
     <string name="licences_title">Licencek</string>
 
     <!-- ===== How it works ===== -->
+    <string name="guide_noisy_title">Zajos helyek</string>
+    <string name="guide_noisy_body">A Voice Lock körülbelül 15 másodperc alatt megtanulja a hangodat. Ezután leírja, amit mondasz, és kihagyja a körülötted beszélőket. Ha egy hangot kihagy, egy rövid üzenet jelzi.</string>
     <string name="guide_on_phone_title">Minden ezen a telefonon történik</string>
-    <string name="guide_on_phone_body">Az OpenRamble a saját motorjával ismeri fel a beszédet a telefon processzorán, ezzel a modellel: %1$s. A modellt (%2$d MB) csak egyszer kell letölteni, utána a diktálás repülős üzemmódban is működik.</string>
+    <string name="guide_on_phone_body">A Ramble ezen a telefonon alakítja a beszédet szöveggé. Az egyszeri letöltés után repülőgép módban is működik.</string>
     <string name="guide_keyboard_title">Hangbillentyűzet bármely alkalmazásban</string>
-    <string name="guide_keyboard_body">Kapcsolja be az OpenRamble Voice-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
-    <string name="guide_clean_title">Clean Verbatim és parancsok</string>
+    <string name="guide_keyboard_body">Kapcsolja be az Ramble-t az Android billentyűzetbeállításaiban. Váltson rá, amikor közvetlenül a Telegramba, a WhatsAppba, a Slackbe, a Gmailbe vagy a jegyzeteibe szeretne diktálni.</string>
+    <string name="guide_clean_title">Töltelékszavak eltávolítva, parancsok felismerve</string>
     <string name="guide_clean_body">Ha angolul vagy oroszul beszél, a töltelékszavak és a kétszer kimondott szavak kimaradnak, a megfogalmazás pedig nem változik. Mondja ki: „scratch that”, és az előző mondat törlődik, „new paragraph”, és új bekezdés kezdődik, vagy „bullet point”, és új listaelem kezdődik. Oroszul: „отмени последнее”, „новый абзац” vagy „новый пункт”. Ha egy mondat után hosszabb szünetet tart, bármely nyelven új bekezdés kezdődik.</string>
     <string name="guide_words_title">Koppintson bármelyik szóra, és meghallgathatja</string>
     <string name="guide_words_body">Minden diktálás hangja a telefonon marad, amíg nem törli. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a hangfelvétel attól a pillanattól szólal meg.</string>
     <string name="guide_share_title">Hangüzenetek megosztása</string>
-    <string name="guide_share_body">Ossza meg az OpenRamble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
-    <string name="guide_sync_title">Saját szavak és Mac-szinkronizálás</string>
-    <string name="guide_sync_body">Tanítsa meg az OpenRamble-nek a neveket, szakszavakat és szövegrészleteket itt: Beállítások → Saját szavak. Ugyanazt a JSON-fájlt vagy openramble:// linket importálhatja és exportálhatja, amelyet az OpenRamble a Macen és az iPhone-on használ. Semmi sem megy át felhőn.</string>
+    <string name="guide_share_body">Ossza meg az Ramble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
+    <string name="guide_sync_title">Szótár és szinkronizálás</string>
+    <string name="guide_sync_body">Adj hozzá neveket, kifejezéseket és szövegrészleteket a Beállítások Szótár részében. Ugyanez a fájl működik Macen és iPhone-on is.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="onboarding_skip">Kihagyás</string>
     <string name="action_continue">Folytatás</string>
     <string name="action_open_settings">Beállítások megnyitása</string>
     <string name="first_run_step">%1$d. lépés, összesen %2$d</string>
-    <string name="first_run_motto">Koppintás, beszéd, koppintás</string>
-    <string name="first_run_subtitle">Gépelés helyett beszéljen, a telefon bármely alkalmazásában.</string>
+    <string name="first_run_motto">Gondolkodj hangosan egy zajos szobában.</string>
+    <string name="first_run_subtitle">A Ramble leírja, amit mondasz, és mindenki mást kihagy. A hangod sosem hagyja el ezt a telefont.</string>
     <string name="first_run_you_say">Ön ezt mondja</string>
     <string name="first_run_it_types">Ez lesz belőle</string>
     <string name="first_run_privacy">A felvételek ezen a telefonon maradnak.</string>
     <string name="first_run_get_started">Kezdés</string>
-    <string name="first_run_download_note">A beszédmodell egyszeri letöltése után internet nélkül is diktálhat.</string>
+    <string name="first_run_download_note">Egy %1$d MB-os letöltés. Fiók nélkül.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -161,23 +162,23 @@
     <string name="first_run_task_microphone">Mikrofon</string>
     <string name="first_run_task_notifications">Értesítések</string>
     <string name="first_run_mic_title">Először a mikrofon</string>
-    <string name="first_run_mic_why">Az OpenRamble csak a felvételgombra tett két koppintása között hallja Önt.</string>
+    <string name="first_run_mic_why">Az Ramble csak a felvételgombra tett két koppintása között hallja Önt.</string>
     <string name="first_run_android_asks">Amikor az Android engedélyt kér, válassza a „%1$s” lehetőséget.</string>
-    <string name="first_run_mic_question">Engedélyezi a(z) OpenRamble számára, hogy hangfelvételt készíthessen?</string>
+    <string name="first_run_mic_question">Engedélyezi a(z) Ramble számára, hogy hangfelvételt készíthessen?</string>
     <string name="first_run_mic_while_using">Az alkalmazás használata közben</string>
     <string name="first_run_mic_only_once">Csak most</string>
     <string name="first_run_mic_deny">Tiltás</string>
     <string name="first_run_android_allow">Engedélyezés</string>
     <string name="first_run_dont_allow">Tiltás</string>
     <string name="first_run_mic_off_title">Kapcsolja be a mikrofont</string>
-    <string name="first_run_mic_off_body">Az Android kikapcsolta a mikrofont az OpenRamble számára. Kapcsolja be a Beállításokban, majd térjen vissza.</string>
+    <string name="first_run_mic_off_body">Az Android kikapcsolta a mikrofont az Ramble számára. Kapcsolja be a Beállításokban, majd térjen vissza.</string>
     <string name="first_run_mic_off_where">A Beállításokban koppintson az „Engedélyek”, majd a „Mikrofon” elemre, és engedélyezze.</string>
     <string name="first_run_notifications_title">Aztán az értesítések</string>
-    <string name="first_run_notifications_why">Amíg az OpenRamble hallgatja Önt, egy értesítés jelzi ezt, és bármely alkalmazásból leállíthatja.</string>
-    <string name="first_run_notifications_question">Engedélyezi a(z) OpenRamble számára, hogy értesítéseket küldjön Önnek?</string>
+    <string name="first_run_notifications_why">Amíg az Ramble hallgatja Önt, egy értesítés jelzi ezt, és bármely alkalmazásból leállíthatja.</string>
+    <string name="first_run_notifications_question">Engedélyezi a(z) Ramble számára, hogy értesítéseket küldjön Önnek?</string>
     <string name="first_run_notifications_privacy">Az értesítés sosem mutatja a szavait.</string>
-    <string name="first_run_model_title">Mindjárt kész</string>
-    <string name="first_run_model_needed">Az OpenRamble a beszédmodell segítségével érti meg Önt. Egyszer kell letölteni, utána internet nélkül működik.</string>
+    <string name="first_run_model_title">A beszédmodell letöltése</string>
+    <string name="first_run_model_needed">Egy %1$d MB-os letöltés. Fiók nélkül.</string>
     <string name="first_run_model_line">Beszédmodell: %1$d / %2$d MB</string>
     <string name="first_run_setup_done_title">Minden be van állítva</string>
     <string name="first_run_setup_done_body">Következik az első diktálás.</string>
@@ -185,18 +186,18 @@
     <string name="first_run_reason_downloading">A beszédmodell letöltése még tart.</string>
     <string name="first_run_reason_checking">A letöltés ellenőrzése folyamatban.</string>
     <string name="first_run_reason_try">Előbb mondjon néhány szót, vagy koppintson a „Kihagyás” gombra.</string>
-    <string name="first_run_try_title">Most mondjon valamit</string>
-    <string name="first_run_try_gesture">Koppintson a felvételgombra, beszéljen, majd koppintson rá újra.</string>
+    <string name="first_run_try_title">Próbáld ki.</string>
+    <string name="first_run_try_gesture">Koppints a pontra és beszélj. Koppints rá újra, ha végeztél.</string>
     <string name="first_run_try_saying">Mondja például ezt</string>
     <string name="first_run_try_works">A diktálás működik</string>
     <string name="first_run_keyboard_title">Diktáljon bármely alkalmazásban</string>
-    <string name="first_run_keyboard_why">Kapcsolja be az OpenRamble Voice billentyűzetet, és a felvételgomb ott lesz, ahol gépel.</string>
+    <string name="first_run_keyboard_why">Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass, ahol írsz.</string>
     <string name="first_run_keyboard_step_open">Koppintson a lenti gombra. Megnyílik az Android billentyűzetlistája.</string>
-    <string name="first_run_keyboard_step_turn_on">Kapcsolja be az OpenRamble Voice-t.</string>
-    <string name="first_run_keyboard_step_warning">Az Android figyelmeztet, hogy a billentyűzetek elolvashatják a beírt szöveget. Az OpenRamble ezen a telefonon dolgozza fel a beszédet.</string>
+    <string name="first_run_keyboard_step_turn_on">Kapcsolja be az Ramble-t.</string>
+    <string name="first_run_keyboard_step_warning">Az Android figyelmeztet a billentyűzetek miatt. A Ramble csak azt írja le, amit diktálsz, ezen a telefonon.</string>
     <string name="first_run_keyboard_step_back">Ezután térjen vissza ide.</string>
     <string name="first_run_keyboard_pick_title">Most válassza ki</string>
-    <string name="first_run_keyboard_pick_body">Koppintson a „%1$s” gombra, válassza az OpenRamble Voice-t, és próbálja ki itt.</string>
+    <string name="first_run_keyboard_pick_body">Koppintson a „%1$s” gombra, válassza az Ramble-t, és próbálja ki itt.</string>
     <string name="first_run_keyboard_field">Diktáljon ide billentyűzettel</string>
     <string name="first_run_keyboard_ready_title">A billentyűzet készen áll</string>
     <string name="first_run_keyboard_ready_body">A megszokott billentyűzethez a földgömb gombbal térhetsz vissza.</string>
@@ -206,22 +207,22 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Írásjelek maguktól</string>
     <string name="first_run_tour_plain_detail">Csak beszéljen. Az írásjelek és a nagybetűk maguktól kerülnek a helyükre, a megfogalmazás pedig az Öné marad.</string>
-    <string name="first_run_tour_keyboard_detail">Bármely alkalmazásban átválthat rá. A legutóbbi diktálásai és szövegrészletei a felvételgomb fölött várják.</string>
+    <string name="first_run_tour_keyboard_detail">Válts rá bármelyik alkalmazásban. A szövegrészleteid egy koppintásra vannak.</string>
     <string name="first_run_tour_tile_title">Csempe a Gyorsbeállításokban</string>
     <string name="first_run_tour_tile_detail">Adja hozzá a „%1$s” csempét a Gyorsbeállításokhoz, és bármelyik képernyőről diktálhat.</string>
     <string name="first_run_tour_widget_title">A kezdőképernyőn</string>
     <string name="first_run_tour_widget_detail">Tegye az „%1$s” modult a kezdőképernyőre. Egy koppintás, és már beszélhet is.</string>
     <string name="first_run_tour_files_title">Fájlokból szöveg</string>
-    <string name="first_run_tour_files_detail">Ha bármely alkalmazásból megoszt egy hangüzenetet vagy videót az OpenRamble-lel, leírja, ami elhangzik.</string>
+    <string name="first_run_tour_files_detail">Ha bármely alkalmazásból megoszt egy hangüzenetet vagy videót az Ramble-lel, leírja, ami elhangzik.</string>
     <string name="first_run_tour_history_title">Keresse vissza, amit mondott</string>
     <string name="first_run_tour_history_detail">Minden diktálás a telefonon marad. Kereshet bennük, és egy szóra koppintva meghallgathatja azt a pillanatot.</string>
     <string name="first_run_tour_words_title">Tanítsa meg a szavaira</string>
-    <string name="first_run_tour_words_detail">Vegyen fel neveket és szakszavakat, hogy jól írja őket, és rövid kifejezéseket, amelyekből teljes szöveg lesz. A Beállítások „Saját szavak” részében találja.</string>
+    <string name="first_run_tour_words_detail">Adj hozzá neveket és szakkifejezéseket, hogy helyesen legyenek írva.</string>
     <string name="first_run_tour_words_example">„e-mail-címem”</string>
-    <string name="first_run_tour_languages_title">25 nyelv</string>
-    <string name="first_run_tour_languages_detail">Beszéljen bármelyiken. Az OpenRamble magától felismeri, melyik az.</string>
+    <string name="first_run_tour_languages_title">Sok nyelv</string>
+    <string name="first_run_tour_languages_detail">Beszéljen bármelyiken. Az Ramble magától felismeri, melyik az.</string>
     <string name="first_run_ready_title">Minden készen áll</string>
-    <string name="first_run_ready_body">Koppintson a felvételgombra, és beszéljen: itt vagy bárhol az OpenRamble Voice billentyűzeten.</string>
+    <string name="first_run_ready_body">Koppintson a felvételgombra, és beszéljen: itt vagy bárhol az Ramble billentyűzeten.</string>
     <string name="first_run_signs">Négy jel, négy jelentés</string>
     <string name="first_run_sign_listening">Hallgatom</string>
     <string name="first_run_sign_listening_meaning">Hallja Önt.</string>
@@ -234,7 +235,7 @@
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Szavak (%1$d)</string>
     <string name="words_tab_snippets">Részletek (%1$d)</string>
-    <string name="words_written_placeholder">Írott alak (pl. OpenRamble)</string>
+    <string name="words_written_placeholder">Írd így (pl. Kubernetes)</string>
     <string name="words_spoken_placeholder">Hallott alak (nem kötelező)</string>
     <string name="words_add_word">Hozzáadás</string>
     <string name="words_trigger_placeholder">Kulcskifejezés (pl. naptáram)</string>
@@ -245,7 +246,7 @@
     <string name="words_export">Exportálás</string>
     <string name="words_copy_link">Link másolása</string>
     <string name="words_link_copied">Szinkronizálási link kimásolva.</string>
-    <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek az OpenRamble-nek helyesen leírni őket.</string>
+    <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek az Ramble-nek helyesen leírni őket.</string>
     <string name="words_empty_snippets">A szövegrészlet egy rövid kimondott kifejezést pontos linkké, címmé vagy sablonná alakít.</string>
     <string name="words_heard_as">Hallott alak: „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
@@ -262,11 +263,11 @@
         <item quantity="other">%1$d kifejezés módosítva.</item>
     </plurals>
     <string name="dictionary_added_and_changed">Hozzáadva: %1$d. Módosítva: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Ez a fájl nem OpenRamble-szótár.</string>
-    <string name="dictionary_file_needs_newer">Ehhez a szótárfájlhoz az OpenRamble újabb verziója kell (formátum: %1$d).</string>
-    <string name="dictionary_not_a_link">Ez a link nem OpenRamble-szótár szinkronizálására szolgál.</string>
+    <string name="dictionary_not_a_dictionary">Ez a fájl nem Ramble-szótár.</string>
+    <string name="dictionary_file_needs_newer">Ehhez a szótárfájlhoz az Ramble újabb verziója kell (formátum: %1$d).</string>
+    <string name="dictionary_not_a_link">Ez a link nem Ramble-szótár szinkronizálására szolgál.</string>
     <string name="dictionary_link_unreadable">Nem sikerült beolvasni a szótár szinkronizálási linkjét.</string>
-    <string name="dictionary_link_needs_newer">Ehhez a szótárlinkhez az OpenRamble újabb verziója kell (formátum: %1$d).</string>
+    <string name="dictionary_link_needs_newer">Ehhez a szótárlinkhez az Ramble újabb verziója kell (formátum: %1$d).</string>
     <string name="dictionary_link_too_large">A szótár szinkronizálási linkje túl nagy.</string>
     <string name="dictionary_import_failed">Nem sikerült importálni a szótárt.</string>
     <string name="dictionary_export_failed">Nem sikerült exportálni a szótárt.</string>
@@ -274,7 +275,7 @@
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_snippets">Részletek</string>
     <string name="ime_recent">Legutóbbiak</string>
-    <string name="ime_tap_to_speak">Koppintson, és beszéljen internet nélkül</string>
+    <string name="ime_tap_to_speak">Koppints és beszélj</string>
     <string name="ime_tap_download">Koppintson a modell letöltéséhez</string>
     <string name="ime_tap_allow_mic">Koppintson a mikrofon engedélyezéséhez</string>
     <string name="ime_listening">Hallgatom · %1$s</string>
@@ -282,28 +283,29 @@
     <string name="ime_undo">Visszavonás</string>
     <string name="ime_space">Szóköz</string>
     <string name="ime_return">Enter</string>
-    <string name="ime_backspace">Törlés</string>
-    <string name="ime_snippets_hint">Szövegrészleteket az OpenRamble-ben adhat hozzá.</string>
+    <string name="ime_backspace">Visszatörlés</string>
+    <string name="ime_snippets_hint">Szövegrészleteket az Ramble-ben adhat hozzá.</string>
     <string name="ime_recent_hint">Itt jelennek meg a legutóbbi diktálások. Koppintson egyre a beillesztéshez.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktálás</string>
-    <string name="widget_label">OpenRamble: diktálás</string>
-    <string name="widget_description">Koppintson, és diktáljon. Minden ezen a telefonon marad.</string>
-    <string name="notification_channel_recording">Diktálás rögzítése</string>
-    <string name="notification_recording_title">Hallgatom, ezen a telefonon</string>
-    <string name="notification_recording_text">A hangja ezen a telefonon marad.</string>
+    <string name="widget_label">Ramble</string>
+    <string name="widget_description">Egy koppintás a diktáláshoz, akár zajos szobában is.</string>
+    <string name="notification_channel_recording">Figyelés</string>
+    <string name="notification_recording_title">Figyelek</string>
+    <string name="notification_recording_text">Semmi sem hagyja el ezt a telefont.</string>
+    <string name="notification_recording_text_voice_lock">A Voice Lock be van kapcsolva. Semmi sem hagyja el ezt a telefont.</string>
 
-    <string name="notice_voice_lock_ignored">A Voice Lock figyelmen kívül hagyott egy másik beszélőt.</string>
-    <string name="settings_voice_lock">Voice Lock — csak a hangomat hallja</string>
-    <string name="settings_voice_lock_note">12 másodperc normál diktálás után helyben megtanulja a hangodat, és a szünetekben figyelmen kívül hagyja mások hangját.</string>
-    <string name="settings_voice_lock_active">Aktív · csak ezen a telefonon tárolva.</string>
-    <string name="settings_voice_lock_learning">Hangod tanulása: %1$d / 12 mp</string>
-    <string name="settings_voice_lock_model_missing">A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.</string>
+    <string name="notice_voice_lock_ignored">A Voice Lock kihagyott egy másik hangot.</string>
+    <string name="settings_voice_lock">Voice Lock</string>
+    <string name="settings_voice_lock_note">Követi a hangodat, és mindenki mást kihagy.</string>
+    <string name="settings_voice_lock_active">Bekapcsolva. A hangprofilod ezen a telefonon marad.</string>
+    <string name="settings_voice_lock_learning">A hangod tanulása: %1$d / 12 másodperc.</string>
+    <string name="settings_voice_lock_model_missing">A Voice Lock előkészítése…</string>
     <string name="settings_voice_lock_reset">Hangprofil törlése</string>
-    <string name="settings_voice_lock_reset_title">Elfelejti a hangod?</string>
-    <string name="settings_voice_lock_reset_body">Törli a telefonon tárolt hangprofilodat. A Voice Lock nem szűri ki a többi hangot, amíg újra meg nem tanítod neki.</string>
+    <string name="settings_voice_lock_reset_title">Törlöd a hangprofilodat?</string>
+    <string name="settings_voice_lock_reset_body">A Voice Lock kikapcsol, amíg újra meg nem tanítod a hangod a Ramble-nek.</string>
     <string name="settings_block_screenshots">Képernyőképek tiltása</string>
-    <string name="settings_block_screenshots_note">Elrejti az OpenRamble-t a képernyőképekről és képernyőfelvételekről.</string>
-    <string name="notice_discarded">Felvétel elvetve.</string>
+    <string name="settings_block_screenshots_note">A legutóbbi alkalmazások előnézetéből is elrejti a Ramble-t.</string>
+    <string name="notice_discarded">Elvetve · Visszavonás</string>
 </resources>

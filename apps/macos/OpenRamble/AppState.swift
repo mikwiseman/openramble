@@ -2354,7 +2354,7 @@ public final class AppState: ObservableObject {
             notices.append(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Couldn't delete audio staged by the retired agent transcription feature. Restart OpenRamble to retry cleanup.")
+                    message: L10n.tr("Couldn’t delete audio staged by the retired agent transcription feature. Restart Ramble to retry cleanup.")
                 )
             )
         }
@@ -2453,8 +2453,8 @@ public final class AppState: ObservableObject {
                 kind: .warning,
                 message: L10n.tr(
                     result.newlyImportedCount == 1
-                        ? "OpenRamble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
-                        : "OpenRamble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        ? "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
+                        : "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
                     String(describing: result.newlyImportedCount)
                 )
             )
@@ -3561,7 +3561,7 @@ public final class AppState: ObservableObject {
         notify(
             DictationNotice(
                 kind: .info,
-                message: L10n.tr("Dictation cancelled. Its local recording is queued for deletion.")
+                message: L10n.tr("Dictation cancelled.")
             )
         )
     }
@@ -3856,7 +3856,7 @@ public final class AppState: ObservableObject {
         if screenRecordingOptions.microphoneEnabled && screenMicrophonePermission != .granted {
             screenSetupIssue = .microphonePermission
             let message = screenMicrophonePermission == .notDetermined
-                ? L10n.tr("OpenRamble needs microphone access for your voice.")
+                ? L10n.tr("Ramble needs microphone access for your voice.")
                 : ScreenRecordingSetupIssue.microphonePermission.message
             notify(DictationNotice(kind: .warning, message: message))
             requestMicrophone()
@@ -4048,7 +4048,7 @@ public final class AppState: ObservableObject {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Couldn't relaunch OpenRamble: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)),
                         reason: .relaunch
                     )
                 )
@@ -4121,7 +4121,7 @@ public final class AppState: ObservableObject {
             do {
                 try await accessibilityManager.relaunchApplication()
             } catch {
-                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't relaunch OpenRamble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
+                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
             }
         }
     }
@@ -4553,7 +4553,7 @@ public final class AppState: ObservableObject {
             let message: String
             switch failure {
             case .unreadable:
-                message = L10n.tr("Couldn't read “%@”. OpenRamble reads audio and video such as M4A, MP3, WAV, MP4 and MOV.", name)
+                message = L10n.tr("Couldn’t read “%@”. Ramble reads audio and video such as M4A, MP3, WAV, MP4 and MOV.", name)
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
@@ -4812,12 +4812,12 @@ public final class AppState: ObservableObject {
             let chord = lastTakeShortcut?.displayString ?? KeyCombination.controlCommandV.displayString
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Take received from iPhone and copied. Press %@ to paste.", chord)
+                message: L10n.tr("Dictation received from iPhone and copied. Press %@ to paste.", chord)
             ))
         } catch {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Take received from iPhone.")
+                message: L10n.tr("Dictation received from iPhone.")
             ))
         }
     }
@@ -6126,7 +6126,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle).")
+                message: L10n.tr("Finish downloading the speech model in Settings → Setup first (14 MB speaker model).")
             ))
             return
         }

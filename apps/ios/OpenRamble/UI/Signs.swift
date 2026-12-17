@@ -130,7 +130,7 @@ struct RecordBlock: View {
                 .contentShape(.rect)
         }
         .buttonStyle(CapturePress())
-        .accessibilityLabel(recording ? "Stop" : "Record")
+        .accessibilityLabel(recording ? "Finish" : "Dictate")
         .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
     }
 }

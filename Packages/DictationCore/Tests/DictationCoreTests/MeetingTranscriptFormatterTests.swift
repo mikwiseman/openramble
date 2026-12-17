@@ -38,7 +38,7 @@ final class MeetingTranscriptFormatterTests: XCTestCase {
 
             3 September 2026 · 47 min · Meeting (You and Others)
 
-            > Recorded with OpenRamble. This transcript was produced on this Mac.
+            > Recorded with Ramble. This transcript was produced on this Mac.
 
             > Only the microphone was recorded.
 

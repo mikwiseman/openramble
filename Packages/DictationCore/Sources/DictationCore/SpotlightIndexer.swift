@@ -69,12 +69,12 @@ public enum SpotlightIndexer {
         guard !body.isEmpty || !title.isEmpty else { return }
 
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
-        attributes.title = title.isEmpty ? "OpenRamble Recording" : title
+        attributes.title = title.isEmpty ? "Ramble Recording" : title
         attributes.contentDescription = body
         attributes.textContent = body
         attributes.contentCreationDate = date
         attributes.contentModificationDate = date
-        attributes.keywords = Array(Set(["OpenRamble", "transcript", "recording"] + speakers))
+        attributes.keywords = Array(Set(["Ramble", "OpenRamble", "transcript", "recording"] + speakers))
 
         let item = CSSearchableItem(
             uniqueIdentifier: recordingIdentifier(for: id),
@@ -92,14 +92,14 @@ public enum SpotlightIndexer {
         let body = searchableSnippet(from: text)
         guard !body.isEmpty else { return }
 
-        let title = firstLineTitle(from: body, fallback: "OpenRamble Dictation")
+        let title = firstLineTitle(from: body, fallback: "Ramble Dictation")
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = title
         attributes.contentDescription = body
         attributes.textContent = body
         attributes.contentCreationDate = date
         attributes.contentModificationDate = date
-        attributes.keywords = ["OpenRamble", "dictation"]
+        attributes.keywords = ["Ramble", "OpenRamble", "dictation"]
 
         let item = CSSearchableItem(
             uniqueIdentifier: dictationIdentifier(for: id),
@@ -117,14 +117,14 @@ public enum SpotlightIndexer {
         let body = searchableSnippet(from: text)
         guard !body.isEmpty else { return }
 
-        let title = firstLineTitle(from: body, fallback: "OpenRamble Take")
+        let title = firstLineTitle(from: body, fallback: "Ramble Dictation")
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = title
         attributes.contentDescription = body
         attributes.textContent = body
         attributes.contentCreationDate = date
         attributes.contentModificationDate = date
-        attributes.keywords = ["OpenRamble", "take", "dictation"]
+        attributes.keywords = ["Ramble", "OpenRamble", "take", "dictation"]
 
         let item = CSSearchableItem(
             uniqueIdentifier: takeIdentifier(for: id),

@@ -663,7 +663,7 @@ final class OverlayModelWaitingTests: XCTestCase {
         model.setWaiting(waiting)
         XCTAssertEqual(
             announcer.announcements.filter(\.urgent).map(\.message),
-            ["Words waiting. Didn't paste while Terminal protects typing. Right Command copies."]
+            ["Your last dictation was not pasted. Didn’t paste: Terminal is blocking paste. Right Command copies."]
         )
         XCTAssertFalse(announcer.messages.joined().contains("Ping"))
     }

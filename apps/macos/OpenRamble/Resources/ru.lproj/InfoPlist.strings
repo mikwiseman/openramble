@@ -1,4 +1,4 @@
-"NSMicrophoneUsageDescription" = "OpenRamble использует микрофон, чтобы превращать вашу речь в текст. Голос остаётся на этом Mac и никуда не отправляется.";
-"NSAudioCaptureUsageDescription" = "OpenRamble записывает звук Mac, чтобы речь собеседников попала в расшифровку. Запись остаётся на этом Mac и никуда не отправляется.";
-"NSCameraUsageDescription" = "OpenRamble использует камеру, только когда вы включаете кружок с камерой при записи экрана. Видео остаётся на этом Mac.";
-"NSScreenCaptureUsageDescription" = "OpenRamble записывает выбранный вами экран. Видео остаётся на этом Mac.";
+"NSMicrophoneUsageDescription" = "Ramble использует микрофон, чтобы превращать вашу речь в текст. Голос остаётся на этом Mac и никуда не отправляется.";
+"NSAudioCaptureUsageDescription" = "Ramble записывает звук Mac, чтобы речь собеседников попала в расшифровку. Запись остаётся на этом Mac и никуда не отправляется.";
+"NSCameraUsageDescription" = "Ramble использует камеру, только когда вы включаете кружок с камерой при записи экрана. Видео остаётся на этом Mac.";
+"NSScreenCaptureUsageDescription" = "Ramble записывает выбранный вами экран. Видео остаётся на этом Mac.";

@@ -100,7 +100,7 @@ final class KeyboardViewController: UIInputViewController {
         refreshTakes()
         if let pending = KeyboardBridge.consumePendingInsertion() {
             insert(pending)
-            say(String(localized: "Your words are in."))
+            say(String(localized: "Inserted."))
         }
     }
 
@@ -292,7 +292,7 @@ final class KeyboardViewController: UIInputViewController {
     /// voice model, OpenRamble opens at its download.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = String(localized: "Turn on Allow Full Access in keyboard settings.")
+            state.statusBanner = String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards.")
             return
         }
         var responder: UIResponder? = self
@@ -411,7 +411,7 @@ private struct KeyboardBarView: View {
         let active = dictation.phase == .starting || dictation.phase == .listening
         let busy = dictation.phase == .writing
         return Button(action: {}) {
-            Text(active ? "Stop" : "Speak")
+            Text(active ? "Finish" : "Tap and talk")
                 .font(.headline)
                 .lineLimit(2)
                 .minimumScaleFactor(0.45)
@@ -426,7 +426,7 @@ private struct KeyboardBarView: View {
         }
         .buttonStyle(CapturePress(onPress: onBlockPress))
         .disabled(busy)
-        .accessibilityLabel(active ? "Stop" : "Speak with OpenRamble")
+        .accessibilityLabel(active ? "Finish" : "Dictate with Ramble")
         .accessibilityHint(active
             ? "Stops listening and writes your words here."
             : "Hold to speak and let go, or press once to start and again to stop.")
@@ -453,9 +453,9 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note(String(localized: "Turn on Allow Full Access in keyboard settings."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.grey)
         } else if !state.hasVoice {
-            note(String(localized: "Download the voice model in OpenRamble to speak here."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
         } else {
             chips
         }
@@ -492,11 +492,11 @@ private struct KeyboardBarView: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(showingRecent ? "Show voice snippets" : "Show recent takes")
+                .accessibilityLabel(showingRecent ? "Show voice snippets" : "Show recent dictations")
             }
 
             if showingRecent && state.recentTakes.isEmpty {
-                note(String(localized: "Your recent takes appear here, one press to insert."), in: Bauspiel.Palette.grey)
+                note(String(localized: "Your recent dictations appear here, one press to insert."), in: Bauspiel.Palette.grey)
             } else if !showingRecent && state.snippets.isEmpty {
                 note(String(localized: "Your snippets appear here."), in: Bauspiel.Palette.grey)
             } else {

@@ -29,7 +29,7 @@ const page = (language, strings, more = {}) => ({
 const plain = (text) => text.replace(/[  ]/g, " ");
 
 test("labels keep the translator’s spelling, casing and shortcut names", () => {
-  for (const label of ["Download", "Start at sign-in", "OpenRamble Voice", "Right Ctrl", "Загрузить", "İndir"]) {
+  for (const label of ["Download", "Start at sign-in", "Voice Lock", "Right Ctrl", "Загрузить", "İndir"]) {
     assert.equal(labelCase(label), label);
   }
 });

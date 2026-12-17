@@ -223,7 +223,7 @@ final class ModelSetup {
         case .notEnoughDiskSpace(let required, let available):
             let format = ByteCountFormatStyle(style: .file)
             let needed = required.formatted(format), free = available.formatted(format)
-            return String(localized: "There isn’t enough free space. The model needs \(needed), and this iPhone has \(free) free.")
+            return String(localized: "There isn’t enough free space. The speech model needs \(needed), and this \(DeviceName.current) has \(free) free.")
         case .download:
             return String(localized: "The download stopped. Try again when you’re online.")
         case .verification:

@@ -1,8 +1,8 @@
-# OpenRamble
+# Ramble (OpenRamble)
 
-Free, open-source offline dictation built for noisy rooms and natural rambling. Hold a key, speak freely across languages, and let go. Your words appear at the cursor in any app, with filler words and false starts removed and nothing reworded.
+Hears you, not the room. Free, open-source offline dictation built for noisy rooms and natural rambling. Hold a key, speak freely across languages, and let go. Your words appear at the cursor in any app, with filler words and false starts removed and nothing reworded.
 
-OpenRamble runs on Mac, iPhone, Windows, Linux, and Android using our own speech engine ([`ore`](engine/README.md)) and our own open speech model ([OpenRamble Voice v4](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf)). There is no account, no subscription, and no telemetry.
+Ramble runs on Mac, iPhone, Windows, Linux, and Android using our own speech engine ([`ore`](engine/README.md)) and our own open speech model ([OpenRamble Voice v4](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf)). There is no account, no subscription, and no telemetry.
 
 [Download](https://ramble.is/) | [ORE Speech Engine](engine/README.md) | [OpenRamble Voice v4 (Hugging Face)](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) | [Engine Benchmarks](research/ore-bench-2026-12/BOARD.md)
 
@@ -51,9 +51,9 @@ hf download mikwiseman/openramble-voice-v4-gguf openramble-voice-v4-Q4_K_M.gguf
 
 Weights: [`mikwiseman/openramble-voice-v4-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) (`Q4_K_M` 486 MB and `Q8_0` 740 MB). Previous Voice v3 weights and safetensors remain available at [`mikwiseman/openramble-voice-v3-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v3-gguf) and [`mikwiseman/openramble-voice-v3`](https://huggingface.co/mikwiseman/openramble-voice-v3).
 
-## Hear-only-me Voice Profile
+## Voice Lock
 
-OpenRamble includes an optional offline Voice Profile (`ore_speaker.c`, running WeSpeaker ResNet34 under CC BY 4.0) that enrolls your voice locally and filters out nearby speakers who talk during your pauses. When turned off or before enrollment, recognition is byte-identical pass-through (`648/648` takes).
+Ramble includes offline **Voice Lock** (`ore_speaker.c`, running WeSpeaker ResNet34 under CC BY 4.0) that learns your voice locally in about 15 seconds and leaves out nearby speakers who talk during your pauses. Your voice profile is about 1 KB and is saved only on your device. It is never uploaded. When turned off or before enrollment, recognition is byte-identical pass-through (`648/648` takes).
 
 On a sealed 72-speaker held-out benchmark (36 speaker pairs, 648 takes, 128.4 minutes of audio, zero threshold tuning on the test split) running shipped Voice v4 `Q4_K_M` on 4 x86_64 AVX2 threads:
 
@@ -65,7 +65,7 @@ On a sealed 72-speaker held-out benchmark (36 speaker pairs, 648 takes, 128.4 mi
 
 Think out loud, pause, stumble, or cancel a sentence with "scratch that". Deterministic Clean Verbatim rules remove fillers and false starts with 0 real words dropped across 160 blind test examples ([PR #73](https://github.com/mikwiseman/openramble/pull/73)) and never paraphrase you:
 
-| You say | OpenRamble types |
+| You say | Ramble types |
 |---|---|
 | Um, so the deploy failed, uh, scratch that, the deploy passed. | The deploy passed. |
 | It's a, uh, a leak. | It's a leak. |
@@ -82,7 +82,7 @@ Think out loud, pause, stumble, or cancel a sentence with "scratch that". Determ
 
 ## Privacy and build from source
 
-OpenRamble connects to the network only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates. CI enforces the zero-network recognition surface on every commit ([`docs/privacy.md`](docs/privacy.md), [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh), [`engine/scripts/check-symbols.sh`](engine/scripts/check-symbols.sh)).
+Ramble connects to the network only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates. CI enforces the zero-network recognition surface on every commit ([`docs/privacy.md`](docs/privacy.md), [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh), [`engine/scripts/check-symbols.sh`](engine/scripts/check-symbols.sh)).
 
 ```bash
 git clone https://github.com/mikwiseman/openramble.git
@@ -94,4 +94,4 @@ Full build, benchmark, and release docs live in [`docs/guide.md`](docs/guide.md)
 
 ## License and credits
 
-Source code is under the [MIT License](LICENSE), © 2026 Mik Wiseman (see [NOTICE](NOTICE) for marks). OpenRamble Voice v4 is fine-tuned from Moondream's [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) and NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) using permissive attribution-only corpora and licensed under CC BY 4.0. Voice Profile runs WeSpeaker ResNet34 under CC BY 4.0. Full notices are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [`engine/NOTICE.md`](engine/NOTICE.md).
+Source code is under the [MIT License](LICENSE), © 2026 Mik Wiseman (see [NOTICE](NOTICE) for marks). OpenRamble Voice v4 is fine-tuned from Moondream's [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) and NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) using permissive attribution-only corpora and licensed under CC BY 4.0. Voice Lock runs WeSpeaker ResNet34 under CC BY 4.0. Full notices are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [`engine/NOTICE.md`](engine/NOTICE.md).

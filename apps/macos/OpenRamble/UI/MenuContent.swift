@@ -45,7 +45,7 @@ struct MenuContent: View {
 
         case .stopAndInsert:
             Button { state.finishCurrentDictation() } label: {
-                MenuLabel(L10n.tr("Stop and Insert"), symbol: "checkmark.circle")
+                MenuLabel(L10n.tr("Stop and insert"), symbol: "checkmark.circle")
             }
 
         case .cancelDictation:
@@ -54,7 +54,7 @@ struct MenuContent: View {
             Button {
                 state.cancelCurrentDictation()
             } label: {
-                Self.label(L10n.tr("Cancel Dictation"), asset: "ic-close-16")
+                Self.label(L10n.tr("Cancel dictation"), asset: "ic-close-16")
             }
 
         case .setupHints:
@@ -70,7 +70,7 @@ struct MenuContent: View {
                 // was working in. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "onboarding")
             } label: {
-                MenuLabel(L10n.tr("Finish Setting Up…"), symbol: "checklist")
+                MenuLabel(L10n.tr("Finish setup…"), symbol: "checklist")
             }
 
         case let .take(index):
@@ -103,7 +103,7 @@ struct MenuContent: View {
         case .revealRecoveredRecordings:
             Button(
                 state.recordingRecoveryStorageFaulted
-                    ? L10n.tr("Recording Support Files — Recovery Disabled…")
+                    ? L10n.tr("Recovery is off: show files…")
                     : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount))
             ) {
                 state.revealRecoveredRecordings()
@@ -124,7 +124,7 @@ struct MenuContent: View {
 
         case .startRecording:
             Button { state.startRecording() } label: {
-                Self.label(L10n.tr("Start Recording"), asset: "sg-rec-mono-16")
+                Self.label(L10n.tr("Start recording"), asset: "sg-rec-mono-16")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(
@@ -137,7 +137,7 @@ struct MenuContent: View {
             Button {
                 state.prepareScreenRecording()
             } label: {
-                Self.label(L10n.tr("Record Screen…"), asset: "ic-screen-16")
+                Self.label(L10n.tr("Record screen…"), asset: "ic-screen-16")
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
@@ -158,17 +158,17 @@ struct MenuContent: View {
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
-                Self.label(L10n.tr("Pause Recording"), asset: "ic-pause-16")
+                Self.label(L10n.tr("Pause recording"), asset: "ic-pause-16")
             }
 
         case .resumeRecording:
             Button { state.resumeRecording() } label: {
-                Self.label(L10n.tr("Resume Recording"), asset: "ic-play-16")
+                Self.label(L10n.tr("Resume recording"), asset: "ic-play-16")
             }
 
         case .stopRecording:
             Button { state.stopRecording() } label: {
-                Self.label(L10n.tr("Stop Recording"), asset: "sg-stop-mono-16")
+                Self.label(L10n.tr("Stop recording"), asset: "sg-stop-mono-16")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
@@ -178,7 +178,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                Self.label(L10n.mac("History & Recordings"), asset: "ic-history-16")
+                Self.label(L10n.mac("History"), asset: "ic-history-16")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
@@ -197,7 +197,7 @@ struct MenuContent: View {
 
         case .quit:
             Button { NSApplication.shared.terminate(nil) } label: {
-                MenuLabel(L10n.tr("Quit OpenRamble"), symbol: "power")
+                MenuLabel(L10n.tr("Quit Ramble"), symbol: "power")
             }
         }
     }
@@ -227,9 +227,9 @@ struct MenuContent: View {
         if !state.accessibilityGranted {
             switch state.accessibilityState {
             case .denied:
-                Button(L10n.tr("Grant Accessibility Access")) { state.requestAccessibility() }
+                Button(L10n.tr("Allow typing…")) { state.requestAccessibility() }
             case .waitingForSettings:
-                Button(L10n.tr("Open Accessibility Settings")) { state.openAccessibilitySettings() }
+                Button(L10n.tr("Open Accessibility settings")) { state.openAccessibilitySettings() }
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
@@ -239,7 +239,7 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button(L10n.tr("Allow Microphone")) { state.requestMicrophone() }
+            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —

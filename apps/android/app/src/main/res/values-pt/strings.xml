@@ -18,19 +18,19 @@
     <string name="action_play">Reproduzir</string>
     <string name="action_pause">Pausar</string>
     <string name="action_stop">Parar</string>
-    <string name="action_allow">Permitir</string>
+    <string name="action_allow">Abrir definições</string>
     <string name="action_discard">Descartar</string>
-    <string name="record_start">Começar a gravar</string>
-    <string name="record_stop">Parar de gravar</string>
+    <string name="record_start">Ditar</string>
+    <string name="record_stop">Concluir</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Diga qualquer coisa.</string>
-    <string name="home_empty_note">Toque no botão de gravação para ditar com privacidade neste celular.</string>
+    <string name="home_empty_title">Toque e fale.</string>
+    <string name="home_empty_note">Toque no ponto e fale. O texto e o áudio ficam neste telemóvel.</string>
     <string name="home_search_placeholder">Pesquisar ditados</string>
     <string name="home_close_search">Fechar pesquisa</string>
     <string name="home_no_matches">Nenhum ditado encontrado.</string>
-    <string name="home_menu_open_file">Abrir arquivo de áudio</string>
-    <string name="guide_title">Como funciona</string>
+    <string name="home_menu_open_file">Adicionar áudio ou vídeo</string>
+    <string name="guide_title">Como o Ramble funciona</string>
     <string name="settings_title">Configurações</string>
     <string name="day_today">Hoje</string>
     <string name="day_yesterday">Ontem</string>
@@ -41,15 +41,15 @@
     <string name="state_writing">Escrevendo</string>
     <string name="state_writing_progress">Escrevendo · %1$d%%</string>
     <string name="state_writing_now">Escrevendo…</string>
-    <string name="state_kept">Salvo</string>
+    <string name="state_kept">Concluído</string>
     <string name="state_nothing_heard">Nenhuma fala</string>
-    <string name="state_not_written">Não escrito</string>
+    <string name="state_not_written">Não foi possível escrever este ditado</string>
     <string name="failure_not_written">Não foi possível escrever as palavras.</string>
     <string name="failure_interrupted">A escrita foi interrompida.</string>
     <string name="failure_recording_missing">A gravação não foi encontrada.</string>
     <string name="failure_file_no_sound">Este arquivo não tem som.</string>
     <string name="failure_file_not_on_phone">Só é possível abrir arquivos salvos neste celular.</string>
-    <string name="failure_file_unreadable">Não foi possível abrir este arquivo no OpenRamble.</string>
+    <string name="failure_file_unreadable">Não foi possível abrir este arquivo no Ramble.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Microfone desativado</string>
@@ -77,7 +77,7 @@
     <string name="take_deleted">Excluído</string>
     <string name="take_tap_word_hint">Toque em qualquer palavra para ouvi-la.</string>
     <string name="take_nothing_heard">Nenhuma fala detectada.</string>
-    <string name="take_write_again">Escrever novamente</string>
+    <string name="take_write_again">Transcrever novamente</string>
     <string name="take_share_audio">Compartilhar áudio</string>
     <string name="take_share_text">Compartilhar texto</string>
     <string name="take_delete_title">Excluir este ditado?</string>
@@ -85,15 +85,15 @@
 
     <!-- ===== Settings ===== -->
     <string name="settings_section_keyboard">Teclado por voz</string>
-    <string name="settings_keyboard_name">Teclado OpenRamble Voice</string>
+    <string name="settings_keyboard_name">Teclado Ramble</string>
     <string name="settings_keyboard_on">Ativado. Troque de teclado em qualquer app para ditar sem internet.</string>
     <string name="settings_keyboard_off">Ative-o nas configurações de teclado do Android para ditar em qualquer app.</string>
     <string name="settings_switch_keyboard">Trocar teclado</string>
-    <string name="words_title">Suas palavras</string>
-    <string name="settings_words_row">Dicionário e trechos por voz</string>
+    <string name="words_title">Dicionário</string>
+    <string name="settings_words_row">Palavras e fragmentos</string>
     <string name="settings_section_dictation">Ditado</string>
-    <string name="settings_auto_copy">Copiar automaticamente ao parar</string>
-    <string name="settings_auto_copy_note">Copia cada ditado de forma privada para você colar onde quiser.</string>
+    <string name="settings_auto_copy">Copiar cada ditado</string>
+    <string name="settings_auto_copy_note">Copia-o assim que estiver pronto. A área de transferência fica neste telemóvel.</string>
     <string name="settings_paragraphs">Parágrafos e listas por voz</string>
     <string name="settings_paragraphs_note">Uma pausa longa depois de uma frase começa um novo parágrafo. Em inglês ou russo, você também pode dizer “new paragraph” ou “bullet point” (em russo, “новый абзац” ou “новый пункт”).</string>
     <string name="settings_corrections">Correções faladas</string>
@@ -102,9 +102,8 @@
     <string name="settings_starter_note">Para fala em russo: escreve termos de desenvolvimento, como pull request e deploy, do jeito que se escrevem em inglês.</string>
     <string name="settings_section_model">Modelo de fala</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_engine_line">Mecanismo: %1$s · funciona sem internet</string>
-    <string name="settings_engine_default">processador do celular</string>
-    <string name="settings_remove_model">Remover modelo</string>
+    <string name="settings_model_offline">Funciona sem internet.</string>
+    <string name="settings_remove_model">Eliminar modelo de fala…</string>
     <string name="settings_section_history">Histórico</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d ditado salvo neste celular</item>
@@ -116,40 +115,42 @@
     <string name="settings_clear_body">Todas as palavras e gravações salvas serão excluídas deste celular para sempre.</string>
     <string name="settings_remove_model_title">Remover o modelo de fala?</string>
     <string name="settings_remove_model_body">Libera %1$d MB. Você pode baixá-lo de novo quando quiser.</string>
-    <string name="settings_section_language">Idioma do app</string>
+    <string name="settings_section_language">Idioma da app</string>
     <string name="language_note">Este é o idioma do próprio app. Ele não muda o idioma em que você dita.</string>
     <string name="settings_section_about">Privacidade e sobre o app</string>
-    <string name="settings_walkthrough">Rever o tour de boas-vindas</string>
+    <string name="settings_walkthrough">Mostrar Boas-vindas novamente…</string>
     <string name="settings_privacy_policy">Política de privacidade</string>
     <string name="settings_licences">Licenças de código aberto</string>
     <string name="licences_title">Licenças</string>
 
     <!-- ===== How it works ===== -->
+    <string name="guide_noisy_title">Ambientes barulhentos</string>
+    <string name="guide_noisy_body">O Voice Lock aprende a sua voz em cerca de 15 segundos. Depois escreve o que diz e deixa de fora quem fala por perto. Quando outra voz é deixada de fora, uma breve nota avisa.</string>
     <string name="guide_on_phone_title">Tudo acontece neste celular</string>
-    <string name="guide_on_phone_body">O OpenRamble reconhece a fala com o próprio mecanismo, no processador deste celular, usando o %1$s. Depois do download único do modelo de %2$d MB, o ditado funciona até no modo avião.</string>
+    <string name="guide_on_phone_body">O Ramble transforma a fala em texto neste telemóvel. Após a transferência única, funciona em modo de avião.</string>
     <string name="guide_keyboard_title">Teclado por voz em qualquer app</string>
-    <string name="guide_keyboard_body">Ative o OpenRamble Voice nas configurações de teclado do Android. Mude para ele sempre que quiser ditar direto no Telegram, WhatsApp, Slack, Gmail ou no app de notas.</string>
-    <string name="guide_clean_title">Clean Verbatim e comandos</string>
+    <string name="guide_keyboard_body">Ative o Ramble nas configurações de teclado do Android. Mude para ele sempre que quiser ditar direto no Telegram, WhatsApp, Slack, Gmail ou no app de notas.</string>
+    <string name="guide_clean_title">Sem palavras de preenchimento, com comandos</string>
     <string name="guide_clean_body">Quando você fala inglês ou russo, as muletas de linguagem e as palavras repetidas são removidas, e nada é reescrito. Diga “scratch that” para apagar a frase anterior, “new paragraph” para começar um parágrafo ou “bullet point” para começar um item de lista. Em russo, diga “отмени последнее”, “новый абзац” ou “новый пункт”. Uma pausa longa depois de uma frase começa um novo parágrafo em qualquer idioma.</string>
     <string name="guide_words_title">Toque em qualquer palavra para ouvi-la</string>
     <string name="guide_words_body">Cada ditado guarda a gravação neste celular até você excluí-lo. Abra um ditado e toque em qualquer palavra para ouvir a gravação a partir daquele momento.</string>
     <string name="guide_share_title">Compartilhe mensagens de voz</string>
-    <string name="guide_share_body">Compartilhe uma mensagem de voz ou um vídeo do Telegram, do WhatsApp ou do app Arquivos com o OpenRamble, e as palavras serão escritas neste celular, sem internet.</string>
-    <string name="guide_sync_title">Suas palavras e sincronização com o Mac</string>
-    <string name="guide_sync_body">Ensine ao OpenRamble nomes, termos de produtos e trechos por voz em Configurações → Suas palavras. Importe ou exporte o mesmo arquivo JSON ou link openramble:// que o OpenRamble usa no Mac e no iPhone. Nada passa pela nuvem.</string>
+    <string name="guide_share_body">Compartilhe uma mensagem de voz ou um vídeo do Telegram, do WhatsApp ou do app Arquivos com o Ramble, e as palavras serão escritas neste celular, sem internet.</string>
+    <string name="guide_sync_title">Dicionário e sincronização</string>
+    <string name="guide_sync_body">Adicione nomes, termos e fragmentos nas Definições, em Dicionário. O mesmo ficheiro funciona no Mac e no iPhone.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="onboarding_skip">Pular</string>
     <string name="action_continue">Continuar</string>
     <string name="action_open_settings">Abrir configurações</string>
     <string name="first_run_step">Etapa %1$d de %2$d</string>
-    <string name="first_run_motto">Toque, fale, toque de novo</string>
-    <string name="first_run_subtitle">Fale em vez de digitar, em qualquer app do seu celular.</string>
+    <string name="first_run_motto">Pense em voz alta numa sala barulhenta.</string>
+    <string name="first_run_subtitle">O Ramble escreve o que diz e deixa todos os outros de fora. A sua voz nunca sai deste telemóvel.</string>
     <string name="first_run_you_say">Você diz</string>
     <string name="first_run_it_types">O app digita</string>
     <string name="first_run_privacy">As gravações ficam neste celular.</string>
     <string name="first_run_get_started">Começar</string>
-    <string name="first_run_download_note">Baixe o modelo de voz uma vez para ditar sem internet.</string>
+    <string name="first_run_download_note">Uma transferência de %1$d MB. Sem conta.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -161,23 +162,23 @@
     <string name="first_run_task_microphone">Microfone</string>
     <string name="first_run_task_notifications">Notificações</string>
     <string name="first_run_mic_title">Primeiro, o microfone</string>
-    <string name="first_run_mic_why">O OpenRamble só ouve entre um toque e outro no botão de gravação.</string>
+    <string name="first_run_mic_why">O Ramble só ouve entre um toque e outro no botão de gravação.</string>
     <string name="first_run_android_asks">Quando o Android perguntar, escolha “%1$s”.</string>
-    <string name="first_run_mic_question">Permitir que o app OpenRamble grave áudio?</string>
+    <string name="first_run_mic_question">Permitir que o app Ramble grave áudio?</string>
     <string name="first_run_mic_while_using">Durante o uso do app</string>
     <string name="first_run_mic_only_once">Apenas esta vez</string>
     <string name="first_run_mic_deny">Negar</string>
     <string name="first_run_android_allow">Permitir</string>
     <string name="first_run_dont_allow">Não permitir</string>
     <string name="first_run_mic_off_title">Ative o microfone</string>
-    <string name="first_run_mic_off_body">O Android está com o microfone desativado para o OpenRamble. Ative-o nas configurações e depois volte.</string>
+    <string name="first_run_mic_off_body">O Android está com o microfone desativado para o Ramble. Ative-o nas configurações e depois volte.</string>
     <string name="first_run_mic_off_where">Nas configurações, toque em Permissões, depois em Microfone, e permita o acesso.</string>
     <string name="first_run_notifications_title">Depois, as notificações</string>
-    <string name="first_run_notifications_why">Enquanto o OpenRamble ouve, uma notificação mostra isso e permite parar a gravação em qualquer app.</string>
-    <string name="first_run_notifications_question">Permitir que o app OpenRamble envie notificações?</string>
+    <string name="first_run_notifications_why">Enquanto o Ramble ouve, uma notificação mostra isso e permite parar a gravação em qualquer app.</string>
+    <string name="first_run_notifications_question">Permitir que o app Ramble envie notificações?</string>
     <string name="first_run_notifications_privacy">A notificação nunca mostra suas palavras.</string>
-    <string name="first_run_model_title">Quase lá</string>
-    <string name="first_run_model_needed">O OpenRamble precisa do modelo de fala para entender você. Ele é baixado uma única vez e depois funciona sem internet.</string>
+    <string name="first_run_model_title">A transferir o modelo de fala</string>
+    <string name="first_run_model_needed">Uma transferência de %1$d MB. Sem conta.</string>
     <string name="first_run_model_line">Modelo de fala: %1$d de %2$d MB</string>
     <string name="first_run_setup_done_title">Tudo configurado</string>
     <string name="first_run_setup_done_body">A seguir: seu primeiro ditado.</string>
@@ -185,18 +186,18 @@
     <string name="first_run_reason_downloading">O modelo de fala ainda está sendo baixado.</string>
     <string name="first_run_reason_checking">O download está sendo verificado.</string>
     <string name="first_run_reason_try">Primeiro diga algumas palavras ou toque em “Pular”.</string>
-    <string name="first_run_try_title">Agora diga alguma coisa</string>
-    <string name="first_run_try_gesture">Toque no botão de gravação, fale e toque nele de novo.</string>
+    <string name="first_run_try_title">Experimente.</string>
+    <string name="first_run_try_gesture">Toque no ponto e fale. Toque novamente quando terminar.</string>
     <string name="first_run_try_saying">Experimente dizer</string>
     <string name="first_run_try_works">O ditado funciona</string>
     <string name="first_run_keyboard_title">Dite em qualquer app</string>
-    <string name="first_run_keyboard_why">Ative o teclado OpenRamble Voice, e o botão de gravação aparece onde você digitar.</string>
+    <string name="first_run_keyboard_why">Adicione o teclado Ramble para ditar onde quer que escreva.</string>
     <string name="first_run_keyboard_step_open">Toque no botão abaixo. A lista de teclados do Android vai se abrir.</string>
-    <string name="first_run_keyboard_step_turn_on">Ative o OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">O Android avisa que os teclados podem ler o que você digita. O OpenRamble processa sua voz neste celular.</string>
+    <string name="first_run_keyboard_step_turn_on">Ative o Ramble.</string>
+    <string name="first_run_keyboard_step_warning">O Android avisará sobre os teclados. O Ramble escreve apenas o que dita, neste telemóvel.</string>
     <string name="first_run_keyboard_step_back">Depois, volte aqui.</string>
     <string name="first_run_keyboard_pick_title">Agora escolha o teclado</string>
-    <string name="first_run_keyboard_pick_body">Toque em “%1$s”, escolha OpenRamble Voice e teste aqui.</string>
+    <string name="first_run_keyboard_pick_body">Toque em “%1$s”, escolha Ramble e teste aqui.</string>
     <string name="first_run_keyboard_field">Dite aqui com o teclado</string>
     <string name="first_run_keyboard_ready_title">O teclado está pronto</string>
     <string name="first_run_keyboard_ready_body">Para voltar ao seu teclado habitual, toque na tecla do globo.</string>
@@ -206,22 +207,22 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Pontuação automática</string>
     <string name="first_run_tour_plain_detail">É só falar. A pontuação e as letras maiúsculas aparecem sozinhas, e as palavras continuam sendo suas.</string>
-    <string name="first_run_tour_keyboard_detail">Mude para ele em qualquer app. Seus ditados recentes e trechos ficam esperando acima do botão de gravação.</string>
+    <string name="first_run_tour_keyboard_detail">Mude para ele em qualquer app. Os seus fragmentos estão a um toque.</string>
     <string name="first_run_tour_tile_title">Bloco nas Configurações rápidas</string>
     <string name="first_run_tour_tile_detail">Adicione o bloco “%1$s” às Configurações rápidas e comece a ditar em qualquer tela.</string>
     <string name="first_run_tour_widget_title">Na sua tela inicial</string>
     <string name="first_run_tour_widget_detail">Coloque o widget “%1$s” na tela inicial. Um toque, e você já está falando.</string>
     <string name="first_run_tour_files_title">Transforme arquivos em texto</string>
-    <string name="first_run_tour_files_detail">Compartilhe com o OpenRamble uma mensagem de voz ou um vídeo de qualquer app, e as palavras ficam por escrito.</string>
+    <string name="first_run_tour_files_detail">Compartilhe com o Ramble uma mensagem de voz ou um vídeo de qualquer app, e as palavras ficam por escrito.</string>
     <string name="first_run_tour_history_title">Encontre o que você disse</string>
     <string name="first_run_tour_history_detail">Cada ditado fica neste celular. Pesquise em todos e toque em qualquer palavra para ouvir aquele momento.</string>
     <string name="first_run_tour_words_title">Ensine suas palavras</string>
-    <string name="first_run_tour_words_detail">Adicione nomes e termos, para que sejam escritos do jeito certo, e frases curtas que viram um texto completo. Ficam em Configurações, na seção Suas palavras.</string>
+    <string name="first_run_tour_words_detail">Adicione nomes e termos para que sejam escritos corretamente.</string>
     <string name="first_run_tour_words_example">“meu e-mail”</string>
-    <string name="first_run_tour_languages_title">25 idiomas</string>
-    <string name="first_run_tour_languages_detail">Fale em qualquer um deles. O OpenRamble percebe sozinho qual é o idioma.</string>
+    <string name="first_run_tour_languages_title">Muitos idiomas</string>
+    <string name="first_run_tour_languages_detail">Fale em qualquer um deles. O Ramble percebe sozinho qual é o idioma.</string>
     <string name="first_run_ready_title">Tudo pronto</string>
-    <string name="first_run_ready_body">Toque no botão de gravação e fale, aqui ou no teclado OpenRamble Voice em qualquer app.</string>
+    <string name="first_run_ready_body">Toque no botão de gravação e fale, aqui ou no teclado Ramble em qualquer app.</string>
     <string name="first_run_signs">Quatro sinais, quatro significados</string>
     <string name="first_run_sign_listening">Ouvindo</string>
     <string name="first_run_sign_listening_meaning">Está ouvindo você.</string>
@@ -234,7 +235,7 @@
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Palavras (%1$d)</string>
     <string name="words_tab_snippets">Trechos (%1$d)</string>
-    <string name="words_written_placeholder">Escrever assim (ex.: OpenRamble)</string>
+    <string name="words_written_placeholder">Escrever assim (ex. Kubernetes)</string>
     <string name="words_spoken_placeholder">Soa como (opcional)</string>
     <string name="words_add_word">Adicionar palavra</string>
     <string name="words_trigger_placeholder">Frase falada (ex.: minha agenda)</string>
@@ -245,7 +246,7 @@
     <string name="words_export">Exportar</string>
     <string name="words_copy_link">Copiar link</string>
     <string name="words_link_copied">Link de sincronização copiado.</string>
-    <string name="words_empty_words">Os nomes, siglas e termos de projetos que você adicionar aqui ficam neste celular e ajudam o OpenRamble a escrevê-los do jeito certo.</string>
+    <string name="words_empty_words">Os nomes, siglas e termos de projetos que você adicionar aqui ficam neste celular e ajudam o Ramble a escrevê-los do jeito certo.</string>
     <string name="words_empty_snippets">Um trecho por voz transforma uma frase curta falada em um link, endereço ou modelo de texto exato.</string>
     <string name="words_heard_as">Soa como “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
@@ -262,11 +263,11 @@
         <item quantity="other">%1$d frases alteradas.</item>
     </plurals>
     <string name="dictionary_added_and_changed">Adicionadas: %1$d. Alteradas: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Este arquivo não é um dicionário do OpenRamble.</string>
-    <string name="dictionary_file_needs_newer">Este arquivo de dicionário requer uma versão mais recente do OpenRamble (formato %1$d).</string>
-    <string name="dictionary_not_a_link">Este não é um link de sincronização de dicionário do OpenRamble.</string>
+    <string name="dictionary_not_a_dictionary">Este arquivo não é um dicionário do Ramble.</string>
+    <string name="dictionary_file_needs_newer">Este arquivo de dicionário requer uma versão mais recente do Ramble (formato %1$d).</string>
+    <string name="dictionary_not_a_link">Este não é um link de sincronização de dicionário do Ramble.</string>
     <string name="dictionary_link_unreadable">Não foi possível ler o link de sincronização do dicionário.</string>
-    <string name="dictionary_link_needs_newer">Este link de dicionário requer uma versão mais recente do OpenRamble (formato %1$d).</string>
+    <string name="dictionary_link_needs_newer">Este link de dicionário requer uma versão mais recente do Ramble (formato %1$d).</string>
     <string name="dictionary_link_too_large">O link de sincronização do dicionário é grande demais.</string>
     <string name="dictionary_import_failed">Não foi possível importar o dicionário.</string>
     <string name="dictionary_export_failed">Não foi possível exportar o dicionário.</string>
@@ -274,7 +275,7 @@
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_snippets">Trechos</string>
     <string name="ime_recent">Recentes</string>
-    <string name="ime_tap_to_speak">Toque para falar sem internet</string>
+    <string name="ime_tap_to_speak">Toque e fale</string>
     <string name="ime_tap_download">Toque para baixar o modelo de fala</string>
     <string name="ime_tap_allow_mic">Toque para permitir o microfone</string>
     <string name="ime_listening">Ouvindo · %1$s</string>
@@ -282,28 +283,29 @@
     <string name="ime_undo">Desfazer</string>
     <string name="ime_space">Espaço</string>
     <string name="ime_return">Enter</string>
-    <string name="ime_backspace">Excluir</string>
-    <string name="ime_snippets_hint">Adicione trechos por voz no OpenRamble.</string>
+    <string name="ime_backspace">Retrocesso</string>
+    <string name="ime_snippets_hint">Adicione trechos por voz no Ramble.</string>
     <string name="ime_recent_hint">Os ditados recentes aparecem aqui. Toque em um para inseri-lo.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Ditar</string>
-    <string name="widget_label">Ditar com OpenRamble</string>
-    <string name="widget_description">Toque para ditar com privacidade neste celular.</string>
-    <string name="notification_channel_recording">Gravação de ditado</string>
-    <string name="notification_recording_title">Ouvindo neste celular</string>
-    <string name="notification_recording_text">Sua voz fica neste celular.</string>
+    <string name="widget_label">Ramble</string>
+    <string name="widget_description">Um toque para ditar, mesmo numa sala barulhenta.</string>
+    <string name="notification_channel_recording">A ouvir</string>
+    <string name="notification_recording_title">A ouvir</string>
+    <string name="notification_recording_text">Nada sai deste telemóvel.</string>
+    <string name="notification_recording_text_voice_lock">Voice Lock ativo. Nada sai deste telemóvel.</string>
 
-    <string name="notice_voice_lock_ignored">O Voice Lock ignorou outra voz.</string>
-    <string name="settings_voice_lock">Voice Lock — ouvir apenas minha voz</string>
-    <string name="settings_voice_lock_note">Aprende sua voz localmente após 12 segundos de ditado normal e ignora outras vozes durante pausas.</string>
-    <string name="settings_voice_lock_active">Ativo · armazenado apenas neste celular.</string>
-    <string name="settings_voice_lock_learning">Aprendendo sua voz: %1$d / 12 s</string>
-    <string name="settings_voice_lock_model_missing">O modelo local de locutor ainda não está instalado. O ditado permanece aberto até ficar pronto.</string>
-    <string name="settings_voice_lock_reset">Redefinir perfil de voz</string>
-    <string name="settings_voice_lock_reset_title">Esquecer sua voz?</string>
-    <string name="settings_voice_lock_reset_body">Exclui seu perfil de voz salvo neste telefone. O Voice Lock não filtrará outras vozes até você ensiná-lo novamente.</string>
+    <string name="notice_voice_lock_ignored">O Voice Lock deixou outra voz de fora.</string>
+    <string name="settings_voice_lock">Voice Lock</string>
+    <string name="settings_voice_lock_note">Segue a sua voz e deixa todos os outros de fora.</string>
+    <string name="settings_voice_lock_active">Ativo. O seu perfil de voz fica neste telemóvel.</string>
+    <string name="settings_voice_lock_learning">A aprender a sua voz: %1$d de 12 segundos.</string>
+    <string name="settings_voice_lock_model_missing">A preparar o Voice Lock…</string>
+    <string name="settings_voice_lock_reset">Eliminar perfil de voz</string>
+    <string name="settings_voice_lock_reset_title">Eliminar o seu perfil de voz?</string>
+    <string name="settings_voice_lock_reset_body">O Voice Lock desativa-se até voltar a ensinar a sua voz ao Ramble.</string>
     <string name="settings_block_screenshots">Bloquear capturas de tela</string>
-    <string name="settings_block_screenshots_note">Oculta o OpenRamble em capturas e gravações de tela.</string>
-    <string name="notice_discarded">Gravação descartada.</string>
+    <string name="settings_block_screenshots_note">Também mantém o Ramble fora da pré-visualização de apps recentes.</string>
+    <string name="notice_discarded">Descartado · Anular</string>
 </resources>

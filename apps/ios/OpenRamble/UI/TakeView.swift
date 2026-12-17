@@ -125,14 +125,14 @@ struct TakeView: View {
                 isPresented: $confirmsDiscardContinuation,
                 titleVisibility: .visible
             ) {
-                Button("Discard New Part") {
+                Button("Discard New Part", role: .destructive) {
                     dictation.discardPendingContinuation(take.id)
                 }
             } message: {
-                Text("Your earlier take and its recording stay untouched.")
+                Text("Your earlier dictation and its audio stay untouched.")
             }
             .userActivity(KeyboardBridge.handoffActivityType, isActive: take.hasWords) { activity in
-                activity.title = String(localized: "OpenRamble Take")
+                activity.title = String(localized: "Ramble dictation")
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
@@ -148,7 +148,7 @@ struct TakeView: View {
         if workingIntelligence {
             bannerRow {
                 SignView(sign: .writing, size: 16)
-                Text("Working on this iPhone")
+                Text("Working on this \(DeviceName.current)")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 0)
@@ -156,7 +156,7 @@ struct TakeView: View {
         } else if !continuing, !writingContinuation, take.pendingContinuation != nil {
             bannerRow {
                 SignView(sign: .needsYou, size: 16)
-                Text("New recording kept.")
+                Text("New part saved, not written yet.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
@@ -168,11 +168,11 @@ struct TakeView: View {
             }
         } else if let original = previousBeforeRewrite {
             bannerRow {
-                Text(lastTransformWasSpeakers ? "Speakers identified." : "Rewritten on this iPhone.")
+                Text(lastTransformWasSpeakers ? "Speakers identified." : "Reworded.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
-                Button("Original") {
+                Button("Show original") {
                     text = original
                     previousBeforeRewrite = nil
                     lastTransformWasSpeakers = false
@@ -276,7 +276,7 @@ struct TakeView: View {
                     }
                 }
                 .accessibilityLabel("Continue recording")
-                .accessibilityHint("Records more audio onto the end of this take.")
+                .accessibilityHint("Records more audio onto the end of this dictation.")
             }
         }
         ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -328,7 +328,7 @@ struct TakeView: View {
                                 }
                             }
                         } label: {
-                            Text("Rewrite")
+                            Text("Reword")
                         }
                         .disabled(workingIntelligence)
                         Button("Summarize") {
@@ -337,14 +337,14 @@ struct TakeView: View {
                         .disabled(workingIntelligence)
                     }
                     if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
-                        Button("Write Again") { confirmsWritingAgain = true }
+                        Button("Transcribe again") { confirmsWritingAgain = true }
                     }
                 }
                 // The recording and the take, each with its drawing.
                 Section {
                     if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
                         Button { Task { await runDiarization(audio: audio) } } label: {
-                            Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
+                            Label { Text("Identify speakers") } icon: { Image("ic-meeting") }
                         }
                         .disabled(workingIntelligence)
                     }
@@ -356,23 +356,23 @@ struct TakeView: View {
                 Label { Text("More") } icon: { Image("ic-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
-            .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take", role: .destructive) {
+            .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
                     player.stop()
                     dictation.delete(id)
                     dismiss()
                 }
             } message: {
                 Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
-                Text("Its words and its recording are removed from this iPhone.")
+                Text("The text and its audio are deleted from this \(DeviceName.current).")
             }
-            .confirmationDialog("Write this take again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
-                Button("Write Again") {
+            .confirmationDialog("Transcribe this dictation again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
+                Button("Transcribe again") {
                     player.stop()
                     Task { await dictation.writeAgain(id) }
                 }
             } message: {
-                Text("OpenRamble listens to the recording once more. The new words replace these, with any changes you made.")
+                Text("Ramble listens to the audio again. The new text replaces this one, including your edits.")
             }
         }
     }
@@ -447,7 +447,7 @@ struct TakeView: View {
                 status {
                     HStack(spacing: 8) {
                         SignView(sign: .needsYou, size: 20)
-                        Text("Couldn’t transcribe")
+                        Text("Couldn’t write this dictation")
                             .typeset(Bauspiel.Typography.heading)
                             .foregroundStyle(Bauspiel.Palette.ink)
                     }

@@ -58,11 +58,11 @@ struct SetupView: View {
                 VStack(spacing: 8) {
                     BrandMarkGlyph(size: 36)
                         .padding(.bottom, 12)
-                    Text("Say anything.")
+                    Text("One download to go")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Download once, then dictate offline.")
+                    Text("One \(DownloadPace.size(setup.totalDownloadByteCount)) download. No account.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)

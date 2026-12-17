@@ -205,7 +205,7 @@ final class DictationTests: XCTestCase {
         await rig.dictation.finish()
 
         let take = try XCTUnwrap(rig.store.takes.last)
-        XCTAssertEqual(take.state, .failed("The voice model is not open yet."))
+        XCTAssertEqual(take.state, .failed("The speech model is not open yet."))
         XCTAssertNotNil(rig.store.audioURL(for: take))
     }
 
@@ -317,7 +317,7 @@ final class DictationTests: XCTestCase {
         await rig.dictation.writeAgain(take.id)
 
         XCTAssertEqual(rig.store.take(take.id), take, "nothing the person had is lost")
-        XCTAssertEqual(rig.dictation.notice, .message("The take could not be written again. Its words are as they were."))
+        XCTAssertEqual(rig.dictation.notice, .message("The dictation could not be written again. Its words are as they were."))
     }
 
     // MARK: - Files, long imports, and sharing

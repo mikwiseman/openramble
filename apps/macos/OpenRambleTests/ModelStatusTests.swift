@@ -28,15 +28,15 @@ final class ModelStatusTests: XCTestCase {
     func testScenario001() {
         let status = status(.notInstalled)
 
-        XCTAssertEqual(status.title, "Model not installed")
+        XCTAssertEqual(status.title, "Speech model not installed")
         XCTAssertEqual(status.actions, [.install])
         // Both models with one button: 483 MB recognition + 103 MB prompt.
         // The size is said once, on the button that spends it; the sentence
         // beside it says where the download comes from and what is true after.
-        XCTAssertEqual(status.title(for: .install), "Download Model · 500 MB")
+        XCTAssertEqual(status.title(for: .install), "Download · 500 MB")
         XCTAssertEqual(
             status.detail,
-            "Downloaded once, from GitHub or Hugging Face. After that, recognition works without the network."
+            "Downloads once. After that it works without the internet."
         )
         XCTAssertNil(status.progress)
     }
@@ -44,12 +44,12 @@ final class ModelStatusTests: XCTestCase {
     func testScenario002() {
         let status = status(.downloading(receivedBytes: 120_000_000, totalBytes: 483_000_000))
 
-        XCTAssertEqual(status.title, "Downloading model")
+        XCTAssertEqual(status.title, "Downloading the speech model")
         XCTAssertEqual(status.progressLabel, "120 of 483 MB")
         XCTAssertEqual(status.progress ?? 0, 0.248, accuracy: 0.01)
         // The only action is to honestly stop the download and remove partial.
         XCTAssertEqual(status.actions, [.cancel])
-        XCTAssertEqual(status.announcement, "Downloading model")
+        XCTAssertEqual(status.announcement, "Downloading the speech model")
     }
 
     func testScenario003() {
@@ -70,7 +70,7 @@ final class ModelStatusTests: XCTestCase {
     func testScenario004() {
         let status = status(ready, place: .settings)
 
-        XCTAssertEqual(status.title, "Model ready")
+        XCTAssertEqual(status.title, "Speech model ready")
         XCTAssertEqual(status.tone, .success)
         XCTAssertEqual(status.actions, [.delete])
     }
@@ -96,22 +96,22 @@ final class ModelStatusTests: XCTestCase {
             isEngineReady: false,
             isPreparingEngine: true
         )
-        XCTAssertEqual(working.title, "Preparing the model")
+        XCTAssertEqual(working.title, "Preparing the speech model")
         XCTAssertEqual(working.tone, .neutral)
-        XCTAssertEqual(working.progressLabel, "Step 1 of 2 · Loading the recognizer · 7 s")
+        XCTAssertEqual(working.progressLabel, "Step 1 of 2 · Getting ready · 7 s")
         XCTAssertEqual(working.progress ?? -1, 0, accuracy: 0.001)
 
         // Nothing running: the card must not narrate work that does not exist.
         let resting = status(ready, engineReady: false)
-        XCTAssertEqual(resting.title, "Model ready")
+        XCTAssertEqual(resting.title, "Speech model ready")
         XCTAssertEqual(resting.tone, .success)
-        XCTAssertEqual(resting.detail?.contains("rests until your next dictation"), true)
+        XCTAssertEqual(resting.detail, "Ready. It loads when you next dictate.")
     }
 
     func testScenario007() {
         let status = status(.failed(.download("the server did not respond")))
 
-        XCTAssertEqual(status.title, "Model installation failed")
+        XCTAssertEqual(status.title, "Speech model installation failed")
         XCTAssertEqual(status.tone, .failure)
         XCTAssertEqual(status.actions, [.retry])
         XCTAssertEqual(status.detail, "Download failed: the server did not respond")
@@ -120,13 +120,13 @@ final class ModelStatusTests: XCTestCase {
     func testScenario008() {
         let status = status(.repairRequired("checksum mismatch"))
 
-        XCTAssertEqual(status.title, "Model needs repair")
+        XCTAssertEqual(status.title, "Speech model needs repair")
         XCTAssertEqual(status.actions, [.repair])
-        XCTAssertEqual(status.title(for: .repair), "Redownload Model · 500 MB")
+        XCTAssertEqual(status.title(for: .repair), "Download again · 500 MB")
         // Addition after update only names the remainder, not the full amount.
         XCTAssertEqual(
             ModelStatus.Action.repair.title(downloadMegabytes: 103),
-            "Redownload Model · 103 MB"
+            "Download again · 103 MB"
         )
         XCTAssertEqual(status.detail?.contains("damaged"), true)
     }
@@ -134,7 +134,7 @@ final class ModelStatusTests: XCTestCase {
     func testScenario009() {
         let status = status(.deleting)
 
-        XCTAssertEqual(status.title, "Deleting model")
+        XCTAssertEqual(status.title, "Deleting speech model")
         XCTAssertEqual(status.actions, [])
         XCTAssertNil(status.progress)
     }
@@ -229,11 +229,11 @@ final class ModelStatusTests: XCTestCase {
 
         XCTAssertEqual(
             onboarding.detail,
-            "After that, OpenRamble works without the internet."
+            "After that, Ramble works without the internet."
         )
         XCTAssertEqual(
             settings.detail,
-            "You can keep working. The download won't be interrupted."
+            "You can keep working. The download won’t be interrupted."
         )
     }
 }

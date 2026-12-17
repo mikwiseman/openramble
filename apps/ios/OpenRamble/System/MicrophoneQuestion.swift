@@ -61,7 +61,9 @@ struct MicrophoneQuestion: Equatable, Sendable {
         return nil
     }
 
-    private static let appName = "OpenRamble"
+    private static let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+        ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
+        ?? "Ramble"
 
     /// Read once: a running app does not see the iPhone change its language.
     private static let fromThisPhone: MicrophoneQuestion? = {

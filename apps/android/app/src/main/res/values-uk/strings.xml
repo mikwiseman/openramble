@@ -18,19 +18,19 @@
     <string name="action_play">Відтворити</string>
     <string name="action_pause">Пауза</string>
     <string name="action_stop">Зупинити</string>
-    <string name="action_allow">Дозволити</string>
+    <string name="action_allow">Відкрити налаштування</string>
     <string name="action_discard">Відкинути</string>
-    <string name="record_start">Почати запис</string>
-    <string name="record_stop">Зупинити запис</string>
+    <string name="record_start">Диктувати</string>
+    <string name="record_stop">Завершити</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Скажіть будь-що.</string>
-    <string name="home_empty_note">Натисніть кнопку запису і диктуйте. Усе лишається на цьому телефоні.</string>
+    <string name="home_empty_title">Натисніть і говоріть.</string>
+    <string name="home_empty_note">Натисніть на крапку і говоріть. Текст і звук залишаються на цьому телефоні.</string>
     <string name="home_search_placeholder">Пошук диктувань</string>
     <string name="home_close_search">Закрити пошук</string>
     <string name="home_no_matches">Нічого не знайдено.</string>
-    <string name="home_menu_open_file">Відкрити аудіофайл</string>
-    <string name="guide_title">Як це працює</string>
+    <string name="home_menu_open_file">Додати аудіо чи відео</string>
+    <string name="guide_title">Як працює Ramble</string>
     <string name="settings_title">Налаштування</string>
     <string name="day_today">Сьогодні</string>
     <string name="day_yesterday">Учора</string>
@@ -41,15 +41,15 @@
     <string name="state_writing">Записую</string>
     <string name="state_writing_progress">Записую · %1$d%%</string>
     <string name="state_writing_now">Записую…</string>
-    <string name="state_kept">Збережено</string>
+    <string name="state_kept">Готово</string>
     <string name="state_nothing_heard">Нічого не чути</string>
-    <string name="state_not_written">Не записано</string>
+    <string name="state_not_written">Не вдалося записати цю диктовку</string>
     <string name="failure_not_written">Не вдалося записати слова.</string>
     <string name="failure_interrupted">Записування тексту перервано.</string>
     <string name="failure_recording_missing">Запис не знайдено.</string>
     <string name="failure_file_no_sound">У цьому файлі немає звуку.</string>
     <string name="failure_file_not_on_phone">Відкрити можна лише файли, що зберігаються на цьому телефоні.</string>
-    <string name="failure_file_unreadable">Не вдалося відкрити цей файл в OpenRamble.</string>
+    <string name="failure_file_unreadable">Не вдалося відкрити цей файл в Ramble.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Мікрофон вимкнено</string>
@@ -79,7 +79,7 @@
     <string name="take_deleted">Видалено</string>
     <string name="take_tap_word_hint">Натисніть слово, щоб його почути.</string>
     <string name="take_nothing_heard">Нічого не чути.</string>
-    <string name="take_write_again">Розпізнати знову</string>
+    <string name="take_write_again">Розшифрувати знову</string>
     <string name="take_share_audio">Поділитися аудіо</string>
     <string name="take_share_text">Поділитися текстом</string>
     <string name="take_delete_title">Видалити це диктування?</string>
@@ -87,15 +87,15 @@
 
     <!-- ===== Settings ===== -->
     <string name="settings_section_keyboard">Голосова клавіатура</string>
-    <string name="settings_keyboard_name">Клавіатура OpenRamble Voice</string>
+    <string name="settings_keyboard_name">Клавіатура Ramble</string>
     <string name="settings_keyboard_on">Увімкнено. Перемкніть клавіатуру в будь-якому додатку й диктуйте без інтернету.</string>
     <string name="settings_keyboard_off">Увімкніть її в налаштуваннях клавіатури Android, щоб диктувати в будь-якому додатку.</string>
     <string name="settings_switch_keyboard">Змінити клавіатуру</string>
-    <string name="words_title">Ваші слова</string>
-    <string name="settings_words_row">Словник і голосові заготовки</string>
+    <string name="words_title">Словник</string>
+    <string name="settings_words_row">Слова та сніпети</string>
     <string name="settings_section_dictation">Диктування</string>
-    <string name="settings_auto_copy">Копіювати після зупинки</string>
-    <string name="settings_auto_copy_note">Приватно копіює кожне диктування, щоб його можна було вставити будь-де.</string>
+    <string name="settings_auto_copy">Копіювати кожну диктовку</string>
+    <string name="settings_auto_copy_note">Копіює диктовку, щойно вона готова. Буфер обміну залишається на цьому телефоні.</string>
     <string name="settings_paragraphs">Абзаци й списки голосом</string>
     <string name="settings_paragraphs_note">Довга пауза після речення починає новий абзац. Англійською чи російською можна також сказати «new paragraph» або «bullet point» (російською: «новый абзац» або «новый пункт»).</string>
     <string name="settings_corrections">Усні виправлення</string>
@@ -104,9 +104,8 @@
     <string name="settings_starter_note">Для російського мовлення: пише слова розробників, як-от pull request і deploy, так, як їх пишуть англійською.</string>
     <string name="settings_section_model">Модель мовлення</string>
     <string name="model_name_and_size">%1$s · %2$d МБ</string>
-    <string name="settings_engine_line">Рушій: %1$s · працює без інтернету</string>
-    <string name="settings_engine_default">процесор цього телефону</string>
-    <string name="settings_remove_model">Вилучити модель</string>
+    <string name="settings_model_offline">Працює без інтернету.</string>
+    <string name="settings_remove_model">Видалити мовленнєву модель…</string>
     <string name="settings_section_history">Історія</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">На цьому телефоні збережено %1$d диктування</item>
@@ -120,40 +119,42 @@
     <string name="settings_clear_body">Усі збережені слова й записи буде назавжди видалено з цього телефону.</string>
     <string name="settings_remove_model_title">Вилучити модель мовлення?</string>
     <string name="settings_remove_model_body">Буде звільнено %1$d МБ. Модель можна викачати знову будь-коли.</string>
-    <string name="settings_section_language">Мова інтерфейсу</string>
+    <string name="settings_section_language">Мова застосунку</string>
     <string name="language_note">Це мова самого додатка. Мову, якою ви диктуєте, вона не змінює.</string>
     <string name="settings_section_about">Приватність і про додаток</string>
-    <string name="settings_walkthrough">Показати знайомство ще раз</string>
+    <string name="settings_walkthrough">Показати привітання знову…</string>
     <string name="settings_privacy_policy">Політика конфіденційності</string>
     <string name="settings_licences">Ліцензії відкритого коду</string>
     <string name="licences_title">Ліцензії</string>
 
     <!-- ===== How it works ===== -->
+    <string name="guide_noisy_title">Шумні місця</string>
+    <string name="guide_noisy_body">Voice Lock запам’ятовує ваш голос приблизно за 15 секунд. Після цього він записує ваші слова й відсікає розмови навколо. Коли інший голос відфільтровано, з’являється коротка примітка.</string>
     <string name="guide_on_phone_title">Усе відбувається на цьому телефоні</string>
-    <string name="guide_on_phone_body">OpenRamble розпізнає мовлення власним рушієм на процесорі цього телефону, з моделлю %1$s. Після одноразового викачування моделі (%2$d МБ) диктування працює навіть у режимі польоту.</string>
+    <string name="guide_on_phone_body">Ramble перетворює мовлення на текст на цьому телефоні. Після одноразового завантаження він працює навіть у режимі польоту.</string>
     <string name="guide_keyboard_title">Голосова клавіатура в будь-якому додатку</string>
-    <string name="guide_keyboard_body">Увімкніть OpenRamble Voice у налаштуваннях клавіатури Android. Перемикайтеся на неї щоразу, коли хочете диктувати просто в Telegram, WhatsApp, Slack, Gmail чи нотатки.</string>
-    <string name="guide_clean_title">Clean Verbatim і команди</string>
+    <string name="guide_keyboard_body">Увімкніть Ramble у налаштуваннях клавіатури Android. Перемикайтеся на неї щоразу, коли хочете диктувати просто в Telegram, WhatsApp, Slack, Gmail чи нотатки.</string>
+    <string name="guide_clean_title">Без слів-паразитів, із командами</string>
     <string name="guide_clean_body">Коли ви говорите англійською чи російською, слова-паразити й повтори прибираються, а сам текст не переписується. Скажіть «scratch that», щоб скасувати попереднє речення, «new paragraph», щоб почати абзац, або «bullet point», щоб почати пункт списку. Російською скажіть «отмени последнее», «новый абзац» або «новый пункт». Довга пауза після речення починає новий абзац будь-якою мовою.</string>
     <string name="guide_words_title">Натисніть слово, щоб його почути</string>
     <string name="guide_words_body">Кожне диктування зберігає свій запис на цьому телефоні, доки ви його не видалите. Відкрийте диктування й натисніть будь-яке слово, щоб почути запис із цього моменту.</string>
     <string name="guide_share_title">Голосові повідомлення в текст</string>
-    <string name="guide_share_body">Поділіться голосовим повідомленням або відео з Telegram, WhatsApp чи «Файлів», вибравши OpenRamble, і його слова буде записано на цьому телефоні без інтернету.</string>
-    <string name="guide_sync_title">Ваші слова й синхронізація з Mac</string>
-    <string name="guide_sync_body">Навчіть OpenRamble імен, назв продуктів і голосових заготовок у розділі «Налаштування» → «Ваші слова». Імпортуйте чи експортуйте той самий файл JSON або посилання openramble://, що й OpenRamble на Mac та iPhone. Ніщо не проходить через хмару.</string>
+    <string name="guide_share_body">Поділіться голосовим повідомленням або відео з Telegram, WhatsApp чи «Файлів», вибравши Ramble, і його слова буде записано на цьому телефоні без інтернету.</string>
+    <string name="guide_sync_title">Словник і синхронізація</string>
+    <string name="guide_sync_body">Додайте імена, терміни та сніпети в Налаштуваннях у розділі Словник. Цей самий файл працює на Mac та iPhone.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="onboarding_skip">Пропустити</string>
     <string name="action_continue">Продовжити</string>
     <string name="action_open_settings">Відкрити налаштування</string>
     <string name="first_run_step">Крок %1$d з %2$d</string>
-    <string name="first_run_motto">Натисніть, говоріть, натисніть</string>
-    <string name="first_run_subtitle">Говоріть, а не друкуйте, у будь-якому додатку на телефоні.</string>
+    <string name="first_run_motto">Думайте вголос навіть у шумній кімнаті.</string>
+    <string name="first_run_subtitle">Ramble записує те, що ви кажете, і відсікає всіх інших. Ваш голос ніколи не залишає цей телефон.</string>
     <string name="first_run_you_say">Ви кажете</string>
     <string name="first_run_it_types">У тексті</string>
     <string name="first_run_privacy">Ваші записи залишаються на цьому телефоні.</string>
     <string name="first_run_get_started">Почати</string>
-    <string name="first_run_download_note">Завантажте модель розпізнавання один раз, щоб диктувати без інтернету.</string>
+    <string name="first_run_download_note">Одне завантаження %1$d МБ. Без акаунта.</string>
     <string name="demo_spoken_clean">Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.</string>
     <string name="demo_typed_clean">Let’s meet Wednesday.</string>
     <string name="demo_suggestion_clean">“Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.”</string>
@@ -165,23 +166,23 @@
     <string name="first_run_task_microphone">Мікрофон</string>
     <string name="first_run_task_notifications">Сповіщення</string>
     <string name="first_run_mic_title">Спершу мікрофон</string>
-    <string name="first_run_mic_why">OpenRamble слухає лише між двома натисканнями кнопки запису.</string>
+    <string name="first_run_mic_why">Ramble слухає лише між двома натисканнями кнопки запису.</string>
     <string name="first_run_android_asks">Коли Android запитає дозвіл, виберіть «%1$s».</string>
-    <string name="first_run_mic_question">Дозволити додатку OpenRamble записувати аудіо?</string>
+    <string name="first_run_mic_question">Дозволити додатку Ramble записувати аудіо?</string>
     <string name="first_run_mic_while_using">Коли додаток використовується</string>
     <string name="first_run_mic_only_once">Лише цього разу</string>
     <string name="first_run_mic_deny">Відхилити</string>
     <string name="first_run_android_allow">Дозволити</string>
     <string name="first_run_dont_allow">Не дозволяти</string>
     <string name="first_run_mic_off_title">Увімкніть мікрофон</string>
-    <string name="first_run_mic_off_body">В Android мікрофон для OpenRamble вимкнено. Увімкніть його в налаштуваннях і поверніться.</string>
+    <string name="first_run_mic_off_body">В Android мікрофон для Ramble вимкнено. Увімкніть його в налаштуваннях і поверніться.</string>
     <string name="first_run_mic_off_where">У налаштуваннях натисніть «Дозволи», потім «Мікрофон» і дозвольте доступ.</string>
     <string name="first_run_notifications_title">Потім сповіщення</string>
-    <string name="first_run_notifications_why">Поки OpenRamble слухає, сповіщення показує це й дає змогу зупинити диктування з будь-якого додатка.</string>
-    <string name="first_run_notifications_question">Дозволити додатку OpenRamble надсилати вам сповіщення?</string>
+    <string name="first_run_notifications_why">Поки Ramble слухає, сповіщення показує це й дає змогу зупинити диктування з будь-якого додатка.</string>
+    <string name="first_run_notifications_question">Дозволити додатку Ramble надсилати вам сповіщення?</string>
     <string name="first_run_notifications_privacy">Сповіщення ніколи не показує ваших слів.</string>
-    <string name="first_run_model_title">Майже готово</string>
-    <string name="first_run_model_needed">Щоб розуміти вас, OpenRamble потрібна модель мовлення. Вона викачується один раз, а далі працює без інтернету.</string>
+    <string name="first_run_model_title">Завантаження мовленнєвої моделі</string>
+    <string name="first_run_model_needed">Одне завантаження %1$d МБ. Без акаунта.</string>
     <string name="first_run_model_line">Модель мовлення: %1$d з %2$d МБ</string>
     <string name="first_run_setup_done_title">Усе налаштовано</string>
     <string name="first_run_setup_done_body">Далі: ваше перше диктування.</string>
@@ -189,18 +190,18 @@
     <string name="first_run_reason_downloading">Модель мовлення ще викачується.</string>
     <string name="first_run_reason_checking">Викачані файли перевіряються.</string>
     <string name="first_run_reason_try">Спершу скажіть кілька слів або натисніть «Пропустити».</string>
-    <string name="first_run_try_title">Тепер скажіть щось</string>
-    <string name="first_run_try_gesture">Натисніть кнопку запису, говоріть, а потім натисніть її ще раз.</string>
+    <string name="first_run_try_title">Спробуйте.</string>
+    <string name="first_run_try_gesture">Натисніть на крапку і говоріть. Натисніть її ще раз, коли закінчите.</string>
     <string name="first_run_try_saying">Спробуйте сказати</string>
     <string name="first_run_try_works">Диктування працює</string>
     <string name="first_run_keyboard_title">Диктуйте в будь-якому додатку</string>
-    <string name="first_run_keyboard_why">Увімкніть клавіатуру OpenRamble Voice, і кнопка запису буде скрізь, де ви друкуєте.</string>
+    <string name="first_run_keyboard_why">Додайте клавіатуру Ramble, щоб диктувати всюди, де ви друкуєте.</string>
     <string name="first_run_keyboard_step_open">Натисніть кнопку нижче. Відкриється список клавіатур Android.</string>
-    <string name="first_run_keyboard_step_turn_on">Увімкніть OpenRamble Voice.</string>
-    <string name="first_run_keyboard_step_warning">Android попередить, що клавіатури можуть читати введений текст. OpenRamble розпізнає мовлення на цьому телефоні.</string>
+    <string name="first_run_keyboard_step_turn_on">Увімкніть Ramble.</string>
+    <string name="first_run_keyboard_step_warning">Android попередить про сторонні клавіатури. Ramble друкує лише те, що ви диктуєте, на цьому телефоні.</string>
     <string name="first_run_keyboard_step_back">Потім поверніться сюди.</string>
     <string name="first_run_keyboard_pick_title">Тепер виберіть її</string>
-    <string name="first_run_keyboard_pick_body">Натисніть «%1$s», виберіть OpenRamble Voice і спробуйте тут.</string>
+    <string name="first_run_keyboard_pick_body">Натисніть «%1$s», виберіть Ramble і спробуйте тут.</string>
     <string name="first_run_keyboard_field">Диктуйте сюди з клавіатури</string>
     <string name="first_run_keyboard_ready_title">Клавіатура готова</string>
     <string name="first_run_keyboard_ready_body">Щоб повернутися до звичайної клавіатури, натисніть клавішу з глобусом.</string>
@@ -210,22 +211,22 @@
     <string name="first_run_tour_clean_detail">“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.</string>
     <string name="first_run_tour_plain_title">Розділові знаки самі</string>
     <string name="first_run_tour_plain_detail">Просто говоріть. Розділові знаки й великі літери з’являються самі, а слова залишаються вашими.</string>
-    <string name="first_run_tour_keyboard_detail">Перемикайтеся на неї в будь-якому додатку. Над кнопкою запису чекають останні диктування й заготовки.</string>
+    <string name="first_run_tour_keyboard_detail">Перемикайтеся на неї в будь-якому застосунку. Ваші сніпети завжди під рукою.</string>
     <string name="first_run_tour_tile_title">Плитка у швидких налаштуваннях</string>
     <string name="first_run_tour_tile_detail">Додайте плитку «%1$s» у швидкі налаштування й починайте диктувати з будь-якого екрана.</string>
     <string name="first_run_tour_widget_title">На головному екрані</string>
     <string name="first_run_tour_widget_detail">Додайте віджет «%1$s» на головний екран. Одне натискання, і ви вже говорите.</string>
     <string name="first_run_tour_files_title">Перетворіть файли на текст</string>
-    <string name="first_run_tour_files_detail">Поділіться з OpenRamble голосовим повідомленням чи відео з будь-якого додатка, і слова буде записано.</string>
+    <string name="first_run_tour_files_detail">Поділіться з Ramble голосовим повідомленням чи відео з будь-якого додатка, і слова буде записано.</string>
     <string name="first_run_tour_history_title">Знайдіть сказане</string>
     <string name="first_run_tour_history_detail">Усі диктування лишаються на цьому телефоні. Шукайте в них і натисніть слово, щоб почути цей момент.</string>
     <string name="first_run_tour_words_title">Навчіть своїх слів</string>
-    <string name="first_run_tour_words_detail">Додайте імена й терміни, щоб вони писалися правильно, і короткі фрази, які перетворюються на готовий текст. Вони в Налаштуваннях, у розділі «Ваші слова».</string>
+    <string name="first_run_tour_words_detail">Додайте імена й терміни, щоб вони писалися правильно.</string>
     <string name="first_run_tour_words_example">«моя пошта»</string>
-    <string name="first_run_tour_languages_title">25 мов</string>
-    <string name="first_run_tour_languages_detail">Говоріть будь-якою з них. OpenRamble сам розуміє, яка це мова.</string>
+    <string name="first_run_tour_languages_title">Багато мов</string>
+    <string name="first_run_tour_languages_detail">Говоріть будь-якою з них. Ramble сам розуміє, яка це мова.</string>
     <string name="first_run_ready_title">Усе готово</string>
-    <string name="first_run_ready_body">Натисніть кнопку запису і говоріть тут або на клавіатурі OpenRamble Voice у будь-якому додатку.</string>
+    <string name="first_run_ready_body">Натисніть кнопку запису і говоріть тут або на клавіатурі Ramble у будь-якому додатку.</string>
     <string name="first_run_signs">Чотири знаки, чотири значення</string>
     <string name="first_run_sign_listening">Слухаю</string>
     <string name="first_run_sign_listening_meaning">Чує вас.</string>
@@ -238,7 +239,7 @@
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Слова (%1$d)</string>
     <string name="words_tab_snippets">Заготовки (%1$d)</string>
-    <string name="words_written_placeholder">Як писати (напр., OpenRamble)</string>
+    <string name="words_written_placeholder">Писати так (напр. Kubernetes)</string>
     <string name="words_spoken_placeholder">Звучить як (необов’язково)</string>
     <string name="words_add_word">Додати слово</string>
     <string name="words_trigger_placeholder">Фраза (напр., мій календар)</string>
@@ -249,7 +250,7 @@
     <string name="words_export">Експортувати</string>
     <string name="words_copy_link">Копіювати посилання</string>
     <string name="words_link_copied">Посилання для синхронізації скопійовано.</string>
-    <string name="words_empty_words">Імена, абревіатури й терміни проєктів, які ви тут додасте, лишаються на цьому телефоні й допомагають OpenRamble писати їх правильно.</string>
+    <string name="words_empty_words">Імена, абревіатури й терміни проєктів, які ви тут додасте, лишаються на цьому телефоні й допомагають Ramble писати їх правильно.</string>
     <string name="words_empty_snippets">Голосова заготовка перетворює коротку сказану фразу на точне посилання, адресу чи шаблон.</string>
     <string name="words_heard_as">Звучить як «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
@@ -270,11 +271,11 @@
         <item quantity="other">Змінено %1$d фрази.</item>
     </plurals>
     <string name="dictionary_added_and_changed">Додано: %1$d. Змінено: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Це не файл словника OpenRamble.</string>
-    <string name="dictionary_file_needs_newer">Для цього файлу словника потрібна новіша версія OpenRamble (формат %1$d).</string>
-    <string name="dictionary_not_a_link">Це не посилання для синхронізації словника OpenRamble.</string>
+    <string name="dictionary_not_a_dictionary">Це не файл словника Ramble.</string>
+    <string name="dictionary_file_needs_newer">Для цього файлу словника потрібна новіша версія Ramble (формат %1$d).</string>
+    <string name="dictionary_not_a_link">Це не посилання для синхронізації словника Ramble.</string>
     <string name="dictionary_link_unreadable">Не вдалося прочитати посилання для синхронізації словника.</string>
-    <string name="dictionary_link_needs_newer">Для цього посилання потрібна новіша версія OpenRamble (формат %1$d).</string>
+    <string name="dictionary_link_needs_newer">Для цього посилання потрібна новіша версія Ramble (формат %1$d).</string>
     <string name="dictionary_link_too_large">Посилання для синхронізації словника задовге.</string>
     <string name="dictionary_import_failed">Не вдалося імпортувати словник.</string>
     <string name="dictionary_export_failed">Не вдалося експортувати словник.</string>
@@ -282,7 +283,7 @@
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_snippets">Заготовки</string>
     <string name="ime_recent">Недавні</string>
-    <string name="ime_tap_to_speak">Натисніть і говоріть без інтернету</string>
+    <string name="ime_tap_to_speak">Натисніть і говоріть</string>
     <string name="ime_tap_download">Натисніть, щоб викачати модель</string>
     <string name="ime_tap_allow_mic">Натисніть, щоб дозволити мікрофон</string>
     <string name="ime_listening">Слухаю · %1$s</string>
@@ -290,28 +291,29 @@
     <string name="ime_undo">Відмінити</string>
     <string name="ime_space">Пробіл</string>
     <string name="ime_return">Ввід</string>
-    <string name="ime_backspace">Видалити</string>
-    <string name="ime_snippets_hint">Додайте голосові заготовки в OpenRamble.</string>
+    <string name="ime_backspace">Backspace</string>
+    <string name="ime_snippets_hint">Додайте голосові заготовки в Ramble.</string>
     <string name="ime_recent_hint">Тут з’являться останні диктування. Натисніть одне, щоб вставити.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Диктувати</string>
-    <string name="widget_label">OpenRamble: диктування</string>
-    <string name="widget_description">Натисніть, щоб диктувати. Усе лишається на цьому телефоні.</string>
-    <string name="notification_channel_recording">Запис диктування</string>
-    <string name="notification_recording_title">Слухаю на цьому телефоні</string>
-    <string name="notification_recording_text">Ваш голос лишається на цьому телефоні.</string>
+    <string name="widget_label">Ramble</string>
+    <string name="widget_description">Одне натискання для диктовки, навіть у шумній кімнаті.</string>
+    <string name="notification_channel_recording">Прослуховування</string>
+    <string name="notification_recording_title">Слухаю</string>
+    <string name="notification_recording_text">Нічого не залишає цей телефон.</string>
+    <string name="notification_recording_text_voice_lock">Voice Lock увімкнено. Нічого не залишає цей телефон.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock проігнорував чужий голос.</string>
-    <string name="settings_voice_lock">Voice Lock — чути лише мій голос</string>
-    <string name="settings_voice_lock_note">Локально запам’ятовує ваш голос за 12 секунд звичайного диктування та ігнорує чужі голоси під час пауз.</string>
-    <string name="settings_voice_lock_active">Активно · зберігається лише на цьому телефоні.</string>
-    <string name="settings_voice_lock_learning">Вивчення голосу: %1$d / 12 с</string>
-    <string name="settings_voice_lock_model_missing">Локальну модель голосу ще не встановлено. Диктування залишається відкритим, доки вона не готова.</string>
-    <string name="settings_voice_lock_reset">Скинути голосовий профіль</string>
-    <string name="settings_voice_lock_reset_title">Забути ваш голос?</string>
-    <string name="settings_voice_lock_reset_body">Видалить збережений голосовий профіль на цьому телефоні. Voice Lock не фільтруватиме інші голоси, доки ви не навчите його знову.</string>
+    <string name="notice_voice_lock_ignored">Voice Lock пропустив інший голос.</string>
+    <string name="settings_voice_lock">Voice Lock</string>
+    <string name="settings_voice_lock_note">Стежить за вашим голосом і відсікає всіх інших.</string>
+    <string name="settings_voice_lock_active">Увімкнено. Голосовий профіль зберігається лише на цьому телефоні.</string>
+    <string name="settings_voice_lock_learning">Вивчаю ваш голос: %1$d із 12 секунд.</string>
+    <string name="settings_voice_lock_model_missing">Підготовка Voice Lock…</string>
+    <string name="settings_voice_lock_reset">Видалити голосовий профіль</string>
+    <string name="settings_voice_lock_reset_title">Видалити ваш голосовий профіль?</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock вимкнеться, доки ви знову не навчите Ramble свого голосу.</string>
     <string name="settings_block_screenshots">Блокувати знімки екрана</string>
-    <string name="settings_block_screenshots_note">Приховує OpenRamble на знімках і записах екрана.</string>
-    <string name="notice_discarded">Запис видалено.</string>
+    <string name="settings_block_screenshots_note">Також приховує Ramble з попереднього перегляду недавніх застосунків.</string>
+    <string name="notice_discarded">Видалено · Повернути</string>
 </resources>

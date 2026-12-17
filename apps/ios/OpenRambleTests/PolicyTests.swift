@@ -261,7 +261,7 @@ final class IOSOnboardingTests: XCTestCase {
         XCTAssertNotNil(IOSOnboardingGate.blockReason(step: .tour, conditions: Conditions(isRecording: true)))
         XCTAssertEqual(
             IOSOnboardingGate.blockReason(step: .setup, conditions: Conditions(microphone: .granted, model: .downloading)),
-            "The voice model is still downloading."
+            "The speech model is still downloading."
         )
         XCTAssertNil(IOSOnboardingGate.blockReason(step: .setup, conditions: Conditions(microphone: .granted, model: .failed)))
         XCTAssertNotNil(IOSOnboardingGate.blockReason(step: .tryIt, conditions: ready))
@@ -298,7 +298,7 @@ final class IOSOnboardingTests: XCTestCase {
 
     /// The first button starts the download and says what it costs.
     func testWelcomeStartsTheDownloadAndSaysItsSize() {
-        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "1.2 GB"), "Download · 1.2 GB")
+        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "1.2 GB"), "Get started")
         XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "1.2 GB"), "Get started")
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .absent))
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .failed))

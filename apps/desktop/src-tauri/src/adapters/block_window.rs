@@ -77,7 +77,7 @@ pub fn origin(work: WorkArea, width: u32, height: u32, anchor: Anchor) -> (i32, 
 pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
     let builder =
         tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App("take.html".into()))
-            .title("OpenRamble");
+            .title("Ramble");
     let _window = builder
         .decorations(false)
         .transparent(true)

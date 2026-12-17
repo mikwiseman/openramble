@@ -243,7 +243,7 @@ struct IOSOnboardingFlowView: View {
     }
 
     private var footnote: String? {
-        blockReason ?? step.costNote(model: modelProgress)
+        blockReason ?? step.costNote(model: modelProgress, downloadSize: downloadSize)
     }
 
     @ViewBuilder private var stepContent: some View {
@@ -263,7 +263,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 BrandMarkGlyph(size: 22)
-                Text(verbatim: "OpenRamble")
+                Text(verbatim: "Ramble")
                     .typeset(Bauspiel.Typography.heading)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .lineLimit(1)
@@ -273,7 +273,7 @@ struct IOSOnboardingFlowView: View {
 
             Spacer(minLength: 24)
 
-            Text("Tap, speak, tap again")
+            Text("Think out loud in a loud room.")
                 .typeset(Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
@@ -281,7 +281,7 @@ struct IOSOnboardingFlowView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Turn your voice into text.")
+            Text("Ramble types what you say and leaves out everyone else. Your voice never leaves this \(DeviceName.current).")
                 .typeset(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -293,7 +293,7 @@ struct IOSOnboardingFlowView: View {
 
             Spacer(minLength: 24)
 
-            promise(text: String(localized: "Your recordings stay on this iPhone."))
+            promise(text: String(localized: "Your voice never leaves this \(DeviceName.current)."))
         }
     }
 
@@ -354,9 +354,9 @@ struct IOSOnboardingFlowView: View {
     private var modelLine: String? {
         switch setup.phase {
         case let .downloading(received, total):
-            return String(localized: "Voice model · \(DownloadPace.sizes(received: received, total: total))")
+            return String(localized: "Speech model · \(DownloadPace.sizes(received: received, total: total))")
         case .verifying:
-            return String(localized: "Voice model · \(String(localized: "Getting ready"))")
+            return String(localized: "Speech model · \(String(localized: "Getting ready"))")
         default:
             return nil
         }
@@ -367,7 +367,7 @@ struct IOSOnboardingFlowView: View {
             if microphone == .denied {
                 StepHeader(
                     title: "Turn the microphone on",
-                    subtitle: "iOS has the microphone turned off for OpenRamble. Turn it on in Settings, then come back."
+                    subtitle: "The microphone is off for Ramble."
                 )
                 SettingsSwitchPicture(
                     rows: [String(localized: "Microphone")],
@@ -378,18 +378,12 @@ struct IOSOnboardingFlowView: View {
                 let question = MicrophoneQuestion.current()
                 StepHeader(
                     title: "First, your microphone",
-                    subtitle: "OpenRamble listens only while you record."
+                    subtitle: "Ramble listens only while you dictate."
                 )
                 MicrophoneAlertPicture(question: question, message: Self.microphonePurpose)
                     .padding(.top, 24)
-                Text("iOS will ask once. Choose “\(question.allow)”.")
-                    .typeset(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
             }
-            promise(tool: "ic-microphone", text: String(localized: "Your recordings stay on this iPhone."))
+            promise(tool: "ic-microphone", text: String(localized: "Your voice never leaves this \(DeviceName.current)."))
                 .padding(.top, 18)
             Spacer(minLength: 0)
         }
@@ -405,10 +399,10 @@ struct IOSOnboardingFlowView: View {
     private var voiceTask: some View {
         VStack(spacing: 0) {
             StepHeader(
-                title: "Almost there",
+                title: "Almost ready",
                 subtitle: modelProgress == .downloading || modelProgress == .verifying
-                    ? "The voice model is finishing its download. This happens once."
-                    : "Download once, then dictate offline."
+                    ? "Preparing the speech model for this \(DeviceName.current). This happens once."
+                    : "One \(downloadSize) download. No account."
             )
             modelStatus
                 .padding(.top, 28)
@@ -473,7 +467,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             SignView(sign: .done, size: 40)
                 .padding(.bottom, 18)
-            StepHeader(title: "Everything is set", subtitle: "Next: your first take.")
+            StepHeader(title: "Speech model ready", subtitle: "Next: your first dictation.")
         }
     }
 
@@ -481,7 +475,7 @@ struct IOSOnboardingFlowView: View {
 
     private var tryIt: some View {
         VStack(spacing: 16) {
-            StepHeader(title: "Now say something", subtitle: "Tap Record to start. Tap Stop to finish.")
+            StepHeader(title: "Try it.", subtitle: "Tap the dot and talk. Tap it again when you are done.")
 
             VStack(alignment: .leading, spacing: 8) {
                 trialState
@@ -526,12 +520,12 @@ struct IOSOnboardingFlowView: View {
             } else if trialSucceeded {
                 SignView(sign: .done, size: 16)
                     .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                stateWord("It works")
+                stateWord("Done")
             } else if activeTrialTake?.state == .silent {
                 stateWord("No speech detected", grey: true)
             } else if case .some(.failed) = activeTrialTake?.state {
                 SignView(sign: .needsYou, size: 16)
-                stateWord("Couldn’t transcribe")
+                stateWord("Couldn’t write this dictation")
             } else {
                 stateWord("Try saying", grey: true)
             }
@@ -589,7 +583,7 @@ struct IOSOnboardingFlowView: View {
                     .padding(.bottom, 18)
                 StepHeader(
                     title: "The keyboard is ready",
-                    subtitle: "In any app, touch and hold 🌐 and choose OpenRamble. Then tap Speak and talk."
+                    subtitle: "In any app, touch and hold the globe key and choose Ramble."
                 )
                 if visitedKeyboardSettings {
                     keyboardTrialField
@@ -600,27 +594,27 @@ struct IOSOnboardingFlowView: View {
         } else {
             VStack(spacing: 0) {
                 StepHeader(
-                    title: "Set up the keyboard",
-                    subtitle: "Dictate in Messages, Mail and Notes."
+                    title: "Use Ramble in every app",
+                    subtitle: "Add the Ramble keyboard to dictate wherever you type."
                 )
                 if visitedKeyboardSettings {
                     keyboardTrialField
                         .padding(.top, 20)
                 } else {
                     SettingsSwitchPicture(
-                        rows: ["OpenRamble", String(localized: "Allow Full Access")],
-                        spoken: String(localized: "In Settings, tap Keyboards, then turn on OpenRamble and Allow Full Access.")
+                        rows: ["Ramble", String(localized: "Allow Full Access")],
+                        spoken: String(localized: "In iOS Settings, tap Keyboards, turn on Ramble, then Allow Full Access.")
                     )
                     .padding(.top, 20)
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     numbered(1, String(localized: "Tap “Open Settings” below."))
                     numbered(2, String(localized: "Tap Keyboards."))
-                    numbered(3, String(localized: "Turn on OpenRamble, then Allow Full Access."))
+                    numbered(3, String(localized: "In iOS Settings, tap Keyboards, turn on Ramble, then Allow Full Access."))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 20)
-                promise(tool: "ic-key", text: String(localized: "Full Access lets the keyboard use the voice model and recent takes on this iPhone."))
+                promise(tool: "ic-key", text: String(localized: "Full Access lets the keyboard reach the speech model on this \(DeviceName.current). Nothing is sent anywhere."))
                     .padding(.top, 18)
                 Spacer(minLength: 0)
             }
@@ -631,7 +625,7 @@ struct IOSOnboardingFlowView: View {
     /// Its hint lies under the field and sets its height, since a prompt or
     /// an overlay is cut to the field's one line; the whole block focuses it.
     private var keyboardTrialField: some View {
-        let hint = Text("Tap here, then touch and hold 🌐 and choose OpenRamble.")
+        let hint = Text("In any app, touch and hold the globe key and choose Ramble.")
         return FieldBlock(focused: keyboardTrialFocused) {
             ZStack(alignment: .topLeading) {
                 hint
@@ -672,7 +666,7 @@ struct IOSOnboardingFlowView: View {
 
     private var tour: some View {
         VStack(spacing: 16) {
-            StepHeader(title: "And there’s more", subtitle: "A quick look at the rest. All of it runs on this iPhone.")
+            StepHeader(title: "And there’s more", subtitle: "A quick look at the rest. All of it runs on this \(DeviceName.current).")
 
             ZStack(alignment: .topLeading) {
                 // Every topic's words, unseen, hold the height of the longest,
@@ -794,7 +788,7 @@ struct IOSOnboardingFlowView: View {
         VStack(spacing: 0) {
             StepHeader(
                 title: "You’re all set",
-                subtitle: "Tap Record to start. Tap Stop to finish."
+                subtitle: "Tap the dot and talk. Tap it again when you are done."
             )
             Text("Four signs, four meanings")
                 .typeset(Bauspiel.Typography.smallLabel)
@@ -806,7 +800,7 @@ struct IOSOnboardingFlowView: View {
             SignsLegend()
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 20)
-            Text("You can replay this walkthrough anytime from Settings.")
+            Text("You can see how Ramble works anytime in Settings.")
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -968,7 +962,7 @@ enum IOSFeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
         case .dictation: return String(localized: "Dictation")
         case .everywhere: return String(localized: "Any app")
         case .playbackAndNotes: return String(localized: "Voice notes")
-        case .rewriteAndMac: return String(localized: "Rewrite and Mac")
+        case .rewriteAndMac: return String(localized: "Reword and Mac")
         case .privacy: return String(localized: "Privacy")
         }
     }
@@ -983,7 +977,7 @@ struct IOSFeatureGuideSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("How each feature works on this iPhone, offline.")
+                    Text("How Ramble works on this \(DeviceName.current).")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .padding(.horizontal, Page.margin)
@@ -996,7 +990,7 @@ struct IOSFeatureGuideSheet: View {
             .background(Bauspiel.Palette.page)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("How It Works")
+                    Text("How Ramble works")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -1058,16 +1052,16 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Keeps listening when locked",
-                    detail: "Recognition runs on the iPhone processor with OpenRamble’s own engine, so you can lock the screen or switch apps while recording."
+                    detail: "Ramble keeps listening when you lock the screen or switch apps."
                 )
                 IOSGuideRow(
                     title: "25 European languages detected automatically",
-                    detail: "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more, one language per take, without changing a setting."
+                    detail: "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, or 17 more, one language per dictation, without changing a setting."
                 )
             }
 
-            IOSGuideCard(title: "Clean Verbatim") {
-                Text("When you speak English or Russian, rule-based cleanup drops hesitations, stutters, and spoken corrections while keeping your own wording.")
+            IOSGuideCard(title: "Clean-up") {
+                Text("When you speak English or Russian, rule-based clean-up drops hesitations, stutters, and spoken corrections while keeping your own wording.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1081,8 +1075,8 @@ struct IOSFeatureGuideContent: View {
                 VStack(alignment: .leading, spacing: 4) {
                     iosExampleBox(
                         label: "Correction",
-                        raw: String(localized: "Um, let's meet Tuesday, scratch that, let's meet Wednesday."),
-                        cleaned: String(localized: "Let's meet Wednesday.")
+                        raw: String(localized: "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."),
+                        cleaned: String(localized: "Let’s meet Wednesday.")
                     )
                     iosExampleBox(
                         label: "Email address",
@@ -1150,22 +1144,22 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Playback") {
                 IOSGuideRow(
                     title: "Tap any word to hear it",
-                    detail: "Every take keeps its recording. Open a take and tap any word to jump playback straight to that moment."
+                    detail: "Every dictation keeps its audio. Open a dictation and tap any word to jump playback straight to that moment."
                 )
                 IOSGuideRow(
-                    title: "Search your history and Spotlight",
-                    detail: "Press search beside the record button to find any word you said. In Settings, you can also show your takes in Spotlight."
+                    title: "Search History and Spotlight",
+                    detail: "Press search beside the record control to find any word you said. In Settings, you can also show your dictations in Spotlight."
                 )
             }
 
             IOSGuideCard(title: "Voice messages") {
                 IOSGuideRow(
                     title: "Share from Telegram, WhatsApp, or Files",
-                    detail: "Share any audio or video message to OpenRamble from another app’s Share sheet, or press more and choose Open Audio File."
+                    detail: "Share any audio or video message to Ramble from another app’s Share sheet, or press more and choose Add audio or video."
                 )
                 IOSGuideRow(
-                    title: "Offline speaker identification",
-                    detail: "The 14 MB speaker model downloaded with OpenRamble Voice separates different voices in multi-person recordings and voice notes on this iPhone."
+                    title: "Identify speakers",
+                    detail: "A small model, downloaded with the speech model, tells voices apart in recordings with several people."
                 )
             }
         }
@@ -1175,25 +1169,25 @@ struct IOSFeatureGuideContent: View {
 
     private var rewriteAndMacCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "Rewrite") {
+            IOSGuideCard(title: "Reword") {
                 IOSGuideRow(
-                    title: "Rewrite or summarize any take",
-                    detail: "On iOS 26 with Apple Intelligence, open a take and choose Rewrite to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
+                    title: "Reword or summarize any dictation",
+                    detail: "On iOS 26 with Apple Intelligence, open a dictation and choose Reword to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
                 )
                 IOSGuideRow(
                     title: "Restore with one tap",
-                    detail: "Rewrites run strictly on this iPhone with zero cloud requests, and you can restore your original spoken words with one tap."
+                    detail: "Rewording runs strictly on this \(DeviceName.current) with zero cloud requests, and you can restore your original spoken words with one tap."
                 )
             }
 
-            IOSGuideCard(title: "Words and Mac") {
+            IOSGuideCard(title: "Dictionary and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
-                    detail: "Teach custom names and spoken triggers in Settings, under Your Words. Sync them from your Mac offline with a QR code, an AirDrop file, or Continuity Handoff, or let the OpenRamble plugin in Antigravity, Claude, or Codex learn your names from your projects and show a QR code to scan."
+                    detail: "Add names and snippets in Settings, under Dictionary. Bring them over from your Mac with a QR code, AirDrop or Handoff."
                 )
                 IOSGuideRow(
-                    title: "Continue a take on your Mac",
-                    detail: "When you view a take on iPhone, local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage."
+                    title: "Continue a dictation on your Mac",
+                    detail: "When you view a dictation on this \(DeviceName.current), local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage."
                 )
             }
         }
@@ -1204,16 +1198,16 @@ struct IOSFeatureGuideContent: View {
     private var privacyCards: some View {
         IOSGuideCard(title: "Zero cloud") {
             IOSGuideRow(
-                title: "Everything stays on this iPhone",
-                detail: "Speech recognition, speaker labels, snippets, and rewrites run on this iPhone. There is no account, no analytics, and no telemetry."
+                title: "Everything stays on this \(DeviceName.current)",
+                detail: "Speech recognition, speaker labels, snippets, and rewording run on this \(DeviceName.current). There is no account, no analytics, and no telemetry."
             )
             IOSGuideRow(
                 title: "Local-only clipboard",
-                detail: "When Copy Each Take is on, copied words stay on this iPhone only and are never sent to Universal Clipboard on other devices."
+                detail: "When Copy each dictation is on, copied words stay on this \(DeviceName.current) only and are never sent to Universal Clipboard on other devices."
             )
             IOSGuideRow(
                 title: "Excluded from iCloud Backup",
-                detail: "Your takes, recordings, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app."
+                detail: "Your dictations, audio, words, and models are kept out of iCloud Backup and are removed when you delete them or uninstall the app."
             )
         }
     }
@@ -1234,13 +1228,13 @@ private struct IOSKeyboardSetupCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 12) {
-                numberedStep(1, "Open Settings on this iPhone.")
+                numberedStep(1, "Open Settings on this \(DeviceName.current).")
                 numberedStep(2, "Tap General, then Keyboard, then Keyboards.")
-                numberedStep(3, "Tap Add New Keyboard and pick OpenRamble.")
-                numberedStep(4, "Open OpenRamble in the list and turn on Allow Full Access.")
+                numberedStep(3, "Tap Add New Keyboard and pick Ramble.")
+                numberedStep(4, "Open Ramble in the list and turn on Allow Full Access.")
             }
 
-            Text("Full Access lets the keyboard use the voice model and recent takes on this iPhone.")
+            Text("Full Access lets the keyboard reach the speech model on this \(DeviceName.current). Nothing is sent anywhere.")
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1284,7 +1278,7 @@ private struct IOSQuickTriggersCard: View {
             )
             IOSGuideRow(
                 title: "Control Center and Lock Screen",
-                detail: "Add the OpenRamble control to Control Center or your Lock Screen to start and stop takes without unlocking."
+                detail: "Add the Ramble control to Control Center or your Lock Screen to start and stop dictations without unlocking."
             )
             IOSGuideRow(
                 title: "Dynamic Island and Lock Screen privacy",

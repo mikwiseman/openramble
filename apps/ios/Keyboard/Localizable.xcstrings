@@ -1,156 +1,156 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Turn on Allow Full Access in keyboard settings.": {
+    "Couldn’t write here. The dictation is saved in Ramble.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешете пълен достъп в настройките на клавиатурата."
+            "value": "Не можа да се пише тук. Диктовката е запазена в Ramble."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "V nastavení klávesnice povolte úplný přístup."
+            "value": "Sem se nepodařilo napsat. Diktování je uloženo v Ramble."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå Tillad fuld adgang til i tastaturindstillingerne."
+            "value": "Kunne ikke skrive her. Dikteringen er gemt i Ramble."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere „Vollen Zugriff erlauben“ in den Tastatureinstellungen."
+            "value": "Konnte hier nicht schreiben. Das Diktat ist in Ramble gespeichert."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Επιτρέψτε την πλήρη πρόσβαση στις ρυθμίσεις πληκτρολογίου."
+            "value": "Δεν ήταν δυνατή η εγγραφή εδώ. Η υπαγόρευση αποθηκεύτηκε στο Ramble."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa «Permitir acceso total» en los ajustes del teclado."
+            "value": "No se pudo escribir aquí. El dictado se ha guardado en Ramble."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luba klaviatuuri seadetes täielik juurdepääs."
+            "value": "Siia ei saanud kirjutada. Dikteering on salvestatud Ramble’is."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salli täysi pääsy näppäimistön asetuksissa."
+            "value": "Tähän ei voitu kirjoittaa. Sanelu on tallennettu Rambleen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez « Autoriser l’accès complet » dans les réglages du clavier."
+            "value": "Impossible d’écrire ici. La dictée est enregistrée dans Ramble."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "יש להפעיל גישה מלאה בהגדרות המקלדת."
+            "value": "לא ניתן היה לכתוב כאן. ההכתבה נשמרה ב-Ramble."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "U postavkama tipkovnice omogućite puni pristup."
+            "value": "Ovdje se ne može pisati. Diktat je spremljen u Ramble."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engedélyezze a teljes hozzáférést a billentyűzet beállításaiban."
+            "value": "Ide nem sikerült írni. A diktálás elmentve a Ramble-ben."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attiva “Consenti accesso completo” nelle impostazioni della tastiera."
+            "value": "Impossibile scrivere qui. La dettatura è salvata in Ramble."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klaviatūros nuostatose leiskite visą prieigą."
+            "value": "Čia nepavyko įrašyti. Diktavimas išsaugotas Ramble."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastatūras iestatījumos atļaujiet pilnu piekļuvi."
+            "value": "Šeit neizdevās ierakstīt. Diktējums saglabāts Ramble."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ippermetti aċċess sħiħ fis-settings tat-tastiera."
+            "value": "Ma setax jinkiteb hawn. Id-dettatura hija ssejvjata f’Ramble."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schakel ‘Sta volledige toegang toe’ in bij de toetsenbordinstellingen."
+            "value": "Kon hier niet schrijven. De dictatie is opgeslagen in Ramble."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "W ustawieniach klawiatury włącz „Pozwalaj na pełny dostęp”."
+            "value": "Nie można tu pisać. Dyktowanie zostało zapisane w Ramble."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ative “Permitir Acesso Total” nos ajustes do teclado."
+            "value": "Não foi possível escrever aqui. O ditado ficou guardado no Ramble."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activează accesul complet în configurările tastaturii."
+            "value": "Nu s-a putut scrie aici. Dictarea este salvată în Ramble."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включите полный доступ в настройках клавиатуры."
+            "value": "Не удалось написать сюда. Диктовка сохранена в Ramble."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "V nastaveniach klávesnice povoľte plný prístup."
+            "value": "Sem sa nepodarilo napísať. Diktovanie je uložené v Ramble."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "V nastavitvah tipkovnice omogočite polni dostop."
+            "value": "Sem ni bilo mogoče zapisati. Narek je shranjen v Ramble."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivera Tillåt full åtkomst i tangentbordsinställningarna."
+            "value": "Kunde inte skriva här. Dikteringen är sparad i Ramble."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Увімкніть повний доступ у налаштуваннях клавіатури."
+            "value": "Не вдалося написати сюди. Диктовку збережено в Ramble."
           }
         }
       }
@@ -309,156 +309,464 @@
         }
       }
     },
-    "Download the voice model in OpenRamble to speak here.": {
+    "Dictate": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "За да диктувате тук, изтеглете гласовия модел в OpenRamble."
+            "value": "Диктувай"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abyste tu mohli mluvit, stáhněte si v OpenRamble hlasový model."
+            "value": "Diktovat"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hent stemmemodellen i OpenRamble for at tale her."
+            "value": "Dikter"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade das Sprachmodell in OpenRamble herunter, um hier zu sprechen."
+            "value": "Diktieren"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Για να μιλήσετε εδώ, κατεβάστε το μοντέλο φωνής στο OpenRamble."
+            "value": "Υπαγόρευση"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarga el modelo de voz en OpenRamble para dictar aquí."
+            "value": "Dictar"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siin rääkimiseks laadige OpenRamble'is alla kõnemudel."
+            "value": "Dikteeri"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lataa puhemalli OpenRamblessa, niin voit puhua tässä."
+            "value": "Sanele"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargez le modèle vocal dans OpenRamble pour dicter ici."
+            "value": "Dicter"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כדי לדבר כאן, יש להוריד את מודל הדיבור ב-OpenRamble."
+            "value": "הכתבה"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preuzmite glasovni model u OpenRambleu da biste ovdje diktirali."
+            "value": "Diktiraj"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Töltse le a beszédmodellt az OpenRamble-ben, hogy itt diktálhasson."
+            "value": "Diktálás"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Per dettare qui, scarica il modello vocale in OpenRamble."
+            "value": "Detta"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kad galėtumėte čia kalbėti, atsisiųskite balso modelį programoje OpenRamble."
+            "value": "Diktuoti"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lai šeit runātu, lejupielādējiet balss modeli lietotnē OpenRamble."
+            "value": "Diktēt"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niżżel il-mudell tad-diskors f'OpenRamble biex titkellem hawn."
+            "value": "Iddetta"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download het spraakmodel in OpenRamble om hier te praten."
+            "value": "Dicteren"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aby tu dyktować, pobierz model głosu w OpenRamble."
+            "value": "Dyktuj"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para falar aqui, baixe o modelo de fala no OpenRamble."
+            "value": "Ditar"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descărcați modelul vocal în OpenRamble ca să vorbiți aici."
+            "value": "Dictează"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скачайте голосовую модель в OpenRamble, чтобы диктовать здесь."
+            "value": "Диктовать"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ak chcete diktovať tu, stiahnite si hlasový model v OpenRamble."
+            "value": "Diktovať"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "V OpenRamblu prenesite glasovni model, da lahko govorite tukaj."
+            "value": "Narekuj"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hämta röstmodellen i OpenRamble för att kunna prata här."
+            "value": "Diktera"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантажте модель мовлення в OpenRamble, щоб диктувати тут."
+            "value": "Диктувати"
+          }
+        }
+      }
+    },
+    "Dictate with Ramble": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диктувай с Ramble"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktovat s Ramble"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikter med Ramble"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ramble diktieren"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Υπαγόρευση με το Ramble"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictar con Ramble"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikteeri Ramble’iga"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanele Ramblella"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicter avec Ramble"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכתבה עם Ramble"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktiraj uz Ramble"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktálás a Ramble-lel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detta con Ramble"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktuoti su Ramble"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktēt ar Ramble"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iddetta b’Ramble"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicteren met Ramble"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dyktuj z Ramble"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditar com o Ramble"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictează cu Ramble"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диктовать в Ramble"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktovať s Ramble"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narekuj z Ramble"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktera med Ramble"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диктувати з Ramble"
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokončit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Færdig"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τέλος"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lõpeta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valmis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Završi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befejezés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baigti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pabeigt"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesti"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltooien"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakończ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concluir"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gata"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закончить"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokončiť"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Končaj"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершити"
           }
         }
       }
@@ -617,156 +925,156 @@
         }
       }
     },
-    "No speech detected": {
+    "Inserted.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не е открита реч"
+            "value": "Вмъкнато."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nebyla rozpoznána řeč"
+            "value": "Vloženo."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingen tale registreret"
+            "value": "Indsat."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Sprache erkannt"
+            "value": "Eingefügt."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν εντοπίστηκε ομιλία"
+            "value": "Εισήχθη."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se detectó voz"
+            "value": "Insertado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kõnet ei tuvastatud"
+            "value": "Sisestatud."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puhetta ei havaittu"
+            "value": "Lisätty."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune parole détectée"
+            "value": "Inséré."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא זוהה דיבור"
+            "value": "הוכנס."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govor nije prepoznat"
+            "value": "Umetnuto."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem észleltünk beszédet"
+            "value": "Beillesztve."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun parlato rilevato"
+            "value": "Inserito."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalbos neaptikta"
+            "value": "Įterpta."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runa nav konstatēta"
+            "value": "Ievietots."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma nstab ebda diskors"
+            "value": "Mdaħħal."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geen spraak gedetecteerd"
+            "value": "Ingevoegd."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie wykryto mowy"
+            "value": "Wstawiono."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhuma fala detectada"
+            "value": "Inserido."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu s-a detectat vorbire"
+            "value": "Inserat."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Речь не распознана"
+            "value": "Вставлено."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nezistila sa reč"
+            "value": "Vložené."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govor ni zaznan"
+            "value": "Vstavljeno."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget tal upptäcktes"
+            "value": "Infogat."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мовлення не виявлено"
+            "value": "Вставлено."
           }
         }
       }
@@ -1079,156 +1387,310 @@
         }
       }
     },
-    "Not written here. This take is waiting in OpenRamble.": {
+    "No speech detected": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не е написано тук. Тази диктовка чака в OpenRamble."
+            "value": "Не е открита реч"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem se nic nezapsalo. Diktování čeká v OpenRamble."
+            "value": "Nebyla rozpoznána řeč"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ikke skrevet her. Dikteringen venter i OpenRamble."
+            "value": "Ingen tale registreret"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier nicht eingesetzt. Dieses Diktat wartet in OpenRamble."
+            "value": "Keine Sprache erkannt"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν γράφτηκε εδώ. Αυτή η υπαγόρευση περιμένει στο OpenRamble."
+            "value": "Δεν εντοπίστηκε ομιλία"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se escribió aquí. Este dictado te espera en OpenRamble."
+            "value": "No se detectó voz"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siia ei kirjutatud. See dikteerimine ootab OpenRamble'is."
+            "value": "Kõnet ei tuvastatud"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ei kirjoitettu tähän. Sanelu odottaa OpenRamblessa."
+            "value": "Puhetta ei havaittu"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien n’a été écrit ici. Cette dictée vous attend dans OpenRamble."
+            "value": "Aucune parole détectée"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא נכתב כאן. ההכתבה הזו מחכה ב-OpenRamble."
+            "value": "לא זוהה דיבור"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ovdje nije zapisano. Ovaj diktat čeka u aplikaciji OpenRamble."
+            "value": "Govor nije prepoznat"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ide nem került szöveg. Ez a diktálás az OpenRamble-ben vár."
+            "value": "Nem észleltünk beszédet"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non inserita qui. Questa dettatura ti aspetta in OpenRamble."
+            "value": "Nessun parlato rilevato"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Čia neužrašyta. Šis diktavimas laukia programoje OpenRamble."
+            "value": "Kalbos neaptikta"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šeit nav pierakstīts. Šis diktāts gaida lietotnē OpenRamble."
+            "value": "Runa nav konstatēta"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma nkitibx hawn. Din id-dettatura qed tistenna f'OpenRamble."
+            "value": "Ma nstab ebda diskors"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier niet opgeschreven. Dit dictaat wacht in OpenRamble."
+            "value": "Geen spraak gedetecteerd"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie wpisano tutaj. To dyktowanie czeka w OpenRamble."
+            "value": "Nie wykryto mowy"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi escrito aqui. Este ditado está à espera no OpenRamble."
+            "value": "Nenhuma fala detectada"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele nu au ajuns aici. Dictarea vă așteaptă în OpenRamble."
+            "value": "Nu s-a detectat vorbire"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Здесь не написано. Эта запись ждёт в OpenRamble."
+            "value": "Речь не распознана"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem sa nič nezapísalo. Tento diktát čaká v OpenRamble."
+            "value": "Nezistila sa reč"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tukaj ni zapisano. Ta narek čaka v OpenRamble."
+            "value": "Govor ni zaznan"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden hamnade inte här. Dikteringen väntar i OpenRamble."
+            "value": "Inget tal upptäcktes"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сюди слова не потрапили. Це диктування чекає в OpenRamble."
+            "value": "Мовлення не виявлено"
+          }
+        }
+      }
+    },
+    "Open Ramble once to download the speech model.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отворете Ramble веднъж, за да изтеглите речевия модел."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřete jednou Ramble a stáhněte řečový model."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbn Ramble én gang for at hente talemodellen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Ramble einmal, um das Sprachmodell zu laden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίξτε το Ramble μία φορά για να κατεβάσετε το μοντέλο ομιλίας."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Ramble una vez para descargar el modelo de voz."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ava Ramble korra, et kõnemudel alla laadida."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa Ramble kerran ladataksesi puhemallin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Ramble une fois pour télécharger le modèle vocal."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו את Ramble פעם אחת כדי להוריד את מודל הדיבור."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvorite Ramble jednom kako biste preuzeli govorni model."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyisd meg egyszer a Ramble-t a beszédmodell letöltéséhez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Ramble una volta per scaricare il modello vocale."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartą atidarykite Ramble, kad atsisiųstumėte kalbos modelį."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vienreiz atveriet Ramble, lai lejupielādētu runas modeli."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tat-taħdit."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Ramble één keer om het spraakmodel te downloaden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Ramble raz, aby pobrać model mowy."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o Ramble uma vez para transferir o modelo de fala."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide Ramble o dată pentru a descărca modelul vocal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте Ramble один раз, чтобы загрузить речевую модель."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvorte raz Ramble a stiahnite rečový model."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enkrat odprite Ramble, da prenesete govorni model."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Ramble en gång för att hämta talmodellen."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте Ramble один раз, щоб завантажити мовленнєву модель."
           }
         }
       }
@@ -1387,6 +1849,160 @@
         }
       }
     },
+    "Recording too short. Try again.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записът е твърде кратък. Опитайте отново."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávka je příliš krátká. Zkuste to znovu."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optagelsen er for kort. Prøv igen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist zu kurz. Versuche es erneut."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η εγγραφή είναι πολύ σύντομη. Δοκιμάστε ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación es demasiado corta. Inténtalo de nuevo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvestis on liiga lühike. Proovige uuesti."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tallenne on liian lyhyt. Yritä uudelleen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enregistrement est trop court. Réessayez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההקלטה קצרה מדי. נסו שוב."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snimka je prekratka. Pokušajte ponovno."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A felvétel túl rövid. Próbálja újra."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è troppo breve. Riprova."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Įrašas per trumpas. Bandykite dar kartą."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ieraksts ir pārāk īss. Mēģiniet vēlreiz."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir-reġistrazzjoni hija qasira wisq. Erġa’ pprova."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De opname is te kort. Probeer het opnieuw."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nagranie jest za krótkie. Spróbuj ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A gravação é muito curta. Tente de novo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Înregistrarea este prea scurtă. Încercați din nou."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком короткая запись. Попробуйте ещё раз."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávka je príliš krátka. Skúste to znova."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posnetek je prekratek. Poskusite znova."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspelningen är för kort. Försök igen."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запис надто короткий. Спробуйте ще раз."
+          }
+        }
+      }
+    },
     "Return": {
       "localizations": {
         "bg": {
@@ -1541,7 +2157,7 @@
         }
       }
     },
-    "Show recent takes": {
+    "Show recent dictations": {
       "localizations": {
         "bg": {
           "stringUnit": {
@@ -1845,314 +2461,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показати голосові заготовки"
-          }
-        }
-      }
-    },
-    "Speak": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Говорете"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mluvit"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tal"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprechen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Μιλήστε"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hablar"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rääkige"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puhu"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parler"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "דיבור"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Govorite"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beszéd"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parla"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalbėkite"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runājiet"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tkellem"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spreek"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mów"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falar"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorbiți"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Говорить"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hovoriť"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Govorite"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tala"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Говорити"
-          }
-        }
-      }
-    },
-    "Speak with OpenRamble": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Диктуване с OpenRamble"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktovat s OpenRamble"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dikter med OpenRamble"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit OpenRamble sprechen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Υπαγόρευση με το OpenRamble"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictar con OpenRamble"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räägi OpenRamble'iga"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puhu OpenRamblella"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dicter avec OpenRamble"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתבה עם OpenRamble"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Govorite pomoću aplikacije OpenRamble"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktálás az OpenRamble-lel"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detta con OpenRamble"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktuoti su OpenRamble"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktēt ar OpenRamble"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iddetta b'OpenRamble"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dicteer met OpenRamble"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dyktuj w OpenRamble"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ditar com o OpenRamble"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorbiți cu OpenRamble"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Диктовать в OpenRamble"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktovať s OpenRamble"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Govori z OpenRamble"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktera med OpenRamble"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Диктувати через OpenRamble"
           }
         }
       }
@@ -2773,6 +3081,160 @@
         }
       }
     },
+    "Tap and talk": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Докоснете и говорете"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepněte a mluvte"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryk og tal"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen und sprechen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πατήστε και μιλήστε"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca y habla"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puuduta ja räägi"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napauta ja puhu"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez et parlez"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקישו ודברו"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodirnite i govorite"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppints és beszélj"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca e parla"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakstelėkite ir kalbėkite"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pieskarieties un runājiet"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agħfas u tkellem"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik en spreek"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij i mów"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque e fale"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atinge și vorbește"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите и говорите"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťuknite a hovorte"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapnite in govorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck och prata"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть і говоріть"
+          }
+        }
+      }
+    },
     "The field changed. Your words are above.": {
       "localizations": {
         "bg": {
@@ -2927,156 +3389,156 @@
         }
       }
     },
-    "Recording too short. Try again.": {
+    "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записът е твърде кратък. Опитайте отново."
+            "value": "Включете Разреши пълен достъп за Ramble в Настройки на iOS, под Клавиатури."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nahrávka je příliš krátká. Zkuste to znovu."
+            "value": "Zapněte Povolit plný přístup pro Ramble v Nastavení iOS pod Klávesnice."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optagelsen er for kort. Prøv igen."
+            "value": "Slå Tillad fuld adgang til for Ramble i Indstillinger i iOS under Tastaturer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Aufnahme ist zu kurz. Versuche es erneut."
+            "value": "Aktiviere Vollen Zugriff erlauben für Ramble in den iOS-Einstellungen unter Tastaturen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η εγγραφή είναι πολύ σύντομη. Δοκιμάστε ξανά."
+            "value": "Ενεργοποιήστε το Να επιτρέπεται πλήρης πρόσβαση για το Ramble στις Ρυθμίσεις iOS, στα Πληκτρολόγια."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La grabación es demasiado corta. Inténtalo de nuevo."
+            "value": "Activa Permitir acceso total para Ramble en Ajustes de iOS, en Teclados."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvestis on liiga lühike. Proovige uuesti."
+            "value": "Lülita Ramble’i jaoks sisse Luba täielik juurdepääs iOS-i seadetes jaotises Klaviatuurid."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tallenne on liian lyhyt. Yritä uudelleen."
+            "value": "Laita Salli täysi käyttö päälle Ramblelle iOS-asetusten Näppäimistöt-kohdassa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’enregistrement est trop court. Réessayez."
+            "value": "Activez Autoriser l’accès complet pour Ramble dans Réglages iOS, sous Claviers."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההקלטה קצרה מדי. נסו שוב."
+            "value": "הפעילו גישה מלאה עבור Ramble בהגדרות iOS, תחת מקלדות."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snimka je prekratka. Pokušajte ponovno."
+            "value": "Uključite Dopusti potpuni pristup za Ramble u postavkama iOS-a pod Tipkovnice."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A felvétel túl rövid. Próbálja újra."
+            "value": "Kapcsold be a Teljes hozzáférés engedélyezését a Ramble számára az iOS Beállítások Billentyűzetek részében."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La registrazione è troppo breve. Riprova."
+            "value": "Attiva Consenti accesso completo per Ramble in Impostazioni di iOS, sotto Tastiere."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Įrašas per trumpas. Bandykite dar kartą."
+            "value": "Įjunkite Leisti visišką prieigą programai Ramble „iOS“ nustatymuose, skiltyje Klaviatūros."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ieraksts ir pārāk īss. Mēģiniet vēlreiz."
+            "value": "Ieslēdziet Atļaut pilnu piekļuvi lietotnei Ramble iOS iestatījumos sadaļā Tastatūras."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir-reġistrazzjoni hija qasira wisq. Erġa’ pprova."
+            "value": "Ixgħel Allow Full Access għal Ramble f’Settings ta’ iOS, taħt Keyboards."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De opname is te kort. Probeer het opnieuw."
+            "value": "Schakel Sta volledige toegang toe in voor Ramble in iOS-instellingen onder Toetsenborden."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nagranie jest za krótkie. Spróbuj ponownie."
+            "value": "Włącz Pozwalaj na pełny dostęp dla Ramble w Ustawieniach iOS w sekcji Klawiatury."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A gravação é muito curta. Tente de novo."
+            "value": "Ative Permitir acesso total para o Ramble nas Definições do iOS, em Teclados."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Înregistrarea este prea scurtă. Încercați din nou."
+            "value": "Activează Permite accesul complet pentru Ramble în Setări iOS, la Tastaturi."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Слишком короткая запись. Попробуйте ещё раз."
+            "value": "Включите «Разрешить полный доступ» для Ramble в Настройках iOS, в разделе «Клавиатуры»."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nahrávka je príliš krátka. Skúste to znova."
+            "value": "Zapnite Povoliť úplný prístup pre Ramble v Nastaveniach iOS v časti Klávesnice."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posnetek je prekratek. Poskusite znova."
+            "value": "Vklopite Dovoli poln dostop za Ramble v nastavitvah iOS pod Tipkovnice."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inspelningen är för kort. Försök igen."
+            "value": "Slå på Tillåt full åtkomst för Ramble i iOS-inställningar under Tangentbord."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запис надто короткий. Спробуйте ще раз."
+            "value": "Увімкніть «Дозволити повний доступ» для Ramble у Налаштуваннях iOS у розділі «Клавіатури»."
           }
         }
       }
@@ -3389,7 +3851,7 @@
         }
       }
     },
-    "Your recent takes appear here, one press to insert.": {
+    "Your recent dictations appear here, one press to insert.": {
       "localizations": {
         "bg": {
           "stringUnit": {
@@ -3543,156 +4005,162 @@
         }
       }
     },
-    "Your words are in.": {
+    "Your snippets appear here.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Думите ви са вмъкнати."
+            "value": "Вашите фрагменти се появяват тук."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slova jsou vložená."
+            "value": "Zde se zobrazí vaše zkratky."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dine ord er indsat."
+            "value": "Dine tekststumper vises her."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Text ist eingesetzt."
+            "value": "Deine Bausteine erscheinen hier."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Οι λέξεις σας προστέθηκαν."
+            "value": "Τα αποσπάσματά σας εμφανίζονται εδώ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your snippets appear here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palabras insertadas."
+            "value": "Tus fragmentos aparecen aquí."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teie sõnad on sisestatud."
+            "value": "Sinu tekstikatked ilmuvad siia."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sanasi on lisätty."
+            "value": "Katkelmasi näkyvät täällä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte inséré."
+            "value": "Vos extraits apparaissent ici."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המילים שלך הוכנסו."
+            "value": "הקטעים שלך מופיעים כאן."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vaše su riječi umetnute."
+            "value": "Vaši isječci pojavljuju se ovdje."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szavai a helyükön vannak."
+            "value": "A szövegrészleteid itt jelennek meg."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parole inserite."
+            "value": "I tuoi frammenti appaiono qui."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Žodžiai įterpti."
+            "value": "Čia rodomi jūsų fragmentai."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jūsu vārdi ir ievietoti."
+            "value": "Jūsu fragmenti parādās šeit."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kliemek daħal."
+            "value": "L-isnippets tiegħek jidhru hawn."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je woorden staan erin."
+            "value": "Je fragmenten verschijnen hier."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słowa wstawione."
+            "value": "Twoje skróty pojawią się tutaj."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suas palavras foram inseridas."
+            "value": "Seus trechos aparecem aqui."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele au fost inserate."
+            "value": "Fragmentele tale apar aici."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст вставлен."
+            "value": "Здесь появятся ваши сниппеты."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vaše slová sú vložené."
+            "value": "Tu sa zobrazia vaše úryvky."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vaše besede so vstavljene."
+            "value": "Vaši izrezki se prikažejo tukaj."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden är infogade."
+            "value": "Dina fraser visas här."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Слова вставлено."
+            "value": "Тут з’являться ваші сніпети."
           }
         }
       }
@@ -4001,166 +4469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "не вдалося перетворити звук із мікрофона"
-          }
-        }
-      }
-    },
-    "Your snippets appear here.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вашите фрагменти се появяват тук."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zde se zobrazí vaše zkratky."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dine tekststumper vises her."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Bausteine erscheinen hier."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Τα αποσπάσματά σας εμφανίζονται εδώ."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your snippets appear here."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus fragmentos aparecen aquí."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sinu tekstikatked ilmuvad siia."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katkelmasi näkyvät täällä."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos extraits apparaissent ici."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקטעים שלך מופיעים כאן."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaši isječci pojavljuju se ovdje."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A szövegrészleteid itt jelennek meg."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I tuoi frammenti appaiono qui."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Čia rodomi jūsų fragmentai."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jūsu fragmenti parādās šeit."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L-isnippets tiegħek jidhru hawn."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je fragmenten verschijnen hier."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twoje skróty pojawią się tutaj."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seus trechos aparecem aqui."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fragmentele tale apar aici."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Здесь появятся ваши сниппеты."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu sa zobrazia vaše úryvky."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vaši izrezki se prikažejo tukaj."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina fraser visas här."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тут з’являться ваші сніпети."
           }
         }
       }

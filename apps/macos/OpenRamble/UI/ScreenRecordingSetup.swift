@@ -184,7 +184,7 @@ struct ScreenRecordingSetup: View {
 
     private func permissionMessage(for issue: ScreenRecordingSetupIssue) -> String {
         if issue == .screenPermission && state.screenRecordingRestartRequired {
-            return L10n.tr("If access is enabled in Settings and Retry still fails, quit and reopen OpenRamble once.")
+            return L10n.tr("If access is enabled in Settings and Retry still fails, quit and reopen Ramble once.")
         }
         return issue.message
     }

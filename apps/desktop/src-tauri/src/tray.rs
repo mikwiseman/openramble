@@ -467,15 +467,15 @@ mod tests {
     fn the_tooltip_says_what_needs_you() {
         assert_eq!(
             tip("en", TrayState::NeedsYou, false, false),
-            "OpenRamble: no speech model"
+            "Ramble: no speech model"
         );
         assert_eq!(
             tip("en", TrayState::NeedsYou, true, true),
-            "OpenRamble: no microphone"
+            "Ramble: no microphone"
         );
         assert_eq!(
             tip("en", TrayState::NeedsYou, true, false),
-            "OpenRamble: couldn’t paste the text"
+            "Ramble: couldn’t paste the text"
         );
     }
 
@@ -484,19 +484,19 @@ mod tests {
     fn the_tooltip_follows_the_language() {
         assert_eq!(
             tip("en", TrayState::Ready, true, false),
-            "OpenRamble: hold right Ctrl to dictate"
+            "Ramble: hold right Ctrl to dictate"
         );
         assert_eq!(
             tip("ru", TrayState::Ready, true, false),
-            "OpenRamble: удерживайте правый Ctrl, чтобы диктовать"
+            "Ramble: удерживайте правый Ctrl, чтобы диктовать"
         );
         assert_eq!(
             tip("ru", TrayState::Listening, true, false),
-            "OpenRamble: слушаю"
+            "Ramble: слушаю"
         );
         assert_eq!(
             tip("ru", TrayState::NeedsYou, false, false),
-            "OpenRamble: нет речевой модели"
+            "Ramble: нет речевой модели"
         );
         // Every state has its words, with nothing left to fill in.
         for state in [
@@ -507,7 +507,7 @@ mod tests {
         ] {
             for (model_ready, microphone_missing) in [(true, false), (false, false), (true, true)] {
                 let said = tip("en", state, model_ready, microphone_missing);
-                assert!(said.starts_with("OpenRamble: "), "{said}");
+                assert!(said.starts_with("Ramble: "), "{said}");
                 assert!(!said.contains('{'), "{said}");
             }
         }
