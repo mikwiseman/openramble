@@ -8,7 +8,8 @@
 //! абзац" as line breaks in prose only. A said mark replaces the recognizer's
 //! own mark next to it. A mark that is talked about ("нужна запятая", "точка
 //! зрения", "конечная точка"), a comma between two numbers (a decimal, for the
-//! number reader), and anything in a terminal or a code editor stay words.
+//! number reader), anything in a terminal or a code editor, and Ukrainian or
+//! Bulgarian text (`cyrillic`) stay words.
 
 use crate::clean::PromptMode;
 use crate::context_gate::ContextAppCategory;
@@ -164,7 +165,9 @@ pub fn apply(text: &str, mode: PromptMode, app_category: ContextAppCategory) -> 
         return text.to_string();
     }
     let lower = text.to_lowercase();
-    if !TRIGGERS.iter().any(|trigger| lower.contains(trigger)) {
+    if !TRIGGERS.iter().any(|trigger| lower.contains(trigger))
+        || crate::cyrillic::is_not_russian(text)
+    {
         return text.to_string();
     }
     let mut pieces = Pieces::new(text);

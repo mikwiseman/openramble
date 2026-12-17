@@ -7,6 +7,7 @@
 
 pub mod clean;
 pub mod context_gate;
+mod cyrillic;
 pub mod dev_pack;
 pub mod dictionary;
 pub mod lists;

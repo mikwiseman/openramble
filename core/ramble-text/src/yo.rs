@@ -8,8 +8,8 @@
 //! is another word with е ("все" and "всё") is not in that list and stays. A
 //! capitalised entry is a name and changes only a capitalised word; the case of
 //! each letter is kept. A word that already has a ё, a word the person taught
-//! (in any of its case forms), and text in backticks, a path or a link stay as
-//! they are.
+//! (in any of its case forms), text in backticks, a path or a link, and
+//! Ukrainian or Bulgarian text (`cyrillic`) stay as they are.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -21,7 +21,7 @@ const SAFE: &str =
 
 /// Write ё back in every word of `text` that is never spelled without it.
 pub fn restore(text: &str, taught: &HashSet<String>) -> String {
-    if !text.contains(['е', 'Е']) {
+    if !text.contains(['е', 'Е']) || crate::cyrillic::is_not_russian(text) {
         return text.to_string();
     }
     let mut pieces = Pieces::new(text);
@@ -230,6 +230,8 @@ mod tests {
             "артем придёт",
             "Напиши `еще` в коде.",
             "Hello world",
+            "Можемо зустрітися в середу о третій?",
+            "Това е черен котел.",
         ] {
             assert_eq!(restore(text, &none), text);
         }

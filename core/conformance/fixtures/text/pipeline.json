@@ -18976,5 +18976,75 @@
       }
     ],
     "text" : "Напиши `запятая` в коде"
+  },
+  {
+    "afterDictionary" : "Можемо зустрітися в середу о третій?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Можемо зустрітися в середу о третій?",
+    "name" : "uk: a Ukrainian sentence keeps its spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Можемо зустрітися в середу о третій?"
+  },
+  {
+    "afterDictionary" : "Купив сто двадцять три яблука і пішов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купив сто двадцять три яблука і пішов.",
+    "name" : "uk: Ukrainian numbers stay words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купив сто двадцять три яблука і пішов."
+  },
+  {
+    "afterDictionary" : "Това е черен котел, идем утре.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Това е черен котел, идем утре.",
+    "name" : "bg: a Bulgarian sentence keeps е",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Това е черен котел, идем утре."
+  },
+  {
+    "afterDictionary" : "Отиваме към морето със сто и двадесет лева точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Отиваме към морето със сто и двадесет лева точка",
+    "name" : "bg: Bulgarian with ъ keeps its words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отиваме към морето със сто и двадесет лева точка"
+  },
+  {
+    "afterDictionary" : "Объявление в подъезде еще висит.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Объявление в подъезде еще висит.",
+    "name" : "ru: a hard sign before е is still Russian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Объявление в подъезде ещё висит."
   }
 ]

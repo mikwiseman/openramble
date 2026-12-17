@@ -30,6 +30,8 @@ final class YoRestorationTests: XCTestCase {
             "артем придёт",
             "Напиши `еще` в коде.",
             "Hello world",
+            "Можемо зустрітися в середу о третій?",
+            "Това е черен котел.",
         ] {
             XCTAssertEqual(YoRestoration.restore(text), text)
         }

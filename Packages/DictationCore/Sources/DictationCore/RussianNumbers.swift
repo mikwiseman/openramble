@@ -38,11 +38,11 @@ import Foundation
 ///
 /// A scale word on its own stays a word, since "тысячи людей" means many
 /// people and not a thousand. So do "сорока" alone (a magpie) and "сто" in
-/// "сто раз" and "на все сто". Text with a Ukrainian or Belarusian letter is
-/// left alone, since some number words are spelled the same there.
+/// "сто раз" and "на все сто". Ukrainian and Bulgarian text is left alone
+/// (`CyrillicLanguage`), since many number words are spelled the same there.
 enum RussianNumbers {
     static func write(_ text: String) -> String {
-        guard !text.contains(where: { Self.otherCyrillic.contains($0) }) else { return text }
+        guard !CyrillicLanguage.isNotRussian(text) else { return text }
         var pieces = WrittenForms.Pieces(text)
         guard pieces.items.contains(where: { piece in
             !piece.locked && (Self.isNumberWord(piece.word) || Self.percentWords.contains(piece.word))
@@ -58,9 +58,6 @@ enum RussianNumbers {
         }
         return pieces.rendered
     }
-
-    /// Letters of Ukrainian and Belarusian that Russian does not have.
-    static let otherCyrillic: Set<Character> = ["і", "ї", "є", "ґ", "ў", "І", "Ї", "Є", "Ґ", "Ў"]
 
     // MARK: Words
 

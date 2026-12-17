@@ -16,9 +16,11 @@ import Foundation
 /// word. The case of each letter is kept: "ЕЩЕ" becomes "ЕЩЁ". A word that
 /// already has a ё, a word the person taught in their dictionary (in any of
 /// its case forms), and text in backticks, a path or a link stay as they are.
+/// So does Ukrainian and Bulgarian text (`CyrillicLanguage`), where "третій"
+/// holds "трет" and "черен" is black.
 enum YoRestoration {
     static func restore(_ text: String, taught: Set<String> = []) -> String {
-        guard text.contains(where: { $0 == "е" || $0 == "Е" }) else { return text }
+        guard text.contains(where: { $0 == "е" || $0 == "Е" }), !CyrillicLanguage.isNotRussian(text) else { return text }
         var pieces = WrittenForms.Pieces(text)
         var changed = false
         for index in pieces.items.indices where !pieces.items[index].locked {

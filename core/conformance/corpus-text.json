@@ -13586,5 +13586,40 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "напиши `запятая` в коде"
+  },
+  {
+    "name": "uk: a Ukrainian sentence keeps its spelling",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Можемо зустрітися в середу о третій?"
+  },
+  {
+    "name": "uk: Ukrainian numbers stay words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Купив сто двадцять три яблука і пішов."
+  },
+  {
+    "name": "bg: a Bulgarian sentence keeps е",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Това е черен котел, идем утре."
+  },
+  {
+    "name": "bg: Bulgarian with ъ keeps its words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Отиваме към морето със сто и двадесет лева точка"
+  },
+  {
+    "name": "ru: a hard sign before е is still Russian",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Объявление в подъезде еще висит."
   }
 ]

@@ -26,7 +26,9 @@ import Foundation
 /// a comma between two numbers ("три запятая пять"), which the number reader
 /// writes as a decimal, a mark with nothing to stand next to, and anything in
 /// a terminal or a code editor, where a said mark is more likely code being
-/// discussed. Protected spans are never touched.
+/// discussed, and Ukrainian or Bulgarian text (`CyrillicLanguage`), where
+/// "точка" and "кома" belong to another language's rules. Protected spans are
+/// never touched.
 enum SpokenPunctuation {
     enum Placement {
         /// Joins the word before: "привет,".
@@ -105,7 +107,7 @@ enum SpokenPunctuation {
     static func apply(_ text: String, mode: PromptMode, appCategory: ContextAppCategory = .general) -> String {
         guard appCategory != .terminal, appCategory != .codeEditor else { return text }
         let lower = text.lowercased()
-        guard triggers.contains(where: { lower.contains($0) }) else { return text }
+        guard triggers.contains(where: { lower.contains($0) }), !CyrillicLanguage.isNotRussian(text) else { return text }
         var pieces = WrittenForms.Pieces(text)
         var items = pieces.items
         var changed = false

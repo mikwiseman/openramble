@@ -9,7 +9,7 @@
 //! 1991 году"); decimals said as decimals ("3,14", "2,5 миллиона", "1,5%",
 //! "36,6", "3,5", "версия 2.0"); ranges ("10–15 минут") and codes ("123 456",
 //! "4729"). Other ordinals, a lone scale word ("тысячи людей"), "сорока" the
-//! bird, "сто раз", and text with a Ukrainian or Belarusian letter stay as said.
+//! bird, "сто раз", and Ukrainian or Bulgarian text (`cyrillic`) stay as said.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -18,7 +18,7 @@ use crate::written::{Piece, Pieces};
 
 /// Write every Russian number said in words in `text` in digits.
 pub fn write(text: &str) -> String {
-    if text.chars().any(|c| OTHER_CYRILLIC.contains(&c)) {
+    if crate::cyrillic::is_not_russian(text) {
         return text.to_string();
     }
     let mut pieces = Pieces::new(text);
@@ -48,10 +48,6 @@ pub fn write(text: &str) -> String {
     }
     pieces.rendered()
 }
-
-/// Letters of Ukrainian and Belarusian that Russian does not have.
-#[rustfmt::skip]
-const OTHER_CYRILLIC: &[char] = &['і', 'ї', 'є', 'ґ', 'ў', 'І', 'Ї', 'Є', 'Ґ', 'Ў'];
 
 // Words
 
