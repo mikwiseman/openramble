@@ -76,6 +76,11 @@ int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const fl
 // values 2..8 run frame-synchronous TDT beam search with alignment merging.
 void ore_session_set_beam_width(ore_session * session, int width);
 
+// Sets an additive blank-logit penalty (subtracted from the blank logit before
+// token selection in both greedy and beam decoding; default 0.0f). Positive
+// values gently discourage blank deletions in noisy speech; clamped to [-4, 4].
+void ore_session_set_blank_bias(ore_session * session, float bias);
+
 // `callback` is asked between steps of a recognition; a nonzero answer stops
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.
 void ore_session_set_abort(ore_session * session, int (*callback)(void * user), void * user);

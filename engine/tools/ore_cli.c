@@ -83,11 +83,15 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
 int main(int argc, char ** argv) {
     const char * owner_wav       = getenv("ORE_OWNER_WAV");
     const char * speaker_weights = getenv("ORE_SPEAKER_WEIGHTS");
+    const char * beam_arg        = getenv("ORE_BEAM");
+    const char * blank_bias_arg  = getenv("ORE_BLANK_BIAS");
     if (owner_wav && !*owner_wav) owner_wav = NULL;
     if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
+    if (beam_arg && !*beam_arg) beam_arg = NULL;
+    if (blank_bias_arg && !*blank_bias_arg) blank_bias_arg = NULL;
 
-    // Extract optional `--owner-wav` / `--speaker-weights` flags while keeping
-    // all positional arguments 100% backward-compatible.
+    // Extract optional `--owner-wav` / `--speaker-weights` / `--beam` / `--blank-bias`
+    // flags while keeping all positional arguments 100% backward-compatible.
     char ** pos  = (char **) malloc((size_t) (argc + 1) * sizeof(char *));
     int     npos = 0;
     if (!pos) return 1;
@@ -97,6 +101,10 @@ int main(int argc, char ** argv) {
             owner_wav = argv[++i];
         } else if (strcmp(argv[i], "--speaker-weights") == 0 && i + 1 < argc) {
             speaker_weights = argv[++i];
+        } else if (strcmp(argv[i], "--beam") == 0 && i + 1 < argc) {
+            beam_arg = argv[++i];
+        } else if (strcmp(argv[i], "--blank-bias") == 0 && i + 1 < argc) {
+            blank_bias_arg = argv[++i];
         } else {
             pos[npos++] = argv[i];
         }
@@ -106,7 +114,7 @@ int main(int argc, char ** argv) {
     if (npos < 4) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
-                "[--owner-wav PATH] [--speaker-weights PATH]\n");
+                "[--beam N] [--blank-bias F] [--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
     }
@@ -139,8 +147,8 @@ int main(int argc, char ** argv) {
     }
     const char * dd = getenv("ORE_DUMP_DIR");
     if (dd && *dd) ore_session_set_dump(s, dump_tensor, (void *) dd);
-    const char * bw = getenv("ORE_BEAM");
-    if (bw && *bw) ore_session_set_beam_width(s, atoi(bw));
+    if (beam_arg && *beam_arg) ore_session_set_beam_width(s, atoi(beam_arg));
+    if (blank_bias_arg && *blank_bias_arg) ore_session_set_blank_bias(s, (float) atof(blank_bias_arg));
 
     ore_speaker * spk             = NULL;
     float         global_emb[ORE_SPEAKER_DIM];
