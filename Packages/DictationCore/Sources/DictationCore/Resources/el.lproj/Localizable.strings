@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Μπορείτε να ξαναδείτε την ξενάγηση όποτε θέλετε από τις Ρυθμίσεις.";
 "Skip" = "Παράλειψη";
 "Save" = "Αποθήκευση";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Αγνοήθηκε άλλη φωνή (Voice Lock).";
+"Start recording" = "Έναρξη εγγραφής";
+"Listening hands-free, %@. Press %@ to finish." = "Ακούει χωρίς κράτημα, %@. Πατήστε %@ για ολοκλήρωση.";
+"Listening, %@." = "Ακούει, %@.";
+"Listening stopped, writing" = "Η ακρόαση σταμάτησε, γράφει";
+"OpenRamble: listening" = "OpenRamble: ακούει";
+"OpenRamble: writing" = "OpenRamble: γράφει";
+"Paste last dictation" = "Επικόλληση τελευταίας υπαγόρευσης";
+"Copy last dictation" = "Αντιγραφή τελευταίας υπαγόρευσης";
+"Voice Lock off on this microphone" = "Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Επικολλά την τελευταία υπαγόρευση στην ενεργή εφαρμογή. Κρατήστε πατημένο το Option για αντιγραφή.";

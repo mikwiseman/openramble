@@ -126,7 +126,7 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(runs, 0)
     }
 
-    func testDiscardThrowsTheTakeAway() async throws {
+    func testDiscardHoldsBehindUndoThenDeletes() async throws {
         let rig = await Rig()
         defer { rig.clean() }
 
@@ -135,9 +135,25 @@ final class DictationTests: XCTestCase {
 
         XCTAssertFalse(rig.dictation.isRecording)
         XCTAssertTrue(rig.store.takes.isEmpty)
-        XCTAssertTrue(rig.recorder.discarded)
+        XCTAssertEqual(rig.dictation.notice, .discardUndo)
         let files = try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)
         XCTAssertTrue(files.isEmpty)
+
+        // Undo within the hold window restores and writes the recording.
+        rig.dictation.undoDiscard()
+        for _ in 0..<100 where rig.store.takes.last?.state != .written {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(rig.store.takes.count, 1)
+        XCTAssertEqual(rig.store.takes.last?.state, .written)
+
+        // After the hold expires, the audio is deleted and Undo does nothing.
+        rig.dictation.discardHoldDuration = .milliseconds(40)
+        await rig.dictation.start()
+        rig.dictation.discard()
+        try await Task.sleep(for: .milliseconds(120))
+        rig.dictation.undoDiscard()
+        XCTAssertEqual(rig.store.takes.count, 1)
     }
 
     func testAnInterruptionStopsAndWritesTheTake() async throws {

@@ -170,15 +170,15 @@ struct ScreenRecordingSetup: View {
 
             Spacer()
 
-            Button(L10n.tr("Record")) {
+            Button(L10n.tr("Start recording")) {
                 state.startScreenRecording()
             }
-            .buttonStyle(RecordButtonStyle())
+            .buttonStyle(InkButtonStyle())
             .disabled(!canStart)
             .opacity(canStart ? 1 : 0.45)
             .keyboardShortcut(.defaultAction)
-            .help(L10n.tr("Record"))
-            .accessibilityLabel(L10n.tr("Record"))
+            .help(L10n.tr("Start recording"))
+            .accessibilityLabel(L10n.tr("Start recording"))
         }
     }
 

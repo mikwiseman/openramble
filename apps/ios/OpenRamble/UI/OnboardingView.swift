@@ -154,7 +154,7 @@ struct IOSOnboardingFlowView: View {
         }
     }
 
-    private var downloadSize: String { DownloadPace.size(setup.byteCount) }
+    private var downloadSize: String { DownloadPace.size(setup.totalDownloadByteCount) }
 
     private var activeTrialTake: Take? {
         trialTakeID.flatMap { store.take($0) }
@@ -195,7 +195,7 @@ struct IOSOnboardingFlowView: View {
                 }
                 Spacer()
                 if IOSOnboardingPolicy.offersSkip(step: step, conditions: conditions) {
-                    Button("Skip") { skip() }
+                    Button(step == .setup && microphone == .denied ? "Not now" : "Skip") { skip() }
                         .buttonStyle(.quiet)
                         .disabled(dictation.isRecording)
                 }
@@ -1165,7 +1165,7 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Offline speaker identification",
-                    detail: "The 14 MB speaker model bundled with OpenRamble Voice separates different voices in multi-person recordings and voice notes on this iPhone."
+                    detail: "The 14 MB speaker model downloaded with OpenRamble Voice separates different voices in multi-person recordings and voice notes on this iPhone."
                 )
             }
         }

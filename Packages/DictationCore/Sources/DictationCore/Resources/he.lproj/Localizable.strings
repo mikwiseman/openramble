@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "אפשר לחזור לסיור הזה בכל רגע, דרך ההגדרות.";
 "Skip" = "דילוג";
 "Save" = "שמירה";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "המערכת התעלמה מקול אחר (Voice Lock).";
+"Start recording" = "התחלת הקלטה";
+"Listening hands-free, %@. Press %@ to finish." = "מאזין ללא החזקה, %@. לחץ על %@ לסיום.";
+"Listening, %@." = "מאזין, %@.";
+"Listening stopped, writing" = "ההאזנה נעצרה, כותב";
+"OpenRamble: listening" = "OpenRamble: מאזין";
+"OpenRamble: writing" = "OpenRamble: כותב";
+"Paste last dictation" = "הדבקת ההכתבה האחרונה";
+"Copy last dictation" = "העתקת ההכתבה האחרונה";
+"Voice Lock off on this microphone" = "Voice Lock כבוי במיקרופון הזה";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "מדביק את ההכתבה האחרונה באפליקציה הפעילה. החזק את Option כדי להעתיק במקום.";

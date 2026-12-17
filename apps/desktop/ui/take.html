@@ -93,19 +93,36 @@
       :root.is-linux .panel { border-radius: var(--r-box); background: var(--page); box-shadow: inset 0 0 0 var(--line-capsule-edge) var(--edge); }
       .say { display: flex; align-items: flex-start; gap: calc(2 * var(--grid)); margin: 0; font: var(--t-body); }
       .say .sg { width: 16px; height: 16px; margin-top: 0.5px; }
-      .said { display: grid; gap: 6px; }
+      .said { display: grid; gap: 6px; position: relative; }
+      .words-box { position: relative; }
       .words {
         margin: 0;
         font: var(--t-words-s);
+        line-height: 1.45;
         color: var(--ink);
         overflow-wrap: anywhere;
         white-space: pre-wrap;
-        max-height: 9em;
-        overflow: auto;
+        max-height: calc(4 * 1.45em);
+        overflow: hidden;
         cursor: text;
         -webkit-user-select: text;
         user-select: text;
       }
+      .words-box.is-clamped::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 2em;
+        background: linear-gradient(transparent, var(--card));
+        pointer-events: none;
+      }
+      :root.is-linux .words-box.is-clamped::after {
+        background: linear-gradient(transparent, var(--page));
+      }
+      .words-box.is-expanded .words { max-height: 14em; overflow: auto; }
+      .words-box.is-expanded::after { display: none; }
+      .show-all-row { display: flex; justify-content: flex-start; }
+      .show-all-row .btn.quiet { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
       /* what else you must know, in ink: it is not a footnote */
       .note { margin: 0; font: var(--t-note); color: var(--ink); }
       /* the action, then the way out beside it, where the panel's lines begin */
@@ -172,13 +189,19 @@
           <i class="sg done" id="reason-done" aria-hidden="true" hidden></i>
           <span id="reason"></span>
         </p>
-        <div class="said">
-          <p class="words" id="words" dir="auto"></p>
-          <p class="note" id="note" hidden></p>
+        <div class="said" id="said" hidden>
+          <div class="words-box" id="words-box">
+            <p class="words" id="words" dir="auto"></p>
+          </div>
+          <div class="show-all-row" id="show-all-row" hidden>
+            <button type="button" class="btn quiet" id="show-all"></button>
+          </div>
         </div>
+        <p class="note" id="note" hidden></p>
         <div class="actions">
-          <button class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
-          <button class="btn quiet" id="later"></button>
+          <button type="button" class="btn soft" id="show-waiting"></button>
+          <button type="button" class="btn" id="act"><span id="verb"></span><kbd id="key" aria-hidden="true"></kbd></button>
+          <button type="button" class="btn quiet" id="later"></button>
         </div>
       </div>
     </main>
@@ -195,6 +218,9 @@
       // A take can arrive before the language table.
       let say = null;
       let latest = null;
+      let waitingText = "";
+      let waitingShown = false;
+      let waitingExpanded = false;
 
       const sky = el("sky");
       function rest() {
@@ -265,6 +291,8 @@
         later.hidden = keptNowhereElse && !copied && job === "copy";
         later.textContent = say.label(keptNowhereElse ? (copied ? "wizard.done" : "take.copy") : "take.later");
         later.title = keptNowhereElse ? "" : say.say("take.laterKeeps");
+        el("show-waiting").textContent = say.label(waitingShown ? "history.coverText" : "history.showText");
+        el("show-all").textContent = say.label("take.showAll");
       }
 
       function sayBlock(block) {
@@ -295,19 +323,44 @@
         if (ending === "voiceLocked") {
           only("need", "word", "type-anyway");
         } else {
-          const needs = ending === "noMicrophone" || ending === "microphonePermission";
+          const needs = ending === "noMicrophone" || ending === "microphonePermission" || ending === "failed";
           only(needs ? "need" : "done", "word");
         }
-        const isNeeds = ending === "noMicrophone" || ending === "microphonePermission" || ending === "voiceLocked";
+        const isNeeds = ending === "noMicrophone" || ending === "microphonePermission" || ending === "voiceLocked" || ending === "failed";
         const sign = el(isNeeds ? "need" : "done");
         sign.classList.remove("is-new");
         void sign.getBoundingClientRect();
         sign.classList.add("is-new");
       }
 
+      function syncWaitingText() {
+        const saidWrap = el("said");
+        const box = el("words-box");
+        const wordsEl = el("words");
+        const showAllRow = el("show-all-row");
+        saidWrap.hidden = !waitingShown;
+        if (waitingShown) {
+          // textContent, never innerHTML: these are dictated words.
+          wordsEl.textContent = waitingText;
+          box.classList.toggle("is-expanded", waitingExpanded);
+          const overflows = !waitingExpanded && wordsEl.scrollHeight > wordsEl.clientHeight + 2;
+          box.classList.toggle("is-clamped", overflows);
+          showAllRow.hidden = !overflows;
+        } else {
+          wordsEl.textContent = "";
+          box.classList.remove("is-clamped", "is-expanded");
+          showAllRow.hidden = true;
+        }
+        if (say) el("show-waiting").textContent = say.label(waitingShown ? "history.coverText" : "history.showText");
+      }
+
       function drawWaiting({ words: said, copied, keptNowhereElse, keyDown }) {
-        // textContent, never innerHTML: these are dictated words.
-        el("words").textContent = said;
+        if (said !== waitingText) {
+          waitingText = said;
+          waitingShown = false;
+          waitingExpanded = false;
+        }
+        syncWaitingText();
         el("note").hidden = !keptNowhereElse;
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
@@ -338,7 +391,11 @@
           el(id).hidden = true;
         }
         // What a person said does not stay in a page nobody is looking at.
+        waitingText = "";
+        waitingShown = false;
+        waitingExpanded = false;
         el("words").textContent = "";
+        el("said").hidden = true;
         rest();
       }
 
@@ -360,7 +417,13 @@
           return;
         }
         if (leaving !== undefined) gone();
-        if (kind !== "waiting") el("words").textContent = "";
+        if (kind !== "waiting") {
+          waitingText = "";
+          waitingShown = false;
+          waitingExpanded = false;
+          el("words").textContent = "";
+          el("said").hidden = true;
+        }
         el("caps").hidden = kind === "waiting";
         el("panel").hidden = kind !== "waiting";
         if (kind === "take") drawTake(block);
@@ -401,6 +464,17 @@
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
       el("type-anyway").addEventListener("click", () => invoke("take_block_type_anyway"));
+      el("show-waiting").addEventListener("click", () => {
+        waitingShown = !waitingShown;
+        if (!waitingShown) waitingExpanded = false;
+        syncWaitingText();
+        fit();
+      });
+      el("show-all").addEventListener("click", () => {
+        waitingExpanded = true;
+        syncWaitingText();
+        fit();
+      });
       // The web view's own menu has nothing to offer a block.
       addEventListener("contextmenu", (event) => event.preventDefault());
 

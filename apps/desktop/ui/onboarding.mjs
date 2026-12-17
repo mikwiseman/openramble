@@ -242,8 +242,8 @@ export function demo(language) {
 /**
  * Everything else the app does on Windows and Linux, one picture, title and
  * sentence each, from what every person will use to what a few will. Only
- * what this app really does: no hands-free, no recordings, no editing by
- * voice, which are the Mac's. `values` names the labels a sentence quotes.
+ * what this app really does: no hands-free and no editing by voice, which are
+ * the Mac's. `values` names the labels a sentence quotes.
  */
 export function tour(language) {
   const { cleansUp } = demo(language);

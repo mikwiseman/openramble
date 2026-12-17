@@ -552,8 +552,6 @@ struct SetupStateBadge: View {
 /// A row's tool in a soft square: the icon block, not pushable.
 struct RowIconBadge: View {
     let symbol: String
-    var tint: Color = .secondary
-    var prominent: Bool = false
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -953,7 +951,6 @@ private struct RecordBlock: View {
 /// A recording's kind in a list: its tool in a small soft square.
 struct RowDisc: View {
     let symbol: String
-    var tint: Color = .secondary
 
     var body: some View {
         ToolIcon(symbol: symbol, size: Bauspiel.Size.icon)

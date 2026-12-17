@@ -43,6 +43,7 @@
       :root:not(.is-linux)::-webkit-scrollbar-thumb:hover { background: var(--edge); }
 
       .drag { position: fixed; inset: 0 0 auto 0; height: calc(8 * var(--grid)); -webkit-app-region: drag; z-index: 10; }
+      :root:not(.is-macos) .drag { display: none; }
 
       .page { width: 100%; max-width: 640px; margin: 0 auto; display: grid; gap: calc(6 * var(--grid)); grid-template-rows: auto 1fr; }
 
@@ -128,7 +129,7 @@
       .utterance-speaker.is-you { color: var(--ink); }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 
-      /* ---------- the first run: five screens, one idea each ---------- */
+      /* ---------- the first run: one idea per screen ---------- */
       .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(4 * var(--grid)); }
       .wizard-step { display: grid; gap: calc(7 * var(--grid)); align-content: start; }
       .hero { display: grid; gap: calc(3 * var(--grid)); justify-items: start; }
@@ -576,6 +577,11 @@
         <section class="group">
           <h2 class="t-head" id="dictating-heading"></h2>
           <p class="say" id="dictating-instructions"></p>
+          <div class="line" id="hotkey-row" hidden>
+            <label class="t-label" for="dictation-key" data-label="dictating.key"></label>
+            <span class="pick"><select id="dictation-key" data-say-aria-label="dictating.key"></select></span>
+          </div>
+          <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <label class="switch-row">
             <b class="t-label" data-sign-in></b>
             <input type="checkbox" class="tog" id="start-at-login" />
@@ -591,6 +597,11 @@
           <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
           <div class="line" id="voice-lock-reset-row" hidden>
             <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
+          </div>
+          <div class="line" id="voice-lock-reset-confirm" hidden>
+            <button type="button" class="btn quiet" id="voice-lock-reset-no" data-label="cancel"></button>
+            <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+            <span class="t-note" data-say="voiceLock.resetWarning"></span>
           </div>
           <div class="line"><button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button></div>
         </section>
@@ -1074,6 +1085,11 @@
       }
       window.addEventListener("focus", () => {
         if (onboarding() && step === "setup" && microphone !== "ready") checkMicrophone();
+        if (!el("view-settings").hidden) {
+          refreshHistory();
+          refreshVoiceLock();
+          refreshMeetings();
+        }
       });
 
       // Try it: the key goes down with the real one, the pad shows the take
@@ -1399,7 +1415,49 @@
       }
       el("start-at-login").addEventListener("change", handleStartAtLogin);
 
+      const HOTKEY_CHOICES = ["rightControl", "rightAlt", "rightShift", "leftControl"];
+      let hotkeyProblem = null;
+      function paintHotkey() {
+        if (!say) return;
+        const select = el("dictation-key");
+        select.replaceChildren(
+          ...HOTKEY_CHOICES.map((id) => {
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = say.say(`key.${id}`);
+            return option;
+          }),
+        );
+        if (hotkey) select.value = hotkey.id;
+        show(el("hotkey-row"), Boolean(hotkey));
+        el("hotkey-problem").querySelector("span").textContent = line(hotkeyProblem);
+        show(el("hotkey-problem"), Boolean(hotkeyProblem));
+      }
+      function applyHotkey(next) {
+        hotkey = next;
+        if (!say) return;
+        document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
+        say.into(el("try-how"), "try.how", { key: keyCap() });
+        say.into(el("ready-how"), "ready.how", { key: keyCap() });
+        say.into(el("dictating-instructions"), "dictating.how", { key: keyCap() });
+        say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
+        paintHotkey();
+      }
+      el("dictation-key").addEventListener("change", async (event) => {
+        const chosen = event.target.value;
+        try {
+          const updated = await invoke("set_dictation_hotkey", { key: chosen });
+          hotkeyProblem = null;
+          applyHotkey(updated);
+        } catch (error) {
+          hotkeyProblem = error;
+          paintHotkey();
+        }
+      });
+      listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
+
       // ---------- voice lock ----------
+      let voiceLockConfirmOpen = false;
       function paintVoiceLock() {
         if (!say) return;
         el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
@@ -1416,7 +1474,10 @@
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         }
         el("voice-lock-detail").textContent = detail;
-        show(el("voice-lock-reset-row"), Boolean(voiceLockStatus.hasProfile));
+        const hasProfile = Boolean(voiceLockStatus.hasProfile);
+        if (!hasProfile) voiceLockConfirmOpen = false;
+        show(el("voice-lock-reset-row"), hasProfile && !voiceLockConfirmOpen);
+        show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
         el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
         show(el("voice-lock-problem"), Boolean(voiceLockProblem));
       }
@@ -1437,14 +1498,36 @@
         }
         paintVoiceLock();
       });
-      el("voice-lock-reset").addEventListener("click", async () => {
+      el("voice-lock-reset").addEventListener("click", () => {
+        voiceLockConfirmOpen = true;
+        paintVoiceLock();
+        el("voice-lock-reset-no").focus();
+      });
+      el("voice-lock-reset-no").addEventListener("click", () => {
+        voiceLockConfirmOpen = false;
+        paintVoiceLock();
+        el("voice-lock-reset").focus();
+      });
+      el("voice-lock-reset-yes").addEventListener("click", async () => {
         try {
           voiceLockStatus = await invoke("reset_voice_lock");
           voiceLockProblem = null;
+          voiceLockConfirmOpen = false;
         } catch (error) {
           voiceLockProblem = error;
         }
         paintVoiceLock();
+      });
+      listen("history-changed", () => {
+        if (!el("view-settings").hidden) refreshHistory();
+      });
+      listen("voice-lock-changed", ({ payload }) => {
+        if (payload) {
+          voiceLockStatus = payload;
+          paintVoiceLock();
+        } else if (!el("view-settings").hidden) {
+          refreshVoiceLock();
+        }
       });
 
       // ---------- the language ----------
@@ -1998,6 +2081,7 @@
         say.into(el("guide-limits"), "guide.limitsText", { computer: say.label("computer.title") });
 
         paintNotices();
+        paintHotkey();
         paintLanguages();
         paintLoginProblem();
         paintVoiceLock();

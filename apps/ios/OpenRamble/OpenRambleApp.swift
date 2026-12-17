@@ -9,18 +9,32 @@ import UIKit
 struct OpenRambleApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel.shared
+    @State private var isSceneCaptured = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(app.setup)
-                .environment(app.diarization)
-                .environment(app.dictation)
-                .environment(app.dictation.store)
-                .environment(app.words)
-                // Words are shown as they are spoken only while someone can read them.
-                .onChange(of: scenePhase, initial: true) { _, phase in
+            ZStack {
+                RootView()
+                    .environment(app.setup)
+                    .environment(app.diarization)
+                    .environment(app.dictation)
+                    .environment(app.dictation.store)
+                    .environment(app.words)
+                if scenePhase != .active || isSceneCaptured {
+                    Bauspiel.Palette.page
+                        .ignoresSafeArea()
+                        .overlay { BrandMarkGlyph(size: 40) }
+                        .accessibilityHidden(true)
+                }
+            }
+            .background {
+                SceneCaptureObserver { captured in
+                    isSceneCaptured = captured
+                }
+            }
+            // Words are shown as they are spoken only while someone can read them.
+            .onChange(of: scenePhase, initial: true) { _, phase in
                     let active = phase == .active
                     app.dictation.hasReader = active
                     app.dictation.handleApplicationState(active: active)
@@ -243,3 +257,49 @@ final class AppModel {
 /// Receives what UIKit hands the app outside SwiftUI; the model download's
 /// background events are handled beside the download, in ModelDownload.swift.
 final class AppDelegate: NSObject, UIApplicationDelegate {}
+
+/// Observes `UITraitSceneCaptureState` without deprecated `UIScreen.main` APIs
+/// so screen recording and AirPlay mirroring cover dictated text automatically.
+private struct SceneCaptureObserver: UIViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ uiView: ObserverView, context: Context) {
+        uiView.onChange = onChange
+        uiView.reportCurrent()
+    }
+
+    final class ObserverView: UIView {
+        var onChange: ((Bool) -> Void)?
+        private var lastReported: Bool?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            isHidden = true
+            registerForTraitChanges([UITraitSceneCaptureState.self]) { (self: ObserverView, _) in
+                self.reportCurrent()
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            reportCurrent()
+        }
+
+        func reportCurrent() {
+            let captured = traitCollection.sceneCaptureState == .active
+            guard captured != lastReported else { return }
+            lastReported = captured
+            onChange?(captured)
+        }
+    }
+}

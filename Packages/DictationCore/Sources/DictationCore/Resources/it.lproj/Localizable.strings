@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Puoi rivedere questo tour quando vuoi da Impostazioni.";
 "Skip" = "Salta";
 "Save" = "Salva";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Un’altra voce è stata ignorata (Voice Lock).";
+"Start recording" = "Avvia registrazione";
+"Listening hands-free, %@. Press %@ to finish." = "In ascolto a mani libere, %@. Premi %@ per terminare.";
+"Listening, %@." = "In ascolto, %@.";
+"Listening stopped, writing" = "Ascolto terminato, scrittura";
+"OpenRamble: listening" = "OpenRamble: in ascolto";
+"OpenRamble: writing" = "OpenRamble: scrittura";
+"Paste last dictation" = "Incolla ultima dettatura";
+"Copy last dictation" = "Copia ultima dettatura";
+"Voice Lock off on this microphone" = "Voice Lock non attivo su questo microfono";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Incolla l’ultima dettatura nell’app attiva. Tieni premuto Opzione per copiarla.";

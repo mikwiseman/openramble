@@ -123,7 +123,7 @@ function standIn(languages, tables, manifestTotalBytes) {
 
   // The dictation key: its code in the app, and what a key event calls it.
   const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
-  const key = asked.get("key") in KEYS ? asked.get("key") : "rightControl";
+  let key = asked.get("key") in KEYS ? asked.get("key") : "rightControl";
 
   const waiting = (more) => ({
     kind: "waiting",
@@ -141,6 +141,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
+    waitingLong: waiting({
+      words:
+        "Let’s meet on Wednesday at ten, and bring the printed contract along with the updated schedule for next quarter, the vendor notes from Tuesday’s review, and the signed appendix for the Madrid office so everyone can verify the numbers in one pass.",
+    }),
     waitingCopied: waiting({ copied: true, job: "copy" }),
     waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
   };
@@ -184,14 +188,21 @@ function standIn(languages, tables, manifestTotalBytes) {
   const answers = {
     l10n: page,
     set_language: ({ code }) => {
-      if (!languages.some((language) => language.code === code)) throw { id: "refused", with: { detail: `no language "${code}"` } };
+      if (!languages.some((language) => language.code === code)) throw { id: "error.language", with: { detail: `no language "${code}"` } };
       chosen = code;
       emit("language", page());
     },
     dictation_hotkey: () => (asked.has("nokey") ? null : { id: key, code: KEYS[key] }),
+    set_dictation_hotkey: ({ key: next }) => {
+      if (!(next in KEYS)) throw { id: "error.hotkey", with: { detail: `unknown key "${next}"` } };
+      key = next;
+      const updated = { id: key, code: KEYS[key] };
+      emit("hotkey-changed", updated);
+      return updated;
+    },
     start_at_login: () => atLogin,
     set_start_at_login: ({ enabled }) => {
-      if (asked.has("refuse")) throw { id: "refused", with: { detail: "Access is denied. (os error 5)" } };
+      if (asked.has("refuse")) throw { id: "error.startAtLogin", with: { detail: "Access is denied. (os error 5)" } };
       atLogin = enabled;
     },
     voice_lock_status: () => voiceLock,
@@ -232,7 +243,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     list_meetings: () => meetings,
     get_meeting_transcript: ({ id }) => {
       const m = meetings.find((row) => row.id === id);
-      if (!m) throw { id: "refused", with: { detail: "Recording not found." } };
+      if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
     delete_meeting: ({ id }) => {

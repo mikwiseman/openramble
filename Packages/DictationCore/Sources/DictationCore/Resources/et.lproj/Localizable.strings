@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Seda tutvustust saab seadetes igal ajal uuesti vaadata.";
 "Skip" = "Jäta vahele";
 "Save" = "Salvesta";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Teine hääl jäeti vahele (Voice Lock).";
+"Start recording" = "Alusta salvestamist";
+"Listening hands-free, %@. Press %@ to finish." = "Kuulan käed-vabad režiimis, %@. Lõpetamiseks vajuta %@.";
+"Listening, %@." = "Kuulan, %@.";
+"Listening stopped, writing" = "Kuulamine lõppes, kirjutan";
+"OpenRamble: listening" = "OpenRamble: kuulab";
+"OpenRamble: writing" = "OpenRamble: kirjutab";
+"Paste last dictation" = "Kleebi viimane dikteerimine";
+"Copy last dictation" = "Kopeeri viimane dikteerimine";
+"Voice Lock off on this microphone" = "Voice Lock on sellel mikrofonil väljas";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Kleebib viimase dikteerimise esiplaanil olevasse rakendusse. Kopeerimiseks hoia all Option.";

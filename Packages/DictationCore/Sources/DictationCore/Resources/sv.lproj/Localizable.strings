@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Du kan när som helst visa introduktionen igen i Inställningar.";
 "Skip" = "Hoppa över";
 "Save" = "Spara";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Annan röst ignorerades (Voice Lock).";
+"Start recording" = "Starta inspelning";
+"Listening hands-free, %@. Press %@ to finish." = "Lyssnar handsfree, %@. Tryck på %@ för att avsluta.";
+"Listening, %@." = "Lyssnar, %@.";
+"Listening stopped, writing" = "Lyssning stoppad, skriver";
+"OpenRamble: listening" = "OpenRamble: lyssnar";
+"OpenRamble: writing" = "OpenRamble: skriver";
+"Paste last dictation" = "Klistra in senaste dikteringen";
+"Copy last dictation" = "Kopiera senaste dikteringen";
+"Voice Lock off on this microphone" = "Voice Lock av på den här mikrofonen";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Klistrar in den senaste dikteringen i den aktiva appen. Håll Option nedtryckt för att kopiera.";

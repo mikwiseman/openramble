@@ -17,7 +17,7 @@ pub mod tray;
 pub mod voice_lock;
 
 use adapters::block_window;
-use adapters::hotkey::{Hotkey, HotkeyTracker};
+use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
@@ -33,11 +33,17 @@ use tauri::{Emitter, Manager};
 ///
 /// The platform listener owns a thread. Everything it decides comes from
 /// [`HotkeyTracker`]; this closure only turns an action into a call.
-fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
+fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let mut tracker = HotkeyTracker::new(hotkey);
+        let mut bound = hotkey_store.current();
+        let mut tracker = HotkeyTracker::new(bound);
         let key_event = move |key, pressed, at: Instant| {
+            let wanted = hotkey_store.current();
+            if wanted != bound {
+                bound = wanted;
+                let _ = tracker.rebind(wanted);
+            }
             let elapsed = at.saturating_duration_since(origin);
             let action = if pressed {
                 tracker.key_down(key, elapsed)
@@ -101,9 +107,11 @@ pub fn run() {
     ));
     // The language the app speaks: the person's choice, or the system's.
     let words = l10n::Words::open(&root);
+    let hotkey_store = Arc::new(HotkeyStore::open(&root));
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
+    let hotkey_for_setup = Arc::clone(&hotkey_store);
     let meetings_for_setup = Arc::clone(&meetings);
     let meetings_for_exit = Arc::clone(&meetings);
     let settings_requested = Arc::new(AtomicBool::new(false));
@@ -154,12 +162,14 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&dictation))
         .manage(Arc::clone(&meetings))
+        .manage(Arc::clone(&hotkey_store))
         .manage(words)
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
             commands::set_language,
             commands::model_report,
             commands::dictation_hotkey,
+            commands::set_dictation_hotkey,
             commands::session_notices,
             commands::microphone,
             commands::open_microphone_settings,
@@ -217,17 +227,31 @@ pub fn run() {
             }
             app.manage(tray::Tray::new(theme));
             let for_block = app.handle().clone();
+            let was_active = Arc::new(AtomicBool::new(false));
             let block = TakeBlock::new(move |block| {
                 block_window::draw(&for_block, block);
                 for_block.state::<tray::Tray>().show(&for_block, block);
+                let phase = take::Phase::of(block);
                 // The first run's try-out shows the take live: its state, never its words.
-                let _ = for_block.emit_to("main", "take-phase", take::Phase::of(block));
+                let _ = for_block.emit_to("main", "take-phase", phase);
+                let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
+                let prev_active = was_active.swap(is_active, Ordering::Relaxed);
+                if prev_active && !is_active {
+                    let _ = for_block.emit_to("main", "history-changed", ());
+                    if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
+                        let _ = for_block.emit_to(
+                            "main",
+                            "voice-lock-changed",
+                            d.voice_lock().status(),
+                        );
+                    }
+                }
             });
-            let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
+            let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
             app.manage(Arc::clone(&runner));
-            let watch_hotkey = commands::dictation_hotkey().is_some();
+            let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
-                spawn_hotkey_listener(runner, Hotkey::default());
+                spawn_hotkey_listener(runner, Arc::clone(&hotkey_for_setup));
             }
 
             let handle = app.handle().clone();

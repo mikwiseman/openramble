@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Ovaj uvodni vodič možete ponoviti u Postavkama kad god želite.";
 "Skip" = "Preskoči";
 "Save" = "Spremi";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Drugi glas je zanemaren (Voice Lock).";
+"Start recording" = "Pokreni snimanje";
+"Listening hands-free, %@. Press %@ to finish." = "Sluša bez držanja, %@. Pritisnite %@ za završetak.";
+"Listening, %@." = "Sluša, %@.";
+"Listening stopped, writing" = "Slušanje zaustavljeno, piše";
+"OpenRamble: listening" = "OpenRamble: sluša";
+"OpenRamble: writing" = "OpenRamble: piše";
+"Paste last dictation" = "Zalijepi zadnje diktiranje";
+"Copy last dictation" = "Kopiraj zadnje diktiranje";
+"Voice Lock off on this microphone" = "Voice Lock je isključen na ovom mikrofonu";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lijepi zadnje diktiranje u aktivnu aplikaciju. Držite Option za kopiranje.";

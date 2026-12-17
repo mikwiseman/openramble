@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Šį susipažinimą bet kada galite pakartoti Nustatymuose.";
 "Skip" = "Praleisti";
 "Save" = "Išsaugoti";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Kitas balsas nepaisytas (Voice Lock).";
+"Start recording" = "Pradėti įrašymą";
+"Listening hands-free, %@. Press %@ to finish." = "Klausomasi laisvomis rankomis, %@. Paspauskite %@, kad baigtumėte.";
+"Listening, %@." = "Klausomasi, %@.";
+"Listening stopped, writing" = "Klausymasis sustabdytas, rašoma";
+"OpenRamble: listening" = "OpenRamble: klausosi";
+"OpenRamble: writing" = "OpenRamble: rašo";
+"Paste last dictation" = "Įklijuoti paskutinį diktavimą";
+"Copy last dictation" = "Kopijuoti paskutinį diktavimą";
+"Voice Lock off on this microphone" = "Voice Lock išjungtas šiame mikrofone";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";

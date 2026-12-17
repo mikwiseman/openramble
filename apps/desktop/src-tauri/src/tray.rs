@@ -29,6 +29,9 @@ pub struct TrayMemory {
     /// A microphone that gave nothing is still a thing to fix after the block
     /// has gone, until a take records.
     microphone_missing: bool,
+    /// A failed dictation keeps the tray in NeedsYou until the next take starts
+    /// or succeeds.
+    last_failed: bool,
 }
 
 impl TrayMemory {
@@ -38,10 +41,19 @@ impl TrayMemory {
             Block::Take {
                 mark: Mark::Recording,
                 ..
-            } => self.microphone_missing = false,
+            } => {
+                self.microphone_missing = false;
+                self.last_failed = false;
+            }
             Block::Ending {
                 ending: Ending::NoMicrophone,
             } => self.microphone_missing = true,
+            Block::Ending {
+                ending: Ending::Failed,
+            } => self.last_failed = true,
+            Block::Ending {
+                ending: Ending::Pasted | Ending::Copied | Ending::Kept,
+            } => self.last_failed = false,
             _ => {}
         }
         match block {
@@ -54,7 +66,7 @@ impl TrayMemory {
                 ..
             } => TrayState::Writing,
             Block::Waiting { .. } => TrayState::NeedsYou,
-            _ if self.microphone_missing || !model_ready => TrayState::NeedsYou,
+            _ if self.microphone_missing || self.last_failed || !model_ready => TrayState::NeedsYou,
             _ => TrayState::Ready,
         }
     }
@@ -127,11 +139,21 @@ pub fn linux_bar(desktop: Option<&str>, theme: Option<tauri::Theme>) -> Bar {
 /// never the only place it is said. The sentence's id in the language tables;
 /// the one at rest names the dictation key as `{key}`.
 pub fn tooltip(state: TrayState, model_ready: bool, microphone_missing: bool) -> &'static str {
+    tooltip_for(state, model_ready, microphone_missing, false)
+}
+
+pub fn tooltip_for(
+    state: TrayState,
+    model_ready: bool,
+    microphone_missing: bool,
+    last_failed: bool,
+) -> &'static str {
     match state {
         TrayState::Listening => "tray.listening",
         TrayState::Writing => "tray.writing",
         TrayState::NeedsYou if !model_ready => "tray.noModel",
         TrayState::NeedsYou if microphone_missing => "tray.noMicrophone",
+        TrayState::NeedsYou if last_failed => "tray.failed",
         TrayState::NeedsYou => "tray.waiting",
         TrayState::Ready => "tray.ready",
     }
@@ -221,10 +243,18 @@ impl Tray {
                 return;
             }
             let missing = memory.take.microphone_missing;
+            let failed = memory.take.last_failed;
+            let active_key = app
+                .try_state::<std::sync::Arc<crate::adapters::hotkey::HotkeyStore>>()
+                .map_or_else(crate::adapters::hotkey::Hotkey::default, |store| {
+                    store.current()
+                });
             let tip = app.try_state::<crate::l10n::Words>().map(|words| {
-                let key = crate::adapters::hotkey::Hotkey::default().words();
-                let key = words.say(key, &[]);
-                words.line(tooltip(state, model_ready, missing), &[("key", &key)])
+                let key = words.say(active_key.words(), &[]);
+                words.line(
+                    tooltip_for(state, model_ready, missing, failed),
+                    &[("key", &key)],
+                )
             });
             memory.picture = Some((state, bar));
             (state, bar, tip)
@@ -362,6 +392,25 @@ mod tests {
     fn no_model_needs_the_person_until_it_is_there() {
         let mut tray = TrayMemory::default();
         assert_eq!(tray.state(&Block::Hidden, false), TrayState::NeedsYou);
+        assert_eq!(tray.state(&Block::Hidden, true), TrayState::Ready);
+    }
+
+    #[test]
+    fn a_failed_dictation_puts_the_tray_in_needs_you_until_the_next_take() {
+        let mut tray = TrayMemory::default();
+        assert_eq!(
+            tray.state(&ending(Ending::Failed), true),
+            TrayState::NeedsYou
+        );
+        assert_eq!(tray.state(&Block::Hidden, true), TrayState::NeedsYou);
+        assert_eq!(
+            tooltip_for(TrayState::NeedsYou, true, false, true),
+            "tray.failed"
+        );
+        assert_eq!(
+            tray.state(&take(Mark::Recording), true),
+            TrayState::Listening
+        );
         assert_eq!(tray.state(&Block::Hidden, true), TrayState::Ready);
     }
 

@@ -1122,3 +1122,15 @@
 "You can replay this tour anytime from Settings." = "Voit katsoa tämän opastuksen uudelleen milloin vain asetuksista.";
 "Skip" = "Ohita";
 "Save" = "Tallenna";
+"Voice Lock" = "Voice Lock";
+"Ignored another voice (Voice Lock)." = "Toinen ääni ohitettiin (Voice Lock).";
+"Start recording" = "Aloita tallennus";
+"Listening hands-free, %@. Press %@ to finish." = "Kuuntelee ilman pitämistä, %@. Lopeta painamalla %@.";
+"Listening, %@." = "Kuuntelee, %@.";
+"Listening stopped, writing" = "Kuuntelu loppui, kirjoittaa";
+"OpenRamble: listening" = "OpenRamble: kuuntelee";
+"OpenRamble: writing" = "OpenRamble: kirjoittaa";
+"Paste last dictation" = "Liitä viimeisin sanelu";
+"Copy last dictation" = "Kopioi viimeisin sanelu";
+"Voice Lock off on this microphone" = "Voice Lock ei ole päällä tällä mikrofonilla";
+"Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Liittää viimeisimmän sanelun etualan sovellukseen. Kopioi pitämällä Option-näppäintä pohjassa.";

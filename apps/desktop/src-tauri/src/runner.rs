@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 pub struct Runner {
     dictation: Arc<Dictation>,
     block: Arc<TakeBlock>,
-    hotkey: Hotkey,
+    hotkey: Mutex<Hotkey>,
     key: Mutex<Key>,
     /// Held by whoever is starting, finishing or dropping a take.
     ///
@@ -51,10 +51,28 @@ impl Runner {
         Arc::new(Runner {
             dictation,
             block,
-            hotkey,
+            hotkey: Mutex::new(hotkey),
             key: Mutex::new(Key::default()),
             take: Mutex::new(()),
         })
+    }
+
+    pub fn hotkey(&self) -> Hotkey {
+        *self
+            .hotkey
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Update the dictation key used on waiting blocks.
+    pub fn set_hotkey(&self, key: Hotkey) {
+        *self
+            .hotkey
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = key;
+        if self.dictation.waiting().is_some() {
+            self.show_waiting(false);
+        }
     }
 
     /// What the block shows now, for a page that has just loaded.
@@ -141,7 +159,7 @@ impl Runner {
             self.block.show(Block::after(
                 &outcome,
                 self.dictation.waiting(),
-                self.hotkey,
+                self.hotkey(),
             ));
         }
     }
@@ -235,7 +253,7 @@ impl Runner {
         match self.dictation.waiting() {
             Some(waiting) => self.block.show(Block::Waiting {
                 waiting,
-                key: self.hotkey,
+                key: self.hotkey(),
                 key_down,
             }),
             None => self.block.show(Block::Hidden),
