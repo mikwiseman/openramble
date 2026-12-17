@@ -478,6 +478,7 @@ mod tests {
             Ending::Pasted,
             Ending::Copied,
             Ending::Kept,
+            Ending::VoiceLocked,
             Ending::NoMicrophone,
             Ending::MicrophonePermission,
         ] {
@@ -486,6 +487,7 @@ mod tests {
                 Ending::Pasted
                 | Ending::Copied
                 | Ending::Kept
+                | Ending::VoiceLocked
                 | Ending::NoMicrophone
                 | Ending::MicrophonePermission => {}
             }
