@@ -25,8 +25,22 @@ import Foundation
 /// - Dates and years, which are said as ordinals: "двадцать пятого декабря" is
 ///   "25 декабря", "двенадцатого числа" is "12 числа", "в тысяча девятьсот
 ///   девяносто первом году" is "в 1991 году".
-///   Any other ordinal stays in words, because its digits would need an ending
-///   ("21-м") that dictation should not guess.
+/// - Any other ordinal from eleven on, in digits with the ending that was said,
+///   as Russian writes it: "на сорок втором этаже" is "на 42-м этаже", "до
+///   девятнадцатой версии" is "до 19-й версии", "двадцать пятого" is
+///   "25-го", and the decades "в девяностых" and "двухтысячные" are "в 90-х"
+///   and "2000-е", also before "числа": "двадцатые числа" is "20-е числа". A
+///   century or a millennium takes Roman numerals, and so does every ordinal
+///   in a list that ends in one: "в двадцать первом веке" is "в XXI веке",
+///   "одиннадцатый, двенадцатый и тринадцатый века" is "XI, XII и XIII века".
+///   Ordinals below eleven, a round one said as one word ("в сотый раз"), and
+///   a name, which is a capitalised ordinal or one after a capitalised word
+///   inside a sentence ("Людовик Четырнадцатый", "при Людовике
+///   четырнадцатом"), stay words.
+/// - "минус" and "плюс" before a number are its sign: "минус десять градусов"
+///   is "-10 градусов", "от минус пяти до плюс десяти" is "от -5 до +10".
+///   After a number ("15 минус 13", "100 тысяч плюс 20%") or another sign
+///   ("плюс минус 5") they stay words.
 /// - Decimals said as decimals: "три целых четырнадцать сотых" is "3,14", "два с
 ///   половиной миллиона" is "2,5 миллиона", "полтора процента" is "1,5%",
 ///   "тридцать шесть и шесть" at the end of a sentence is "36,6", "три
@@ -45,10 +59,10 @@ enum RussianNumbers {
         guard !CyrillicLanguage.isNotRussian(text) else { return text }
         var pieces = WrittenForms.Pieces(text)
         guard pieces.items.contains(where: { piece in
-            !piece.locked && (Self.isNumberWord(piece.word) || Self.percentWords.contains(piece.word))
+            !piece.locked
+                && (Self.isNumberWord(piece.word) || Self.percentWords.contains(piece.word) || Self.signs[piece.word] != nil)
         }) else { return text }
         let replacements = Reader(items: pieces.items).replacements()
-        guard !replacements.isEmpty else { return text }
         for replacement in replacements.sorted(by: { $0.start > $1.start }) {
             let tail = pieces.items[replacement.end].tail
             pieces.items[replacement.start].text = replacement.text + tail
@@ -56,7 +70,45 @@ enum RussianNumbers {
                 pieces.items.removeSubrange((replacement.start + 1)...replacement.end)
             }
         }
-        return pieces.rendered
+        let signed = writeSigns(&pieces.items)
+        return replacements.isEmpty && !signed ? text : pieces.rendered
+    }
+
+    // MARK: Signs
+
+    static let signs: [String: String] = ["минус": "-", "плюс": "+"]
+
+    /// "минус 10 градусов" is "-10 градусов", "плюс 5" is "+5". After a
+    /// number it is arithmetic ("15 минус 3") and stays a word.
+    static func writeSigns(_ items: inout [WrittenForms.Piece]) -> Bool {
+        var changed = false
+        var index = 0
+        while index + 1 < items.count {
+            let piece = items[index]
+            if let sign = signs[piece.word], !piece.locked, piece.tail.isEmpty, !items[index + 1].locked,
+               isPlainNumber(items[index + 1].core),
+               index == 0 || !endsInNumber(items[index - 1]), index == 0 || signs[items[index - 1].word] == nil {
+                items[index].text = sign + items[index + 1].text
+                items.remove(at: index + 1)
+                changed = true
+            }
+            index += 1
+        }
+        return changed
+    }
+
+    /// "15", "пятнадцать", "100 тысяч": after one, a sign is arithmetic.
+    static func endsInNumber(_ piece: WrittenForms.Piece) -> Bool {
+        let last = piece.core.split(separator: " ").last.map(String.init) ?? piece.core
+        return isPlainNumber(last) || isNumberWord(last.lowercased())
+    }
+
+    /// A number as written: "10", "3,5", "1.5", "20%".
+    static func isPlainNumber(_ core: String) -> Bool {
+        let number = core.hasSuffix("%") ? String(core.dropLast()) : core
+        guard let first = number.first, let last = number.last, first.isASCII, first.isNumber, last.isASCII,
+              last.isNumber else { return false }
+        return number.allSatisfy { ($0.isASCII && $0.isNumber) || $0 == "," || $0 == "." }
     }
 
     // MARK: Words
@@ -165,12 +217,52 @@ enum RussianNumbers {
         "третий", "третьего", "третьему", "третьим", "третьем", "третья", "третьей", "третью", "третье",
     ]
 
+    /// Plural endings, read only for the decades ("девяностые", "в двадцатых")
+    /// and the two thousands, since "десятых" and "сотых" are fractions.
+    static let pluralEndings: Set<String> = ["ые", "ых", "ым", "ыми"]
+
+    /// The plural endings that only a decade has; "двадцатым" is also one day.
+    static let decadeEndings = ["ые", "ых", "ыми"]
+
     static func ordinal(_ word: String) -> Int? {
         if thirdForms.contains(word) { return 3 }
         for (stem, value) in ordinalStems where word.hasPrefix(stem) {
-            if ordinalEndings.contains(String(word.dropFirst(stem.count))) { return value }
+            let ending = String(word.dropFirst(stem.count))
+            if ordinalEndings.contains(ending) { return value }
+            if pluralEndings.contains(ending), (20...90).contains(value) || value == 2_000 { return value }
         }
         return nil
+    }
+
+    /// The ending written after an ordinal's digits, from the ending said:
+    /// "втором" is "-м", "двадцать пятого" is "-го", "девятнадцатой" is "-й".
+    static func ordinalSuffix(_ word: String) -> String? {
+        let endings: [(String, String)] = [
+            ("ого", "го"), ("его", "го"), ("ому", "му"), ("ему", "му"), ("ыми", "ми"), ("ими", "ми"),
+            ("ый", "й"), ("ий", "й"), ("ой", "й"), ("ей", "й"), ("ым", "м"), ("им", "м"), ("ом", "м"),
+            ("ем", "м"), ("ая", "я"), ("яя", "я"), ("ья", "я"), ("ую", "ю"), ("юю", "ю"), ("ью", "ю"),
+            ("ое", "е"), ("ее", "е"), ("ье", "е"), ("ые", "е"), ("ие", "е"), ("ых", "х"), ("их", "х"),
+        ]
+        return endings.first { word.hasSuffix($0.0) }?.1
+    }
+
+    /// What a Roman numeral counts in Russian: "в XXI веке", "II тысячелетие".
+    static let centuryWords: Set<String> = [
+        "век", "века", "веку", "веком", "веке", "веков", "векам", "веками", "веках", "столетие", "столетия",
+        "столетию", "столетием", "столетии", "тысячелетие", "тысячелетия", "тысячелетию", "тысячелетием",
+        "тысячелетии",
+    ]
+
+    static func roman(_ value: Int) -> String {
+        var rest = value
+        var result = ""
+        for (amount, letters) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+            while rest >= amount {
+                result += letters
+                rest -= amount
+            }
+        }
+        return result
     }
 
     /// "полтора часа", "полторы тысячи", "полутора процентов".
@@ -429,8 +521,9 @@ enum RussianNumbers {
                 runStart = runEnd + 1
             }
 
-            // Dates first, so a range of dates can follow them.
-            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal {
+            // Dates first, so a range of dates can follow them. "двадцатые
+            // числа" is a decade of days, not a date.
+            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal && !isDecade(group) {
                 if let next = word(group.end + 1), isOpen(group.end),
                    RussianNumbers.months.contains(next) || next == "числа", (1...31).contains(group.value) {
                     decided[index] = Replacement(start: group.start, end: group.end, text: String(group.value))
@@ -442,13 +535,35 @@ enum RussianNumbers {
                 }
             }
             // "с пятнадцатого по тридцатое июля": the first day of a range.
-            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal {
+            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal && !isDecade(group) {
                 guard (1...31).contains(group.value), isOpen(group.end), index + 1 < found.count,
                       let connector = word(group.end + 1), ["по", "до", "и", "или"].contains(connector),
                       isOpen(group.end + 1), found[index + 1].start == group.end + 2,
                       decided[index + 1] != nil, found[index + 1].ordinal
                 else { continue }
                 decided[index] = Replacement(start: group.start, end: group.end, text: String(group.value))
+                used.insert(index)
+            }
+
+            // A century, and every ordinal in a list that ends in one:
+            // "одиннадцатый, двенадцатый и тринадцатый века".
+            var centuries = Set<Int>()
+            for index in found.indices.reversed() where found[index].ordinal && (1...30).contains(found[index].value) {
+                let group = found[index]
+                if isOpen(group.end), let next = word(group.end + 1), RussianNumbers.centuryWords.contains(next) {
+                    centuries.insert(index)
+                } else if centuries.contains(index + 1) {
+                    let following = found[index + 1]
+                    let comma = items[group.end].tail == "," && following.start == group.end + 1
+                    let joined = isOpen(group.end) && isOpen(group.end + 1) && following.start == group.end + 2
+                        && ["и", "или", "по", "до"].contains(word(group.end + 1) ?? "")
+                    if comma || joined { centuries.insert(index) }
+                }
+            }
+            // Any other ordinal from eleven on, and a century.
+            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal {
+                guard let text = ordinalText(group, century: centuries.contains(index)) else { continue }
+                decided[index] = Replacement(start: group.start, end: group.end, text: text)
                 used.insert(index)
             }
 
@@ -471,12 +586,9 @@ enum RussianNumbers {
                 for (index, group) in found.enumerated()
                 where decided[index] == nil && !used.contains(index) && !group.ordinal && group.scales == 0
                     && (0...9).contains(group.value) && group.value != 1 && !covered(group) {
-                    let before = index > 0 && decided[index - 1] != nil && found[index - 1].end + 2 == group.start
-                        && isOpen(found[index - 1].end) && isOpen(group.start - 1)
-                        && word(group.start - 1).map(RussianNumbers.connectors.contains) == true
+                    let before = index > 0 && decided[index - 1] != nil && joins(found[index - 1].end, group.start)
                     let after = index + 1 < found.count && decided[index + 1] != nil
-                        && group.end + 2 == found[index + 1].start && isOpen(group.end) && isOpen(group.end + 1)
-                        && word(group.end + 1).map(RussianNumbers.connectors.contains) == true
+                        && joins(group.end, found[index + 1].start)
                     if before || after {
                         decided[index] = plain(group)
                         changed = true
@@ -511,6 +623,46 @@ enum RussianNumbers {
                 }
             }
             return result
+        }
+
+        /// A connector, and perhaps a sign, between two numbers: "пяти до
+        /// 15", "минус пяти до плюс 10".
+        func joins(_ end: Int, _ start: Int) -> Bool {
+            guard isOpen(end), isOpen(end + 1), word(end + 1).map(RussianNumbers.connectors.contains) == true
+            else { return false }
+            return start == end + 2
+                || (start == end + 3 && isOpen(end + 2) && word(end + 2).flatMap { RussianNumbers.signs[$0] } != nil)
+        }
+
+        /// "двадцатые", "в девяностых": a decade, never a day or a year.
+        func isDecade(_ group: Group) -> Bool {
+            guard let last = word(group.end) else { return false }
+            return RussianNumbers.decadeEndings.contains { last.hasSuffix($0) }
+        }
+
+        /// "сорок втором" is "42-м", "девяностых" is "90-х", and before
+        /// "век" or "тысячелетие" a Roman numeral: "XXI".
+        func ordinalText(_ group: Group, century: Bool) -> String? {
+            // "Людовик Четырнадцатый": a capital inside a sentence is a name.
+            if group.start > 0, items[group.start].core.first?.isUppercase == true,
+               !items[group.start - 1].tail.contains(where: { ".!?…".contains($0) }) {
+                return nil
+            }
+            if century { return RussianNumbers.roman(group.value) }
+            // "Людовик четырнадцатый", "при Людовике четырнадцатом": after a
+            // name inside a sentence.
+            if group.start > 1, items[group.start - 1].core.first?.isUppercase == true, isOpen(group.start - 1),
+               !items[group.start - 2].tail.contains(where: { ".!?…".contains($0) }) {
+                return nil
+            }
+            guard group.value >= 11, let last = word(group.end), let suffix = RussianNumbers.ordinalSuffix(last)
+            else { return nil }
+            // "в сотый раз", "тысячный": a round ordinal said as one word. Of
+            // those only the decade "двухтысячные" is written.
+            if group.words == 1, group.value >= 100, !isDecade(group) {
+                return nil
+            }
+            return RussianNumbers.digits(group.value) + "-" + suffix
         }
 
         func plain(_ group: Group) -> Replacement {

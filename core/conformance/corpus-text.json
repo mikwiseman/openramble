@@ -13292,7 +13292,7 @@
     "input": "белобокая сорока прилетела"
   },
   {
-    "name": "ru numbers: an ordinal that is not a date stays",
+    "name": "ru numbers: a century in Roman numerals",
     "dictionary": [],
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
@@ -13339,6 +13339,97 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "закажи двадцать пять футболок у петрову"
+  },
+  {
+    "name": "ru numbers: an ordinal floor",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "офис на сорок втором этаже"
+  },
+  {
+    "name": "ru numbers: an ordinal version",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "обнови до девятнадцатой версии"
+  },
+  {
+    "name": "ru numbers: a day without a month",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "встретимся двадцать пятого"
+  },
+  {
+    "name": "ru numbers: a decade",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это было в девяностых годах"
+  },
+  {
+    "name": "ru numbers: a decade of days is not a date",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "в двадцатых числах"
+  },
+  {
+    "name": "ru numbers: centuries in a list",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "одиннадцатый, двенадцатый и тринадцатый века"
+  },
+  {
+    "name": "ru numbers: a small ordinal stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это уже десятый звонок"
+  },
+  {
+    "name": "ru numbers: a round ordinal said as one word stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "говорю тебе в сотый раз"
+  },
+  {
+    "name": "ru numbers: an ordinal after a name stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "при Людовике четырнадцатом было иначе"
+  },
+  {
+    "name": "ru numbers: a minus sign",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "на улице минус десять градусов"
+  },
+  {
+    "name": "ru numbers: a range of temperatures with signs",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "от минус пяти до плюс десяти градусов"
+  },
+  {
+    "name": "ru numbers: arithmetic keeps its words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "пятнадцать минус тринадцать будет два"
+  },
+  {
+    "name": "ru numbers: a plus after a round number stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сто тысяч плюс двадцать процентов"
   },
   {
     "name": "yo restore: common words",

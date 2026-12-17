@@ -8,8 +8,14 @@
 //! ("в 14:30", "в 9 утра"); dates and years ("25 декабря", "12 числа", "в
 //! 1991 году"); decimals said as decimals ("3,14", "2,5 миллиона", "1,5%",
 //! "36,6", "3,5", "версия 2.0"); ranges ("10–15 минут") and codes ("123 456",
-//! "4729"). Other ordinals, a lone scale word ("тысячи людей"), "сорока" the
-//! bird, "сто раз", and Ukrainian or Bulgarian text (`cyrillic`) stay as said.
+//! "4729"); other ordinals from eleven on with the ending said ("на 42-м
+//! этаже", "19-й версии", "25-го", "в 90-х", "2000-е", "20-е числа"), a
+//! century in Roman numerals, with every ordinal in its list ("в XXI веке",
+//! "XI, XII и XIII века"); a sign before a number ("-10 градусов", "от -5 до
+//! +10"), not after one ("15 минус 13"). Ordinals below eleven, "в сотый
+//! раз", a name ("Людовик Четырнадцатый", "при Людовике четырнадцатом"), a
+//! lone scale word ("тысячи людей"), "сорока" the bird, "сто раз", and
+//! Ukrainian or Bulgarian text (`cyrillic`) stay as said.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -25,7 +31,7 @@ pub fn write(text: &str) -> String {
     if !pieces.items.iter().any(|piece| {
         !piece.locked && {
             let word = piece.word();
-            is_number_word(&word) || PERCENT_WORDS.contains(&word.as_str())
+            is_number_word(&word) || PERCENT_WORDS.contains(&word.as_str()) || sign(&word).is_some()
         }
     }) {
         return text.to_string();
@@ -34,9 +40,7 @@ pub fn write(text: &str) -> String {
         items: &pieces.items,
     }
     .replacements();
-    if replacements.is_empty() {
-        return text.to_string();
-    }
+    let replaced = !replacements.is_empty();
     replacements.sort_by_key(|replacement| std::cmp::Reverse(replacement.start));
     for replacement in replacements {
         let (start, end) = (replacement.start as usize, replacement.end as usize);
@@ -46,7 +50,67 @@ pub fn write(text: &str) -> String {
             pieces.items.drain(start + 1..=end);
         }
     }
+    let signed = write_signs(&mut pieces.items);
+    if !replaced && !signed {
+        return text.to_string();
+    }
     pieces.rendered()
+}
+
+// Signs
+
+fn sign(word: &str) -> Option<&'static str> {
+    match word {
+        "минус" => Some("-"),
+        "плюс" => Some("+"),
+        _ => None,
+    }
+}
+
+/// "минус 10 градусов" is "-10 градусов", "плюс 5" is "+5". After a number
+/// it is arithmetic ("15 минус 3") and stays a word.
+fn write_signs(items: &mut Vec<Piece>) -> bool {
+    let mut changed = false;
+    let mut index = 0;
+    while index + 1 < items.len() {
+        let piece = &items[index];
+        let next = &items[index + 1];
+        let after_number = index > 0 && {
+            let before = &items[index - 1];
+            ends_in_number(before) || sign(&before.word()).is_some()
+        };
+        if let Some(sign) = sign(&piece.word()).filter(|_| {
+            !piece.locked
+                && piece.tail().is_empty()
+                && !next.locked
+                && is_plain_number(next.core())
+                && !after_number
+        }) {
+            let text = format!("{sign}{}", next.text);
+            items[index].text = text;
+            items.remove(index + 1);
+            changed = true;
+        }
+        index += 1;
+    }
+    changed
+}
+
+/// "15", "пятнадцать", "100 тысяч": after one, a sign is arithmetic.
+fn ends_in_number(piece: &Piece) -> bool {
+    let core = piece.core();
+    let last = core.rsplit(' ').next().unwrap_or(core);
+    is_plain_number(last) || is_number_word(&last.to_lowercase())
+}
+
+/// A number as written: "10", "3,5", "1.5", "20%".
+fn is_plain_number(core: &str) -> bool {
+    let number = core.strip_suffix('%').unwrap_or(core);
+    number.chars().next().is_some_and(|c| c.is_ascii_digit())
+        && number.chars().last().is_some_and(|c| c.is_ascii_digit())
+        && number
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == ',' || c == '.')
 }
 
 // Words
@@ -205,15 +269,59 @@ const THIRD_FORMS: &[&str] = &[
     "третье",
 ];
 
+/// Plural endings, read only for the decades ("девяностые", "в двадцатых")
+/// and the two thousands, since "десятых" and "сотых" are fractions.
+const PLURAL_ENDINGS: &[&str] = &["ые", "ых", "ым", "ыми"];
+
+/// The plural endings that only a decade has; "двадцатым" is also one day.
+const DECADE_ENDINGS: &[&str] = &["ые", "ых", "ыми"];
+
 fn ordinal(word: &str) -> Option<i64> {
     if THIRD_FORMS.contains(&word) {
         return Some(3);
     }
     ORDINAL_STEMS.iter().find_map(|&(stem, value)| {
-        word.strip_prefix(stem)
-            .filter(|ending| ORDINAL_ENDINGS.contains(ending))
-            .map(|_| value)
+        let ending = word.strip_prefix(stem)?;
+        let plural =
+            PLURAL_ENDINGS.contains(&ending) && ((20..=90).contains(&value) || value == 2_000);
+        (ORDINAL_ENDINGS.contains(&ending) || plural).then_some(value)
     })
+}
+
+/// The ending written after an ordinal's digits, from the ending said:
+/// "втором" is "-м", "двадцать пятого" is "-го", "девятнадцатой" is "-й".
+#[rustfmt::skip]
+fn ordinal_suffix(word: &str) -> Option<&'static str> {
+    const ENDINGS: &[(&str, &str)] = &[
+        ("ого", "го"), ("его", "го"), ("ому", "му"), ("ему", "му"), ("ыми", "ми"), ("ими", "ми"),
+        ("ый", "й"), ("ий", "й"), ("ой", "й"), ("ей", "й"), ("ым", "м"), ("им", "м"), ("ом", "м"),
+        ("ем", "м"), ("ая", "я"), ("яя", "я"), ("ья", "я"), ("ую", "ю"), ("юю", "ю"), ("ью", "ю"),
+        ("ое", "е"), ("ее", "е"), ("ье", "е"), ("ые", "е"), ("ие", "е"), ("ых", "х"), ("их", "х"),
+    ];
+    ENDINGS
+        .iter()
+        .find(|(said, _)| word.ends_with(said))
+        .map(|&(_, written)| written)
+}
+
+/// What a Roman numeral counts in Russian: "в XXI веке", "II тысячелетие".
+#[rustfmt::skip]
+const CENTURY_WORDS: &[&str] = &[
+    "век", "века", "веку", "веком", "веке", "веков", "векам", "веками", "веках", "столетие",
+    "столетия", "столетию", "столетием", "столетии", "тысячелетие", "тысячелетия", "тысячелетию",
+    "тысячелетием", "тысячелетии",
+];
+
+fn roman(value: i64) -> String {
+    let mut rest = value;
+    let mut result = String::new();
+    for (amount, letters) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+        while rest >= amount {
+            result.push_str(letters);
+            rest -= amount;
+        }
+    }
+    result
 }
 
 /// "полтора часа", "полторы тысячи", "полутора процентов".
@@ -614,9 +722,14 @@ impl Reader<'_> {
             run_start = run_end + 1;
         }
 
-        // Dates first, so a range of dates can follow them.
+        // Dates first, so a range of dates can follow them. "двадцатые числа"
+        // is a decade of days, not a date.
         for (index, group) in found.iter().enumerate() {
-            if used.contains(&index) || !group.ordinal || !self.is_open(group.end) {
+            if used.contains(&index)
+                || !group.ordinal
+                || self.is_decade(group)
+                || !self.is_open(group.end)
+            {
                 continue;
             }
             let Some(next) = self.word(group.end + 1) else {
@@ -632,7 +745,7 @@ impl Reader<'_> {
         }
         // "с пятнадцатого по тридцатое июля": the first day of a range.
         for (index, group) in found.iter().enumerate() {
-            if used.contains(&index) || !group.ordinal {
+            if used.contains(&index) || !group.ordinal || self.is_decade(group) {
                 continue;
             }
             let ties = (1..=31).contains(&group.value)
@@ -648,6 +761,45 @@ impl Reader<'_> {
                 && found[index + 1].ordinal;
             if ties {
                 decided.insert(index, self.literal(group, group.value.to_string()));
+                used.insert(index);
+            }
+        }
+
+        // A century, and every ordinal in a list that ends in one:
+        // "одиннадцатый, двенадцатый и тринадцатый века".
+        let mut centuries: HashSet<usize> = HashSet::new();
+        for (index, group) in found.iter().enumerate().rev() {
+            if !group.ordinal || !(1..=30).contains(&group.value) {
+                continue;
+            }
+            if self.is_open(group.end) && is_in(CENTURY_WORDS, self.word(group.end + 1).as_deref())
+            {
+                centuries.insert(index);
+            } else if centuries.contains(&(index + 1)) {
+                let following = &found[index + 1];
+                let comma = self
+                    .piece(group.end)
+                    .is_some_and(|piece| piece.tail() == ",")
+                    && following.start == group.end + 1;
+                let joined = self.is_open(group.end)
+                    && self.is_open(group.end + 1)
+                    && following.start == group.end + 2
+                    && is_in(
+                        &["и", "или", "по", "до"],
+                        self.word(group.end + 1).as_deref(),
+                    );
+                if comma || joined {
+                    centuries.insert(index);
+                }
+            }
+        }
+        // Any other ordinal from eleven on, and a century.
+        for (index, group) in found.iter().enumerate() {
+            if used.contains(&index) || !group.ordinal {
+                continue;
+            }
+            if let Some(text) = self.ordinal_text(group, centuries.contains(&index)) {
+                decided.insert(index, self.literal(group, text));
                 used.insert(index);
             }
         }
@@ -685,16 +837,10 @@ impl Reader<'_> {
                 }
                 let before = index > 0
                     && decided.contains_key(&(index - 1))
-                    && found[index - 1].end + 2 == group.start
-                    && self.is_open(found[index - 1].end)
-                    && self.is_open(group.start - 1)
-                    && is_in(CONNECTORS, self.word(group.start - 1).as_deref());
+                    && self.joins(found[index - 1].end, group.start);
                 let after = index + 1 < found.len()
                     && decided.contains_key(&(index + 1))
-                    && group.end + 2 == found[index + 1].start
-                    && self.is_open(group.end)
-                    && self.is_open(group.end + 1)
-                    && is_in(CONNECTORS, self.word(group.end + 1).as_deref());
+                    && self.joins(group.end, found[index + 1].start);
                 if before || after {
                     decided.insert(index, self.plain(group));
                     changed = true;
@@ -781,6 +927,73 @@ impl Reader<'_> {
             end: group.end,
             text,
         }
+    }
+
+    /// A connector, and perhaps a sign, between two numbers: "пяти до 15",
+    /// "минус пяти до плюс 10".
+    fn joins(&self, end: isize, start: isize) -> bool {
+        if !self.is_open(end)
+            || !self.is_open(end + 1)
+            || !is_in(CONNECTORS, self.word(end + 1).as_deref())
+        {
+            return false;
+        }
+        start == end + 2
+            || (start == end + 3
+                && self.is_open(end + 2)
+                && self.word(end + 2).is_some_and(|word| sign(&word).is_some()))
+    }
+
+    /// "двадцатые", "в девяностых": a decade, never a day or a year.
+    fn is_decade(&self, group: &Group) -> bool {
+        self.word(group.end)
+            .is_some_and(|last| DECADE_ENDINGS.iter().any(|ending| last.ends_with(ending)))
+    }
+
+    /// "сорок втором" is "42-м", "девяностых" is "90-х", and before "век" or
+    /// "тысячелетие" a Roman numeral: "XXI".
+    fn ordinal_text(&self, group: &Group, century: bool) -> Option<String> {
+        // "Людовик Четырнадцатый": a capital inside a sentence is a name.
+        let capital = self
+            .core(group.start)
+            .chars()
+            .next()
+            .is_some_and(char::is_uppercase);
+        let mid_sentence = self
+            .piece(group.start - 1)
+            .is_some_and(|piece| !piece.tail().contains(['.', '!', '?', '…']));
+        if group.start > 0 && capital && mid_sentence {
+            return None;
+        }
+        if century {
+            return Some(roman(group.value));
+        }
+        // "Людовик четырнадцатый", "при Людовике четырнадцатом": after a name
+        // inside a sentence.
+        let after_name = group.start > 1
+            && self
+                .core(group.start - 1)
+                .chars()
+                .next()
+                .is_some_and(char::is_uppercase)
+            && self.is_open(group.start - 1)
+            && self
+                .piece(group.start - 2)
+                .is_some_and(|piece| !piece.tail().contains(['.', '!', '?', '…']));
+        if after_name {
+            return None;
+        }
+        if group.value < 11 {
+            return None;
+        }
+        let last = self.word(group.end)?;
+        let suffix = ordinal_suffix(&last)?;
+        // "в сотый раз", "тысячный": a round ordinal said as one word. Of those
+        // only the decade "двухтысячные" is written.
+        if group.words == 1 && group.value >= 100 && !self.is_decade(group) {
+            return None;
+        }
+        Some(format!("{}-{suffix}", digits(group.value)))
     }
 
     fn plain(&self, group: &Group) -> Replacement {
@@ -1265,7 +1478,13 @@ mod tests {
             "Сто лет назад.",
             "Белобокая сорока прилетела.",
             "Полтора часа ждали.",
-            "Мы живём в двадцать первом веке.",
+            "Людовик Четырнадцатый правил долго.",
+            "При Людовике четырнадцатом было иначе.",
+            "Плюс минус пять минут.",
+            "Говорю тебе в сотый раз.",
+            "Он стал сотым покупателем.",
+            "Это уже десятый звонок.",
+            "Пятые классы ушли домой.",
             "Двадцать девять целых три четвёртых.",
             "Напиши `сто двадцать` в коде.",
             "Двісті тисяч гривень.",
@@ -1276,5 +1495,45 @@ mod tests {
             write("Нужны страницы двенадцать и три, а также пятнадцать."),
             "Нужны страницы 12 и 3, а также 15."
         );
+    }
+
+    /// Ordinals from eleven on, with the ending that was said, centuries in
+    /// Roman numerals, decades, and a sign before a number.
+    #[test]
+    fn writes_ordinals_and_signs() {
+        assert_writes(&[
+            ("Мы живём в двадцать первом веке.", "Мы живём в XXI веке."),
+            (
+                "Это было в пятом веке до нашей эры.",
+                "Это было в V веке до нашей эры.",
+            ),
+            (
+                "Одиннадцатый, двенадцатый и тринадцатый века.",
+                "XI, XII и XIII века.",
+            ),
+            ("С пятнадцатого по семнадцатый век.", "С XV по XVII век."),
+            ("Офис на сорок втором этаже.", "Офис на 42-м этаже."),
+            ("Обнови до девятнадцатой версии.", "Обнови до 19-й версии."),
+            ("Встретимся двадцать пятого.", "Встретимся 25-го."),
+            ("Это было в девяностых годах.", "Это было в 90-х годах."),
+            ("Двухтысячные прошли быстро.", "2000-е прошли быстро."),
+            ("Одиннадцатый класс.", "11-й класс."),
+            ("Третьего числа.", "3 числа."),
+            ("На улице минус десять градусов.", "На улице -10 градусов."),
+            ("Завтра плюс 5 и солнце.", "Завтра +5 и солнце."),
+            ("Скидка минус двадцать процентов.", "Скидка -20%."),
+            (
+                "Пятнадцать минус тринадцать будет два.",
+                "15 минус 13 будет два.",
+            ),
+            ("Сто тысяч плюс двадцать процентов.", "100 тысяч плюс 20%."),
+            (
+                "От минус пяти до плюс десяти градусов.",
+                "От -5 до +10 градусов.",
+            ),
+            ("Плюс минус пять градусов.", "Плюс минус 5 градусов."),
+            ("Двадцатые числа месяца.", "20-е числа месяца."),
+            ("В Европе двенадцатого века.", "В Европе XII века."),
+        ]);
     }
 }

@@ -18404,12 +18404,12 @@
 
     ],
     "input" : "мы живём в двадцать первом веке",
-    "name" : "ru numbers: an ordinal that is not a date stays",
+    "name" : "ru numbers: a century in Roman numerals",
     "phoneticMatching" : true,
     "spans" : [
 
     ],
-    "text" : "Мы живём в двадцать первом веке"
+    "text" : "Мы живём в XXI веке"
   },
   {
     "afterDictionary" : "приду через два три дня",
@@ -18490,6 +18490,188 @@
 
     ],
     "text" : "Закажи 25 футболок у Petrov"
+  },
+  {
+    "afterDictionary" : "офис на сорок втором этаже",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "офис на сорок втором этаже",
+    "name" : "ru numbers: an ordinal floor",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Офис на 42-м этаже"
+  },
+  {
+    "afterDictionary" : "обнови до девятнадцатой версии",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "обнови до девятнадцатой версии",
+    "name" : "ru numbers: an ordinal version",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Обнови до 19-й версии"
+  },
+  {
+    "afterDictionary" : "встретимся двадцать пятого",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "встретимся двадцать пятого",
+    "name" : "ru numbers: a day without a month",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встретимся 25-го"
+  },
+  {
+    "afterDictionary" : "это было в девяностых годах",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это было в девяностых годах",
+    "name" : "ru numbers: a decade",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это было в 90-х годах"
+  },
+  {
+    "afterDictionary" : "в двадцатых числах",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "в двадцатых числах",
+    "name" : "ru numbers: a decade of days is not a date",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "В 20-х числах"
+  },
+  {
+    "afterDictionary" : "одиннадцатый, двенадцатый и тринадцатый века",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "одиннадцатый, двенадцатый и тринадцатый века",
+    "name" : "ru numbers: centuries in a list",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "XI, XII и XIII века"
+  },
+  {
+    "afterDictionary" : "это уже десятый звонок",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это уже десятый звонок",
+    "name" : "ru numbers: a small ordinal stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это уже десятый звонок"
+  },
+  {
+    "afterDictionary" : "говорю тебе в сотый раз",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "говорю тебе в сотый раз",
+    "name" : "ru numbers: a round ordinal said as one word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Говорю тебе в сотый раз"
+  },
+  {
+    "afterDictionary" : "при Людовике четырнадцатом было иначе",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "при Людовике четырнадцатом было иначе",
+    "name" : "ru numbers: an ordinal after a name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "При Людовике четырнадцатом было иначе"
+  },
+  {
+    "afterDictionary" : "на улице минус десять градусов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "на улице минус десять градусов",
+    "name" : "ru numbers: a minus sign",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "На улице -10 градусов"
+  },
+  {
+    "afterDictionary" : "от минус пяти до плюс десяти градусов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "от минус пяти до плюс десяти градусов",
+    "name" : "ru numbers: a range of temperatures with signs",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "От -5 до +10 градусов"
+  },
+  {
+    "afterDictionary" : "пятнадцать минус тринадцать будет два",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "пятнадцать минус тринадцать будет два",
+    "name" : "ru numbers: arithmetic keeps its words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "15 минус 13 будет два"
+  },
+  {
+    "afterDictionary" : "сто тысяч плюс двадцать процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сто тысяч плюс двадцать процентов",
+    "name" : "ru numbers: a plus after a round number stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "100 тысяч плюс 20%"
   },
   {
     "afterDictionary" : "он пришел с зеленым чемоданом",
