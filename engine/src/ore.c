@@ -420,6 +420,14 @@ void ore_session_set_beam_width(ore_session * s, int width) {
     s->beam_width = width;
 }
 
+void ore_session_set_blank_bias(ore_session * s, float bias) {
+    if (!s) return;
+    if (!isfinite(bias)) bias = 0.0f;
+    if (bias < -4.0f) bias = -4.0f;
+    if (bias > 4.0f) bias = 4.0f;
+    s->blank_bias = bias;
+}
+
 void ore_session_set_abort(ore_session * s, int (*callback)(void * user), void * user) {
     if (!s) return;
     s->abort_fn   = callback;
@@ -1005,9 +1013,9 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
         const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
 
         // Recover dropped leading foreground words (e.g. "Could you" skipped
-        // before "please open...") when plain greedy started late (>= 240 ms)
+        // before "please open...") when the first pass started late (>= 240 ms)
         // despite foreground speech at the speaker's level before `first_step`.
-        if (depth == 0 && s->beam_width <= 1 && sr >= 50) {
+        if (depth == 0 && sr >= 50) {
             int first_step = -1, last_end_step = -1, n_ns = 0;
             token_step_bounds(m, &s->dec, &first_step, &last_end_step, &n_ns);
             const double t_start = frame_ms * (double) first_step;

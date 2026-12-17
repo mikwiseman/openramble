@@ -1004,6 +1004,309 @@ static void test_boost_beam_and_span_score(void) {
     free(zero_ob);
 }
 
+static void test_beam_and_trie_fixes(void) {
+    // Synthetic TDT model matching test_boost_beam_and_span_score, with an
+    // active 1-layer LSTM predictor so downstream context can overturn an
+    // earlier runner-up hypothesis when the beam stays alive.
+    enum { H = 4, L = 1, JH = 16, NT = 7, ND = 5 };
+    const char * pieces[NT] = {
+        "\xE2\x96\x81Q", "w", "en", "\xE2\x96\x81Qu", "\xE2\x96\x81""apple", "\xE2\x96\x81""bad", "<blank>"
+    };
+    uint32_t plen[NT];
+    uint8_t  ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = (i == NT - 1) ? 3 : 1;
+    }
+
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden     = H;
+    m.pred_layers     = L;
+    m.joint_hidden    = JH;
+    m.n_token_cls     = NT;
+    m.blank_id        = NT - 1;
+    m.n_dur           = ND;
+    m.joint_n         = NT + ND;
+    m.max_symbols     = 10;
+    m.mel.sample_rate = 16000;
+    m.mel.hop_length  = 160;
+    m.vocab.n_tokens  = NT;
+    m.vocab.piece     = pieces;
+    m.vocab.piece_len = plen;
+    m.vocab.type      = ptype;
+    m.vocab.unk_id    = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    float * embed  = (float *) calloc((size_t) NT * H, sizeof(float));
+    float * wx     = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * wh     = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * lb     = (float *) calloc((size_t) 4 * H, sizeof(float));
+    float * pw     = (float *) calloc((size_t) JH * H, sizeof(float));
+    float * pb     = (float *) calloc((size_t) JH, sizeof(float));
+    float * eye_ow = (float *) calloc((size_t) JH * JH, sizeof(float));
+    float * ob     = (float *) calloc((size_t) JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+    m.embed.f32      = embed;
+    m.lstm_wx[0].f32 = wx;
+    m.lstm_wh[0].f32 = wh;
+    m.lstm_b         = lb;
+    m.pred_w.f32     = pw;
+    m.pred_b         = pb;
+    m.out_w.f32      = eye_ow;
+    m.out_b          = ob;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 4;
+
+    // --- Bug #1: Pruning margin must stay in total log-prob units past 20 tokens ---
+    // Configure LSTM unit 0 to stay positive (+0.76) after token 0 or token 1 and
+    // negative (-0.76) after token 3, strongly sharpening token 1's log-softmax
+    // over three ambiguous frames (21..23) to overcome a full 2.0-nat lag at frame 20.
+    embed[0 * H + 0]        = 4.0f;
+    embed[1 * H + 0]        = 4.0f;
+    embed[3 * H + 0]        = -4.0f;
+    wx[(2 * H + 0) * H + 0] = 1.0f;  // g gate reads embed[tok][0]
+    lb[0]                   = 6.0f;  // i gate ~ 1
+    lb[H + 0]               = -6.0f; // f gate ~ 0 (fresh per token)
+    lb[3 * H + 0]           = 6.0f;  // o gate ~ 1
+    pw[1 * H + 0]           = 8.0f;  // pred_p[1] ~ +6.08 after tok 0/1, -6.08 after tok 3
+    {
+        float proj25[25 * JH];
+        memset(proj25, 0, sizeof proj25);
+        for (int t = 0; t < 20; ++t) {
+            proj25[t * JH + 4]      = 10.0f;  // 20x "▁apple"
+            proj25[t * JH + 6]      = 1.0f;
+            proj25[t * JH + NT + 1] = 10.0f;
+        }
+        // Frame 20: tok 3 leads tok 0 by 2.0 nats (well within prune_margin=6.5,
+        // but 6.5 / 22 = 0.295 kills tok 0 when prune_margin is wrongly divided).
+        proj25[20 * JH + 3]      = 9.0f;
+        proj25[20 * JH + 0]      = 7.0f;
+        proj25[20 * JH + 6]      = 1.0f;
+        proj25[20 * JH + NT + 1] = 10.0f;
+        // Frames 21..23: 3-way tie (tok 2, tok 5, blank -> only 2 non-blank + 1 blank
+        // expansions from tok 3, leaving beam slot 4 open for [...,0,1]!) paying
+        // ~-1.10 nats/frame = -3.30 total after tok 3, while pred_p[1] pushes tok 1
+        // to ~12.08 (-0.01/frame) after tok 0->1, overcoming the 2.0-nat lag cleanly.
+        for (int t = 21; t <= 23; ++t) {
+            proj25[t * JH + 1]      = 6.0f;
+            proj25[t * JH + 2]      = 6.0f;
+            proj25[t * JH + 5]      = 6.01f;
+            proj25[t * JH + 6]      = 5.9f;
+            proj25[t * JH + NT + 1] = 10.0f;
+        }
+        proj25[24 * JH + 6]      = 10.0f;
+        proj25[24 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj25;
+        CHECK(ore_decode(&s, NULL, 25, ORE_SCAN_NONE), "beam_bug1: decode failed");
+        CHECK(s.dec.n_raw == 24 && s.dec.raw[20].id == 0 && s.dec.raw[21].id == 1 && s.dec.raw[23].id == 1,
+              "beam_bug1: beam collapsed at n_toks=20 (2.0-nat lag); expected [...,0,1,1,1], got n=%d [...,%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 20 ? s.dec.raw[20].id : -1,
+              s.dec.n_raw > 21 ? s.dec.raw[21].id : -1,
+              s.dec.n_raw > 23 ? s.dec.raw[23].id : -1);
+    }
+
+    // Reset predictor weights to zero for Bugs #2-#4.
+    memset(embed, 0, sizeof(float) * (size_t) NT * H);
+    memset(wx, 0, sizeof(float) * (size_t) 4 * H * H);
+    memset(lb, 0, sizeof(float) * (size_t) 4 * H);
+    memset(pw, 0, sizeof(float) * (size_t) JH * H);
+
+    // --- Bug #2: Forced dur=1 losing blank must score dur=1 log-prob, not argmax dur=4 ---
+    {
+        float proj3[3 * JH];
+        memset(proj3, 0, sizeof proj3);
+        // Frame 0: tok 0 slightly beats blank (blank_won=0); dur=4 is argmax (12.0),
+        // dur=1 is strongly disfavored (2.0 -> logp(dur=1) ~ -10.0).
+        proj3[0 * JH + 0]      = 8.1f;
+        proj3[0 * JH + 6]      = 8.0f;
+        proj3[0 * JH + NT + 4] = 12.0f;
+        proj3[0 * JH + NT + 1] = 2.0f;
+        // Frames 1..2 emit two high-confidence tokens so a losing blank that
+        // wrongly steals dur=4's log-prob (0.0) beats [tok 0] via +0.70 length reward.
+        proj3[1 * JH + 1]      = 10.0f;
+        proj3[1 * JH + 6]      = 1.0f;
+        proj3[1 * JH + NT + 1] = 10.0f;
+        proj3[2 * JH + 2]      = 10.0f;
+        proj3[2 * JH + 6]      = 1.0f;
+        proj3[2 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj3;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam_bug2: decode failed");
+        CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
+              "beam_bug2: forced dur=1 blank stole argmax dur=4 score; expected [0], got n=%d [%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+    }
+
+    // --- Bug #3: Personal Dictionary trie-boosted token must not be pre-pruned before boost ---
+    {
+        const char * vocab[] = { "Qwen" };
+        CHECK(ore_session_set_vocabulary(&s, vocab, 1) == ORE_OK, "beam_bug3: set vocab failed");
+        float proj8[8 * JH];
+        memset(proj8, 0, sizeof proj8);
+        // Frame 0 (dur=2): "▁Q" wins cleanly, entering trie state "▁Q".
+        proj8[0 * JH + 0]      = 10.0f;
+        proj8[0 * JH + 6]      = 1.0f;
+        proj8[0 * JH + NT + 2] = 10.0f;
+        proj8[1 * JH + 6]      = 10.0f;
+        proj8[1 * JH + NT + 1] = 10.0f;
+        // Frame 2 (dur=2): "▁bad" is 10.0 (raw_floor=4.5), while "w" is 4.2
+        // (5.8 below best_raw, pruned if raw_floor is checked BEFORE trie boost!).
+        proj8[2 * JH + 5]      = 10.0f;
+        proj8[2 * JH + 1]      = 4.2f;
+        proj8[2 * JH + 6]      = 1.0f;
+        proj8[2 * JH + NT + 2] = 10.0f;
+        proj8[3 * JH + 6]      = 10.0f;
+        proj8[3 * JH + NT + 1] = 10.0f;
+        // Frame 4 (dur=2): "en" wins cleanly, completing "Qwen" (total gap ~-5.8 over 6 frames).
+        proj8[4 * JH + 2]      = 10.0f;
+        proj8[4 * JH + 6]      = 1.0f;
+        proj8[4 * JH + NT + 2] = 10.0f;
+        proj8[5 * JH + 6]      = 10.0f;
+        proj8[5 * JH + NT + 1] = 10.0f;
+        proj8[6 * JH + 6]      = 10.0f;
+        proj8[6 * JH + NT + 1] = 10.0f;
+        proj8[7 * JH + 6]      = 10.0f;
+        proj8[7 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj8;
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_NONE), "beam_bug3: decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "beam_bug3: trie-boosted 'w' was pre-pruned; expected [0,1,2], got n=%d [%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // --- Bug #4a: Beam mode must verify boosted overrides and revert abandoned prefixes ---
+        float proj3[3 * JH];
+        memset(proj3, 0, sizeof proj3);
+        proj3[0 * JH + 3]      = 9.0f;  // "▁Qu"
+        proj3[0 * JH + 0]      = 7.5f;  // "▁Q" (boosted, then abandoned)
+        proj3[0 * JH + 6]      = 1.0f;
+        proj3[0 * JH + NT + 1] = 10.0f;
+        proj3[1 * JH + 4]      = 10.0f; // "▁apple" abandons "Qwen"
+        proj3[1 * JH + 6]      = 1.0f;
+        proj3[1 * JH + NT + 1] = 10.0f;
+        proj3[2 * JH + 6]      = 10.0f;
+        proj3[2 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj     = proj3;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam_bug4a: abandoned prefix decode failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 3 && s.dec.raw[1].id == 4,
+              "beam_bug4a: beam did not revert abandoned boost prefix; expected [3,4], got n=%d [%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+        // Strongly mismatched completed boost must also be rejected in beam mode.
+        memset(proj8, 0, sizeof proj8);
+        proj8[0 * JH + 3] = 9.5f; proj8[0 * JH + 0] = 7.0f; proj8[0 * JH + 6] = 1.0f; proj8[0 * JH + NT + 2] = 10.0f;
+        proj8[1 * JH + 6] = 10.0f; proj8[1 * JH + NT + 1] = 10.0f;
+        proj8[2 * JH + 2] = 9.5f; proj8[2 * JH + 1] = 6.0f; proj8[2 * JH + 6] = 1.0f; proj8[2 * JH + NT + 2] = 10.0f;
+        proj8[3 * JH + 6] = 10.0f; proj8[3 * JH + NT + 1] = 10.0f;
+        proj8[4 * JH + 1] = 9.5f; proj8[4 * JH + 2] = 6.0f; proj8[4 * JH + 6] = 1.0f; proj8[4 * JH + NT + 2] = 10.0f;
+        proj8[5 * JH + 6] = 10.0f; proj8[5 * JH + NT + 1] = 10.0f;
+        proj8[6 * JH + 6] = 10.0f; proj8[6 * JH + NT + 1] = 10.0f;
+        proj8[7 * JH + 6] = 10.0f; proj8[7 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj = proj8;
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_NONE), "beam_bug4a: mismatched override decode failed");
+        CHECK(s.dec.n_raw >= 1 && s.dec.raw[0].id == 3,
+              "beam_bug4a: beam failed to reject mismatched override; expected first=3, got n=%d first=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
+        CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "beam_bug4: clear vocab failed");
+    }
+
+    // --- Bug #4b: Beam mode must honor ORE_SCAN_FRAGMENT single-step blank rescan ---
+    {
+        float proj4[4 * JH];
+        memset(proj4, 0, sizeof proj4);
+        // Frame 0: strong blank with dur=4 jumps past the entire 4-frame fragment.
+        proj4[0 * JH + 6]      = 12.0f;
+        proj4[0 * JH + NT + 4] = 12.0f;
+        // Frame 1: clear word "▁apple" skipped by the dur=4 jump on pass 1.
+        proj4[1 * JH + 4]      = 10.0f;
+        proj4[1 * JH + 6]      = 1.0f;
+        proj4[1 * JH + NT + 1] = 10.0f;
+        proj4[2 * JH + 6]      = 10.0f;
+        proj4[2 * JH + NT + 1] = 10.0f;
+        proj4[3 * JH + 6]      = 10.0f;
+        proj4[3 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj4;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "beam_bug4b: fragment rescan failed");
+        CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 4,
+              "beam_bug4b: beam skipped ORE_SCAN_FRAGMENT rescan; expected [4], got n=%d",
+              s.dec.n_raw);
+    }
+
+    // --- Bug #4c: Beam onset rescue & session blank_bias work in beam and greedy ---
+    {
+        float proj4[4 * JH];
+        memset(proj4, 0, sizeof proj4);
+        // Frame 0: blank slightly above tok 0 (9.0 vs 8.2); frames 1..2: tok 1, tok 2.
+        proj4[0 * JH + 0]      = 8.2f;
+        proj4[0 * JH + 6]      = 9.0f;
+        proj4[0 * JH + NT + 1] = 10.0f;
+        proj4[1 * JH + 1]      = 10.0f;
+        proj4[1 * JH + 6]      = 1.0f;
+        proj4[1 * JH + NT + 1] = 10.0f;
+        proj4[2 * JH + 2]      = 10.0f;
+        proj4[2 * JH + 6]      = 1.0f;
+        proj4[2 * JH + NT + 1] = 10.0f;
+        proj4[3 * JH + 6]      = 10.0f;
+        proj4[3 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj4;
+        s.beam_width       = 4;
+        ore_session_set_blank_bias(&s, 0.0f);
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: plain beam failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 1, "beam_bug4c: expected plain beam [1,2], got n=%d", s.dec.n_raw);
+
+        CHECK(ore_decode_onset_rescue(&s, NULL, 4, 1.2f, 1), "beam_bug4c: beam onset rescue failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "beam_bug4c: beam onset rescue expected [0,1,2], got n=%d first=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
+        // Session blank_bias rescues frame 0 in both greedy and beam modes and resets cleanly.
+        ore_session_set_blank_bias(&s, 1.2f);
+        s.beam_width = 1;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: greedy blank_bias failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0, "beam_bug4c: greedy blank_bias expected [0,1,2], got n=%d", s.dec.n_raw);
+        s.beam_width = 4;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: beam blank_bias failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0, "beam_bug4c: beam blank_bias expected [0,1,2], got n=%d", s.dec.n_raw);
+        ore_session_set_blank_bias(&s, 0.0f);
+    }
+
+    ore_boost_free(s.dec.boost);
+    free(s.dec.pm_slot);
+    ore_qact_free(&s.dec.span_qact);
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                         &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(embed);
+    free(wx);
+    free(wh);
+    free(lb);
+    free(pw);
+    free(pb);
+    free(eye_ow);
+    free(ob);
+}
+
 static int always_abort_cb(void * user) {
     int * count = (int *) user;
     if (count) ++(*count);
@@ -1962,6 +2265,7 @@ int main(int argc, char ** argv) {
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
+    test_beam_and_trie_fixes();
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);
