@@ -1050,7 +1050,7 @@ mod tests {
             }
         }
 
-        let root = unique_temp_dir("ts-cond");
+        let root = temp_root("ts-cond");
         let service = VoiceLockService::with_embedder(&root, Arc::new(FddtEmbedder));
         let clip = voiced_signal(4.2, 0.20, 150.0);
 
