@@ -13339,5 +13339,89 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "закажи двадцать пять футболок у петрову"
+  },
+  {
+    "name": "yo restore: common words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "он пришел с зеленым чемоданом"
+  },
+  {
+    "name": "yo restore: her report",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ее отчет готов"
+  },
+  {
+    "name": "yo restore: verbs",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "нас ждет теплый прием и мы живем в орле"
+  },
+  {
+    "name": "yo restore: a name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "артем придет завтра"
+  },
+  {
+    "name": "yo restore: all capitals",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ЕЩЕ РАЗ"
+  },
+  {
+    "name": "yo restore: after a hyphen and a bracket",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "темно-зеленый (поделенное"
+  },
+  {
+    "name": "yo restore: все stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "все еще идет дождь"
+  },
+  {
+    "name": "yo restore: a word that already has yo",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "всё ещё идёт дождь"
+  },
+  {
+    "name": "yo restore: backticks stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши `еще` в коде"
+  },
+  {
+    "name": "yo restore: a taught surname keeps its spelling",
+    "dictionary": [
+      {
+        "spoken": "семенов",
+        "written": "Семенов",
+        "inflects": true,
+        "allowsPhoneticMatching": false
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "позвони семенову еще раз"
+  },
+  {
+    "name": "yo restore: next to a number",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "еще двадцать пять тысяч рублей придет завтра"
   }
 ]

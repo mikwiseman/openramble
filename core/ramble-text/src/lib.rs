@@ -20,6 +20,7 @@ pub mod span;
 pub mod starter;
 pub mod typography;
 pub mod written;
+pub mod yo;
 
 pub use clean::PromptMode;
 pub use context_gate::{

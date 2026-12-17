@@ -166,6 +166,20 @@ The DMG includes the complete license texts as `ore-NOTICE.txt` and
 The CC BY 4.0 text for the model weights is included as
 `Parakeet-CC-BY-4.0.txt`.
 
+## Data bundled with the applications
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [eyo-kernel](https://github.com/hcodes/eyo-kernel) safe dictionary | 4.1.3 | MIT | Writing ё back in Russian words that are never spelled with е |
+
+Copyright (c) 2026 Denis Seleznev. Every app carries the dictionary's
+`safe.txt`, unchanged, as `yo-safe.txt`
+(`Packages/DictationCore/Sources/DictationCore/Resources/`); the Mac and iPhone
+apps read it from the DictationCore resources and the Windows, Linux and
+Android apps embed the same file through `core/ramble-text`. The license text
+travels with it in `YO-ATTRIBUTION.md` and is kept as
+`licenses/eyo-kernel-MIT.txt`.
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |

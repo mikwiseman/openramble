@@ -17681,7 +17681,7 @@
     "spans" : [
 
     ],
-    "text" : "Шахназаров уже пришел"
+    "text" : "Шахназаров уже пришёл"
   },
   {
     "afterDictionary" : "посмотри в Яндексе и напиши Яндексу",
@@ -18490,5 +18490,169 @@
 
     ],
     "text" : "Закажи 25 футболок у Petrov"
+  },
+  {
+    "afterDictionary" : "он пришел с зеленым чемоданом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "он пришел с зеленым чемоданом",
+    "name" : "yo restore: common words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он пришёл с зелёным чемоданом"
+  },
+  {
+    "afterDictionary" : "ее отчет готов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ее отчет готов",
+    "name" : "yo restore: her report",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Её отчёт готов"
+  },
+  {
+    "afterDictionary" : "нас ждет теплый прием и мы живем в орле",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нас ждет теплый прием и мы живем в орле",
+    "name" : "yo restore: verbs",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нас ждёт тёплый приём и мы живём в орле"
+  },
+  {
+    "afterDictionary" : "артем придет завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "артем придет завтра",
+    "name" : "yo restore: a name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Артём придёт завтра"
+  },
+  {
+    "afterDictionary" : "ЕЩЕ РАЗ",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ЕЩЕ РАЗ",
+    "name" : "yo restore: all capitals",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "ЕЩЁ РАЗ"
+  },
+  {
+    "afterDictionary" : "темно-зеленый (поделенное",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "темно-зеленый (поделенное",
+    "name" : "yo restore: after a hyphen and a bracket",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Темно-зелёный (поделённое"
+  },
+  {
+    "afterDictionary" : "все еще идет дождь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "все еще идет дождь",
+    "name" : "yo restore: все stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Все ещё идёт дождь"
+  },
+  {
+    "afterDictionary" : "всё ещё идёт дождь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "всё ещё идёт дождь",
+    "name" : "yo restore: a word that already has yo",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Всё ещё идёт дождь"
+  },
+  {
+    "afterDictionary" : "напиши `еще` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `еще` в коде",
+    "name" : "yo restore: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 12,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`еще`"
+      }
+    ],
+    "text" : "Напиши `еще` в коде"
+  },
+  {
+    "afterDictionary" : "позвони Семенову еще раз",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : true,
+        "spoken" : "семенов",
+        "written" : "Семенов"
+      }
+    ],
+    "input" : "позвони семенову еще раз",
+    "name" : "yo restore: a taught surname keeps its spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Семенову ещё раз"
+  },
+  {
+    "afterDictionary" : "еще двадцать пять тысяч рублей придет завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "еще двадцать пять тысяч рублей придет завтра",
+    "name" : "yo restore: next to a number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ещё 25 тысяч рублей придёт завтра"
   }
 ]
