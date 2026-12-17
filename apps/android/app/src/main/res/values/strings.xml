@@ -598,4 +598,14 @@
     <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock works in the app. The keyboard writes every voice it hears.</string>
     <string name="action_download">Download</string>
+    <string name="first_run_wave_you">you</string>
+    <string name="first_run_wave_around">around you</string>
+    <string name="first_run_almost_ready">Almost ready</string>
+    <string name="first_run_see_all">See everything Ramble can do</string>
+    <string name="first_run_downloading_pct">Downloading the speech model · %1$d%%</string>
+    <string name="first_run_checking_download">Checking the download</string>
+    <string name="first_run_model_ready">Speech model ready</string>
+    <string name="keyboard_card_title">Use Ramble in every app</string>
+    <string name="keyboard_card_body">Add the Ramble keyboard to dictate wherever you type.</string>
+    <string name="keyboard_card_action">Set up</string>
 </resources>

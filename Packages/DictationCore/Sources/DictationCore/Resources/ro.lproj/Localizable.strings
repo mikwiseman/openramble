@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Profilul tău vocal are aproximativ 1 KB și este salvat doar pe acest Mac. Nu este încărcat niciodată.";
 "Delete your voice profile?" = "Ștergi profilul tău vocal?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock se oprește până când îl înveți din nou pe Ramble.";
+"Try it." = "Încearcă.";
+"One %@ MB download. No account." = "O singură descărcare de %@ MB. Fără cont.";
+"Hold %@ and talk. Let go, and your words are typed." = "Ține apăsat %@ și vorbește. Eliberează, iar cuvintele tale sunt scrise.";
+"Change key" = "Schimbă tasta";
+"Ramble can type for you" = "Ramble poate tasta pentru tine";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Accesibilitatea este activată. Ramble scrie la cursor și nu citește nimic altceva.";
+"Not in the list?" = "Nu este în listă?";
+"See everything Ramble can do" = "Vezi tot ce poate face Ramble";
+"you" = "tu";
+"around you" = "în jurul tău";

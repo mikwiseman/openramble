@@ -126,7 +126,7 @@ fun RootScreen(
             }
             MainActivity.ROUTE_MIC -> {
                 if (firstRun) {
-                    requestedFirstRunStep = FirstRunStep.SETUP
+                    requestedFirstRunStep = FirstRunStep.YOUR_VOICE
                 } else {
                     onRequestMicPermission()
                 }
@@ -134,7 +134,7 @@ fun RootScreen(
             }
             MainActivity.ROUTE_MODEL -> {
                 if (firstRun) {
-                    requestedFirstRunStep = FirstRunStep.SETUP
+                    requestedFirstRunStep = FirstRunStep.TRY_IT
                 } else {
                     setupGuideOpen = false
                     if (modelPhase is ModelPhase.Absent || modelPhase is ModelPhase.Failed) {

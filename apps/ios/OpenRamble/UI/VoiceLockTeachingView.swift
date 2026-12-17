@@ -9,6 +9,7 @@ struct VoiceLockTeachingView: View {
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fresh: Bool
+    var embeddedInOnboarding: Bool = false
     let onSkip: () -> Void
     let onCompleted: () -> Void
 
@@ -93,121 +94,20 @@ struct VoiceLockTeachingView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Text("Teach Ramble your voice.")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-
-                    Text("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
-                        .typeset(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.top, 8)
-
-                Spacer(minLength: 8)
-
-                ZStack {
-                    Circle()
-                        .stroke(Bauspiel.Palette.soft2, lineWidth: 7)
-                        .frame(width: 144, height: 144)
-
-                    Circle()
-                        .trim(from: 0, to: isCompleted ? 1 : progress)
-                        .stroke(
-                            isCompleted ? Bauspiel.Palette.ink : Bauspiel.Palette.live,
-                            style: StrokeStyle(lineWidth: 7, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 144, height: 144)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: progress)
-
-                    if isCompleted {
-                        Text("Voice Lock is on.")
-                            .typeset(Bauspiel.Typography.label)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 12)
-                    } else if isListening {
-                        let secs = min(12, Int(enrolledSeconds))
-                        Text("\(secs) of 12 s")
-                            .typeset(Bauspiel.Typography.label)
-                            .monospacedDigit()
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                    } else {
-                        Button("Start") {
-                            dictation.startVoiceLockTeaching(fresh: fresh)
-                        }
-                        .buttonStyle(.ink)
-                        .disabled(!diarization.isReady)
-                    }
-                }
-
-                levelBars
-
-                if !isCompleted {
-                    VStack(spacing: 6) {
-                        Text("Read this aloud")
-                            .typeset(Bauspiel.Typography.meta)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-
-                        Text(Self.readAloudLines[promptIndex % Self.readAloudLines.count])
-                            .typeset(Bauspiel.Typography.words)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: 520)
-                    .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
-                    )
-                }
-
-                if let feedbackKey {
-                    VStack(spacing: 10) {
-                        Text(feedbackKey)
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .multilineTextAlignment(.center)
-
-                        if isMicrophoneDenied {
-                            Button("Open Settings") {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    UIApplication.shared.open(url)
+        Group {
+            if embeddedInOnboarding {
+                teachingContent
+            } else {
+                NavigationStack {
+                    teachingContent
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Not now") {
+                                    dictation.resetVoiceLockTeachingUI()
+                                    onSkip()
                                 }
                             }
-                            .buttonStyle(.soft)
                         }
-                    }
-                }
-
-                Text(verbatim: dictation.activeMicrophoneDisplayName)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-
-                Spacer(minLength: 8)
-
-                Text("Your voice profile is about 1 KB. It stays on this \(DeviceName.current), and you can delete it in Settings.")
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 12)
-            }
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Bauspiel.Palette.page)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Not now") {
-                        dictation.resetVoiceLockTeachingUI()
-                        onSkip()
-                    }
                 }
             }
         }
@@ -218,12 +118,128 @@ struct VoiceLockTeachingView: View {
             if case .completed = newValue, !scheduledCompletion {
                 scheduledCompletion = true
                 Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(1200))
+                    try? await Task.sleep(for: .milliseconds(900))
                     dictation.resetVoiceLockTeachingUI()
                     onCompleted()
                 }
             }
         }
+    }
+
+    private var teachingContent: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                Text("Teach Ramble your voice.")
+                    .typeset(Bauspiel.Typography.title)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.top, 8)
+
+            Spacer(minLength: 8)
+
+            ZStack {
+                Circle()
+                    .stroke(Bauspiel.Palette.soft2, lineWidth: 7)
+                    .frame(width: 144, height: 144)
+
+                Circle()
+                    .trim(from: 0, to: isCompleted ? 1 : progress)
+                    .stroke(
+                        isCompleted ? Bauspiel.Palette.ink : Bauspiel.Palette.live,
+                        style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 144, height: 144)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: progress)
+
+                if isCompleted {
+                    Text("Voice Lock is on.")
+                        .typeset(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                } else if isListening {
+                    let secs = min(12, Int(enrolledSeconds))
+                    Text("\(secs) of 12 s")
+                        .typeset(Bauspiel.Typography.label)
+                        .monospacedDigit()
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                } else {
+                    Button("Start") {
+                        dictation.startVoiceLockTeaching(fresh: fresh)
+                    }
+                    .buttonStyle(.ink)
+                    .disabled(!diarization.isReady)
+                }
+            }
+
+            levelBars
+
+            if !isCompleted {
+                VStack(spacing: 6) {
+                    Text("Read this aloud")
+                        .typeset(Bauspiel.Typography.meta)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+
+                    Text(Self.readAloudLines[promptIndex % Self.readAloudLines.count])
+                        .typeset(Bauspiel.Typography.words)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 520)
+                .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
+                )
+            }
+
+            if let feedbackKey {
+                VStack(spacing: 10) {
+                    Text(feedbackKey)
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .multilineTextAlignment(.center)
+
+                    if isMicrophoneDenied {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                        .buttonStyle(.soft)
+                    }
+                }
+            } else if !diarization.isReady {
+                Text("Getting Voice Lock ready…")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+            }
+
+            Text(verbatim: dictation.activeMicrophoneDisplayName)
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+
+            Spacer(minLength: 8)
+
+            Text("Your voice profile is about 1 KB. It stays on this \(DeviceName.current), and you can delete it in Settings.")
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 8)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Bauspiel.Palette.page)
     }
 
     private var levelBars: some View {

@@ -382,4 +382,14 @@
     <string name="teach_privacy">Tvoj glasovni profil je velik približno 1 KB. Ostane na tem telefonu in ga lahko izbrišeš v Nastavitvah.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock deluje v aplikaciji. Tipkovnica zapiše vsak glas, ki ga sliši.</string>
     <string name="action_download">Prenesi</string>
+    <string name="first_run_wave_you">vi</string>
+    <string name="first_run_wave_around">okoli vas</string>
+    <string name="first_run_almost_ready">Skoraj pripravljeno</string>
+    <string name="first_run_see_all">Oglejte si vse, kar Ramble zmore</string>
+    <string name="first_run_downloading_pct">Prenašanje govornega modela · %1$d%%</string>
+    <string name="first_run_checking_download">Preverjanje prenosa</string>
+    <string name="first_run_model_ready">Govorni model je pripravljen</string>
+    <string name="keyboard_card_title">Uporabljajte Ramble v vsaki aplikaciji</string>
+    <string name="keyboard_card_body">Dodajte tipkovnico Ramble za narekovanje povsod, kjer pišete.</string>
+    <string name="keyboard_card_action">Nastavi</string>
 </resources>

@@ -374,4 +374,14 @@
     <string name="teach_privacy">O teu perfil de voz tem cerca de 1 KB. Fica neste telemóvel e podes apagá-lo nas Definições.</string>
     <string name="settings_voice_lock_keyboard_note">O Voice Lock funciona na app. O teclado escreve todas as vozes que ouve.</string>
     <string name="action_download">Transferir</string>
+    <string name="first_run_wave_you">você</string>
+    <string name="first_run_wave_around">ao redor</string>
+    <string name="first_run_almost_ready">Quase pronto</string>
+    <string name="first_run_see_all">Ver tudo o que o Ramble pode fazer</string>
+    <string name="first_run_downloading_pct">Baixando o modelo de fala · %1$d%%</string>
+    <string name="first_run_checking_download">Verificando o download</string>
+    <string name="first_run_model_ready">Modelo de fala pronto</string>
+    <string name="keyboard_card_title">Use o Ramble em qualquer app</string>
+    <string name="keyboard_card_body">Adicione o teclado Ramble para ditar onde quer que você escreva.</string>
+    <string name="keyboard_card_action">Configurar</string>
 </resources>

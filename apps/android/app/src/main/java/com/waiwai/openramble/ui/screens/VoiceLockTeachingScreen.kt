@@ -63,6 +63,7 @@ fun VoiceLockTeachingScreen(
     dictation: DictationController,
     fresh: Boolean,
     stepLabel: String? = null,
+    downloadBanner: (@Composable () -> Unit)? = null,
     onOpenMicSettings: () -> Unit,
     onBack: () -> Unit,
     onSkip: () -> Unit,
@@ -340,7 +341,11 @@ fun VoiceLockTeachingScreen(
             style = Bauspiel.Typography.meta.textStyle(),
             color = palette.grey,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = 20.dp),
+            modifier = Modifier.padding(bottom = if (downloadBanner != null) 8.dp else 20.dp),
         )
+        if (downloadBanner != null) {
+            downloadBanner()
+            Spacer(Modifier.height(14.dp))
+        }
     }
 }

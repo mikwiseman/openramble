@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Ваш голосовий профіль займає близько 1 КБ і зберігається лише на цьому Mac. Він ніколи не завантажується.";
 "Delete your voice profile?" = "Видалити ваш голосовий профіль?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock вимкнеться, доки ви знову не навчите Ramble.";
+"Try it." = "Спробуйте.";
+"One %@ MB download. No account." = "Одне завантаження %@ МБ. Без акаунта.";
+"Hold %@ and talk. Let go, and your words are typed." = "Утримуйте %@ і говоріть. Відпустіть — і слова з’являться.";
+"Change key" = "Змінити клавішу";
+"Ramble can type for you" = "Ramble може друкувати за вас";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Доступність увімкнено. Ramble вставляє текст у місці курсора і більше нічого не читає.";
+"Not in the list?" = "Немає у списку?";
+"See everything Ramble can do" = "Побачити все, що вміє Ramble";
+"you" = "ви";
+"around you" = "навколо вас";

@@ -378,4 +378,14 @@
     <string name="teach_privacy">Tavs balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to vari dzēst Iestatījumos.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock darbojas lietotnē. Tastatūra pieraksta katru dzirdēto balsi.</string>
     <string name="action_download">Lejupielādēt</string>
+    <string name="first_run_wave_you">jūs</string>
+    <string name="first_run_wave_around">ap jums</string>
+    <string name="first_run_almost_ready">Gandrīz gatavs</string>
+    <string name="first_run_see_all">Skatīt visu, ko prot Ramble</string>
+    <string name="first_run_downloading_pct">Lejupielādē runas modeli · %1$d%%</string>
+    <string name="first_run_checking_download">Pārbauda lejupielādi</string>
+    <string name="first_run_model_ready">Runas modelis gatavs</string>
+    <string name="keyboard_card_title">Izmantojiet Ramble katrā lietotnē</string>
+    <string name="keyboard_card_body">Pievienojiet Ramble tastatūru, lai diktētu visur, kur rakstāt.</string>
+    <string name="keyboard_card_action">Iestatīt</string>
 </resources>

@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Sinu hääleprofiil on umbes 1 KB ja salvestatakse ainult sellesse Maci. Seda ei laadita kunagi üles.";
 "Delete your voice profile?" = "Kas kustutada sinu hääleprofiil?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock lülitub välja, kuni õpetad Ramble’ile uuesti oma hääle.";
+"Try it." = "Proovi järele.";
+"One %@ MB download. No account." = "Üks %@ MB allalaadimine. Kontot pole vaja.";
+"Hold %@ and talk. Let go, and your words are typed." = "Hoia %@ all ja räägi. Lase lahti ja sõnad trükitakse.";
+"Change key" = "Muuda klahvi";
+"Ramble can type for you" = "Ramble saab sinu eest kirjutada";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Hõlbustus on sisse lülitatud. Ramble paneb teksti kursorisse ega loe midagi muud.";
+"Not in the list?" = "Pole loendis?";
+"See everything Ramble can do" = "Vaata kõike, mida Ramble suudab";
+"you" = "sina";
+"around you" = "sinu ümber";

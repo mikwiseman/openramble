@@ -382,4 +382,14 @@
     <string name="teach_privacy">Tavo balso profilis užima apie 1 KB. Jis lieka šiame telefone ir jį gali ištrinti Nustatymuose.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock veikia programėlėje. Klaviatūra užrašo kiekvieną girdimą balsą.</string>
     <string name="action_download">Atsisiųsti</string>
+    <string name="first_run_wave_you">jūs</string>
+    <string name="first_run_wave_around">aplink jus</string>
+    <string name="first_run_almost_ready">Beveik paruošta</string>
+    <string name="first_run_see_all">Peržiūrėkite viską, ką gali Ramble</string>
+    <string name="first_run_downloading_pct">Atsisiunčiamas kalbos modelis · %1$d%%</string>
+    <string name="first_run_checking_download">Tikrinamas atsisiuntimas</string>
+    <string name="first_run_model_ready">Kalbos modelis paruoštas</string>
+    <string name="keyboard_card_title">Naudokite Ramble kiekvienoje programoje</string>
+    <string name="keyboard_card_body">Pridėkite Ramble klaviatūrą, kad galėtumėte diktuoti visur, kur rašote.</string>
+    <string name="keyboard_card_action">Nustatyti</string>
 </resources>

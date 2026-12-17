@@ -374,4 +374,14 @@
     <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen Asetuksista.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock toimii sovelluksessa. Näppäimistö kirjoittaa jokaisen kuulemansa äänen.</string>
     <string name="action_download">Lataa</string>
+    <string name="first_run_wave_you">sinä</string>
+    <string name="first_run_wave_around">ympärilläsi</string>
+    <string name="first_run_almost_ready">Melkein valmis</string>
+    <string name="first_run_see_all">Katso kaikki, mitä Ramble osaa</string>
+    <string name="first_run_downloading_pct">Ladataan puhemallia · %1$d%%</string>
+    <string name="first_run_checking_download">Tarkistetaan latausta</string>
+    <string name="first_run_model_ready">Puhemalli valmis</string>
+    <string name="keyboard_card_title">Käytä Ramblea kaikissa sovelluksissa</string>
+    <string name="keyboard_card_body">Lisää Ramble-näppäimistö sanellaksesi kaikkialla, missä kirjoitat.</string>
+    <string name="keyboard_card_action">Ota käyttöön</string>
 </resources>

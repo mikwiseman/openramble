@@ -1,9 +1,13 @@
 package com.waiwai.openramble.ui.screens
 
 import android.content.Intent
+import android.provider.Settings
 import android.text.format.DateUtils
+import android.view.inputmethod.InputMethodManager
+import com.waiwai.openramble.model.KeyboardState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -223,6 +227,10 @@ private fun StagePane(
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
     var revealsSuppressed by remember(ui.stageResult?.id) { mutableStateOf(false) }
+    var keyboardState by remember { mutableStateOf(readKeyboardState(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        keyboardState = readKeyboardState(context)
+    }
 
     val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid) ?: voiceLockProfile
     val hasOtherMicOnly = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid) == null && voiceLockProfiles.isNotEmpty()
@@ -454,6 +462,57 @@ private fun StagePane(
                             color = palette.secondary,
                             textAlign = TextAlign.Center,
                         )
+                        if (takes.isNotEmpty() && keyboardState == KeyboardState.OFF && !settingsState.keyboardCardDismissed) {
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(palette.card)
+                                    .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
+                                    .padding(14.dp),
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.keyboard_card_title),
+                                        style = Bauspiel.Typography.label.textStyle(),
+                                        color = palette.ink,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.keyboard_card_body),
+                                        style = Bauspiel.Typography.note.textStyle(),
+                                        color = palette.grey,
+                                    )
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.bs_ic_close_16),
+                                        contentDescription = stringResource(R.string.action_cancel),
+                                        tint = palette.grey,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clickable { dictation.settings.dismissKeyboardCard() },
+                                    )
+                                    SoftButton(
+                                        text = stringResource(R.string.keyboard_card_action),
+                                        onClick = {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
+                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
                         if (takes.isNotEmpty() && !settingsState.historyMigrationNoteDismissed) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1027,4 +1086,12 @@ private fun TakeRow(
             )
         }
     }
+}
+
+
+private fun readKeyboardState(context: android.content.Context): KeyboardState {
+    val imm = context.getSystemService(InputMethodManager::class.java) ?: return KeyboardState.OFF
+    val enabled = imm.enabledInputMethodList.map { it.id }
+    val current = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+    return KeyboardState.of(enabled, current, context.packageName)
 }

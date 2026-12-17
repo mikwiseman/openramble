@@ -208,127 +208,46 @@ final class IOSOnboardingTests: XCTestCase {
         XCTAssertFalse(IOSOnboardingPolicy.shouldShowWalkthrough(completed: true, existingTakeCount: 5))
     }
 
-    /// iOS ends the app when Full Access changes; the person, back from
-    /// Settings with a take already made, still finishes the walkthrough.
-    func testTheWalkthroughComesBackAfterIOSEndsTheAppForFullAccess() {
-        XCTAssertTrue(IOSOnboardingPolicy.shouldShowWalkthrough(completed: false, existingTakeCount: 1, waitsOnKeyboard: true))
-        XCTAssertTrue(IOSOnboardingPolicy.shouldShowWalkthrough(completed: true, existingTakeCount: 5, waitsOnKeyboard: true))
-        XCTAssertFalse(IOSOnboardingPolicy.shouldShowWalkthrough(completed: false, existingTakeCount: 1, waitsOnKeyboard: false))
-    }
-
-    func testTheStepsFollowTheMacWithTheKeyboardAfterTheFirstTake() {
-        XCTAssertEqual(IOSOnboardingStep.allCases, [.welcome, .setup, .tryIt, .keyboard, .tour, .ready])
+    func testThreeStepOrderAndSavedStepRestoration() {
+        XCTAssertEqual(IOSOnboardingStep.allCases, [.welcome, .yourVoice, .tryIt])
         XCTAssertFalse(IOSOnboardingStep.welcome.hasPrevious)
-        XCTAssertEqual(IOSOnboardingStep.tryIt.next, .keyboard)
-        XCTAssertEqual(IOSOnboardingStep.keyboard.previous, .tryIt)
-        XCTAssertTrue(IOSOnboardingStep.ready.isLast)
-        XCTAssertEqual(IOSOnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 6")
-        XCTAssertEqual(IOSOnboardingStep.ready.progressAccessibilityLabel, "Step 6 of 6")
+        XCTAssertEqual(IOSOnboardingStep.welcome.next, .yourVoice)
+        XCTAssertEqual(IOSOnboardingStep.yourVoice.next, .tryIt)
+        XCTAssertEqual(IOSOnboardingStep.tryIt.previous, .yourVoice)
+        XCTAssertTrue(IOSOnboardingStep.tryIt.isLast)
+        XCTAssertEqual(IOSOnboardingStep.welcome.progressAccessibilityLabel, "Step 1 of 3")
+        XCTAssertEqual(IOSOnboardingStep.yourVoice.progressText, "2 of 3")
+        XCTAssertEqual(IOSOnboardingStep.tryIt.progressAccessibilityLabel, "Step 3 of 3")
+
+        XCTAssertEqual(IOSOnboardingStep.restored(savedRawValue: nil), .welcome)
+        XCTAssertEqual(IOSOnboardingStep.restored(savedRawValue: IOSOnboardingStep.yourVoice.rawValue), .yourVoice)
+        XCTAssertEqual(IOSOnboardingStep.restored(savedRawValue: IOSOnboardingStep.tryIt.rawValue), .tryIt)
+        XCTAssertEqual(IOSOnboardingStep.restored(savedRawValue: 99), .welcome)
     }
 
-    /// One question at a time: the microphone, then the voice model, which has
-    /// been downloading underneath since the first screen.
-    func testSetupAsksOneThingAtATimeInOrderOfNeed() {
-        var conditions = Conditions(microphone: .undetermined, model: .downloading)
-        XCTAssertEqual(IOSOnboardingSetupTask.current(conditions), .microphone)
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .askMicrophone)
-        conditions.microphone = .denied
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .openSettings)
-        conditions.microphone = .granted
-        XCTAssertEqual(IOSOnboardingSetupTask.current(conditions), .voice)
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .wait)
-        conditions.model = .failed
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .retryDownload)
-        conditions.model = .absent
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .download)
-        conditions.model = .ready
-        XCTAssertNil(IOSOnboardingSetupTask.current(conditions))
-        XCTAssertEqual(IOSOnboardingSetupAction.current(conditions), .next)
+    func testNavigationBlocksOnlyWhileRecording() {
+        for step in IOSOnboardingStep.allCases {
+            XCTAssertNil(IOSOnboardingGate.blockReason(step: step, conditions: Conditions()))
+            XCTAssertNotNil(IOSOnboardingGate.blockReason(step: step, conditions: Conditions(isRecording: true)))
+        }
     }
 
-    /// The button that asks for the microphone says "Continue": the person
-    /// answers iOS's own question, not one of ours that looks like it.
-    func testTheMicrophoneButtonNeverSaysAllow() {
-        XCTAssertEqual(IOSOnboardingSetupAction.askMicrophone.title(downloadSize: "1 GB"), "Continue")
-        XCTAssertEqual(IOSOnboardingSetupAction.openSettings.title(downloadSize: "1 GB"), "Open Settings")
-        XCTAssertEqual(IOSOnboardingSetupAction.download.title(downloadSize: "1 GB"), "Download · 1 GB")
-    }
-
-    /// A dead button always says why, underneath it.
-    func testTheButtonIsDeadOnlyWithAReason() {
-        let ready = Conditions(microphone: .granted, model: .ready)
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .welcome, conditions: Conditions()))
-        XCTAssertNotNil(IOSOnboardingGate.blockReason(step: .tour, conditions: Conditions(isRecording: true)))
-        XCTAssertEqual(
-            IOSOnboardingGate.blockReason(step: .setup, conditions: Conditions(microphone: .granted, model: .downloading)),
-            "The speech model is still downloading."
-        )
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .setup, conditions: Conditions(microphone: .granted, model: .failed)))
-        XCTAssertNotNil(IOSOnboardingGate.blockReason(step: .tryIt, conditions: ready))
-        var tried = ready
-        tried.trialDone = true
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .tryIt, conditions: tried))
-        // The keyboard's own button opens Settings; skipping is always there.
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .keyboard, conditions: tried))
-    }
-
-    /// A replay is a tour, not a test: nothing waits for a download or a take.
-    func testAReplayStepsFreely() {
-        let replay = Conditions(microphone: .granted, model: .downloading, isReplay: true)
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .setup, conditions: replay))
-        XCTAssertEqual(IOSOnboardingSetupAction.current(replay), .next)
-        XCTAssertNil(IOSOnboardingGate.blockReason(step: .tryIt, conditions: replay))
-        XCTAssertFalse(IOSOnboardingPolicy.advancesBySelf(step: .setup, conditions: Conditions(microphone: .granted, model: .ready, isReplay: true)))
-        XCTAssertTrue(IOSOnboardingPolicy.advancesBySelf(step: .setup, conditions: Conditions(microphone: .granted, model: .ready)))
-        XCTAssertFalse(IOSOnboardingPolicy.advancesBySelf(step: .setup, conditions: Conditions(microphone: .granted, model: .downloading)))
-    }
-
-    func testSkipIsOfferedWhereThePrimaryButtonDoesNotMoveOn() {
-        let ready = Conditions(microphone: .granted, model: .ready)
-        XCTAssertTrue(IOSOnboardingPolicy.offersSkip(step: .tryIt, conditions: ready))
-        XCTAssertTrue(IOSOnboardingPolicy.offersSkip(step: .keyboard, conditions: ready))
-        XCTAssertFalse(IOSOnboardingPolicy.offersSkip(step: .tour, conditions: ready))
-        var done = ready
-        done.trialDone = true
-        done.keyboardReady = true
-        XCTAssertFalse(IOSOnboardingPolicy.offersSkip(step: .tryIt, conditions: done))
-        XCTAssertFalse(IOSOnboardingPolicy.offersSkip(step: .keyboard, conditions: done))
-        XCTAssertTrue(IOSOnboardingPolicy.offersSkip(step: .setup, conditions: Conditions(microphone: .denied, model: .ready)))
-    }
-
-    /// The first button starts the download and says what it costs.
     func testWelcomeStartsTheDownloadAndSaysItsSize() {
-        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "1.2 GB"), "Get started")
-        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "1.2 GB"), "Get started")
+        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "500 MB"), "Get started")
+        XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "500 MB"), "Get started")
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .absent))
         XCTAssertTrue(IOSOnboardingStep.welcome.downloadsOnContinue(model: .failed))
         XCTAssertFalse(IOSOnboardingStep.welcome.downloadsOnContinue(model: .downloading))
-        XCTAssertNotNil(IOSOnboardingStep.welcome.costNote(model: .absent))
-        XCTAssertNil(IOSOnboardingStep.welcome.costNote(model: .ready))
-        XCTAssertEqual(IOSOnboardingStep.ready.primaryTitle(model: .ready, downloadSize: ""), "Done")
+        XCTAssertEqual(
+            IOSOnboardingStep.welcome.costNote(model: .absent, downloadSize: "500 MB"),
+            "One 500 MB download. No account."
+        )
+        XCTAssertNil(IOSOnboardingStep.welcome.costNote(model: .ready, downloadSize: "500 MB"))
+        XCTAssertEqual(IOSOnboardingStep.tryIt.primaryTitle(model: .ready, downloadSize: ""), "Done")
     }
 
-    /// Clean-up exists for English and Russian speech. Hebrew is not heard on
-    /// the iPhone at all, so its demo is English speech, which is.
-    func testTheDemoPromisesOnlyWhatTheIPhoneDoes() {
-        XCTAssertTrue(IOSOnboardingDemo.cleansUp(.english))
-        XCTAssertTrue(IOSOnboardingDemo.cleansUp(.russian))
-        XCTAssertFalse(IOSOnboardingDemo.cleansUp(.german))
-        XCTAssertFalse(IOSOnboardingDemo.cleansUp(.hebrew))
-        XCTAssertEqual(IOSOnboardingDemo.spoken(language: .hebrew), "can we meet on wednesday at three")
-        XCTAssertEqual(IOSOnboardingDemo.typed(language: .hebrew), "Can we meet on Wednesday at three?")
-        XCTAssertEqual(IOSOnboardingDemo.spoken(language: .english), "Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday.")
-        XCTAssertEqual(IOSOnboardingDemo.typed(language: .english), "Let’s meet Wednesday.")
-    }
-
-    func testTheTourShowsEveryAbilityOnceAndNeverHebrewSpeech() {
-        let topics = IOSOnboardingTourTopic.allCases
-        XCTAssertEqual(Set(topics.map(\.title)).count, topics.count)
-        for topic in topics {
-            XCTAssertFalse(topic.title.isEmpty)
-            XCTAssertFalse(topic.detail.isEmpty)
-            XCTAssertFalse(topic.detail.localizedCaseInsensitiveContains("Hebrew"))
-        }
+    func testGuideListsNoisyRoomsFirst() {
+        XCTAssertEqual(IOSFeatureGuideTopic.allCases.first, .noisyRooms)
     }
 
     func testTheKeyboardMarksThatItArrivedWithFullAccess() throws {

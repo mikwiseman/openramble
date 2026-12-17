@@ -6,6 +6,7 @@ import SwiftUI
 struct VoiceLockTeachingView: View {
     @ObservedObject var state: AppState
     let fresh: Bool
+    var embeddedInOnboarding: Bool = false
     let onSkip: () -> Void
     let onCompleted: () -> Void
 
@@ -91,6 +92,82 @@ struct VoiceLockTeachingView: View {
     }
 
     var body: some View {
+        Group {
+            if embeddedInOnboarding {
+                onboardingBody
+            } else {
+                standaloneBody
+            }
+        }
+        .onDisappear {
+            state.resetVoiceLockTeachingUI()
+        }
+        .onChange(of: state.voiceLockTeachingState) { _, newValue in
+            if case .completed = newValue, !scheduledCompletion {
+                scheduledCompletion = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(900))
+                    state.resetVoiceLockTeachingUI()
+                    onCompleted()
+                }
+            }
+        }
+    }
+
+    private var onboardingBody: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 32) {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.tr("Teach Ramble your voice."))
+                            .bauspiel(Bauspiel.Typography.title)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .accessibilityAddTraits(.isHeader)
+
+                        Text(
+                            L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
+                                + " "
+                                + L10n.tr("After that Voice Lock follows you and leaves out other voices.")
+                        )
+                        .bauspiel(Bauspiel.Typography.body)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if !isCompleted {
+                        readAloudCard(alignment: .leading)
+                    }
+
+                    microphoneRow
+
+                    if let feedbackText {
+                        feedbackRow(feedbackText)
+                    } else if !state.diarizationModelState.isReady {
+                        Text(L10n.tr("Getting Voice Lock ready…"))
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(spacing: 12) {
+                    progressRing
+                    levelBars
+                }
+                .frame(width: 170)
+            }
+
+            Spacer(minLength: 8)
+
+            Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var standaloneBody: some View {
         VStack(spacing: 20) {
             VStack(spacing: 8) {
                 Text(L10n.tr("Teach Ramble your voice."))
@@ -109,102 +186,19 @@ struct VoiceLockTeachingView: View {
                 .frame(maxWidth: 420)
             }
 
-            ZStack {
-                Circle()
-                    .stroke(Bauspiel.Palette.soft2, lineWidth: 7)
-                    .frame(width: 132, height: 132)
-
-                Circle()
-                    .trim(from: 0, to: isCompleted ? 1 : progress)
-                    .stroke(
-                        isCompleted ? Bauspiel.Palette.ink : Bauspiel.Palette.live,
-                        style: StrokeStyle(lineWidth: 7, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 132, height: 132)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: progress)
-
-                if isCompleted {
-                    Text(L10n.tr("Voice Lock is on."))
-                        .bauspiel(Bauspiel.Typography.label)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 12)
-                } else if isListening {
-                    Text(L10n.tr("%@ of 12 s", String(min(12, Int(enrolledSeconds)))))
-                        .bauspiel(Bauspiel.Typography.label)
-                        .monospacedDigit()
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                } else {
-                    Button(L10n.tr("Start")) {
-                        state.startVoiceLockTeaching(fresh: fresh)
-                    }
-                    .buttonStyle(InkButtonStyle())
-                    .disabled(!state.diarizationModelState.isReady)
-                }
-            }
-
+            progressRing
             levelBars
 
             if !isCompleted {
-                VStack(spacing: 6) {
-                    Text(L10n.tr("Read this aloud"))
-                        .bauspiel(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-
-                    Text(L10n.tr(Self.readAloudLines[promptIndex % Self.readAloudLines.count]))
-                        .bauspiel(Bauspiel.Typography.words)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .frame(maxWidth: 440)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Bauspiel.Palette.card)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
-                )
+                readAloudCard(alignment: .center)
+                    .frame(maxWidth: 440)
             }
 
             if let feedbackText {
-                HStack(spacing: 8) {
-                    Text(feedbackText)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-
-                    if isMicrophoneDenied {
-                        Button(L10n.tr("Open Settings")) {
-                            state.openMicrophoneSettings()
-                        }
-                        .buttonStyle(SoftButtonStyle())
-                    }
-                }
+                feedbackRow(feedbackText)
             }
 
-            HStack(spacing: 8) {
-                Text(state.activeMicrophoneDisplayName)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-
-                Menu(L10n.tr("Change")) {
-                    Button(L10n.tr("System default")) {
-                        state.inputDeviceUID = nil
-                    }
-                    ForEach(state.availableInputDevices) { device in
-                        Button(device.name) {
-                            state.inputDeviceUID = device.uid
-                        }
-                    }
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .disabled(isListening)
-            }
+            microphoneRow
 
             Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
                 .bauspiel(Bauspiel.Typography.meta)
@@ -223,17 +217,104 @@ struct VoiceLockTeachingView: View {
         .padding(28)
         .frame(minWidth: 500, minHeight: 500)
         .background(Bauspiel.Palette.page)
-        .onDisappear {
-            state.resetVoiceLockTeachingUI()
-        }
-        .onChange(of: state.voiceLockTeachingState) { _, newValue in
-            if case .completed = newValue, !scheduledCompletion {
-                scheduledCompletion = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(1200))
-                    state.resetVoiceLockTeachingUI()
-                    onCompleted()
+    }
+
+    private var progressRing: some View {
+        ZStack {
+            Circle()
+                .stroke(Bauspiel.Palette.soft2, lineWidth: 7)
+                .frame(width: 132, height: 132)
+
+            Circle()
+                .trim(from: 0, to: isCompleted ? 1 : progress)
+                .stroke(
+                    isCompleted ? Bauspiel.Palette.ink : Bauspiel.Palette.live,
+                    style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .frame(width: 132, height: 132)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: progress)
+
+            if isCompleted {
+                Text(L10n.tr("Voice Lock is on."))
+                    .bauspiel(Bauspiel.Typography.label)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+            } else if isListening {
+                Text(L10n.tr("%@ of 12 s", String(min(12, Int(enrolledSeconds)))))
+                    .bauspiel(Bauspiel.Typography.label)
+                    .monospacedDigit()
+                    .foregroundStyle(Bauspiel.Palette.ink)
+            } else {
+                Button(L10n.tr("Start")) {
+                    state.startVoiceLockTeaching(fresh: fresh)
                 }
+                .buttonStyle(InkButtonStyle())
+                .disabled(!state.diarizationModelState.isReady)
+            }
+        }
+    }
+
+    private func readAloudCard(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 6) {
+            Text(L10n.tr("Read this aloud"))
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+
+            Text(L10n.tr(Self.readAloudLines[promptIndex % Self.readAloudLines.count]))
+                .bauspiel(Bauspiel.Typography.words)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .multilineTextAlignment(alignment == .leading ? .leading : .center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Bauspiel.Palette.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
+        )
+    }
+
+    private var microphoneRow: some View {
+        HStack(spacing: 8) {
+            Text(state.activeMicrophoneDisplayName)
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+
+            Menu(L10n.tr("Change")) {
+                Button(L10n.tr("System default")) {
+                    state.inputDeviceUID = nil
+                }
+                ForEach(state.availableInputDevices) { device in
+                    Button(device.name) {
+                        state.inputDeviceUID = device.uid
+                    }
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .disabled(isListening)
+        }
+    }
+
+    private func feedbackRow(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Text(text)
+                .bauspiel(Bauspiel.Typography.note)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if isMicrophoneDenied {
+                Button(L10n.tr("Open System Settings")) {
+                    state.openMicrophoneSettings()
+                }
+                .buttonStyle(SoftButtonStyle())
             }
         }
     }

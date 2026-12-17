@@ -374,4 +374,14 @@
     <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock werkt in de app. Het toetsenbord schrijft elke stem die het hoort.</string>
     <string name="action_download">Download</string>
+    <string name="first_run_wave_you">jij</string>
+    <string name="first_run_wave_around">om je heen</string>
+    <string name="first_run_almost_ready">Bijna klaar</string>
+    <string name="first_run_see_all">Bekijk alles wat Ramble kan</string>
+    <string name="first_run_downloading_pct">Spraakmodel downloaden · %1$d%%</string>
+    <string name="first_run_checking_download">Download controleren</string>
+    <string name="first_run_model_ready">Spraakmodel klaar</string>
+    <string name="keyboard_card_title">Gebruik Ramble in elke app</string>
+    <string name="keyboard_card_body">Voeg het Ramble-toetsenbord toe om overal te dicteren waar je typt.</string>
+    <string name="keyboard_card_action">Instellen</string>
 </resources>

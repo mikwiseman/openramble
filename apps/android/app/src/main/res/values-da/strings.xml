@@ -374,4 +374,14 @@
     <string name="teach_privacy">Din stemmeprofil fylder omkring 1 KB. Den bliver på denne telefon, og du kan slette den i Indstillinger.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock virker i appen. Tastaturet skriver hver stemme, det hører.</string>
     <string name="action_download">Hent</string>
+    <string name="first_run_wave_you">dig</string>
+    <string name="first_run_wave_around">omkring dig</string>
+    <string name="first_run_almost_ready">Næsten klar</string>
+    <string name="first_run_see_all">Se alt hvad Ramble kan</string>
+    <string name="first_run_downloading_pct">Downloader talemodellen · %1$d%%</string>
+    <string name="first_run_checking_download">Kontrollerer download</string>
+    <string name="first_run_model_ready">Talemodel klar</string>
+    <string name="keyboard_card_title">Brug Ramble i alle apps</string>
+    <string name="keyboard_card_body">Tilføj Ramble-tastaturet for at diktere overalt, hvor du skriver.</string>
+    <string name="keyboard_card_action">Opsæt</string>
 </resources>

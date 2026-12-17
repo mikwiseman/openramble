@@ -33,6 +33,7 @@ data class SettingsState(
     val keepDictations: KeepDictations = KeepDictations.FOREVER,
     val historyMigrationNoteDismissed: Boolean = false,
     val historyCoverNoteDismissed: Boolean = false,
+    val keyboardCardDismissed: Boolean = false,
     val blockScreenshots: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
 )
@@ -58,6 +59,7 @@ class AppSettings(context: Context) {
         keepDictations = KeepDictations.fromKey(prefs.getString(KEY_KEEP_DICTATIONS, null)),
         historyMigrationNoteDismissed = prefs.getBoolean(KEY_MIGRATION_NOTE_DISMISSED, false),
         historyCoverNoteDismissed = prefs.getBoolean(KEY_COVER_NOTE_DISMISSED, false),
+        keyboardCardDismissed = prefs.getBoolean(KEY_KEYBOARD_CARD_DISMISSED, false),
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
     )
@@ -134,6 +136,11 @@ class AppSettings(context: Context) {
         it.copy(historyCoverNoteDismissed = true)
     }
 
+    fun dismissKeyboardCard() = update {
+        prefs.edit().putBoolean(KEY_KEYBOARD_CARD_DISMISSED, true).apply()
+        it.copy(keyboardCardDismissed = true)
+    }
+
     fun setBlockScreenshots(enabled: Boolean) = update {
         prefs.edit().putBoolean(KEY_BLOCK_SCREENSHOTS, enabled).apply()
         it.copy(blockScreenshots = enabled)
@@ -163,6 +170,7 @@ class AppSettings(context: Context) {
         private const val KEY_KEEP_DICTATIONS = "keep_dictations"
         private const val KEY_MIGRATION_NOTE_DISMISSED = "history_migration_note_dismissed"
         private const val KEY_COVER_NOTE_DISMISSED = "history_cover_note_dismissed"
+        private const val KEY_KEYBOARD_CARD_DISMISSED = "keyboard_card_dismissed"
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_MAX_TAKES = "max_takes_limit"
     }

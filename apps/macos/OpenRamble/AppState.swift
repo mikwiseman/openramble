@@ -3496,6 +3496,7 @@ public final class AppState: ObservableObject {
     }
 
     nonisolated static let onboardingCompletedKey = "onboardingCompleted"
+    nonisolated static let onboardingSavedStepKey = "onboardingSavedStep"
 
     /// Does the app currently want a ready engine?
     ///
@@ -5833,7 +5834,9 @@ public final class AppState: ObservableObject {
     }
 
     func openOnboardingSetup() {
+        let saved = defaults.object(forKey: Self.onboardingSavedStepKey) as? Int
         onboardingLaunchRequest = .setup(
+            savedRawValue: saved,
             microphoneGranted: microphoneGranted,
             accessibilityGranted: accessibilityGranted
         )
@@ -6367,6 +6370,7 @@ public final class AppState: ObservableObject {
                 granted = true
             case .notDetermined:
                 granted = await AVCaptureDevice.requestAccess(for: .audio)
+                self.refreshPermissions()
             default:
                 granted = false
             }

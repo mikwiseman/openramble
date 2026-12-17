@@ -378,4 +378,14 @@
     <string name="teach_privacy">Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl poți șterge din Setări.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock funcționează în aplicație. Tastatura scrie fiecare voce pe care o aude.</string>
     <string name="action_download">Descarcă</string>
+    <string name="first_run_wave_you">tu</string>
+    <string name="first_run_wave_around">în jurul tău</string>
+    <string name="first_run_almost_ready">Aproape gata</string>
+    <string name="first_run_see_all">Vezi tot ce poate face Ramble</string>
+    <string name="first_run_downloading_pct">Se descarcă modelul vocal · %1$d%%</string>
+    <string name="first_run_checking_download">Se verifică descărcarea</string>
+    <string name="first_run_model_ready">Modelul vocal este gata</string>
+    <string name="keyboard_card_title">Folosește Ramble în orice aplicație</string>
+    <string name="keyboard_card_body">Adaugă tastatura Ramble ca să dictezi oriunde scrii.</string>
+    <string name="keyboard_card_action">Configurează</string>
 </resources>

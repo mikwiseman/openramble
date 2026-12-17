@@ -374,4 +374,14 @@
     <string name="teach_privacy">A hangprofilod körülbelül 1 KB. Ezen a telefonon marad, és a Beállításokban törölheted.</string>
     <string name="settings_voice_lock_keyboard_note">A Voice Lock az alkalmazásban működik. A billentyűzet minden hallott hangot leír.</string>
     <string name="action_download">Letöltés</string>
+    <string name="first_run_wave_you">te</string>
+    <string name="first_run_wave_around">körülötted</string>
+    <string name="first_run_almost_ready">Majdnem kész</string>
+    <string name="first_run_see_all">Nézd meg, mire képes a Ramble</string>
+    <string name="first_run_downloading_pct">Beszédmodell letöltése · %1$d%%</string>
+    <string name="first_run_checking_download">Letöltés ellenőrzése</string>
+    <string name="first_run_model_ready">A beszédmodell kész</string>
+    <string name="keyboard_card_title">Használd a Ramble-t minden alkalmazásban</string>
+    <string name="keyboard_card_body">Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass.</string>
+    <string name="keyboard_card_action">Beállítás</string>
 </resources>

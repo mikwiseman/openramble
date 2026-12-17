@@ -374,4 +374,14 @@
     <string name="teach_privacy">Din röstprofil är ungefär 1 KB. Den stannar på den här telefonen och du kan radera den i Inställningar.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock fungerar i appen. Tangentbordet skriver varje röst det hör.</string>
     <string name="action_download">Hämta</string>
+    <string name="first_run_wave_you">du</string>
+    <string name="first_run_wave_around">runt omkring</string>
+    <string name="first_run_almost_ready">Nästan klart</string>
+    <string name="first_run_see_all">Se allt som Ramble kan göra</string>
+    <string name="first_run_downloading_pct">Laddar ned talmodellen · %1$d%%</string>
+    <string name="first_run_checking_download">Kontrollerar nedladdningen</string>
+    <string name="first_run_model_ready">Talmodellen är klar</string>
+    <string name="keyboard_card_title">Använd Ramble i varje app</string>
+    <string name="keyboard_card_body">Lägg till Ramble-tangentbordet för att diktera överallt där du skriver.</string>
+    <string name="keyboard_card_action">Ställ in</string>
 </resources>

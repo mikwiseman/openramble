@@ -10,7 +10,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isSceneCaptured) private var isSceneCaptured
     @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
-    @AppStorage(IOSOnboardingFlowView.waitsOnKeyboardKey) private var waitsOnKeyboard = false
+    @AppStorage(IOSOnboardingStep.savedStepKey) private var savedOnboardingStep = -1
     @State private var showingWalkthrough = false
 
     private var shouldCoverScreen: Bool {
@@ -21,10 +21,11 @@ struct RootView: View {
         ZStack {
             if showingWalkthrough {
                 IOSOnboardingFlowView(
-                    initialStep: waitsOnKeyboard ? .keyboard : .welcome,
+                    initialStep: IOSOnboardingStep.restored(savedRawValue: savedOnboardingStep >= 0 ? savedOnboardingStep : nil),
                     isReplay: onboardingCompleted
                 ) {
                     onboardingCompleted = true
+                    savedOnboardingStep = -1
                     showingWalkthrough = false
                 }
                 .transition(.opacity)
@@ -53,8 +54,7 @@ struct RootView: View {
         .onAppear {
             showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,
-                existingTakeCount: store.takes.count,
-                waitsOnKeyboard: waitsOnKeyboard
+                existingTakeCount: store.takes.count
             )
         }
     }
