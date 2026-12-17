@@ -13423,5 +13423,168 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "еще двадцать пять тысяч рублей придет завтра"
+  },
+  {
+    "name": "ru punctuation: comma and question mark",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "привет запятая как дела вопросительный знак"
+  },
+  {
+    "name": "ru punctuation: the recognizer's marks give way",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Привет, запятая, как дела? Вопросительный знак."
+  },
+  {
+    "name": "ru punctuation: a capital after the recognizer's full stop",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Привет, запятая. Как дело вопросительный знак?"
+  },
+  {
+    "name": "ru punctuation: colon and commas",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "купить двоеточие молоко запятая хлеб запятая сыр"
+  },
+  {
+    "name": "ru punctuation: exclamation mark",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это важно восклицательный знак"
+  },
+  {
+    "name": "ru punctuation: brackets",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "смотри открыть скобку приложение закрыть скобку"
+  },
+  {
+    "name": "ru punctuation: quotes replace the recognizer's",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Он сказал: открыть кавычки \"привет\", закрыть кавычки."
+  },
+  {
+    "name": "ru punctuation: dash",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "москва тире столица россии"
+  },
+  {
+    "name": "ru punctuation: semicolon and ellipsis",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "первое точка с запятой второе подожди многоточие ладно"
+  },
+  {
+    "name": "ru punctuation: a full stop before a new line in prose",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "первый пункт точка новая строка второй пункт",
+    "mode": "prose"
+  },
+  {
+    "name": "ru punctuation: a new line stays words in verbatim",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "первый пункт точка новая строка второй пункт"
+  },
+  {
+    "name": "ru punctuation: a new paragraph in prose",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "итоги точка новый абзац дальше",
+    "mode": "prose"
+  },
+  {
+    "name": "ru punctuation: a list of numbers",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "один запятая два запятая три"
+  },
+  {
+    "name": "ru punctuation: a decimal said with a comma",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "рост три запятая пять процента"
+  },
+  {
+    "name": "ru punctuation: a comma talked about stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "здесь нужна запятая перед что"
+  },
+  {
+    "name": "ru punctuation: point of view stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "с моей точки зрения это точка опоры"
+  },
+  {
+    "name": "ru punctuation: the end point stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это конечная точка"
+  },
+  {
+    "name": "ru punctuation: and that's final stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ну и точка"
+  },
+  {
+    "name": "ru punctuation: an unpaired quote stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "он сказал открыть кавычки привет закрыть кавышки"
+  },
+  {
+    "name": "ru punctuation: a terminal keeps the words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "привет запятая мир",
+    "mode": "prose",
+    "context": {
+      "appCategory": "terminal"
+    }
+  },
+  {
+    "name": "ru punctuation: a code editor keeps the words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "привет запятая мир",
+    "context": {
+      "appCategory": "codeEditor"
+    }
+  },
+  {
+    "name": "ru punctuation: backticks stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши `запятая` в коде"
   }
 ]

@@ -18654,5 +18654,327 @@
 
     ],
     "text" : "Ещё 25 тысяч рублей придёт завтра"
+  },
+  {
+    "afterDictionary" : "привет запятая как дела вопросительный знак",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая как дела вопросительный знак",
+    "name" : "ru punctuation: comma and question mark",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дела?"
+  },
+  {
+    "afterDictionary" : "Привет, запятая, как дела? Вопросительный знак.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Привет, запятая, как дела? Вопросительный знак.",
+    "name" : "ru punctuation: the recognizer's marks give way",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дела?"
+  },
+  {
+    "afterDictionary" : "Привет, запятая. Как дело вопросительный знак?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Привет, запятая. Как дело вопросительный знак?",
+    "name" : "ru punctuation: a capital after the recognizer's full stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дело?"
+  },
+  {
+    "afterDictionary" : "купить двоеточие молоко запятая хлеб запятая сыр",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "купить двоеточие молоко запятая хлеб запятая сыр",
+    "name" : "ru punctuation: colon and commas",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купить: молоко, хлеб, сыр"
+  },
+  {
+    "afterDictionary" : "это важно восклицательный знак",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это важно восклицательный знак",
+    "name" : "ru punctuation: exclamation mark",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно!"
+  },
+  {
+    "afterDictionary" : "смотри открыть скобку приложение закрыть скобку",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "смотри открыть скобку приложение закрыть скобку",
+    "name" : "ru punctuation: brackets",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Смотри (приложение)"
+  },
+  {
+    "afterDictionary" : "Он сказал: открыть кавычки \"привет\", закрыть кавычки.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он сказал: открыть кавычки \"привет\", закрыть кавычки.",
+    "name" : "ru punctuation: quotes replace the recognizer's",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал: «привет»"
+  },
+  {
+    "afterDictionary" : "москва тире столица россии",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "москва тире столица россии",
+    "name" : "ru punctuation: dash",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Москва — столица россии"
+  },
+  {
+    "afterDictionary" : "первое точка с запятой второе подожди многоточие ладно",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первое точка с запятой второе подожди многоточие ладно",
+    "name" : "ru punctuation: semicolon and ellipsis",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первое; второе подожди… ладно"
+  },
+  {
+    "afterDictionary" : "первый пункт точка новая строка второй пункт",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первый пункт точка новая строка второй пункт",
+    "mode" : "prose",
+    "name" : "ru punctuation: a full stop before a new line in prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первый пункт.\nВторой пункт"
+  },
+  {
+    "afterDictionary" : "первый пункт точка новая строка второй пункт",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первый пункт точка новая строка второй пункт",
+    "name" : "ru punctuation: a new line stays words in verbatim",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первый пункт. Новая строка второй пункт"
+  },
+  {
+    "afterDictionary" : "итоги точка новый абзац дальше",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "итоги точка новый абзац дальше",
+    "mode" : "prose",
+    "name" : "ru punctuation: a new paragraph in prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Итоги.\n\nДальше"
+  },
+  {
+    "afterDictionary" : "один запятая два запятая три",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "один запятая два запятая три",
+    "name" : "ru punctuation: a list of numbers",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Один, два, три"
+  },
+  {
+    "afterDictionary" : "рост три запятая пять процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "рост три запятая пять процента",
+    "name" : "ru punctuation: a decimal said with a comma",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рост 3,5%"
+  },
+  {
+    "afterDictionary" : "здесь нужна запятая перед что",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "здесь нужна запятая перед что",
+    "name" : "ru punctuation: a comma talked about stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Здесь нужна запятая перед что"
+  },
+  {
+    "afterDictionary" : "с моей точки зрения это точка опоры",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "с моей точки зрения это точка опоры",
+    "name" : "ru punctuation: point of view stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "С моей точки зрения это точка опоры"
+  },
+  {
+    "afterDictionary" : "это конечная точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это конечная точка",
+    "name" : "ru punctuation: the end point stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это конечная точка"
+  },
+  {
+    "afterDictionary" : "ну и точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ну и точка",
+    "name" : "ru punctuation: and that's final stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ну и точка"
+  },
+  {
+    "afterDictionary" : "он сказал открыть кавычки привет закрыть кавышки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "он сказал открыть кавычки привет закрыть кавышки",
+    "name" : "ru punctuation: an unpaired quote stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал открыть кавычки привет закрыть кавышки"
+  },
+  {
+    "afterDictionary" : "привет запятая мир",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "terminal"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая мир",
+    "mode" : "prose",
+    "name" : "ru punctuation: a terminal keeps the words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет запятая мир"
+  },
+  {
+    "afterDictionary" : "привет запятая мир",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "codeEditor"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая мир",
+    "name" : "ru punctuation: a code editor keeps the words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет запятая мир"
+  },
+  {
+    "afterDictionary" : "напиши `запятая` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `запятая` в коде",
+    "name" : "ru punctuation: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 16,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`запятая`"
+      }
+    ],
+    "text" : "Напиши `запятая` в коде"
   }
 ]

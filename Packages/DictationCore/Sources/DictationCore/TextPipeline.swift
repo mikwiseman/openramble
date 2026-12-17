@@ -121,6 +121,7 @@ extension TextProcessing {
 /// | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") - only outside of spans |
 /// | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 /// | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections - never rewords; spans are atomic |
+/// | 5.5 | spoken punctuation | Russian marks said aloud: "запятая" → ",", "новая строка" → line break in prose; not in terminals or code editors |
 /// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
@@ -252,10 +253,14 @@ public struct TextPipeline: Sendable, TextProcessing {
             mode: mode
         )
 
+        // Stage 5.5: Russian punctuation said aloud, as marks: "запятая" ",".
+        // After cleanup, so a hesitation cannot sit between a word and its mark.
+        let punctuated = SpokenPunctuation.apply(cleaned, mode: mode, appCategory: context.appCategory)
+
         // Stage 6: a spoken e-mail address or link in its written form, and
         // a Russian number said in words in digits. It rewrites only the
         // words of the form it matches.
-        let written = WrittenForms.write(cleaned)
+        let written = WrittenForms.write(punctuated)
 
         // Stage 6.5: explicit spoken bullets in prose mode only.
         let listed = SpokenLists.format(

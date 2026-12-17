@@ -7,7 +7,7 @@
 //! percent, or tied to a number that became digits; times after a preposition
 //! ("в 14:30", "в 9 утра"); dates and years ("25 декабря", "12 числа", "в
 //! 1991 году"); decimals said as decimals ("3,14", "2,5 миллиона", "1,5%",
-//! "36,6", "версия 2.0"); ranges ("10–15 минут") and codes ("123 456",
+//! "36,6", "3,5", "версия 2.0"); ranges ("10–15 минут") and codes ("123 456",
 //! "4729"). Other ordinals, a lone scale word ("тысячи людей"), "сорока" the
 //! bird, "сто раз", and text with a Ukrainian or Belarusian letter stay as said.
 
@@ -72,7 +72,7 @@ struct Word {
     ordinal: bool,
 }
 
-fn is_number_word(word: &str) -> bool {
+pub(crate) fn is_number_word(word: &str) -> bool {
     cardinals().contains_key(word) || ordinal(word).is_some() || HALVES.contains(&word)
 }
 
@@ -905,6 +905,23 @@ impl Reader<'_> {
                 }
             }
         }
+        // "три запятая пять": a decimal said with its comma.
+        if let Some(following) = following {
+            if next == Some("запятая")
+                && self.is_open(group.end + 1)
+                && group.scales == 0
+                && !following.ordinal
+                && following.scales == 0
+                && following.value > 0
+            {
+                return self.with_suffix(
+                    group.start,
+                    following.end,
+                    format!("{},{}", group.value, following.value),
+                    false,
+                );
+            }
+        }
         // A fraction this stage does not read ("три четвёртых") keeps the
         // whole number in words rather than half of it in digits.
         if is_in(WHOLE_WORDS, next) {
@@ -1183,6 +1200,7 @@ mod tests {
             ("Температура тридцать шесть и шесть.", "Температура 36,6."),
             ("Курс доллара девяносто два и пять.", "Курс доллара 92,5."),
             ("Ставка двенадцать и пять процентов.", "Ставка 12,5%."),
+            ("Рост три запятая пять процента.", "Рост 3,5%."),
             (
                 "Обнови до версии три точка одиннадцать.",
                 "Обнови до версии 3.11.",

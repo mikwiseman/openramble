@@ -29,8 +29,8 @@ import Foundation
 ///   ("21-м") that dictation should not guess.
 /// - Decimals said as decimals: "три целых четырнадцать сотых" is "3,14", "два с
 ///   половиной миллиона" is "2,5 миллиона", "полтора процента" is "1,5%",
-///   "тридцать шесть и шесть" at the end of a sentence is "36,6", "версия два
-///   точка ноль" is "версия 2.0".
+///   "тридцать шесть и шесть" at the end of a sentence is "36,6", "три
+///   запятая пять" is "3,5", "версия два точка ноль" is "версия 2.0".
 /// - A range: "десять пятнадцать минут" is "10–15 минут". Two numbers from
 ///   ten up that are not a range, or three numbers or more in a row, are a
 ///   phone number or a code: "сто двадцать три четыреста пятьдесят шесть" is
@@ -584,6 +584,15 @@ enum RussianNumbers {
                 return withSuffix(
                     start: group.start, end: found[index + 1].end + 1,
                     number: "\(group.value),\(padded)", requireUnit: false
+                )
+            }
+            // "три запятая пять": a decimal said with its comma.
+            if next == "запятая", isOpen(group.end + 1), group.scales == 0, index + 1 < found.count,
+               found[index + 1].start == group.end + 2, !found[index + 1].ordinal, found[index + 1].scales == 0,
+               found[index + 1].value > 0 {
+                return withSuffix(
+                    start: group.start, end: found[index + 1].end,
+                    number: "\(group.value),\(found[index + 1].value)", requireUnit: false
                 )
             }
             // A fraction this stage does not read ("три четвёртых") keeps the
