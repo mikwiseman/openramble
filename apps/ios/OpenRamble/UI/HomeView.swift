@@ -9,14 +9,18 @@ struct HomeView: View {
     enum AppTab: Hashable {
         case dictate
         case history
+        case dictionary
+        case settings
         case search
     }
 
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selectedTab: AppTab = .dictate
     @State private var historyPath: [Take.ID] = []
+    @State private var selectedHistoryID: Take.ID?
     @State private var searchPath: [Take.ID] = []
     @State private var showsSettings = false
     @State private var choosesFile = false
@@ -32,10 +36,20 @@ struct HomeView: View {
         TabView(selection: $selectedTab) {
             Tab("Dictate", systemImage: "mic.fill", value: AppTab.dictate) {
                 StageView(
-                    openSettings: { showsSettings = true },
+                    openSettings: {
+                        if horizontalSizeClass == .regular {
+                            selectedTab = .settings
+                        } else {
+                            showsSettings = true
+                        }
+                    },
                     openTake: { id in
                         selectedTab = .history
-                        historyPath = [id]
+                        if horizontalSizeClass == .regular {
+                            selectedHistoryID = id
+                        } else {
+                            historyPath = [id]
+                        }
                     },
                     onShare: openShare
                 )
@@ -44,16 +58,48 @@ struct HomeView: View {
             Tab("History", systemImage: "clock.fill", value: AppTab.history) {
                 HistoryTabView(
                     path: $historyPath,
+                    selectedID: $selectedHistoryID,
                     openFile: { choosesFile = true },
-                    onShare: openShare
+                    onShare: openShare,
+                    onStartDictation: {
+                        selectedTab = .dictate
+                        Task { await dictation.toggle() }
+                    }
                 )
+            }
+
+            if horizontalSizeClass == .regular {
+                Tab("Dictionary", systemImage: "book.closed", value: AppTab.dictionary) {
+                    NavigationStack {
+                        WordsView()
+                    }
+                }
+
+                Tab("Settings", systemImage: "slider.horizontal.3", value: AppTab.settings) {
+                    SettingsView(showsCloseButton: false)
+                }
             }
 
             Tab(value: AppTab.search, role: .search) {
                 SearchTabView(path: $searchPath, query: $query)
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .background {
+            // Hardware keyboard shortcuts for iPad and external keyboards.
+            Group {
+                Button("") { selectedTab = .search }
+                    .keyboardShortcut("f", modifiers: .command)
+                Button("") {
+                    selectedTab = .dictate
+                    Task { await dictation.toggle() }
+                }
+                .keyboardShortcut("r", modifiers: .command)
+            }
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
         }
@@ -80,6 +126,7 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 dictation.clearStageResult()
+                selectedHistoryID = nil
                 query = ""
             }
         }
@@ -92,7 +139,11 @@ struct HomeView: View {
             guard let id else { return }
             dictation.pendingSpotlightTakeID = nil
             selectedTab = .history
-            historyPath = [id]
+            if horizontalSizeClass == .regular {
+                selectedHistoryID = id
+            } else {
+                historyPath = [id]
+            }
         }
     }
 
@@ -127,6 +178,7 @@ private struct StageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage("iosHistoryMigrationNoteDismissed") private var migrationNoteDismissed = false
     @AppStorage("iosKeyboardCardDismissed") private var keyboardCardDismissed = false
     @Environment(\.scenePhase) private var scenePhase
@@ -168,6 +220,7 @@ private struct StageView: View {
             Spacer(minLength: 16)
 
             centerContent
+                .frame(maxWidth: 680)
                 .padding(.horizontal, 24)
 
             Spacer(minLength: 16)
@@ -277,10 +330,14 @@ private struct StageView: View {
                         .floatingGlassCapsule(interactive: true)
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
 
                     Spacer(minLength: 8)
 
-                    GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
+                    if horizontalSizeClass != .regular {
+                        GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
+                            .hoverEffect(.highlight)
+                    }
                 }
             }
         }
@@ -511,16 +568,20 @@ private struct StageView: View {
 }
 
 /// History: opens covered by default, grouped by day, with eye toggle, swipe actions,
-/// and automatic re-cover on leave or scene inactivity.
+/// and automatic re-cover on leave or scene inactivity. Uses a two-column split view
+/// with a floating record dot on iPad (regular width) and a NavigationStack on iPhone.
 private struct HistoryTabView: View {
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Binding var path: [Take.ID]
+    @Binding var selectedID: Take.ID?
     @AppStorage("iosHistoryCoverNoteDismissed") private var coverNoteDismissed = false
     @State private var showCoveredText = false
     let openFile: () -> Void
     let onShare: (Take) -> Void
+    let onStartDictation: () -> Void
 
     private var takesNewestFirst: [Take] {
         store.takes.filter { $0.id != dictation.recordingID }
@@ -533,125 +594,209 @@ private struct HistoryTabView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Group {
-                if takesNewestFirst.isEmpty {
-                    VStack(spacing: 8) {
-                        Text("No dictations yet")
+        Group {
+            if horizontalSizeClass == .regular {
+                splitHistory
+            } else {
+                compactHistory
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first(where: \.isFileURL) else { return false }
+            Task { await dictation.open(file: url) }
+            return true
+        }
+        .onDisappear {
+            showCoveredText = false
+            selectedID = nil
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                showCoveredText = false
+                selectedID = nil
+            }
+        }
+    }
+
+    private var splitHistory: some View {
+        NavigationSplitView {
+            historyListBody(useSelection: true)
+                .navigationTitle("History")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar { historyToolbar }
+        } detail: {
+            ZStack(alignment: .bottomTrailing) {
+                if let id = selectedID, store.take(id) != nil {
+                    TakeView(id: id)
+                        .id(id)
+                } else {
+                    VStack(spacing: 12) {
+                        Image("il-eye-off")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 44, height: 44)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .accessibilityHidden(true)
+                        Text("Nothing is on show.")
                             .typeset(Bauspiel.Typography.title)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                        Text("Tap the dot and talk. Text and audio stay on this \(DeviceName.current).")
+                        Text("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: 340)
                     }
-                    .padding(.horizontal, 32)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Bauspiel.Palette.soft)
-                } else {
-                    List {
-                        if dictation.coverHistoryText, !coverNoteDismissed {
-                            Section {
-                                HStack(alignment: .top, spacing: 10) {
-                                    Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
-                                        .typeset(Bauspiel.Typography.note)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
-                                    Spacer(minLength: 4)
-                                    Button {
-                                        coverNoteDismissed = true
-                                    } label: {
-                                        Image("ic-close-16")
-                                            .foregroundStyle(Bauspiel.Palette.grey)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel("Dismiss")
-                                }
-                            }
-                        }
+                    .background(Bauspiel.Palette.page)
+                }
 
-                        ForEach(daysNewestFirst, id: \.day) { group in
-                            Section {
-                                ForEach(group.takes) { take in
-                                    NavigationLink(value: take.id) {
-                                        CoveredHistoryRow(
-                                            take: take,
-                                            isCovered: take.voiceLockSuppressed == true || (dictation.coverHistoryText && !showCoveredText)
-                                        )
-                                    }
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                        Button(role: .destructive) {
-                                            dictation.delete(take.id)
-                                        } label: {
-                                            Label("Delete", systemImage: "trash")
-                                        }
-                                    }
-                                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                                        if take.hasWords {
-                                            Button {
-                                                dictation.copy(take)
-                                            } label: {
-                                                Label("Copy", systemImage: "doc.on.doc")
-                                            }
-                                            .tint(Bauspiel.Palette.ink)
-                                        }
-                                    }
-                                    .contextMenu {
-                                        if take.hasWords {
-                                            Button { dictation.copy(take) } label: {
-                                                Label("Copy", image: "il-copy")
-                                            }
-                                        }
-                                        if take.hasWords || store.audioURL(for: take) != nil {
-                                            Button { onShare(take) } label: {
-                                                Label("Share", image: "il-share")
-                                            }
-                                        }
-                                        Button(role: .destructive) {
-                                            dictation.delete(take.id)
-                                        } label: {
-                                            Label("Delete", image: "il-delete")
-                                        }
-                                    }
-                                }
-                            } header: {
-                                Text(TakeList.title(for: group.day))
-                                    .typeset(Bauspiel.Typography.label)
-                                    .foregroundStyle(Bauspiel.Palette.secondary)
-                                    .textCase(nil)
-                            }
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .background(Bauspiel.Palette.soft)
-                    .modifier(HistoryTabBarMinimizeModifier())
-                }
-            }
-            .navigationTitle("History")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if dictation.coverHistoryText, !takesNewestFirst.isEmpty {
-                        Button {
-                            showCoveredText.toggle()
-                        } label: {
-                            Image(showCoveredText ? "il-eye-off" : "il-eye")
-                        }
-                        .accessibilityLabel(showCoveredText ? Text("Cover text") : Text("Show text"))
-                    }
-                    Button(action: openFile) {
-                        Image("il-folder")
-                    }
-                    .accessibilityLabel("Add audio or video")
-                }
-            }
-            .navigationDestination(for: Take.ID.self) { id in
-                TakeView(id: id)
+                RecordBlock(recording: false, action: onStartDictation)
+                    .padding(24)
+                    .hoverEffect(.lift)
             }
         }
-        .onDisappear { showCoveredText = false }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { showCoveredText = false }
+    }
+
+    private var compactHistory: some View {
+        NavigationStack(path: $path) {
+            historyListBody(useSelection: false)
+                .navigationTitle("History")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar { historyToolbar }
+                .navigationDestination(for: Take.ID.self) { id in
+                    TakeView(id: id)
+                }
+        }
+    }
+
+    @ToolbarContentBuilder private var historyToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if dictation.coverHistoryText, !takesNewestFirst.isEmpty {
+                Button {
+                    showCoveredText.toggle()
+                } label: {
+                    Image(showCoveredText ? "il-eye-off" : "il-eye")
+                }
+                .accessibilityLabel(showCoveredText ? Text("Cover text") : Text("Show text"))
+            }
+            Button(action: openFile) {
+                Image("il-folder")
+            }
+            .accessibilityLabel("Add audio or video")
+        }
+    }
+
+    @ViewBuilder private func historyListBody(useSelection: Bool) -> some View {
+        if takesNewestFirst.isEmpty {
+            VStack(spacing: 8) {
+                Text("No dictations yet")
+                    .typeset(Bauspiel.Typography.title)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Text("Tap the dot and talk. Text and audio stay on this \(DeviceName.current).")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Bauspiel.Palette.soft)
+        } else if useSelection {
+            List(selection: $selectedID) {
+                historySections(useSelection: true)
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Bauspiel.Palette.soft)
+        } else {
+            List {
+                historySections(useSelection: false)
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Bauspiel.Palette.soft)
+            .modifier(HistoryTabBarMinimizeModifier())
+        }
+    }
+
+    @ViewBuilder private func historySections(useSelection: Bool) -> some View {
+        if dictation.coverHistoryText, !coverNoteDismissed {
+            Section {
+                HStack(alignment: .top, spacing: 10) {
+                    Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    Spacer(minLength: 4)
+                    Button {
+                        coverNoteDismissed = true
+                    } label: {
+                        Image("ic-close-16")
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss")
+                }
+            }
+        }
+
+        ForEach(daysNewestFirst, id: \.day) { group in
+            Section {
+                ForEach(group.takes) { take in
+                    let isCovered = take.voiceLockSuppressed == true || (dictation.coverHistoryText && !showCoveredText)
+                    Group {
+                        if useSelection {
+                            CoveredHistoryRow(take: take, isCovered: isCovered)
+                                .tag(take.id)
+                                .hoverEffect(.highlight)
+                        } else {
+                            NavigationLink(value: take.id) {
+                                CoveredHistoryRow(take: take, isCovered: isCovered)
+                            }
+                        }
+                    }
+                    .draggable(take.hasWords && !isCovered ? take.text : "")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            if selectedID == take.id { selectedID = nil }
+                            dictation.delete(take.id)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
+                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                        if take.hasWords {
+                            Button {
+                                dictation.copy(take)
+                            } label: {
+                                Label("Copy", systemImage: "doc.on.doc")
+                            }
+                            .tint(Bauspiel.Palette.ink)
+                        }
+                    }
+                    .contextMenu {
+                        if take.hasWords {
+                            Button { dictation.copy(take) } label: {
+                                Label("Copy", image: "il-copy")
+                            }
+                        }
+                        if take.hasWords || store.audioURL(for: take) != nil {
+                            Button { onShare(take) } label: {
+                                Label("Share", image: "il-share")
+                            }
+                        }
+                        Button(role: .destructive) {
+                            if selectedID == take.id { selectedID = nil }
+                            dictation.delete(take.id)
+                        } label: {
+                            Label("Delete", image: "il-delete")
+                        }
+                    }
+                }
+            } header: {
+                Text(TakeList.title(for: group.day))
+                    .typeset(Bauspiel.Typography.label)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .textCase(nil)
+            }
         }
     }
 }
